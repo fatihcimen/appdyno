@@ -35,7 +35,7 @@ const steps = loop.steps.map((step, i) => ({ ...step, n: String(i + 1).padStart(
     <ol class="case">
       {
         steps.map((step, i) => (
-          <li>
+          <li id={{ 4: 'broke', 7: 'fixed' }[i]}>
             <div class="note">
               <span class="n">{step.n}</span>
               <h3>{step.name}</h3>

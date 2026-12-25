@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { home } from '../src/i18n/home/index.ts';
 import { HEADINGS, inline, readmeTable, releases, releasesIn, tableUnder } from '../src/repo.ts';
-import { DIED, FLOW, RECORDED, REPLAY } from '../src/shop.ts';
+import { CATALOG, DIED, FLOW, RECORDED, REPLAY } from '../src/shop.ts';
 import { LANGS } from '../src/site.ts';
 import { TOOL_COUNT, toolsIn } from '../src/tools.ts';
 
@@ -24,6 +24,25 @@ test('the home page says the same things in each language, and nothing in either
         : [at]
       : Object.entries(value as object).flatMap(([key, inner]) => empty(inner, `${at}.${key}`));
   for (const lang of LANGS) assert.deepEqual(empty(home[lang], lang), []);
+});
+
+test('the first screen says what the example proves, as its own files have it', () => {
+  const readme = readFileSync(
+    new URL('../../docs/examples/shop/README.md', import.meta.url),
+    'utf8',
+  );
+  const cause = 'discount(forQuantity:)';
+  assert.ok(readme.includes(cause));
+  // three bags, five off a hundred for a line of two or more, as the app rounds it
+  const bag = CATALOG.find((p) => p.name === 'Coffee beans')?.cents ?? 0;
+  const paid = `$${(Math.round((3 * bag * 95) / 100) / 100).toFixed(2)}`;
+  for (const lang of LANGS) {
+    const { sub, broke, fixed } = home[lang].hero;
+    assert.ok(sub.includes(cause) && sub.includes(paid), `${lang}: ${sub}`);
+    assert.equal(broke.proof, cause);
+    assert.equal(fixed.proof, `Order placed: ${paid}`);
+    assert.equal(home[lang].loop.placed, fixed.proof);
+  }
 });
 
 test("each device's guide is a page the docs have in both languages", () => {
