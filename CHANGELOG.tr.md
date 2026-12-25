@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.6.2 - 2026-12-25
+
+appdyno 1.6.2, göremediği bir şeyi geçmiş sayan denetimleri düzeltiyor: arada boşluk kalan bir yakalama, tamamı okunamayan bir gövde ya da uygulaması kapanmış bir adım artık geçmiyor. Ağ penceresi klavyeyle kullanılabiliyor ve daha rahat okunuyor, Mac uygulaması her pencerenin ne yaptığını açıkça söylüyor, her araç da bir yapay zekâ istemcisine ne zaman kullanılacağını ve neyi değiştirdiğini anlatıyor. **Daha hafif** ile oluşturulan bir simulator 6,4-8,0 GB yerine 5,4-5,5 GB bellek kullanıyor ve kimsenin bakmadığı şeyler Mac'e daha az yük oluyor.
 
 ### Düzeltilenler
 
@@ -46,7 +48,7 @@
 - Uygulamalar panelinde bir uygulama artık kendi satırından açılıyor, kapatılıyor ve kaldırılıyor: satırın menüsünden, çift tıklayarak ya da Return ile. Önceden bunu yalnızca alttaki üç düğme yapıyordu, satırın menüsünde ise tek başına **Kopyala** vardı.
 - Uygulamalar panelinde bir uygulamaya yapılan iş artık **Kur…** düğmesinin altında, kurulum sonucunun yerinde ve onun işaretiyle söyleniyor; açılır açılmaz kapanan uygulama uyarı işareti alıyor. Önceden ikisini de düğmelerin üstündeki soluk satır aynı biçimde söylüyordu.
 - Performans paneli **Gösterge Panelini Aç** düğmesini artık açılacak bir sonuç olunca gösteriyor. Önceden "Henüz sonuç yok." yazısının üstünde panelin en belirgin düğmesiydi.
-- Panellerin ortak parçaları artık aynı görünüyor: listeyi daraltan her alanda, açık görünümde de koyu görünümde de okunan bir renkle "Filtrele" yazıyor; Veri ve Görünümler'de seçili satırın adı değeri kadar belirgin; veri tablosu son satırının altına çizgili boş satırlar çizmiyor. Önceden iki alanda "Ara" yazıyordu, yazıları panelde 3,6:1 karşıtlıktaydı ve seçili satırda soluk kalan, addı.
+- Panellerin ortak parçaları artık aynı görünüyor: listeyi daraltan her alanda, açık görünümde de koyu görünümde de okunan bir renkle "Filtrele" yazıyor; Veri ve Görünümler'de seçili satırın adı değeri kadar belirgin; veri tablosu son satırının altına çizgili boş satırlar çizmiyor; yüzdeler de İngilizcede 130% diye yazılıyor. Önceden iki alanda "Ara" yazıyordu, yazıları panelde 3,6:1 karşıtlıktaydı ve seçili satırda soluk kalan, addı.
 - **Görünümler** resmini filtresinden boşlukla ayırıyor; önceden koyu görünümde panelin içinden siyah bir çizgi geçiyordu. "Uygulamalar okunuyor…" yazısı ile gönderilecek bağlantının onay kutusu da artık sol kenardan başlıyor; önceden sağda duruyorlardı.
 - Cihaz penceresinden flow kaydedilirken düğme artık tek, kırmızı bir el ve üzerinde **Flow Kaydını Durdur** yazıyor; durum da "Flow kaydediliyor", ekran videosunda "Ekran kaydediliyor" diyor. Önceden düğme üst üste çizilmiş iki eldi ve hâlâ kaydı başlatacağını söylüyordu; Denetçi kapalıyken flow kaydedildiğini hiçbir şey söylemiyordu.
 - Dar bir cihaz penceresinde kısayoluyla, bir ölçümle ya da flow ile panel açıldığında pencere genişliyor. Önceden cihaz 13 punto genişliğinde bir şeride sıkışıyordu.
