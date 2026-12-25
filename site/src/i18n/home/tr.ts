@@ -4,8 +4,17 @@ import type { HomeWords } from './en.ts';
 export const tr: HomeWords = {
   hero: {
     title: 'Yapay zekâ ajanınıza bir telefon verin.',
-    sub: 'Kodlama ajanınız gerçek iOS ve Android uygulamalarını kullansın, çökmeleri yeniden üretsin, performansı ölçsün ve mobil hataları gerileme testlerine dönüştürsün.',
-    where: 'Simulator’da, emulator’da ve gerçek telefonda; Mac’inizden. Açık kaynak.',
+    sub: 'Örnek mağazadan üç paket kahve alır, çökmenin discount(forQuantity:) fonksiyonunda olduğunu bulur; hata düzeltilince siparişin geçtiğini kanıtlar: $41.33.',
+    where:
+      'Gerçek iOS ve Android uygulamalarını simulator’da, emulator’da ve gerçek telefonda, Mac’inizden kullanır. Açık kaynak.',
+    broke: {
+      what: 'Sepette üç paket, ardından Place order. Nedeni:',
+      proof: 'discount(forQuantity:)',
+    },
+    fixed: {
+      what: 'Düzeltmeden sonra aynı dokunuşlar, test olarak:',
+      proof: 'Order placed: $41.33',
+    },
     route: 'Yapay zekâ istemciniz için, bir terminalde:',
     mac: 'Mac için indirin',
     macNeeds: 'Apple silicon, macOS 13.5 ya da daha yenisi',

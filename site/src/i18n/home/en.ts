@@ -2,8 +2,14 @@
 export const en = {
   hero: {
     title: 'Give your AI agent a phone.',
-    sub: 'Let your coding agent drive real iOS and Android apps, reproduce crashes, measure performance and turn mobile bugs into regression tests.',
-    where: 'On simulators, emulators and real phones, from your Mac. Open source.',
+    sub: 'In the example shop it buys three bags of coffee, finds the crash in discount(forQuantity:), and once that is fixed proves that the order goes through: $41.33.',
+    where:
+      'It drives real iOS and Android apps on simulators, emulators and real phones, from your Mac. Open source.',
+    broke: {
+      what: 'Three bags in the cart, then Place order. Its cause:',
+      proof: 'discount(forQuantity:)',
+    },
+    fixed: { what: 'After the fix, the same taps as a test:', proof: 'Order placed: $41.33' },
     route: 'For your AI client, in a terminal:',
     mac: 'Download for Mac',
     macNeeds: 'Apple silicon, macOS 13.5 or newer',

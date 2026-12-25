@@ -5,8 +5,6 @@
 const run = document.querySelector<HTMLImageElement>('img[data-recording]');
 const toggle = document.querySelector<HTMLButtonElement>('[data-toggle]');
 const watch = document.querySelector<HTMLAnchorElement>('[data-watch]');
-// the verdict the run comes to: shown over its last moment, not over a run still on its way there
-const stamp = document.querySelector<HTMLElement>('[data-stamp]');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 if (run && toggle) {
@@ -34,13 +32,11 @@ if (run && toggle) {
       return;
     }
     if (!playing) return;
-    if (stamp) stamp.hidden = true;
     run.srcset = '';
     run.src = run.dataset['recording'] ?? poster.src;
   };
   const stop = () => {
     show(false);
-    if (stamp) stamp.hidden = false;
     run.srcset = poster.srcset;
     run.src = poster.src;
   };
