@@ -27,7 +27,7 @@ import {
   zipRun,
   type ServerContext,
 } from '@appdyno/ops';
-import { isInconclusiveAs, REMEASURE } from '@appdyno/perf';
+import { isInconclusiveAs, isSampleCount, REMEASURE } from '@appdyno/perf';
 import { putBack } from './lifetime.js';
 import { COMMANDS, usage } from './usage.js';
 
@@ -37,6 +37,7 @@ type Opens = (values: {
   wait?: string;
   measurements?: string;
   'update-baselines'?: boolean;
+  'min-samples'?: string;
   'no-passcode'?: boolean;
 }) => ServerContext;
 
@@ -191,6 +192,7 @@ const RUN_OWN = new Set([
   'measure-tag',
   'remeasure',
   'inconclusive',
+  'min-samples',
   'lane',
   'force',
 ]);
@@ -251,6 +253,7 @@ export async function testCommand(
     remeasure > REMEASURE.most ||
     (faults !== undefined && (!Number.isInteger(faults) || faults < 1)) ||
     (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive)) ||
+    (values['min-samples'] !== undefined && !isSampleCount(values['min-samples'])) ||
     video === null
   ) {
     err(usage('test'));
@@ -288,6 +291,7 @@ export async function testCommand(
     ...(values.wait !== undefined && { wait: values.wait }),
     ...(values.measurements && { measurements: values.measurements }),
     ...(values['update-baselines'] && { 'update-baselines': true }),
+    ...(values['min-samples'] !== undefined && { 'min-samples': values['min-samples'] }),
     ...(values['no-passcode'] && { 'no-passcode': true }),
   });
   // a recorder runs apart from this process: a Ctrl-C ends the session, which stops it and puts back what the run changed,

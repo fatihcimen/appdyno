@@ -84,4 +84,6 @@ export type ContextOptions = {
   env?: Record<string, string | undefined>;
   /** A person's own `--update-baselines`: a flow's `visual` steps save their baselines in place of comparing. */
   updateBaselines?: boolean;
+  /** A release's gate, by a person's own `--min-samples`: a pass has that many samples on each side and no load on either. */
+  minSamples?: number;
 };

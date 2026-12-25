@@ -22,7 +22,7 @@ import {
   takeFlag,
 } from '@appdyno/cli';
 import { HostBusy, measureAlone, must, openPath } from '@appdyno/core';
-import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
+import { exitAs, isInconclusiveAs, isSampleCount, writeDashboard } from '@appdyno/perf';
 import {
   checkLine,
   doctor,
@@ -35,6 +35,7 @@ import {
 import { hubPool, runHub, runMirrors } from '@appdyno/hub';
 import { endWithHub, holdName, PUT_BACK_AFTER } from './lifetime.js';
 import { alertOf } from './alert.js';
+import { commentCommand } from './comment-command.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
 import { hubServices } from './hub-services.js';
 import { hubCommand, mirrorCommand } from './mirror-args.js';
@@ -78,7 +79,7 @@ const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
  * command line's; a server's is no flow's.
  */
 function contextFrom(
-  values: ServerFlags & { 'update-baselines'?: boolean; wait?: string },
+  values: ServerFlags & { 'update-baselines'?: boolean; wait?: string; 'min-samples'?: string },
   remember?: string,
   flowEnv?: NodeJS.ProcessEnv,
   oneCall = false,
@@ -141,6 +142,7 @@ function contextFrom(
       version: SERVER_INFO.version,
       ...(flowEnv && { env: flowEnv }),
       ...(values['update-baselines'] && { updateBaselines: true }),
+      ...(values['min-samples'] && { minSamples: Number(values['min-samples']) }),
       mirrorCommand: [
         process.execPath,
         fileURLToPath(import.meta.url),
@@ -192,24 +194,6 @@ async function dashboardCommand(args: string[]) {
   return 0;
 }
 
-/** `perf comment`: no device, and nothing is posted: what the gate kept, as a file for the person's own CI. */
-async function commentCommand(args: string[]) {
-  const { values } = parseArgs({ args, options: COMMANDS['perf comment'].flags });
-  if (!values.out) {
-    err(usage('perf comment'));
-    return 2;
-  }
-  const ctx = contextFrom(values);
-  const file = await writeComment(ctx.measurementsDir, ctx.perfDir, resolve(values.out), {
-    ...(values.app && { app: values.app }),
-    ...(values.scenario && { scenario: values.scenario }),
-    ...(values['device-class'] && { deviceClass: values['device-class'] }),
-  });
-  ctx.close();
-  console.log(file);
-  return 0;
-}
-
 /** `perf survey`: every measure on one device, then the page; exit 1 only when nothing could be read. */
 async function surveyCommand(args: string[]) {
   const { values } = parseArgs({ args, options: COMMANDS['perf survey'].flags });
@@ -231,7 +215,8 @@ async function surveyCommand(args: string[]) {
 async function operationCommand(command: string | undefined, rest: string[]) {
   if (command === 'perf' && rest[0] === 'dashboard') return dashboardCommand(rest.slice(1));
   if (command === 'perf' && rest[0] === 'survey') return surveyCommand(rest.slice(1));
-  if (command === 'perf' && rest[0] === 'comment') return commentCommand(rest.slice(1));
+  if (command === 'perf' && rest[0] === 'comment')
+    return commentCommand(rest.slice(1), contextFrom, err);
   // `push setup` keeps a push service's credentials; the tool is `send-push`
   if (command === 'push' && rest[0] === 'setup') return pushCommand(rest);
   if (command === 'passcode') return passcodeCommand(rest, undefined, providers());
@@ -254,7 +239,13 @@ async function operationCommand(command: string | undefined, rest: string[]) {
   }
   // a pipeline's word for a gate that could not decide, which no tool takes: its exit code, 3 unless asked
   const inconclusive = gate ? takeFlag(rest, 'inconclusive') : undefined;
-  if (inconclusive !== undefined && !isInconclusiveAs(inconclusive)) {
+  // a person's own gate for a release, which no tool takes either: what a pass is to be measured by
+  const asksSamples = !!gate && rest.includes('--min-samples');
+  const minSamples = asksSamples ? (takeFlag(rest, 'min-samples') ?? '') : undefined;
+  if (
+    (inconclusive !== undefined && !isInconclusiveAs(inconclusive)) ||
+    (minSamples !== undefined && !isSampleCount(minSamples))
+  ) {
     err(usage('perf '));
     return 2;
   }
@@ -278,6 +269,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
       ...(measurements && { measurements }),
       ...(wait !== undefined && { wait }),
       ...(updateAt >= 0 && { 'update-baselines': true }),
+      ...(minSamples !== undefined && { 'min-samples': minSamples }),
     },
     cliSessionFile(),
     true,

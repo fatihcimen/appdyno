@@ -62,6 +62,8 @@ export type Comparison = {
   modelled?: boolean;
   /** Timed on this Mac and not on the device: stays marked wherever the number goes. */
   throughHost?: boolean;
+  /** A pass a release's gate leaves open, which measuring the run again could give: see `heldToRelease`. */
+  cured?: true;
 };
 
 /** Under this a rank test cannot reach ALPHA: 5 against 5 is at best p = 0.0079, 4 against 4 is 0.029. */
@@ -103,7 +105,8 @@ const sideOf = (x: { build: Build; compile?: string; wrapped?: boolean }) =>
   `${x.build}${x.compile ? `, compile ${x.compile}` : ''}${x.wrapped ? ', of a wrapped command' : ''}`;
 
 const BLOCKING: Noise[] = ['high-host-load', 'high-device-load', 'hot-device', 'mirrored'];
-const blocks = (noise: Noise[]) => noise.filter((n) => BLOCKING.includes(n));
+/** The load and the heat a change is not called under. */
+export const blocks = (noise: Noise[]) => noise.filter((n) => BLOCKING.includes(n));
 const percentChange = (d: number, base: number) =>
   base === 0 ? undefined : Math.round((d / Math.abs(base)) * 1000) / 10;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -366,7 +369,14 @@ export type BudgetRule = {
   deviceClass?: string;
 };
 
-export type BudgetResult = { kind: string; value: number; ok: boolean; limit: string };
+export type BudgetResult = {
+  kind: string;
+  value: number;
+  ok: boolean;
+  limit: string;
+  /** Kept to, by less than a release's gate asks a pass for. */
+  open?: { status: 'few-samples' | 'noisy'; why: string };
+};
 
 /** The rules that hold for a record. */
 export const rulesFor = (

@@ -368,6 +368,7 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
             await latestRuns(dir, k, last),
             await loadBaseline(project, k),
             rules,
+            ctx.options.minSamples,
           );
           for (const c of r.comparisons) kinds.add(c.kind);
           return r;

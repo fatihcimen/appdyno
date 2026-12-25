@@ -4,7 +4,14 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { HostBusy, MEASURE_PID, measureAlone } from '@appdyno/core';
 import { MARKS, startMeasure, type Marks, type ReadLine, type ServerContext } from '@appdyno/ops';
-import { EXIT, exitAs, isInconclusiveAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf';
+import {
+  EXIT,
+  exitAs,
+  isInconclusiveAs,
+  isSampleCount,
+  unmeasuredExit,
+  type InconclusiveAs,
+} from '@appdyno/perf';
 import { COMMANDS, usage } from './usage.js';
 
 /** What the command line's context takes of `measure`'s flags. */
@@ -111,13 +118,14 @@ export async function measureCommand(args: string[], context: Opens, err: (line:
     args: cut < 0 ? args : args.slice(0, cut),
     options: COMMANDS.measure.flags,
   });
-  const { app, scenario, gate, inconclusive, marks = 'both' } = values;
+  const { app, scenario, gate, inconclusive, 'min-samples': least, marks = 'both' } = values;
   const until = values['until-stopped'] === true;
   if (
     !app ||
     command.length > 0 === until ||
     !(MARKS as readonly string[]).includes(marks) ||
     (inconclusive !== undefined && !isInconclusiveAs(inconclusive)) ||
+    (least !== undefined && !isSampleCount(least)) ||
     (gate && !scenario)
   ) {
     err(usage('measure'));
@@ -132,6 +140,7 @@ export async function measureCommand(args: string[], context: Opens, err: (line:
     ...(values.device && { device: values.device }),
     ...(values.wait !== undefined && { wait: values.wait }),
     ...(values.measurements && { measurements: values.measurements }),
+    ...(least !== undefined && { 'min-samples': least }),
   });
   try {
     const serial = await ctx.defaultSerial();

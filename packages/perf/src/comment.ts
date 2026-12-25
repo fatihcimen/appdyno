@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { answerOf, type GateAnswer } from './answer.js';
 import { answerMarkdown } from './answer-text.js';
-import { OUTCOME_OF, STATUSES, type GateStatus, type Outcome } from './outcome.js';
+import { OUTCOME_OF, STATUSES, statusOf, type GateStatus, type Outcome } from './outcome.js';
 import { reportKey } from './report.js';
 import {
   latestRuns,
@@ -16,20 +16,26 @@ import {
 /** A pull request's comment holds 65,536 characters at most, and the body is cut well under it. */
 const MOST_CHARACTERS = 60_000;
 
-/** Each key's newest run as the gate reads it, with what `perf why` kept of that very run. No device is touched. */
+/**
+ * Each key's newest run as the gate reads it, with what `perf why` kept of that very run. A release's gate, `minSamples`,
+ * goes by what was kept where it comes to the same. No device is touched.
+ */
 export async function gateAnswers(
   dir: string,
   projectDir: string,
   filter: Partial<RunKey> = {},
+  minSamples?: number,
 ): Promise<GateAnswer[]> {
   const rules = await loadBudgets(projectDir);
   const answers: GateAnswer[] = [];
   for (const key of await runKeys(dir, filter)) {
     const [run = []] = await latestRuns(dir, key);
     const baseline = await loadBaseline(projectDir, key);
-    const report = reportKey(key, [run], baseline, rules);
+    const report = reportKey(key, [run], baseline, rules, minSamples);
     const kept = await loadAnswer(dir, key);
-    answers.push(kept?.run === report.run ? kept : answerOf(report, run, baseline));
+    const speaks =
+      kept?.run === report.run && (minSamples === undefined || kept.status === statusOf(report));
+    answers.push(speaks ? kept : answerOf(report, run, baseline));
   }
   return answers.toSorted((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
 }
@@ -82,8 +88,9 @@ export async function writeComment(
   projectDir: string,
   file: string,
   filter: Partial<RunKey> = {},
+  minSamples?: number,
 ) {
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, commentOf(await gateAnswers(dir, projectDir, filter)));
+  await writeFile(file, commentOf(await gateAnswers(dir, projectDir, filter, minSamples)));
   return file;
 }

@@ -212,6 +212,7 @@ describe('appdyno test, of runs that are already there', () => {
 
   it('exits 2 for an --inconclusive that is neither fail nor pass, or a --remeasure past 3, before it looks for a file', async () => {
     expect(await run(join(dir, 'none'), '--measure', '--inconclusive', 'maybe')).toBe(2);
+    expect(await run(join(dir, 'none'), '--measure', '--min-samples', '0')).toBe(2);
     expect(errors.at(-1)).toContain('[--remeasure N] [--inconclusive fail|pass]');
     for (const n of ['4', '-1', '1.5', 'once'])
       expect(await run(join(dir, 'none'), '--measure', `--remeasure=${n}`), n).toBe(2);

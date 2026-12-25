@@ -42,6 +42,7 @@ export async function judgedAgain<T>(
   const run = await newest();
   const baseline = await loadBaseline(ctx.perfDir, key);
   const rules = await loadBudgets(ctx.perfDir);
+  const { minSamples } = ctx.options;
   let last = o.first;
   let failed: T | undefined;
   let marks = run.flatMap((r) => r.noise);
@@ -52,6 +53,7 @@ export async function judgedAgain<T>(
         run,
         baseline,
         rules,
+        minSamples,
         ...(o.times !== undefined && { times: o.times }),
         // a client's call is held a minute for a quiet one, as its wait for a host goes on over calls; a command line
         // as long as it waits for a host, 10 at most, and a run that waits none given none
@@ -81,7 +83,7 @@ export async function judgedAgain<T>(
           return kept;
         },
       })
-    : { report: reportKey(key, [run], baseline, rules), goes: 1 };
+    : { report: reportKey(key, [run], baseline, rules, minSamples), goes: 1 };
   const { report, goes, says } = judged;
   const outcome = outcomeOf(report);
   const remeasured =

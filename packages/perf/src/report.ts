@@ -9,6 +9,7 @@ import {
   type Comparison,
 } from './compare.js';
 import type { Noise, PerfRecord } from './record.js';
+import { budgetHeldToRelease, heldToRelease } from './release.js';
 import { median } from './stats.js';
 import { bySteps, stepsOf } from './steps-check.js';
 import type { RunKey } from './store.js';
@@ -39,12 +40,16 @@ export type KeyReport = RunKey & {
   stepsChanged?: string;
 };
 
-/** The newest `runs` (newest first) of a key against its baseline; runs of a metric are pooled. */
+/**
+ * The newest `runs` (newest first) of a key against its baseline; runs of a metric are pooled. `minSamples`: a release's
+ * gate, whose pass has that many samples on each side and no load on either.
+ */
 export function reportKey(
   key: RunKey,
   runs: PerfRecord[][],
   baseline: Baseline | undefined,
   rules: BudgetRule[],
+  minSamples?: number,
 ): KeyReport {
   const newest = runs[0] ?? [];
   // a run of other steps, or of a wrapped command where the newest is not, measured something else: it is no sample
@@ -66,7 +71,11 @@ export function reportKey(
   }));
   const { comparisons, changed } = bySteps(
     [
-      ...pooled.map((r) => compareMetric(r.kind, r, baseline?.metrics[r.kind], r.unit, r.better)),
+      ...pooled.map((r) => {
+        const base = baseline?.metrics[r.kind];
+        const c = compareMetric(r.kind, r, base, r.unit, r.better);
+        return minSamples === undefined ? c : heldToRelease(c, r.noise, base, minSamples);
+      }),
       ...unmeasured(
         baseline,
         pooled.map((r) => r.kind),
@@ -82,7 +91,11 @@ export function reportKey(
     baselined: baseline !== undefined,
     noise: [...new Set(pooled.flatMap((r) => r.noise))],
     comparisons,
-    budgets: checkBudgets(pooled, rules),
+    budgets: pooled.flatMap((r) =>
+      checkBudgets([r], rules).map((b) =>
+        minSamples === undefined ? b : budgetHeldToRelease(b, r, minSamples),
+      ),
+    ),
     ...(changed && { stepsChanged: changed }),
   };
 }
@@ -107,6 +120,10 @@ export const comparisonLine = (c: Comparison) => {
   return `${c.kind}: ${shown(c.current)} ${c.unit}${against}${change} [n ${c.n.current}/${c.n.baseline}]${marksOf(c)}${c.note ? `: ${c.note}` : ''}`;
 };
 
+/** A number against a limit of the project's, and what a release's gate left open of it. */
+const budgetLine = (b: BudgetResult) =>
+  `${b.kind}: ${shown(b.value)} (${b.limit})${b.open ? `, ${b.open.why}` : ''}`;
+
 const line = (c: Comparison) => `${c.verdict.padEnd(11)} ${comparisonLine(c)}`;
 
 export function toText(reports: KeyReport[]): string {
@@ -121,7 +138,8 @@ export function toText(reports: KeyReport[]): string {
     `${r.app} ${r.scenario} on ${r.deviceClass} (run ${r.run}, ${r.at})${r.noise.length ? `; noise: ${r.noise.join(', ')}` : ''}`,
     ...r.comparisons.map((c) => `  ${line(c)}`),
     ...r.budgets.map(
-      (b) => `  ${b.ok ? 'ok         ' : 'over budget'} ${b.kind}: ${shown(b.value)} (${b.limit})`,
+      (b) =>
+        `  ${b.open ? `${b.open.status} budget` : b.ok ? 'ok         ' : 'over budget'} ${budgetLine(b)}`,
     ),
     ...(r.stepsChanged ? [`  steps-changed ${r.stepsChanged}`] : []),
   ]);
@@ -186,7 +204,7 @@ export function toJUnit(reports: KeyReport[]): string {
       }),
       ...r.budgets.map(
         (b) =>
-          `<testcase classname="${name}" name="budget ${xmlText(b.kind)}">${b.ok ? '' : `<failure message="${xmlText(`${shown(b.value)} over ${b.limit}`)}"/>`}</testcase>`,
+          `<testcase classname="${name}" name="budget ${xmlText(b.kind)}">${b.open ? `<skipped message="${xmlText(`inconclusive: ${shown(b.value)} (${b.limit}), ${b.open.why}`)}"/>` : b.ok ? '' : `<failure message="${xmlText(`${shown(b.value)} over ${b.limit}`)}"/>`}</testcase>`,
       ),
       ...(unjudged(r)
         ? [

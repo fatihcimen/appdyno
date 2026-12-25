@@ -110,6 +110,7 @@ export function statusOf(r: KeyReport): GateStatus {
   const said = new Set<GateStatus>([
     ...judged(r).map((c) => STATUS_OF[c.verdict]),
     ...(r.budgets.some((b) => !b.ok) ? (['over-budget'] as const) : []),
+    ...r.budgets.flatMap((b) => b.open?.status ?? []),
     ...(r.stepsChanged ? (['steps-changed'] as const) : []),
     ...(unjudged(r) ? (['no-baseline'] as const) : []),
   ]);
@@ -145,6 +146,14 @@ export function reasonsOf(reports: KeyReport[]): string[] {
           status: 'over-budget' as const,
           text: `over-budget ${b.kind} in ${where}: ${b.value} (${b.limit})`,
         })),
+      ...r.budgets.flatMap(({ kind, value, limit, open }) =>
+        open
+          ? {
+              status: open.status,
+              text: `${open.status} budget ${kind} in ${where}: ${value} (${limit}), ${open.why}`,
+            }
+          : [],
+      ),
       ...(r.stepsChanged
         ? [
             {

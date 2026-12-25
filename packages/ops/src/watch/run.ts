@@ -119,6 +119,7 @@ async function gateOf(
       await latestRuns(ctx.measurementsDir, key, 1),
       await loadBaseline(ctx.perfDir, key),
       await loadBudgets(ctx.perfDir),
+      ctx.options.minSamples,
     ),
   ];
   return { outcome: gateOutcome(reports), line: outcomeLine(reports), reasons: reasonsOf(reports) };

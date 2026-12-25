@@ -13,7 +13,7 @@ describe('usage', () => {
     expect(line('install')).toBe('install [--yes] [--dry-run] [--remove]');
     expect(line('ios build')).toBe('ios build [--no-fetch]');
     expect(line('test')).toBe(
-      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]',
+      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]',
     );
     expect(line('pool up')).toBe('pool up [--ios N] [--android N] [--from S]... [--force]');
     expect(line('bench')).toBe('bench --serial S [--n 50] [--out file] [--max-load N]');
@@ -125,8 +125,8 @@ describe('usage', () => {
       opsFor(new ServerContext(DEFAULT_POLICY, [])).compare_performance?.input.shape ?? {},
     );
     // the command line's own: the folder a context keeps its runs in, the device it drives, shared or not, and what an
-    // undecided change exits
-    const own = ['measurements', 'device', 'share', 'inconclusive'];
+    // undecided change exits, and what a release asks a pass for
+    const own = ['measurements', 'device', 'share', 'inconclusive', 'min-samples'];
     const camel = (flag: string) => flag.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
     for (const name of [
       'perf compare|baseline|budget',

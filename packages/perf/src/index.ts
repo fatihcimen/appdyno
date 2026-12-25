@@ -3,6 +3,7 @@ export * from './record.js';
 export * from './compare.js';
 export * from './store.js';
 export * from './report.js';
+export { isSampleCount } from './release.js';
 export * from './outcome.js';
 export * from './remeasure.js';
 export * from './steps-check.js';
