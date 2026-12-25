@@ -110,6 +110,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
   NSDictionary *hosts = [_counts[@"hosts"] isKindOfClass:NSDictionary.class] ? _counts[@"hosts"] : nil;
   _list.hostCounts = narrowed ? nil : hosts;
+  _list.narrowed = narrowed;
   _list.rows = left;
 }
 

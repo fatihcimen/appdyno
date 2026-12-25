@@ -186,6 +186,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Details Under the List", "Ayrıntılar Listenin Altında"},
     {"Show the Details Under the List", "Ayrıntıları Listenin Altında Göster"},
     {"Show the Details Beside the List", "Ayrıntıları Listenin Yanında Göster"},
+    {"Collapse All Hosts", "Tüm Host'ları Daralt"},
+    {"Expand All Hosts", "Tüm Host'ları Genişlet"},
     {"In-App Capture", "Uygulama İçi Yakalama"},
     {"Start Capture", "Yakalamayı Başlat"},
     {"Stop Capture", "Yakalamayı Durdur"},

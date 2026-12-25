@@ -16,7 +16,7 @@ static const struct {
   MVNetworkColumnShow show;
 } kColumns[] = {
     {"mark", "", 22, 22, 22, NO, MVNetworkColumnAlways},
-    {"id", "ID", 40, 36, 90, YES, MVNetworkColumnWide},
+    {"id", "ID", 48, 36, 90, YES, MVNetworkColumnWide},
     {"status", "Status", 52, 44, 120, NO, MVNetworkColumnAlways},
     {"method", "Method", 58, 46, 120, NO, MVNetworkColumnAlways},
     {"path", "Path", 260, 160, 10000, NO, MVNetworkColumnAlways},
@@ -159,74 +159,6 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 }
 @end
 
-@implementation MVNetworkGroupCell {
-  NSTextField *_host, *_failed, *_count;
-  MVInk *_mark;
-}
-
-- (instancetype)initWithFrame:(NSRect)frame {
-  if ((self = [super initWithFrame:frame])) {
-    self.identifier = @"networkGroup";
-    _host = MVContentText(@"", MVStyleHeading);
-    _host.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    [_host setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _failed = MVContentText(@"", MVStyleSub);
-    _count = MVContentText(@"", MVStyleSub);
-    _count.textColor = MVQuietColor();
-    _mark = [[MVInk alloc] initWithSymbol:@"exclamationmark.triangle.fill" color:MVMarkRed() size:10];
-    for (NSView *view in @[_host, _mark, _failed, _count]) {
-      view.translatesAutoresizingMaskIntoConstraints = NO;
-      [self addSubview:view];
-      [view.centerYAnchor constraintEqualToAnchor:self.centerYAnchor].active = YES;
-    }
-    for (NSView *end in @[_mark, _failed, _count]) [end setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [NSLayoutConstraint activateConstraints:@[
-      [_host.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                          constant:4],
-      [_count.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                            constant:-8],
-      [_failed.trailingAnchor constraintEqualToAnchor:_count.leadingAnchor
-                                             constant:-10],
-      [_mark.trailingAnchor constraintEqualToAnchor:_failed.leadingAnchor
-                                           constant:-3],
-      [_mark.widthAnchor constraintEqualToConstant:12],
-      [_mark.heightAnchor constraintEqualToConstant:12],
-      [_host.trailingAnchor constraintLessThanOrEqualToAnchor:_mark.leadingAnchor
-                                                     constant:-8],
-    ]];
-  }
-  return self;
-}
-
-- (void)show:(MVRow *)row {
-  // at the text size chosen, which may have changed since the cell was made
-  _host.font = MVPaneFont(12, NSFontWeightSemibold);
-  _failed.font = MVPaneDigits(11, NSFontWeightSemibold);
-  _count.font = MVPaneDigits(11, NSFontWeightRegular);
-  _host.stringValue = row.title;
-  _count.stringValue = MVFormat(row.count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(row.count)]);
-  _failed.stringValue = MVFormat(@"%@ failed", @[MVCount(row.failed)]);
-  _failed.hidden = _mark.hidden = row.failed == 0;
-  self.accessibilityLabel = row.says;
-}
-
-- (NSString *)words {
-  return [NSString stringWithFormat:@"%@|%@|%@", _host.stringValue, _failed.hidden ? @"" : _failed.stringValue, _count.stringValue];
-}
-@end
-
-MVRow *MVNetworkGroupRow(NSString *host, NSUInteger count, NSUInteger failed) {
-  MVRow *row = [MVRow headerNamed:host];
-  // no request's: a request's key is its number
-  row.key = [@"host " stringByAppendingString:host];
-  row.count = count;
-  row.failed = failed;
-  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObjects:host, MVFormat(count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(count)]), nil];
-  if (failed) [says addObject:MVFormat(@"%@ failed", @[MVCount(failed)])];
-  row.says = [says componentsJoinedByString:@", "];
-  return row;
-}
-
 void MVNetworkAddColumns(NSTableView *table) {
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSString *key = @(kColumns[i].key);
@@ -242,10 +174,32 @@ void MVNetworkAddColumns(NSTableView *table) {
   MVNetworkSizeColumns(table, MVPaneTextScale());
 }
 
-/// The columns' names over the rows: small, medium and quiet, in a row of their own a little higher than a request's.
+/// The quiet ink of a column's name. The system blends the row of them with what is behind it, which in dark lights the
+/// ink up to a shade under the main one: there it is thinner by as much.
+static NSColor *nameInk(void) {
+  return [NSColor colorWithName:nil
+                dynamicProvider:^NSColor *(NSAppearance *look) {
+                  return MVIsDark(look) && !MVStrongContrast() ? [MVQuietColor() colorWithAlphaComponent:0.75] : MVQuietColor();
+                }];
+}
+
+void MVNetworkNameColumns(NSTableView *table) {
+  NSString *by = table.sortDescriptors.firstObject.key;
+  for (NSTableColumn *column in table.tableColumns) {
+    BOOL sorts = [column.identifier isEqual:by];
+    NSTableHeaderCell *cell = column.headerCell;
+    NSMutableParagraphStyle *line = [NSMutableParagraphStyle new];
+    line.alignment = cell.alignment;
+    line.lineBreakMode = NSLineBreakByTruncatingTail;
+    cell.font = MVPaneFont(kNameSize, sorts ? NSFontWeightSemibold : NSFontWeightMedium);
+    cell.attributedStringValue = [[NSAttributedString alloc] initWithString:cell.stringValue attributes:@{NSFontAttributeName: cell.font, NSForegroundColorAttributeName: sorts ? MVInkColor() : nameInk(), NSParagraphStyleAttributeName: line}];
+  }
+  table.headerView.needsDisplay = YES;
+}
+
+/// The columns' names in a row of their own, a little higher than a request's.
 static void sizeNames(NSTableView *table) {
-  NSFont *font = MVPaneFont(kNameSize, NSFontWeightMedium);
-  for (NSTableColumn *column in table.tableColumns) column.headerCell.font = font;
+  MVNetworkNameColumns(table);
   NSRect names = table.headerView.frame;
   names.size.height = round(kNamesHigh * MVPaneTextScale());
   table.headerView.frame = names;

@@ -130,6 +130,11 @@ void MVCheckNetworkColumns(void) {
   far[@"at"] = @"2026-12-19T16:00:15.812Z";
   [pane show:MVNetworkProbing(@[MVNetworkRequest(11, @"GET", @"https://api.shop.test/v2/cart", 404, 5), far])];
   checkRoom(pane);
+  // the number an agent names a request by, whole after a long capture
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(99999, @"GET", @"https://api.shop.test/v2/cart", 200, 5)])];
+  MVNetworkCell *number = cell(pane, @"99999", @"id");
+  MVCheck(@"columns: a request's number stands whole in its column as it starts, to five figures", [number.words isEqual:@"#99999"] && !number.cut, [NSString stringWithFormat:@"%@, %.0f of %.0f", number.words, NSWidth(number.frame), number.needs]);
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(11, @"GET", @"https://api.shop.test/v2/cart", 404, 5), far])];
   checkChosen(pane);
   checkFit(pane);
   [pane leaveHome];

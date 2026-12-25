@@ -261,7 +261,35 @@ static void checkWords(void) {
   MVCheck(@"ink: in Turkish a request's body is its gövde, a push's its metin, and a capture that is off is no kayıt", [said isEqual:@"Gövde"] && [push isEqual:@"Metin"] && [off isEqual:@"Ağ yakalaması kapalı"], [NSString stringWithFormat:@"%@, %@, %@", said, push, off]);
 }
 
+/// The columns' names are quiet over the requests, and the one the list is sorted by stands out among them.
+static void checkNames(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/ok", 200, 5)])];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane.home setContentSize:NSMakeSize(760, 480)];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL right = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    pane.home.appearance = [NSAppearance appearanceNamed:look];
+    // by when each began, whose column a narrow list has not
+    [list sortBy:@"at"];
+    MVPump(0.05);
+    double quiet = reads(list.tableView.headerView);
+    [list sortBy:@"path"];
+    MVPump(0.05);
+    double sorted = reads(list.tableView.headerView);
+    right &= quiet >= 4.5 && quiet < 11 && sorted > quiet + 2;
+    [said addObject:[NSString stringWithFormat:@"%.1f, sorted %.1f", quiet, sorted]];
+  }
+  [pane leaveHome];
+  MVCheck(@"ink: the columns' names are in the quiet ink, and the one the list is sorted by in the main one, in light and dark", right, [said componentsJoinedByString:@" | "]);
+}
+
 void MVCheckNetworkInk(MVNetworkPane *pane) {
+  checkNames();
   checkStripes(pane);
   checkStatuses(pane);
   checkSplit(pane);
