@@ -72,7 +72,7 @@ function show(t) {
     ...(now.memory ? [line('memory: ' + now.memory.mb + ' MB')] : []),
     ...(now.traffic ? [line('network: ' + now.traffic.inKbps + ' kbit/s in, ' + now.traffic.outKbps + ' out')] : []),
   ]);
-  say('now-requests', now.requests.map((r) => line(r.name + (r.status ? ' ' + r.status : '') + (r.ms === undefined ? '' : ', ' + r.ms + ' ms'), r.failed ? 'late' : '')));
+  say('now-requests', now.requests.map((r) => line(r.name + (r.status ? ' ' + r.status : '') + (r.ms === undefined ? '' : ', ' + r.ms + ' ms') + (r.every ? ', ' + r.every : ''), r.failed ? 'late' : '')));
   say('now-logs', [...now.logs.map((l) => line(l.text, l.level)), ...(now.logsMore ? [line(now.logsMore + ' more within half a second', 'none')] : [])]);
 }
 document.addEventListener('click', (e) => {

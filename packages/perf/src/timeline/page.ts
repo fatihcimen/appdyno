@@ -22,7 +22,7 @@ const OWN_STYLE = `.top{display:grid;grid-template-columns:minmax(0,300px) minma
 .track{flex:1;min-width:0;position:relative}.plot{display:block;width:100%;height:2.75rem}.absent{padding:.45rem 0;font-size:.8rem}
 #cursor{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--ink);pointer-events:none}
 #scrub{width:100%;margin:.4rem 0 0}
-.frame{stroke:var(--series);fill:none;vector-effect:non-scaling-stroke}.late{fill:var(--critical)}.touch,.step{fill:var(--series)}.tick{fill:var(--axis)}.warn{fill:var(--warning)}.error{fill:var(--critical)}
+.frame{stroke:var(--series);fill:none;vector-effect:non-scaling-stroke}.late{fill:var(--critical)}.touch,.step{fill:var(--series)}.tick{fill:var(--axis)}.timed{fill:var(--muted)}.warn{fill:var(--warning)}.error{fill:var(--critical)}
 .slow button{all:unset;cursor:pointer;display:block;width:100%}.slow button:hover,.slow button:focus-visible{text-decoration:underline}
 .holds{margin:.25rem 0 0;padding-left:1.1rem;font-size:.85rem}
 @media screen and (max-width:720px){.top{grid-template-columns:minmax(0,1fr)}}`;
@@ -85,6 +85,7 @@ function clockSection(t: Timeline) {
 
 /** What is in the file, said before anything else: it gets sent to people. */
 function holds(t: Timeline) {
+  const timed = t.network.marks.filter((r) => r.every).length;
   const items = [
     ...(t.video ? [`the screen, as a video of ${size(t.video.bytes)}, not painted over`] : []),
     ...(t.logs.marks.length
@@ -93,7 +94,9 @@ function holds(t: Timeline) {
         ]
       : []),
     ...(t.network.marks.length
-      ? [`${t.network.marks.length} requests: ${t.network.note ?? 'their names and timings'}`]
+      ? [
+          `${t.network.marks.length} requests${timed > 0 ? `, ${timed} of them on a timer` : ''}: ${t.network.note ?? 'their names and timings'}`,
+        ]
       : []),
     ...(t.steps.marks.length ? [`${t.steps.marks.length} steps, by name`] : []),
     ...(t.spans?.marks.length

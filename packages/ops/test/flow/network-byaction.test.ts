@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../../src/network-capture.js';
-import { stepOfAction, tiesOf } from '../../src/network-ties.js';
+import { everyOf, stepOfAction, tiesOf, timedOf } from '../../src/network-ties.js';
 import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf } from './harness.js';
@@ -114,6 +114,35 @@ describe('the requests an action began, in its answer', () => {
     });
   });
 
+  it('leaves what the app asks on a timer to no action, once its beat is seen', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe' });
+    at.probe.entries = [];
+    await call('tap_screen', TAP);
+    const from = Date.now() + 60_000;
+    const poll = (n: number, over: Partial<NetworkEntry> = {}) =>
+      soon({ url: 'https://api.test/v1/status?n=1', at: iso(from + n * 5_000), ms: 30, ...over });
+    at.probe.entries = [poll(0), poll(1), poll(2)];
+    // three on a beat are not one yet: time ties them to the action before them
+    expect(requestsLine((await call('tap_screen', TAP)).text)).toBe(
+      'requests: 0–2; GET /v1/status ×3',
+    );
+    const [, second] = tiesOf(at.device.serial).slice(-2);
+    at.probe.entries.push(poll(3), soon({ at: iso(from + 16_000) }), poll(4, { status: 500 }));
+    const tap = await call('tap_screen', TAP);
+    expect(requestsLine(tap.text)).toBe('requests: 4');
+    // one that failed is told all the same, as no action's
+    expect(tap.text).toContain('network: GET api.test/v1/status 500 (id 5)');
+    expect(second?.requests.map((r) => r.id)).toEqual([0]);
+    expect(timedOf(at.device.serial).at(-1)).toMatchObject({
+      method: 'GET',
+      place: 'api.test/v1/status',
+      everyMs: 5_000,
+      ids: [1, 2, 3, 5],
+    });
+    expect([5_100, 1_500, 30_000].map(everyOf)).toEqual(['every 5 s', 'every 1.5 s', 'every 30 s']);
+  });
+
   it('reads the capture no more often than an action did before', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
@@ -172,6 +201,27 @@ describe('the requests each action began, kept', () => {
     const page = readFileSync(join(dir, 'index.html'), 'utf8');
     expect(page).toContain('requests: 0 GET api.test/v1/cart 200, 1 POST api.test/v1/pay 500');
     expect(page).not.toContain('token=abc');
+    expect(page).not.toContain('on a timer');
+  });
+
+  it('says once above the steps of a report what the app asked on a timer, and under none', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe' });
+    const dir = join(at.dir, 'artifacts', 'report');
+    mkdirSync(dir, { recursive: true });
+    await call('record_session', { kind: 'report', action: 'start', dir });
+    // it began before the steps did, and one came as they ran
+    const from = Date.now() - 29_900;
+    const poll = (n: number) =>
+      soon({ url: 'https://api.test/v1/status', at: iso(from + n * 10_000), ms: 30 });
+    at.probe.entries = [soon(), ...[0, 1, 2, 3].map(poll)];
+    await call('tap_screen', TAP);
+    await call('record_session', { kind: 'report', action: 'stop' });
+    const page = readFileSync(join(dir, 'index.html'), 'utf8');
+    expect(page).toContain(
+      'asked by the app on a timer, by no step: GET api.test/v1/status every 10 s, 3 requests',
+    );
+    expect(page).toContain('requests: 0 GET api.test/v1/cart 200<');
   });
 
   it.each(['trace', 'dart'] as const)(

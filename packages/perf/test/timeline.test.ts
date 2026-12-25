@@ -135,6 +135,38 @@ describe('the page', () => {
     ]);
   });
 
+  it('shows what the app asked on a timer in a lane of its own, under no step', () => {
+    const poll = { ms: 80, name: 'GET a.example/status', status: 200, every: 'every 5 s' };
+    const mine = { at: FROM + 1_950, ms: 90, name: 'GET a.example/x', status: 200, id: 7, step: 0 };
+    const marks = [
+      mine,
+      { ...poll, id: 8, at: FROM + 1_960 },
+      { ...poll, id: 9, at: FROM + 6_960 },
+    ];
+    const html = renderTimeline(timeline({ network: { marks } }));
+    const laneOf = (name: string) =>
+      new RegExp(`<div class="name">${name}<.*?</div></div>`).exec(html)?.[0] ?? '';
+    const said = (name: string) =>
+      [...laneOf(name).matchAll(/<title>([^<]*)<\/title>/g)].map((m) => m[1]);
+    expect(said('Requests')).toEqual(['7 GET a.example/x 200, by step 1: tap']);
+    expect(said('Background')).toEqual([
+      '8 GET a.example/status 200, every 5 s, by no step',
+      '9 GET a.example/status 200, every 5 s, by no step',
+    ]);
+    // one address, one row
+    expect(new Set([...laneOf('Background').matchAll(/ y="(\d+)"/g)].map((m) => m[1])).size).toBe(
+      1,
+    );
+    expect(html).toContain('3 requests, 2 of them on a timer');
+    expect(renderTimeline(timeline())).not.toContain('Background');
+  });
+
+  it("says after a step what began once the step's call had ended", () => {
+    const late = { at: FROM + 4_000, name: 'GET a.example/late', step: 0 };
+    const html = renderTimeline(timeline({ network: { marks: [late] } }));
+    expect(html).toContain('<title>GET a.example/late, after step 1: tap</title>');
+  });
+
   it('says what its frames cannot see where a person reads it, not only on a hover', () => {
     const limits = 'A main thread held up draws no long frame';
     const html = renderTimeline(timeline({ frames: { marks: [], note: limits } }));

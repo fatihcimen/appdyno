@@ -11,7 +11,7 @@ import {
 import { writeTimeline } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import { captures, readCapture } from '../network-capture.js';
-import { tieByTime, tiesOf } from '../network-ties.js';
+import { tieByTime, tiesOf, timedOf } from '../network-ties.js';
 import { redactLog } from '../policy.js';
 import { stepsIn } from '../report-state.js';
 import type { Session } from '../session.js';
@@ -88,9 +88,10 @@ async function requestsOf(s: Session): Promise<Gathered['requests']> {
   const read = await readCapture(s, c).catch(() => undefined);
   if (!read) return { entries: [], why: `the capture by ${c.via} could not be read` };
   tieByTime(s.device.serial, c.since, read.entries);
-  const ties = tiesOf(s.device.serial).filter((t) => t.since === c.since);
+  const [ties, timed] = [tiesOf(s.device.serial), timedOf(s.device.serial)];
+  const ofThis = (t: { since: number }) => t.since === c.since;
   return read.entries.some((e) => e.at) || read.entries.length === 0
-    ? { entries: read.entries, ties }
+    ? { entries: read.entries, ties: ties.filter(ofThis), timed: timed.filter(ofThis) }
     : { entries: [], why: `the capture by ${c.via} counts traffic, and names no request` };
 }
 

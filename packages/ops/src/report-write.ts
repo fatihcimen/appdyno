@@ -16,7 +16,15 @@ import {
 import { holdsLines, type Contents } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { contentsOf, filesUnder } from './flow/test-record.js';
-import { stepOfAction, tiesOf, type Named, type Tie } from './network-ties.js';
+import {
+  everyOf,
+  stepOfAction,
+  tiesOf,
+  timedOf,
+  type Named,
+  type Tie,
+  type Timed,
+} from './network-ties.js';
 import { redactLog } from './policy.js';
 import { reportPage as page } from './report-page.js';
 import { reproOf } from './repro-page.js';
@@ -143,13 +151,30 @@ function requestsOf(steps: Step[], ties: readonly Tie[]) {
   return each;
 }
 
+/** What the app asked on a timer while the steps ran, said once: it is under no step, as none began it. */
+function timedNote(steps: Step[], timed: readonly Timed[], clean: Clean) {
+  const [from, to] = [steps[0]?.began ?? 0, Date.parse(steps.at(-1)?.at ?? '')];
+  const during = timed.filter((t) => t.last >= from && t.first <= to);
+  if (during.length === 0) return [];
+  const said = during.map(
+    (t) =>
+      `${t.method} ${t.place} ${everyOf(t.everyMs)}, ${t.ids.length} ${t.ids.length === 1 ? 'request' : 'requests'}`,
+  );
+  return [
+    `<p class="note">${esc(clean(`asked by the app on a timer, by no step: ${said.join('; ')}`))}</p>`,
+  ];
+}
+
 function stepsSection(
   steps: Step[],
   since: number | undefined,
-  ties: readonly Tie[],
+  { ties, timed }: { ties: readonly Tie[]; timed: readonly Timed[] },
   clean: Clean,
 ) {
-  const out = [`<h2>Steps (${steps.length})</h2>`];
+  const out = [
+    `<h2>Steps (${steps.length})</h2>`,
+    ...(steps.length > 0 ? timedNote(steps, timed, clean) : []),
+  ];
   if (steps.length === 0)
     out.push(
       `<p class="note">${since ? 'no step ran' : 'none kept: record_session with kind report keeps them'}</p>`,
@@ -320,7 +345,12 @@ export async function writeReport(
       contents,
       repro?.head(crashes.first, await crashSince(s, repro.replayed)),
     ),
-    ...stepsSection(steps, since, tiesOf(s.device.serial), clean),
+    ...stepsSection(
+      steps,
+      since,
+      { ties: tiesOf(s.device.serial), timed: timedOf(s.device.serial) },
+      clean,
+    ),
     ...now,
     ...videoSection(steps, dir),
     ...log.html,

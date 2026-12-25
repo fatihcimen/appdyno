@@ -314,7 +314,7 @@ How this was checked, and on which devices: [the evidence](perf-evidence.md#anot
 
 ## One timeline
 
-A timeline puts what happened in a journey on one clock, in one HTML file: the video, touches, steps, frames, requests, traffic, the log and memory. Click a slow frame and the video goes to that moment, with the requests and the log lines around it. The file opens with no server and no network, and can be sent to someone. A request an action began is marked on its step's row too, where it began.
+A timeline puts what happened in a journey on one clock, in one HTML file: the video, touches, steps, frames, requests, traffic, the log and memory. Click a slow frame and the video goes to that moment, with the requests and the log lines around it. The file opens with no server and no network, and can be sent to someone. A request an action began is marked on its step's row too, where it began; one that began once the step's call had ended says `after step 3` and not `by step 3`, as time is all that ties it. What the app [asks on a timer](tools.md#the-requests-an-action-began) is in a row of its own, **Background**, under no step.
 
 ```sh
 appdyno timeline --app com.example.app --flow journey.flow    # a flow, or --seconds 30 of your own hands
