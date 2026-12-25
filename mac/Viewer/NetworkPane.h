@@ -167,6 +167,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
 - (void)sayBar;
 /// Its buttons with their words, or by their marks alone, as the window has the room.
 - (void)fitBar;
+/// The search in the toolbar, put back where a person took it off or hid the toolbar.
+- (void)bringFilter;
 - (void)offerGo;
 - (void)nameHome;
 @end

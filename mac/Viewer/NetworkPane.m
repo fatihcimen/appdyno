@@ -332,7 +332,16 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (void)focusFilter {
-  if (_filter.enabled) [_filter focus];
+  if (!_filter.enabled) return;
+  [self bringFilter];
+  if (_filter.window) return [_filter focus];
+  // one put back is in the window once the toolbar is laid out, on the next turn
+  __weak MVNetworkPane *weak = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    MVNetworkPane *pane = weak;
+    [pane.home layoutIfNeeded];
+    [pane.filter focus];
+  });
 }
 
 - (NSArray<MVRow *> *)rows {

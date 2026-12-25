@@ -93,6 +93,20 @@ static NSMenuItem *overflowOf(NSString *name, id target) {
   MVToggleBar(_home);
 }
 
+/// The search in the toolbar, for Find: put back where a person took it off, and the toolbar shown where they hid it.
+- (void)bringFilter {
+  NSToolbar *bar = _home.toolbar;
+  if (!bar.visible) MVToggleBar(_home);
+  NSArray<NSToolbarItemIdentifier> *items = [bar.items valueForKey:@"itemIdentifier"];
+  if ([items containsObject:@"networkFind"]) return;
+  // after what stands before it as the toolbar is made, and the space that parts them
+  NSUInteger at = 0;
+  for (NSString *name in @[@"networkCapture", @"networkClear"])
+    if ([items containsObject:name]) at = MAX(at, [items indexOfObject:name] + 1);
+  if (at < items.count && [items[at] isEqual:NSToolbarSpaceItemIdentifier]) at++;
+  [bar insertItemWithItemIdentifier:@"networkFind" atIndex:(NSInteger)at];
+}
+
 /// As a person left the toolbar of the last such window, of the items this version has.
 - (NSArray<NSToolbarItemIdentifier> *)keptItems {
   NSArray *kept = [MVDefaults() arrayForKey:kKept];
@@ -139,7 +153,7 @@ static NSMenuItem *overflowOf(NSString *name, id target) {
   __weak MVNetworkPane *weak = self;
   dispatch_async(dispatch_get_main_queue(), ^{
     MVNetworkPane *pane = weak;
-    if (!pane->_home.toolbar) return;
+    if (!pane || !pane->_home.toolbar) return;
     NSArray *now = [pane->_home.toolbar.items valueForKey:@"itemIdentifier"];
     if ([now isEqual:standing()]) [MVDefaults() removeObjectForKey:kKept];
     else [MVDefaults() setObject:now forKey:kKept];

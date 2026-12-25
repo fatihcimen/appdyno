@@ -215,6 +215,42 @@ static void checkKept(MVNetworkPane *pane) {
   MVCheck(@"toolbar: an item taken off is off the next window's too, and put back nothing is kept", ![kept containsObject:@"networkClear"] && kept.count == was.count - 1 && none && [[bar.items valueForKey:@"itemIdentifier"] isEqual:was], [NSString stringWithFormat:@"%@ | none kept %d", [kept componentsJoinedByString:@" "], none]);
 }
 
+/// Find where a person took the search off the toolbar, or hid the toolbar: it is there again, with the keyboard in it.
+static void checkFind(MVNetworkPane *pane) {
+  NSToolbar *bar = pane.home.toolbar;
+  [pane show:running(@{})];
+  NSArray *was = [bar.items valueForKey:@"itemIdentifier"];
+  [bar removeItemAtIndex:(NSInteger)[was indexOfObject:@"networkFind"]];
+  bar.visible = NO;
+  MVPump(0.05);
+  [pane focusFilter];
+  MVPump(0.05);
+  NSTextField *field = [pane.filter valueForKey:@"_field"];
+  MVCheck(@"toolbar: Find brings back the search a person took off it, and the toolbar they hid, with the keyboard in the search", bar.visible && [[bar.items valueForKey:@"itemIdentifier"] isEqual:was] && pane.filter.window == pane.home && field.currentEditor, [NSString stringWithFormat:@"visible %d, enabled %d, in its window %d, first %@, %@", bar.visible, pane.filter.enabled, pane.filter.window == pane.home, [pane.home.firstResponder class], [[bar.items valueForKey:@"itemIdentifier"] componentsJoinedByString:@" "]]);
+  [pane.home makeFirstResponder:nil];
+  [MVDefaults() removeObjectForKey:@"toolbar.network"];
+}
+
+/// A toolbar changed, and Find pressed, as the window goes with its device: what waits for the next turn finds no pane.
+static void checkGone(void) {
+  __weak MVNetworkPane *left = nil;
+  @autoreleasepool {
+    MVNetworkPane *pane = [MVNetworkPane new];
+    pane.onSend = ^(__unused NSDictionary *message) {
+    };
+    [pane openWindow:YES];
+    [pane show:running(@{})];
+    NSToolbar *bar = pane.home.toolbar;
+    [bar removeItemAtIndex:(NSInteger)[[bar.items valueForKey:@"itemIdentifier"] indexOfObject:@"networkFind"]];
+    [pane focusFilter];
+    [pane leaveHome];
+    left = pane;
+  }
+  BOOL gone = !left;
+  MVPump(0.05);
+  MVCheck(@"toolbar: one changed as its device's window goes keeps nothing of it, and asks nothing of it after", gone && ![MVDefaults() objectForKey:@"toolbar.network"], [NSString stringWithFormat:@"gone %d", gone]);
+}
+
 void MVCheckNetworkBar(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
@@ -227,6 +263,8 @@ void MVCheckNetworkBar(void) {
   checkActs(pane, sent);
   checkMenu(pane, sent);
   checkKept(pane);
+  checkFind(pane);
   [pane leaveHome];
+  checkGone();
   checkFits();
 }
