@@ -16,6 +16,8 @@ void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
 void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor);
 /// The window's regions: its toolbar, its scope bar, its list and its card, at each size it takes.
 void MVCheckNetworkLayout(void);
+/// The window's toolbar: what stands in it at each width, what each does and says, and what is kept of a person's own.
+void MVCheckNetworkBar(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
 /// The list's columns by its width and by a person's choice.

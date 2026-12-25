@@ -34,6 +34,21 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 @property(nonatomic, copy, nullable) NSString *does;
 @end
 
+/// A button of the window's toolbar: a mark and its words in the main ink, and a figure after them in the quiet one. `brief`,
+/// where the window has no room for the words, it is its mark and its figure alone.
+@interface MVBarAct : MVScopeChip
++ (instancetype)actNamed:(NSString *)name symbol:(NSString *)symbol words:(NSString *)words target:(id)target action:(SEL)action;
+@property(nonatomic) BOOL brief;
+@end
+
+/// A choice in the toolbar that draws its own mark and words, in a hue where what is chosen is worth one: AppKit fades a
+/// pop-up's in a window behind others, which this one usually is, under what can be read.
+@interface MVBarPopUp : NSPopUpButton
+@property(nonatomic, copy, nullable) NSString *symbol;
+@property(nonatomic, nullable) NSColor *hue;
+@property(nonatomic) BOOL brief;
+@end
+
 @class MVFilterField;
 
 /// A chip that opens a menu under itself: what is chosen in it stands in the chip's own words, with a mark that clears it.

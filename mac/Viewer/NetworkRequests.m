@@ -10,7 +10,7 @@
 
 static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420, kCascade = 24;
 
-@interface MVNetworkRequestWindow : NSObject <NSWindowDelegate, NSMenuItemValidation>
+@interface MVNetworkRequestWindow : NSObject <NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation>
 @property(nonatomic, readonly) MVOffscreenWindow *window;
 @property(nonatomic, readonly) MVNetworkDetailView *card;
 @property(nonatomic, copy) NSString *key;
@@ -119,6 +119,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   if (item.action == @selector(findChosen:)) return [_card finds:item.tag];
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
   return MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+  [_pane menuNeedsUpdate:menu];
 }
 
 /// Let go of once its window has closed, not while it closes.

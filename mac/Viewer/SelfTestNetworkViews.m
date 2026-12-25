@@ -84,6 +84,26 @@ static double timedMs(NSWindow *window, void (^act)(void)) {
   return MVNowMs() - start;
 }
 
+/// The field the system draws a window's title in: of the title bar, in no part of the window's own.
+static NSTextField *_Nullable titleField(NSView *view, NSWindow *home) {
+  if (view == home.contentView) return nil;
+  if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:home.title]) return (NSTextField *)view;
+  for (NSView *child in view.subviews) {
+    NSTextField *found = titleField(child, home);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// What of the window's title is cut, as `MVCutWords` says it: the system gives a title a quarter of the window where its
+/// toolbar takes the rest, and shortens one that is longer.
+static NSArray<NSString *> *titleCut(MVNetworkPane *fresh) {
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  NSView *top = MVNetworkTop(fresh), *field = titleField(top, fresh.home);
+  if (field) MVCutWords(field, top, cut);
+  return cut;
+}
+
 /// The window's own words cut in a pane made anew, in its window at the least size it takes, in English and in Turkish,
 /// as `set` leaves it: its toolbar with it.
 static NSArray<NSString *> *cutIn(void (^set)(MVNetworkPane *fresh)) {
@@ -100,6 +120,9 @@ static NSArray<NSString *> *cutIn(void (^set)(MVNetworkPane *fresh)) {
     NSMutableArray<NSString *> *here = [NSMutableArray array];
     NSView *top = MVNetworkTop(fresh);
     MVCutWords(top, top, here);
+    // a title the system shortens is no fault of the layout's while the whole of it is under the pointer: that text alone
+    NSButton *shuts = [fresh valueForKey:@"_shut"];
+    if (MVStands(shuts, top) && [shuts.toolTip hasSuffix:[@"\n" stringByAppendingString:fresh.home.title]]) [here removeObjectsInArray:titleCut(fresh)];
     for (NSString *one in here) [found addObject:[NSString stringWithFormat:@"%@: %@", turkish.boolValue ? @"tr" : @"en", one]];
     [fresh leaveHome];
   }
@@ -277,13 +300,12 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                @"url": @"https://cdn.test/dot.png",
                                @"status": @200,
                                @"ms": @9}]}];
-  NSTextField *state = [pane valueForKey:@"_state"];
   NSButton *go = [pane valueForKey:@"_go"], *shut = [pane valueForKey:@"_shut"];
   MVLook(window, @"har");
   NSString *named = [@"ci run.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])];
-  BOOL quiet = [[pane valueForKey:@"_sections"] isHidden] && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_again"] isHidden] && [[pane valueForKey:@"_dot"] isHidden] && !MVNetworkOffers(pane, @"networkSave");
-  NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, state.accessibilityLabel, shut.title, MVStands(shut, MVNetworkTop(pane)), quiet, pane.note];
-  MVCheck(@"har: its requests stand in the list, its row named by the file with Close HAR, and nothing of a capture offered", pane.rows.count == 2 && [state.accessibilityLabel isEqual:named] && MVStands(shut, MVNetworkTop(pane)) && go.hidden && quiet && !pane.note.length, seen);
+  BOOL quiet = ![[pane valueForKey:@"_ruled"] isEnabled] && ![[pane valueForKey:@"_throttle"] isEnabled] && ![[pane valueForKey:@"_clear"] isEnabled] && [[pane valueForKey:@"_again"] isHidden] && !MVNetworkOffers(pane, @"networkSave");
+  NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, pane.stateSaid, shut.title, MVStands(shut, MVNetworkTop(pane)), quiet, pane.note];
+  MVCheck(@"har: its requests stand in the list, it is named by the file with Close HAR, and nothing of a capture offered", pane.rows.count == 2 && [pane.stateSaid isEqual:named] && MVStands(shut, MVNetworkTop(pane)) && go.hidden && quiet && !pane.note.length, seen);
   MVCheck(@"har: what the pane knows of the capture under it stands, so that a window that closes still asks before it ends another's rule", [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [[pane valueForKey:@"_othersRules"] boolValue], nil);
   [sent removeAllObjects];
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /login");
@@ -310,23 +332,27 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   NSButton *actions = MVFindControl(card, @"networkActions");
   NSString *readOnly = MVWord(@"HAR files are read-only. You can copy addresses, but not mock or repeat requests.");
   MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [card.shown isEqual:@"{\n  \"ok\": true\n}"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
-  // a name as long as the one Save HAR gives is the window's title, and takes no room from Close HAR and the count
+  // a name as long as the one Save HAR gives is the window's title, and takes no room from Close HAR: whole in a window
+  // as it opens, and in one at its least size, where the system cuts it, under the pointer on Close HAR
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
-  [cut addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
-         [fresh show:@{@"op": @"network",
-                       @"har": saved,
-                       @"entries": @[@{@"id": @0,
-                                       @"method": @"GET",
-                                       @"url": @"https://a.test/x",
-                                       @"status": @200,
-                                       @"ms": @3}]}];
-         [fresh.home layoutIfNeeded];
-         NSTextField *line = [fresh valueForKey:@"_state"];
-         BOOL told = [fresh.home.title isEqual:saved] && [line.accessibilityLabel hasPrefix:saved];
-         if (!told || !MVStands([fresh valueForKey:@"_shut"], MVNetworkTop(fresh))) [cut addObject:[NSString stringWithFormat:@"%@ (%@)", line.stringValue, line.accessibilityLabel]];
-       })];
-  MVCheck(@"har: its row has Close HAR and the count whole in the window at its least size, the file's name its title, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
+  for (NSNumber *wide in @[@0, @1180])
+    [cut addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
+           if (wide.doubleValue) [fresh.home setContentSize:NSMakeSize(wide.doubleValue, 760)];
+           [fresh show:@{@"op": @"network",
+                         @"har": saved,
+                         @"entries": @[@{@"id": @0,
+                                         @"method": @"GET",
+                                         @"url": @"https://a.test/x",
+                                         @"status": @200,
+                                         @"ms": @3}]}];
+           [fresh.home layoutIfNeeded];
+           NSButton *shuts = [fresh valueForKey:@"_shut"];
+           BOOL told = [fresh.home.title isEqual:saved] && titleField(MVNetworkTop(fresh), fresh.home) && [fresh.stateSaid hasPrefix:saved] && [shuts.toolTip hasSuffix:saved];
+           if (!told || !MVStands(shuts, MVNetworkTop(fresh))) [cut addObject:[NSString stringWithFormat:@"%@ | %@", fresh.stateSaid, shuts.toolTip]];
+           if (wide.doubleValue) [cut addObjectsFromArray:titleCut(fresh)];
+         })];
+  MVCheck(@"har: Close HAR stands whole in the toolbar of the window at its least size, the file's name its title, whole as the window opens and under the pointer where the system cuts it, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (int i = 0; i < 3000; i++) [many addObject:@{@"id": @(i),
                                                    @"method": i % 4 ? @"GET" : @"POST",

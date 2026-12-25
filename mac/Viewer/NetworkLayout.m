@@ -36,6 +36,7 @@ static NSString *const kUnderKept = @"networkCardUnder";
   _under = !_under;
   if (!MVPlaceIsBehind()) [MVDefaults() setBool:_under forKey:kUnderKept];
   [self keepRoom];
+  [self fitBar];
 }
 
 - (BOOL)validateLayout:(NSMenuItem *)item {

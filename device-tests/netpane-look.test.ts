@@ -280,7 +280,8 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
           ).length > 0,
       );
       await looked('rules-by');
-      await click('networkShowRequests');
+      // the rules' button again, and the requests are back
+      await click('networkShowRules');
       await ok('capture_network', { action: 'throttle', throttle: '3g' });
       await until('the speed set', () => network((m) => m.throttle === '3g').length > 0);
       await looked('speed');

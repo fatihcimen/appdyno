@@ -127,9 +127,6 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
         MVNetworkCell *cell = [table viewAtColumn:column row:(NSInteger)at makeIfNecessary:YES];
         if (cell.words.length) [statuses addObject:[NSString stringWithFormat:@"%@%@ %.0f of %.0f", cell.cut ? @"CUT " : @"", cell.words, NSWidth(cell.bounds), cell.needs]];
       }
-      // the capture's own line is made here of a time and a count, and is the window's to keep whole
-      NSTextField *line = [fresh valueForKey:@"_state"];
-      if (!line.isHiddenOrHasHiddenAncestor && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.bounds) + 1) [here addObject:line.stringValue];
       if (here.count) [found addObject:[NSString stringWithFormat:@"%@: %@", name, [here componentsJoinedByString:@", "]]];
     };
     [fresh show:@{@"op": @"network",
@@ -156,7 +153,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     fresh.filter.failedOnly = NO;
     // the toolbar's items whole, none in its overflow
     NSMutableArray<NSString *> *away = [NSMutableArray array];
-    for (NSString *name in @[@"_captureRow", @"_sections", @"_filter", @"_more", @"_scope"])
+    for (NSString *name in @[@"_captureRow", @"_clear", @"_filter", @"_throttle", @"_ruled", @"_placed", @"_more", @"_scope"])
       if (!MVStands([fresh valueForKey:name], top)) [away addObject:name];
     MVCheck([NSString stringWithFormat:@"fits: at the window's least size each item of its toolbar stands whole, none in its overflow, and the scope bar over the list, in %@", turkish.boolValue ? @"Turkish" : @"English"], !away.count, [away componentsJoinedByString:@", "]);
     [[fresh valueForKey:@"_list"] selectKey:@"2"];
@@ -184,9 +181,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"text": @"In-app capture restarts the app: stop the recording first, or wait for the measure to end",
                   @"hint": @"allow it by --allow-urls with pay.example.test in it"}];
     state(@"refused");
-    MVSegments *sections = [fresh valueForKey:@"_sections"];
-    sections.chosen = 1;
-    sections.onChoose(1);
+    [fresh sectionChosen:1];
     state(@"rules");
     [[fresh.rules valueForKey:@"_table"] selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
     state(@"rule open");
@@ -197,8 +192,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"rules": @[],
                   @"entries": requests}];
     state(@"rule changed elsewhere");
-    sections.chosen = 0;
-    sections.onChoose(0);
+    [fresh sectionChosen:0];
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
                   @"was": @"probe",

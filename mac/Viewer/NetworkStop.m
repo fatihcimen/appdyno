@@ -93,11 +93,11 @@ BOOL MVCapturesClose(NSWindow *window) {
 
 /// The capture ended by the parent, saved as a HAR first where a person chose so: to the file they named, else the Desktop.
 - (void)stop:(BOOL)save file:(nullable NSString *)file closing:(BOOL)closing {
-  _go.enabled = NO;
   _closing = closing;
   // a stop is answered once the capture is read, which for a trace takes about a minute: its time is said as it goes
   NSString *words = MVWord([_capturing isEqual:@"trace"] ? @"Stopping the capture: reading the trace takes about a minute" : @"Stopping the capture");
   [self foot:@{@"sending": words, @"since": NSDate.date}];
+  [self offerGo];
   NSMutableDictionary *stop = [@{@"op": @"control", @"name": @"networkStop"} mutableCopy];
   if (save) stop[@"save"] = @YES;
   if (save && file) stop[@"file"] = file;

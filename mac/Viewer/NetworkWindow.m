@@ -1,5 +1,5 @@
-// The Network pane's own window, one to a device: as large as a person makes it and kept so, with what the capture is
-// doing, the sections and the filter in its toolbar, and the pane filling the rest. Closing it hides it and nothing
+// The Network pane's own window, one to a device: as large as a person makes it and kept so, under a toolbar of its own,
+// with the pane filling the rest. Closing it hides it and nothing
 // more: the capture runs on, and what it listed is there as it opens again. The pane reads the device while this window
 // or its summary in the Inspector shows.
 #import "Choices.h"
@@ -8,9 +8,8 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kWide = 1180, kTall = 760, kLeastWide = 1100, kLeastTall = 480;
-/// The capture's row and the filter in the toolbar, and what a HAR's row gives the filter of its own.
-static const double kCaptureWide = 290, kFilterWide = 210, kHarGives = 84;
+/// What the window opens at, and the least it takes: room beside a simulator on a small screen.
+static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 480;
 
 /// The window's own view, which names the device the pane's messages are of: its summary's, in that device's Inspector.
 @interface MVNetworkRoot : NSView <MVStaged>
@@ -22,11 +21,6 @@ static const double kCaptureWide = 290, kFilterWide = 210, kHarGives = 84;
   return MVStageOf(_of);
 }
 @end
-
-/// The toolbar's items, by their names: the capture's row at the start, the sections in the middle, the filter at the end.
-static NSArray<NSToolbarItemIdentifier> *items(void) {
-  return @[@"networkCapture", NSToolbarFlexibleSpaceItemIdentifier, @"networkSections", NSToolbarFlexibleSpaceItemIdentifier, @"networkFind", @"networkMenu"];
-}
 
 @implementation MVNetworkPane (Home)
 
@@ -41,14 +35,6 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
     [self.leadingAnchor constraintEqualToAnchor:root.leadingAnchor],
     [self.trailingAnchor constraintEqualToAnchor:root.trailingAnchor],
   ]];
-  // the capture's row has room for its time and its count beside its buttons, the sections for their names and counts,
-  // and the filter for a few words: each as wide at any size of the window, which at its least has room for them all, so
-  // that none goes into the toolbar's overflow
-  _captureWide = [_captureRow.widthAnchor constraintEqualToConstant:kCaptureWide];
-  _captureWide.active = YES;
-  [_sections.widthAnchor constraintEqualToConstant:250].active = YES;
-  _filterWide = [_filter.widthAnchor constraintEqualToConstant:kFilterWide];
-  _filterWide.active = YES;
   // the room a window is given goes to the list: a note above it is as tall as its lines, and grows no window
   [_note setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationVertical];
   [_note setContentCompressionResistancePriority:NSLayoutPriorityWindowSizeStayPut - 1 forOrientation:NSLayoutConstraintOrientationVertical];
@@ -60,62 +46,21 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
   NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
   MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
   home.releasedWhenClosed = NO;
-  // its toolbar's items whole, and a request open beside a list whose columns all stand in sight, in its language
+  // a list whose columns all stand in sight, in its language, with a request open under it
   [home allowContentFrom:NSMakeSize(MAX(kLeastWide, self.listLeast), kLeastTall)];
   home.tabbingMode = NSWindowTabbingModeDisallowed;
   // one flat ground for the list and what it opens, as a person reads them closely
   home.backgroundColor = MVPageColor();
   home.delegate = self;
   home.contentView = _root;
-  // one of its own: toolbars of one name follow each other's items, and each device's holds its own pane's views. Named
-  // by a count and not by the pane's address, which a pane made after one freed is given again
-  static NSUInteger made = 0;
-  NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network.%lu", (unsigned long)++made]];
-  bar.delegate = self;
-  bar.displayMode = NSToolbarDisplayModeIconOnly;
-  bar.allowsUserCustomization = NO;
-  home.toolbar = bar;
+  home.toolbar = [self newBar];
+  // a toolbar put on a window gives what is under it more height than it was made with
+  [home setContentSize:NSMakeSize(kWide, kTall)];
   home.toolbarStyle = NSWindowToolbarStyleUnified;
   _home = home;
-  [self showBar];
+  _barStands = YES;
+  [self fitBar];
   [self nameHome];
-}
-
-/// What the window lists, in its title: a HAR by its file's name, and the app's requests by the device they are of.
-- (void)nameHome {
-  _home.title = _har ?: MVWord(@"Network");
-  _home.subtitle = _har ? MVWord(@"HAR file") : _side.deviceName ?
-                                                                 : @"";
-}
-
-- (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
-  return items();
-}
-
-- (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
-  return items();
-}
-
-- (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)flag {
-  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkSections": _sections, @"networkFind": _filter, @"networkMenu": _more};
-  NSDictionary<NSString *, NSString *> *labels = @{@"networkCapture": @"Capture", @"networkSections": @"Requests", @"networkFind": @"Filter", @"networkMenu": @"More"};
-  if (!views[name]) return nil;
-  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
-  item.label = MVWord(labels[name]);
-  item.view = views[name];
-  return item;
-}
-
-/// A toolbar item stands only where what it holds does: an empty one is no control to press.
-- (void)showBar {
-  // a HAR's row has Close HAR and a count alone: what a capture's has beside them is the search's, which is what a file
-  // is opened for
-  CGFloat gives = _har ? kHarGives : 0;
-  _captureWide.constant = kCaptureWide - gives;
-  _filterWide.constant = kFilterWide + gives;
-  if (@available(macOS 15, *))
-    for (NSToolbarItem *item in _home.toolbar.items)
-      if (item.view) item.hidden = item.view.hidden;
 }
 
 - (NSWindow *)home {
@@ -159,6 +104,7 @@ static NSArray<NSToolbarItemIdentifier> *items(void) {
 
 - (void)windowDidResize:(NSNotification *)note {
   [self keepRoom];
+  [self fitBar];
 }
 
 /// Covered, minimized, hidden with the app or on another Space, and seen again: its time gone stops and starts.

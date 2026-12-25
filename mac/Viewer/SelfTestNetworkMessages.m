@@ -150,12 +150,12 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
 
 /// A capture by appdyno's own proxy, beside one through a person's proxy.
 static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
-  NSView *sections = [pane valueForKey:@"_sections"], *throttle = [pane valueForKey:@"_throttle"];
+  NSControl *rules = [pane valueForKey:@"_ruled"], *throttle = [pane valueForKey:@"_throttle"];
   NSButton *more = [pane valueForKey:@"_more"];
   [pane show:socketCapture(@"proxy", NO, 2, 1)];
-  MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", sections.hidden && throttle.hidden && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkByTime") && !MVNetworkOffers(pane, @"networkSave"), nil);
+  MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", !rules.enabled && !throttle.enabled && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkByTime") && !MVNetworkOffers(pane, @"networkSave"), nil);
   [pane show:socketCapture(@"proxy", YES, 2, 1)];
-  MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", !sections.hidden && !throttle.hidden && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkSave") && MVNetworkOffers(pane, @"networkByTime"), nil);
+  MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", rules.enabled && throttle.enabled && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkSave") && MVNetworkOffers(pane, @"networkByTime"), nil);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVRow *passed = nil, *tunnel = nil;
   for (MVRow *row in pane.rows) {
