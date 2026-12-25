@@ -76,7 +76,7 @@ static const double kWordsWide = 288;
     NSTextField *none = MVPaneNote(@"No results yet. A measure gives you a number to compare against.");
     none.maximumNumberOfLines = 0;
     _none = none;
-    NSStackView *next = [NSStackView stackViewWithViews:@[MVPlaceButton(@"Open Apps", @"pane:Apps", target, @selector(control:)), MVPlaceButton(@"Install App…", @"install", target, @selector(control:))]];
+    NSStackView *next = [NSStackView stackViewWithViews:@[MVPlaceMain(@"Open Apps", @"pane:Apps", target, @selector(control:)), MVPlaceButton(@"Install App…", @"install", target, @selector(control:))]];
     next.spacing = 8;
     MVEmptyState *open = [[MVEmptyState alloc] initWithName:@"perfNone" symbol:@"app.dashed" acts:@[next] inPane:YES];
     [open say:MVWord(@"Open one of your apps") words:MVWord(@"Its frame rate, CPU and memory show here.")];

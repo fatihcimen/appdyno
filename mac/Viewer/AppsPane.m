@@ -87,7 +87,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _quit = MVPlaceButton(@"Quit", @"appQuit", self, @selector(quitApp:));
     _remove = MVPlaceButton(@"Remove…", @"appRemove", self, @selector(removeApp:));
     [self enableAppButtons:NO];
-    _choose = MVPlaceButton(@"Install…", @"appInstall", self, @selector(choose:));
+    _choose = MVPlaceMain(@"Install…", @"appInstall", self, @selector(choose:));
     // a pull-down's first item is its title: the builds are put under it as the menu opens
     _builds = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
     _builds.identifier = @"appBuilds";

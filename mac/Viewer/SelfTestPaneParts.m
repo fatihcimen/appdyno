@@ -28,6 +28,40 @@ static NSWindow *holding(NSView *view, CGFloat wide) {
   return window;
 }
 
+/// Every button of a place in sight under `view` that stands out from the rest: filled, or on a tint of its own.
+static void standOut(NSView *view, NSMutableArray<NSString *> *names) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  if ([view isKindOfClass:MVAccentButton.class]) {
+    MVAccentButton *button = (MVAccentButton *)view;
+    if (!button.quiet || button.hue) [names addObject:button.identifier ?: button.title];
+  }
+  for (NSView *inside in view.subviews) standOut(inside, names);
+}
+
+/// What a person came to a pane for is told from the rest by its look: its main act alone is on the accent's tint, and no
+/// pane has two that stand out. Compare, Set and Install… read as every other button did.
+static void checkMainActs(void) {
+  NSButton *main = MVPlaceMain(@"Compare", @"mainAct", NSApp, @selector(terminate:));
+  MVCheck(@"buttons: a pane's main act is on the accent's tint, no filled one", ((MVAccentButton *)main).quiet && [[((MVAccentButton *)main).hue colorUsingColorSpace:NSColorSpace.sRGBColorSpace] isEqual:[MVAccent() colorUsingColorSpace:NSColorSpace.sRGBColorSpace]], nil);
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"acts",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
+  NSMutableArray<NSString *> *many = [NSMutableArray array], *found = [NSMutableArray array];
+  for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    [window showPane:pane];
+    MVPump(0.05);
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    standOut([window.inspector madePane:pane], names);
+    [found addObjectsFromArray:names];
+    if (names.count > 1) [many addObject:[names componentsJoinedByString:@" and "]];
+  }
+  BOOL those = [found containsObject:@"designCompare"] && [found containsObject:@"appInstall"];
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"buttons: no pane has two acts that stand out, and Compare and Install… do", !many.count && those, [NSString stringWithFormat:@"%@ | %@", [many componentsJoinedByString:@"; "], [found componentsJoinedByString:@", "]]);
+}
+
 /// A pane with nothing read yet: one empty state in the middle of its room, the wheel turning where it waits, nothing cut, in
 /// both languages. Eight looks stood for it, three of them a small line at the top of an empty pane.
 static void checkEmptyStates(void) {
@@ -298,6 +332,7 @@ void MVCheckPaneParts(void) {
   checkSections();
   checkFilters();
   checkEmptyStates();
+  checkMainActs();
   checkCopy();
   checkCopyAfterMenu();
 }

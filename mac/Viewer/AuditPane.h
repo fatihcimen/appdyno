@@ -44,7 +44,8 @@ NSString *MVSettingWords(NSString *setting);
   NSStackView *_now;
   /// ⋯: Check With Settings…, a setting alone, Baseline… and Update Baseline…, each asked before it changes anything.
   NSPopUpButton *_more;
-  NSMenuItem *_sweepAll, *_sweepOne, *_baseline, *_update;
+  NSMenuItem *_sweepOne, *_baseline, *_update;
+  NSButton *_sweepAll;
   /// A check with settings under way: its step now, how long it has taken, and Stop.
   MVWaitView *_sweeping;
   /// The folder the last Export wrote, which Show in Finder opens: it stays past the next check, as the folder does.

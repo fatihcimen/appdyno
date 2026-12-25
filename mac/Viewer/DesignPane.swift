@@ -45,7 +45,7 @@ extension String {
   @objc(_list) final let list = MVList()
   final let card = DesignCard()
   private let field = MVSendField("designFrame", frameWords, frameWords, NSNull(), #selector(compareTyped))
-  private let compareButton = MVPlaceButton("Compare", "designCompare", NSNull(), #selector(compareTyped))
+  private let compareButton = MVPlaceMain("Compare", "designCompare", NSNull(), #selector(compareTyped))
   /// Where a link needs a token and none is saved: the words, and Open Settings… beside them.
   private let token = MVPaneStack([], 6)
   private let notes = MVPaneNote("")

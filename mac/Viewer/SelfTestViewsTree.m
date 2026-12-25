@@ -186,7 +186,7 @@ static void checkWhole(MVWindow *window, MVViewsPane *pane) {
   BOOL marked = cell.content && ((MVOutlineLine *)cell.textField).content && ((MVOutlineLine *)cell.detail).content && cell.textField.lineBreakMode == NSLineBreakByTruncatingTail && cell.detail.lineBreakMode == NSLineBreakByTruncatingTail;
   [outline selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
   MVPump(0.05);
-  BOOL whole = row.detail.length && [pane.detail containsString:row.detail] && [pane.detail containsString:row.help];
+  BOOL whole = row.detail.length && [pane.detail hasPrefix:row.help] && [pane.detail containsString:[MVWord(@"Place") stringByAppendingString:@"\t"]] && [pane.detail containsString:[MVWord(@"Size") stringByAppendingString:@"\t"]];
   MVCheck(@"views: a row's words are the app's as read, its lines cut at their end, and the row chosen, the card under the outline holds them whole", marked && whole, [NSString stringWithFormat:@"marked %d; %@ / %@", marked, row.detail, pane.detail]);
   [pane choose:-1];
 }

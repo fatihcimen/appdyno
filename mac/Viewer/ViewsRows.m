@@ -3,6 +3,10 @@
 #import "ViewsPane.h"
 #import "Words.h"
 
+/// The card of the view chosen: the size of what names a line and of what it says, the room after the names' column, and
+/// under a line.
+static const CGFloat kNamed = 11, kValue = 12, kAfterNames = 10, kUnderLine = 2;
+
 NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views) {
   NSMutableIndexSet *shown = [NSMutableIndexSet indexSet];
   [views enumerateObjectsUsingBlock:^(NSDictionary *v, NSUInteger at, __unused BOOL *stop) {
@@ -83,15 +87,57 @@ static NSString *shortId(NSString *viewId) {
   return in.location == NSNotFound || [viewId hasPrefix:@"android:"] ? viewId : [viewId substringFromIndex:NSMaxRange(in)];
 }
 
-/// A view's id, its words and its frame, on one line.
-NSString *MVAboutView(NSDictionary *v, BOOL whole) {
+/// A view's id, its words and its frame, on one line, as its row has them.
+NSString *MVAboutView(NSDictionary *v) {
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  if ([v[@"id"] length]) [parts addObject:[@"#" stringByAppendingString:whole ? v[@"id"] : shortId(v[@"id"])]];
+  if ([v[@"id"] length]) [parts addObject:[@"#" stringByAppendingString:shortId(v[@"id"])]];
   NSString *words = [v[@"label"] length] ? v[@"label"] : v[@"text"];
   if (words.length) [parts addObject:[NSString stringWithFormat:@"“%@”", words]];
   NSDictionary *r = v[@"rect"];
   [parts addObject:[NSString stringWithFormat:@"%@,%@ %@×%@", MVViewsFigure(r[@"x"]), MVViewsFigure(r[@"y"]), MVViewsFigure(r[@"width"]), MVViewsFigure(r[@"height"])]];
   return [parts componentsJoinedByString:@"  "];
+}
+
+/// What is known of a view, each by its name: how the app names it, its words, where it stands, and what else was read.
+static NSArray<NSArray<NSString *> *> *knownOf(NSDictionary *v) {
+  NSMutableArray<NSArray<NSString *> *> *known = [NSMutableArray array];
+  if ([v[@"id"] length]) [known addObject:@[MVWord(@"Name"), v[@"id"]]];
+  NSString *words = [v[@"label"] length] ? v[@"label"] : v[@"text"];
+  if (words.length) [known addObject:@[MVWord(@"Text"), words]];
+  NSDictionary *r = v[@"rect"];
+  [known addObject:@[MVWord(@"Place"), [NSString stringWithFormat:@"%@, %@", MVViewsFigure(r[@"x"]), MVViewsFigure(r[@"y"])]]];
+  [known addObject:@[MVWord(@"Size"), [NSString stringWithFormat:@"%@ × %@", MVViewsFigure(r[@"width"]), MVViewsFigure(r[@"height"])]]];
+  if (v[@"alpha"]) [known addObject:@[MVWord(@"Alpha"), MVViewsFigure(v[@"alpha"])]];
+  if ([v[@"controller"] length]) [known addObject:@[MVWord(@"Controller"), v[@"controller"]]];
+  return known;
+}
+
+NSAttributedString *MVViewSaid(NSDictionary *v, NSString *heading, NSArray<NSString *> *placed) {
+  NSFont *name = [NSFont systemFontOfSize:kNamed], *value = [NSFont systemFontOfSize:kValue], *title = [NSFont systemFontOfSize:kValue weight:NSFontWeightSemibold];
+  NSArray<NSArray<NSString *> *> *known = knownOf(v);
+  CGFloat names = 0;
+  for (NSArray<NSString *> *one in known) names = MAX(names, ceil([one[0] sizeWithAttributes:@{NSFontAttributeName: name}].width));
+  // the values stand in one column, a long one's second line under its first
+  NSMutableParagraphStyle *column = [NSMutableParagraphStyle new];
+  column.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:names + kAfterNames options:@{}]];
+  column.headIndent = names + kAfterNames;
+  column.paragraphSpacing = kUnderLine;
+  NSMutableParagraphStyle *head = [NSMutableParagraphStyle new];
+  head.paragraphSpacing = 2 * kUnderLine;
+  NSMutableParagraphStyle *apart = [head mutableCopy];
+  apart.paragraphSpacingBefore = 3 * kUnderLine;
+  NSMutableAttributedString *said = [NSMutableAttributedString new];
+  void (^add)(NSString *, NSFont *, NSColor *, NSParagraphStyle *) = ^(NSString *words, NSFont *font, NSColor *color, NSParagraphStyle *style) {
+    [said appendAttributedString:[[NSAttributedString alloc] initWithString:words attributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: style}]];
+  };
+  add([[v[@"class"] description] ?: @"" stringByAppendingString:@"\n"], title, MVInkColor(), head);
+  for (NSArray<NSString *> *one in known) {
+    add([one[0] stringByAppendingString:@"\t"], name, MVQuietColor(), column);
+    add([one[1] stringByAppendingString:@"\n"], value, MVInkColor(), column);
+  }
+  add([heading stringByAppendingString:@"\n"], [NSFont systemFontOfSize:kNamed weight:NSFontWeightSemibold], MVQuietColor(), apart);
+  add([placed componentsJoinedByString:@"\n"], [NSFont monospacedSystemFontOfSize:kNamed weight:NSFontWeightRegular], MVInkColor(), NSParagraphStyle.defaultParagraphStyle);
+  return said;
 }
 
 /// A Flutter widget's file and line, its words and the element that shows them, on one line.
@@ -128,7 +174,7 @@ NSArray<MVOutlineRow *> *MVViewsRows(NSArray<NSDictionary *> *views, NSArray<NSD
     NSNumber *parent = [v[@"parent"] isKindOfClass:NSNumber.class] && [v[@"parent"] unsignedIntegerValue] < at ? v[@"parent"] : nil;
     NSString *over = parent && keys[parent.unsignedIntegerValue] != NSNull.null ? keys[parent.unsignedIntegerValue] : nil;
     NSString *title = shortClass([v[@"class"] description] ?: @"");
-    MVOutlineRow *row = [MVOutlineRow rowKeyed:keyOf(over ?: @"", v, counted) title:title detail:MVAboutView(v, NO) symbol:kindOf(title)];
+    MVOutlineRow *row = [MVOutlineRow rowKeyed:keyOf(over ?: @"", v, counted) title:title detail:MVAboutView(v) symbol:kindOf(title)];
     row.help = [v[@"class"] description];
     row.content = YES;
     keys[at] = row.key;

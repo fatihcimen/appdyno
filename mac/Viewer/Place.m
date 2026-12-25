@@ -157,6 +157,12 @@ NSButton *MVPlaceButton(NSString *title, NSString *name, id target, SEL action) 
   return button;
 }
 
+NSButton *MVPlaceMain(NSString *title, NSString *name, id target, SEL action) {
+  MVAccentButton *button = (MVAccentButton *)MVPlaceButton(title, name, target, action);
+  button.hue = MVAccent();
+  return button;
+}
+
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action) {
   return buttonNamed(title, name, target, action);
 }

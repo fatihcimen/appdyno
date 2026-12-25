@@ -261,7 +261,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   // a check with settings, as the parent answers it by name: asked from its menu, its steps as they come, then each
   // setting, what a setting showed, and what was not restored, plainly, with Restore Settings
   [sent removeAllObjects];
-  NSMenuItem *settings = moreItem(pane, @"auditSweep");
+  NSButton *settings = (NSButton *)MVFindControl(pane, @"auditSweep");
   chooseMore(pane, @"auditSweep:text");
   NSString *asked = [MVSheetSays(window, NSAlertFirstButtonReturn, nil) componentsJoinedByString:@"\n"];
   MVCheck(@"audit: a setting chosen under ⋯ asks first, by its name, and Check asks for it by the standard shown", [asked containsString:MVWord(@"Check the screen with settings?")] && [asked containsString:MVFormat(@"Changes %@, then restores it.", @[MVWord(@"Largest Text")])] && [sent.lastObject isEqual:@{@"op": @"control",
@@ -270,14 +270,15 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                                                                                                                                                                                                                                                                                                                     @"standard": @"wcag22-aa"}],
           [NSString stringWithFormat:@"%@ / %@", asked, sent]);
   [sent removeAllObjects];
-  chooseMore(pane, @"auditSweep");
+  [window pokeClick:@"auditSweep"];
+  MVPump(0.1);
   // Escape asks for nothing, and Return's button asks for each setting. The alert stands Cancel first whichever way its
   // buttons were added, and gives them their keys as it shows: they are read by what Escape and Return's button do
   asked = [MVSheetSays(window, 0, nil) componentsJoinedByString:@"\n"];
   NSString *notEscaped = press(window, nil);
   NSString *five = [NSString stringWithFormat:@"%@\n%@", MVFormat(@"Changes %@ settings, each restored after.", @[MVCount(5)]), [@[MVWord(@"Largest Text"), MVWord(@"The Other Appearance"), MVWord(@"Increase Contrast"), MVWord(@"Bold Text"), MVWord(@"Landscape")] componentsJoinedByString:@", "]];
   MVCheck(@"audit: Check With Settings… asks first how many settings it changes, each restored after, by name, and Escape, as Cancel, asks for nothing", [asked containsString:five] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Check")]] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Cancel")]] && !notEscaped && !sent.count, [NSString stringWithFormat:@"%@ / %@, sent %@", asked, notEscaped ?: @"Escape answered it", sent]);
-  chooseMore(pane, @"auditSweep");
+  [window pokeClick:@"auditSweep"];
   NSString *notReturned = press(window, @"auditSweepCheck");
   MVCheck(@"audit: Return's button on the sweep question is Check, and a click on it asks for each setting", !notReturned && [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], [NSString stringWithFormat:@"%@, sent %@", notReturned ?: @"Check clicked", sent]);
   id<MVAsks> answers = [window.inspector answering:@"accessibility"];
@@ -285,7 +286,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: setting"}];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: checking"}];
   titles = [pane.rows valueForKey:@"title"];
-  MVCheck(@"audit: a check with settings lists its steps as they come, each setting by its menu's name, and holds its menu", answers == pane && [titles isEqual:@[group(@"Checking with settings", 2), MVFormat(@"%@: setting", @[MVWord(@"Largest Text")]), MVFormat(@"%@: checking", @[MVWord(@"Largest Text")]), group(@"Not tested here", 47)]] && !settings.enabled, [titles componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: a check with settings lists its steps as they come, each setting by its menu's name, and holds its button", answers == pane && [titles isEqual:@[group(@"Checking with settings", 2), MVFormat(@"%@: setting", @[MVWord(@"Largest Text")]), MVFormat(@"%@: checking", @[MVWord(@"Largest Text")]), group(@"Not tested here", 47)]] && !settings.enabled, [titles componentsJoinedByString:@"|"]);
   MVWaitView *sweeping = [pane valueForKey:@"_sweeping"];
   MVCheck(@"audit: one under way says its step in a wait with Stop", !sweeping.hidden && [sweeping.words isEqual:MVFormat(@"%@: checking", @[MVWord(@"Largest Text")])] && sweeping.stop.enabled, sweeping.words);
   [window pokeClick:@"auditSweepStop"];

@@ -33,6 +33,6 @@ describe("the window's sources, as tests read them", () => {
   it('are read whole: the pane in Swift says what it sends and the words it shows', () => {
     const pane = viewerSource('DesignPane.swift');
     expect(pane).toContain('@{@"op": @"control", @"name": @"designCompare"');
-    expect(pane).toContain('MVPlaceButton(@"Compare"');
+    expect(pane).toContain('MVPlaceMain(@"Compare"');
   });
 });
