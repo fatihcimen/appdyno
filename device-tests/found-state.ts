@@ -88,6 +88,9 @@ export function androidState(said: string): State | undefined {
     ...told,
   };
   for (const [key, off] of Object.entries(OFF)) if (state[key] === off) state[key] = UNSET;
+  // a new device's 1.0 is the 1 a test or a person writes
+  for (const [key, value] of Object.entries(state))
+    if (key.endsWith('_scale') && value !== UNSET) state[key] = String(Number(value));
   // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
   if (state.accelerometer_rotation === '1') delete state.user_rotation;
   // the system's own word for an agent's reading connected now, and gone with it, where no service is on
