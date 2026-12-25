@@ -65,6 +65,19 @@ MVNetworkEnd MVNetworkEndOf(NSDictionary *e) {
   return [@[@-1003, @-1004, @-1006, @-1009, @-1018, @-1020] containsObject:@(code)] ? MVNetworkEndUnreached : MVNetworkEndNothing;
 }
 
+/// Why there is no body to read, from what of the request is known: how it ended, as the card's head says it, and never
+/// that no server was reached beside an answer that was cut.
+NSString *MVNetworkBodyNone(NSDictionary *parts, NSDictionary *entry, BOOL answer) {
+  double size = [parts[answer ? @"responseBodySize" : @"requestBodySize"] doubleValue];
+  MVNetworkEnd end = answer ? MVNetworkEndOf(entry) : MVNetworkEndWhole;
+  if (size > 0) return MVNetworkPictureNotKept(parts[answer ? @"responseHeaders" : @"requestHeaders"], size) ?: MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
+  if (end == MVNetworkEndCut) return MVWord(@"Its answer began and was cut off, and none of its body came.");
+  if (end == MVNetworkEndUnreached) return MVWord(@"It never reached a server.");
+  if (end == MVNetworkEndNothing) return MVWord(@"Nothing came back before it ended.");
+  if (end == MVNetworkEndByRule) return MVWord(@"A rule ended it, and nothing came back.");
+  return MVWord(answer ? @"Nothing came back in its body." : @"It sent no body.");
+}
+
 static void addHeaders(NSMutableArray<NSString *> *lines, NSString *title, id headers) {
   [lines addObject:MVWord(title)];
   for (NSDictionary *header in [headers isKindOfClass:NSArray.class] ? headers : @[])

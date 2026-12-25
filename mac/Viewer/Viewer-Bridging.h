@@ -1,6 +1,7 @@
 // What the window's Swift reads of its Objective-C.
 #import "Activity.h"
 #import "Choices.h"
+#import "Defaults.h"
 #import "DesignPane.h"
 #import "Figma.h"
 #import "FoldButton.h"
@@ -8,9 +9,9 @@
 #import "List.h"
 #import "Network.h"
 #import "NetworkCard.h"
+#import "NetworkScope.h"
 #import "Place.h"
 #import "Settings.h"
 #import "Toast.h"
-#import "Updates.h"
 #import "Window.h"
 #import "Words.h"

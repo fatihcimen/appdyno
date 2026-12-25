@@ -48,6 +48,8 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableFlow, MVWordCountFlow);
   take(MVWordTableDesign, MVWordCountDesign);
   take(MVWordTableInspector, MVWordCountInspector);
+  // the card's own shapes are the most general there are: `%@ of %@`, `%@ items`
+  take(MVWordTableNetworkCard, MVWordCountNetworkCard);
 }
 
 /// A table's rows that have a `%@`, or those that have none, by their English.

@@ -160,7 +160,14 @@ export function windowNetwork(
       tools.copy(m.id, 'urlsession', m.real),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m.id, m.diff, m.real) : tools.compare(m.id, m.diff, m.real),
-    ...list.controls(capture),
+    networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id, m.set),
+    networkSave: ({ file }: ViewerControl<'networkSave'>) => tools.save(stamp(), { file }),
+    // a stopped capture's list goes with what was kept of it
+    networkClear: () => {
+      if (captures.read(serial)) return capture.clear();
+      tools.forget();
+      return capture.look();
+    },
     networkHar: async ({ file }: ViewerControl<'networkHar'>) => {
       if (file === undefined) {
         har.close();

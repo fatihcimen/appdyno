@@ -408,7 +408,7 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The iPhone over Wi-Fi card: its switch, where it listens, the QR made off the main thread once a code, whom it paired.
 void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
-/// What the card shows beside its text: how the time was spent, a JSON body as a tree, a picture; and a HAR opened.
+/// What the card shows beside its bodies, `SelfTestNetworkCard.h`: how the time was spent; and a HAR opened.
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// What the window says and offers by where its list came from: a capture kept or not past its stop, and a HAR over one.

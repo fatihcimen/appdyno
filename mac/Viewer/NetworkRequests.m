@@ -31,6 +31,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     _card.onAct = ^(NSString *name) {
       [weak act:name];
     };
+    _card.onValue = ^(NSString *name, NSString *said) {
+      MVNetworkRequestWindow *own = weak;
+      [own.pane act:name value:said on:own.key];
+    };
     _card.whyOff = ^NSString *(NSString *name) {
       MVNetworkRequestWindow *own = weak;
       return [name isEqual:@"networkRequestWindow"] || !own.pane ? @"Already open in this window" : [own.pane whyOff:name on:own.key];

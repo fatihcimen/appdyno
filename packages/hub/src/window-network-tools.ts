@@ -13,8 +13,8 @@ import {
 
 import { capturedApart } from './window-network-apart.js';
 import { copyAs, type CopyForm } from './window-network-copy.js';
-import { networkSaves, SAVED, type SaveTo } from './window-network-save.js';
-import { networkShows, type Whole } from './window-network-shows.js';
+import { mockLine, setLine } from './window-network-mock.js';
+import { ruleFields } from './window-network-rules.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
 
@@ -192,7 +192,29 @@ export function networkTools(
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 
-    entries,
+    /**
+     * A rule that answers the request's address as the server did, as its line, for the person to set or change; with
+     * `set`, a path into its JSON, one that lets the server answer and changes that value alone.
+     */
+    mockFrom: (id: number, set?: string) =>
+      withRequest(id, ({ entry, detail }) => {
+        if (set !== undefined) {
+          told(ruleLine(setLine({ entry, detail }, set, clean)));
+          return;
+        }
+        const line = mockLine({ entry, detail }, clean);
+        if (line.length <= MAX_RULE) {
+          told(ruleLine(line));
+          return;
+        }
+        // too long for a line: in a file, as an agent's rule of the same request has it, where this may write one
+        try {
+          told(ruleFromRequest(policy, entry, detail, clean, true).lines[0] ?? '');
+        } catch {
+          answer({ ok: false, text: TOO_LONG });
+        }
+      }),
+
     har,
     keptFile: stopped.keptFile,
     keep: stopped.keep,

@@ -35,6 +35,10 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   _detailView.onAct = ^(NSString *name) {
     [weak detailAct:name];
   };
+  _detailView.onValue = ^(NSString *name, NSString *said) {
+    MVNetworkPane *pane = weak;
+    if (pane) [pane act:name value:said on:pane->_list.selected.key];
+  };
   _detailView.whyOff = ^NSString *(NSString *name) {
     MVNetworkPane *pane = weak;
     return pane ? [pane whyOff:name on:pane->_list.selected.key] : @"";
@@ -184,6 +188,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   card.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")
                                                                                                                                                                                      : nil;
   card.real = _real;
+  card.listWords = _filter.words;
 }
 
 - (void)askWhole:(NSString *)key {

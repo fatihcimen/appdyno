@@ -1,0 +1,13 @@
+// What the checks of a request's card share: the checks of each of its parts, and the words of a window cut in it.
+#import "NetworkPane.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// A body on the card: a JSON one as a tree and as its text, what is looked for in it, what is done with a value, and a
+/// picture; with its parts as the parent gave them.
+void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
+/// The window's own words cut in a pane made anew, in its window at the least size it takes, in English and in Turkish,
+/// as `set` leaves it, its toolbar with it.
+NSArray<NSString *> *MVNetworkCutIn(void (^set)(MVNetworkPane *fresh));
+
+NS_ASSUME_NONNULL_END
