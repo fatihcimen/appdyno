@@ -2,6 +2,7 @@ import type { Device, NetworkEntry, NetworkPath, NetworkVia, ViewerTold } from '
 import { DeviceError } from '@appdyno/protocol';
 import { byOwnProxy, captures, pairedNow, takesRules, wayOf, type Capture } from '@appdyno/ops';
 import { capturedApart } from './window-network-apart.js';
+import { endedMeanwhile } from './window-network-ended.js';
 import type { paneFind } from './window-network-find.js';
 import { withMore, type keptRequests, type Listed } from './window-network-keep.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
@@ -52,9 +53,15 @@ const TRACE_LATER = 'Requests are listed when the capture stops: the trace is re
  * the one a person chose by it, where its place in the list moves. The probe numbers its own, and a request's headers
  * and bodies are asked for by that.
  */
-/** How many requests the capture holds that ended: those a read lists, and the older it left out to list those. */
+/**
+ * How many requests the capture holds that ended, as the op counts them for a window; else those a read lists, a socket
+ * still open among them left out, and the older it left out to list those.
+ */
 const totalOf = (data: Record<string, unknown>) =>
-  Number(data.dropped ?? 0) + ((data.entries as unknown[] | undefined)?.length ?? 0);
+  (data.counts as { total?: number } | undefined)?.total ??
+  Number(data.dropped ?? 0) +
+    ((data.entries as { inFlight?: boolean }[] | undefined) ?? []).filter((e) => !e.inFlight)
+      .length;
 
 const numbered = (data: Record<string, unknown>) =>
   ((data.entries as Record<string, unknown>[] | undefined) ?? []).map((e, i) => ({
@@ -279,7 +286,7 @@ export function paneCapture(
         ...(cleared !== undefined && { after: cleared }),
       });
       if (!data) {
-        answer(said);
+        if (!(await endedMeanwhile(serial))) answer(said);
         return;
       }
       const list = listOf(c, data, madeBy(c.by, o.named));

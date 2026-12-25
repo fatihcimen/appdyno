@@ -19,7 +19,7 @@ struct Endpoint {
     host = String(address[..<ends])
     path = String(address[ends...])
     if let counted, counted.count == 4 {
-      count = counted[0].uintValue
+      count = own.counted(counted)
       failed = counted[1].uintValue
       let took = counted[3].doubleValue > 0
       mean = took ? counted[2].doubleValue : nil

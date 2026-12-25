@@ -5,6 +5,7 @@ import { captures, wayOf, openHar, shownEntry, type HarFile, type Policy } from 
 
 import { capturedApart } from './window-network-apart.js';
 import { type CopyForm } from './window-network-copy.js';
+import { endedMeanwhile } from './window-network-ended.js';
 import { networkSaves, SAVED, type SaveTo } from './window-network-save.js';
 import { type Comparing, NO_REQUEST, networkShows, type Whole } from './window-network-shows.js';
 
@@ -194,7 +195,7 @@ export function networkTools(
         ...(contains && { contains }),
       });
       if (!data) {
-        answer(said);
+        if (!(await endedMeanwhile(device.serial))) answer(said);
         return;
       }
       tell({

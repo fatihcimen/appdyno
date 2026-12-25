@@ -363,7 +363,10 @@ export function networkAnswers(ctx: ServerContext) {
     const window = callClient() === WINDOW;
     const heard = s && c ? heardOperations(s.device.serial, c.since) : undefined;
     const whole = window
-      ? windowCounts(held, (e) => graphqlParts(heard?.(e)).operation)
+      ? windowCounts(
+          held.filter((e) => !e.inFlight),
+          (e) => graphqlParts(heard?.(e)).operation,
+        )
       : undefined;
     const holds = heldLines(under);
     // none found is no proof of none: where it looked, and the hosts whose requests no list has

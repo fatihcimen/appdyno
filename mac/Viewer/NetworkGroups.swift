@@ -93,10 +93,19 @@ private struct Folds {
   @nonobjc private final func host(_ name: String, _ own: [MVRow], _ counted: [NSNumber]?) -> MVRow {
     let row = MVRow.headerNamed(name)
     let whole = counted?.count == 2 ? counted : nil
-    row.count = whole?[0].uintValue ?? UInt(own.count)
+    row.count = own.counted(whole)
     row.failed = whole?[1].uintValue ?? MVNetworkBad(own)
     row.says = ([name] + row.countsSaid).joined(separator: ", ")
     return row
+  }
+}
+
+extension [MVRow] {
+  /// How many requests stand under a group's row: those that ended, as the parent counted the whole capture's, with
+  /// what is under way here; and those listed where it counted none.
+  func counted(_ whole: [NSNumber]?) -> UInt {
+    guard let ended = whole?.first else { return UInt(count) }
+    return ended.uintValue + UInt(filter { ($0.entry?["inFlight"] as? NSNumber)?.boolValue ?? false }.count)
   }
 }
 
