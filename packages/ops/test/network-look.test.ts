@@ -73,6 +73,29 @@ describe('the requests a rule would take', () => {
     expect(await look('* when="accept: *json" fail=dns')).toMatchObject({ ids: [1], unsure: 3 });
   });
 
+  it('are read many at once where the capture reads them so, and a body kept in part is not judged by it', async () => {
+    const read: number[][] = [];
+    const kept: NetworkDetail = {
+      requestHeaders: {},
+      responseHeaders: {},
+      requestBody: '{"n":',
+      requestBodySize: 90_000,
+    };
+    const detail = Object.assign(() => Promise.reject(new Error('one by one')), {
+      many: (ids: number[]) => {
+        read.push(ids);
+        return Promise.resolve(new Map(ids.map((id) => [id, kept])));
+      },
+    });
+    const all = [entry(1, 'GET', 'https://a.test/x'), entry(2, 'GET', 'https://b.test/x')];
+    expect(await takenBy('a.test has=n fail=dns', all, detail)).toEqual({ ids: [1], unsure: 0 });
+    expect(await takenBy('a.test has=m fail=dns', all, detail)).toEqual({ ids: [], unsure: 1 });
+    // what it asks of its headers alone is known whole
+    expect(await takenBy('* when="X-A: 1" fail=dns', all, detail)).toEqual({ ids: [], unsure: 0 });
+    expect(read).toEqual([[1], [1], [1, 2]]);
+    expect(await takenBy('* has=n fail=dns', all, detail, () => false)).toBeUndefined();
+  });
+
   it('of a connection that passed unread are judged by its host alone, as the proxy judges it', async () => {
     expect((await look('bank.test fail=dns')).ids).toEqual([6]);
     expect((await look('pinned.test/login fail=dns')).ids).toEqual([]);
