@@ -349,6 +349,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   [((MVRoomView *)_room).backdrop showPlace:listed == NSNotFound ? 0 : (NSInteger)listed + 1];
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   if (place.view == _help) [_help fillOpen:open];
+  [_clients fillDevice:_lastDevice];
   [_tools fillDevice:_lastDevice];
   [_goals fillDevice:_lastDevice];
 }

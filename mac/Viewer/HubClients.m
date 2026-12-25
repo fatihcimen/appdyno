@@ -47,6 +47,11 @@ static NSString *shownName(NSDictionary *row) {
   return MVSaid(@{@"en": row[@"name"], @"tr": row[@"tr"] ?: row[@"name"]});
 }
 
+/// The device a test found free, by its serial: the one whose screen a person can have read next.
+static NSString *readOf(NSDictionary *told) {
+  return [told[@"steps"] lastObject][@"read"];
+}
+
 @implementation MVClientsPane {
   NSStackView *_here, *_browser;
   NSTextField *_awayNames;
@@ -65,7 +70,7 @@ static NSString *shownName(NSDictionary *row) {
   NSMutableDictionary<NSString *, NSDictionary *> *_told;
   NSMutableSet<NSString *> *_trying;
   NSMutableDictionary<NSString *, NSTextField *> *_stateLines;
-  NSString *_address, *_token, *_failure, *_fresh;
+  NSString *_address, *_token, *_failure, *_fresh, *_near;
   NSData *_drawn;
 }
 
@@ -156,10 +161,17 @@ static NSString *shownName(NSDictionary *row) {
   MVAnnounce(changeLine(done));
 }
 
+- (void)fillDevice:(NSDictionary *)device {
+  _near = device[@"serial"];
+}
+
 - (void)tested:(NSDictionary *)tested {
-  [_trying removeObject:tested[@"client"]];
-  _fresh = tested[@"client"];
-  _told[tested[@"client"]] = tested;
+  NSString *name = tested[@"client"];
+  if (!_told[name]) _fresh = name;
+  _told[name] = tested;
+  // a step found, with more to come: Test stays under way
+  if ([tested[@"going"] boolValue]) return;
+  [_trying removeObject:name];
   MVAnnounce(tested[@"said"]);
 }
 
@@ -216,7 +228,8 @@ static NSString *shownName(NSDictionary *row) {
   NSString *state = row[@"state"], *name = row[@"name"];
   NSMutableArray<NSButton *> *buttons = [NSMutableArray array];
   BOOL has = [state isEqual:@"connected"] || [state isEqual:@"added"];
-  if (has || browser) {
+  // one that called and is on no list has no entry to try
+  if ((has && row[@"file"]) || browser) {
     NSButton *test = [self button:[_trying containsObject:name] ? @"Testing…" : @"Test" do:@"test" for:name];
     test.enabled = ![_trying containsObject:name];
     [buttons addObject:test];
@@ -298,19 +311,21 @@ static NSString *shownName(NSDictionary *row) {
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
   NSString *said = told[@"said"] ?: told[@"line"];
   BOOL ok = [told[@"ok"] boolValue];
+  // what a test found that Update fixes, a click away: it shows the lines first, as Add does
+  NSButton *act = [told[@"fix"] boolValue] ? [self button:@"Update" do:@"add" for:row[@"name"]] : nil;
+  if (readOf(told) && ![_trying containsObject:row[@"name"]]) act = [self button:@"Read Its Screen" do:@"read" for:row[@"name"]];
   MVInk *mark = [[MVInk alloc] initWithSymbol:ok ? @"checkmark" : @"xmark.octagon.fill" color:ok ? MVGreen() : MVRed() size:12];
   NSTextField *words = line(said, MVStyleCallout);
   NSStackView *first = [NSStackView stackViewWithViews:@[mark, words]];
   first.spacing = 6;
   first.alignment = NSLayoutAttributeCenterY;
   if (row[@"undo"] && [row[@"undo"] boolValue] && told[@"line"]) [first addView:[self button:@"Undo" do:@"undo" for:row[@"name"]] inGravity:NSStackViewGravityTrailing];
-  // what a test found that Update fixes, a click away: it shows the lines first, as Add does
-  if ([told[@"fix"] boolValue]) [first addView:[self button:@"Update" do:@"add" for:row[@"name"]] inGravity:NSStackViewGravityTrailing];
-  [parts addObject:first];
+  NSArray<NSDictionary *> *steps = told[@"steps"];
+  [parts addObject:steps.count ? MVClientSteps(steps, act) : first];
   if ([told[@"next"] length]) [parts addObject:line(told[@"next"], MVStyleSub)];
   if ([told[@"tail"] length]) [parts addObject:MVCard(MVCodeText(told[@"tail"]), 8)];
   if ([told[@"backup"] isKindOfClass:NSString.class]) [parts addObject:line([NSString stringWithFormat:@"Backup: %@", [told[@"backup"] stringByAbbreviatingWithTildeInPath]], MVStyleSub)];
-  if (ok && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([NSString stringWithFormat:@"%@ %@", MVWord(@"To check:"), MVSaid(row[@"check"])])];
+  if (ok && ![told[@"going"] boolValue] && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([NSString stringWithFormat:@"%@ %@", MVWord(@"To check:"), MVSaid(row[@"check"])])];
   return MVPlaceColumn(parts, 4);
 }
 
@@ -324,11 +339,15 @@ static NSString *shownName(NSDictionary *row) {
   if ([what isEqual:@"add"] || [what isEqual:@"remove"]) return MVAskClients(@"preview", @{@"client": name, @"remove": @([what isEqual:@"remove"])});
   if ([what isEqual:@"apply"]) return MVAskClients(@"change", @{@"client": name, @"remove": _preview[@"remove"] ?: @NO});
   if ([what isEqual:@"undo"]) return MVAskClients(@"undo", @{@"client": name});
-  if ([what isEqual:@"test"]) {
+  if ([what isEqual:@"test"] || [what isEqual:@"read"]) {
+    NSMutableDictionary *asked = [@{@"client": name} mutableCopy];
+    // the device its button named, whose screen a person asks for; what the test found stands till then
+    if ([what isEqual:@"read"]) asked[@"read"] = readOf(_told[name]);
+    else [_told removeObjectForKey:name];
+    if (_near) asked[@"near"] = _near;
     [_trying addObject:name];
-    [_told removeObjectForKey:name];
     [self drawRows];
-    MVAskClients(@"test", @{@"client": name});
+    MVAskClients(@"test", asked);
   }
 }
 

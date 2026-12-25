@@ -250,10 +250,10 @@ describe('a change', () => {
 });
 
 describe('Test', () => {
-  const tried = async (p: ReturnType<typeof hubServices>, what = client.name) => {
-    await act(p, 'test', { client: what });
+  const tried = async (p: ReturnType<typeof hubServices>, what = client.name, more = {}) => {
+    await act(p, 'test', { client: what, ...more });
     return (must(
-      told.find((m) => m.tested),
+      told.findLast((m) => m.tested),
       'a test',
     ).tested ?? {}) as Record<string, unknown>;
   };
@@ -265,6 +265,82 @@ describe('Test', () => {
       said: 'It started, and lists 1 tools.',
       next: expect.stringContaining('Restart it') as unknown,
     });
+  });
+
+  const devices = (...list: object[]) => ({
+    FAKE_DEVICES: JSON.stringify(
+      list.map((d) => ({ state: 'device', allowed: true, selected: false, ...d })),
+    ),
+  });
+  const stepsOf = (t: Record<string, unknown>) =>
+    (t.steps as { what: string; state: string; said: string }[]).map((s) => [
+      s.what,
+      s.state,
+      s.said,
+    ]);
+
+  it('says each step apart: its file, its server, its last call and a screen a person asks for', async () => {
+    const env = devices({ serial: 'S', kind: 'simulator', model: 'iPhone 17' });
+    entryWith({ command: process.execPath, args: [fake], env });
+    const p = place();
+    const first = await tried(p);
+    expect(stepsOf(first)).toEqual([
+      ['entry', 'ok', 'Appdyno is in its settings file.'],
+      ['server', 'ok', 'It started, and lists 3 tools.'],
+      ['call', 'open', 'It has not called a tool yet.'],
+      ['screen', 'open', 'iPhone 17 is free. Its screen is not read yet.'],
+    ]);
+    // a person asks for that one by the button beside it
+    expect((first.steps as { read?: string }[]).at(-1)?.read).toBe('S');
+    // each step was said as it was found, and Test stays under way till the last
+    const goings = () => told.map((m) => (m.tested as { going?: boolean }).going);
+    expect(goings()).toEqual([true, true, undefined]);
+    told.length = 0;
+    const read = await tried(p, client.name, { read: 'S' });
+    expect(stepsOf(read).at(-1)).toEqual(['screen', 'ok', 'It read the screen of iPhone 17.']);
+    expect(goings()).toEqual([true, true, true, undefined]);
+    noteClientCall({ name: client.says.source }, 'stdio');
+    expect(stepsOf(await tried(p))[2]).toEqual([
+      'call',
+      'ok',
+      expect.stringMatching(/^Last call /) as unknown,
+    ]);
+  });
+
+  it('is no failure where no device is free to read, and is one where a screen is refused', async () => {
+    const phone = devices({ serial: 'P', kind: 'phone', model: 'A Phone' });
+    entryWith({ command: process.execPath, args: [fake], env: phone });
+    const none = await tried(place());
+    expect(none).toMatchObject({ ok: true, said: 'It started, and lists 3 tools.' });
+    expect(stepsOf(none).at(-1)).toEqual([
+      'screen',
+      'open',
+      'No device is free to read. Start a simulator or an emulator, or choose your phone, then test again.',
+    ]);
+    const env = { ...devices({ serial: 'E', kind: 'emulator' }), FAKE_SCREEN: 'refused' };
+    entryWith({ command: process.execPath, args: [fake], env });
+    expect(await tried(place(), client.name, { read: 'E' })).toMatchObject({
+      ok: false,
+      said: 'It could not read the screen of E.',
+      tail: 'DEVICE_CLAIMED: another has it',
+    });
+  });
+
+  it('says that a client has no entry to try', async () => {
+    expect(await tried(place())).toMatchObject({
+      ok: false,
+      said: 'Appdyno is not in its settings file.',
+      next: 'Add it, then test again.',
+    });
+  });
+
+  it('stops at the step that failed, and leaves out what it could not reach', async () => {
+    entryWith({ command: '/no/such/program', args: [] });
+    expect(stepsOf(await tried(place()))).toEqual([
+      ['entry', 'ok', 'Appdyno is in its settings file.'],
+      ['server', 'failed', 'It could not find /no/such/program.'],
+      ['call', 'open', 'It has not called a tool yet.'],
+    ]);
   });
 
   it('counts as no call: a client earns its word by its own', async () => {

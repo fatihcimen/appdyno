@@ -326,7 +326,12 @@ void MVAskClients(NSString *what, NSDictionary *more) {
 }
 
 NSTextField *MVCodeText(NSString *text) {
-  NSTextField *field = [NSTextField wrappingLabelWithString:text];
+  NSTextField *field = MVWrappedText(@"", MVStyleCallout);
+  // a path, a command or what a program said: as it came, in no language of ours, however many lines it has
+  MVHoldContent(field);
+  field.stringValue = text;
+  field.maximumNumberOfLines = 0;
+  field.preferredMaxLayoutWidth = 0;
   field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
   field.textColor = MVInkColor();
   field.selectable = YES;

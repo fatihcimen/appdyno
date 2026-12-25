@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- **Yapay Zekâ İstemcileri**'ndeki **Test Et** her adımı bulduğu anda söyler: istemcinin ayar dosyasındaki Appdyno kaydı, sunucusunun başlaması, istemcinin son çağrısı ve okunabilecek boşta bir cihaz. O cihazın yanındaki **Ekranını Oku**, ekranı istemcinin sunucusuna okutur. Test Et araç listesinde duruyordu; bir istemci testi geçip yine de cihaza ulaşamayabiliyor, hangi adımın başarısız olduğu da söylenmiyordu.
 - `has` ile `capture_network` `read`, Ağ penceresinin aramasının bulduğunu bulur: iki tarafın başlıklarında, gövdelerinde ve bir soketin mesajlarında, her satırda hangi bölümde bulunduğuyla. Sözcüklerin başında `response:` yoksa yalnızca isteğin gövdesine bakıyordu, başlıklara hiç bakmıyordu; bir trace ID ya da bir hata kodu bu yüzden bulunamıyordu. `header: X-Trace-Id=abc` yalnızca başlıklara bakar, `check` ile ve bir akışın `request` adımında da.
 - `capture_network` bir HAR dosyasını bir yakalamayı okuduğu gibi okur: `id` bir isteği bütün olarak verir, `has`, `path`, `shape` ve `diff` de çalışır. Yalnızca isteğin satırını veriyor, gerisini dosyada aramayı size bırakıyordu.
 - `capture_network` `read` için `ids` yalnızca adını verdiği istekleri listeler ve kaydeder, bir ödemenin üç denemesini tek bir HAR'a yazmak gibi.

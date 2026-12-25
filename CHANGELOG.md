@@ -6,6 +6,7 @@
 
 ### Added
 
+- **Test** in **AI Clients** says each step as it is found: Appdyno in the client's settings file, its server started, the client's last call, and a device that is free to read. **Read Its Screen** beside that device has the client's server read it. Test stopped at the list of tools, so a client could pass and still not reach a device, and what failed was not said by step.
 - `capture_network` `read` with `has` finds what the Network window's search finds: in the headers and the bodies of both sides and in a socket's messages, each line with the part that held it. It looked in the request's body alone unless `response:` stood before the words, and never in headers, so a trace ID or an error's code came back as no match. `header: X-Trace-Id=abc` looks in the headers alone, in `check` and in a flow's `request` step too.
 - `capture_network` reads a HAR file as it reads a capture: `id` gives a request whole, and `has`, `path`, `shape` and `diff` work on it. It gave a request's line alone and left the rest to be looked up in the file.
 - `ids` on `capture_network` `read` lists and saves only the requests it names, as three attempts of one payment in one HAR.

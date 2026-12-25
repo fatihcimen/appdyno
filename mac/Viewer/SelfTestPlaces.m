@@ -32,6 +32,26 @@ NSDictionary *MVTestClients(void) {
   };
 }
 
+static NSDictionary *stepOf(NSString *state, NSString *said) {
+  return @{@"state": state, @"said": said};
+}
+
+NSDictionary *MVTestSteps(NSString *screen) {
+  NSString *server = @"It started, and lists 28 tools.";
+  NSString *said = @{@"going": @"Reading the screen of iPhone 17 Pro Max…", @"open": @"iPhone 17 Pro Max is free. Its screen is not read yet.", @"failed": @"It could not read the screen of iPhone 17 Pro Max."}[screen];
+  NSMutableDictionary *last = [stepOf(screen, said) mutableCopy];
+  if ([screen isEqual:@"open"]) last[@"read"] = @"sim";
+  NSArray *steps = @[stepOf(@"ok", @"Appdyno is in its settings file."), stepOf(@"ok", server), stepOf(@"open", @"It has not called a tool yet."), last];
+  BOOL failed = [screen isEqual:@"failed"];
+  NSMutableDictionary *tested = [@{@"client": @"Two",
+                                   @"ok": @(!failed),
+                                   @"said": failed ? said : server,
+                                   @"steps": steps} mutableCopy];
+  if ([screen isEqual:@"going"]) tested[@"going"] = @YES;
+  if (failed) [tested addEntriesFromDictionary:@{@"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
+  return @{@"tested": tested};
+}
+
 NSArray<NSDictionary *> *MVHubParts(MVHub *hub) {
   return MVWindowParts([hub windowNamed:nil]);
 }
@@ -129,7 +149,71 @@ static void checkChange(MVHub *hub) {
   [hub showClients:@{@"done": @{@"client": @"Two", @"did": @"removed"}}];
 }
 
+/// The views of a kind that show under a view, top to bottom as its lines stand.
+static NSArray *kindsIn(NSView *view, Class kind) {
+  NSMutableArray *found = [NSMutableArray array];
+  if ([view isKindOfClass:kind]) [found addObject:view];
+  for (NSView *one in view.subviews) [found addObjectsFromArray:kindsIn(one, kind)];
+  return found;
+}
+
+/// Each mark stands at its words' first line, and all the words begin at one edge, a spinner's too.
+static void checkStepLines(void) {
+  NSArray *steps = MVTestSteps(@"going")[@"tested"][@"steps"];
+  NSView *lines = MVClientSteps(steps, nil), *room = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 300, 400)];
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:room.frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+  window.releasedWhenClosed = NO;
+  window.contentView = room;
+  MVInsetIn(room, lines, NSEdgeInsetsZero);
+  [room layoutSubtreeIfNeeded];
+  NSMutableArray<NSString *> *off = [NSMutableArray array];
+  NSMutableSet<NSNumber *> *edges = [NSMutableSet set];
+  for (NSTextField *words in kindsIn(lines, NSTextField.class)) {
+    if (!words.stringValue.length) continue;
+    [edges addObject:@(round(NSMinX([words convertRect:words.bounds toView:nil])))];
+    NSView *mark = [kindsIn(words.superview, MVInk.class) firstObject];
+    if (!mark) continue;
+    double line = words.font.ascender - words.font.descender, top = NSMaxY([words convertRect:words.bounds toView:nil]);
+    double apart = NSMidY([mark convertRect:mark.bounds toView:nil]) - (top - line / 2);
+    if (fabs(apart) > 1.5) [off addObject:[NSString stringWithFormat:@"%@: %.1f", words.stringValue, apart]];
+  }
+  MVCheck(@"clients: each step's mark stands at its words' first line", !off.count, [off componentsJoinedByString:@"; "]);
+  MVCheck(@"clients: the words of every step begin at one edge, beside a mark or a spinner", edges.count == 1, [[edges.allObjects valueForKey:@"description"] componentsJoinedByString:@", "]);
+}
+
+/// A test's steps, each a line as it is found, and Test under way until the last.
+static void checkSteps(MVHub *hub) {
+  NSView *page = hub.room.window.contentView;
+  clicked(hub, @"test:One");
+  NSString *entry = @"Appdyno is in its settings file.", *server = @"It started, and lists 28 tools.", *call = @"Last call 2 minutes ago", *check = MVWord(@"To check:");
+  NSArray *found = @[stepOf(@"ok", entry), stepOf(@"ok", server), stepOf(@"ok", call)];
+  NSDictionary *going = stepOf(@"going", @"Reading the screen of iPhone 17…");
+  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"going": @YES, @"said": server, @"steps": [found arrayByAddingObject:going]}}];
+  NSString *words = wordsOf(hub);
+  MVCheck(@"clients: a test says each step as it is found, and what it does now beside a spinner", [words containsString:MVSentence(entry)] && [words containsString:MVSentence(server)] && [words containsString:MVSentence(going[@"said"])] && spinnerIn(page) != nil, words);
+  MVCheck(@"clients: and is under way till its last step", !((NSButton *)MVFindControl(page, @"test:One")).enabled && ![words containsString:check], words);
+  NSString *none = @"iPhone 17 is free. Its screen is not read yet.";
+  NSMutableDictionary *free = [stepOf(@"open", none) mutableCopy];
+  free[@"read"] = @"SIM-1";
+  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"said": server, @"next": @"", @"steps": [found arrayByAddingObject:free]}}];
+  words = wordsOf(hub);
+  MVCheck(@"clients: then it can be asked again, with a device whose screen is not read said as no failure", ((NSButton *)MVFindControl(page, @"test:One")).enabled && [words containsString:MVSentence(none)] && [words containsString:check] && spinnerIn(page) == nil, words);
+  MVCheck(@"clients: a screen reader hears how it ended", [MVLastAnnounced() isEqual:MVSentence(server)], MVLastAnnounced());
+  NSDictionary *asked = clicked(hub, @"read:One");
+  MVCheck(@"clients: the screen of the device it named is read at a click, and that one alone", [asked[@"do"] isEqual:@"test"] && [asked[@"read"] isEqual:@"SIM-1"], asked.description);
+  words = wordsOf(hub);
+  MVCheck(@"clients: with what the test found left standing, and no second click", [words containsString:MVSentence(server)] && !has(hub, @"read:One") && !((NSButton *)MVFindControl(page, @"test:One")).enabled, words);
+  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"said": server, @"next": @"", @"steps": [found arrayByAddingObject:stepOf(@"ok", @"It read the screen of iPhone 17.")]}}];
+  NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
+  [rows addObject:@{@"name": @"Stranger", @"state": @"connected", @"lastSaid": @"2 minutes ago"}];
+  [hub showClients:@{@"rows": rows,
+                     @"browser": @[@"Six"]}];
+  MVCheck(@"clients: one that called and is on no list offers no Test, as it has no entry to try", [wordsOf(hub) containsString:@"Stranger"] && !has(hub, @"test:Stranger"), nil);
+  [hub showClients:MVTestClients()];
+}
+
 static void checkTest(MVHub *hub) {
+  checkStepLines();
   NSDictionary *test = clicked(hub, @"test:One");
   MVCheck(@"clients: Test asks for that client", [test[@"do"] isEqual:@"test"] && [test[@"client"] isEqual:@"One"], nil);
   NSButton *button = MVFindControl(hub.room.window.contentView, @"test:One");
@@ -137,8 +221,11 @@ static void checkTest(MVHub *hub) {
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": @"It stopped before it answered.", @"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"npm error boom"}}];
   NSString *words = wordsOf(hub);
   MVCheck(@"clients: a failed test says what it found and what to do next", [words containsString:MVWord(@"It stopped before it answered.")] && [words containsString:@"npm error boom"], words);
+  checkSteps(hub);
   // an entry by name, which an app from the Dock cannot run: Update is on the line that says so, and shows what it writes
-  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": @"Its entry runs npx by name, and an app opened from the Dock cannot find it.", @"next": @"Update writes its full path, then restart the client.", @"fix": @YES}}];
+  NSString *byName = @"Its entry runs npx by name, and an app opened from the Dock cannot find it.";
+  NSArray *failed = @[stepOf(@"ok", @"Appdyno is in its settings file."), stepOf(@"failed", byName), stepOf(@"ok", @"Last call 2 minutes ago")];
+  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": byName, @"next": @"Update writes its full path, then restart the client.", @"fix": @YES, @"steps": failed}}];
   NSDictionary *fix = clicked(hub, @"add:One");
   MVCheck(@"clients: a test that Update fixes offers it there, and it shows the lines first", [fix[@"do"] isEqual:@"preview"] && [fix[@"client"] isEqual:@"One"], [fix description]);
   button = MVFindControl(hub.room.window.contentView, @"test:Two");

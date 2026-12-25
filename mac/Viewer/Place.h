@@ -115,6 +115,9 @@ NSScrollView *MVPlacePage(NSView *column);
 void MVPlaceLater(NSStackView *column, NSUInteger shown);
 /// Words that wrap to the page, to as many lines as they take.
 NSTextField *MVParagraph(NSString *text, MVStyle style);
+/// A client's Test, a line for each of its steps; `act` stands at the end of the one it is of: what puts right the one that
+/// failed, or has the screen read of the device a step names.
+NSView *MVClientSteps(NSArray<NSDictionary *> *steps, NSButton *_Nullable act);
 /// Words of a client, where what stands in backticks is a thing to type.
 NSTextField *MVNoteText(NSString *text);
 /// A column of views, each as wide as the column.
@@ -195,6 +198,8 @@ NSString *MVSaid(NSDictionary *said);
 @interface MVClientsPane : NSView
 /// All the parent says of clients, whole or a part at a time.
 - (void)show:(NSDictionary *)message;
+/// The device last chosen, which a client's Test names first as one whose screen can be read.
+- (void)fillDevice:(nullable NSDictionary *)device;
 /// The clients the parent says have a note on a kind of prompt, for Help.
 @property(nonatomic, readonly) NSArray<NSDictionary *> *notes;
 @property(nonatomic, copy, nullable) void (^onNotes)(NSArray<NSDictionary *> *notes);
