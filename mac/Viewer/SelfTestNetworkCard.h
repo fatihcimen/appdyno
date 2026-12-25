@@ -6,6 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// A body on the card: a JSON one as a tree and as its text, what is looked for in it, what is done with a value, and a
 /// picture; with its parts as the parent gave them.
 void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
+/// Names and what each holds on the card, `NetworkFields.swift`: a request's headers.
+void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 /// The window's own words cut in a pane made anew, in its window at the least size it takes, in English and in Turkish,
 /// as `set` leaves it, its toolbar with it.
 NSArray<NSString *> *MVNetworkCutIn(void (^set)(MVNetworkPane *fresh));

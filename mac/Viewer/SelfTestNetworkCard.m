@@ -1,4 +1,5 @@
 // The card of the request chosen in the Network pane, in a window kept behind.
+#import "SelfTestNetworkCard.h"
 #import "NetworkCard.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -118,11 +119,11 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVCheck(@"card: what a rule answered opens on what came back, set out to be read", card.section == 2 && [card.shown isEqual:@"error: \"down\""], card.shown);
   [window pokeClick:@"networkHeaders"];
   MVPump(0.1);
-  NSString *headers = [NSString stringWithFormat:@"%@\nAuthorization\t•••\n\n%@\nContent-Type\tapplication/json\n", MVWord(@"Request"), MVWord(@"Response")];
+  NSString *headers = [NSString stringWithFormat:@"%@ 1\nContent-Type: application/json\n%@ 1\nAuthorization: %@", MVWord(@"Response"), MVWord(@"Request"), MVWord(@"Hidden")];
   MVCheck(@"card: its headers stand each under whose they are, a name and its value, a hidden one hidden", card.section == 0 && [card.shown isEqual:headers], card.shown);
   // the list is read again every few seconds: the section a person chose, and what they selected in it, stay
-  NSTextView *well = MVFindText(card, @"networkDetail");
-  well.selectedRange = NSMakeRange(8, 13);
+  NSTableView *well = (NSTableView *)MVViewNamed(card, @"networkHeaderRows");
+  [well selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @1793000000000,
@@ -140,7 +141,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
                                @"ms": @9}]}];
   pane.filter.words = @"x";
   pane.filter.words = @"";
-  MVCheck(@"card: read again, and the list narrowed and widened, it keeps its section, its words and what was selected in them", card.section == 0 && [card.shown isEqual:headers] && NSEqualRanges(well.selectedRange, NSMakeRange(8, 13)), [NSString stringWithFormat:@"%ld %@", (long)card.section, NSStringFromRange(well.selectedRange)]);
+  MVCheck(@"card: read again, and the list narrowed and widened, it keeps its section, its words and what was selected in them", card.section == 0 && [card.shown isEqual:headers] && well.selectedRow == 3, [NSString stringWithFormat:@"%ld %ld", (long)card.section, (long)well.selectedRow]);
   [window pokeClick:@"networkRequest"];
   MVPump(0.1);
   MVCheck(@"card: a section with nothing in it says why", [card.shown isEqual:MVWord(@"It sent no body.")], card.shown);
@@ -160,6 +161,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [own close];
   MVPump(0.05);
   checkEnds(window, pane, parts);
+  MVCheckNetworkFields(window, pane, parts);
   MVCheckNetworkViews(window, pane, parts);
 }
 
@@ -212,9 +214,7 @@ void MVCheckNetworkSaid(MVNetworkPane *pane) {
   state.stringValue = @"Capturing from the Dart VM service since 10:19, 12,345 requests";
   CGFloat whole = state.intrinsicContentSize.height;
   state.stringValue = was;
-  NSAttributedString *headers = MVNetworkHeadersText(@[@[@"Response", @[@{@"name": @"Vary", @"value": @"Accept-Encoding, X-Forwarded-Proto"}]]]);
-  NSParagraphStyle *set = [headers attribute:NSParagraphStyleAttributeName atIndex:headers.length - 2 effectiveRange:NULL];
-  MVCheck(@"network: the capture's line in the Inspector wraps whole, and a header's value wraps at its words, not inside one", whole > one * 1.5 && state.preferredMaxLayoutWidth <= MVInspectorWidth && set.lineBreakMode == NSLineBreakByWordWrapping, [NSString stringWithFormat:@"%.0f of %.0f; %ld", whole, one, (long)set.lineBreakMode]);
+  MVCheck(@"network: the capture's line in the Inspector wraps whole", whole > one * 1.5 && state.preferredMaxLayoutWidth <= MVInspectorWidth, [NSString stringWithFormat:@"%.0f of %.0f", whole, one]);
   // as a release build's app answered Start, pressed in the Inspector with the window shut: nothing there changed
   NSString *why = @"The app is not a debuggable build: the probe goes into one alone";
   [pane show:@{@"op": @"answer",

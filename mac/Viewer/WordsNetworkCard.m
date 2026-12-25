@@ -15,6 +15,12 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"%@ keys", "%@ anahtar"},
     {"%@ item", "%@ öğe"},
     {"%@ items", "%@ öğe"},
+    // names and what each holds
+    {"The headers", "Başlıklar"},
+    {"Hidden", "Gizli"},
+    {"Hidden as it was read. Show Real Values in More shows it.", "Okunurken gizlendi. Diğer menüsündeki Gerçek Değerleri Göster onu gösterir."},
+    {"Copy Name and Value", "Adı ve Değeri Kopyala"},
+    {"Find in Headers", "Başlıklarda Bul"},
     // what is looked for in it
     {"%@ of %@", "%1$@ / %2$@"},
     {"Not found", "Bulunamadı"},
