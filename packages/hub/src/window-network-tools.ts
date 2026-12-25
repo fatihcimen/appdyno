@@ -93,6 +93,94 @@ function keptCapture(serial: string) {
   };
 }
 
+/** A file moved, or copied and removed where it goes to another disk, which a rename cannot reach. */
+const moveFile = (from: string, to: string) => {
+  try {
+    renameSync(from, to);
+  } catch {
+    copyFileSync(from, to);
+    rmSync(from, { force: true });
+  }
+};
+
+/** What a body that is JSON is made of, as an agent's `shape` says it; none of a body that is not. */
+const shapes = (d: NetworkDetail, show: (text: string) => string) => {
+  const [sent, got] = [jsonOf(d.requestBody), jsonOf(d.responseBody)];
+  return {
+    ...(sent && { requestShape: shapeOf(sent.value, show) }),
+    ...(got && { responseShape: shapeOf(got.value, show) }),
+  };
+};
+
+/** Two requests to compare, `diff` the earlier; `card`, asked by a request's card and by no press. */
+export type Comparing = { id: number; diff: number; real?: boolean; card?: boolean };
+
+/**
+ * Two requests compared as the op's `diff=` compares them, in parts for a window. The one made first is what was, by
+ * their times where a file lists them in another order.
+ */
+function compared(
+  was: Whole & { id: number },
+  now: Whole & { id: number },
+  show: (text: string) => string,
+): Record<string, unknown> {
+  const madeAt = ({ entry }: Whole) => Date.parse(entry.at ?? '');
+  if (madeAt(now) < madeAt(was)) return compared(now, was, show);
+  const [e, f] = [shownEntry(was.entry, show), shownEntry(now.entry, show)];
+  return {
+    id: now.id,
+    diff: was.id,
+    was: e,
+    now: f,
+    ...whatDiffers({ e, d: was.detail }, { e: f, d: now.detail }, show),
+  };
+}
+
+/**
+ * One request in its parts, for a window to set out and name in its own language: what the list says of it, what
+ * the session measured, and its headers and bodies where they were kept, cleaned as its lines are.
+ */
+const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: string) => string) => ({
+  request: {
+    ...(e.method && { method: e.method }),
+    ...(e.url && { url: e.url }),
+    ...(e.status !== undefined && { status: e.status }),
+    ...(e.ms !== undefined && { ms: e.ms }),
+    ...(e.bytes !== undefined && { bytes: e.bytes }),
+    ...(e.error && { error: e.error }),
+    // the transport's own number for it, by which the window tells a request that reached no server
+    ...(e.code !== undefined && { code: e.code }),
+    ...(e.how && { how: e.how }),
+    ...(e.unset && { unset: e.unset }),
+    ...(e.unasked && { unasked: e.unasked }),
+    ...(e.to && { to: e.to }),
+    ...(e.inFlight && { inFlight: true }),
+    ...(e.kind && { kind: e.kind, messages: e.messages ?? { in: 0, out: 0 } }),
+  },
+  ...(e.timings && { timings: e.timings }),
+  kept: d !== undefined,
+  ...(d && {
+    requestHeaders: cleanHeaders(show, d.requestHeaders),
+    responseHeaders: cleanHeaders(show, d.responseHeaders),
+    ...(d.requestBody !== undefined && { requestBody: show(d.requestBody) }),
+    ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
+    ...(d.responseBody !== undefined && { responseBody: show(d.responseBody) }),
+    ...(d.responseBodySize !== undefined && { responseBodySize: d.responseBodySize }),
+    // a picture is a person's to see, drawn in their window alone
+    ...(d.requestImage !== undefined && { requestImage: d.requestImage }),
+    ...(d.responseImage !== undefined && { responseImage: d.responseImage }),
+    // a JSON body's keys and their types, as `read` `shape` gives an agent them: of the body as it was, with no value
+    ...shapes(d, show),
+  }),
+  // a socket's or a stream's messages, before it ends as after
+  ...(d?.messages && {
+    messages: d.messages.map((m) => ({
+      ...m,
+      ...(m.text !== undefined && { text: show(m.text) }),
+    })),
+  }),
+});
+
 /**
  * What a person does with one request in the Network pane beyond reading the list: see it whole, copy it as a command,
  * make a rule of its answer, and keep the capture as a file. All of it is read from the capture an agent reads.
@@ -158,6 +246,36 @@ export function networkTools(
   };
 
   /** One request whole, as the op's lines have it, with what its source adds: cleaned, unless the person asked otherwise. */
+  const showWhole = (
+    id: number,
+    { entry, detail }: Whole,
+    real: boolean,
+    more: Record<string, unknown> = {},
+  ) => {
+    const show = as(real);
+    const shown = shownEntry(entry, show);
+    tell({
+      detail: {
+        id,
+        lines: detailLines(shown, detail, show),
+        ...parts(shown, detail, show),
+        ...more,
+      },
+    });
+  };
+
+  /** What differs between two requests whole, or why it cannot be said: on the card, where that asked by itself. */
+  const showCompared = (asked: Comparing, was?: Whole, now?: Whole) => {
+    const { id, diff, real = false, card } = asked;
+    if (was?.detail && now?.detail) {
+      tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
+      return;
+    }
+    const why = was && now ? NOT_KEPT : NO_REQUEST;
+    if (card) tell({ compare: { id, diff, why } });
+    else answer({ ok: false, text: why });
+  };
+
   return {
     /** One request whole, of the capture that runs or of the one kept; none where it is gone. */
     whole,
@@ -184,11 +302,8 @@ export function networkTools(
      * What differs between two requests, the earlier first, as an agent's `read` `diff=` finds it and their headers with
      * it: each value hidden unless the person asked otherwise.
      */
-    compare: async (id: number, diff: number, real = false) => {
-      const [was, now] = await Promise.all([whole(diff), whole(id)]);
-      if (!was || !now) answer({ ok: false, text: NO_REQUEST });
-      else showCompared(id, diff, was, now, real);
-    },
+    compare: async (asked: Comparing) =>
+      showCompared(asked, ...(await Promise.all([whole(asked.diff), whole(asked.id)]))),
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 

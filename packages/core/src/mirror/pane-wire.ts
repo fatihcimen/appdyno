@@ -100,6 +100,9 @@ export type NetworkCompared = {
   headers: NetworkPlace[];
 };
 
+/** Two that cannot be compared, and why, for the card that asked. */
+export type NetworkUncompared = { id: number; diff: number; why: string };
+
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
   /** The capture is appdyno's own proxy's, which takes rules, a throttle and bodies as the probe's does. */
