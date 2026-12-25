@@ -69,10 +69,9 @@ static NSDictionary *whole(NSInteger number) {
            @"responseBodySize": @(body.length)};
 }
 
-/// What a request's card stands at: the size of its well's words.
-static CGFloat wordsOf(NSView *card) {
-  NSTextStorage *words = MVFindText(card, @"networkMessagesText").textStorage;
-  return words.length ? [(NSFont *)[words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] pointSize] : 0;
+/// What a request's card stands at on a JSON body: the height of its tree's rows.
+static CGFloat bodyOf(NSView *card) {
+  return ((NSOutlineView *)MVViewNamed(card, @"networkTreeRows")).rowHeight;
 }
 
 static void taken(void) {
@@ -159,7 +158,7 @@ static void checkCardAndTree(void) {
   NSView *card = [pane valueForKey:@"_detailView"];
   MVNetworkChooseTab((MVNetworkDetailView *)card, @"networkResponse");
   CGFloat (^tree)(void) = ^{
-    return ((NSOutlineView *)MVViewNamed(card, @"networkTreeRows")).rowHeight;
+    return bodyOf(card);
   };
   CGFloat (^text)(void) = ^{
     NSTextStorage *words = MVFindText(card, @"networkBodyText").textStorage;
@@ -167,6 +166,7 @@ static void checkCardAndTree(void) {
   };
   for (NSString *mode in @[@"networkText", @"networkTree"]) {
     CGFloat (^sized)(void) = [mode isEqual:@"networkTree"] ? tree : text;
+    [list selectKey:@"10001"];
     [MVFindControl(card, mode) performClick:nil];
     CGFloat small = sized();
     [list selectKey:nil];
@@ -179,6 +179,22 @@ static void checkCardAndTree(void) {
     MVSetPaneText(MVPaneTextSmall);
     taken();
   }
+  [pane leaveHome];
+}
+
+/// What a card says where a tab has nothing to show, as while its request is read, at the size chosen for text.
+static void checkNothing(void) {
+  MVNetworkPane *pane = filled(3, YES);
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10001"];
+  NSTextField *says = [[pane valueForKey:@"_detailView"] valueForKey:@"_none"];
+  BOOL stands = !says.isHiddenOrHasHiddenAncestor;
+  double small = says.font.pointSize;
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  double large = says.font.pointSize, made = [(NSTextField *)[[MVNetworkDetailView new] valueForKey:@"_none"] font].pointSize;
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  MVCheck(@"network: what a request's card says where a tab has nothing to show takes the text size chosen", stands && large == small * 2 && made == large && says.font.pointSize == small, [NSString stringWithFormat:@"%d: %.0f pt at Small, %.0f at Large, %.0f on a card made at it, %.0f again", stands, small, large, made, says.font.pointSize]);
   [pane leaveHome];
 }
 
@@ -206,14 +222,14 @@ static void checkRequestWindow(void) {
   [pane show:@{@"op": @"network", @"detail": whole(10001)}];
   id own = ((NSDictionary *)[pane valueForKey:@"_windows"])[@"10001"];
   NSView *card = [own valueForKey:@"card"];
-  CGFloat small = wordsOf(card);
+  CGFloat small = bodyOf(card);
   [(NSWindow *)[own valueForKey:@"window"] orderOut:nil];
   MVSetPaneText(MVPaneTextLarge);
   taken();
-  CGFloat kept = wordsOf(card);
+  CGFloat kept = bodyOf(card);
   [pane openRequest:@"10001"];
-  CGFloat opened = wordsOf(card);
-  MVCheck(@"network: a request's own window opened again on a text size chosen while it stood ordered out, its card stands at that size at once", small > 0 && kept == small && opened > small, [NSString stringWithFormat:@"its words %.1f pt at Small, %.1f kept ordered out, %.1f opened", small, kept, opened]);
+  CGFloat opened = bodyOf(card);
+  MVCheck(@"network: a request's own window opened again on a text size chosen while it stood ordered out, its card stands at that size at once", small > 0 && kept == small && opened > small, [NSString stringWithFormat:@"its rows %.1f pt at Small, %.1f kept ordered out, %.1f opened", small, kept, opened]);
   MVSetPaneText(MVPaneTextSmall);
   taken();
   [pane leaveHome];
@@ -246,6 +262,7 @@ void MVCheckNetworkSized(void) {
     checkOpenedOn();
     checkEmptied();
     checkCardAndTree();
+    checkNothing();
     checkRulesClosed();
     checkRequestWindow();
     checkUncovered();
