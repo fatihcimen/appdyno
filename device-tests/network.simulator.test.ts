@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { opCaller, SIM_FIXTURE, type Call } from './helpers.js';
+import { endSession, opCaller, SIM_FIXTURE, type Call } from './helpers.js';
 import { Simctl, simulatorProvider, sleep } from './workspace.js';
 
 /**
@@ -153,7 +153,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     return async () => {
       process.chdir(cwd);
       await ok('manage_app', { action: 'stop' }).catch(() => undefined);
-      ctx.close();
+      await endSession(ctx);
       a.close();
       b.close();
     };
