@@ -9,7 +9,13 @@ import { requestsFrom } from '../network-check.js';
 import { captureDetail } from '../network-detail.js';
 import { harText } from '../network-from.js';
 import { harOf } from '../network-har.js';
-import { answersOf, inTurnSaid, type HarEntry } from '../network-har-keys.js';
+import {
+  answersOf,
+  inTurnSaid,
+  requestOf,
+  type Answered,
+  type HarEntry,
+} from '../network-har-keys.js';
 import { MAX_RULES } from '../network-rules.js';
 import { RuleBook } from '../proxy/rules.js';
 import type { Session } from '../session.js';
@@ -17,6 +23,7 @@ import { ToolError } from '../tool.js';
 import { inside, writeInside } from '../writes.js';
 import type { ReplayOptions } from './runner.js';
 import { readsOf } from './shared.js';
+import { heldToTurns } from './test-turns.js';
 
 /** What `appdyno test` does with each file's network: records it beside the file, or replays what was recorded. */
 export type NetworkMode = 'record' | 'replay';
@@ -62,19 +69,22 @@ function firstRules(file: string) {
   );
 }
 
+/** Whether a file's own first rules answer a recorded request. */
+function ownTakes(own: RuleBook, entry: HarEntry | undefined) {
+  const { method = 'GET', url = '', postData } = entry?.request ?? {};
+  const asked = { method, header: () => undefined, body: postData?.text };
+  return URL.canParse(url) && own.take({ ...asked, url: new URL(url) }) !== undefined;
+}
+
 /**
- * Why a replay of a file's recording would give a wrong answer: a rule gives one answer, and a request answered in turn
- * gets the last from the first time on. `times=` is no order here, as its count begins again where the app starts anew
- * and goes on from one go to the next. None where the file's own first rules answer those requests.
+ * Why a replay of a file's recording would give a wrong answer: requests answered apart whose bodies differ and yet are
+ * told apart by nothing a rule may ask, so that whose turn it is cannot be known. None where the file's own first rules
+ * answer those requests.
  */
 function undue(file: string, entries: HarEntry[], clean: (text: string) => string) {
   if (answersOf(entries, clean, () => true).inTurn.length === 0) return undefined;
   const own = firstRules(file);
-  const left = entries.filter(({ request }) => {
-    const { method = 'GET', url = '', postData } = request ?? {};
-    const asked = { method, header: () => undefined, body: postData?.text };
-    return !URL.canParse(url) || !own.take({ ...asked, url: new URL(url) });
-  });
+  const left = entries.filter((e) => !ownTakes(own, e));
   const { inTurn } = answersOf(left, clean, () => true);
   return inTurn.length > 0
     ? `a replay cannot tell which answer is due: ${inTurnSaid(inTurn)}`
@@ -85,11 +95,12 @@ function undue(file: string, entries: HarEntry[], clean: (text: string) => strin
  * A go at a file as `mode` has it. `replay`: the go starts with the rules of the file's recording, `login.har` beside
  * `login.flow`, and what no rule takes fails, as `mock from=login.har unmatched=fail` first in the file would do. A
  * file with no recording fails before its first step, as does one whose recording is past what `mock from=` reads or
- * answers a request in turn (`undue`); one whose recording holds no request fails each it makes. `record`: the go
- * starts a capture by the probe that keeps bodies where none runs, and a go that passed writes the server's own answers
- * to it as that HAR, cleaned as an export is, in place of the one there. A go that failed writes nothing, nor does one
- * a replay would refuse, or whose requests it could not hold beside the file's own `mock` lines (a flow it runs has its
- * own, not counted).
+ * gives answers no rule can tell apart (`undue`); one whose recording holds no request fails each it makes. A request
+ * the recording answered in turn is answered so, each answer once, and a go that did not ask for them so fails
+ * (`heldToTurns`). `record`: the go starts a capture by the probe that keeps bodies where none runs, and a go that
+ * passed writes the server's own answers to it as that HAR, cleaned as an export is, in place of the one there. A go
+ * that failed writes nothing, nor does one a replay would refuse, or whose requests it could not hold beside the file's
+ * own `mock` lines (a flow it runs has its own, not counted).
  */
 export async function withNetwork(
   ctx: ServerContext,
@@ -113,7 +124,8 @@ export async function withNetwork(
       );
     // read as `mock from=` reads it, so that one past what that reads is refused here, before the first step, unread
     const text = await harText(har);
-    const why = undue(file, entriesIn(text), clean);
+    const entries = entriesIn(text);
+    const why = undue(file, entries, clean);
     if (why)
       throw new ToolError(
         `${shown}: ${why}`,
@@ -122,7 +134,25 @@ export async function withNetwork(
       );
     // a file that made no request has a recording of none: each request it makes now fails
     const none = /"entries"\s*:\s*\[\s*\]/.test(text);
-    return run({ ...o, network: { ...(!none && { from: har }), unmatched: 'fail' } });
+    const { answers } = answersOf(entries, clean, () => true, true);
+    // those the file answers by a rule of its own from the first request on are held to nothing
+    const own = firstRules(file);
+    const left = answers.map((a) =>
+      a.tried && ownTakes(own, entries[a.tried.at]) ? { ...a, tried: undefined } : a,
+    );
+    const inTurn = left.some((a) => a.tried);
+    const nameOf = (a: Answered) =>
+      clean(`${a.method} ${requestOf(new URL(a.url))}${a.op ? ` ${a.op}` : ''}`);
+    return run({
+      ...o,
+      // what a request sent tells whose turn it was
+      ...(inTurn && { bodies: true }),
+      network: {
+        ...(!none && { from: har }),
+        unmatched: 'fail',
+        ...(inTurn && { held: (on: Session) => heldToTurns(on, left, nameOf) }),
+      },
+    });
   }
   const policy = readsOf(ctx, o);
   // refused before the first step, where the run may not write it

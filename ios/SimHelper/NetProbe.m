@@ -403,7 +403,6 @@ __attribute__((constructor)) static void start(void) {
   if (!path) return;
   folder = @(path);
   lock = [NSObject new];
-  ruleUses = [NSMutableDictionary dictionary];
   paced = dispatch_queue_create("dev.appdyno.netprobe", DISPATCH_QUEUE_SERIAL);
   logFd = open([folder stringByAppendingPathComponent:@"log.jsonl"].fileSystemRepresentation, O_WRONLY | O_CREAT | O_APPEND, 0600);
   // the process the lines after it come from: one started elsewhere has no probe in it

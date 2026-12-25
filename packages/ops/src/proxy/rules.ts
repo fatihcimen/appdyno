@@ -34,6 +34,9 @@ const byHost = (r: NetworkRule) =>
   !r.set &&
   !r.hold;
 
+/** What a rule's uses are counted under: one set anew counts from none. */
+const counterOf = (r: NetworkRule) => `${r.id}-${r.since ?? 0}`;
+
 /**
  * The capture's rules as the probe reads them, `NetProbeParts.h`'s `ruleFor` in TypeScript: the first rule on that takes
  * a request wins, by its method in any case, its host in any case with its port where the address names one, its path
@@ -72,9 +75,9 @@ export class RuleBook {
   }
 
   private counted(r: Compiled) {
-    const used = this.uses.get(r.id) ?? 0;
+    const used = this.uses.get(counterOf(r)) ?? 0;
     if (r.times !== undefined && used >= r.times) return false;
-    this.uses.set(r.id, used + 1);
+    this.uses.set(counterOf(r), used + 1);
     return true;
   }
 
@@ -131,6 +134,6 @@ export class RuleBook {
   }
 
   private spent(r: Compiled) {
-    return r.times !== undefined && (this.uses.get(r.id) ?? 0) >= r.times;
+    return r.times !== undefined && (this.uses.get(counterOf(r)) ?? 0) >= r.times;
   }
 }
