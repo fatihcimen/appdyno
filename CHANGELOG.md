@@ -80,6 +80,7 @@
 
 ### Fixed
 
+- A capture that begins lists none of the requests of the one before. Until its first read the old list stood, and a socket chosen in it was asked of the new capture: "no request 0: this capture has 0" was left at the window's foot.
 - A WebSocket or a stream still open is followed on its card in the Network window: it says "Open for 6.1 s" as the list does, its **Messages** tab counts what came since, and **All** and a group count it once. The card stayed at "In flight for 0.3 s" with the messages of that moment, and **All** said 2 over one request.
 - Messages can be sought on a request's card after the capture has ended, among those the card had. With the words cleared, the list stayed at what they had found.
 - An agent that stops a capture no longer leaves "the capture's folder is gone", with a path, in the window that was reading it. The pane says that the capture has ended.

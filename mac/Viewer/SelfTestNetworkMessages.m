@@ -203,6 +203,29 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"messages: more than the well holds open at the newest, and follow the end as more come", opened && atEnd() && [card.shown hasSuffix:@"update 40"], NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect));
 }
 
+/// The next capture numbers its requests anew, and is told as it begins, before it has a list: a socket still chosen in
+/// the one before was asked of it, which refused by a number no person knows.
+static void checkNextCapture(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  for (NSNumber *heard in @[@YES, @NO]) {
+    [pane show:socketCapture(@"probe", NO, 2, 1)];
+    [list selectKey:@"3"];
+    list.onSelect(list.selected);
+    if (heard.boolValue) [pane show:@{@"op": @"network",
+                                      @"capturing": @NO,
+                                      @"was": @"probe",
+                                      @"ways": @[@"probe"]}];
+    [sent removeAllObjects];
+    [pane show:@{@"op": @"network",
+                 @"capturing": @"probe",
+                 @"since": @1793000060000,
+                 @"bodies": @YES}];
+    if (pane.rows.count || asked(sent).count) [found addObject:[NSString stringWithFormat:@"%@: %lu rows, %@", heard.boolValue ? @"after its end" : @"its end not heard", pane.rows.count, asked(sent)]];
+  }
+  MVCheck(@"messages: a capture that begins has none of the requests of the one before, and nothing of theirs is asked of it", !found.count, [found componentsJoinedByString:@" | "]);
+}
+
 /// A capture by appdyno's own proxy, beside one through a person's proxy.
 static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   NSControl *rules = [pane valueForKey:@"_ruled"], *throttle = [pane valueForKey:@"_throttle"];
@@ -320,6 +343,7 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
   checkSocket(window, pane, sent);
   checkOpenSocket(pane);
   checkSoughtAfter(pane, sent);
+  checkNextCapture(pane, sent);
   checkOwn(window, pane);
   checkFits();
   // a HAR file a person opens, after a capture by appdyno's proxy: it takes the list over a capture that runs
