@@ -80,6 +80,9 @@
 
 ### Düzeltilenler
 
+- Hâlâ açık bir WebSocket ya da akış, Ağ penceresindeki kartında izleniyor: listedeki gibi "6,1 s süredir açık" yazıyor, **Mesajlar** sekmesi sonradan gelenleri de sayıyor, **Tümü** ile gruplar onu bir kez sayıyor. Kart "0,3 s süredir yolda" yazısında ve o andaki mesajlarda kalıyor, **Tümü** de tek isteğin üstünde 2 gösteriyordu.
+- Yakalama bittikten sonra da isteğin kartındaki mesajlarda arama yapılabiliyor; kartta o ana dek bulunanların içinde aranıyor. Sözcükler silindiğinde liste, onlarla bulunanlarda kalıyordu.
+- Yakalamayı bir ajan durdurduğunda, o sırada okuyan pencerede artık "the capture's folder is gone" yazısı ve bir klasör yolu çıkmıyor. Panel, yakalamanın bittiğini söylüyor.
 - **Appdyno Yardımı** (⌘?) artık bir cihazın kendi penceresinin menü çubuğunda da var ve o pencereyi anlatan sayfayı açıyor. Bu tuş orada hiçbir şey yapmıyordu.
 - Bir öğeyi kopyalayan ya da doğrulayan tıklama, kişinin gördüğü ekranı bekliyor: panel açılırken yapılan bir tıklama "Orada adı olan bir şey yok" diyor ya da panelin son açık olduğu zamanki ekrandan yanıt veriyordu.
 - Yakalama bitmeden hemen önce Ağ penceresinin aramasından silinen sözler, aramanın çarkını artık döner bırakmıyor.
