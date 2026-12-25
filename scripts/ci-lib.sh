@@ -315,12 +315,24 @@ QUICK_RULES=(
   packages/appdyno/test/{structure,function-size,words,mac-words,docs,platforms,device-suites,ci-run,ci-soak,lint-native}.test.ts
   packages/core/test/host.test.ts
 )
+# sets stamp, a run's own name for its record and its logs: the second it began in, or the next one no run here has. Two
+# runs of one second would write the one record, and a sweep that took the gates of the run before it found its own there
+own_stamp() {
+  local -a taken
+  while true; do
+    stamp=$(date -u +%Y%m%dT%H%M%SZ)
+    taken=(.ci/runs/$stamp.json(N) .ci/quick/$stamp.json(N) .ci/logs/$stamp-*(N))
+    (($#taken)) || return 0
+    sleep 1
+  done
+}
 # what a commit is checked by before it is made, in minutes: the format, the lint and the types as the full run checks
 # them, and the rule tests, with no install, native lint, unit suite, build nor device. Its record goes to .ci/quick and
 # never to .ci/runs, where a release's sweep looks for the run that passed this commit's gates: this passed few of them
 quick_checks() {
-  stamp=$(date -u +%Y%m%dT%H%M%SZ) results=() failed=0 postponed=0 sweeping=0
+  results=() failed=0 postponed=0 sweeping=0
   mkdir -p .ci/quick .ci/logs
+  own_stamp
   step format mise exec -- pnpm exec prettier --check .
   step lint mise exec -- pnpm lint
   step typecheck mise exec -- pnpm typecheck

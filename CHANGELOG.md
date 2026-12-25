@@ -89,12 +89,13 @@
 - A request opened in the Network window while it waits for its answer shows that answer when it comes. Its card said **In flight** until another request was chosen.
 - **Send Again**, **Resume** and **Fail** in a request's own window do what they say. They sent nothing there: only the card beside the list did.
 
-## 1.6.2 - 2026-12-25
+## 1.6.2 - 2026-12-26
 
 appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and what no one looks at costs the Mac less.
 
 ### Fixed
 
+- Auto-rotate on Android stays as it was set while appdyno was connected. As appdyno's agent let go of UI automation, Android put back the lock the agent had found when it connected, so auto-rotate that a person had turned on meanwhile went off again.
 - **AI Clients** and the clients guide say what a client answers in a folder you have not told it to trust, `Not checked`, and what to do: start the client there once and trust it. They said only that it should say Connected.
 - The README and the clients guide name the versions of the MCP clients connected to appdyno 1.6.1 on 25 December, and how long a new install takes to read its first screen: 1.5 s on a simulator and 834 ms on an emulator. They named those of 1.5.1. `scripts/try-clients.mjs` does it again after each release and writes the tables itself.
 - The iOS runner rests while nothing is asked of it, and starts on a request as it comes. It looked for one every 10 ms: at rest on a simulator it took 1.1 % of a core, now 0.03 %, and a request waited up to 10 ms before it began.
@@ -130,7 +131,7 @@ appdyno 1.6.2 stops more checks from passing on what they could not see: a captu
 - The card over the device says what comes next: a pause while an app is measured says that the picture comes back when the measure ends, a phone not paired for Wi-Fi is sent to **Pair for Wi-Fi** in the hub and not to a command in Terminal, and what waits for a person is "Waits for you" on the card as it is in the toolbar.
 - The marks on a design's tags read in light mode: the dark look's inks in both looks, and a dark edge around each outline. In light mode they stood at 1.7:1 on their dark tags, and in dark mode an amber outline at 1.7:1 on a white screen.
 - The panes say in plain words what a control does. The log's level menu says "Info and above" where it said "Info"; **Data** has **Add File…** and **Save All to Desktop**, where it had adb's Push and Pull; **Design** says that a Figma link may be dropped on the device; a flow's heading is "Recorded steps", under the tab Steps; and the numbers beside the device say that the mirror costs it a little too.
-- What was cut is whole: a recorded step's warning, whose middle said why; the hints of a location, a phone number and a design's frame; and in Turkish those of an app. A file with a long name, chosen in **Data**, no longer widens the Inspector to 560 points.
+- What was cut is whole: a recorded step's warning, whose middle said why; the hints of a location, a phone number and a design's frame; and in Turkish those of an app. A location and a phone number have a field as wide as the others, also where scroll bars always show. A file with a long name, chosen in **Data**, no longer widens the Inspector to 560 points.
 - **Views** says who drew most of the views in Turkish too, where "UIKit inside SwiftUI" stood in English; and small parts are as the Mac has them: Accessibility's ⋯ has no second arrow, **Link** and **Push** are as tall as the Inspector's own pairs, **Type** waits until the device has said what it takes, and **Post** looks like its sheet's main button.
 - An app's row in the Apps pane launches, quits and removes it: from its menu, by a double click and by Return. Only the three buttons at the foot did, and the row's menu had **Copy** alone.
 - What the Apps pane did to an app is said under **Install…**, with the mark and in the place an install's outcome has, and an app that closed as it started has a caution's mark. A quiet line over the buttons said both alike.

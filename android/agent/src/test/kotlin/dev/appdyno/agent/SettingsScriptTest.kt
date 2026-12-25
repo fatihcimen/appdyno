@@ -70,6 +70,25 @@ class SettingsScriptTest {
     }
 
     @Test
+    fun whatTheSystemWroteAsItLetGoIsPutBackAsItStoodBefore() {
+        val on = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        val locked = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        assertEquals(SettingsScript.restoreTurn(on), SettingsScript.keepTurn(on, locked))
+        assertEquals(SettingsScript.restoreTurn(locked), SettingsScript.keepTurn(locked, on))
+        val turned = listOf("user_rotation" to "0", "accelerometer_rotation" to "0")
+        assertEquals(SettingsScript.restoreTurn(locked), SettingsScript.keepTurn(locked, turned))
+    }
+
+    @Test
+    fun aRotationTheSystemLeftIsNotWrittenAgain() {
+        val locked = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        assertEquals(null, SettingsScript.keepTurn(locked, locked))
+        // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
+        val on = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        assertEquals(null, SettingsScript.keepTurn(on, listOf("user_rotation" to "1", "accelerometer_rotation" to "1")))
+    }
+
+    @Test
     fun anythingButANumberIsLeftAlone() {
         assertEquals("true", SettingsScript.restore("global", listOf("a" to "1; reboot")))
     }

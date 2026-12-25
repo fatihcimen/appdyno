@@ -94,6 +94,11 @@ describe('what a device suite left of its device', () => {
     // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
     const turns = { accelerometer_rotation: '1' };
     expect(changed(state(turns), state({ ...turns, user_rotation: '1' }))).toEqual([]);
+    // a new emulator has 1.0 where a person's or the driver's own 1 is the same speed
+    const scales = { window_animation_scale: '1.0', font_scale: '1.0' };
+    const plain = { window_animation_scale: '1', font_scale: '1' };
+    expect(changed(state(scales), state(plain))).toEqual([]);
+    expect(changed(state(scales), state({ ...plain, font_scale: '1.15' }))).toHaveLength(1);
     // a colour filter's kind, with none on
     expect(changed(state(), state({ accessibility_display_daltonizer: '11' }))).toEqual([]);
     const on = { accessibility_display_daltonizer_enabled: '1' };

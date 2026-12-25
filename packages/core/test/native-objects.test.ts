@@ -234,11 +234,12 @@ describe('a build of many sources', () => {
     const held = nativeBinary(b);
     // it compiles once it has taken all it had kept
     while (!readFileSync(calls, 'utf8').includes('one.m')) await sleep(20);
-    const other = { ...b, sources: [...b.sources] };
-    other.sources[2] = join(dir, 'other', 'two.m');
-    mkdirSync(dirname(other.sources[2]), { recursive: true });
-    writeFileSync(other.sources[2], '// two, of another checkout\n');
+    // none of its sources is held back, or it would wait for the first
+    const other = { ...b, sources: b.sources.map((f) => join(dir, 'other', basename(f))) };
+    mkdirSync(join(dir, 'other'));
+    for (const f of other.sources) writeFileSync(f, '// of another checkout\n');
     await nativeBinary(other);
+    expect(kept()).toHaveLength(3);
     writeFileSync(join(dir, 'go'), '');
     expect(readFileSync(await held, 'utf8')).toBe(
       `// ${b.sources[0] ?? ''}\n// one, held back\n// ${b.sources[2] ?? ''}\n`,
