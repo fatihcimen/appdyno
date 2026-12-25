@@ -28,7 +28,7 @@ static void checkMovie(NSString *_Nullable fixtures) {
   double stillHeld = MVLongestHold(0.1, ^{ [hub openWelcome:nil]; }, nil);
   NSView *page = hub.welcomePage;
   MVWelcomeStage *stage = [page valueForKey:@"_stage"];
-  NSView *card = [page valueForKey:@"_card"];
+  NSView *steps = [page valueForKey:@"_steps"];
   BOOL stood = MVWelcomeStepsStand(hub);
   CALayer *dragon = [stage valueForKey:@"_dragon"], *art = [stage valueForKey:@"_art"];
   CAGradientLayer *sweep = [stage valueForKey:@"_sweep"];
@@ -40,8 +40,8 @@ static void checkMovie(NSString *_Nullable fixtures) {
   });
   [hub.room.window layoutIfNeeded];
   BOOL inPlace = drawn && art.position.x == placed && ![[stage valueForKey:@"_alone"] boolValue];
-  NSUInteger moved = sweep.animationKeys.count + card.layer.animationKeys.count + [[stage valueForKey:@"_glow"] animationKeys].count + [[stage valueForKey:@"_dim"] animationKeys].count;
-  BOOL ended = ![stage valueForKey:@"_player"] && ![dragon isKindOfClass:AVPlayerLayer.class] && [sweep.locations isEqual:@[@0, @1, @1]] && (!card.layer || card.layer.opacity == 1);
+  NSUInteger moved = sweep.animationKeys.count + steps.layer.animationKeys.count + [[stage valueForKey:@"_glow"] animationKeys].count + [[stage valueForKey:@"_dim"] animationKeys].count;
+  BOOL ended = ![stage valueForKey:@"_player"] && ![dragon isKindOfClass:AVPlayerLayer.class] && [sweep.locations isEqual:@[@0, @1, @1]] && (!steps.layer || steps.layer.opacity == 1);
   MVCheck(still, stood && ended && !moved, [NSString stringWithFormat:@"steps at once %d, the end %d, animations %lu, the dragon's still drawn %d", stood, ended, (unsigned long)moved, drawn]);
   [hub skipWelcome:nil];
   MVPump(0.3);
@@ -168,14 +168,14 @@ static void checkCentred(NSString *_Nullable fixtures) {
       MVPump(0.3);
       [hub.room.window layoutIfNeeded];
       MVWelcomeStage *stage = [hub.welcomePage valueForKey:@"_stage"];
-      NSView *card = [hub.welcomePage valueForKey:@"_card"];
+      NSView *steps = [hub.welcomePage valueForKey:@"_steps"];
       CALayer *word = [stage valueForKey:@"_dim"], *dragon = [stage valueForKey:@"_dragon"];
       double from = windowX(stage, word, 0), to = windowX(stage, word, word.bounds.size.width);
       if ([shown isEqual:@"dragon"]) {
         from = MIN(from, windowX(stage, dragon, left));
         to = MAX(to, windowX(stage, dragon, right));
       }
-      double middle = [card convertPoint:NSMakePoint(NSMidX(card.bounds), 0) toView:nil].x;
+      double middle = [steps convertPoint:NSMakePoint(NSMidX(steps.bounds), 0) toView:nil].x;
       [off[shown] addObject:[NSString stringWithFormat:@"%.0f: %.2f", size.sizeValue.width, (from + to) / 2 - middle]];
       [hub skipWelcome:nil];
       [hub.room.window orderOut:nil];
