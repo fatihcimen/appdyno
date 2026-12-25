@@ -1,7 +1,6 @@
-// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, whole on a line
-// of its own; its address, with what there is to do with it; and under a row of tabs what came back, what was sent, its
-// headers and how its time was spent, one page at a time in a well of its own; a socket's or a stream's messages first.
-// It is drawn at once from what the list has of the request, and filled when the parent gives its parts.
+// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, its address and
+// what there is to do with it; and under a row of tabs one page at a time in a well of its own, a socket's or a stream's
+// messages first. It is drawn at once from what the list has of it, and filled when the parent gives its parts.
 #import "Choices.h"
 #import "Network.h"
 #import "NetworkCard.h"
@@ -409,6 +408,8 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   _none.stringValue = none ?: @"";
   _none.hidden = !none;
   for (NSString *name in _pages) _pages[name].hidden = none || ![name isEqual:tab];
+  // a text size chosen as another tab showed
+  MVTakeTextSizesNow(_well);
   // what differs is asked for as its tab opens, and as a request's parts are here, so that the tab says how many
   if ((_parts || [tab isEqual:kChanges]) && ![self noneIn:kChanges]) [_changes ask];
   if (!none) {

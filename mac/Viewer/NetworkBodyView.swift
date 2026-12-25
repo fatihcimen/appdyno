@@ -189,9 +189,17 @@ private final class PathLine: MVBarButton, MVShowsWords {
   /// Whether there is a text to read: not where a picture is drawn, or where it says why there is none.
   private final var reads: Bool { why.stringValue.isEmpty && !drawn }
 
+  private final func showMode() {
+    if tree.superview != nil { tree.isHidden = !reads || mode != .tree }
+    if code.superview != nil { code.isHidden = !reads || mode == .tree }
+  }
+
   /// The body in the view of its mode, which alone is made and filled.
   private final func stand(keeps: Bool) {
     let mode = mode
+    showMode()
+    // a text size chosen as the other stood in its place
+    MVTakeTextSizesNow(self)
     if reads, mode == .tree, let body {
       if tree.superview == nil {
         tree.onValue = { [weak self] value in self?.chose(value) }
@@ -363,14 +371,8 @@ extension MVBodyView {
     let foot = line.isHidden ? 0 : ceil(22 * scale)
     line.frame = NSRect(x: 0, y: bounds.height - foot, width: bounds.width, height: foot)
     let rest = NSRect(x: 0, y: top, width: bounds.width, height: max(bounds.height - top - foot, 0))
-    if tree.superview != nil {
-      tree.isHidden = !reads || mode != .tree
-      tree.frame = rest
-    }
-    if code.superview != nil {
-      code.isHidden = !reads || mode == .tree
-      code.frame = rest
-    }
+    showMode()
+    for view in [tree, code] where view.superview != nil { view.frame = rest }
     if picture.superview != nil {
       picture.isHidden = !drawn
       picture.frame = rest.insetBy(dx: side, dy: side)
