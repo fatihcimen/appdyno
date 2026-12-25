@@ -6,6 +6,7 @@
 
 ### Added
 
+- **Timeline** in the Network list: a bar for each request, as long as it took, on one scale for all of them. Requests that ran at the same time are joined and stand where each began, so that a slow one, and what waited for it, is seen without comparing figures. It shows in a list at least 1,080 points wide.
 - **Group** over the Network window's list puts the requests under a row for each endpoint, `GET /v2/orders/{id}` whatever the order: how many calls it had, how many failed, and how long they took on average and at most. The list has no groups until you ask for them. The same menu sorts by start, duration, status or size, and by duration the slowest endpoint is on top. It could be grouped by host alone, by a button with no words.
 - `rn_reload` on `inspect_app` with `target` reloads that React Native app alone. It reloaded every app connected to the Metro, whichever was named, and said only that it had reloaded.
 - What an app asks on a timer, as a status it polls, is told apart from what an action began: a timeline shows it in a row of its own, **Background**, a report names it once above the steps, and no action's answer counts it. Time alone tied each request to the action before it, so a poll read as the work of whatever was tapped last. A request that began once a step's call had ended says `after step 3` in the timeline, not `by step 3`.
@@ -32,6 +33,7 @@
 
 ### Fixed
 
+- A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
 - **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.

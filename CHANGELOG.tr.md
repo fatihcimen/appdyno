@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Ağ listesinde **Zaman Çizelgesi**: her istek için sürdüğü kadar uzun, hepsi tek ölçekte bir çubuk. Aynı anda süren istekler birleşiyor ve başladıkları yerde duruyor; yavaş olan da onu bekleyen de sayıları karşılaştırmadan görülüyor. En az 1.080 punto geniş bir listede görünüyor.
 - Ağ penceresindeki listenin üstünde duran **Grupla**, istekleri her endpoint için bir satırın altına koyuyor, hangi sipariş olursa olsun `GET /v2/orders/{id}`: kaç çağrısı oldu, kaçı başarısız oldu, ortalama ve en çok ne kadar sürdüler. Siz istemedikçe listede grup yok. Aynı menü başlangıca, süreye, duruma ya da boyuta göre de sıralıyor; süreye göre en yavaş endpoint en üstte duruyor. Liste yalnızca host'a göre, üstünde yazı olmayan bir düğmeyle gruplanabiliyordu.
 - `inspect_app` ile `rn_reload`, `target` verildiğinde yalnız o React Native uygulamasını yeniden yükler. Hangisi adlandırılırsa adlandırılsın Metro'ya bağlı her uygulamayı yeniden yüklüyor, yanıtı da yalnızca yeniden yüklediğini söylüyordu.
 - Uygulamanın bir zamanlayıcıyla istediği, örneğin düzenli yokladığı bir durum, bir eylemin başlattığından ayrılıyor: zaman çizelgesi onu kendi satırında, **Background**, gösterir, rapor adımların üstünde bir kez adlandırır, hiçbir eylemin yanıtı da onu saymaz. Her istek yalnızca zamanla önceki eyleme bağlanıyordu; bir yoklama bu yüzden son dokunuşun işi gibi okunuyordu. Zaman çizelgesinde, adımın çağrısı bittikten sonra başlayan bir istek de `by step 3` değil `after step 3` der.
@@ -32,6 +33,7 @@
 
 ### Düzeltilenler
 
+- Önde olmayan bir Ağ penceresinde bir isteğe ilk tıklama, nereye denk gelirse gelsin onu seçiyor. İki sütunun arasında yalnızca pencereyi öne getiriyordu.
 - Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.
 - **Yapay Zekâ İstemcileri**, düzenlenemeyen ayar dosyasının adını verir ve dosya düzeltilince Appdyno'nun eklenebileceğini söyler. Yalnızca dosyadaki hatayı söylüyordu; oysa her istemci dosyasını başka bir gizli klasörde tutar.
 - **Ayarlar** › **Figma** bir reddi bir kez söyler. Aynı söz altında bir de Figma'nın son yanıtı olarak duruyordu.

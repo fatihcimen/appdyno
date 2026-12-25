@@ -41,7 +41,7 @@ static void checkRoom(MVNetworkPane *pane) {
   NSString *wide = shown(table);
   BOOL filled = fills(table);
   NSArray<NSString *> *said = @[cell(pane, @"12", @"id").words, cell(pane, @"12", @"path").words, cell(pane, @"12", @"path").query ?: @"", cell(pane, @"12", @"at").words];
-  MVCheck(@"columns: in a wide list a request's mark, number, status, method, path, host, start, duration and size stand in that order, the path taking what is left", [wide isEqual:@"mark id status method path host at ms size"] && filled && [said[0] isEqual:@"#12"] && [said[1] isEqual:@"/v2/feed"] && [said[2] isEqual:@"?page=2"] && [said[3] hasSuffix:@".8"] && said[3].length == 10, [NSString stringWithFormat:@"%@ | filled %d | %@", wide, filled, [said componentsJoinedByString:@" "]]);
+  MVCheck(@"columns: in a wide list a request's mark, number, status, method, path, host, start, duration and size stand in that order and their timeline after them, the path taking what is left", [wide isEqual:@"mark id status method path host at ms size timeline"] && filled && [said[0] isEqual:@"#12"] && [said[1] isEqual:@"/v2/feed"] && [said[2] isEqual:@"?page=2"] && [said[3] hasSuffix:@".8"] && said[3].length == 10, [NSString stringWithFormat:@"%@ | filled %d | %@", wide, filled, [said componentsJoinedByString:@" "]]);
   [pane chooseRequest:@"12"];
   MVPump(0.05);
   NSString *beside = shown(table);
@@ -56,6 +56,29 @@ static void checkRoom(MVNetworkPane *pane) {
   NSString *grouped = shown(table);
   [pane choose:@"networkByNone"];
   MVCheck(@"columns: under a row for each host the host has no column", ![grouped containsString:@"host"] && [shown(table) isEqual:wide], grouped);
+}
+
+/// A real press in the 8 points between each two columns, where the table has no cell, in a window that is not in front: a
+/// row is one thing to a person, and one press in fourteen only brought the window forward.
+static void checkBetween(MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSTableView *table = list.tableView;
+  NSMutableArray<NSString *> *missed = [NSMutableArray array];
+  for (NSUInteger i = 0; i + 1 < table.tableColumns.count; i++) {
+    if (table.tableColumns[i].hidden) continue;
+    [pane chooseRequest:@""];
+    MVPump(0.02);
+    [pane.home layoutIfNeeded];
+    [pane.home displayIfNeeded];
+    NSRect row = [table rectOfRow:0], cell = [table frameOfCellAtColumn:(NSInteger)i row:0];
+    MVRealClick(pane.home, [table convertPoint:NSMakePoint(NSMaxX(cell) + table.intercellSpacing.width / 2, NSMidY(row)) toView:nil]);
+    MVPump(0.02);
+    if (table.selectedRow != 0) [missed addObject:table.tableColumns[i].identifier];
+  }
+  [pane chooseRequest:@""];
+  MVPump(0.05);
+  [pane.home layoutIfNeeded];
+  MVCheckRowClick(@"columns: a press between two columns chooses the row as one on its words does", !missed.count, [@"nothing after " stringByAppendingString:[missed componentsJoinedByString:@", "]]);
 }
 
 /// The menu of the columns' names, as it opens; and one of its items chosen.
@@ -90,7 +113,7 @@ static void checkChosen(MVNetworkPane *pane) {
   [table tableColumnWithIdentifier:@"method"].width = 90;
   NSString *moved = shown(table);
   BOOL filled = fills(table);
-  MVCheck(@"columns: the menu of their names shows and hides each but the path, and one moved or widened keeps the path filling the rest", off && on && stays && leads && [turned isEqual:@"mark id status method path at ms size type"] && [moved isEqual:@"mark ms id status method path at size type"] && filled && kept.count >= 4, [NSString stringWithFormat:@"%d%d%d%d | %@ | %@ | filled %d | kept %lu", off, on, stays, leads, turned, moved, filled, (unsigned long)kept.count]);
+  MVCheck(@"columns: the menu of their names shows and hides each but the path, and one moved or widened keeps the path filling the rest", off && on && stays && leads && [turned isEqual:@"mark id status method path at ms size type timeline"] && [moved isEqual:@"mark ms id status method path at size type timeline"] && filled && kept.count >= 4, [NSString stringWithFormat:@"%d%d%d%d | %@ | %@ | filled %d | kept %lu", off, on, stays, leads, turned, moved, filled, (unsigned long)kept.count]);
   // in a window of its own, set as it was kept; and one from a hand that wrote what no version kept
   MVNetworkTable *next = [[MVNetworkTable alloc] initWithFrame:NSMakeRect(0, 0, 1240, 400)];
   MVNetworkWidths *nexts = [next valueForKey:@"_widths"];
@@ -103,7 +126,7 @@ static void checkChosen(MVNetworkPane *pane) {
   BOOL sound = [shown(next.tableView) hasPrefix:@"mark size "] && next.tableView.numberOfColumns == table.numberOfColumns;
   MVCheck(@"columns: what a person chose stands in the next window, and what was kept wrong is passed over", same && sound, shown(next.tableView));
   choose(table, @"Restore Default Columns");
-  MVCheck(@"columns: Restore Default Columns brings back those of the first window", [shown(table) isEqual:@"mark id status method path host at ms size"] && [table tableColumnWithIdentifier:@"method"].width == MVNetworkColumnStart(@"method"), shown(table));
+  MVCheck(@"columns: Restore Default Columns brings back those of the first window", [shown(table) isEqual:@"mark id status method path host at ms size timeline"] && [table tableColumnWithIdentifier:@"method"].width == MVNetworkColumnStart(@"method"), shown(table));
   widths.onChoose = nil;
 }
 
@@ -117,7 +140,7 @@ static NSString *atWide(MVNetworkTable *list, double wide) {
 static void checkSteps(void) {
   MVNetworkTable *list = [[MVNetworkTable alloc] initWithFrame:NSMakeRect(0, 0, 1000, 400)];
   MVNetworkWidths *widths = [list valueForKey:@"_widths"];
-  NSArray<NSString *> *steps = @[atWide(list, 599), atWide(list, 600), atWide(list, 720), atWide(list, 899), atWide(list, 900)];
+  NSArray<NSString *> *steps = @[atWide(list, 599), atWide(list, 600), atWide(list, 720), atWide(list, 899), atWide(list, 900), atWide(list, 1079), atWide(list, 1080)];
   double least = widths.least;
   atWide(list, 500);
   [widths turn:@"size"];
@@ -129,8 +152,8 @@ static void checkSteps(void) {
   NSString *again = atWide(list, 599);
   [widths turn:@"size"];
   NSString *none = atWide(list, 1000);
-  BOOL sound = [steps isEqual:@[@"mark status method path ms", @"mark status method path at ms", @"mark status method path at ms size", @"mark status method path at ms size", @"mark id status method path host at ms size"]];
-  MVCheck(@"columns: the start, the size, and then the number and the host each come as the list has room for them", sound && least < 420, [NSString stringWithFormat:@"%@ | least %.0f", [steps componentsJoinedByString:@" | "], least]);
+  BOOL sound = [steps isEqual:@[@"mark status method path ms", @"mark status method path at ms", @"mark status method path at ms size", @"mark status method path at ms size", @"mark id status method path host at ms size", @"mark id status method path host at ms size", @"mark id status method path host at ms size timeline"]];
+  MVCheck(@"columns: the start, the size, then the number and the host, and the timeline each come as the list has room for them", sound && least < 420, [NSString stringWithFormat:@"%@ | least %.0f", [steps componentsJoinedByString:@" | "], least]);
   MVCheck(@"columns: one asked for in a list too narrow for it stands in any, and one hidden and shown again as at first", [asked isEqual:@"mark status method path ms size"] && [again isEqual:asked] && [none isEqual:@"mark id status method path host at ms"], [@[asked, again, none] componentsJoinedByString:@" | "]);
 }
 
@@ -158,6 +181,7 @@ void MVCheckNetworkColumns(void) {
   far[@"at"] = @"2026-12-19T16:00:15.812Z";
   [pane show:MVNetworkProbing(@[MVNetworkRequest(11, @"GET", @"https://api.shop.test/v2/cart", 404, 5), far])];
   checkRoom(pane);
+  checkBetween(pane);
   checkSteps();
   // the number an agent names a request by, whole after a long capture
   [pane show:MVNetworkProbing(@[MVNetworkRequest(99999, @"GET", @"https://api.shop.test/v2/cart", 200, 5)])];

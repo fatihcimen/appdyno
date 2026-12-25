@@ -347,6 +347,22 @@ static void checkPaths(void) {
     right &= quiet >= 4.5 && main > quiet + 2 && fabs(chosenHead - chosenTail) < 1.5;
     [said addObject:[NSString stringWithFormat:@"%.1f, then %.1f; chosen %.1f, then %.1f", quiet, main, chosenHead, chosenTail]];
   }
+  // a shape is told from its ground at three to one, on a stripe and off one
+  NSMutableArray<NSString *> *bars = [NSMutableArray array];
+  BOOL told = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    pane.home.appearance = [NSAppearance appearanceNamed:look];
+    [pane chooseRequest:@""];
+    MVPump(0.05);
+    [pane.home layoutIfNeeded];
+    for (NSInteger row = 0; row < 2; row++) {
+      MVNetworkSpanCell *span = [table viewAtColumn:[table columnWithIdentifier:@"timeline"] row:row makeIfNecessary:YES];
+      double stands = readsIn(span, NSInsetRect(span.bar, -6, -4));
+      told &= stands >= 3;
+      [bars addObject:[NSString stringWithFormat:@"%.1f", stands]];
+    }
+  }
+  MVCheck(@"ink: a bar of the timeline stands out from its row in light and dark", told, [bars componentsJoinedByString:@", "]);
   [pane leaveHome];
   MVCheck(@"ink: a path's beginning is in the quiet ink and the rest in the main one, and in one on a row chosen", right, [said componentsJoinedByString:@" | "]);
 }

@@ -65,12 +65,38 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)bands:(NSInteger)at;
 @end
 
+/// When a request began and how long it took, both in milliseconds: no number where it does not say when, and `open`
+/// while it is under way.
+typedef struct {
+  double at, ms;
+  BOOL open;
+} MVNetworkSpan;
+MVNetworkSpan MVNetworkSpanOf(MVRow *row);
+
+/// A request's bar in the column of times: where it stands in its cell, whether others ran at the same time, which a line
+/// at the cell's edge joins it to, and whether it goes on past what is shown.
+@interface MVNetworkSpanCell : MVNetworkCell
+@property(nonatomic, readonly) NSRect bar;
+@property(nonatomic, readonly) BOOL joined, open;
+@end
+
+/// When each request listed ran, on one scale, so that a bar twice as long took twice the time. By when they began, those
+/// that ran at the same time stand where each began among them; in any other order all begin at the start.
+@interface MVNetworkTimeline : NSObject
+- (instancetype)initWithColumn:(NSTableColumn *)column;
+/// The requests listed, worked out once a cell of them is filled: a list whose column is hidden costs nothing.
+- (void)take:(NSArray<MVRow *> *)rows inOrder:(BOOL)inOrder;
+- (void)fill:(MVNetworkSpanCell *)cell row:(MVRow *)row;
+@end
+
 /// The columns by the keys they sort by, in the order they stand at first; the list's width from which each stands in it
 /// before a person chose, 0 in every list and less than none only once asked for; how wide it starts, both at the pane's
 /// own text size; and whether it is one no person hides.
 NSArray<NSString *> *MVNetworkColumnKeys(void);
 double MVNetworkColumnRoom(NSString *key);
 double MVNetworkColumnStart(NSString *key);
+/// Its name in the window's language: the table has more in one's heading.
+NSString *MVNetworkColumnName(NSString *key);
 BOOL MVNetworkColumnStays(NSString *key);
 /// The list's columns, each with its name in the window's language, its widths and what it sorts by.
 void MVNetworkAddColumns(NSTableView *table);

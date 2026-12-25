@@ -76,7 +76,7 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   MVPump(0.1);
   NSString *narrow = shownColumns(table);
   double path = [table tableColumnWithIdentifier:@"path"].width;
-  MVCheck(@"apart: over a request open in the narrowest window the path has the room of the number and the host", [wide isEqual:@"mark id status method path host at ms size"] && [narrow isEqual:@"mark status method path at ms size"] && path >= 300, [NSString stringWithFormat:@"%@ | %@ | path %.0f", wide, narrow, path]);
+  MVCheck(@"apart: over a request open in the narrowest window the path has the room of the number and the host", [wide isEqual:@"mark id status method path host at ms size timeline"] && [narrow isEqual:@"mark status method path at ms size"] && path >= 300, [NSString stringWithFormat:@"%@ | %@ | path %.0f", wide, narrow, path]);
   [pane chooseRequest:@""];
   [home setContentSize:NSMakeSize(1500, 700)];
   MVPump(0.1);
