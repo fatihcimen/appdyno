@@ -1,4 +1,5 @@
 import type { NetworkEntry } from '@appdyno/core';
+import { ONE } from './network-body.js';
 
 /** A picture by its path: what an app loads most of, and reads least of when it looks for a fault. */
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|heif|avif|svg|ico|bmp)$/i;
@@ -18,6 +19,24 @@ export function placeOf(url: string) {
   } catch {
     return { host: '', path: url, image: false };
   }
+}
+
+/** A path with each part that names one thing written `{id}`, so that every order is one endpoint and not one an order. */
+export const pathPattern = (path: string) =>
+  path
+    .split('/')
+    .map((p) => (ONE.test(p) ? '{id}' : p))
+    .join('/');
+
+/**
+ * The endpoint a person's window groups requests by, `GET api.test/orders/{id}`, with a GraphQL one's operation after a
+ * dot. Its query is no part of it: the same call asks for another page.
+ */
+export function endpointKey(e: NetworkEntry, operation?: string) {
+  if (!e.url || !URL.canParse(e.url)) return undefined;
+  const { host, pathname } = new URL(e.url);
+  if (!host) return undefined;
+  return `${e.method ?? 'GET'} ${host}${pathPattern(pathname)}${operation ? ` · ${operation}` : ''}`;
 }
 
 const failed = (e: NetworkEntry) => !!e.error || (e.status ?? 0) >= 400;

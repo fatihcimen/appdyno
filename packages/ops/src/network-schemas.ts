@@ -186,6 +186,10 @@ export const NetworkOut = z.object({
       total: z.number().int(),
       failed: z.number().int(),
       hosts: z.record(z.string(), z.tuple([z.number().int(), z.number().int()])),
+      /** Each endpoint's: how many, how many failed, and how long they took in ms, on average and at most. */
+      endpoints: z
+        .record(z.string(), z.tuple([z.number(), z.number(), z.number(), z.number()]))
+        .optional(),
     })
     .optional(),
   failing: z.array(Entry).optional(),
