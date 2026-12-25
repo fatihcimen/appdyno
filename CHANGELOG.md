@@ -22,6 +22,7 @@
 
 ### Changed
 
+- A request's card in the Network window has tabs, **Response**, **Request**, **Headers** and **Timing**, and the next request opens on the one you were at. It went back to **Headers** each time, and how the time was spent took the card's first rows from the body. **Request** lists what the address asks and sets out a GraphQL query, and **Timing** says how the request was connected. ⇧⌘] and ⇧⌘[ go between them.
 - A request's headers in the Network window are a table: what came back, then what was sent, a long value in three lines and whole on a click, and **Hidden** with a lock where dots stood. **Find in Body** looks in them too, opening a value it finds something in.
 - A JSON body in the Network window opens as a tree, and **Tree**, **Text** and **Shape** stand in words over it. **Find in Body** works the same in the tree and in the text: it marks every place, says which of how many is shown, and goes to the next. Words the list was searched by are looked for in the body at once. The tree kept only the rows that matched, the text had the Mac's own find bar, and neither knew of the list's search.
 - The line under a body names the value chosen by its path; a click copies it.

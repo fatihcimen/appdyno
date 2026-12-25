@@ -19,6 +19,8 @@ struct FieldGroup: Equatable {
   var fields: [Field]
   /// What stands between a name and its value where both are copied.
   var joint = ": "
+  /// Its title says how many it has, where they are a list, and not facts of one thing.
+  var counts = true
 }
 
 /// Where a row's name and its value stand, by the width it has.

@@ -4,6 +4,7 @@
 #import "NetworkCard.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "Words.h"
@@ -156,10 +157,8 @@ static void checkFind(MVNetworkPane *pane, NSMenu *bar) {
                           @"responseBodySize": @11};
   [pane show:@{@"op": @"network", @"detail": parts}];
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"];
-  sections.chosen = 2;
-  sections.onChoose(2);
-  MVBodyView *body = [card valueForKey:@"_answer"];
+  MVNetworkChooseTab(card, @"networkResponse");
+  MVBodyView *body = (MVBodyView *)MVNetworkPageOf(card, @"networkResponse");
   NSSearchField *field = (NSSearchField *)MVViewNamed(body, @"networkBodyFind");
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   // a text, then a JSON body's tree: the same keys do the same in both
@@ -182,6 +181,26 @@ static void checkFind(MVNetworkPane *pane, NSMenu *bar) {
     [pane.home makeFirstResponder:nil];
   }
   MVCheck(@"keys: ⇧⌘F puts the keyboard in the find of the body shown, a text's as a tree's, and ⌘G and ⇧⌘G go to the next and the one before, where there is one", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+}
+
+/// The tabs of the card by the menu bar, under the keys a Mac has for them, and only where a card shows some.
+static void checkTabs(MVNetworkPane *pane, NSMenu *bar) {
+  NSMutableArray<NSMenuItem *> *steps = [NSMutableArray array];
+  for (NSMenu *menu in [bar.itemArray valueForKey:@"submenu"])
+    if ([menu isKindOfClass:NSMenu.class])
+      for (NSMenuItem *item in menu.itemArray)
+        if ([item.identifier isEqual:@"networkTab"]) [steps addObject:item];
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  choose(pane, @[]);
+  BOOL none = steps.count == 2 && ![pane validateMenuItem:steps[0]];
+  choose(pane, @[@"7"]);
+  MVNetworkChooseTab(card, @"networkResponse");
+  NSMutableArray<NSString *> *went = [NSMutableArray array];
+  for (NSMenuItem *item in steps) {
+    [NSApp sendAction:item.action to:item.target from:item];
+    [went addObject:[NSString stringWithFormat:@"%@%lu %@ %d", item.keyEquivalent, item.keyEquivalentModifierMask >> 17, card.tab, [pane validateMenuItem:item]]];
+  }
+  MVCheck(@"keys: ⇧⌘] and ⇧⌘[ show the card's next tab and the one before, and are grey with no request chosen", none && [went isEqual:@[@"]9 networkRequest 1", @"[9 networkResponse 1"]], [went componentsJoinedByString:@" | "]);
 }
 
 /// A row's menu: what a person does most first, in groups, a symbol at the head of each and at no other.
@@ -216,6 +235,7 @@ void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   checkCopy(pane, bar);
   checkDraft(pane, bar, sent);
   checkFind(pane, bar);
+  checkTabs(pane, bar);
   MVNetworkMenuLeave(bar);
   choose(pane, @[]);
 }

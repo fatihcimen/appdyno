@@ -176,7 +176,7 @@ static void checkStatuses(MVNetworkPane *pane) {
 static void checkJson(void) {
   NSString *json = @"{\"name\" : \"Ada\",\"count\":42,\"off\":false,\"none\":null,\"key\":\"•••\",\"pin\":•••,\"list\":[-1.5,\"name\"]}";
   MVBodyView *body = [[MVBodyView alloc] initWithFrame:NSMakeRect(0, 0, 420, 400)];
-  [body showParts:@{@"responseBody": json} of:@{@"id": @"1"} answer:YES];
+  [body showParts:@{@"responseBody": json} of:@{@"id": @"1"}];
   // a string in a list is a value, though a key has its letters: the line it ends in the text, its place in the tree
   NSDictionary<NSString *, NSArray<NSArray *> *> *want = @{
     @"networkText": @[@[@"\"name\": ", MVAccent()], @[@"\"Ada\"", MVInkColor()], @[@"42", MVAgent()], @[@"false", MVOrange()], @[@"null", MVOrange()], @[@"\"•••\"", MVQuietColor()], @[@"•••,", MVQuietColor()], @[@"-1.5", MVAgent()], @[@"{", MVQuietColor()], @[@"\"name\"\n", MVInkColor()]],

@@ -54,6 +54,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
 @objc @implementation extension MVBodyView {
   var listWords = ""
+  var sent = false
   var onOnly: ((String) -> Void)? {
     get { acts.onOnly }
     set { acts.onOnly = newValue }
@@ -86,7 +87,6 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
   private final var key: String?
   private final var source: NSString?
-  private final var isAnswer = false
   private final var body: JsonBody?
   private final var lines = CodeLines("")
   private final var shape: CodeLines?
@@ -148,14 +148,13 @@ private final class PathLine: MVBarButton, MVShowsWords {
     return BodyMode.chosen == .shape && shape == nil ? .tree : BodyMode.chosen
   }
 
-  func showParts(_ parts: [AnyHashable: Any], of entry: [AnyHashable: Any], answer: Bool) {
-    let told = "\(entry["id"] ?? "") \(answer)", same = told == key
+  func showParts(_ parts: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
+    let answer = !sent, told = "\(entry["id"] ?? "") \(answer)", same = told == key
     let text = parts[answer ? "responseBody" : "requestBody"] as? NSString
     let image = parts[answer ? "responseImage" : "requestImage"] as? String
     let shaped = parts[answer ? "responseShape" : "requestShape"] as? NSString
     let size = (parts[answer ? "responseBodySize" : "requestBodySize"] as? NSNumber)?.doubleValue ?? 0
     key = told
-    isAnswer = answer
     acts.isAnswer = answer
     let changed = !same || source != text, reshaped = !same || shaped?.length != shape?.text.length
     if changed {
@@ -255,6 +254,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
   }
   func ink(of piece: String) -> NSColor? { mode == .tree ? tree.ink(of: piece) : code.ink(of: piece) }
 
+  var isBare: Bool { !why.stringValue.isEmpty }
   var kind: String { what.stringValue }
   var count: String { finder.said }
   var path: String { line.shownWords }

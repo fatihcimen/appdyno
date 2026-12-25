@@ -15,6 +15,21 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"%@ keys", "%@ anahtar"},
     {"%@ item", "%@ öğe"},
     {"%@ items", "%@ öğe"},
+    // its tabs, and how its time was spent
+    {"The parts of the request", "İsteğin bölümleri"},
+    {"More Tabs", "Diğer Sekmeler"},
+    {"Show Next Tab", "Sonraki Sekmeyi Göster"},
+    {"Show Previous Tab", "Önceki Sekmeyi Göster"},
+    {"Timing", "Zamanlama"},
+    {"When it was made and how it was connected", "Ne zaman yapıldığı ve nasıl bağlandığı"},
+    {"Phases", "Aşamalar"},
+    {"This way of capturing measures none", "Bu yakalama yolu aşama ölçmez"},
+    {"Connection", "Bağlantı"},
+    {"Protocol", "Protokol"},
+    {"On the wire", "Hattan geçen"},
+    // what was sent
+    {"What the request asks", "İsteğin istedikleri"},
+    {"Operation", "İşlem"},
     // names and what each holds
     {"The headers", "Başlıklar"},
     {"Hidden", "Gizli"},

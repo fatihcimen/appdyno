@@ -152,6 +152,13 @@ static NSString *partNamed(NSString *part) {
   return YES;
 }
 
+- (nullable NSString *)partFound:(nullable NSString *)key {
+  if (!key || ![_insideFor isEqual:_filter.words]) return nil;
+  for (NSDictionary<NSString *, NSString *> *word in _inside)
+    if (word[key]) return word[key];
+  return nil;
+}
+
 /// In place of the list, in the middle of its room: a search's mark, why nothing stands, and what brings it back.
 - (NSView *)makeNone {
   NSView *room = [NSView new];

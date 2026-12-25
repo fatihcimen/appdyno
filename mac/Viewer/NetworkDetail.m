@@ -43,6 +43,18 @@ NSString *MVNetworkConnection(NSDictionary *timings) {
   return [parts componentsJoinedByString:@" · "];
 }
 
+NSArray<NSArray<NSString *> *> *MVNetworkFacts(NSDictionary *timings) {
+  NSMutableArray<NSArray<NSString *> *> *facts = [NSMutableArray array];
+  NSString *proto = [timings[@"proto"] isKindOfClass:NSString.class] ? timings[@"proto"] : nil;
+  // the names a handshake gives the two, by those a person knows
+  NSDictionary<NSString *, NSString *> *known = @{@"h2": @"HTTP/2", @"h3": @"HTTP/3"};
+  if (proto) [facts addObject:@[MVWord(@"Protocol"), known[proto] ?: proto.uppercaseString]];
+  if (timings[@"reused"]) [facts addObject:@[MVWord(@"Connection"), MVWord([timings[@"reused"] boolValue] ? @"Connection reused" : @"New connection")]];
+  if ([timings[@"ip"] isKindOfClass:NSString.class]) [facts addObject:@[MVWord(@"Address"), timings[@"ip"]]];
+  if ([timings[@"wire"] doubleValue] > 0) [facts addObject:@[MVWord(@"On the wire"), MVNetworkSize([timings[@"wire"] doubleValue])]];
+  return facts;
+}
+
 /// Where the phases were measured: on in-app capture's own connection, or as a HAR file has them.
 NSString *MVNetworkMeasured(NSDictionary *timings) {
   return MVWord([timings[@"har"] boolValue] ? @"As the HAR file has them" : @"Measured on in-app capture's own connection, not the app's");

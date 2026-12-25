@@ -20,7 +20,7 @@ static NSString *plain(NSString *text) {
 
 /// The phases a row each, where each began on one scale; a handshake within its connection, at its end.
 static void checkWaterfall(MVNetworkDetailView *card) {
-  MVWaterfall *fall = [card valueForKey:@"_fall"];
+  MVWaterfall *fall = ((MVTimingPage *)MVNetworkPageOf(card, @"networkTiming")).fall;
   NSArray<NSArray<NSNumber *> *> *spans = fall.spans;
   // DNS 1, Connect 2, no TLS, Wait 5, Receive 1250: each from where the one before ended
   MVCheck(@"waterfall: each phase stands a row of its own, from where the one before ended, on one scale", spans.count == 4 && near(spans[1][0], 1 / 1258.0) && near(spans[2][0], 3 / 1258.0) && near(spans[3][0], 8 / 1258.0) && near(spans[3][1], 1250 / 1258.0) && MVStands(fall, card) && NSHeight(fall.frame) >= 4 * 12 - 0.5, spans.description);
@@ -43,7 +43,7 @@ static void checkWaterfall(MVNetworkDetailView *card) {
                        @"wait": @20,
                        @"receive": @5,
                        @"reused": @YES}];
-  MVCheck(@"waterfall: a connection there already has the wait and what came, and no row for what it did not make, each a line of the pane's 11-point words", alone.spans.count == 2 && [plain(alone.said) isEqual:@"Wait 20 ms  Receive 5 ms"] && alone.intrinsicContentSize.height == 2 * MVLineHeight(MVPaneFont(11, NSFontWeightMedium)), alone.said);
+  MVCheck(@"waterfall: a connection there already has the wait and what came, and no row for what it did not make, each a row of 20 points", alone.spans.count == 2 && [plain(alone.said) isEqual:@"Wait 20 ms  Receive 5 ms"] && alone.intrinsicContentSize.height == 40, alone.said);
   [alone showTimings:@{@"cache": @YES,
                        @"wait": @1}];
   MVCheck(@"waterfall: one from the cache says so in its place", alone.shown && [alone.said isEqual:MVWord(@"From the cache")] && !alone.spans.count, alone.said);
@@ -199,10 +199,12 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [window pokeClick:@"networkResponse"];
   MVPump(0.1);
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVWaterfall *fall = [card valueForKey:@"_fall"];
+  NSString *body = card.shown;
+  MVNetworkChooseTab(card, @"networkTiming");
+  MVWaterfall *fall = ((MVTimingPage *)MVNetworkPageOf(card, @"networkTiming")).fall;
   NSButton *actions = MVFindControl(card, @"networkActions");
   NSString *readOnly = MVWord(@"HAR files are read-only. You can copy addresses, but not mock or repeat requests.");
-  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [card.shown isEqual:@"ok: true"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
+  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [body isEqual:@"ok: true"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
   // a name as long as the one Save HAR gives is the window's title, and takes no room from Close HAR: whole in a window
   // as it opens, and in one at its least size, where the system cuts it, under the pointer on Close HAR
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";
@@ -269,8 +271,11 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   [pane show:@{@"op": @"network", @"detail": parts}];
+  MVNetworkChooseTab(card, @"networkTiming");
+  MVPump(0.05);
   MVLook(window, @"request-waterfall");
   checkWaterfall(card);
+  MVNetworkChooseTab(card, @"networkResponse");
   checkJson();
   MVCheckNetworkBody(window, pane, parts);
 }

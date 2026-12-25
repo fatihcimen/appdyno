@@ -6,6 +6,7 @@
 #import "Figma.h"
 #import "Network.h"
 #import "NetworkCard.h"
+#import "NetworkColumns.h"
 #import "NetworkScope.h"
 #import "Place.h"
 #import "Settings.h"

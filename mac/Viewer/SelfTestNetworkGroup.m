@@ -6,6 +6,7 @@
 #import "NetworkColumns.h"
 #import "Poke.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Words.h"
 
@@ -101,7 +102,7 @@ static NSArray<NSNumber *> *sizes(MVNetworkTable *list, MVNetworkDetailView *car
   NSTableView *table = list.tableView;
   NSInteger first = (NSInteger)[table rowsInRect:table.visibleRect].location;
   MVNetworkCell *cell = first < table.numberOfRows ? [table viewAtColumn:[table columnWithIdentifier:@"path"] row:first makeIfNecessary:YES] : nil;
-  return @[@(table.rowHeight), @(cell.font.pointSize), @([(NSTableView *)MVViewNamed([card valueForKey:@"_answer"], @"networkTreeRows") rowHeight])];
+  return @[@(table.rowHeight), @(cell.font.pointSize), @([(NSTableView *)MVViewNamed(MVNetworkPageOf(card, @"networkResponse"), @"networkTreeRows") rowHeight])];
 }
 
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes) {
@@ -135,13 +136,12 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     [pane show:detail];
   });
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"];
   NSButton *response = MVFindControl(card, @"networkResponse");
-  BOOL was = sections.chosen == response.tag;
+  BOOL was = [card.tab isEqual:@"networkResponse"];
   double answer = MVNetworkTimed(home, ^{
     MVClickControl(home, response, @"networkResponse");
   });
-  BOOL came = !was && sections.chosen == response.tag;
+  BOOL came = !was && [card.tab isEqual:@"networkResponse"];
   [MVFindControl(card, @"networkHeaders") performClick:nil];
   // by a key's press, the app's own work in it: AppKit's wait for the next event as it shows the press is the system's
   double pressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [response performClick:nil]; }); }, NULL, NULL, NULL);

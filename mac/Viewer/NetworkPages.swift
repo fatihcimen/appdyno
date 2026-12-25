@@ -1,5 +1,6 @@
-// The pages of a request's card in the Network window that are a table: its headers. Each is made as its tab first
-// shows, and told again of the same request keeps what was opened, chosen, looked for and in sight.
+// The pages of a request's card in the Network window that hold a table: its headers, what was sent, and how its time
+// was spent. Each is made as its tab first shows, and told again of the same request keeps what was opened, chosen,
+// looked for and in sight.
 import AppKit
 
 /// One thing on a page, and how tall it stands whole at a width: none, and it takes the room the others leave.
@@ -33,6 +34,11 @@ final class CardPage: NSScrollView {
   @available(*, unavailable)
   required init?(coder _: NSCoder) { nil }
 
+  /// Its parts from one on alone.
+  func showFirst(_ first: Int) {
+    for (at, part) in parts.enumerated() { part.view.isHidden = at < first }
+  }
+
   override func layout() {
     super.layout()
     let wide = contentView.bounds.width, seen = contentView.bounds.height
@@ -48,6 +54,14 @@ final class CardPage: NSScrollView {
       top += high
     }
     sheet.frame = NSRect(x: 0, y: 0, width: wide, height: max(top, seen))
+  }
+}
+
+/// A line between two parts of a page.
+final class PageRule: NSView {
+  override func draw(_: NSRect) {
+    MVRule(0.12).setFill()
+    bounds.fill(using: .sourceOver)
   }
 }
 
@@ -150,4 +164,120 @@ func fields(_ told: Any?) -> [Field] {
 
   var shown: String { table.shown }
   var count: String { finder.said }
+}
+
+/// What was sent: what its address asks, and what a GraphQL one does, over its body.
+@objc @implementation extension MVRequestPage {
+  let body = MVBodyView()
+  private final let table = FieldTable(named: "networkQueryRows", label: "What the request asks")
+  private lazy final var page = CardPage([
+    PagePart(view: table) { [table] in table.high(in: $0) },
+    PagePart(view: PageRule(), above: 8) { _ in 1 },
+    PagePart(view: body) { [body] _ in body.isBare ? 56 : nil }
+  ])
+  private final var key: String?
+
+  var listWords: String {
+    get { body.listWords }
+    set { body.listWords = newValue }
+  }
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    body.sent = true
+    addSubview(page)
+    table.onOnly = { [weak self] in self?.body.onOnly?($0) }
+    table.onTall = { [weak self] in self?.page.needsLayout = true }
+  }
+
+  @available(*, unavailable)
+  public required init?(coder _: NSCoder) { nil }
+
+  override open func layout() {
+    super.layout()
+    page.frame = bounds
+  }
+
+  func showParts(_ parts: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
+    let told = "\(entry["id"] ?? "")", same = told == key
+    key = told
+    var groups: [FieldGroup] = []
+    let asked = queryFields(entry["url"] as? String ?? "")
+    if !asked.isEmpty { groups.append(FieldGroup(title: MVWord("Query"), fields: asked, joint: "=")) }
+    if let graph = (parts["requestBody"] as? NSString).flatMap(GraphQL.init) {
+      groups.append(FieldGroup(title: "GraphQL", fields: [
+        Field(name: MVWord("Operation"), value: graph.operation),
+        Field(name: MVWord("Query"), value: graph.query, whole: true)
+      ], counts: false))
+    }
+    table.show(groups, keeps: same)
+    let words = listWords.trimmed
+    table.mark(words.isEmpty ? nil : BodyFind(words, in: table.text), goes: false)
+    page.showFirst(groups.isEmpty ? 2 : 0)
+    if !same { page.contentView.scroll(to: .zero) }
+    body.showParts(parts, of: entry)
+    page.needsLayout = true
+  }
+
+  func finds(_ action: NSTextFinder.Action) -> Bool { body.finds(action) }
+  func find(_ action: NSTextFinder.Action) { body.find(action) }
+  var shown: String { [table.isHidden ? "" : table.shown, body.shown].filter { !$0.isEmpty }.joined(separator: "\n") }
+}
+
+/// What an address asks after its `?`, each a name and its value as a person reads it, in the order they stand.
+func queryFields(_ address: String) -> [Field] {
+  let whole = address.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
+  guard let mark = whole.firstIndex(of: "?") else { return [] }
+  return whole[whole.index(after: mark)...].split(separator: "&").map { one in
+    let sides = one.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+      .map { $0.removingPercentEncoding ?? String($0) }
+    return Field(name: sides[0], value: sides.count > 1 ? sides[1] : "")
+  }
+}
+
+/// How a request's time was spent, a phase to a row with its bar, over when it was made and how it was connected.
+@objc @implementation extension MVTimingPage {
+  let fall = MVWaterfall()
+  var listWords = ""
+  private final let facts = FieldTable(
+    named: "networkTimingRows", label: "When it was made and how it was connected", prose: true)
+  private lazy final var page = CardPage([
+    PagePart(view: fall, side: FieldPlaces.side, above: 12) { [fall] _ in fall.intrinsicContentSize.height },
+    PagePart(view: facts) { [facts] in facts.high(in: $0) }
+  ])
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    addSubview(page)
+    facts.onTall = { [weak self] in self?.page.needsLayout = true }
+  }
+
+  @available(*, unavailable)
+  public required init?(coder _: NSCoder) { nil }
+
+  func showParts(_ parts: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
+    let timings = parts["timings"] as? [AnyHashable: Any], took = (entry["ms"] as? NSNumber)?.doubleValue ?? 0
+    fall.showTimings(timings)
+    fall.isHidden = !fall.shown
+    var made = [Field(name: MVWord("Started"), value: MVNetworkClock(entry["at"] as? String, false))]
+    if took > 0 { made.append(Field(name: MVWord("Duration"), value: MVNetworkTook(took))) }
+    if !fall.shown { made.append(Field(name: MVWord("Phases"), value: MVWord("This way of capturing measures none"))) }
+    let connected = timings.map { told in
+      MVNetworkFacts(told).map { Field(name: $0[0], value: $0[1]) }
+        + [Field(name: MVWord("Source"), value: MVNetworkMeasured(told))]
+    }
+    facts.show(
+      [FieldGroup(title: MVWord("Timing"), fields: made.filter { !$0.value.isEmpty }, counts: false)]
+        + (connected.map { [FieldGroup(title: MVWord("Connection"), fields: $0, counts: false)] } ?? []), keeps: true)
+    page.needsLayout = true
+  }
+
+  override open func layout() {
+    super.layout()
+    page.frame = bounds
+  }
+
+  func finds(_: NSTextFinder.Action) -> Bool { false }
+  func find(_: NSTextFinder.Action) {}
+  var shown: String { [fall.said, facts.shown].filter { !$0.isEmpty }.joined(separator: "\n") }
 }

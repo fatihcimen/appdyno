@@ -40,7 +40,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *key = _list.selected.key;
   NSDictionary *e = [self entryOf:key];
   // what was asked of one shown before is asked again when it is shown again: the card forgot it as another was chosen
-  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || _detailView.section != 3) {
+  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || ![_detailView.tab isEqual:@"networkMessages"]) {
     _messagesAsked = nil;
     return;
   }
@@ -79,6 +79,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     return _list.byHost && !_onRules && _list.rows.count;
   }
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
+  if (item.action == @selector(tabStepped:)) return !_detailView.hidden && _detailView.tabs;
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
                                                                                     : [name isEqual:@"networkByHost"] && _list.byHost;
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
@@ -164,6 +165,10 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// Edit's find in what the card shows.
 - (void)findChosen:(NSMenuItem *)item {
   [_detailView find:item.tag];
+}
+
+- (void)tabStepped:(NSMenuItem *)item {
+  [_detailView stepTab:item.tag];
 }
 
 /// ⌘C in the list: the address of each request chosen, a line each, in the list's order.

@@ -189,11 +189,10 @@ NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
 NSMenuItem *MVNetworkBarItem(NSString *name, id target);
 
 /// A socket's or a stream's messages as the parent gives them: each with when, which way, what and how long, then its
-/// text; how many there are and match; why there are none to show; and the field whose words the op chooses them by.
+/// text; how many there are and match; and why there are none to show.
 NSAttributedString *MVNetworkMessagesText(NSArray *messages);
 NSString *MVNetworkMessagesCount(NSDictionary *said);
 NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictionary *entry, BOOL live);
-NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 
 /// One request on a card: how it ended and what there is to do with it, its address, how its time was spent, and its
 /// headers, what it sent and what came back, one at a time.
@@ -226,14 +225,19 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// The parent answered what its editor sent for the request `key`: sent again, it closes; refused, it stands as it was
 /// typed. An answer of another request, or of no request, is not its own.
 - (void)heldAnswered:(BOOL)ok of:(nullable id)key;
-/// The section that shows: headers, request, response, messages. All it holds as text; its head; and what its well shows.
-@property(nonatomic, readonly) NSInteger section;
+/// The tab that shows, by its page's name; set, the one the next request opens on. And the next tab, or the one before.
+@property(nonatomic, copy) NSString *tab;
+- (void)stepTab:(NSInteger)places;
+/// It has tabs to go between: a request, and not one held or edited in their place.
+@property(nonatomic, readonly) BOOL tabs;
+/// What of the request holds the words the list was searched by, as the parent names it: the next request opens there.
+@property(nonatomic, copy, nullable) NSString *foundIn;
+/// All it holds as text; its head; and what its well shows.
 @property(nonatomic, readonly) NSString *text, *head, *shown;
 /// A socket's or a stream's messages, as the parent gives them for the request shown; and the words they are sought by.
 - (void)showMessages:(NSDictionary *)said;
 @property(nonatomic, readonly) NSString *messageWords;
-/// Edit's find in what the well shows, by a text finder's action: a text's own bar, or the search a tree or messages
-/// have of their own; and whether one would find there.
+/// Edit's find in the page that shows, by a text finder's action, or in the messages; and whether one would find there.
 - (void)find:(NSTextFinderAction)action;
 - (BOOL)finds:(NSTextFinderAction)action;
 @end

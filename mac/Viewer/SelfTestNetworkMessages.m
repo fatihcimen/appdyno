@@ -4,6 +4,7 @@
 // or look.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -82,9 +83,9 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   list.onSelect(list.selected);
   MVPump(0.1);
   NSView *request = MVFindControl(card, @"networkRequest"), *messageTab = MVFindControl(card, @"networkMessages");
-  MVCheck(@"messages: a socket's card has its headers and its messages, opens on them, and asks the op for them", card.section == 3 && request.hidden && !messageTab.hidden && !MVNetworkOffers(pane, @"networkMockFrom") && [asked(sent) isEqual:@[@{@"op": @"control",
-                                                                                                                                                                                                                                                      @"name": @"networkMessages",
-                                                                                                                                                                                                                                                      @"id": @3}]],
+  MVCheck(@"messages: a socket's card has its headers and its messages, opens on them, and asks the op for them", [card.tab isEqual:@"networkMessages"] && !request && messageTab && !messageTab.hidden && !MVNetworkOffers(pane, @"networkMockFrom") && [asked(sent) isEqual:@[@{@"op": @"control",
+                                                                                                                                                                                                                                                                                  @"name": @"networkMessages",
+                                                                                                                                                                                                                                                                                  @"id": @3}]],
           sent.description);
   MVCheck(@"messages: until the op answers, the card says it reads", [card.shown isEqual:MVWord(@"Reading")], card.shown);
   [pane show:messages(nil)];
@@ -95,7 +96,7 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   NSUInteger before = asked(sent).count;
   [pane show:socketCapture(@"probe", NO, 3, 1)];
   MVCheck(@"messages: read again as its row counts more, and not before", before == 1 && asked(sent).count == 2, sent.description);
-  NSSearchField *find = [card valueForKey:@"_find"];
+  NSSearchField *find = (NSSearchField *)MVViewNamed(card, @"networkMessagesFind");
   // typed, as a person types: the op is asked once they pause
   find.stringValue = @"late ";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:find];
@@ -106,7 +107,7 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                                                                      @"words": @"late"}],
           sent.description);
   [pane show:messages(@"late")];
-  NSString *count = [[card valueForKey:@"_count"] stringValue];
+  NSString *count = [(NSTextField *)MVViewNamed(card, @"networkMessagesCount") stringValue];
   MVCheck(@"messages: what the op found is shown, and how many of those kept match, beside the words", [card.shown containsString:@"late"] && ![card.shown containsString:@"hello"] && [count isEqual:MVFormat(@"%@ of %@ messages match", @[@"1", @"3"])], count);
   NSMutableDictionary *none = [messages(@"nothing")[@"messages"] mutableCopy];
   none[@"list"] = @[];
@@ -135,7 +136,7 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                  @"type": @"text",
                                                  @"bytes": @9,
                                                  @"text": [NSString stringWithFormat:@"update %d", i]}];
-  NSTextView *well = [card valueForKey:@"_text"];
+  NSTextView *well = MVFindText(card, @"networkMessagesText");
   BOOL (^atEnd)(void) = ^BOOL {
     [card layoutSubtreeIfNeeded];
     return NSMaxY(well.enclosingScrollView.contentView.documentVisibleRect) >= NSHeight(well.frame) - 2 && NSHeight(well.frame) > NSHeight(well.enclosingScrollView.bounds);
@@ -223,8 +224,8 @@ static void checkFits(void) {
                       @"messages": @{@"id": @3, @"list": fifty, @"matched": words.length ? @120 : @340, @"kept": @340, @"words": words}}];
         [fresh.home layoutIfNeeded];
         MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
-        NSTextField *count = [card valueForKey:@"_count"];
-        NSView *find = [card valueForKey:@"_find"];
+        NSTextField *count = (NSTextField *)MVViewNamed(card, @"networkMessagesCount");
+        NSView *find = MVViewNamed(card, @"networkMessagesFind");
         // the count wraps where it must: cut is a line it needs and has not got
         CGFloat needs = [count.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(count.frame), 10000)].height;
         if (needs > NSHeight(count.frame) + 1 || NSWidth(find.frame) < 200) [here addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f high), search %.0f", count.stringValue, NSHeight(count.frame), needs, NSWidth(find.frame)]];

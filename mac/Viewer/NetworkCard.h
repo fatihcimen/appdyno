@@ -22,41 +22,86 @@ NS_ASSUME_NONNULL_BEGIN
 /// A JSON object or list whole, every key in its order and every character as it came; nil where the text is not one,
 /// is cut, or nests deeper than a person reads.
 id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
+
+/// A page of a request's card, under one of its tabs, made as that first shows.
+@protocol MVCardPage <NSObject>
+/// It shows these parts of the request `entry`; told again of the same request, what was opened, chosen, looked for and in
+/// sight stays.
+- (void)showParts:(NSDictionary *)parts of:(NSDictionary *)entry;
+/// The words the list was searched by, which its find begins with where it has them.
+@property(nonatomic, copy) NSString *listWords;
+/// Edit's find: the field, the next place, the one before; and whether one would do anything.
+- (void)find:(NSTextFinderAction)action;
+- (BOOL)finds:(NSTextFinderAction)action;
+/// What it shows, as a person reads it.
+@property(nonatomic, readonly) NSString *shown;
+@end
+
 /// A body of a request, sent or received: a JSON one as a tree, as its text or as its shape, as a person chose last, any
 /// other as its text, a picture drawn; under a bar with what it is, what is looked for in it, and Copy.
-@interface MVBodyView : NSView <MVTakesTextSize>
-/// The body that came back, or that was sent, of these parts of the request `entry`; told again of the same request, what
-/// was opened, chosen, looked for and in sight stays.
-- (void)showParts:(NSDictionary *)parts of:(NSDictionary *)entry answer:(BOOL)answer;
-/// The words the list was searched by, which its find field begins with where the body has them; and the words in the field.
-@property(nonatomic, copy) NSString *listWords, *words;
+@interface MVBodyView : NSView <MVTakesTextSize, MVCardPage>
+/// It is the body that was sent, and not the one that came back.
+@property(nonatomic) BOOL sent;
+/// The words in its find field.
+@property(nonatomic, copy) NSString *words;
 /// A value's requests alone are asked for, or a rule that answers with another in the place of the one at a path; and why
 /// no rule can be made now, nil where one can.
 @property(nonatomic, copy, nullable) void (^onOnly)(NSString *value);
 @property(nonatomic, copy, nullable) void (^onAnswer)(NSString *path);
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyNoRule)(void);
-/// Edit's find: the field, the next place, the one before; and whether one would do anything.
-- (void)find:(NSTextFinderAction)action;
-- (BOOL)finds:(NSTextFinderAction)action;
-/// What it shows as a person reads it; what it says the body is; which place of how many; and the path of the value chosen.
-@property(nonatomic, readonly) NSString *shown, *kind, *count, *path;
+/// There is no body, and it says why; what it says the body is; which place of how many; and the path of the value chosen.
+@property(nonatomic, readonly) BOOL isBare;
+@property(nonatomic, readonly) NSString *kind, *count, *path;
 /// The ink a piece of what it shows is drawn in, where it first stands: for its check.
 - (nullable NSColor *)inkOf:(NSString *)piece NS_SWIFT_NAME(ink(of:));
 @end
 
 /// A request's headers, what came back and what was sent, each a name and its value, and a find over them.
-@interface MVHeadersPage : NSView
-/// The headers of these parts of the request `entry`; told again of the same request, what was opened, chosen, looked for
-/// and in sight stays.
-- (void)showParts:(NSDictionary *)parts of:(NSDictionary *)entry;
-/// The words the list was searched by; and a value's requests alone are asked for.
-@property(nonatomic, copy) NSString *listWords;
+@interface MVHeadersPage : NSView <MVCardPage>
+/// A value's requests alone are asked for.
 @property(nonatomic, copy, nullable) void (^onOnly)(NSString *value);
-- (void)find:(NSTextFinderAction)action;
-- (BOOL)finds:(NSTextFinderAction)action;
-/// What it shows as a person reads it, a line to a row; and which place of how many its find is at.
-@property(nonatomic, readonly) NSString *shown, *count;
+/// Which place of how many its find is at.
+@property(nonatomic, readonly) NSString *count;
 @end
+
+/// What a request sent: what its address asks, what a GraphQL one does, and its body under them.
+@interface MVRequestPage : NSView <MVCardPage>
+@property(nonatomic, readonly) MVBodyView *body;
+@end
+
+/// A socket's or a stream's messages, with the words they are sought by over them.
+@interface MVMessagesPage : NSView <MVTakesTextSize, MVCardPage>
+/// The messages as the parent gave them last; and whether a capture that keeps them runs.
+@property(nonatomic, copy, nullable) NSDictionary *said;
+@property(nonatomic) BOOL live;
+/// They are asked for again: the words they are sought by changed.
+@property(nonatomic, copy, nullable) void (^onSeek)(void);
+@property(nonatomic, readonly) NSString *words;
+/// Another request's now: what was said and sought is let go.
+- (void)forget;
+@end
+
+@class MVWaterfall;
+/// How a request's time was spent, over when it was made and what is known of its connection.
+@interface MVTimingPage : NSView <MVCardPage>
+@property(nonatomic, readonly) MVWaterfall *fall;
+@end
+
+/// The tabs of the card, in one row on the line its page begins at.
+@interface MVCardTabs : NSView <MVTakesTextSize>
+/// The tabs there are, by the names of their pages, in the order they stand.
+- (void)offer:(NSArray<NSString *> *)names;
+@property(nonatomic, readonly) NSArray<NSString *> *offered;
+/// The one that shows; and a person chose another, or went to the next one or the one before.
+@property(nonatomic, copy) NSString *chosen;
+@property(nonatomic, copy, nullable) void (^onChoose)(NSString *name);
+- (void)step:(NSInteger)places;
+/// How many of what it holds, after its words.
+- (void)setCount:(nullable NSString *)count of:(NSString *)name;
+@end
+
+/// The next tab of the card and the one before, as the Network menu has them: `tabStepped:` of `target`, by their tags.
+NSArray<NSMenuItem *> *MVNetworkTabItems(id target);
 
 /// What is done with a value of a JSON body, as its menu and the Network menu have it: aimed at `target`, or with none at
 /// whatever has the keyboard.
@@ -80,6 +125,8 @@ NSString *MVNetworkBodyNone(NSDictionary *parts, NSDictionary *entry, BOOL answe
 
 /// Where a request's phases were measured: on the probe's own connection, or as a HAR file has them.
 NSString *MVNetworkMeasured(NSDictionary *timings);
+/// What the session says of its connection, each a name and what it is.
+NSArray<NSArray<NSString *> *> *MVNetworkFacts(NSDictionary *timings);
 
 /// A picture a request sent or got, in the well in place of its text: drawn whole, as large as it is or as the well.
 @interface MVBodyPicture : NSImageView

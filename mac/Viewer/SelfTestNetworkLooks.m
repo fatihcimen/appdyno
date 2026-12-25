@@ -7,6 +7,7 @@
 #import "NetworkCard.h"
 #import "Passes.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "Words.h"
@@ -305,9 +306,9 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   [MVFindControl(card, @"networkText") performClick:nil];
   MVSweepLook(home, @"window: network body as its text");
   [MVFindControl(card, @"networkTree") performClick:nil];
-  ((MVBodyView *)[card valueForKey:@"_answer"]).words = @"e";
+  ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).words = @"e";
   MVSweepLook(home, @"window: network body as a tree, looked in");
-  ((MVBodyView *)[card valueForKey:@"_answer"]).words = @"";
+  ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).words = @"";
   [pane choose:@"networkRequestWindow"];
   NSWindow *own = [pane.requestWindows objectForKey:@"1"];
   own.appearance = home.appearance;

@@ -296,6 +296,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// and those found, once each; and what the note says of how many match.
 @interface MVNetworkPane (Finds)
 - (void)seek;
+/// What of a request holds the words the list was searched by, as the parent named it; nil where it was found by its row.
+- (nullable NSString *)partFound:(nullable NSString *)key;
 - (void)searched:(NSDictionary *)m;
 /// The list is of a file, a HAR or a capture kept past its stop, whose headers and bodies a search looks in too.
 @property(nonatomic, readonly) BOOL ofFile;

@@ -85,7 +85,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)follow {
   NSDictionary *counted = [_entry[@"messages"] isKindOfClass:NSDictionary.class] ? _entry[@"messages"] : @{};
   NSString *words = _card.messageWords, *asked = [NSString stringWithFormat:@"%@ %@ %@", counted[@"in"], counted[@"out"], words];
-  if (!_pane.probing || ![_entry[@"kind"] isKindOfClass:NSString.class] || _card.section != 3 || [asked isEqual:_messagesAsked]) return;
+  if (!_pane.probing || ![_entry[@"kind"] isKindOfClass:NSString.class] || ![_card.tab isEqual:@"networkMessages"] || [asked isEqual:_messagesAsked]) return;
   _messagesAsked = asked;
   NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkMessages", @"id": @(_key.integerValue)} mutableCopy];
   if (words.length) m[@"words"] = words;
@@ -109,6 +109,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   [_card find:item.tag];
 }
 
+- (void)tabStepped:(NSMenuItem *)item {
+  [_card stepTab:item.tag];
+}
+
 - (void)fileChosen:(NSMenuItem *)item {
   [_pane choose:item.identifier];
 }
@@ -124,6 +128,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.action == @selector(findChosen:)) return [_card finds:item.tag];
+  if (item.action == @selector(tabStepped:)) return _card.tabs;
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
   return MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
 }
@@ -152,6 +157,8 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     open = [[MVNetworkRequestWindow alloc] initWithPane:self key:key entry:e];
     _windows[key] = open;
     [self dress:open.card];
+    // on the tab it was read at beside the list
+    if (_detailView.tab.length) open.card.tab = _detailView.tab;
     [open.card showEntry:open.entry reading:_keeps];
     if (_keeps) [self askWhole:key];
     // each a step down from the window it was opened from, or from the one opened before it
