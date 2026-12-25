@@ -80,7 +80,7 @@ describe('appdyno simulator lean', () => {
   it('turns the list off on a simulator named by its name, says which by what they serve, and --undo turns them on', async () => {
     const lean = await run(['lean', 'Mine']);
     expect(lean.code).toBe(0);
-    expect(lean.out[0]).toBe('Mine (iOS 27.2): 80 jobs turned off, as it boots next:');
+    expect(lean.out[0]).toBe('Mine (iOS 27.2): 79 jobs turned off, as it boots next:');
     expect(lean.out).toContain(
       '  widgets and wallpaper: com.apple.chronod, com.apple.liveactivitiesd, com.apple.PosterBoard',
     );
@@ -89,7 +89,7 @@ describe('appdyno simulator lean', () => {
       'Mine (iOS 27.2): all of the list is off already, so nothing changed',
     ]);
     const undo = await run(['lean', 'Mine', '--undo']);
-    expect(undo.out[0]).toBe('Mine (iOS 27.2): 80 jobs turned on again, as it boots next:');
+    expect(undo.out[0]).toBe('Mine (iOS 27.2): 79 jobs turned on again, as it boots next:');
     expect(store(MINE)).not.toContain('<true/>');
   });
 
@@ -114,7 +114,7 @@ describe('appdyno simulator lean', () => {
   it("asks a booted one's own launchctl, and says it takes hold once it boots again", async () => {
     const { out, said } = await run(['lean', MINE], 'Booted');
     expect(out[0]).toBe(
-      'Mine (iOS 27.2): 80 jobs turned off, once it is shut down and booted again, as a running one keeps its services:',
+      'Mine (iOS 27.2): 79 jobs turned off, once it is shut down and booted again, as a running one keeps its services:',
     );
     expect(said).toContain(`spawn ${MINE} launchctl disable system/com.apple.chronod`);
   });
