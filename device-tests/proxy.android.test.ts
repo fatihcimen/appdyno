@@ -167,8 +167,15 @@ describe.skipIf(!serial.startsWith('emulator-'))("appdyno's proxy on an emulator
       expect(await fetched(`${hello}?n=2`)).toMatch(/^failed: /);
       const read = (await ok('capture_network', { action: 'read' })).text;
       expect(read).toContain("the device lost its way to appdyno's proxy");
+      // what the app asked for meanwhile is in no list, so none is no proof but past a request that came later
+      const none = { action: 'check', contains: 'n=2', absent: true, timeoutMs: 1_000 };
+      const refused = await call('capture_network', none);
+      expect(refused.error).toBeDefined();
+      expect(refused.text).toMatch(/lost its way to appdyno's proxy .*: none cannot be told/);
       expect(await fetched(`${hello}?n=3`)).toBe('fetched 200 2');
-      expect((await ok('capture_network', { action: 'read' })).text).not.toContain('lost its way');
+      const later = (await ok('capture_network', { action: 'read' })).text;
+      expect(later).toContain('what the app asked for then is not in the list');
+      await ok('capture_network', { ...none, after: 1 });
     } finally {
       await call('capture_network', { action: 'stop' });
     }
