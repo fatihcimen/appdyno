@@ -85,6 +85,8 @@ function ruleOf(
       status: r.status,
       type: r.type,
       body: body && `@${body}`,
+      times: r.times,
+      turn: r.turn,
     }),
   }).replace(/^mock /, '');
 }
@@ -171,7 +173,7 @@ export const bodiesOf = (file: string) => {
 
 /**
  * A rule for each answer of a HAR file a replay tells apart (`answersOf`), the ones asked for where a part of an
- * address, a method or a status narrows them: a request asked twice is answered as it was last, one asked with
+ * address, a method or a status narrows them: a request answered in turn is answered in that order, one asked with
  * several queries has a rule for each, as has each GraphQL operation sent to one address, by the name its body gave,
  * and each body that held other values where a request was sent with several. Where what no rule takes fails
  * (`unmatched`), a body such a request was never sent with has none. The bodies go to a folder of the file's name,
@@ -194,7 +196,7 @@ export async function rulesFromHar(
   }
   // words copied from an answer hold `•••` where the file may have the value: they are looked for as it was shown
   const shown = asked.contains?.includes('•••');
-  const { answers, binary, silent, inTurn, lent } = answersOf(
+  const { answers, binary, silent, inOrder, inTurn, lent } = answersOf(
     har.log?.entries ?? [],
     clean,
     (r) =>
@@ -226,6 +228,11 @@ export async function rulesFromHar(
       ...(binary > 0 ? [`${binary} bodies are no text: those rules answer with none`] : []),
       ...(answers.some((r) => r.body?.includes('•••'))
         ? ['what was hidden when it was saved (•••) is answered as it is written']
+        : []),
+      ...(inOrder.length > 0
+        ? [
+            `answered in the file's order, ${unmatched === 'fail' ? 'each once' : 'the last from there on'}: ${inTurnSaid(inOrder)}`,
+          ]
         : []),
       ...(inTurn.length > 0
         ? [

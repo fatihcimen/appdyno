@@ -72,7 +72,7 @@ describe('a rule made of an answer', () => {
     );
   });
 
-  it('makes a rule of each answer of a HAR, the last of a request asked twice, a query told apart', async () => {
+  it('makes a rule of each answer of a HAR, two of a request asked twice, a query told apart', async () => {
     const call = callerOf(context());
     const name = har([
       entry('GET', 'https://api.test/a', 200, { text: '{"old":1}' }),
@@ -87,12 +87,13 @@ describe('a rule made of an answer', () => {
     const dir = join(at.dir, 'appdyno-network', 'checkout');
     expect(made.data.added).toEqual([
       `"api.test/a" method=GET query="page=2" status=200 type=application/json body=@${join(dir, '1-a.json')}`,
-      `"api.test/a" method=GET status=200 type=application/json body=@${join(dir, '2-a.json')}`,
-      `"api.test/b" method=POST status=201 type=application/json body=@${join(dir, '3-b.json')}`,
+      `"api.test/a" method=GET status=200 type=application/json body=@${join(dir, '2-a.json')} times=1 turn=1`,
+      `"api.test/a" method=GET status=200 type=application/json body=@${join(dir, '3-a.json')} times=1 turn=2`,
+      `"api.test/b" method=POST status=201 type=application/json body=@${join(dir, '4-b.json')}`,
       '"cdn.test/logo.png" method=GET status=200 type=application/json',
     ]);
-    expect(readFileSync(join(dir, '2-a.json'), 'utf8')).toBe('{"all":1}');
-    expect(made.text).toContain(`4 rules from ${join(at.dir, name)}, their bodies in `);
+    expect(readFileSync(join(dir, '2-a.json'), 'utf8')).toBe('{"old":1}');
+    expect(made.text).toContain(`5 rules from ${join(at.dir, name)}, their bodies in `);
     expect(made.text).toContain('1 bodies are no text: those rules answer with none');
     expect(made.text).toContain(
       'what was hidden when it was saved (•••) is answered as it is written',
@@ -100,7 +101,7 @@ describe('a rule made of an answer', () => {
     expect(made.text).toContain('unmatched fail: a request of the app that no rule takes fails');
     expect(made.text).toMatch(/\nunmatched: fail$/);
     expect(at.probe.told?.unmatched).toBe('fail');
-    expect(at.probe.told?.rules).toHaveLength(4);
+    expect(at.probe.told?.rules).toHaveLength(5);
     // again as it is, as a flow that replays it runs more than once; and narrowed
     await call('capture_network', { action: 'mock', rules: [] });
     const some = await call('capture_network', { action: 'mock', from: name, method: 'POST' });

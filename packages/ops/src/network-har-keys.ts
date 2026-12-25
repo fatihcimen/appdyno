@@ -1,8 +1,11 @@
 import { bodyHolds, bodyMatch, jsonOf } from '@appdyno/flows';
 import { bodyOperation } from './network-graphql.js';
+import { turnsOf, type Turn } from './network-har-turns.js';
 
 /** What a HAR file holds of each request and its answer, as far as a rule is made of it. */
 export type HarEntry = {
+  startedDateTime?: string;
+  time?: number;
   request?: { method?: string; url?: string; postData?: { text?: string } };
   response?: {
     status?: number;
@@ -23,6 +26,14 @@ export type Answered = {
   query?: string | undefined;
   /** What its body held that tells it from another request to its address with its query, as `has=` takes each. */
   has?: string[] | undefined;
+  /** Its place among the answers one request got in turn, and how often it is given before the next. */
+  turn?: number | undefined;
+  times?: number | undefined;
+  /**
+   * With a turn: the address it is of, which order there it is held to, its place in it, and the place in the file of
+   * the first request it answered.
+   */
+  tried?: { address: number; order: number; place: number; at: number } | undefined;
 };
 
 /** A hidden value, as an answer or a HAR writes one: a live request carries the real one, which this never matches. */
@@ -146,12 +157,17 @@ const safeDecode = (part: string) => {
   }
 };
 
-type Seen = Answered & {
+export type Seen = Answered & {
   keys: string[];
   at: number;
+  /** When it was sent and when its answer had come, in ms, where the file says. */
+  began: number | undefined;
+  ended: number | undefined;
   sent: string | undefined;
   /** The answers that gave way to this one, as one rule gives one. */
   gone: Seen[];
+  /** What its own body held, where the rule of its last answer asks for less, so that no other body takes its turn. */
+  own?: string[] | undefined;
   /** It goes after the others of its address: `rest`, told from them by what it lacks; `lent`, given to any other body. */
   after?: 'rest' | 'lent';
 };
@@ -250,12 +266,13 @@ function toldApart(same: Seen[], exact: boolean): Seen[] {
   const untold = told.filter((s) => s.has === undefined);
   if (exact && untold.length === 0) return told;
   const rest = latest(untold.length > 0 ? untold : told);
-  const own = exact && rest.keys.length > 0 ? rest.keys.slice(0, MAX_HAS) : undefined;
+  const own = rest.has ?? (rest.keys.length > 0 ? rest.keys.slice(0, MAX_HAS) : undefined);
   return [
     ...told.filter((s) => s !== rest && s.has !== undefined),
     {
       ...rest,
-      has: own,
+      has: exact ? own : undefined,
+      own,
       after: untold.length > 0 ? 'rest' : 'lent',
       gone: goneTo(rest, untold),
     },
@@ -274,9 +291,9 @@ const lentOf = (all: Seen[], clean: (text: string) => string) =>
  * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
  * request that names its operation comes before one that does not, one with more of its query before one with less,
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
- * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `inTurn` has
- * those whose other answers no rule gives, and `lent` those whose answer a body never recorded gets, which with `exact`
- * are none.
+ * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `inOrder` has
+ * those answered in turn, whose answers rules give in that order (`turnsOf`), `inTurn` those whose other answers no rule
+ * gives, and `lent` those whose answer a body never recorded gets, which with `exact` are none.
  */
 export function answersOf(
   entries: HarEntry[],
@@ -287,7 +304,7 @@ export function answersOf(
   let binary = 0;
   let silent = 0;
   const seen = new Map<string, Seen>();
-  for (const [at, { request, response }] of entries.entries()) {
+  for (const [at, { startedDateTime, time, request, response }] of entries.entries()) {
     const r = {
       method: request?.method ?? 'GET',
       url: request?.url ?? '',
@@ -312,7 +329,10 @@ export function answersOf(
     // added to and not copied, as a request a session asks a thousand times would copy it a thousand times
     const gone = was?.gone ?? [];
     if (was) gone.push({ ...was, gone: [] });
-    seen.set(key, { ...r, type: content?.mimeType, body: text, op, query, keys, at, sent, gone });
+    const began = startedDateTime ? Date.parse(startedDateTime) : undefined;
+    const ended = began === undefined ? undefined : began + (time ?? 0);
+    const answer = { ...r, type: content?.mimeType, body: text, op, query };
+    seen.set(key, { ...answer, keys, at, began, ended, sent, gone });
   }
   const groups = new Map<string, Seen[]>();
   for (const s of seen.values()) {
@@ -321,7 +341,12 @@ export function answersOf(
     if (same) same.push(s);
     else groups.set(group, [s]);
   }
-  const all = [...groups.values()].flatMap((same) => toldApart(same, exact));
+  const turns = new Map<Seen, Turn[]>();
+  const all = [...groups.values()].flatMap((same, address) => {
+    const told = toldApart(same, exact);
+    for (const [s, given] of turnsOf(told, address, alike, exact)) turns.set(s, given);
+    return told;
+  });
   // a query tells one apart only where another answer shares its address: each address counted once, not by each
   // answer against all the others
   const shared = new Map<string, number>();
@@ -339,9 +364,23 @@ export function answersOf(
         (b.query?.length ?? 0) - (a.query?.length ?? 0) ||
         asked(b.s) - asked(a.s),
     )
-    .map(({ s: { keys: _, at: __, sent: ___, gone: ____, after: _____, ...s }, query }) => ({
-      ...s,
-      query,
-    }));
-  return { answers, binary, silent, inTurn: inTurnOf(all, clean), lent: lentOf(all, clean) };
+    .flatMap(({ s, query }): Answered[] => {
+      const { method, url, status, type, body, op, has } = s;
+      const answer = { method, url, status, type, body, op, query, has };
+      return (turns.get(s) ?? [{}]).map((turn) => ({ ...answer, ...turn }));
+    });
+  return {
+    answers,
+    binary,
+    silent,
+    inOrder: inTurnOf(
+      all.filter((s) => turns.has(s)),
+      clean,
+    ),
+    inTurn: inTurnOf(
+      all.filter((s) => !turns.has(s)),
+      clean,
+    ),
+    lent: lentOf(all, clean),
+  };
 }

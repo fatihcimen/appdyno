@@ -203,4 +203,30 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       'let go as it was after 3 s: no one let it go',
     );
   });
+
+  it('counts a rule that runs out over each start of the app, from when it was set', async () => {
+    const lines = ['status=401 times=1 turn=1', 'status=500 times=1 turn=2', 'status=201 turn=3'];
+    const setAt = (since: number) => {
+      const rules = rulesOf(lines.map((l) => ruleLine(`127.0.0.1/pay ${l}`)));
+      writeFileSync(
+        join(dir, 'control.json'),
+        JSON.stringify({ bodies: false, rules: rules.map((r) => ({ ...r, since })) }),
+      );
+    };
+    /** An app started anew, which asks that often. */
+    const started = async (asks: number) => {
+      const urls = Array.from({ length: asks }, () => `http://127.0.0.1:${String(port)}/pay`);
+      const env = { ...process.env, APPDYNO_NET_DIR: dir };
+      const { stdout } = await promisify(execFile)(client, urls, { env, timeout: 30_000 });
+      const answers = stdout.trim().split('\n');
+      return answers.map((l) => (JSON.parse(l) as Fetched).status);
+    };
+    setAt(1);
+    expect(await started(1)).toEqual([401]);
+    expect(await started(3)).toEqual([500, 201, 201]);
+    // set again it begins again, and of apps that ask at once each answer goes to one
+    setAt(2);
+    const atOnce = await Promise.all([started(1), started(1), started(1), started(1)]);
+    expect(atOnce.flat().sort()).toEqual([201, 201, 401, 500]);
+  });
 });

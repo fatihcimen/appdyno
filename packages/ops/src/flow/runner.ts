@@ -381,7 +381,8 @@ export function flowRunner(
       const fresh = o.startFresh && flow.fresh !== 'clear' ? 'stop' : flow.fresh;
       await freshen(ctx, s, fresh, at.prepares);
       // what the run sets of the app's network before its first step goes at its end, as a mock step's rules do
-      await firstNetwork(s, file, o.network, (st) => act(s, st, at));
+      const judge = await firstNetwork(s, file, o.network, (st) => act(s, st, at));
+      const recorded = [...at.made];
       if (o.startFresh) await startedAgain(s);
       result = await runSteps(flow, executor(s, was, at), {
         from,
@@ -402,6 +403,7 @@ export function flowRunner(
           reportProgress(`step ${n} of ${total}: ${st.action}`);
         },
       });
+      if (judge) result = await judge(result, recorded);
       if (at.audits.length) result.a11y = at.audits;
       return result;
     } finally {

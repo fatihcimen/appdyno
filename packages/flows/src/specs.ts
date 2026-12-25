@@ -104,7 +104,7 @@ export const SPECS = {
       'unmatched',
       'hold',
     ],
-    number: ['status', 'delayMs', 'times', 'holdMs'],
+    number: ['status', 'delayMs', 'times', 'turn', 'holdMs'],
     list: ['header', 'has', 'when', 'set'],
     bool: ['off', 'hold'],
   },

@@ -37,7 +37,7 @@ describe('what tells one recorded request from another', () => {
         sent('POST', GRAPHQL, product('7'), 200),
         sent('POST', GRAPHQL, product('8'), 201),
         sent('POST', GRAPHQL, { query: '{ me { id } }' }, 202),
-        // asked again, it is answered as it was then, where it was first
+        // asked again, it is answered as it was first, and then as it was here
         sent('POST', GRAPHQL, product('7'), 203),
       ],
       plain,
@@ -45,6 +45,7 @@ describe('what tells one recorded request from another', () => {
     );
     expect(answers.map((a) => [a.op, a.has, a.status])).toEqual([
       ['Product', ['variables.id=8'], 201],
+      ['Product', ['variables.id=7'], 200],
       ['Product', undefined, 203],
       [undefined, undefined, 202],
     ]);
@@ -111,9 +112,10 @@ describe('what tells one recorded request from another', () => {
       hiding,
       all,
     );
-    // the logins differ by their token alone: what no rule may ask, so the last answer is the one given
+    // the logins differ by their token alone: what no rule may ask, so each is answered in its turn
     expect(answers.map((a) => [a.url, a.has, a.status])).toEqual([
       ['https://api.test/v1/cart', ['page=1'], 200],
+      ['https://api.test/v1/login', undefined, 401],
       ['https://api.test/v1/login', undefined, 200],
       ['https://api.test/v1/cart', undefined, 201],
     ]);

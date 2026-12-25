@@ -39,9 +39,17 @@ describe('rules from a HAR with GraphQL in it', () => {
     made = await rulesFromHar({ ...DEFAULT_POLICY, writeDirs: [dir] }, file, {}, (t) => t);
   });
 
-  it('have a rule for each operation at one address, as it was last answered, the named ones first', () => {
+  it('have a rule for each answer of an operation at one address, in turn, the named ones first', () => {
     expect(made.lines.map((l) => ruleStep(l).args)).toEqual([
-      { request: 'api.test/graphql', method: 'POST', op: 'GetCart', status: 200 },
+      {
+        request: 'api.test/graphql',
+        method: 'POST',
+        op: 'GetCart',
+        status: 500,
+        times: 1,
+        turn: 1,
+      },
+      { request: 'api.test/graphql', method: 'POST', op: 'GetCart', status: 200, turn: 2 },
       { request: 'api.test/graphql', method: 'POST', op: 'AddItem', status: 201 },
       {
         request: 'api.test/graphql',
@@ -57,7 +65,7 @@ describe('rules from a HAR with GraphQL in it', () => {
       },
       { request: 'api.test/graphql', method: 'POST', status: 200 },
     ]);
-    expect(made.notes[0]).toMatch(/^5 rules from /);
+    expect(made.notes[0]).toMatch(/^6 rules from /);
   });
 
   it('replay two operations sent to one address apart', () => {
@@ -69,6 +77,9 @@ describe('rules from a HAR with GraphQL in it', () => {
     const taken = (body: string) =>
       book.take({ method: 'POST', url, header: () => undefined, body })?.status;
     expect(taken(asking('AddItem'))).toBe(201);
+    // it failed, and then worked
+    expect(taken(asking('GetCart'))).toBe(500);
+    expect(taken(asking('GetCart'))).toBe(200);
     expect(taken(asking('GetCart'))).toBe(200);
     // one that names no operation is answered as the one that named none was
     expect(taken('{"query":"{ me { id } }"}')).toBe(200);
@@ -249,9 +260,7 @@ describe('rules from a HAR whose requests were answered more than once', () => {
 
   it('say so of one query, of one GraphQL operation, and of a request no answer came to', async () => {
     const { notes } = await made();
-    expect(notes.join('\n')).toContain(
-      'a rule gives one answer, the last, and these got others before it: ',
-    );
+    expect(notes.join('\n')).toContain("answered in the file's order, the last from there on: ");
     expect(notes.join('\n')).not.toContain('/v1/checkout');
     expect(notes.join('\n')).toContain(
       'GET api.shop.test/v1/cart?market=34 (request 2: 200; last, request 4: 200)',
@@ -287,7 +296,7 @@ describe('rules from a HAR whose requests were answered more than once', () => {
     const one = shop(JSON.stringify({ log: { entries: [pay(401), pay(201)] } }));
     const policy = { ...DEFAULT_POLICY, writeDirs: [one.dir] };
     const { notes } = await rulesFromHar(policy, one.har, {}, (t) => redactNetwork(policy, t));
-    const said = notes.find((n) => n.startsWith('a rule gives one answer, the last'));
+    const said = notes.find((n) => n.startsWith("answered in the file's order"));
     expect(said).toMatch(request);
     expect(said).toMatch(/\(request 0: 401; last, request 1: 201\)$/);
     expect(notes.join('\n')).not.toContain('s3cr3t');

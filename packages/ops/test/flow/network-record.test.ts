@@ -97,40 +97,58 @@ describe("a test run's network, recorded and replayed", () => {
     expect(r.record.cases[0]?.rerun).toMatch(/ --replay-network$/);
   });
 
-  /** One address answered 401, then 201, with nothing in the request that tells the two apart. */
-  const inTurn = () => {
-    at.probe.entries = [
-      { ...CART, url: 'https://api.test/pay', status: 401 },
-      { ...CART, url: 'https://api.test/pay', status: 201 },
-    ];
-    at.probe.details = {};
+  /** One address answered 401, then 201, by bodies that differ and that nothing in them tells apart from a third's. */
+  const MIXED: [number, object][] = [
+    [401, { x: 1 }],
+    [200, { x: 1, y: 2 }],
+    [201, { y: 2 }],
+  ];
+  const untold = () => {
+    at.probe.entries = MIXED.map(([status]) => ({ ...CART, url: 'https://api.test/pay', status }));
+    at.probe.details = Object.fromEntries(
+      MIXED.map(([, body], id) => [
+        id,
+        { requestHeaders: {}, responseHeaders: {}, requestBody: JSON.stringify(body) },
+      ]),
+    );
   };
 
   /** The refusal of a replay of such a recording, before the first step. */
   const UNDUE = {
     code: 'UNSUPPORTED',
     message:
-      'flows/a.har: a replay cannot tell which answer is due: POST api.test/pay (request 0: 401; last, request 1: 201)',
+      'flows/a.har: a replay cannot tell which answer is due: POST api.test/pay (request 0: 401; last, request 2: 201)',
   };
 
-  it('records no run whose requests got answers in turn, as a replay could not tell which is due', async () => {
+  it('records a run whose requests got answers in turn, a rule for each', async () => {
     at.flowFile(OTHER);
-    inTurn();
+    at.probe.entries = [401, 500, 201].map((status) => ({ ...CART, status }));
+    at.probe.details = {};
+    const { lines } = await testRun('record');
+    expect(lines).toContain('  flows/a.har: 3 requests recorded, 3 rules on a replay');
+    expect(existsSync(har())).toBe(true);
+  });
+
+  it('records no run whose answers in turn a replay could not tell apart', async () => {
+    at.flowFile(OTHER);
+    untold();
     const { r, lines } = await testRun('record');
     expect(r.passed).toBe(true);
     expect(existsSync(har())).toBe(false);
-    expect(lines).toContain(
-      '  flows/a.har: not written: a replay cannot tell which answer is due: POST api.test/pay (request 0: 401; last, request 1: 201)',
-    );
+    expect(lines).toContain(`  ${UNDUE.message.replace('a.har: ', 'a.har: not written: ')}`);
   });
 
   it('refuses to replay such a recording before the first step, with no request let out', async () => {
-    const answer = (status: number) => ({
-      request: { method: 'POST', url: 'https://api.test/pay' },
-      response: { status, content: { size: 0 } },
-    });
     at.flowFile(OTHER);
-    writeFileSync(har(), JSON.stringify({ log: { entries: [answer(401), answer(201)] } }));
+    const entries = MIXED.map(([status, body]) => ({
+      request: {
+        method: 'POST',
+        url: 'https://api.test/pay',
+        postData: { text: JSON.stringify(body) },
+      },
+      response: { status, content: { size: 0 } },
+    }));
+    writeFileSync(har(), JSON.stringify({ log: { entries } }));
     const { r, lines } = await testRun('replay');
     expect(r.passed).toBe(false);
     expect(r.record.cases[0]?.attempts.at(-1)?.failure).toMatchObject(UNDUE);
@@ -190,9 +208,9 @@ describe("a test run's network, recorded and replayed", () => {
 
   it('goes by the mock line a file begins with for such a request, and by none further on', async () => {
     at.flowFile('mock api.test/pay method=POST status=201');
-    inTurn();
+    untold();
     expect((await testRun('record')).lines).toContain(
-      '  flows/a.har: 2 requests recorded, 1 rules on a replay',
+      '  flows/a.har: 3 requests recorded, 2 rules on a replay',
     );
     expect((await testRun('replay')).r.passed).toBe(true);
     for (const own of [

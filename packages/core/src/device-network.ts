@@ -128,7 +128,9 @@ export type NetworkRule = {
     headers?: Record<string, string>;
     fields?: { path: (string | number)[]; value: unknown }[];
   };
+  /** How many requests it takes, and when it was set, which its count begins with: over each start of the app. */
   times?: number;
+  since?: number;
   /**
    * It stops a request it takes, before it goes or its answer before the app has it, until it is let go, as it was or
    * changed, or failed, or `ms` pass, when it goes on as it was.

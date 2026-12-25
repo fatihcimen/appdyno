@@ -43,22 +43,25 @@ const Capture = z.object({
   by: z.string().optional(),
   throttleBy: z.string().optional(),
   rulesBy: z.record(z.string(), z.string()).optional(),
+  /** When each rule was set, by its id: the count of one that runs out begins there. */
+  rulesSince: z.record(z.string(), z.number()).optional(),
 });
 export type Capture = z.infer<typeof Capture>;
 
 /** Who what this call sets is by. */
 export const byNow = () => callBy() ?? 'cli';
 
-/** A capture after a change, a rule new to it and a throttle new or changed by whoever made the change, the rest by whom they were. */
+/**
+ * A capture after a change, a rule new to it and a throttle new or changed by whoever made the change, the rest by whom
+ * they were; and a new rule from now on.
+ */
 function authored(was: Capture, next: Capture): Capture {
   const by = byNow();
-  const { rulesBy: _, throttleBy: given, ...rest } = next;
-  const rulesBy = Object.fromEntries(
-    (next.rules ?? []).map((line) => {
-      const id = ruleId(line);
-      return [id, was.rulesBy?.[id] ?? by];
-    }),
-  );
+  const { rulesBy: _, rulesSince: __, throttleBy: given, ...rest } = next;
+  const ids = (next.rules ?? []).map(ruleId);
+  const rulesBy = Object.fromEntries(ids.map((id) => [id, was.rulesBy?.[id] ?? by]));
+  const now = Date.now();
+  const rulesSince = Object.fromEntries(ids.map((id) => [id, was.rulesSince?.[id] ?? now]));
   const throttleBy =
     next.throttle === undefined
       ? undefined
@@ -70,7 +73,7 @@ function authored(was: Capture, next: Capture): Capture {
           : by;
   return {
     ...rest,
-    ...(Object.keys(rulesBy).length > 0 && { rulesBy }),
+    ...(ids.length > 0 && { rulesBy, rulesSince }),
     ...(throttleBy && { throttleBy }),
   };
 }
@@ -276,7 +279,9 @@ function tellProbe(s: Session, c: Capture) {
     throw new ToolError('this device has no probe', 'UNSUPPORTED', NO_PROBE_HINT);
   network.control(must(c.handle, 'its handle'), {
     bodies: c.bodies === true,
-    rules: rulesOf(c.rules ?? []),
+    rules: rulesOf(c.rules ?? []).map((r) =>
+      r.times === undefined ? r : { ...r, since: c.rulesSince?.[r.id] ?? 0 },
+    ),
     ...(c.unmatched && { unmatched: c.unmatched }),
     ...(throttle && { throttle }),
   });
