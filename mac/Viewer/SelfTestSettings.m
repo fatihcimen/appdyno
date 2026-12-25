@@ -236,12 +236,14 @@ static void checkText(void) {
                                                          }];
   NSTextField *sample = (NSTextField *)MVSettingsShown(@"textSample");
   double small = sample.font.pointSize;
+  NSArray *named = [(NSPopUpButton *)MVSettingsShown(@"paneTextSize") itemTitles], *hoped = @[@"Standard", @"Large", @"Larger"];
+  MVCheck(@"text: the size the panes open with is the standard one, not a small one", [named isEqual:hoped], [named componentsJoinedByString:@", "]);
   choose(@"paneTextSize", MVPaneTextLarge);
   double large = sample.font.pointSize;
   BOOL chosen = MVPaneTextChosen() == MVPaneTextLarge && MVPaneTextScale() == 2;
   choose(@"paneTextSize", MVPaneTextSmall);
   [NSNotificationCenter.defaultCenter removeObserver:heard];
-  MVCheck(@"text: Large doubles the dense panes' text, said to them, and Small is their own size again, kept as no choice", chosen && fabs(large - 2 * small) < 0.01 && told == 2 && !MVChoice(MVPaneTextKey), [NSString stringWithFormat:@"%.1f to %.1f, told %lu", small, large, (unsigned long)told]);
+  MVCheck(@"text: Larger doubles the dense panes' text, said to them, and Standard is their own size again, kept as no choice", chosen && fabs(large - 2 * small) < 0.01 && told == 2 && !MVChoice(MVPaneTextKey), [NSString stringWithFormat:@"%.1f to %.1f, told %lu", small, large, (unsigned long)told]);
 }
 
 /// What the hub says of a screenshot and of Figma's token, in Turkish as the window's table finds it: each by its own row,
