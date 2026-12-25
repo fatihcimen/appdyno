@@ -150,7 +150,7 @@ static const NSInteger kDesktop = 0;
 
 - (NSView *)view {
   if (_view) return _view;
-  _size = MVSettingsPopUp(@[@"Small", @"Medium", @"Large"], @"paneTextSize", self, @selector(sizeChosen:));
+  _size = MVSettingsPopUp(@[@"Standard", @"Large", @"Larger"], @"paneTextSize", self, @selector(sizeChosen:));
   NSTextField *note = MVSettingsNote(@"For Logs, Network and Data, which macOS gives no text size of its own. Their rows grow with it, and long lines wrap to the pane.");
   _sample = [NSTextField wrappingLabelWithString:MVWord(@"10:42:07.318  Info  Loaded 24 items in 180 ms")];
   _sample.identifier = @"textSample";

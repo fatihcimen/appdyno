@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Settings › Text names its sizes **Standard**, **Large** and **Larger**. The one it opens with was called Small; no size changed.
 - The welcome's three steps stand on the window's own ground, with one main button. The other ways to a first device are side by side under the first step; three buttons were stacked beside it, in a box.
 - **Connect a Phone** shows the step's picture in plain lines beside its words, then the steps, the helper app and Wi-Fi each under a heading. They were six boxes, and the picture stood on a violet gradient.
 - **AI Clients** is a page of rows: how each client stands is the symbol before its name, where a letter on a coloured tile stood. The HTTP server is one line and **Start Server** while it is off. Its token and four paragraphs about tunnels stood there for everyone, and come now as it starts.
