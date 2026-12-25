@@ -294,7 +294,7 @@ static void checkHub(void) {
   double p95 = percentileOf(steps, 0.95), most = percentileOf(steps, 1);
   MVJudgeTime(@"speed: thirty devices scroll a frame a step", steps.count > 10 && p95 < kFrameMs && most < kStallMs, [NSString stringWithFormat:@"%lu steps, p95 %.1f ms, longest %.1f ms", (unsigned long)steps.count, p95, most]);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
-  NSArray<NSString *> *titles = @[@"Tools", @"AI Clients", @"Help", @"Goals", @"Connect a Phone", @"iPhone 17 Pro 7"];
+  NSArray<NSString *> *titles = @[@"Tools", @"AI Clients", @"Help", @"Goals", @"No phone yet", @"iPhone 17 Pro 7"];
   Twice places = twice(titles, said, ^double(NSString *title) {
     MVRow *row = nil;
     for (MVRow *one in list.rows)

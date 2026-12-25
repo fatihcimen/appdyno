@@ -16,12 +16,17 @@ static double from(double at) {
 }
 
 static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kChosenInset = 4;
+static const double kSideAlpha = 0.1, kSideRound = 6, kSideInset = 10;
 
 @implementation MVRowView
 - (void)drawSelectionInRect:(NSRect)dirty {
-  NSRect pill = NSInsetRect(self.bounds, kChosenInset, 1);
-  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:pill xRadius:kChosenRound yRadius:kChosenRound];
-  [[MVAccent() colorWithAlphaComponent:kChosenAlpha] setFill];
+  // in a sidebar the accent is its marks', and the row chosen is a neutral ground, as the Mac's own are
+  NSTableView *table = (NSTableView *)self.superview;
+  BOOL sidebar = [table isKindOfClass:NSTableView.class] && table.style == NSTableViewStyleSourceList;
+  double round = sidebar ? kSideRound : kChosenRound;
+  NSRect pill = NSInsetRect(self.bounds, sidebar ? kSideInset : kChosenInset, sidebar ? 0 : 1);
+  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:pill xRadius:round yRadius:round];
+  [sidebar ? MVRule(kSideAlpha) : [MVAccent() colorWithAlphaComponent:kChosenAlpha] setFill];
   [shape fill];
   if (!MVWithoutColor()) return;
   [MVInkColor() setStroke];
@@ -111,12 +116,11 @@ static BOOL actedOn(NSView *view) {
 }
 
 - (void)standPress {
-  if (!_press) return;
+  if (!_press || _pressStays) return;
   BOOL shown = _chosen || _over;
   if (_press.hidden == !shown) return;
   _press.hidden = !shown;
   _rest.hidden = shown;
-  _clearOfPress.active = shown;
   self.needsLayout = YES;
 }
 
@@ -127,7 +131,7 @@ static BOOL actedOn(NSView *view) {
 
 - (void)updateTrackingAreas {
   [super updateTrackingAreas];
-  if (!_press || _hovering) return;
+  if (!_press || _pressStays || _hovering) return;
   _hovering = [[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:self userInfo:nil];
   [self addTrackingArea:_hovering];
 }

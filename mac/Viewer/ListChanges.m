@@ -12,7 +12,7 @@ static NSString *drawnColor(NSColor *_Nullable color) {
 /// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
 /// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
 NSString *MVRowLooks(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.buttonWhenPointed), @(row.level), @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor()), @(row.count), @(row.closed)] componentsJoinedByString:@"\x1f"];
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.buttonWhenPointed), @(row.level), @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor()), @(row.count), @(row.closed), @(row.low), @(row.shaped), row.says ?: @""] componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps

@@ -108,7 +108,7 @@ const MVWordRow MVWordTable[] = {
     {"Close That Window", "O Pencereyi Kapat"},
     {"Start", "Başlat"},
     {"Start a simulator, or plug in a phone with a data cable.", "Bir simulator başlatın ya da veri aktaran bir kabloyla telefon bağlayın."},
-    {"New simulator or emulator", "Yeni simulator ya da emulator"},
+    {"Add a device", "Cihaz ekle"},
     {"New", "Yeni"},
     {"New Simulator…", "Yeni Simulator…"},
     {"New Emulator…", "Yeni Emulator…"},

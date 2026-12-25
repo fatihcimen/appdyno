@@ -1,4 +1,4 @@
-// The sidebar's rows: what a device is called and how it stands, in one name everywhere, and the places over the devices.
+// The sidebar's rows: what a device is called and how it stands, in one name everywhere, and the places under the devices.
 #import "HubParts.h"
 #import "List.h"
 #import "Window.h"
@@ -6,6 +6,7 @@
 
 NSString *const MVFoldKey = @"fold:";
 NSString *const MVKindKey = @"kind:";
+NSString *const MVPhoneKey = @"kind:phone";
 NSString *const MVPlaceKey = @"place:";
 NSString *const MVSearchKey = @"search:";
 
@@ -96,26 +97,31 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   // whole where its Start leaves the line too little room
   row.help = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.title, said(YES)] : row.title;
   row.symbol = MVDeviceSymbol(device);
-  row.tile = MVHueTile(0);
-  row.dot = stateColor(device);
-  row.dotShape = agentHolds(device) ? @"sparkles" : [device[@"mirrored"] boolValue] ? @"macwindow"
-                                                                                    : @"play.circle.fill";
+  // in the accent while it runs, as a place's is, and quiet while there is nothing of it to see
+  BOOL needs = device[@"need"] != nil, held = agentHolds(device);
+  row.tint = [device[@"state"] isEqual:@"running"] && !needs ? NSColor.controlAccentColor : MVQuietColor();
+  row.dot = needs ? MVOrange() : stateColor(device);
+  row.dotShape = needs ? @"exclamationmark.triangle.fill" : held                          ? @"sparkles"
+                                                        : [device[@"mirrored"] boolValue] ? @"macwindow"
+                                                                                          : @"play.circle.fill";
+  row.shaped = needs || held;
   row.key = device[@"id"];
   return row;
 }
 
 MVRow *MVListedRow(NSDictionary *device) {
   MVRow *row = MVDeviceRow(device);
-  NSString *state = stateWords(device), *held = heldWords(device, NO);
-  if (!state && !held) return row;
+  NSString *state = stateWords(device), *held = heldWords(device, NO), *link = device[@"link"];
   NSMutableArray<NSString *> *line = aboutOf(device, row.title);
   if (state) [line insertObject:state atIndex:0];
+  // a phone on a cable says so where it has nothing else to say: one by the network always does
+  else if (!line.count && link.length) [line addObject:link];
   row.detail = [line componentsJoinedByString:@" · "];
-  // who holds it on a line of its own, the row as high as its lines: after how it stands, the 162 points the sidebar has
-  // at the window's first size cut it in its middle, "Running · iOS…appdyno mcp"
-  if (held) row.detail = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.detail, held] : held;
-  row.wraps = held != nil;
-  row.help = [NSString stringWithFormat:@"%@\n%@", row.title, held ? [row.detail stringByReplacingOccurrencesOfString:held withString:heldWords(device, YES)] : row.detail];
+  row.help = [NSString stringWithFormat:@"%@\n%@", row.title, held ? [row.detail stringByAppendingFormat:@"\n%@", heldWords(device, YES)] : row.detail];
+  if (!held || !row.dot) return row;
+  // one line has no room for how it stands and who holds it: held, it runs, which its mark says, to VoiceOver too
+  row.says = row.detail;
+  row.detail = held;
   return row;
 }
 
@@ -138,7 +144,6 @@ static MVRow *goneRow(NSDictionary *device) {
   row.detail = MVWord(@"Unplugged");
   row.dot = nil;
   row.symbol = @"cable.connector.slash";
-  row.tile = nil;
   row.tint = MVOrange();
   return row;
 }
@@ -159,8 +164,21 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   row.detail = detail;
   row.symbol = symbol;
   row.tint = MVQuietColor();
-  row.wraps = YES;
+  row.wraps = detail.length > 0;
+  row.low = !row.wraps;
   row.key = [MVKindKey stringByAppendingString:kind];
+  return row;
+}
+
+/// That a kind has none yet, with what gets one.
+static MVRow *noneRow(NSString *kind) {
+  NSDictionary<NSString *, NSArray<NSString *> *> *words = @{
+    @"phone": @[@"No phone yet", @"cable.connector", @"Connect…"],
+    @"simulator": @[@"No simulator yet", @"iphone", @"New…"],
+    @"emulator": @[@"No emulator yet", @"candybarphone", @"New…"],
+  };
+  MVRow *row = sayRow(kind, MVWord(words[kind][0]), @"", words[kind][1]);
+  row.button = words[kind][2];
   return row;
 }
 
@@ -211,11 +229,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     why.help = [NSString stringWithFormat:@"%@\n%@", said, fix];
     [rows addObject:why];
   } else if (empty && [about[@"waiting"] boolValue]) [rows addObject:sayRow(kind, MVWord(@"Asking for them…"), MVWord(@"The first answer after a Mac starts can take a minute."), @"hourglass")];
-  else if (empty && !words.length) {
-    MVRow *none = sayRow(kind, MVWord([kind isEqual:@"emulator"] ? @"No emulator yet" : @"No simulator yet"), @"", [kind isEqual:@"emulator"] ? @"candybarphone" : @"iphone");
-    none.button = @"New…";
-    [rows addObject:none];
-  }
+  else if (empty && !words.length) [rows addObject:noneRow(kind)];
   [rows addObjectsFromArray:running];
   if (!folded) [rows addObjectsFromArray:off];
 }
@@ -265,38 +279,40 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   return nil;
 }
 
-/// The places first, which a long list of devices would push out of sight; then what needs a person, phones, and a
-/// section for each kind of virtual device.
+/// What needs a person first, then phones, and a section for each kind of virtual device; the places last, under a heading
+/// of their own. A long list of devices pushes them out of sight, which is why they once stood first: a kind of more than
+/// eight folds, and the View menu goes to each.
 - (void)listDevices {
   NSString *words = _search.stringValue;
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [_places enumerateObjectsUsingBlock:^(MVPlace *place, NSUInteger at, __unused BOOL *stop) {
-    MVRow *row = [MVRow new];
-    row.title = place.title;
-    row.detail = @"";
-    row.symbol = place.symbol;
-    row.tile = MVHueTile((NSInteger)at + 1);
-    row.key = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)at];
-    // five of them as high as a device's took the room of the first devices from a small window
-    row.low = YES;
-    [rows addObject:row];
-  }];
   NSMutableArray<MVRow *> *phones = [NSMutableArray array], *needs = [NSMutableArray array];
   for (NSDictionary *device in _devices) {
     if (!matches(device, words)) continue;
     if (device[@"need"]) [needs addObject:MVListedRow(device)];
     else if ([device[@"kind"] isEqual:@"phone"]) [phones addObject:MVListedRow(device)];
   }
-  BOOL gone = _left && !hereAnotherWay(_left, _devices);
-  if (needs.count || gone) [rows addObject:[MVRow headerNamed:MVWord(@"Needs You")]];
-  if (gone) [rows addObject:goneRow(_left)];
+  if (_left && !hereAnotherWay(_left, _devices)) [needs insertObject:goneRow(_left) atIndex:0];
+  if (needs.count) [rows addObject:[MVRow headerNamed:MVWord(@"Needs You")]];
   [rows addObjectsFromArray:needs];
+  // once the list is heard: one that waits for a person above is no phone missing here, nor is one a search leaves out
+  if (!phones.count && !needs.count && !words.length && _devices) [phones addObject:noneRow(@"phone")];
   if (phones.count) [rows addObject:[MVRow headerNamed:MVWord(@"Phones")]];
   [rows addObjectsFromArray:phones];
   for (NSDictionary *kind in [self kindsListed]) [self listKind:kind[@"kind"] about:kind into:rows words:words];
   [self listSearch:words into:rows];
+  [rows addObject:[MVRow headerNamed:MVWord(@"Workspace")]];
+  [_places enumerateObjectsUsingBlock:^(MVPlace *place, NSUInteger at, __unused BOOL *stop) {
+    MVRow *row = [MVRow new];
+    row.title = place.title;
+    row.detail = @"";
+    row.symbol = place.symbol;
+    row.tint = NSColor.controlAccentColor;
+    row.key = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)at];
+    row.low = YES;
+    [rows addObject:row];
+  }];
   _list.rows = rows;
-  [_list selectKey:_placeKey ?: _shown[@"id"]];
+  [self markChosen];
   [self sayDevices];
 }
 
@@ -320,7 +336,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
   // Tools and the rest let it go, and another tool's UI test may drive it then. Each page stands under the hub's own bar,
   // however it was reached: the bar follows what the sidebar has chosen, and a device's comes back with the device
-  if (place.view == _goals || place.view == _help || listed == NSNotFound) [self leavePlaceFor:nil];
+  if (place.view == _goals || place.view == _help || (listed == NSNotFound && place != _connectPlace)) [self leavePlaceFor:nil];
   else [self showDevice:nil];
   _window.toolbar = ((MVRoomView *)_room).bare;
   [self sayTitle:place.title];
@@ -328,7 +344,8 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   [_bare hideInspectorSwitch:YES];
   if (((MVRoomView *)_room).gone == place.view) ((MVRoomView *)_room).gone = nil;
   _placeShown = place.view;
-  _placeKey = listed == NSNotFound ? nil : [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)listed];
+  _placeKey = place == _connectPlace ? MVPhoneKey : listed == NSNotFound ? nil
+                                                                         : [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)listed];
   ((MVRoomView *)_room).place = _placeShown;
   // its page comes in the pass after the room makes way for it: the Inspector shut and the page laid out in one held Help's
   // first pass at 100 M cycles, past a hitch on a core at 1.7 GHz
@@ -343,7 +360,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
     MVFade(page.layer, 0, 1, kPlaceSeconds);
   }]);
   // a page no row names keeps the device's row chosen, as the device stays behind it
-  [_list selectKey:listed == NSNotFound ? _shown[@"id"] : _placeKey];
+  [self markChosen];
   // a place says its own name, large, at the head of its page
   [_bare setName:@"" about:nil];
   ((MVRoomView *)_room).backdrop.ground = MVGroundPage;

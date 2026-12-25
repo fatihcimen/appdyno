@@ -21,6 +21,8 @@ void MVCheckHubDownload(void);
 void MVCheckHubHeld(void);
 /// What the hub's window and its room say of what stands in them, and what VoiceOver hears as a device comes or goes.
 void MVCheckHubRoom(void);
+/// The hub's sidebar: its order, its marks, its rows, its Phones section, and the way through it by the keys.
+void MVCheckHubSidebar(void);
 /// SelfTestHubBar.m's: the hub's bar over its columns, at each width they come and go.
 void MVCheckHubBar(void);
 /// Each alert's buttons: their order, and what Return and Escape do.

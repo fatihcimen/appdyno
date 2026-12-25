@@ -159,7 +159,8 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
   });
 
   it('opens a phone that got ready by itself, with what to try', async () => {
-    await clickRow('Connect a Phone');
+    // a page no row of the sidebar names while a phone is there
+    link.send({ op: 'poke', place: 'Connect a Phone' });
     phones = [{ serial: sim, state: 'unauthorized', ready: false, need: 'not-trusted' }];
     await until('a look with the phone in it', () =>
       sent.some((m) => (m.connect as { serial?: string } | undefined)?.serial === sim),

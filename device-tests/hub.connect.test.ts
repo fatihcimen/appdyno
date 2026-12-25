@@ -224,7 +224,8 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
     phones = [];
     writeFileSync(bus, SAMSUNG);
     await clickRow('Tools');
-    await clickRow('Connect a Phone');
+    // a page no row of the sidebar names while a phone is there
+    link.send({ op: 'poke', place: 'Connect a Phone' });
     await seeing('adb');
     await picture('connect-get-adb');
     await click('terms');
