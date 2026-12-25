@@ -1,4 +1,5 @@
 // What the checks of a request's card share: the checks of each of its parts, and the words of a window cut in it.
+#import "NetworkCard.h"
 #import "NetworkPane.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -8,6 +9,11 @@ NS_ASSUME_NONNULL_BEGIN
 void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 /// Names and what each holds on the card, `NetworkFields.swift`: a request's headers.
 void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
+/// The tabs of the card, `NetworkTabs.swift`, and the pages of what was sent and of how its time was spent.
+void MVCheckNetworkTabs(void);
+/// The page a request's card holds under a tab, where it has shown it; and that tab chosen, as a person's press does.
+NSView<MVCardPage> *_Nullable MVNetworkPageOf(MVNetworkDetailView *card, NSString *tab);
+void MVNetworkChooseTab(MVNetworkDetailView *card, NSString *tab);
 /// The window's own words cut in a pane made anew, in its window at the least size it takes, in English and in Turkish,
 /// as `set` leaves it, its toolbar with it.
 NSArray<NSString *> *MVNetworkCutIn(void (^set)(MVNetworkPane *fresh));

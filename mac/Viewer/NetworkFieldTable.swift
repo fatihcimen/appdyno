@@ -64,7 +64,7 @@ final class FieldTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate,
     let text = NSMutableString()
     lines = groups.flatMap { group -> [FieldRow] in
       var seen: [String: Int] = [:]
-      let title = FieldRow(kind: .title(group.title, count: group.fields.count))
+      let title = FieldRow(kind: .title(group.title, count: group.counts ? group.fields.count : 0))
       if group.fields.isEmpty { return [title, FieldRow(kind: .none)] }
       return [title] + group.fields.map { field in
         let which = seen[field.name, default: 0]

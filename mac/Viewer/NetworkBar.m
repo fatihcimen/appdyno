@@ -137,8 +137,8 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
     for (NSString *name in names) [items addObject:MVNetworkBarItem(name, target)];
     return items;
   };
-  NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
-  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil)]) {
+  NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:MVNetworkGroupItems(target)];
+  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }

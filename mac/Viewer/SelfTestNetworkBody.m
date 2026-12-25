@@ -11,7 +11,7 @@
 
 /// The body that came back, on the card of the request chosen.
 static MVBodyView *answerOf(MVNetworkPane *pane) {
-  return [[pane valueForKey:@"_detailView"] valueForKey:@"_answer"];
+  return (MVBodyView *)MVNetworkPageOf([pane valueForKey:@"_detailView"], @"networkResponse");
 }
 
 static NSOutlineView *treeOf(MVNetworkPane *pane) {
@@ -29,9 +29,7 @@ static MVBodyView *bodyOn(MVNetworkPane *fresh, NSDictionary *parts) {
                 @"entries": @[entry]}];
   [[fresh valueForKey:@"_list"] selectKey:[parts[@"id"] description]];
   [fresh show:@{@"op": @"network", @"detail": parts}];
-  MVSegments *sections = [[fresh valueForKey:@"_detailView"] valueForKey:@"_sections"];
-  sections.chosen = 2;
-  sections.onChoose(2);
+  MVNetworkChooseTab([fresh valueForKey:@"_detailView"], @"networkResponse");
   return answerOf(fresh);
 }
 

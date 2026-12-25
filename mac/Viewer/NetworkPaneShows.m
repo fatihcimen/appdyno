@@ -158,6 +158,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
   [self dress:_detailView];
+  _detailView.foundIn = [self partFound:key];
   [_detailView showEntry:entry reading:_keeps && !has];
   // Ask once per pause. Changing Show Real Values clears _heldAsked.
   NSString *heldKey = MVHoldIdentity(entry);

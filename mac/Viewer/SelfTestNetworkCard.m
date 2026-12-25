@@ -15,6 +15,14 @@ NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
   return nil;
 }
 
+NSView<MVCardPage> *MVNetworkPageOf(MVNetworkDetailView *card, NSString *tab) {
+  return [card valueForKey:@"_pages"][tab];
+}
+
+void MVNetworkChooseTab(MVNetworkDetailView *card, NSString *tab) {
+  [MVFindControl(card, tab) performClick:nil];
+}
+
 /// The card of the request chosen: its head, how its time was spent, one section at a time, and a window of its own.
 /// A request that failed says in Response what came back, by the facts its head says how it ended by: an answer cut off
 /// shows what arrived and says it was cut off; with nothing back, or no server reached, it says that in its place.
@@ -40,7 +48,7 @@ static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
                           @"error": @"The network connection was lost.",
                           @"code": @-1005},
                         arrived);
-  NSString *cutKind = ((MVBodyView *)[card valueForKey:@"_answer"]).kind, *cutHead = card.head;
+  NSString *cutKind = ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).kind, *cutHead = card.head;
   MVLook(window, @"request-cut-off");
   MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came and why it ended", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:@"200 | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
   NSString *headers = ended(@{@"id": @7,
@@ -86,7 +94,11 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [pane show:@{@"op": @"network", @"detail": parts}];
   // a figure and its unit stay on one line, by a space that does not break
   NSString *plain = [card.head stringByReplacingOccurrencesOfString:@"\u00A0" withString:@" "];
-  MVCheck(@"card: its head says how the request ended, what was done to it, its address and how its time was spent", [plain hasPrefix:@"200 | Mocked · 3 ms | GET  https://a.test/x | DNS 1 ms"] && [plain containsString:@"Connect 2 ms"] && [plain containsString:@"Wait 5 ms"] && [plain containsString:@"Receive 1.25 s"], card.head);
+  [window pokeClick:@"networkTiming"];
+  MVPump(0.05);
+  NSString *spent = [card.shown stringByReplacingOccurrencesOfString:@"\u00A0" withString:@" "];
+  MVCheck(@"card: its head says how the request ended, what was done to it and its address, and Timing how its time was spent", [plain isEqual:@"200 | Mocked · 3 ms | GET  https://a.test/x"] && [spent hasPrefix:@"DNS 1 ms"] && [spent containsString:@"Connect 2 ms"] && [spent containsString:@"Wait 5 ms"] && [spent containsString:@"Receive 1.25 s"], [NSString stringWithFormat:@"%@ / %@", plain, spent]);
+  [window pokeClick:@"networkResponse"];
   // one a rule's set= changed, with what of the rule it could not set, in the row and in the card's head
   NSDictionary *changed = @{@"id": @9,
                             @"method": @"GET",
@@ -116,12 +128,12 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [pane show:@{@"op": @"network", @"detail": notSet}];
   MVCheck(@"card: a rule that could not look in the body is said in the row and in the card's head, after how it ended", [MVNetworkRow(unasked, 0).detail hasSuffix:passed] && [card.head containsString:[@"OK · " stringByAppendingString:MVNetworkTook(4)]] && [card.head containsString:passed], card.head);
   [pane show:@{@"op": @"network", @"detail": parts}];
-  MVCheck(@"card: what a rule answered opens on what came back, set out to be read", card.section == 2 && [card.shown isEqual:@"error: \"down\""], card.shown);
+  MVCheck(@"card: what a rule answered opens on what came back, set out to be read", [card.tab isEqual:@"networkResponse"] && [card.shown isEqual:@"error: \"down\""], card.shown);
   [window pokeClick:@"networkHeaders"];
   MVPump(0.1);
   NSString *headers = [NSString stringWithFormat:@"%@ 1\nContent-Type: application/json\n%@ 1\nAuthorization: %@", MVWord(@"Response"), MVWord(@"Request"), MVWord(@"Hidden")];
-  MVCheck(@"card: its headers stand each under whose they are, a name and its value, a hidden one hidden", card.section == 0 && [card.shown isEqual:headers], card.shown);
-  // the list is read again every few seconds: the section a person chose, and what they selected in it, stay
+  MVCheck(@"card: its headers stand each under whose they are, a name and its value, a hidden one hidden", [card.tab isEqual:@"networkHeaders"] && [card.shown isEqual:headers], card.shown);
+  // the list is read again every few seconds: the tab a person chose, and what they selected in it, stay
   NSTableView *well = (NSTableView *)MVViewNamed(card, @"networkHeaderRows");
   [well selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
   [pane show:@{@"op": @"network",
@@ -141,10 +153,10 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
                                @"ms": @9}]}];
   pane.filter.words = @"x";
   pane.filter.words = @"";
-  MVCheck(@"card: read again, and the list narrowed and widened, it keeps its section, its words and what was selected in them", card.section == 0 && [card.shown isEqual:headers] && well.selectedRow == 3, [NSString stringWithFormat:@"%ld %ld", (long)card.section, (long)well.selectedRow]);
+  MVCheck(@"card: read again, and the list narrowed and widened, it keeps its tab, its words and what was selected in them", [card.tab isEqual:@"networkHeaders"] && [card.shown isEqual:headers] && well.selectedRow == 3, [NSString stringWithFormat:@"%@ %ld", card.tab, (long)well.selectedRow]);
   [window pokeClick:@"networkRequest"];
   MVPump(0.1);
-  MVCheck(@"card: a section with nothing in it says why", [card.shown isEqual:MVWord(@"It sent no body.")], card.shown);
+  MVCheck(@"card: a tab with nothing in it says why", [card.shown isEqual:MVWord(@"It sent no body.")], card.shown);
   NSMutableDictionary *bare = [parts mutableCopy];
   bare[@"kept"] = @NO;
   [pane show:@{@"op": @"network", @"detail": bare}];
@@ -162,6 +174,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVPump(0.05);
   checkEnds(window, pane, parts);
   MVCheckNetworkFields(window, pane, parts);
+  MVCheckNetworkTabs();
   MVCheckNetworkViews(window, pane, parts);
 }
 

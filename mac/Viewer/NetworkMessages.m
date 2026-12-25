@@ -56,18 +56,3 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
   NSDictionary *counted = [entry[@"messages"] isKindOfClass:NSDictionary.class] ? entry[@"messages"] : @{};
   return MVWord([counted[@"in"] integerValue] + [counted[@"out"] integerValue] > 0 ? @"Its messages are counted. Start a capture with headers and bodies kept to read them." : @"No message yet.");
 }
-
-NSSearchField *MVNetworkMessagesFind(id target, SEL action) {
-  NSSearchField *find = [NSSearchField new];
-  find.identifier = @"networkMessagesFind";
-  find.placeholderString = MVWord(@"Search Messages");
-  find.accessibilityLabel = find.placeholderString;
-  find.controlSize = NSControlSizeSmall;
-  find.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-  // the op is asked once a person pauses, not at each key
-  find.sendsSearchStringImmediately = NO;
-  find.sendsWholeSearchString = NO;
-  find.target = target;
-  find.action = action;
-  return find;
-}

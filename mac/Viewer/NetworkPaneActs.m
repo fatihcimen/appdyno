@@ -40,7 +40,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *key = _list.selected.key;
   NSDictionary *e = [self entryOf:key];
   // what was asked of one shown before is asked again when it is shown again: the card forgot it as another was chosen
-  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || _detailView.section != 3) {
+  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || ![_detailView.tab isEqual:@"networkMessages"]) {
     _messagesAsked = nil;
     return;
   }
@@ -85,9 +85,11 @@ static NSString *const kBodiesKept = @"networkBodies";
     return grouped && !_onRules && _list.rows.count;
   }
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
-  BOOL sorts = [name isEqual:[@"networkSort" stringByAppendingString:_list.sortKey.capitalizedString]];
-  item.state = sorts || [name isEqual:MVNetworkGroupingName(_list.grouping)] || (_real && [name isEqual:@"networkReal"]) ? NSControlStateValueOn : NSControlStateValueOff;
-  return [self acts:name] || [name hasPrefix:@"networkBy"] || [name hasPrefix:@"networkSort"];
+  if (item.action == @selector(tabStepped:)) return !_detailView.hidden && _detailView.tabs;
+  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
+                                                                                    : [name isEqual:@"networkByHost"] && _list.byHost;
+  item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+  return [self acts:name] || [name hasPrefix:@"networkBy"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {
@@ -161,6 +163,10 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// Edit's find in what the card shows.
 - (void)findChosen:(NSMenuItem *)item {
   [_detailView find:item.tag];
+}
+
+- (void)tabStepped:(NSMenuItem *)item {
+  [_detailView stepTab:item.tag];
 }
 
 /// ⌘C in the list: the address of each request chosen, a line each, in the list's order.

@@ -11,6 +11,7 @@
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "Window.h"
 
 static NSDictionary *asked(NSInteger number) {
@@ -70,7 +71,7 @@ static NSDictionary *whole(NSInteger number) {
 
 /// What a request's card stands at: the size of its well's words.
 static CGFloat wordsOf(NSView *card) {
-  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
+  NSTextStorage *words = MVFindText(card, @"networkMessagesText").textStorage;
   return words.length ? [(NSFont *)[words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] pointSize] : 0;
 }
 
@@ -156,9 +157,7 @@ static void checkCardAndTree(void) {
   [list selectKey:@"10001"];
   [pane show:@{@"op": @"network", @"detail": whole(10001)}];
   NSView *card = [pane valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"];
-  sections.chosen = 2;
-  sections.onChoose(2);
+  MVNetworkChooseTab((MVNetworkDetailView *)card, @"networkResponse");
   CGFloat (^tree)(void) = ^{
     return ((NSOutlineView *)MVViewNamed(card, @"networkTreeRows")).rowHeight;
   };
