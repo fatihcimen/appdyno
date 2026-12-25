@@ -60,12 +60,18 @@ export async function simulatorCommand(
   const when = change.booted
     ? 'once it is shut down and booted again, as a running one keeps its services'
     : 'as it boots next';
-  say(
-    change.changed.length
-      ? `${who}: ${String(change.changed.length)} jobs turned ${undo ? 'on again' : 'off'}, ${when}:`
-      : `${who}: ${undo ? 'none of the list is off' : 'all of the list is off already'}, so nothing changed`,
-  );
+  const { changed, back } = change;
+  if (changed.length || !back.length)
+    say(
+      changed.length
+        ? `${who}: ${String(changed.length)} jobs turned ${undo ? 'on again' : 'off'}, ${when}:`
+        : `${who}: ${undo ? 'none of the list is off' : 'all of the list is off already'}, so nothing changed`,
+    );
   for (const line of byGroup(change)) say(line);
+  if (back.length)
+    say(
+      `${who}: ${back.length === 1 ? '1 job' : `${String(back.length)} jobs`} an earlier appdyno turned off turned on again, ${when}: ${back.join(', ')}`,
+    );
   if (change.lacks.length)
     say(`not in ${change.runtime}, so left alone: ${change.lacks.join(', ')}`);
   return 0;

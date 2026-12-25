@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- A simulator made with **Lighter** takes 5.3 GB of memory where it took 6.4 to 8.0 GB: its widgets, Live Activities and gallery of wallpapers are off too, and the answer says so. Six services whose absence broke starts and boots elsewhere, Game Center's among them, are on again. `appdyno simulator lean` brings one made lean before to the new list.
 - The first text typed on a new iOS 27 simulator goes in. It was refused with `Domain 'com.apple.keyboard.predictive' not found`, and so was each one after it, until something else had written that setting.
 - A double tap, a long press and a swipe on an iPhone held upright have a time limit: one XCTest gives no answer for fails 5 s after its own length. XCTest could hold one without end, though the app had been touched: the runner was ended after about 38 s, and a second try touched the app twice.
 - An Android 17 (API 37) emulator made by Android Studio can be made lean: `appdyno emulator lean` starts it with 3 GB of RAM, its settings untouched. It was refused, and ran with the 4 GB the emulator raises it to.

@@ -217,7 +217,7 @@ export class Simulators implements VirtualDevices {
     try {
       const { list, changed, runtime } = await setLean(this.simctl, sim);
       return list
-        ? `made lean: ${String(changed.length)} services a test device does not use are off (${how})`
+        ? `made lean: ${String(changed.length)} services a test device does not use are off, its widgets and Live Activities with them (${how})`
         : `made full: ${runtime} has no lean list here`;
     } catch (e) {
       return `made full: ${e instanceof Error ? e.message : String(e)}`;
