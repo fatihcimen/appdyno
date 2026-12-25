@@ -154,6 +154,14 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// What came back is of this content type, as its headers said once read.
 - (void)setType:(NSString *)type ofKey:(NSString *)key;
 @end
+/// Its hosts, each closed over its requests or open.
+@interface MVNetworkTable (Hosts)
+/// Whether a person's words or the scope bar narrow the list: no host is closed over what was looked for.
+@property(nonatomic) BOOL narrowed;
+@property(nonatomic, readonly) BOOL allClosed;
+- (void)closeAll:(BOOL)closed;
+- (void)turnHost:(NSString *)host;
+@end
 /// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read,
 /// and `theirs` where it is no name of the window's own but the last part of a type the server named. The window's own
 /// names, which the list's column has the room for, in the window's language.
@@ -172,8 +180,8 @@ BOOL MVNetworkDeedValid(NSMenuItem *item, NSString *_Nullable whyOff, BOOL real)
 /// copies; and in File, Save HAR….
 void MVNetworkMenuJoin(NSMenu *bar, id target);
 void MVNetworkMenuLeave(NSMenu *bar);
-/// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, as
-/// the Group over the list has them; each sending `menuChosen:`.
+/// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, and
+/// what closes every host or opens it again; each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
 /// What the window's toolbar has, by its name there, as an item of a menu: a deed, sending `menuChosen:`, or a menu of

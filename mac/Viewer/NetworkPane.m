@@ -203,6 +203,7 @@ static NSArray<NSString *> *namesOf(id said) {
   }
   if ([name isEqual:@"networkRules"]) return [self turnRules];
   if ([name isEqual:@"networkLayout"]) return [self turnLayout];
+  if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
   if ([name isEqual:@"networkGo"]) return [self go:nil];
   if ([name isEqual:@"networkRead"]) return [self readAgain:nil];
   // what is done to the request chosen, or to the two chosen, as its Actions do it

@@ -83,7 +83,7 @@ static void joinFind(NSMenu *edit, id target) {
 }
 
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target) {
-  return itemsOf(@[@[@"networkByTime", @"By Time", @"clock", @""], @[@"networkByHost", @"By Host", @"server.rack", @""]], target);
+  return itemsOf(@[@[@"networkByTime", @"By Time", @"clock", @""], @[@"networkByHost", @"By Host", @"server.rack", @""], @[@"networkFold", @"Collapse All Hosts", @"chevron.right", @""]], target);
 }
 
 void MVNetworkMenuLeave(NSMenu *bar) {

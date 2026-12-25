@@ -18,6 +18,8 @@ void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
 void MVCheckNetworkLayout(void);
 /// The window's toolbar: what stands in it at each width, what each does and says, and what is kept of a person's own.
 void MVCheckNetworkBar(void);
+/// The list's hosts folded: by a press, from the menu bar, and what no fold hides.
+void MVCheckNetworkFolds(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
 /// The list's columns by its width and by a person's choice.

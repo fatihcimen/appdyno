@@ -74,6 +74,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name isEqual:@"networkRead"]) return !_again.hidden;
   if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.probing;
   if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
+  if ([name isEqual:@"networkFold"]) {
+    item.title = MVWord(_list.byHost && _list.allClosed ? @"Expand All Hosts" : @"Collapse All Hosts");
+    return _list.byHost && !_onRules && _list.rows.count;
+  }
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
                                                                                     : [name isEqual:@"networkByHost"] && _list.byHost;
