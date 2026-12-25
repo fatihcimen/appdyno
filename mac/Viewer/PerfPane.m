@@ -65,7 +65,7 @@ static const double kWordsWide = 288;
     MVHoldContent(_app);
     // no Refresh: its readings come by themselves, each second, and a measure has buttons of its own
     _head = [[MVPaneHead alloc] initWithLine:_sentence refresh:nil target:nil action:nil];
-    _measures = @[MVPerfRowButton(@"measureLaunch", 0, target), MVPerfRowButton(@"measureScroll", 1, target), MVPerfRowButton(@"journey", 2, target), MVPerfRowButton(@"measureAgain", 2, target)];
+    _measures = @[MVPerfRowButton(@"measureLaunch", target), MVPerfRowButton(@"measureScroll", target), MVPerfRowButton(@"journey", target), MVPerfRowButton(@"measureAgain", target)];
     _progress = MVNewWait(MVStyleCallout, kWordsWide);
     _progress.hidden = YES;
     // every measure here runs under the parent's Stop, which ends it at its next call to the device
