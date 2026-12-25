@@ -81,6 +81,42 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 - (void)forget;
 @end
 
+/// A request on a card beside an earlier one, or one chosen with it: which it is, what was asked of the parent of the two
+/// and what it said. It asks once for each two; what is said of two asked before is let go.
+@interface MVCardChanges : NSObject
+/// The request shown and those it can be compared with, the one it is first, where a person chooses none; `beside`: that
+/// one was chosen in the list beside it.
+- (void)show:(NSDictionary *)entry others:(NSArray<NSDictionary *> *)others beside:(nullable NSString *)key;
+@property(nonatomic, readonly) NSArray<NSDictionary *> *others;
+/// The one it is compared with, by its key: the first, or the one a person chose.
+@property(nonatomic, readonly, nullable) NSString *against;
+- (void)choose:(NSString *)key;
+/// The parent is asked, unless it was of these two; once more as real values show or hide; and what it said, whether
+/// that is of these.
+- (void)ask;
+- (void)askAgain;
+- (void)forget;
+@property(nonatomic, copy, nullable) void (^onAsk)(NSString *key);
+- (BOOL)tell:(NSDictionary *)compared;
+@property(nonatomic, readonly, nullable) NSDictionary *told;
+/// How many places differ, those headers left out that always do; nil till it is known, and where none does.
+@property(nonatomic, readonly, nullable) NSString *count;
+@end
+
+/// What differs between a card's request and another, under a pop-up that names that one and holds the rest.
+@interface MVChangesPage : NSView <MVTakesTextSize, MVCardPage>
+@property(nonatomic, nullable) MVCardChanges *changes;
+/// A person chose another to compare with, by its key.
+@property(nonatomic, copy, nullable) void (^onChoose)(NSString *key);
+/// Each of its rows as Copy writes it.
+@property(nonatomic, readonly) NSArray<NSString *> *lines;
+@end
+
+/// Which of a list a request can be compared with, the one it is first: the one it was sent again from, then the earlier
+/// ones of its endpoint, the latest first. And the first request of each endpoint there, by its key.
+NSArray<NSDictionary *> *MVNetworkEarlier(NSDictionary *entry, NSArray<NSDictionary *> *entries);
+NSDictionary<NSString *, NSString *> *MVNetworkFirsts(NSArray<NSDictionary *> *entries);
+
 @class MVWaterfall;
 /// How a request's time was spent, over when it was made and what is known of its connection.
 @interface MVTimingPage : NSView <MVCardPage>

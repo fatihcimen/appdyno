@@ -338,15 +338,12 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
                              @"unlike": @[],
                              @"unsure": @[],
                              @"headers": @[]}}];
-  MVPumpUntil(2, ^BOOL {
-    return !MVPassesDue();
-  });
-  NSWindow *sheet = home.attachedSheet;
+  [pane choose:@"networkCompare"];
   // its heads and each place: one with no row in it pictured nothing a person compares
   NSInteger rows = MVNetworkComparedRows(pane);
-  if (rows >= 5) MVSweepLook(sheet, @"sheet: network requests compared");
-  else MVSweepMissing(@"sheet: network requests compared");
-  if (sheet) [home endSheet:sheet];
+  if (rows >= 5) MVSweepLook(home, @"window: network requests compared");
+  else MVSweepMissing(@"window: network requests compared");
+  MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   choose(pane, @[]);
   sweepMore(pane);
 }

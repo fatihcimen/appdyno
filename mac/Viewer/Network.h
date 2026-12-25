@@ -194,6 +194,7 @@ NSAttributedString *MVNetworkMessagesText(NSArray *messages);
 NSString *MVNetworkMessagesCount(NSDictionary *said);
 NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictionary *entry, BOOL live);
 
+@class MVCardChanges;
 /// One request on a card: how it ended and what there is to do with it, its address, how its time was spent, and its
 /// headers, what it sent and what came back, one at a time.
 @interface MVNetworkDetailView : NSView
@@ -228,6 +229,12 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// The tab that shows, by its page's name; set, the one the next request opens on. And the next tab, or the one before.
 @property(nonatomic, copy) NSString *tab;
 - (void)stepTab:(NSInteger)places;
+/// The request beside an earlier one, told whom it can be compared with before it is shown; and what differs of two.
+@property(nonatomic, readonly) MVCardChanges *changes;
+- (void)showCompare:(NSDictionary *)compared;
+/// Changes opened, as a press on its tab opens it; and for this request alone, the next one opening where a person was.
+- (void)openChanges;
+- (void)peekChanges;
 /// It has tabs to go between: a request, and not one held or edited in their place.
 @property(nonatomic, readonly) BOOL tabs;
 /// What of the request holds the words the list was searched by, as the parent names it: the next request opens there.

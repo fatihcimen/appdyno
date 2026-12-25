@@ -228,6 +228,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [self foot:m];
     // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
     if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
+    if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
@@ -235,9 +236,8 @@ static NSArray<NSString *> *namesOf(id said) {
   }
   // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
   // else of the pane changes
-  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
+  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class] || [m[@"compare"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
-  if ([m[@"compare"] isKindOfClass:NSDictionary.class]) return [self showCompare:m[@"compare"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
     MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without headers or body. They were not saved."), nil, nil);

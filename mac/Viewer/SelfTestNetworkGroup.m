@@ -157,11 +157,12 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   [MVFindControl(card, @"networkTree") performClick:nil];
   [list selectKeys:@[@"12400", @"12500"]];
   NSDictionary *compare = MVNetworkComparison(many[2400], many[2500], 40);
-  // shown as a person gets it, its sheet sliding in: each frame of the slide a pass of the main thread, the longest held
-  double compared = MVLongestHold(0.5, ^{ [pane show:@{@"op": @"network",
-                                                       @"compare": compare}]; }, passes);
+  // as a person gets it, its tab opened and then its rows: the longest pass that held the main thread
+  double compared = MVLongestHold(0.5, ^{
+    [pane choose:@"networkCompare"];
+    [pane show:@{@"op": @"network", @"compare": compare}]; }, passes);
   NSInteger rows = MVNetworkComparedRows(pane);
-  if (home.attachedSheet) [home endSheet:home.attachedSheet];
+  MVNetworkChooseTab(card, @"networkResponse");
   double byHost = MVNetworkTimed(home, ^{
     [pane choose:@"networkByHost"];
   });

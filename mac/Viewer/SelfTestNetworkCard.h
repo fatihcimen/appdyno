@@ -13,6 +13,8 @@ void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *p
 void MVCheckNetworkHead(void);
 /// The tabs of the card, `NetworkTabs.swift`, and the pages of what was sent and of how its time was spent.
 void MVCheckNetworkTabs(void);
+/// Changes, `NetworkChanges.swift`: what a request is compared with, and what comes of it.
+void MVCheckNetworkChanges(void);
 /// The page a request's card holds under a tab, where it has shown it; and that tab chosen, as a person's press does.
 NSView<MVCardPage> *_Nullable MVNetworkPageOf(MVNetworkDetailView *card, NSString *tab);
 void MVNetworkChooseTab(MVNetworkDetailView *card, NSString *tab);

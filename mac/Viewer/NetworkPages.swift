@@ -50,7 +50,9 @@ final class CardPage: NSScrollView {
     for (at, part) in parts.enumerated() where !part.view.isHidden {
       let high = highs[at] ?? rest
       top += above[at]
-      part.view.frame = NSRect(x: part.side, y: top, width: max(wide - 2 * part.side, 1), height: high)
+      let place = NSRect(x: part.side, y: top, width: max(wide - 2 * part.side, 1), height: high)
+      // a label's words start inside its frame, and a table's rows at it: they stand on one edge
+      part.view.frame = part.view.frame(forAlignmentRect: place)
       top += high
     }
     sheet.frame = NSRect(x: 0, y: 0, width: wide, height: max(top, seen))

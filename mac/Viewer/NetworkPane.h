@@ -75,8 +75,11 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
   MVNetworkScope *_scope;
   NSView *_listHead;
-  /// The rows of two compared, whose sheet is laid out and comes down in the passes after.
-  NSView *_comparing;
+  /// The first request of each endpoint listed, by its key, and the list they are of.
+  NSDictionary<NSString *, NSString *> *_firsts;
+  NSArray<NSDictionary *> *_firstsOf;
+  /// The parent's answer to a request sent again, till the list has the row it made.
+  NSDictionary *_sent;
   MVFilterField *_filter;
   NSMenu *_menu;
   /// Made as the rules first show, or are asked of; till then what the parent said of them, and the pane's column.
@@ -276,12 +279,21 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 @property(nonatomic, readonly) NSDictionary<NSString *, NSWindow *> *requestWindows;
 @end
 
-/// Two requests chosen, compared by the parent as an agent's `diff=` compares them, and the difference in a sheet.
+/// A request compared with an earlier one, or with the one chosen beside it, by the parent as an agent's `diff=`
+/// compares them, and the difference in its card.
 @interface MVNetworkPane (Compare)
-- (void)compareChosen;
+/// The request chosen beside the one of that key, where a person chose two; nil where not.
+- (nullable NSString *)chosenBeside:(nullable NSString *)key;
 /// Compare in the scope bar, there while two are chosen.
 - (void)sayCompare;
-- (void)showCompare:(NSDictionary *)compare;
+/// Why that request has nothing to be compared with, in English, or nil where it has.
+- (nullable NSString *)whyNotCompared:(NSDictionary *)e key:(nullable NSString *)key;
+/// What the request of that key differs by, in the card.
+- (void)compareOn:(nullable NSString *)key;
+/// A card told what its request can be compared with, and whom to ask.
+- (void)setOut:(MVNetworkDetailView *)card key:(NSString *)key entry:(NSDictionary *)entry;
+/// The row of a request sent again, chosen as it is listed, its card on Changes.
+- (void)chooseSent;
 @end
 
 /// The window's own items in the menu bar while it is key; and Save HAR…, to a file a person names.

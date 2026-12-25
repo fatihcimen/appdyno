@@ -36,7 +36,7 @@ static const MVDeedRow kDeeds[] = {
     {"networkHoldFrom", "Pause Requests Like This", 0, 0, NULL},
     {"networkHoldAnswers", "Pause Answers Like This", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
-    {"networkCompare", "Compare", 'd', kCmd | kShift, "arrow.left.arrow.right"},
+    {"networkCompare", "Compare with Earlier", 'd', kCmd | kShift, "arrow.left.arrow.right"},
     {NULL, NULL, 0, 0, NULL},
     {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt, "macwindow"},
 };

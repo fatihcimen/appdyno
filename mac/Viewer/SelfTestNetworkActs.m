@@ -1,8 +1,9 @@
 // What is done to one request in the Network window, from one list: its card's Actions, a row's menu and the menu bar's
-// Network menu, each sent as an agent's op takes it; a request in a window of its own; two compared in a sheet; a JSON
+// Network menu, each sent as an agent's op takes it; a request in a window of its own; two compared; a JSON
 // body's shape; File's HAR items; and each in time with 2,000 requests listed.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Toast.h"
 #import "Window.h"
@@ -225,12 +226,13 @@ static void checkTimes(MVNetworkPane *pane) {
     [pane choose:@"networkRequestWindow"];
   });
   NSDictionary *compare = MVNetworkComparison(many[100], many[1900], 22);
-  // shown as a person gets it, its sheet sliding in: each frame of the slide a pass of the main thread, the longest held
+  // as a person gets it, its tab opened and then its rows: the longest pass that held the main thread
   NSString *passes = nil;
-  double compared = MVLongestHold(0.5, ^{ [pane show:@{@"op": @"network",
-                                                       @"compare": compare}]; }, &passes);
+  double compared = MVLongestHold(0.5, ^{
+    [pane choose:@"networkCompare"];
+    [pane show:@{@"op": @"network", @"compare": compare}]; }, &passes);
   NSInteger shown = MVNetworkComparedRows(pane);
-  if (home.attachedSheet) [home endSheet:home.attachedSheet];
+  MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   MVCheck(@"actions: with 2,000 requests, two chosen stay chosen as the list is read again", [list.selectedKeys isEqual:(@[@"3100", @"4900"])], [list.selectedKeys componentsJoinedByString:@","]);
   MVJudgeTime(@"speed: with 2,000 requests, the list read again, Actions, a window of its own and a comparison each hold the main thread under 100 ms", MAX(MAX(read, ready), MAX(opened, compared)) < 100 && shown > 22, [NSString stringWithFormat:@"read again %.1f ms, Actions %.1f ms, own window %.1f ms; compared, %ld rows, passes: %@", read, ready, opened, (long)shown, passes]);
   [pane closeRequests];

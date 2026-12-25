@@ -11,7 +11,7 @@
 #import "Words.h"
 
 static const double kInset = 14, kTop = 12;
-static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkRequest", *const kHeaders = @"networkHeaders", *const kTiming = @"networkTiming", *const kMessages = @"networkMessages";
+static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkRequest", *const kHeaders = @"networkHeaders", *const kTiming = @"networkTiming", *const kMessages = @"networkMessages", *const kChanges = @"networkChanges";
 
 /// Where what was sent and what came back is read: the window's own ground, from edge to edge, under one line.
 @interface MVWellView : NSView
@@ -59,6 +59,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     _tabs.onChoose = ^(NSString *name) {
       [weak tabChosen:name];
     };
+    _changes = [MVCardChanges new];
     _none = MVWrappedText(@"", MVStyleCallout);
     _none.textColor = MVQuietColor();
     _none.alignment = NSTextAlignmentCenter;
@@ -137,7 +138,15 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     };
     page = messages;
   } else if ([name isEqual:kTiming]) page = [MVTimingPage new];
-  else if ([name isEqual:kHeaders]) {
+  else if ([name isEqual:kChanges]) {
+    MVChangesPage *differs = [MVChangesPage new];
+    differs.changes = _changes;
+    __weak MVNetworkDetailView *chooses = self;
+    differs.onChoose = ^(NSString *key) {
+      [chooses compareWith:key];
+    };
+    page = differs;
+  } else if ([name isEqual:kHeaders]) {
     MVHeadersPage *headers = [MVHeadersPage new];
     headers.onOnly = [self only];
     page = headers;
@@ -212,7 +221,27 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   [_top showLive:_live why:offWhy];
 }
 
+- (void)showCompare:(NSDictionary *)compared {
+  if ([_changes tell:compared]) [self fill];
+}
+
+- (void)compareWith:(NSString *)key {
+  [_changes choose:key];
+  [self fill];
+}
+
+- (void)openChanges {
+  if (self.tabs) [self tabChosen:_tabs.chosen = kChanges];
+}
+
+- (void)peekChanges {
+  if (!self.tabs) return;
+  _tabs.chosen = kChanges;
+  [self fill];
+}
+
 - (void)setReal:(BOOL)real {
+  if (real != _real) [_changes askAgain];
   _real = real;
   _top.real = real;
   _held.real = real;
@@ -239,7 +268,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   _entry = entry;
   // a socket or a stream has what it said, its headers and its time, and no body of its own to read
   BOOL socket = [entry[@"kind"] isKindOfClass:NSString.class];
-  NSArray<NSString *> *tabs = socket ? @[kMessages, kHeaders, kTiming] : @[kAnswer, kSent, kHeaders, kTiming];
+  NSArray<NSString *> *tabs = socket ? @[kMessages, kHeaders, kTiming, kChanges] : @[kAnswer, kSent, kHeaders, kTiming, kChanges];
   [_tabs offer:tabs];
   if (!same) {
     _parts = nil;
@@ -254,6 +283,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 
 - (void)forget {
   _entry = _parts = nil;
+  [_changes forget];
   [self.messages forget];
   // a request opened to send again is no request of another source that has its id
   _repeating = nil;
@@ -286,6 +316,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   NSDictionary *counted = [_entry[@"messages"] isKindOfClass:NSDictionary.class] ? _entry[@"messages"] : @{};
   NSUInteger messages = [counted[@"in"] unsignedIntegerValue] + [counted[@"out"] unsignedIntegerValue];
   [_tabs setCount:messages ? MVCount(messages) : nil of:kMessages];
+  [_tabs setCount:_changes.count of:kChanges];
 }
 
 /// A held request's parts, where they are the request's shown, to edit.
@@ -349,6 +380,12 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   if ([_entry[@"how"] isEqual:@"passed"]) return MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
   // when it was made and how long it took the list says of any
   if ([tab isEqual:kTiming]) return nil;
+  if ([tab isEqual:kChanges]) {
+    if (!_changes.against) return MVWord(@"No earlier request like it. Choose two in the list to compare them.");
+    if ([_entry[@"inFlight"] boolValue]) return MVWord(@"No response yet");
+    // both are read for it, whether or not this one's own parts came
+    if (_reading) return nil;
+  }
   if (_reading) return MVWord(@"Reading");
   if (_parts) return MVNetworkNotKept(_parts);
   return _why ?: MVWord(@"This way of capturing keeps no headers or bodies.");
@@ -363,6 +400,8 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   _none.stringValue = none ?: @"";
   _none.hidden = !none;
   for (NSString *name in _pages) _pages[name].hidden = none || ![name isEqual:tab];
+  // what differs is asked for as its tab opens, and as a request's parts are here, so that the tab says how many
+  if ((_parts || [tab isEqual:kChanges]) && ![self noneIn:kChanges]) [_changes ask];
   if (!none) {
     NSView<MVCardPage> *page = [self page:tab];
     self.messages.live = _live;

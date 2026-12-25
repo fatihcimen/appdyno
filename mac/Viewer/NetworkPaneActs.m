@@ -62,7 +62,13 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _home);
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
-  if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self whyOff:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
+  if ([MVNetworkDeedNames() containsObject:name]) {
+    NSString *key = item.menu == _list.rowMenu ? _menuKey : _list.selected.key;
+    BOOL on = MVNetworkDeedValid(item, [self whyOff:name on:key], _real);
+    // two chosen are those compared
+    if ([name isEqual:@"networkCompare"] && [self chosenBeside:key]) item.title = MVWord(@"Compare");
+    return on;
+  }
   if ([name isEqual:@"networkRules"]) {
     item.title = MVWord(_onRules ? @"Show Requests" : @"Show Rules");
     return self.probing;
@@ -210,10 +216,9 @@ static NSString *const kBodiesKept = @"networkBodies";
 
 /// The same, of a request already found: a row's are asked as each row is made, of thousands listed.
 - (nullable NSString *)whyOff:(NSString *)name entry:(nullable NSDictionary *)e {
-  // what is compared is read from the parts a capture or a file keeps
-  if ([name isEqual:@"networkCompare"]) return _list.selectedKeys.count != 2 ? @"Choose two requests to compare" : _keeps ? nil
-                                                                                                                          : @"Headers and bodies were not saved";
   if (!e) return @"Choose a request first";
+  // what is compared is read from the parts a capture or a file keeps
+  if ([name isEqual:@"networkCompare"]) return [self whyNotCompared:e key:[e[@"id"] description]];
   if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
   if (_har) return kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
@@ -231,13 +236,13 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 /// What is done to one request, by the name the parent takes it by, or here where the window can do it alone: its
-/// address copied, the list narrowed to its host or without it, the request in a window of its own, and the two chosen compared.
+/// address copied, the list narrowed to its host or without it, the request in a window of its own, and compared.
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window {
   if ([self whyOff:name on:key]) return;
   NSDictionary *e = [self entryOf:key] ?: [self openedEntry:key];
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
-  if ([name isEqual:@"networkCompare"]) return [self compareChosen];
+  if ([name isEqual:@"networkCompare"]) return [self compareOn:key];
   if ([name isEqual:@"networkCopyUrl"]) {
     MVCopyText(url.absoluteString ?: @"", MVPlaceBoard());
     MVToast(window, MVWord(@"Copied"), nil, nil);

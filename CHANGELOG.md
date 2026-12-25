@@ -22,6 +22,7 @@
 
 ### Changed
 
+- **Changes**, a tab of a request's card in the Network window, lists what differs from the latest earlier request like it, an ID in the path passed over, and counts it on the tab. A pop-up takes another to compare with, two requests chosen in the list are compared with each other, and ⇧⌘D opens it. After **Repeat**, the new request opens there beside the one it came from. Two could be compared only by choosing both, in a sheet that covered the list.
 - `diff` on `capture_network` `read` names the headers that differ with every request, as `Date`, `ETag` and a request's own id, in one line and does not count them: two requests alike in all else said that four things differ. Two values that read alike, `"2"` and `2`, say their types.
 - The head of a request's card in the Network window says how it ended with its words, `503 Service Unavailable`, in a chip where it failed, waits or was mocked, then its method, time and size, and its address with the host standing out. **Repeat** and **Mock** are buttons, dim with the reason where they cannot work, and **More** has the rest. They were behind **Actions**.
 - A request's card in the Network window has tabs, **Response**, **Request**, **Headers** and **Timing**, and the next request opens on the one you were at. It went back to **Headers** each time, and how the time was spent took the card's first rows from the body. **Request** lists what the address asks and sets out a GraphQL query, and **Timing** says how the request was connected. ⇧⌘] and ⇧⌘[ go between them.
@@ -49,7 +50,7 @@
 - A mock rule that asks what a request's body holds says so where it could not look: a body over 64 kB, compressed or of no stated length. The request's line, the rule's and the Network window name it. The rule passed such a request over in silence, and read as one that does not work.
 - A simulator's keyboard corrections go off again at the first typing after `set_device restore`, or the Device pane's **Restore All**, put them back. The rest of the session typed with them on, and iOS rewrote what was typed.
 - The text size an accessibility sweep found on a simulator is written down while Apple's audit runs, which can step through other sizes. A process that died in it left the size changed.
-- Two requests compared whose token differs say so: **Different, but hidden** stands under the two, which read alike as the value is hidden in both, and how to see them is under the pointer.
+- Two requests compared whose token differs say so: **Hidden values differ** stands under the later one, as the two read alike, and how to see them is under the pointer.
 - A Network pane just opened on a device says it is checking what the device can capture. It said that the device had no requests to show until the device had answered.
 - The Mac app's Turkish calls a device "cihaz", a log "log" and a pane "panel" in every window, and a network capture that ends with the app "ağ yakalaması".
 - The Network window works from the keyboard: ⌘↩ repeats a request, ⌥⌘↩ edits it first, ⇧⌘M mocks its answer, ⌘C copies its address, ⌘K clears the list and ⌥⌘L turns between the requests and the rules. ⌃⌘R, Repeat's key before, works for one release more. A row's menu stands in groups, what is used most first.

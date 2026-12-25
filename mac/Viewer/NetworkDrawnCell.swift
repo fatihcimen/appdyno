@@ -2,6 +2,22 @@
 // and is stepped through with no field for each. Its words are given to a screen reader, and to the check of words cut.
 import AppKit
 
+extension NSTableView {
+  /// Set out as a plain list of drawn cells in one column as wide as it is, on the ground of what holds it.
+  func listsDrawnCells(named name: String, label: String) {
+    addTableColumn(NSTableColumn(identifier: NSUserInterfaceItemIdentifier("drawn")))
+    identifier = NSUserInterfaceItemIdentifier(name)
+    setAccessibilityLabel(MVWord(label))
+    headerView = nil
+    style = .plain
+    intercellSpacing = .zero
+    backgroundColor = .clear
+    columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+    allowsMultipleSelection = true
+    target = self
+  }
+}
+
 class DrawnCell: NSTableCellView, MVShowsWords {
   init(named name: NSUserInterfaceItemIdentifier) {
     super.init(frame: NSRect(x: 0, y: 0, width: 100, height: 18))
