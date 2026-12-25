@@ -192,6 +192,7 @@ class Input(private val automation: Automation) {
     }
 
     /** A person's finger whose window went before it was lifted, cancelled: an up would tap or drop what it held. */
+    @SuppressLint("InlinedApi") // FLAG_CANCELED goes to every release, as `letGo` sends it
     @Synchronized
     fun cancelLive() {
         val fingers = liveFingers

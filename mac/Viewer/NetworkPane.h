@@ -182,9 +182,10 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// button asks; and a deed done on it, asked from a window, which hears what is copied.
 - (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key;
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window;
-/// An item of the menu bar's Network menu, on the request chosen; and one of File's.
+/// An item of the menu bar's Network menu, on the request chosen; one of File's; and Edit's find in what the card shows.
 - (void)deedChosen:(NSMenuItem *)item;
 - (void)fileChosen:(NSMenuItem *)item;
+- (void)findChosen:(NSMenuItem *)item;
 /// A capture that takes rules, a speed and bodies runs: the probe's, or appdyno's proxy's.
 @property(nonatomic, readonly) BOOL probing;
 /// Whether a control of the pane's menu acts now: all while the probe's capture runs, Save HAR and Clear List on one kept.
