@@ -76,6 +76,9 @@ extension NSTableCellView {
   var query: String? {
     didSet { if query != oldValue { needsDisplay = true } }
   }
+  var lead: UInt = 0 {
+    didSet { if lead != oldValue { needsDisplay = true } }
+  }
   private let alignment: NSTextAlignment
   private let lineCut: NSLineBreakMode
   private let marked: Bool
@@ -144,7 +147,7 @@ extension NSTableCellView {
       line.size.width = max(0, min(needs, room - takes - asideGap))
       drawAfter(aside, from: line.maxX + asideGap, wide: takes, line, over)
     }
-    draw(words, in: line, ink: over ?? ink, cut: lineCut)
+    draw(words, in: line, ink: over ?? ink, cut: lineCut, lead: over == nil ? Int(lead) : 0)
     // a query stands in no more than the words leave: cut with the path, its end stood in sight and the file's name not
     let ends = before + needs, left = before + room - ends
     if let query, !query.isEmpty, (aside ?? "").isEmpty, left > queryLeast {
@@ -171,11 +174,17 @@ extension NSTableCellView {
     draw(said, in: room, ink: over ?? MVQuietColor(), cut: .byTruncatingTail)
   }
 
-  private final func draw(_ said: String, in line: NSRect, ink: NSColor, cut: NSLineBreakMode) {
+  /// Words on a line, the first `lead` letters of them in quiet ink.
+  private final func draw(_ said: String, in line: NSRect, ink: NSColor, cut: NSLineBreakMode, lead: Int = 0) {
     let style = NSMutableParagraphStyle()
     style.alignment = alignment
     style.lineBreakMode = cut
-    said.drawOnLine(line, [.font: font, .foregroundColor: ink, .paragraphStyle: style])
+    let inks = NSMutableAttributedString(string: said, attributes: [
+      .font: font, .foregroundColor: ink, .paragraphStyle: style
+    ])
+    let quiet = NSRange(location: 0, length: min(lead, inks.length))
+    if lead > 0 { inks.addAttribute(.foregroundColor, value: MVQuietColor(), range: quiet) }
+    inks.draw(with: line, options: .oneLine, context: nil)
   }
 
   /// What a screen reader reads of the cell: its words, as of a field.

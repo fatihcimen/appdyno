@@ -107,6 +107,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, copy, nullable) NSString *aside;
 /// What a request asked, right after its path in quiet ink, in no more room than the path leaves it.
 @property(nonatomic, copy, nullable) NSString *query;
+/// How many letters its words begin with that only lead to the rest, as `/v2/` does: those are in quiet ink too.
+@property(nonatomic) NSUInteger lead;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.

@@ -58,16 +58,20 @@ static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
   return most;
 }
 
-/// How far what a view draws stands from its ground, in its window as it is drawn whole.
-static double reads(NSView *view) {
+/// How far what a view draws in a part of itself stands from its ground, in its window as it is drawn whole.
+static double readsIn(NSView *view, NSRect part) {
   NSView *root = view.window.contentView.superview;
   [view.window displayIfNeeded];
   NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
   [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
-  NSRect box = [view convertRect:view.bounds toView:root];
+  NSRect box = [view convertRect:part toView:root];
   double scale = rep.pixelsWide / NSWidth(root.bounds);
   if (!root.isFlipped) box.origin.y = NSHeight(root.bounds) - NSMaxY(box);
   return strongest(rep, NSMakeRect(NSMinX(box) * scale, NSMinY(box) * scale, NSWidth(box) * scale, NSHeight(box) * scale), view.window);
+}
+
+static double reads(NSView *view) {
+  return readsIn(view, view.bounds);
 }
 
 /// The same of a control in the toolbar, from its own drawing: a picture of a whole dark window has its toolbar white.
@@ -303,6 +307,50 @@ static void checkWords(void) {
   MVCheck(@"ink: in Turkish a request's body is its gövde, a push's its metin, and a capture that is off is no kayıt", [said isEqual:@"Gövde"] && [push isEqual:@"Metin"] && [off isEqual:@"Ağ yakalaması kapalı"], [NSString stringWithFormat:@"%@, %@, %@", said, push, off]);
 }
 
+/// What every path begins with is quiet, and from its last part that is no number of a thing's it is in the main ink.
+static void checkPaths(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
+  NSMutableArray<NSString *> *want = [NSMutableArray array], *leads = [NSMutableArray array];
+  // each path as it is asked, its endpoint as the parent names it, and what of it leads to the rest
+  NSArray<NSArray<NSString *> *> *paths = @[@[@"/v2/orders/81", @"/v2/orders/{id}", @"/v2/"], @[@"/v1/batch", @"/v1/batch", @"/v1/"], @[@"/v2/cart/items/4417/7", @"/v2/cart/items/{id}/{id}", @"/v2/cart/"], @[@"/", @"/", @""], @[@"/81", @"/{id}", @""], @[@"/v2/orders/", @"/v2/orders/", @"/v2/"], @[@"/graphql", @"/graphql · GetCart", @"/"], @[@"/v3/feed", @"", @"/v3/"]];
+  for (NSArray<NSString *> *path in paths) {
+    NSMutableDictionary *e = [MVNetworkRequest((int)asked.count + 1, @"GET", [@"https://api.shop.test" stringByAppendingString:path[0]], 200, 5) mutableCopy];
+    if (path[1].length) e[@"endpoint"] = [@"GET api.shop.test" stringByAppendingString:path[1]];
+    [asked addObject:e];
+    [want addObject:path[2]];
+  }
+  [pane show:MVNetworkProbing(asked)];
+  [pane.home setContentSize:NSMakeSize(1240, 480)];
+  MVPump(0.05);
+  NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
+  MVNetworkCell * (^cell)(NSUInteger) = ^(NSUInteger row) {
+    return (MVNetworkCell *)[table viewAtColumn:[table columnWithIdentifier:@"path"] row:(NSInteger)row makeIfNecessary:YES];
+  };
+  for (NSUInteger i = 0; i < paths.count; i++) [leads addObject:[cell(i).words substringToIndex:cell(i).lead]];
+  MVCheck(@"ink: what leads a path to its last part that is no id is told apart from it", [leads isEqual:want], [leads componentsJoinedByString:@" | "]);
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL right = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    pane.home.appearance = [NSAppearance appearanceNamed:look];
+    MVNetworkCell *one = cell(0);
+    double lead = [@"/v2/" sizeWithAttributes:@{NSFontAttributeName: one.font}].width;
+    NSRect head = NSMakeRect(0, 0, lead - 1, NSHeight(one.bounds)), tail = NSMakeRect(lead + 1, 0, one.needs - lead, NSHeight(one.bounds));
+    [pane chooseRequest:@""];
+    double quiet = readsIn(one, head), main = readsIn(one, tail);
+    // chosen, all of it is in the row's one ink
+    [table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    double chosenHead = readsIn(cell(0), head), chosenTail = readsIn(cell(0), tail);
+    right &= quiet >= 4.5 && main > quiet + 2 && fabs(chosenHead - chosenTail) < 1.5;
+    [said addObject:[NSString stringWithFormat:@"%.1f, then %.1f; chosen %.1f, then %.1f", quiet, main, chosenHead, chosenTail]];
+  }
+  [pane leaveHome];
+  MVCheck(@"ink: a path's beginning is in the quiet ink and the rest in the main one, and in one on a row chosen", right, [said componentsJoinedByString:@" | "]);
+}
+
 /// The columns' names are quiet over the requests, and the one the list is sorted by stands out among them.
 static void checkNames(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
@@ -337,6 +385,7 @@ static void checkNames(void) {
 
 void MVCheckNetworkInk(MVNetworkPane *pane) {
   checkNames();
+  checkPaths();
   checkStripes(pane);
   checkStatuses(pane);
   checkSplit(pane);
