@@ -1,0 +1,216 @@
+{"line":"\"API.test\" status=404","form":{"host":"API.test","does":"answer","status":"404"}}
+{"line":"\"api.test:8080/v1/items*\" status=404","form":{"host":"api.test:8080","path":"/v1/items*","does":"answer","status":"404"}}
+{"line":"\"*/my path/ı?x=1\" status=404","form":{"host":"*","path":"/my path/ı?x=1","does":"answer","status":"404"}}
+{"line":"\"*\" status=404","form":{"host":"*","does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=post","form":{"method":"POST","host":"api.test","does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=GET","form":{"method":"GET","host":"api.test","does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=PROPFIND","form":{"method":"PROPFIND","host":"api.test","does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"page=2\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"a=1&b=two%20words&a=3&c=\"","form":{"host":"api.test","conditions":[{"is":"query","name":"a","value":"1"},{"is":"query","name":"b","value":"two words"},{"is":"query","name":"a","value":"3"},{"is":"query","name":"c","value":""}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"q=a%26b%3Dc+d\"","form":{"host":"api.test","conditions":[{"is":"query","name":"q","value":"a&b=c d"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"\"","form":{"host":"api.test","does":"answer","status":"404","also":["query=\"\""]}}
+{"line":"\"api.test\" status=404 query=\"&x=1&&y=2&\"","form":{"host":"api.test","conditions":[{"is":"query","name":"x","value":"1"},{"is":"query","name":"y","value":"2"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\"","form":{"host":"api.test","does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 op=GetCart","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 has=\"name=Ada\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 has=\"plain \\\"text\\\"\" has=\"items[0].id=7\" has=\"a b=c\" has=\"data.on=\" has=\"=x\"","form":{"host":"api.test","conditions":[{"is":"text","value":"plain \"text\""},{"is":"value","name":"items[0].id","value":"7"},{"is":"text","value":"a b=c"},{"is":"value","name":"data.on","value":""},{"is":"text","value":"=x"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 when=\"X-Api: 2*\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 when=\"accept:*json*\" when=X-Empty: when=\"accept: a:b\"","form":{"host":"api.test","conditions":[{"is":"header","name":"accept","value":"*json*"},{"is":"header","name":"X-Empty","value":""},{"is":"header","name":"accept","value":"a:b"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 times=1","form":{"host":"api.test","does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" status=404 times=3","form":{"host":"api.test","does":"answer","status":"404","times":"3"}}
+{"line":"\"api.test\" status=404 turn=2","form":{"host":"api.test","does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 off","form":{"host":"api.test","does":"answer","status":"404"}}
+{"line":"\"api.test\" status=503","form":{"host":"api.test","does":"answer","status":"503"}}
+{"line":"\"api.test\" type=\"text/html; charset=utf-8\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" type=\"\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":""}]}}
+{"line":"\"api.test\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" header=\"content-type: a/b\" header=\"X-A: 1\" header=\"X-A: 2\"","form":{"host":"api.test","does":"answer","headers":[{"name":"content-type","value":"a/b"},{"name":"X-A","value":"1"},{"name":"X-A","value":"2"}]}}
+{"line":"\"api.test\" header=\"Content-Type: a/b\" header=\"My Header: x\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"a/b"},{"name":"My Header","value":"x"}]}}
+{"line":"\"api.test\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" body=\"text with \\\"quotes\\\", \\\\ and\\nlines \\t# = é ı\"","form":{"host":"api.test","does":"answer","body":"text with \"quotes\", \\ and\nlines \t# = é ı"}}
+{"line":"\"api.test\" body=\"\"","form":{"host":"api.test","does":"answer","body":""}}
+{"line":"\"api.test\" body=@","form":{"host":"api.test","does":"answer","body":"@"}}
+{"line":"\"api.test\" body=@cart.json","form":{"host":"api.test","does":"answer","file":"cart.json"}}
+{"line":"\"api.test\" body=\"@/tmp/my file.json\"","form":{"host":"api.test","does":"answer","file":"/tmp/my file.json"}}
+{"line":"\"api.test\" set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" set=\"n=12\" set=\"t=\\\"12\\\"\" set=\"o={\\\"a\\\": 1}\" set=\"e=\" set=\"X-A: b=c \" set=\"request X-B: 2\" set=\"request  X-C:3\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"n","value":"12"},{"is":"value","name":"t","value":"\"12\""},{"is":"value","name":"o","value":"{\"a\": 1}"},{"is":"value","name":"e","value":""},{"is":"answer","name":"X-A","value":"b=c "},{"is":"request","name":"X-B","value":"2"},{"is":"request","name":"X-C","value":"3"}]}}
+{"line":"\"api.test\" fail=offline","form":{"host":"api.test","does":"fail","fail":"offline"}}
+{"line":"\"api.test\" fail=timeout","form":{"host":"api.test","does":"fail","fail":"timeout"}}
+{"line":"\"api.test\" fail=reset","form":{"host":"api.test","does":"fail","fail":"reset"}}
+{"line":"\"api.test\" fail=dns","form":{"host":"api.test","does":"fail","fail":"dns"}}
+{"line":"\"api.test\" fail=tls","form":{"host":"api.test","does":"fail","fail":"tls"}}
+{"line":"\"api.test\" fail=stall","form":{"host":"api.test","does":"fail","fail":"stall"}}
+{"line":"\"api.test\" fail=cut","form":{"host":"api.test","does":"fail","fail":"cut"}}
+{"line":"\"api.test\" to=localhost","form":{"host":"api.test","does":"send","to":"localhost"}}
+{"line":"\"api.test\" to=http://127.0.0.1:8080","form":{"host":"api.test","does":"send","to":"http://127.0.0.1:8080"}}
+{"line":"\"api.test\" to=staging.test:444","form":{"host":"api.test","does":"send","to":"staging.test:444"}}
+{"line":"\"api.test\" hold","form":{"host":"api.test","does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=request","form":{"host":"api.test","does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer","form":{"host":"api.test","does":"pause","at":"answer"}}
+{"line":"\"api.test\" hold=answer holdMs=1000","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" hold=answer holdMs=45500","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"45500"}}
+{"line":"\"api.test\" delayMs=0","form":{"host":"api.test","does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" delayMs=300","form":{"host":"api.test","does":"wait","delayMs":"300"}}
+{"line":"\"API.test\" status=404 method=post","form":{"method":"POST","host":"API.test","does":"answer","status":"404"}}
+{"line":"\"API.test\" status=404 query=\"page=2\"","form":{"host":"API.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404"}}
+{"line":"\"API.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\"","form":{"host":"API.test","does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"API.test\" status=404 op=GetCart","form":{"host":"API.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"API.test\" status=404 has=\"name=Ada\"","form":{"host":"API.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404"}}
+{"line":"\"API.test\" status=404 when=\"X-Api: 2*\"","form":{"host":"API.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404"}}
+{"line":"\"API.test\" status=404 times=1","form":{"host":"API.test","does":"answer","status":"404","times":"1"}}
+{"line":"\"API.test\" status=404 turn=2","form":{"host":"API.test","does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"API.test\" status=404 off","form":{"host":"API.test","does":"answer","status":"404"}}
+{"line":"\"API.test\" status=503","form":{"host":"API.test","does":"answer","status":"503"}}
+{"line":"\"API.test\" type=\"text/html; charset=utf-8\"","form":{"host":"API.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"API.test\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"API.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"API.test\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"API.test","does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"API.test\" set=\"data.items[0].name=Tea\"","form":{"host":"API.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"API.test\" fail=offline","form":{"host":"API.test","does":"fail","fail":"offline"}}
+{"line":"\"API.test\" to=localhost","form":{"host":"API.test","does":"send","to":"localhost"}}
+{"line":"\"API.test\" hold","form":{"host":"API.test","does":"pause","at":"request"}}
+{"line":"\"API.test\" hold=answer holdMs=1000","form":{"host":"API.test","does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"API.test\" delayMs=0","form":{"host":"API.test","does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=404 method=post query=\"page=2\"","form":{"method":"POST","host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=post regex=\"/v\\\\d+/[a-z ]+\\\"?\"","form":{"method":"POST","host":"api.test","does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 method=post op=GetCart","form":{"method":"POST","host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=post has=\"name=Ada\"","form":{"method":"POST","host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=post when=\"X-Api: 2*\"","form":{"method":"POST","host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 method=post times=1","form":{"method":"POST","host":"api.test","does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" status=404 method=post turn=2","form":{"method":"POST","host":"api.test","does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 method=post off","form":{"method":"POST","host":"api.test","does":"answer","status":"404"}}
+{"line":"\"api.test\" method=post status=503","form":{"method":"POST","host":"api.test","does":"answer","status":"503"}}
+{"line":"\"api.test\" method=post type=\"text/html; charset=utf-8\"","form":{"method":"POST","host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" method=post header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"method":"POST","host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" method=post body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"method":"POST","host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" method=post set=\"data.items[0].name=Tea\"","form":{"method":"POST","host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" method=post fail=offline","form":{"method":"POST","host":"api.test","does":"fail","fail":"offline"}}
+{"line":"\"api.test\" method=post to=localhost","form":{"method":"POST","host":"api.test","does":"send","to":"localhost"}}
+{"line":"\"api.test\" method=post hold","form":{"method":"POST","host":"api.test","does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer method=post holdMs=1000","form":{"method":"POST","host":"api.test","does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" method=post delayMs=0","form":{"method":"POST","host":"api.test","does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=404 query=\"page=2\" regex=\"/v\\\\d+/[a-z ]+\\\"?\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 query=\"page=2\" op=GetCart","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"},{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"page=2\" has=\"name=Ada\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"},{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"page=2\" when=\"X-Api: 2*\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"},{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 query=\"page=2\" times=1","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" status=404 query=\"page=2\" turn=2","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 query=\"page=2\" off","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" query=\"page=2\" status=503","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","status":"503"}}
+{"line":"\"api.test\" query=\"page=2\" type=\"text/html; charset=utf-8\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" query=\"page=2\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" query=\"page=2\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" query=\"page=2\" set=\"data.items[0].name=Tea\"","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" query=\"page=2\" fail=offline","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"fail","fail":"offline"}}
+{"line":"\"api.test\" query=\"page=2\" to=localhost","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"send","to":"localhost"}}
+{"line":"\"api.test\" query=\"page=2\" hold","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer query=\"page=2\" holdMs=1000","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" query=\"page=2\" delayMs=0","form":{"host":"api.test","conditions":[{"is":"query","name":"page","value":"2"}],"does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\" op=GetCart","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\" has=\"name=Ada\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\" when=\"X-Api: 2*\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\" times=1","form":{"host":"api.test","does":"answer","status":"404","times":"1","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\" turn=2","form":{"host":"api.test","does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\"","turn=2"],"byPattern":true}}
+{"line":"\"api.test\" status=404 regex=\"/v\\\\d+/[a-z ]+\\\"?\" off","form":{"host":"api.test","does":"answer","status":"404","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" status=503","form":{"host":"api.test","does":"answer","status":"503","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" type=\"text/html; charset=utf-8\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}],"also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}],"also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" fail=offline","form":{"host":"api.test","does":"fail","fail":"offline","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" to=localhost","form":{"host":"api.test","does":"send","to":"localhost","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" hold","form":{"host":"api.test","does":"pause","at":"request","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" hold=answer regex=\"/v\\\\d+/[a-z ]+\\\"?\" holdMs=1000","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"1000","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" regex=\"/v\\\\d+/[a-z ]+\\\"?\" delayMs=0","form":{"host":"api.test","does":"wait","delayMs":"0","also":["regex=\"/v\\\\d+/[a-z ]+\\\"?\""],"byPattern":true}}
+{"line":"\"api.test\" status=404 op=GetCart has=\"name=Ada\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"},{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 op=GetCart when=\"X-Api: 2*\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"},{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 op=GetCart times=1","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" status=404 op=GetCart turn=2","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 op=GetCart off","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" op=GetCart status=503","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","status":"503"}}
+{"line":"\"api.test\" op=GetCart type=\"text/html; charset=utf-8\"","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" op=GetCart header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" op=GetCart body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" op=GetCart set=\"data.items[0].name=Tea\"","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" op=GetCart fail=offline","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"fail","fail":"offline"}}
+{"line":"\"api.test\" op=GetCart to=localhost","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"send","to":"localhost"}}
+{"line":"\"api.test\" op=GetCart hold","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer op=GetCart holdMs=1000","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" op=GetCart delayMs=0","form":{"host":"api.test","conditions":[{"is":"operation","value":"GetCart"}],"does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=404 has=\"name=Ada\" when=\"X-Api: 2*\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"},{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" status=404 has=\"name=Ada\" times=1","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" status=404 has=\"name=Ada\" turn=2","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 has=\"name=Ada\" off","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" has=\"name=Ada\" status=503","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","status":"503"}}
+{"line":"\"api.test\" has=\"name=Ada\" type=\"text/html; charset=utf-8\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" has=\"name=Ada\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" has=\"name=Ada\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" has=\"name=Ada\" set=\"data.items[0].name=Tea\"","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" has=\"name=Ada\" fail=offline","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"fail","fail":"offline"}}
+{"line":"\"api.test\" has=\"name=Ada\" to=localhost","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"send","to":"localhost"}}
+{"line":"\"api.test\" has=\"name=Ada\" hold","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer has=\"name=Ada\" holdMs=1000","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" has=\"name=Ada\" delayMs=0","form":{"host":"api.test","conditions":[{"is":"value","name":"name","value":"Ada"}],"does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=404 when=\"X-Api: 2*\" times=1","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" status=404 when=\"X-Api: 2*\" turn=2","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 when=\"X-Api: 2*\" off","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"404"}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" status=503","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","status":"503"}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" type=\"text/html; charset=utf-8\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" set=\"data.items[0].name=Tea\"","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" fail=offline","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"fail","fail":"offline"}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" to=localhost","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"send","to":"localhost"}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" hold","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer when=\"X-Api: 2*\" holdMs=1000","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" when=\"X-Api: 2*\" delayMs=0","form":{"host":"api.test","conditions":[{"is":"header","name":"X-Api","value":"2*"}],"does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=404 times=1 turn=2","form":{"host":"api.test","does":"answer","status":"404","times":"1","also":["turn=2"]}}
+{"line":"\"api.test\" status=404 times=1 off","form":{"host":"api.test","does":"answer","status":"404","times":"1"}}
+{"line":"\"api.test\" times=1 status=503","form":{"host":"api.test","does":"answer","status":"503","times":"1"}}
+{"line":"\"api.test\" times=1 type=\"text/html; charset=utf-8\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"times":"1"}}
+{"line":"\"api.test\" times=1 header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}],"times":"1"}}
+{"line":"\"api.test\" times=1 body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}","times":"1"}}
+{"line":"\"api.test\" times=1 set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}],"times":"1"}}
+{"line":"\"api.test\" times=1 fail=offline","form":{"host":"api.test","does":"fail","fail":"offline","times":"1"}}
+{"line":"\"api.test\" times=1 to=localhost","form":{"host":"api.test","does":"send","to":"localhost","times":"1"}}
+{"line":"\"api.test\" times=1 hold","form":{"host":"api.test","does":"pause","at":"request","times":"1"}}
+{"line":"\"api.test\" hold=answer times=1 holdMs=1000","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"1000","times":"1"}}
+{"line":"\"api.test\" times=1 delayMs=0","form":{"host":"api.test","does":"wait","delayMs":"0","times":"1"}}
+{"line":"\"api.test\" status=404 turn=2 off","form":{"host":"api.test","does":"answer","status":"404","also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 status=503","form":{"host":"api.test","does":"answer","status":"503","also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 type=\"text/html; charset=utf-8\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}],"also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}","also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}],"also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 fail=offline","form":{"host":"api.test","does":"fail","fail":"offline","also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 to=localhost","form":{"host":"api.test","does":"send","to":"localhost","also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 hold","form":{"host":"api.test","does":"pause","at":"request","also":["turn=2"]}}
+{"line":"\"api.test\" hold=answer turn=2 holdMs=1000","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"1000","also":["turn=2"]}}
+{"line":"\"api.test\" turn=2 delayMs=0","form":{"host":"api.test","does":"wait","delayMs":"0","also":["turn=2"]}}
+{"line":"\"api.test\" off status=503","form":{"host":"api.test","does":"answer","status":"503"}}
+{"line":"\"api.test\" off type=\"text/html; charset=utf-8\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" off header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" off body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" off set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" off fail=offline","form":{"host":"api.test","does":"fail","fail":"offline"}}
+{"line":"\"api.test\" off to=localhost","form":{"host":"api.test","does":"send","to":"localhost"}}
+{"line":"\"api.test\" off hold","form":{"host":"api.test","does":"pause","at":"request"}}
+{"line":"\"api.test\" hold=answer off holdMs=1000","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"1000"}}
+{"line":"\"api.test\" off delayMs=0","form":{"host":"api.test","does":"wait","delayMs":"0"}}
+{"line":"\"api.test\" status=503 type=\"text/html; charset=utf-8\"","form":{"host":"api.test","does":"answer","status":"503","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}]}}
+{"line":"\"api.test\" status=503 header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","status":"503","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" status=503 body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","status":"503","body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" status=503 set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"status","value":"503"},{"is":"value","name":"data.items[0].name","value":"Tea"}]}}
+{"line":"\"api.test\" status=503 delayMs=0","form":{"host":"api.test","does":"answer","status":"503","delayMs":"0"}}
+{"line":"\"api.test\" type=\"text/html; charset=utf-8\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"},{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" type=\"text/html; charset=utf-8\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" type=\"text/html; charset=utf-8\" delayMs=0","form":{"host":"api.test","does":"answer","headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"delayMs":"0"}}
+{"line":"\"api.test\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\"","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}],"body":"{\"a\":1,\"b\":[true]}"}}
+{"line":"\"api.test\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\" set=\"data.items[0].name=Tea\"","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"},{"is":"answer","name":"X-A","value":"1"},{"is":"answer","name":"Set-Cookie","value":"a=b; c"}]}}
+{"line":"\"api.test\" header=\"X-A: 1\" header=\"Set-Cookie:a=b; c\" delayMs=0","form":{"host":"api.test","does":"answer","headers":[{"name":"X-A","value":"1"},{"name":"Set-Cookie","value":"a=b; c"}],"delayMs":"0"}}
+{"line":"\"api.test\" body=\"{\\\"a\\\":1,\\\"b\\\":[true]}\" delayMs=0","form":{"host":"api.test","does":"answer","body":"{\"a\":1,\"b\":[true]}","delayMs":"0"}}
+{"line":"\"api.test\" set=\"data.items[0].name=Tea\" delayMs=0","form":{"host":"api.test","does":"change","changes":[{"is":"value","name":"data.items[0].name","value":"Tea"}],"delayMs":"0"}}
+{"line":"\"api.test\" fail=offline delayMs=0","form":{"host":"api.test","does":"fail","fail":"offline","delayMs":"0"}}
+{"line":"\"api.test\" to=localhost delayMs=0","form":{"host":"api.test","does":"send","to":"localhost","delayMs":"0"}}
+{"line":"\"api.test\" hold holdMs=1000","form":{"host":"api.test","does":"pause","at":"request","holdMs":"1000"}}
+{"line":"\"api.test\" hold delayMs=0","form":{"host":"api.test","does":"pause","at":"request","delayMs":"0"}}
+{"line":"\"api.test\" hold=answer holdMs=1000 delayMs=0","form":{"host":"api.test","does":"pause","at":"answer","holdMs":"1000","delayMs":"0"}}
