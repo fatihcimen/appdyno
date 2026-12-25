@@ -50,6 +50,51 @@ static void checkExport(MVWindow *window) {
   MVTapEmits(nil);
 }
 
+/// A replay of three steps that failed at the third, which the run can go on from or not; then one that went on from it.
+static void checkGoOn(MVWindow *window) {
+  MVFlowPane *pane = window.inspector.flow;
+  NSDictionary *open = @{@"says": @[@"Open the app"]}, *tap = @{@"says": @[@"Tap “%@”", @"Send"]};
+  void (^show)(NSString *, NSString *, NSDictionary *) = ^(NSString *before, NSString *last, NSDictionary *run) {
+    NSMutableDictionary *said = [flowSaid(NO) mutableCopy];
+    NSMutableArray *steps = [NSMutableArray array];
+    [@[open, tap, tap] enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger i, __unused BOOL *stop) {
+      NSMutableDictionary *ran = [step mutableCopy];
+      ran[@"ran"] = i == 2 ? last : before;
+      [steps addObject:ran];
+    }];
+    said[@"steps"] = steps;
+    said[@"run"] = run;
+    [window showFlow:said];
+    [window.nsWindow layoutIfNeeded];
+  };
+  NSButton *from = MVFindControl(pane, @"replayFrom"), *fold = MVFindControl(pane, @"replayDetails");
+  show(@"passed", @"failed", @{@"state": @"failed",
+                               @"why": @[@"Not on the screen"],
+                               @"detail": @"a teardown's own"});
+  BOOL none = from.isHiddenOrHasHiddenAncestor && !fold.isHiddenOrHasHiddenAncestor;
+  show(@"passed", @"failed", @{@"state": @"failed",
+                               @"why": @[@"Not on the screen"],
+                               @"detail": @"step 3 failed",
+                               @"at": @3});
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [sent addObject:message];
+  });
+  MVClickControl(window.nsWindow, from, @"replayFrom");
+  MVPumpUntil(1, ^BOOL {
+    return sent.count > 0;
+  });
+  MVTapEmits(nil);
+  MVCheck(@"flow: a failed replay goes on from the step it failed at by a button, where a command could only be read", none && [from.title isEqual:MVFormat(@"Replay From Step %@", @[@"3"])] && [sent.lastObject isEqual:@{@"op": @"control",
+                                                                                                                                                                                                                            @"name": @"replayFlow",
+                                                                                                                                                                                                                            @"file": @"/x/a b.flow",
+                                                                                                                                                                                                                            @"from": @3}],
+          [NSString stringWithFormat:@"%d %@ %@", none, from.title, sent.lastObject]);
+  show(nil, @"passed", @{@"state": @"passed",
+                         @"ms": @1500});
+  MVCheck(@"flow: a replay that went on from a step counts the steps it ran, and offers no more to go on from", [pane.stateShown isEqual:MVFormat(@"Replay passed: one step in %@ s", @[MVFlowSeconds(@1500)])] && fold.isHiddenOrHasHiddenAncestor && from.isHiddenOrHasHiddenAncestor, pane.stateShown);
+}
+
 void MVCheckFlowExport(void) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
@@ -59,6 +104,7 @@ void MVCheckFlowExport(void) {
                         @"look": @{@"controls": @[@"home"]}}];
     [window showPane:MVPaneFlow];
     checkExport(window);
+    checkGoOn(window);
     [window showFlow:@{@"on": @NO,
                        @"starting": @NO,
                        @"lines": @[]}];

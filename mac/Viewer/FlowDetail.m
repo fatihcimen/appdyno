@@ -1,7 +1,10 @@
-// What a failed replay said, under Show Details in the Flow pane: the run's own words, with the file's path and lines,
-// said as it said them, in a room of their own that scrolls, and that a short window takes before the steps' rows.
+// What a failed replay said, under Details in the Flow pane: the run's own words, with the file's path and lines, said as
+// it said them, in a room of their own that scrolls, and that a short window takes before the steps' rows. Beside the fold,
+// the button that goes on from the step it failed at.
 #import "Choices.h"
 #import "FlowPane.h"
+#import "FoldButton.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -34,7 +37,7 @@ static const CGFloat kLeastLines = 2;
     _text.textContainerInset = NSZeroSize;
     _text.textContainer.lineFragmentPadding = 0;
     // its lines are measured by its layout manager, asked for here while it is empty: a text view first asked for one
-    // changes its text system then, which falls at its making and not in the Show Details click
+    // changes its text system then, which falls at its making and not in the click on Details
     [_text.layoutManager ensureLayoutForTextContainer:_text.textContainer];
     self.drawsBackground = NO;
     self.hasVerticalScroller = YES;
@@ -82,6 +85,59 @@ static const CGFloat kLeastLines = 2;
   if (NSWidth(_text.frame) == _wide) return;
   _wide = NSWidth(_text.frame);
   [self invalidateIntrinsicContentSize];
+}
+
+@end
+
+@implementation MVFlowFailure {
+  MVFoldButton *_fold;
+  NSButton *_again;
+  /// What hears the fold turn: it holds this view, so this one does not hold it.
+  __weak id _target;
+  SEL _folded;
+}
+
+- (instancetype)initWithTarget:(id)target again:(SEL)again folded:(SEL)folded {
+  if ((self = [super initWithFrame:NSZeroRect])) {
+    _fold = [MVFoldButton foldNamed:@"replayDetails" target:self action:@selector(turned:)];
+    // its words are part of it: a person presses them as they do the mark beside them
+    _fold.title = _fold.alternateTitle = MVWord(@"Details");
+    _fold.accessibilityLabel = _fold.title;
+    _fold.font = [NSFont systemFontOfSize:12];
+    _fold.imagePosition = NSImageLeading;
+    _fold.imageHugsTitle = YES;
+    _again = MVPlaceButton(@"Replay From Step %@", @"replayFrom", target, again);
+    _again.toolTip = MVWord(@"Goes on from there, on the screen the device is on");
+    _target = target;
+    _folded = folded;
+    _detail = [MVFlowDetail new];
+    self.orientation = NSUserInterfaceLayoutOrientationVertical;
+    self.alignment = NSLayoutAttributeWidth;
+    self.spacing = 6;
+    [self addArrangedSubview:MVPaneFoot(@[_fold], @[_again])];
+    [self addArrangedSubview:_detail];
+    [self say:@"" from:0];
+  }
+  return self;
+}
+
+- (void)say:(NSString *)said from:(NSInteger)step {
+  if (![said isEqual:_detail.said]) _fold.state = NSControlStateValueOff;
+  _detail.said = said;
+  _step = step;
+  _again.title = MVFormat(@"Replay From Step %@", @[@(step).stringValue]);
+  _again.hidden = step < 1;
+  self.hidden = !said.length;
+  _detail.hidden = !self.open;
+}
+
+- (BOOL)open {
+  return _fold.state == NSControlStateValueOn && _detail.said.length;
+}
+
+- (void)turned:(id)sender {
+  _detail.hidden = !self.open;
+  [NSApp sendAction:_folded to:_target from:self];
 }
 
 @end

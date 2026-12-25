@@ -151,7 +151,8 @@ static NSDictionary *longReplay(NSInteger failed) {
   if (failed >= 0) flow[@"run"] = @{@"state": @"failed",
                                     @"ms": @1500,
                                     @"why": @[@"Not on the screen"],
-                                    @"detail": @"/x/long.flow:9: step 5 failed: tap text=\"Row 4\": not on the screen\non the screen: Row 0, Row 1, Row 2\nto go on from here: appdyno run-flow run /x/long.flow --from 5"};
+                                    @"detail": @"/x/long.flow:9: step 5 failed: tap text=\"Row 4\": not on the screen\non the screen: Row 0, Row 1, Row 2",
+                                    @"at": @5};
   return flow;
 }
 
@@ -178,14 +179,14 @@ static void checkFailedInSight(void) {
   [window showFlow:longReplay(4)];
   [window.nsWindow layoutIfNeeded];
   BOOL seen = away && NSIntersectsRect(table.visibleRect, [table rectOfRow:4]);
-  MVFlowDetail *detail = [pane valueForKey:@"_detail"];
+  MVFlowDetail *detail = [pane valueForKeyPath:@"_failure.detail"];
   BOOL folded = detail.isHiddenOrHasHiddenAncestor;
   MVClickControl(window.nsWindow, MVFindControl(pane, @"replayDetails"), @"replayDetails");
   MVPumpUntil(1, ^BOOL {
     return !detail.isHiddenOrHasHiddenAncestor;
   });
   NSButton *details = (NSButton *)MVFindControl(pane, @"replayDetails");
-  MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.said hasSuffix:@"--from 5"] && [details.title isEqual:@"Hide Details"], [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
+  MVCheck(@"flow: a replay failed near the top of a long flow has its step in sight, and all the run said of it a real click away", seen && folded && !detail.isHiddenOrHasHiddenAncestor && [detail.said hasSuffix:@"Row 2"] && details.accessibilityExpanded, [NSString stringWithFormat:@"row %@ in %@, folded %d, %@", NSStringFromRect([table rectOfRow:4]), NSStringFromRect(table.visibleRect), folded, details.title]);
   // a step chosen is named once the details are folded again: open, they take its room
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:4] byExtendingSelection:NO];
   NSView *naming = MVFindControl(pane, @"nameStep");
@@ -208,7 +209,7 @@ static void checkShortWindow(BOOL turkish) {
   [(NSButton *)MVFindControl(pane, @"replayDetails") performClick:nil];
   NSWindow *ns = window.nsWindow;
   NSTableView *table = ((MVList *)[pane valueForKey:@"_steps"]).documentView;
-  MVFlowDetail *room = [pane valueForKey:@"_detail"];
+  MVFlowDetail *room = [pane valueForKeyPath:@"_failure.detail"];
   NSTextView *detail = room.documentView;
   // and with a step chosen, the row that names it in the place of the hint
   for (NSNumber *chosen in @[@NO, @YES]) {
@@ -253,7 +254,7 @@ static void checkShortWindow(BOOL turkish) {
 }
 
 void MVCheckFlowSpeed(void) {
-  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (39.3, 28.2, 4.0, 1.7 ms). Show Details is 3.6
+  // the slowest of three runs at -O2 on this Mac and a fifth, rounded up (39.3, 28.2, 4.0, 1.7 ms). Details is 3.6
   // to 4.2 ms in 18 of 21 runs over four commits and 5.0 to 5.3 in three, a tail three runs had not held: its slowest and
   // a fifth
   const double recordedMs = 48, failedMs = 34, detailsMs = 6.4, exportMs = 3;
@@ -285,7 +286,7 @@ void MVCheckFlowSpeed(void) {
   MVJudgeTime(@"speed: the Export menu's Copy CI Command asks for the line", asked < exportMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", asked, exportMs]);
   MVJudgeTime(@"speed: the Flow Recording pane shows a recording of 500 steps, each saying how it is found", recorded < recordedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", recorded, recordedMs]);
   MVJudgeTime(@"speed: a replay failed, its step brought into sight", failed < failedMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", failed, failedMs]);
-  MVJudgeTime(@"speed: Show Details opens all a failed replay said", opened < detailsMs, [NSString stringWithFormat:@"%.1f ms (budget %.1f ms)", opened, detailsMs]);
+  MVJudgeTime(@"speed: Details opens all a failed replay said", opened < detailsMs, [NSString stringWithFormat:@"%.1f ms (budget %.1f ms)", opened, detailsMs]);
   [window showFlow:@{@"on": @NO,
                      @"starting": @NO,
                      @"lines": @[]}];

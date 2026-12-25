@@ -32,6 +32,7 @@
 
 ### Değişenler
 
+- Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.
 - Denetçi'de bir panelin asıl işi öbür düğmelerinden ayrılıyor: **Karşılaştır**, **Yaz**, **Kur…**, **Şimdi Denetle** ve **Uygulamaları Aç** mavi bir zeminde duruyor, bir panelde en çok bir tane. Yanlarındaki her düğme gibi görünüyorlardı.
 - **Ayarlarla Denetle…** Erişilebilirlik panelinin ayağında duruyor. Yalnızca ⋯ içinde bulunuyordu.
 - Yapay Zekâ İstemcisi'ndeki **Flow'u Kayda Al** panelin ayağında duruyor, ne yaptığı imlecin altında yazıyor. Panelin asıl listesinin üstünde kalın bir düğme ve üç satır yazı vardı.

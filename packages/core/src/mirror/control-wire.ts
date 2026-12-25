@@ -54,8 +54,11 @@ export type Control =
   | { name: 'auditBaselineUpdate'; file: string; standard?: string }
   /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
   | { name: 'nameStep'; step: number; as: string; file?: string }
-  /** The flow's file the Flow pane shows, run again as `run_flow run` runs it, each step's outcome told as it comes. */
-  | { name: 'replayFlow'; file: string }
+  /**
+   * The flow's file the Flow pane shows, run again as `run_flow run` runs it, each step's outcome told as it comes;
+   * `from`: the step to go on from, on the screen the device is on.
+   */
+  | { name: 'replayFlow'; file: string; from?: number }
   /** A flow's file a person opened by File › Open…, shown in the Flow pane as its steps, its Replay ready. */
   | { name: 'openFlow'; file: string }
   /** The Flow pane's file as Maestro YAML, as `run_flow export` writes it, to the file a person chose in a save panel. */

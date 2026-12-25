@@ -38,10 +38,22 @@ void MVFlowOpenMenu(NSButton *button);
 /// A save panel on `window` for the YAML of the flow `flow`, beside it by default: `then` takes the file chosen.
 void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *file));
 
-/// All a failed replay said, as an agent reads it, under Show Details: as tall as its lines at its width, which a short
-/// window takes but for its first two, the rest a scroll away; a selection copies all of it.
+/// All a failed replay said, as an agent reads it, under Details: as tall as its lines at its width, which a short window
+/// takes but for its first two, the rest a scroll away; a selection copies all of it.
 @interface MVFlowDetail : NSScrollView
 @property(nonatomic, copy) NSString *said;
+@end
+
+/// What there is to do about a replay that failed: Details, a fold over all it said, and a button that replays from the
+/// step it failed at, on the screen the device was left on. Hidden where no replay failed.
+@interface MVFlowFailure : NSStackView
+/// Found by `replayDetails` and `replayFrom`; `again` is sent to `target`, and `folded` as the fold turns.
+- (instancetype)initWithTarget:(id)target again:(SEL)again folded:(SEL)folded;
+@property(nonatomic, readonly) MVFlowDetail *detail;
+/// All the run said, none and nothing shows, and the step it can go on from, 0 for none. Words not seen before come folded.
+- (void)say:(NSString *)said from:(NSInteger)step;
+@property(nonatomic, readonly) NSInteger step;
+@property(nonatomic, readonly) BOOL open;
 @end
 
 NS_ASSUME_NONNULL_END

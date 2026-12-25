@@ -33,7 +33,7 @@ type Shown = {
   end?: string;
   file?: string;
   saves?: string;
-  run?: { state: string; why?: string[]; detail?: string };
+  run?: { state: string; why?: string[]; detail?: string; at?: number };
 };
 const shown = (t: ReturnType<typeof setup>) =>
   t.told.filter((m) => m.op === 'flow').at(-1) as unknown as Shown;
@@ -117,9 +117,9 @@ describe("a window's flow, in a person's words", () => {
   });
 
   describe('replayed', () => {
-    const ran = async (t: ReturnType<typeof setup>, file: string) => {
+    const ran = async (t: ReturnType<typeof setup>, file: string, from?: number) => {
       vi.useRealTimers();
-      t.flow.onWindow({ op: 'control', name: 'replayFlow', file });
+      t.flow.onWindow({ op: 'control', name: 'replayFlow', file, ...(from && { from }) });
       await vi.waitFor(
         () => expect(shown(t).run?.state ?? t.notes().join()).not.toMatch(/^(running)?$/),
         { timeout: 20_000 },
@@ -157,9 +157,24 @@ describe("a window's flow, in a person's words", () => {
       expect(done.run?.why).toEqual(['Did not show in %@ s', '0.3']);
       expect(done.steps.map((s) => s.ran)).toEqual(['passed', 'failed', undefined]);
       expect(done.steps[1]?.says).toEqual(['Wait for “%@”', 'Nowhere']);
-      // and all it said, for a person to look at: where in the file, and how to go on from there
+      // and all it said, for a person to look at, its step apart: the pane goes on from there by a button, no command
       expect(done.run?.detail).toMatch(/missing\.flow:\d+/);
-      expect(done.run?.detail).toContain('--from 2');
+      expect(done.run?.detail).not.toContain('run-flow');
+      expect(done.run?.at).toBe(2);
+    }, 30_000);
+
+    it('goes on from the step it failed at, on the screen it was left on', async () => {
+      const t = setup();
+      const file = join(home, 'Desktop', 'again.flow');
+      writeFileSync(file, 'app dev.app\n\nlaunch\ntap text="Form"\ntap text="Gönder"\n');
+      t.device.screen = 'form';
+      const ended = vi.spyOn(t.device, 'terminate');
+      const done = await ran(t, file, 3);
+      expect(done.run).toMatchObject({ state: 'passed' });
+      // the steps before it were not run, and are not said to have passed
+      expect(done.steps.map((s) => s.ran)).toEqual([undefined, undefined, 'passed']);
+      expect(ended).not.toHaveBeenCalled();
+      expect(t.device.screen).toBe('sent');
     }, 30_000);
 
     it('shows a flow opened by File › Open… as its steps, its Replay ready, and runs nothing', async () => {

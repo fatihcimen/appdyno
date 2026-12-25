@@ -60,9 +60,8 @@ NSString *MVStepWords(NSArray *says) {
   /// A failed replay's cross, as its step has in the list, beside its line: the one state a person must see at a glance.
   NSImageView *_failed;
   NSStackView *_stateRow;
-  /// All a failed replay said, as an agent reads it, under Show Details: where in the file, what the screen showed.
-  MVFlowDetail *_detail;
-  NSButton *_details;
+  /// All a failed replay said, as an agent reads it, and going on from the step it failed at.
+  MVFlowFailure *_failure;
   /// While it records, where Stop saves it, in the parent's words.
   NSString *_saves;
   MVSegments *_clicks;
@@ -118,9 +117,7 @@ NSString *MVStepWords(NSArray *says) {
     _end.maximumNumberOfLines = 0;
     _end.preferredMaxLayoutWidth = kWordsWide;
     _end.textColor = MVOrange();
-    _details = MVPlaceButton(@"Show Details", @"replayDetails", self, @selector(showDetails:));
-    _detail = [MVFlowDetail new];
-    _detail.hidden = YES;
+    _failure = [[MVFlowFailure alloc] initWithTarget:self again:@selector(goOn:) folded:@selector(detailsTurned:)];
     _steps = [MVList new];
     _steps.inColumn = YES;
     _steps.accessibilityLabel = MVWord(@"Steps");
@@ -140,7 +137,7 @@ NSString *MVStepWords(NSArray *says) {
     [_filler setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSView *pointer = [self pointer];
     // what a recording came to, its end's note with it: a hidden view's own spacing goes with it
-    NSStackView *said = MVPaneStack(@[_stateRow, _end, _details, _detail], 6);
+    NSStackView *said = MVPaneStack(@[_stateRow, _end, _failure], 6);
     NSStackView *stack = MVPaneFill(self, @[acts, said, pointer, MVPaneHeading(@"Recorded steps"), _naming, _steps, nameRow, _filler], 6);
     [stack setCustomSpacing:kBetween afterView:said];
     [stack setCustomSpacing:kBetween afterView:pointer];
@@ -225,7 +222,14 @@ NSString *MVStepWords(NSArray *says) {
   NSUInteger at = [[steps valueForKey:@"ran"] indexOfObject:[state isEqual:@"running"] ? @"running" : @"failed"];
   NSString *total = @(steps.count).stringValue, *place = @(at == NSNotFound ? 1 : at + 1).stringValue;
   if ([state isEqual:@"running"]) return MVFormat(@"Replaying step %@ of %@", @[place, total]);
-  if ([state isEqual:@"passed"]) return MVFormat(@"Replay passed: %@ steps in %@ s", @[total, MVFlowSeconds(run[@"ms"])]);
+  if ([state isEqual:@"passed"]) {
+    // the steps it ran: one that went on from a later step left those before it
+    NSUInteger ran = [[steps valueForKey:@"ran"] indexesOfObjectsPassingTest:^BOOL(id each, __unused NSUInteger i, __unused BOOL *stop) {
+                       return [each isKindOfClass:NSString.class];
+                     }].count;
+    NSString *took = MVFlowSeconds(run[@"ms"]);
+    return ran == 1 ? MVFormat(@"Replay passed: one step in %@ s", @[took]) : MVFormat(@"Replay passed: %@ steps in %@ s", @[@(ran).stringValue, took]);
+  }
   if ([state isEqual:@"stopped"]) return MVWord(@"Replay stopped");
   if ([state isEqual:@"failed"]) {
     NSString *failed = MVFormat(@"Replay failed at step %@", @[place]);
@@ -277,11 +281,7 @@ NSString *MVStepWords(NSArray *says) {
   _end.stringValue = [m[@"end"] length] && !ran ? MVSentence([m[@"end"] description]) : @"";
   _end.hidden = !_end.stringValue.length;
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
-  // a failure not seen before is shown folded, Show Details a click away
-  if (![detail isEqual:_detail.said]) _detail.hidden = YES;
-  _detail.said = detail;
-  _details.hidden = !detail.length;
-  [self sayDetails];
+  [_failure say:detail from:[run[@"at"] integerValue]];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [steps enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger i, __unused BOOL *stop) {
     if ([step isKindOfClass:NSDictionary.class]) [rows addObject:MVFlowRow(step, i, ran)];
@@ -320,25 +320,19 @@ NSString *MVStepWords(NSArray *says) {
   // with no step yet, what makes one; with steps, how to name one
   _naming.stringValue = MVWord(_steps.rows.count ? @"Click a step to name it: a measure keeps its numbers by the name." : @"No steps yet. Press Record, then click the device: each click is a step here.");
   // one instruction a state: while it records, its line says what Stop does; a failure's details open take its room
-  _naming.hidden = _steps.rows.count && (row != nil || _replaying || _on || !_detail.hidden);
+  _naming.hidden = _steps.rows.count && (row != nil || _replaying || _on || _failure.open);
   // an empty list takes no room: what makes a step stands under the heading
   _steps.hidden = !_steps.rows.count;
   _filler.hidden = !_steps.hidden;
-  _nameRow.hidden = row == nil || _replaying || !_detail.hidden;
+  _nameRow.hidden = row == nil || _replaying || _failure.open;
   BOOL same = [row.key isEqual:_nameOf];
   _nameOf = row.key;
   if (!row || same) return;
   _name.stringValue = [row.entry[@"as"] description] ?: @"";
 }
 
-- (void)showDetails:(id)sender {
-  _detail.hidden = !_detail.hidden || !_detail.said.length;
-  [self sayDetails];
+- (void)detailsTurned:(id)sender {
   [self chose:_steps.selected];
-}
-
-- (void)sayDetails {
-  _details.title = MVWord(_detail.hidden ? @"Show Details" : @"Hide Details");
 }
 
 - (void)nameStep:(id)sender {
@@ -352,6 +346,11 @@ NSString *MVStepWords(NSArray *says) {
 - (void)replay:(id)sender {
   if (_replaying) return MVEmitFrom(self, @{@"op": @"control", @"name": @"replayStop"});
   if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"replayFlow", @"file": _file});
+}
+
+/// The step a replay failed at run again, and those after it, with the app as it stands.
+- (void)goOn:(id)sender {
+  if (_file) MVEmitFrom(self, @{@"op": @"control", @"name": @"replayFlow", @"file": _file, @"from": @(_failure.step)});
 }
 
 - (void)openExport:(id)sender {
