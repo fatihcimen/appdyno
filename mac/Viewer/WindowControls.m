@@ -119,9 +119,12 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   [self paintFlow:[(MVFlowPane *)[_inspector madePane:MVPaneFlow] recording]];
   [_bar buttonNamed:@"both"].enabled = _line.pairing != nil;
   [self setRecording:_recording];
+  [self paintSelecting];
 }
 
 - (void)giveBackBar {
+  // a device that leaves the room is no longer the one a person selects on
+  [self endSelecting];
   if (!_room || !_bar) return;
   NSMutableArray<MVToolbar *> *bars = keptIn(_room);
   for (MVToolbar *bar in [bars copy])
@@ -161,6 +164,7 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   NSArray<NSMenuItem *> *taken = [MVControlMenu(@"Capture", nil).itemArray arrayByAddingObjectsFromArray:MVControlMenu(@"File", nil).itemArray];
   for (NSMenuItem *item in [[_view deviceMenu].itemArray arrayByAddingObjectsFromArray:taken])
     if (![shown containsObject:item.representedObject]) [menu addItem:[item copy]];
+  for (NSString *name in @[@"selectElement", @"compareDesign"]) [menu addItem:MVControlItem(name)];
   [menu addItem:NSMenuItem.separatorItem];
   if (_hosted) {
     NSMenuItem *alone = [menu addItemWithTitle:MVWord(@"Open in New Window") action:@selector(control:) keyEquivalent:@""];
@@ -253,6 +257,7 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   if ([name isEqual:@"power"]) return MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": [self serial]});
   if ([name isEqual:@"install"]) return [self chooseInstall];
   if ([name isEqual:@"compareDesign"]) return [self compareWithDesign];
+  if ([name isEqual:@"selectElement"]) return [self selectElement];
   // a view of the Inspector by its name in View › Inspector
   if ([name hasPrefix:@"pane:"]) {
     NSInteger pane = [_inspector paneNamed:[name substringFromIndex:5]];
@@ -316,10 +321,11 @@ void MVKeepArrowKeys(void) {
   if (![object isKindOfClass:NSString.class]) return YES;
   // a menu's item says what is on; a button on the bar alone does not
   NSMenuItem *menu = [(id)item isKindOfClass:NSMenuItem.class] ? (NSMenuItem *)item : nil;
-  BOOL on = [object isEqual:@"frame"] ? _frame.showsFrame : [object isEqual:@"inspector"] ? self.inspecting
-                                                        : [object isEqual:@"both"]        ? _line.both
-                                                        : [object hasPrefix:@"pane:"]     ? self.inspecting && [_inspector shows:[object substringFromIndex:5]]
-                                                                                          : NO;
+  BOOL on = [object isEqual:@"frame"] ? _frame.showsFrame : [object isEqual:@"inspector"]   ? self.inspecting
+                                                        : [object isEqual:@"both"]          ? _line.both
+                                                        : [object isEqual:@"selectElement"] ? _selecting
+                                                        : [object hasPrefix:@"pane:"]       ? self.inspecting && [_inspector shows:[object substringFromIndex:5]]
+                                                                                            : NO;
   menu.state = on ? NSControlStateValueOn : NSControlStateValueOff;
   if ([object isEqual:@"power"]) menu.toolTip = [self shutsDown] ? nil : MVWord(@"Only a simulator or an emulator shuts down from here");
   // a device's own, put on the bar alone, on a device that has none; a menu holds only the device's own
@@ -341,6 +347,8 @@ void MVKeepArrowKeys(void) {
   if ([name isEqual:@"measureStop"]) return perf.measuring;
   if ([name isEqual:@"measureAgain"]) return perf.offersAgain;
   if ([name isEqual:@"install"]) return ![(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting;
+  // no picture to select on, nor a screen read over a measure's numbers
+  if ([name isEqual:@"selectElement"]) return _line.live && !perf.measuring;
   if ([name isEqual:@"beside"]) return _room.besideMenu && _room.besideMenu();
   return YES;
 }

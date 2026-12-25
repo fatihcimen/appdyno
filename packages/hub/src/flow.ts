@@ -187,7 +187,6 @@ export function windowFlow(
   session: () => FlowSession,
   measuring: () => boolean,
 ) {
-  const { serial } = device;
   const own = windowContext(ctx, device);
   let reader: Session | undefined;
   let recording = false;
@@ -225,7 +224,7 @@ export function windowFlow(
     fresh: async () => (await readerSession()).look().catch(() => follow.latest()),
     sizeOf,
     keyboardOf: (screen) => device.platformScreen.keyboardArea(screen.tree),
-    recording: () => loadRecording(own, serial),
+    recording: () => loadRecording(own, device.serial),
     say,
     wrote: (r, at) => {
       if (at !== undefined) known.doneAt(at);
@@ -237,6 +236,7 @@ export function windowFlow(
     device,
     fileName: () => `${fileName(device, hardware)} ${stamp()}`,
     latest: follow.latest,
+    latestAt: follow.latestAt,
     moved: () => follow.changed(),
     sizeOf,
     tell: (m) => session().tell(m),
@@ -260,8 +260,8 @@ export function windowFlow(
       if (mine) s.select(app);
       const first = await follow.first();
       known.begin(first.list);
-      startRecording(own, serial, mine ? app : undefined, s.owner, undefined, first);
-      const r = must(loadRecording(own, serial), 'the recording');
+      startRecording(own, device.serial, mine ? app : undefined, s.owner, undefined, first);
+      const r = must(loadRecording(own, device.serial), 'the recording');
       // to the front if it runs: on another device, the way to where this one is
       if (mine) addSteps(r, stepOf('launch', {}));
       else say(frontNote(app));
@@ -272,7 +272,7 @@ export function windowFlow(
       say(`No recording: ${(e as Error).message}`);
     } finally {
       starting = false;
-      tellFlow(loadRecording(own, serial));
+      tellFlow(loadRecording(own, device.serial));
     }
   };
 
@@ -282,7 +282,7 @@ export function windowFlow(
     recording = ours = false;
     reads.recording(false);
     inspector.again(true);
-    const r = loadRecording(own, serial);
+    const r = loadRecording(own, device.serial);
     const saved = r && savedRecording(r, device, hardware, ending, follow.latest());
     if (r) session().tell(toastOf(saved?.said ?? 'Nothing was recorded', saved?.shown.file));
     tellFlow(saved ? r : undefined, saved?.shown);
@@ -362,12 +362,12 @@ export function windowFlow(
 
     /** A recording may start or stop elsewhere: its file says. */
     follow() {
-      if (starting || recording === !!activeRecording(own, serial)) return;
+      if (starting || recording === !!activeRecording(own, device.serial)) return;
       recording = !recording;
       ours = false;
       if (recording) known.begin();
       reads.recording(recording);
-      tellFlow(loadRecording(own, serial));
+      tellFlow(loadRecording(own, device.serial));
     },
 
     /** The window closed: what was recorded in it is kept, as a movie is. */

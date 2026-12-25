@@ -83,6 +83,7 @@ NSString *MVColorParts(NSColor *color);
 void MVCheckFlow(void);
 /// The Flow pane's Export menu: the YAML by the agent's own export, and the line that runs the flow in CI.
 void MVCheckFlowExport(void);
+void MVCheckSelect(void);
 void MVCheckShell(void);
 /// The Inspector's width: from 320 to 560 points, and kept by its window's kind and device.
 void MVCheckInspectorWidth(void);

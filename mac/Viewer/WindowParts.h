@@ -20,6 +20,8 @@ NS_ASSUME_NONNULL_BEGIN
   MVHud *_hud;
   NSTextField *_sideName;
   BOOL _hudding, _reading, _recording, _waitingForPerson;
+  /// Select Element is on: the next click copies what names the element there.
+  BOOL _selecting;
   /// The network is read for what this window shows; and no one can see it, which its parent was told.
   BOOL _readsNetwork, _unseen;
   __weak MVRoomView *_room;

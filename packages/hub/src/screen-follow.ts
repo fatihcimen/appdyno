@@ -109,6 +109,9 @@ export function followScreen(o: FollowPort) {
 
     latest: () => newest?.screen,
 
+    /** When the read `latest` is from began; 0 with none. */
+    latestAt: () => newest?.began ?? 0,
+
     /** The first screen there is: what a start waits for, and refuses with if a read fails. */
     async first(): Promise<Screen> {
       return newest?.screen ?? o.read();

@@ -51,7 +51,9 @@ static const MVControlRow kControls[] = {
     // the hub's own, for a simulator or an emulator: by the Device menu's Start, and in the hub by a row's menu
     {"power", "Shut Down", "power", 0, 0, "None"},
     {"beside", "Show Beside This One", "rectangle.split.2x1", 0, 0, "None"},
-    // in the Device menu of every device, last, and on the bar where a person puts it
+    // in the Device menu of every device, last, and on the bar where a person puts them: the bar of a window as it opens
+    // has room for no more, and a tenth button sent Save Screenshot and the recordings into its overflow
+    {"selectElement", "Select Element", "scope", 'i', kCmd | kShift, "None"},
     {"compareDesign", "Compare with Design…", "square.on.square.dashed", 0, 0, "None"},
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},
     {"back", "Back", "chevron.backward", '[', kCmd, "Device"},
@@ -209,8 +211,8 @@ static NSMenu *helpMenu(BOOL hub) {
   return menu;
 }
 
-/// What a device does, the pair's touches and the bar's More, then what is taken of its screen, then its screen compared
-/// with a design: the same items in a window of its own and in the hub's.
+/// What a device does, the pair's touches and the bar's More, then what is taken of its screen, then an element of it
+/// selected and the screen compared with a design: the same items in a window of its own and in the hub's.
 void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   for (NSMenuItem *item in MVControlMenu(@"Device", names).itemArray) [menu addItem:item];
   [menu addItem:MVControlItem(@"both")];
@@ -218,6 +220,7 @@ void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   [menu addItem:NSMenuItem.separatorItem];
   for (NSMenuItem *item in MVControlMenu(@"Capture", nil).itemArray) [menu addItem:item];
   [menu addItem:NSMenuItem.separatorItem];
+  [menu addItem:MVControlItem(@"selectElement")];
   [menu addItem:MVControlItem(@"compareDesign")];
 }
 
