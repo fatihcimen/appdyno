@@ -45,7 +45,7 @@ static NSDictionary<NSString *, NSArray<NSString *> *> *standardKeys(void) {
     @"⌘Z": @[@"undo:"],
     @"⇧⌘Z": @[@"redo:"],
     @"⌘,": @[@"title:Settings"],
-    @"⌘?": @[@"openHelp:", @"showHelp:", @"title:Appdyno Help"],
+    @"⌘?": @[@"openHelp:", @"openWindowHelp:", @"showHelp:", @"title:Appdyno Help"],
     @"⌘;": @[@"title:Check Document Now"],
     @"⌘:": @[@"title:Show Spelling"],
   };
@@ -169,7 +169,7 @@ static NSArray<NSString *> *titles(NSMenu *menu) {
 }
 
 /// The order Apple's guidelines give Edit and View, in both windows; File's Connect a Phone, which asks nothing, without
-/// the three points of an item that asks; and one name for the report in each window's Help.
+/// the three points of an item that asks; and each window's Help, which opens on its key and has one name for the report.
 static void checkOrder(NSArray<NSMenu *> *menus) {
   NSArray<NSString *> *wants = @[MVWord(@"Hide Toolbar"), MVWord(@"Customize Toolbar…"), MVWord(@"Show Sidebar"), MVWord(@"Enter Full Screen")];
   NSArray<NSString *> *views = titles([menus[0] itemWithTitle:MVWord(@"View")].submenu), *own = titles([menus[1] itemWithTitle:MVWord(@"View")].submenu);
@@ -181,8 +181,10 @@ static void checkOrder(NSArray<NSMenu *> *menus) {
     NSMenuItem *delete = [edit itemWithTitle:MVWord(@"Delete")];
     if (!delete || delete.action != @selector(delete:) || delete.target || delete.keyEquivalent.length || [edit indexOfItem:delete] != [edit indexOfItemWithTitle:MVWord(@"Paste")] + 1) [wrong addObject:[titles(edit) componentsJoinedByString:@" | "]];
     if (![help itemWithTitle:MVWord(@"Report a Problem…")]) [wrong addObject:[titles(help) componentsJoinedByString:@" | "]];
+    NSMenuItem *first = help.itemArray.firstObject;
+    if (![first.title isEqual:MVWord(@"Appdyno Help")] || ![first.keyEquivalent isEqual:@"?"] || !first.action) [wrong addObject:[titles(help) componentsJoinedByString:@" | "]];
   }
-  MVCheck(@"menus: Edit has Delete under Paste with no key of its own, and Help names the report alike, in the hub and in a device's window", !wrong.count, [wrong componentsJoinedByString:@" // "]);
+  MVCheck(@"menus: Edit has Delete under Paste with no key of its own, and Help begins with Appdyno Help, on ⌘?, and names the report alike, in the hub and in a device's window", !wrong.count, [wrong componentsJoinedByString:@" // "]);
   NSMenu *file = [menus[0] itemWithTitle:MVWord(@"File")].submenu;
   MVCheck(@"menus: File's Connect a Phone, which asks nothing, has its page's name", [file itemWithTitle:MVWord(@"Connect a Phone")].action == NSSelectorFromString(@"connectPhone:"), [titles(file) componentsJoinedByString:@" | "]);
 }

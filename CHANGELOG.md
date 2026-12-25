@@ -80,6 +80,7 @@
 
 ### Fixed
 
+- **Appdyno Help** (⌘?) is in the menu bar of a device's own window too, and opens the page on that window. The key did nothing there.
 - A click that copies or asserts an element waits for the screen a person sees: one made as the pane opened answered "Nothing is named there", or from the screen read when the pane was last open.
 - Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
 - Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.

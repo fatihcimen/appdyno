@@ -200,8 +200,9 @@ static NSMenu *windowMenu(void) {
 static NSMenu *helpMenu(BOOL hub) {
   NSMenu *menu = [NSMenu new];
   MVAppItems *own = MVAppItems.shared;
-  // the hub's Help is a place of its own, a key away
+  // the hub's Help is a place of its own, and a device's window, which has no hub, opens the page on it
   if (hub) add(menu, @"Appdyno Help", NSSelectorFromString(@"openHelp:"), @"?", kCmd);
+  else add(menu, @"Appdyno Help", @selector(openWindowHelp:), @"?", kCmd).target = own;
   if (hub) add(menu, @"Welcome", NSSelectorFromString(@"openWelcome:"), @"", 0);
   add(menu, @"Documentation", @selector(openDocs:), @"", 0).target = own;
   add(menu, @"Tools Reference", @selector(openTools:), @"", 0).target = own;

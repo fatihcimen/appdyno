@@ -33,6 +33,8 @@ BOOL MVSettingsHeard(NSDictionary *message);
 - (void)settings:(nullable id)sender;
 /// The project's own pages: its guide, its tools, and where to say what went wrong.
 - (void)openDocs:(nullable id)sender;
+/// What a device's own window can do: it has no hub, whose Help is a page of the app.
+- (void)openWindowHelp:(nullable id)sender;
 - (void)openTools:(nullable id)sender;
 - (void)reportIssue:(nullable id)sender;
 /// The hub's: a report of this Mac and the last calls, written by the hub and shown before anything is sent.
