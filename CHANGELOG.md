@@ -51,6 +51,7 @@
 - Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
 - A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.
 - The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.
+- **Send Again**, **Resume** and **Fail** in a request's own window do what they say. They sent nothing there: only the card beside the list did.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
 - **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.

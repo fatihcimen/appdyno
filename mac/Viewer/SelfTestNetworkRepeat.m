@@ -124,6 +124,33 @@ static void checkEscape(void) {
 
 /// A request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor, which waits for
 /// the answer, stands as typed where refused and closes where sent.
+/// The same from a request's own window, whose card sent nothing.
+static void checkRepeatApart(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [pane openRequest:@"20"];
+  NSWindow *own = pane.requestWindows[@"20"];
+  [pane show:@{@"op": @"network",
+               @"repeat": @{@"id": @20,
+                            @"at": @"request",
+                            @"method": @"POST",
+                            @"url": @"https://shop.test/v1/order",
+                            @"headers": @[],
+                            @"body": @"{\"n\":3}",
+                            @"size": @7,
+                            @"until": @0}}];
+  MVPump(0.05);
+  [sent removeAllObjects];
+  [MVFindControl(own.contentView, @"networkRepeatSend") performClick:nil];
+  MVCheck(@"repeat: Send Again in a request's own window sends what its editor holds", sent.count == 1 && [sent[0][@"name"] isEqual:@"networkRepeat"] && [sent[0][@"body"] isEqual:@"{\"n\":3}"], sent.description);
+  [own close];
+  MVPump(0.05);
+  // the card beside the list goes back to the request too
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Sent again from this Mac",
+               @"id": @20}];
+}
+
 void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor) {
   NSTextView *body = (NSTextView *)MVFindNamed(pane, @"networkHeldBody");
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -197,6 +224,7 @@ void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
                @"text": @"Sent again from this Mac",
                @"id": @20}];
   MVCheck(@"repeat: Send Again sends what the editor holds and waits: refused, it stands as typed to send again; sent, the card is the request's again", waits && kept && editor.hidden, sent.description);
+  checkRepeatApart(pane, sent);
   MVCheck(@"repeat: while Send Again waits, an answer to another act leaves its editor waiting; its own request's answer closes it", waitsOn, nil);
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
