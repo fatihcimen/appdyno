@@ -11,7 +11,7 @@
 
 - (NSView *)editRow {
   _value = MVSendField(@"dataValue", @"Value", @"The value of the key chosen", self, @selector(save:));
-  NSButton *save = MVPlaceButton(@"Set", @"dataSet", self, @selector(save:));
+  NSButton *save = MVPlaceMain(@"Set", @"dataSet", self, @selector(save:));
   NSButton *remove = MVPlaceButton(@"Remove…", @"dataRemove", self, @selector(remove:));
   // Set, what the field is for, trailing
   NSStackView *edit = [NSStackView stackViewWithViews:@[_value, remove, save]];

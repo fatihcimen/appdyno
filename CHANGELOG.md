@@ -32,6 +32,10 @@
 
 ### Changed
 
+- What a pane of the Inspector is for stands out from its other buttons: **Compare**, **Set**, **Install…**, **Check Now** and **Open Apps** are on a blue tint, one in a pane at most. They looked like every button beside them.
+- **Check With Settings…** stands at the Accessibility pane's foot. It was found only inside ⋯.
+- **Record Flow** in AI Client stands at the pane's foot, and what it does is under the pointer. A bold button and three lines of words stood over the list the pane is for.
+- The view chosen in Views says its name, text, place and size, a line each, over what places it. They were one line of code, `#uikit_label  "UIKit label"  16,116 370×20`.
 - A pane with nothing to show says so in the middle of its room, in one look for all of them: what it reads or waits for, or why there is none and what to do. It was a small line at the top, a card, a spinner or a red band, by the pane; "Open an app of yours to see its data" stood in the red of a fault.
 - The Inspector's chosen tab says its name beside its symbol, and a pane begins about 45 points higher. The name, the device and its state took two lines of their own under the tabs, though the window's bar says the last two already. **Refresh** stands at the end of the pane's first line.
 - The Inspector's lists stand in line with the filter over them and the buttons under them, on no card. A chosen row stood 10 to 24 points further in, by another measure in each pane.

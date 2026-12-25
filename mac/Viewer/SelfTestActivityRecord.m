@@ -42,7 +42,10 @@ void MVCheckActivityRecord(void) {
   });
   NSButton *record = (NSButton *)MVFindControl(pane, @"recordFlow");
   NSTextField *said = [pane valueForKey:@"_recording"];
-  MVCheck(@"activity: Record Flow says before it starts that it records what the client does next on this device", [record.title isEqual:MVWord(@"Record Flow")] && [said.stringValue isEqual:MVWord(@"Records what the client does next on this device")], said.stringValue);
+  [window.nsWindow layoutIfNeeded];
+  NSRect at = [record convertRect:record.bounds toView:pane];
+  // it stood in bold over the list the pane is for, three lines of words beside it
+  MVCheck(@"activity: Record Flow stands at the pane's foot, trailing, and what it records is under the pointer", [record.title isEqual:MVWord(@"Record Flow")] && !said.stringValue.length && [record.toolTip isEqual:MVWord(@"Records what the client does next on this device")] && NSMinY(at) < 4 && NSMaxX(at) > NSWidth(pane.bounds) - 2, [NSString stringWithFormat:@"%@ in %@: %@", NSStringFromRect(at), NSStringFromRect(pane.bounds), said.stringValue]);
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [sent addObject:message];
@@ -57,7 +60,7 @@ void MVCheckActivityRecord(void) {
   NSString *counted = [NSString stringWithFormat:@"%@ · 1:05", MVFormat(@"Recording this device: %@ steps", @[@"2"])];
   MVCheck(@"activity: while it records the window stays on the pane, which says what it records, its steps and its time beside Stop", window.inspector.chosen == MVPaneActivity && [record.title isEqual:MVWord(@"Stop")] && [said.stringValue isEqual:counted], [NSString stringWithFormat:@"pane %ld, %@: %@", (long)window.inspector.chosen, record.title, said.stringValue]);
   [window showFlow:recording(NO, 0, 0)];
-  MVCheck(@"activity: and stopped, it offers Record Flow again", [record.title isEqual:MVWord(@"Record Flow")] && [said.stringValue isEqual:MVWord(@"Records what the client does next on this device")], said.stringValue);
+  MVCheck(@"activity: and stopped, it offers Record Flow again", [record.title isEqual:MVWord(@"Record Flow")] && !said.stringValue.length, said.stringValue);
   [window.nsWindow orderOut:nil];
   // one begun from the toolbar shows its steps in the Flow pane, and the AI Client pane made after says it as well
   MVWindow *later = windowOn(MVPaneLogs);

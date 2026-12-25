@@ -152,12 +152,12 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     _export.enabled = NO;
     _reveal = [MVSymbolButton buttonNamed:@"auditReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
     _reveal.hidden = YES;
-    _now = MVPaneFoot(@[], @[MVPlaceButton(@"Check Now", @"auditNow", self, @selector(again:))]);
+    _now = MVPaneFoot(@[], @[MVPlaceMain(@"Check Now", @"auditNow", self, @selector(again:))]);
     _now.hidden = YES;
     // the standard at its own width, with ⋯ at the row's end, over what it judges; Export, the pane's primary action, at
     // its foot and trailing, with the folder it last wrote beside it
     NSArray<NSView *> *acts = [self acts];
-    NSStackView *standard = MVPaneFoot(@[_standard], @[_more]), *foot = MVPaneFoot(@[], @[_reveal, _export]);
+    NSStackView *standard = MVPaneFoot(@[_standard], @[_more]), *foot = MVPaneFoot(@[_sweepAll], @[_reveal, _export]);
     // a finding of two criteria names both, on two lines where one is too short
     _cardTitle = MVWrappedText(@"", MVStyleStrong);
     _cardTitle.preferredMaxLayoutWidth = 264;

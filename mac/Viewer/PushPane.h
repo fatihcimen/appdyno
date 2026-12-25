@@ -25,14 +25,15 @@ NSView *MVLinesPlate(MVLinesField *field);
   /// The person's own apps, from the types' answer, and all the device lists, from the Apps pane's.
   NSArray<NSDictionary *> *_own, *_listed;
   NSPopUpButton *_type, *_kind;
-  NSArray<MVAccentButton *> *_modes;
+  /// What is sent: the fields the type takes, or a payload written in their place.
+  MVSegments *_modes;
   NSGridView *_form;
   NSDictionary<NSString *, NSTextField *> *_inputs;
   NSView *_appPlate, *_tokenCard;
   NSTextView *_payload;
   MVAccentButton *_send;
-  /// A payload in place of the fields, and a type a person chose, which another app keeps where it takes it.
-  BOOL _raw, _typePicked;
+  /// A type a person chose, which another app keeps where it takes it.
+  BOOL _typePicked;
   /// An app a person typed or chose, which the app in front no longer replaces: one who emptied the field types another.
   BOOL _appPicked;
   /// The device is an Android one, where a Live Activity's type is a Live Update the app draws.

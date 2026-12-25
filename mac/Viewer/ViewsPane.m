@@ -14,7 +14,7 @@
 /// The picture's height as the pane first shows, and the least a drag leaves it and the outline; the card of the view
 /// chosen. The list between them had room for two rows at the Inspector's height: the picture and the card give it some
 /// of theirs, and a person drags the split for more.
-static const CGFloat kSceneHigh = 236, kSceneLeast = 120, kListLeast = 160, kDetailHigh = 124;
+static const CGFloat kSceneHigh = 236, kSceneLeast = 120, kListLeast = 160, kDetailHigh = 172, kDetailLeast = 124;
 /// The picture's size on the planes, past the picture's own: a view turned near, or zoomed in, keeps its detail.
 static const CGFloat kPictureFits = 300;
 /// Past this many views and widgets, a read's planes and rows are made off the main thread: 3,000 held it 200 ms, and
@@ -123,7 +123,10 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     };
     NSView *card = nil;
     _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
-    [card.heightAnchor constraintEqualToConstant:kDetailHigh].active = YES;
+    // what places the view shows under what is known of it, where the window has the room past the outline's rows
+    NSLayoutConstraint *tall = [card.heightAnchor constraintEqualToConstant:kDetailHigh];
+    tall.priority = NSLayoutPriorityDragThatCannotResizeWindow - 1;
+    tall.active = [card.heightAnchor constraintGreaterThanOrEqualToConstant:kDetailLeast].active = YES;
     _hint = MVHintIn(card);
     _shown = @[[self splitOf:MVPaneStack(@[MVCardInset(_scene, 2, 2), MVPaneNote(@"Drag to turn · Click again for the view behind"), spreadRow], 6)], card];
     MVPaneFill(self, [@[_head, _when, _room] arrayByAddingObjectsFromArray:_shown], 10);
@@ -403,17 +406,13 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     return;
   }
   NSDictionary *v = _views[at];
-  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[v[@"class"] description] ?: @"", MVAboutView(v, YES), nil];
-  if (v[@"alpha"]) [lines addObject:MVFormat(@"Alpha %@", @[MVViewsFigure(v[@"alpha"])])];
-  if ([v[@"controller"] length]) [lines addObject:MVFormat(@"Controller: %@", @[v[@"controller"]])];
-  [lines addObject:@""];
-  [lines addObject:MVWord(_android ? @"Layout parameters" : @"Constraints")];
-  if (!_placed) [lines addObject:MVWord(_android ? @"Reading its layout parameters" : @"Reading its constraints")];
-  else if (![_placed[@"ok"] boolValue]) [lines addObject:MVCapitalized(MVSentence([_placed[@"text"] description] ?: @""))];
+  NSMutableArray<NSString *> *placed = [NSMutableArray array];
+  if (!_placed) [placed addObject:MVWord(_android ? @"Reading its layout parameters" : @"Reading its constraints")];
+  else if (![_placed[@"ok"] boolValue]) [placed addObject:MVCapitalized(MVSentence([_placed[@"text"] description] ?: @""))];
   // a constraint is code, as an agent reads it; what says why there is none is said
   else
-    for (id line in [_placed[@"constraints"] isKindOfClass:NSArray.class] ? _placed[@"constraints"] : @[]) [lines addObject:MVSentence([line description])];
-  _text.string = [lines componentsJoinedByString:@"\n"];
+    for (id line in [_placed[@"constraints"] isKindOfClass:NSArray.class] ? _placed[@"constraints"] : @[]) [placed addObject:MVSentence([line description])];
+  [_text.textStorage setAttributedString:MVViewSaid(v, MVWord(_android ? @"Layout parameters" : @"Constraints"), placed)];
 }
 
 - (NSDictionary *)clickAt:(NSDictionary *)m {

@@ -90,16 +90,12 @@ static NSTextField *formNote(void) {
     // why a type cannot go for this app, and what to do, in sight: a disabled item's tooltip is found by nobody
     _cannot = formNote();
     _cannot.identifier = @"pushCannot";
-    NSMutableArray<MVAccentButton *> *modes = [NSMutableArray array];
-    [@[@"Fields", @"Payload"] enumerateObjectsUsingBlock:^(NSString *word, NSUInteger at, __unused BOOL *stop) {
-      MVAccentButton *mode = (MVAccentButton *)MVPlaceButton(word, [NSString stringWithFormat:@"pushMode:%lu", (unsigned long)at], self, @selector(modeChosen:));
-      mode.tag = (NSInteger)at;
-      [modes addObject:mode];
-    }];
-    _modes = modes;
-    NSStackView *mode = [NSStackView stackViewWithViews:modes];
-    mode.spacing = 6;
-    mode.accessibilityLabel = MVWord(@"What is sent");
+    _modes = [[MVSegments alloc] initWithNames:@[@"pushMode:0", @"pushMode:1"] titles:@[@"Fields", @"Payload"]];
+    _modes.accessibilityLabel = MVWord(@"What is sent");
+    __weak MVPushPane *weak = self;
+    _modes.onChoose = ^(__unused NSInteger at) {
+      [weak showRows];
+    };
     _inputs = @{
       @"title": MVSendField(@"push:title", @"Order 42", @"Title", self, @selector(sendPush:)),
       // a body may run to lines, and data takes a key a line: Return begins one there, and ⌘Return sends
@@ -137,7 +133,7 @@ static NSTextField *formNote(void) {
       @[none, _how],
       @[none, _cannot],
       @[none, _tokenCard],
-      @[none, mode],
+      @[none, _modes],
     ] mutableCopy];
     for (int i = 0; i < kFieldCount; i++) {
       NSTextField *field = _inputs[kFields[i]];
@@ -157,7 +153,6 @@ static NSTextField *formNote(void) {
     _form.yPlacement = NSGridCellPlacementCenter;
     [_form columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
     [_form columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
-    [_form cellForView:mode].xPlacement = NSGridCellPlacementLeading;
     [_form cellForView:_send].xPlacement = NSGridCellPlacementTrailing;
     // a field of lines has its name on the line of its first, however many it grows to
     for (int i = 0; i < kFieldCount; i++) {
@@ -354,6 +349,7 @@ static NSTextField *formNote(void) {
 
 /// Each row of the form that has something to say or take for the type chosen, in the mode chosen.
 - (void)showRows {
+  BOOL raw = _modes.chosen == 1;
   NSDictionary *entry = self.chosen;
   NSArray *takes = entry[@"route"] && [entry[@"fields"] isKindOfClass:NSArray.class] ? entry[@"fields"] : @[];
   // a menu with nothing in it, while the device is asked, has nothing to choose
@@ -362,12 +358,8 @@ static NSTextField *formNote(void) {
   [_form rowAtIndex:kRowCannot].hidden = !_cannot.stringValue.length;
   [_form rowAtIndex:kRowToken].hidden = _kind.numberOfItems == 0;
   [_form rowAtIndex:kRowMode].hidden = !entry[@"route"];
-  for (int i = 0; i < kFieldCount; i++) [_form rowAtIndex:kRowFields + i].hidden = _raw || ![takes containsObject:kFields[i]];
-  [_form rowAtIndex:kRowPayload].hidden = !_raw || !entry[@"route"];
-  for (MVAccentButton *mode in _modes) {
-    mode.hue = (mode.tag == 1) == _raw ? MVAccent() : nil;
-    mode.accessibilityValue = (mode.tag == 1) == _raw ? MVWord(@"selected") : nil;
-  }
+  for (int i = 0; i < kFieldCount; i++) [_form rowAtIndex:kRowFields + i].hidden = raw || ![takes containsObject:kFields[i]];
+  [_form rowAtIndex:kRowPayload].hidden = !raw || !entry[@"route"];
 }
 
 - (NSDictionary *)state {
@@ -402,11 +394,6 @@ static NSTextField *formNote(void) {
            @"said": _answer.said};
 }
 
-- (void)modeChosen:(NSButton *)sender {
-  _raw = sender.tag == 1;
-  [self showRows];
-}
-
 /// Return in Body or Data begins a line, as Option-Return did. ⌘Return is Send's, which takes it first where it can send:
 /// where it cannot, it begins no line either.
 - (BOOL)control:(NSControl *)control textView:(NSTextView *)text doCommandBySelector:(SEL)command {
@@ -422,8 +409,9 @@ static NSTextField *formNote(void) {
   if (!self.current) return [self appChanged];
   if (!entry[@"route"] || !self.appNamed.length || _answer.waiting) return;
   NSMutableDictionary *args = [NSMutableDictionary dictionaryWithObjectsAndKeys:entry[@"type"], @"type", self.appNamed, @"app", nil];
-  if (_raw) args[@"payload"] = _payload.string;
-  for (NSString *name in _raw ? @[] : entry[@"fields"]) {
+  BOOL raw = _modes.chosen == 1;
+  if (raw) args[@"payload"] = _payload.string;
+  for (NSString *name in raw ? @[] : entry[@"fields"]) {
     NSString *value = _inputs[name].stringValue;
     if (!value.length) continue;
     args[name] = [name isEqual:@"data"] ? dataOf(value) : value;

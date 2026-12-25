@@ -32,6 +32,10 @@
 
 ### Değişenler
 
+- Denetçi'de bir panelin asıl işi öbür düğmelerinden ayrılıyor: **Karşılaştır**, **Yaz**, **Kur…**, **Şimdi Denetle** ve **Uygulamaları Aç** mavi bir zeminde duruyor, bir panelde en çok bir tane. Yanlarındaki her düğme gibi görünüyorlardı.
+- **Ayarlarla Denetle…** Erişilebilirlik panelinin ayağında duruyor. Yalnızca ⋯ içinde bulunuyordu.
+- Yapay Zekâ İstemcisi'ndeki **Flow'u Kayda Al** panelin ayağında duruyor, ne yaptığı imlecin altında yazıyor. Panelin asıl listesinin üstünde kalın bir düğme ve üç satır yazı vardı.
+- Görünümler'de seçili görünüm adını, metnini, yerini ve boyutunu birer satırda, onu yerleştirenlerin üstünde söylüyor. Hepsi tek satır koddu: `#uikit_label  "UIKit label"  16,116 370×20`.
 - Gösterecek bir şeyi olmayan panel bunu boşluğunun ortasında, hepsinde aynı görünümle söylüyor: neyi okuduğunu ya da beklediğini, yoksa neden bir şey olmadığını ve ne yapılacağını. Panele göre üstte küçük bir satır, bir kart, dönen bir simge ya da kırmızı bir banttı; “Verisini görmek için kendi uygulamalarınızdan birini açın” bir hatanın kırmızısıyla duruyordu.
 - Denetçi'nin seçili sekmesi adını simgesinin yanında söylüyor, paneller de yaklaşık 45 punto yukarıda başlıyor. Ad, cihaz ve durumu sekmelerin altında iki satır tutuyordu; oysa son ikisi pencerenin çubuğunda zaten yazılı. **Yenile** panelin ilk satırının sonunda.
 - Denetçi'nin listeleri üstlerindeki filtreyle ve altlarındaki düğmelerle aynı hizada, kartsız duruyor. Seçili satır 10 ile 24 punto içerideydi, her panelde başka ölçüyle.

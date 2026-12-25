@@ -67,7 +67,7 @@ static NSString *const kNothing = @"clock.arrow.circlepath";
     menu.delegate = self;
     _outline.outlineView.menu = menu;
     [_outline setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[[self makeRecord], _search, _outline, _room], 10);
+    MVPaneFill(self, @[_search, _outline, _room, [self makeRecord]], 10);
     [self list];
   }
   return self;

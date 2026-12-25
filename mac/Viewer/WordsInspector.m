@@ -28,7 +28,7 @@ const MVWordRow MVWordTableInspector[] = {
     {"Check With Settings…", "Ayarlarla Denetle…"},
     {"Check With One Setting", "Tek Ayarla Denetle"},
     {"Update Baseline…", "Baseline'ı Güncelle…"},
-    {"Checks with settings, and the baseline file", "Ayarlarla denetim ve baseline dosyası"},
+    {"A check with one setting, and the baseline file", "Tek ayarla denetim ve baseline dosyası"},
     {"Check the screen with settings?", "Ekran ayarlarla denetlensin mi?"},
     {"Changes %@, then restores it.", "%@ ayarını değiştirir, sonra geri yükler."},
     {"Changes %@ settings, each restored after.", "%@ ayarı değiştirir, her birini sonra geri yükler."},

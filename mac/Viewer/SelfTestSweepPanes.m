@@ -85,14 +85,6 @@ static void dataStates(MVWindow *window, NSSize size) {
   MVSweepLook(window.nsWindow, @"window: data, a table's rows");
 }
 
-/// An item of ⋯ chosen, as a person chooses it.
-static void chosen(MVAuditPane *pane, NSString *name) {
-  NSMenu *menu = ((NSPopUpButton *)[pane valueForKey:@"_more"]).menu;
-  for (NSInteger i = 0; i < menu.numberOfItems; i++)
-    if ([[menu itemAtIndex:i].identifier isEqual:name]) [menu performActionForItemAtIndex:i];
-  MVPump(0.1);
-}
-
 /// The sheet the window stands under now looked at, then answered `answer`.
 static void sheetLooked(MVWindow *window, NSString *surface, NSModalResponse answer) {
   NSWindow *sheet = window.nsWindow.attachedSheet;
@@ -126,7 +118,9 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
                   @"sweep": @"stopped",
                   @"ok": @NO,
                   @"text": @"stopped"}];
-  chosen(pane, @"auditSweep");
+  // in a narrow window the Inspector is put away, and no click reaches it
+  [(NSButton *)MVFindControl(pane, @"auditSweep") performClick:nil];
+  MVPump(0.1);
   // Check is first, Cancel second
   sheetLooked(window, @"sheet: check with settings", NSAlertSecondButtonReturn);
   [pane show:@{@"op": @"answer",

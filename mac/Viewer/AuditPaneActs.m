@@ -136,8 +136,8 @@ static NSString *restoredSaid(NSDictionary *m) {
   [_more.heightAnchor constraintEqualToConstant:24].active = YES;
   _more.identifier = @"auditMore";
   _more.accessibilityLabel = MVWord(@"More");
-  _more.toolTip = MVWord(@"Checks with settings, and the baseline file");
-  _sweepAll = [self item:@"Check With Settings…" name:@"auditSweep" action:@selector(sweepChosen:) in:_more.menu];
+  _more.toolTip = MVWord(@"A check with one setting, and the baseline file");
+  _sweepAll = MVPlaceButton(@"Check With Settings…", @"auditSweep", self, @selector(sweepAll:));
   _sweepAll.toolTip = MVWord(@"Checks the screen under each setting in turn, restoring each one after");
   NSMenu *one = [NSMenu new];
   one.autoenablesItems = NO;
@@ -182,9 +182,16 @@ static NSString *restoredSaid(NSDictionary *m) {
   if (running && _sweeping.stop.enabled) _sweeping.words = _steps.count ? stepSaid(_steps.lastObject) : MVWord(@"Checking with settings");
 }
 
-/// A setting chosen, or all: asked first, as each changes the device until it is restored.
+/// Every setting, or the one chosen: asked first, as each changes the device until it is restored.
+- (void)sweepAll:(id)sender {
+  [self sweepOf:nil];
+}
+
 - (void)sweepChosen:(NSMenuItem *)sender {
-  NSString *one = sender.representedObject;
+  [self sweepOf:sender.representedObject];
+}
+
+- (void)sweepOf:(nullable NSString *)one {
   NSMutableArray<NSString *> *settings = [NSMutableArray array];
   for (NSInteger i = 0; i < kSettingCount; i++)
     if (!one.length || [one isEqual:kSettings[i][0]]) [settings addObject:kSettings[i][0]];

@@ -17,9 +17,12 @@ NSUInteger MVViewDepth(NSArray<NSDictionary *> *views, NSUInteger at);
 /// so that a read again of the same screen keeps open what a person opened; a Flutter app's own widgets under their
 /// heading, keyed `w:` and their index. `keys` is given each view's key by its index, NSNull for one not drawn.
 NSArray<MVOutlineRow *> *MVViewsRows(NSArray<NSDictionary *> *views, NSArray<NSDictionary *> *widgets, NSMutableArray *keys);
-/// A view's id, its words and its frame, on one line, its id whole or short; a widget's file and line, its words and the
+/// A view's id, short, its words and its frame, on one line, as its row has them; a widget's file and line, its words and the
 /// element that shows them; a figure of a frame as a row says it.
-NSString *MVAboutView(NSDictionary *v, BOOL whole);
+NSString *MVAboutView(NSDictionary *v);
+/// A view whole, as the card says it: its class, then a line for each thing known of it, named, and under `heading` what
+/// places it, `placed`, as an agent reads it.
+NSAttributedString *MVViewSaid(NSDictionary *v, NSString *heading, NSArray<NSString *> *placed);
 NSString *MVAboutWidget(NSDictionary *w);
 NSString *MVViewsFigure(id value);
 /// When a read was, on this Mac's clock, from its time in milliseconds, as the pane says it.

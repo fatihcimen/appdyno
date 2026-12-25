@@ -295,7 +295,7 @@ void MVCheckViews(NSString *fixtures) {
                @"picked": @(label),
                @"ok": @YES,
                @"constraints": @[@"top = superview.top @1000 (UISV-canvas-connection)", @"bottom = #uikit_table.top - 8 @1000 (UISV-spacing)"]}];
-  MVCheck(@"views: the view chosen shows whole, its constraints as an agent reads them", [pane.detail containsString:@"UILabel"] && [pane.detail containsString:@"#uikit_label"] && [pane.detail containsString:@"bottom = #uikit_table.top - 8 @1000 (UISV-spacing)"], pane.detail);
+  MVCheck(@"views: the view chosen shows whole, its constraints as an agent reads them", [pane.detail hasPrefix:@"UILabel\nName\tuikit_label\n"] && [pane.detail containsString:@"\nPlace\t"] && [pane.detail containsString:@"\nSize\t"] && ![pane.detail containsString:@"#uikit_label"] && [pane.detail containsString:@"bottom = #uikit_table.top - 8 @1000 (UISV-spacing)"], pane.detail);
   MVTestTurkish(YES);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
