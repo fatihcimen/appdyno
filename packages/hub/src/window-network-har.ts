@@ -11,6 +11,7 @@ import {
   type Policy,
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
+import type { CopyForm } from './window-network-copy.js';
 import { type Comparing, NO_REQUEST, type networkShows } from './window-network-shows.js';
 import { networkSaves, type SaveTo } from './window-network-save.js';
 
@@ -32,7 +33,7 @@ export function paneHar(
   policy: Policy,
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
-  shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCompared'>,
+  shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCopied' | 'showCompared'>,
 ) {
   let open:
     | ({ file: string; stamp: string; count: number; kept: Set<number> } & Pick<
@@ -125,6 +126,12 @@ export function paneHar(
       const [one] = await read([id]);
       if (one)
         shows.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
+    },
+
+    /** One of its requests as code, as one of a capture's is copied. */
+    async copy(id: number, form: CopyForm, real = false) {
+      const [one] = await read([id]);
+      if (one) shows.showCopied(one, form, real);
     },
 
     /** Two of its requests compared, the earlier first, as two of a capture's are. */

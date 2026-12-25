@@ -1,18 +1,10 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkEntry } from '@appdyno/core';
-import {
-  captures,
-  cleanHeaders,
-  wayOf,
-  openHar,
-  shownEntry,
-  type HarFile,
-  type Policy,
-} from '@appdyno/ops';
+import { captures, wayOf, openHar, shownEntry, type HarFile, type Policy } from '@appdyno/ops';
 
 import { capturedApart } from './window-network-apart.js';
-import { copyAs, type CopyForm } from './window-network-copy.js';
+import { type CopyForm } from './window-network-copy.js';
 import { networkSaves, SAVED, type SaveTo } from './window-network-save.js';
 import { type Comparing, NO_REQUEST, networkShows, type Whole } from './window-network-shows.js';
 
@@ -106,7 +98,7 @@ export function networkTools(
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
 ) {
-  const { clean, as, showWhole, showCompared } = networkShows(policy, tell, answer);
+  const { clean, showWhole, showCopied, showCompared } = networkShows(policy, tell, answer);
   const stopped = keptCapture(device.serial);
   const saves = networkSaves(policy, answer);
 
@@ -164,19 +156,13 @@ export function networkTools(
     /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */
     showWhole,
 
-    /** The request as code that makes it again, in the form asked, its parts as the window shows them. */
+    /** The request as code that makes it again, in the form asked. */
     copy: (id: number, form: CopyForm, real = false) =>
-      withRequest(id, ({ entry, detail }) => {
-        const show = as(real);
-        tell({
-          copy: copyAs(form, {
-            method: entry.method ?? 'GET',
-            url: show(entry.url ?? ''),
-            headers: cleanHeaders(show, detail?.requestHeaders ?? {}),
-            ...(detail?.requestBody !== undefined && { body: show(detail.requestBody) }),
-          }),
-        });
+      withRequest(id, (w) => {
+        showCopied(w, form, real);
       }),
+    /** The same of a HAR file's request. */
+    showCopied,
 
     /**
      * What differs between two requests, the earlier first, as an agent's `read` `diff=` finds it and their headers with

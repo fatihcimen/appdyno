@@ -217,7 +217,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
                       .count;
   _ruled.count = on && !_har ? MVCount(on) : nil;
   _ruled.state = _onRules ? NSControlStateValueOn : NSControlStateValueOff;
-  NSString *why = probe ? nil : MVWord(_har ? kHarOnly : kNoRules);
+  NSString *why = probe ? nil : MVWord(_har ? @"Rules and network speed act on a capture, not on a HAR file" : kNoRules);
   _ruled.toolTip = why ?: MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
   BOOL slowed = probe && _throttle.indexOfSelectedItem > 0;
   _throttle.symbol = slowed ? @"gauge.low" : @"gauge.high";

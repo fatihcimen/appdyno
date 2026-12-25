@@ -125,6 +125,25 @@ describe('a HAR file opened with no device', () => {
     await h.close();
   });
 
+  it('copies one as code, its secrets hidden unless the person asked to see them', async () => {
+    const h = await hub();
+    h.control({ name: 'networkHar', file: written('ci.har', HAR) });
+    await vi.waitFor(() => expect(h.last('har')).toMatchObject({ total: 3 }));
+    h.control({ name: 'networkCurl', id: 0 });
+    await vi.waitFor(() =>
+      expect(h.last('copy').copy).toBe(
+        `curl -X POST 'https://shop.test/checkout?token=•••' -H 'Authorization: •••' --data-raw '{"attempt":1}'`,
+      ),
+    );
+    h.control({ name: 'networkUrlSession', id: 0, real: true });
+    await vi.waitFor(() => expect(h.last('copy').copy).toContain('Bearer abcdefgh12345678'));
+    h.control({ name: 'networkFetch', id: 2 });
+    await vi.waitFor(() =>
+      expect(h.last('copy').copy).toContain('await fetch("https://shop.test/cart"'),
+    );
+    await h.close();
+  });
+
   it('keeps some of its requests, and saves a few of them in a HAR of their own', async () => {
     const h = await hub();
     h.control({ name: 'networkHar', file: written('ci.har', HAR) });

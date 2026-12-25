@@ -220,15 +220,14 @@ static NSString *const kBodiesKept = @"networkBodies";
     if (!_har && !_kept && !MVNetworkLists(_capturing)) return _capturing ? @"Only the host is known" : @"Requires an active capture";
     return saves && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
   }
-  BOOL mocks = [name isEqual:@"networkMockFrom"];
-  // a file read with no device chosen has no capture to give a rule to
-  if (_har && (!mocks || _fileAlone)) return kHarOnly;
+  BOOL mocks = [name isEqual:@"networkMockFrom"], copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
+  // a file holds each request whole, to copy or to make a rule of; one read with no device chosen has no window for it
+  if (_har && !copies && (!mocks || _fileAlone)) return mocks ? kHarNoRule : kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
   if ([e[@"how"] isEqual:@"passed"]) return @"Only the host is known";
-  BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
-  // a capture kept past its stop holds each request whole, and so does a file, to copy or to make a rule of, which its
-  // form says needs a capture to be set; one sent again needs the capture itself
-  if (!self.probing && !(_har && mocks) && !(_kept && (copies || mocks))) return @"Requires an active capture";
+  // a capture kept past its stop holds each request whole too; the rule's form says that it needs a capture to be set,
+  // and one sent again needs the capture itself
+  if (!self.probing && !((_har || _kept) && (copies || mocks))) return @"Requires an active capture";
   BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"];
   if ((repeats || mocks) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or mocked";
   // ⌘↩ is the open form's Save

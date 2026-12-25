@@ -68,7 +68,7 @@ static void checkLists(MVApp *app, NSMutableArray<NSDictionary *> *said) {
   NSMutableArray *offered = [NSMutableArray array];
   for (NSString *deed in live)
     if (![pane whyOff:deed on:@"0"]) [offered addObject:deed];
-  MVCheck(@"har window: one chosen is asked for whole by the window's name, and what needs a capture is off", [whole[@"stage"] isEqual:@"har"] && [whole[@"id"] isEqual:@0] && !offered.count, [NSString stringWithFormat:@"%@ | offered %@", whole, offered]);
+  MVCheck(@"har window: one chosen is asked for whole by the window's name, and what needs a capture is off", [whole[@"stage"] isEqual:@"har"] && [whole[@"id"] isEqual:@0] && !offered.count && [[pane whyOff:@"networkMockFrom" on:@"0"] isEqual:kHarNoRule] && ![pane whyOff:@"networkCurl" on:@"0"], [NSString stringWithFormat:@"%@ | offered %@", whole, offered]);
 }
 
 static void checkRefused(MVApp *app, NSMutableArray<NSDictionary *> *said) {

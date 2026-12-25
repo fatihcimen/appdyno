@@ -203,8 +203,8 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVNetworkChooseTab(card, @"networkTiming");
   MVWaterfall *fall = ((MVTimingPage *)MVNetworkPageOf(card, @"networkTiming")).fall;
   NSButton *actions = MVFindControl(card, @"networkActions");
-  NSString *readOnly = MVWord(@"HAR files are read-only. You can copy addresses, but not mock or repeat requests.");
-  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [body isEqual:@"ok: true"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
+  NSString *readOnly = MVWord(@"A HAR file is read-only. Repeating and pausing require an active capture.");
+  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [body isEqual:@"ok: true"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkRepeat") && MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
   // a name as long as the one Save HAR gives is the window's title, and takes no room from Close HAR: whole in a window
   // as it opens, and in one at its least size, where the system cuts it, under the pointer on Close HAR
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";

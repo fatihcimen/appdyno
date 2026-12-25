@@ -85,7 +85,9 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Some requests are too long to show.", "Bazı istekler gösterilemeyecek kadar uzun."},
     {"HAR file", "HAR dosyası"},
     {"Close HAR", "HAR'ı Kapat"},
-    {"HAR files are read-only. You can copy addresses, but not mock or repeat requests.", "HAR dosyaları salt okunurdur. Adresleri kopyalayabilirsiniz, ama istekleri sahteleyemez ya da yineleyemezsiniz."},
+    {"A HAR file is read-only. Repeating and pausing require an active capture.", "HAR dosyası salt okunurdur. Yinelemek ve duraklatmak için etkin bir yakalama gerekir."},
+    {"To mock an answer from this file, open it in a device's Network window.", "Bu dosyadaki bir yanıtı sahtelemek için dosyayı bir cihazın Ağ penceresinde açın."},
+    {"Rules and network speed act on a capture, not on a HAR file", "Kurallar ve ağ hızı bir yakalamada geçerlidir, HAR dosyasında değil"},
     // a search in a file's headers and bodies, and the part that held what was looked for
     {"Searching headers and bodies", "Başlıklarda ve gövdelerde aranıyor"},
     {"GraphQL errors", "GraphQL hatası"},

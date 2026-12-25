@@ -9,6 +9,7 @@ import {
   whatDiffers,
   type Policy,
 } from '@appdyno/ops';
+import { copyAs, type CopyForm } from './window-network-copy.js';
 
 export const NOT_KEPT =
   'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
@@ -97,8 +98,9 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
 });
 
 /**
- * One request whole and two compared, told to a window as its card sets them out, wherever they were read: a capture, or
- * a HAR file, which needs no device. Cleaned as an agent's are, unless the person asked for them as they were sent.
+ * One request whole, or as code that makes it again, and two compared, told to a window as its card sets them out,
+ * wherever they were read: a capture, or a HAR file, which needs no device. Cleaned as an agent's are, unless the person
+ * asked for them as they were sent.
  */
 export function networkShows(
   policy: Policy,
@@ -126,6 +128,19 @@ export function networkShows(
     });
   };
 
+  /** A request as code that makes it again, in the form asked, its parts as the window shows them. */
+  const showCopied = ({ entry, detail }: Whole, form: CopyForm, real = false) => {
+    const show = as(real);
+    tell({
+      copy: copyAs(form, {
+        method: entry.method ?? 'GET',
+        url: show(entry.url ?? ''),
+        headers: cleanHeaders(show, detail?.requestHeaders ?? {}),
+        ...(detail?.requestBody !== undefined && { body: show(detail.requestBody) }),
+      }),
+    });
+  };
+
   /** What differs between two requests whole, or why it cannot be said: on the card, where that asked by itself. */
   const showCompared = (asked: Comparing, was?: Whole, now?: Whole) => {
     const { id, diff, real = false, card } = asked;
@@ -138,5 +153,5 @@ export function networkShows(
     else answer({ ok: false, text: why });
   };
 
-  return { clean, as, showWhole, showCompared };
+  return { clean, showWhole, showCopied, showCompared };
 }

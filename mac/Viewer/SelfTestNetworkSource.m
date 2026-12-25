@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "Words.h"
 
 static NSArray<NSDictionary *> *listed(void) {
@@ -63,11 +64,18 @@ static void checkOver(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"source: a HAR's window goes by its file, and says it is one", [pane.home.title isEqual:@"shop.har"] && [pane.home.subtitle isEqual:MVWord(@"HAR file")], [NSString stringWithFormat:@"%@ | %@", pane.home.title, pane.home.subtitle]);
   MVCheck(@"source: no word of the capture under it stands over the file's requests", !pane.note.length && [more.toolTip isEqual:MVWord(@"More")] && [pane.stateSaid isEqual:[@"shop.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])]], [NSString stringWithFormat:@"%@ | %@ | %@", pane.note, more.toolTip, pane.stateSaid]);
   MVCheck(@"source: it is closed by a button that says what it closes, and is not the window's main one", MVStands(shut, MVNetworkTop(pane)) && [shut.title isEqual:MVWord(@"Close HAR")] && [shut isKindOfClass:MVBarAct.class] && go.hidden, [NSString stringWithFormat:@"%@ | %d", shut.title, go.hidden]);
-  NSString *readOnly = MVWord(@"HAR files are read-only. You can copy addresses, but not mock or repeat requests.");
+  NSString *readOnly = MVWord(@"A HAR file is read-only. Repeating and pausing require an active capture.");
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
   MVPump(0.1);
   NSButton *actions = MVFindControl(pane, @"networkActions");
-  MVCheck(@"source: what a file does not take says so in each item, and Copy Address is offered as it says", [actions.toolTip isEqual:readOnly] && [whyOf(pane, @"networkCurl") isEqual:readOnly] && [whyOf(pane, @"networkRepeat") isEqual:readOnly] && !whyOf(pane, @"networkCopyUrl"), [NSString stringWithFormat:@"%@ | %@", actions.toolTip, whyOf(pane, @"networkCurl")]);
+  MVCheck(@"source: what a file does not take says so in each item, and Copy Address is offered as it says", [actions.toolTip isEqual:readOnly] && [whyOf(pane, @"networkHoldFrom") isEqual:readOnly] && [whyOf(pane, @"networkRepeat") isEqual:readOnly] && !whyOf(pane, @"networkCopyUrl"), [NSString stringWithFormat:@"%@ | %@", actions.toolTip, whyOf(pane, @"networkHoldFrom")]);
+  [sent removeAllObjects];
+  NSArray<NSString *> *copies = @[@"networkCurl", @"networkFetch", @"networkUrlSession"];
+  for (NSString *name in copies) [pane act:name on:@"8"];
+  MVCheck(@"source: a file's request copies as code, as a capture's does, and fills a rule", [[sent valueForKey:@"name"] isEqual:copies] && !whyOf(pane, @"networkMockFrom"), [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkMockFrom")]);
+  NSView *rules = MVFindNamed(MVNetworkTop(pane), @"networkShowRules"), *speed = MVFindNamed(MVNetworkTop(pane), @"networkThrottle");
+  NSString *capture = MVWord(@"Rules and network speed act on a capture, not on a HAR file");
+  MVCheck(@"source: Rules and the speed say that they act on a capture, not on a file", [rules.toolTip isEqual:capture] && [speed.toolTip isEqual:capture], [NSString stringWithFormat:@"%@ | %@", rules.toolTip, speed.toolTip]);
   [sent removeAllObjects];
   [shut performClick:nil];
   MVCheck(@"source: Close HAR asks for the capture's list back", [sent.firstObject isEqual:@{@"op": @"control",
