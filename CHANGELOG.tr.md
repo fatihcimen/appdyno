@@ -22,6 +22,7 @@
 
 ### Değişenler
 
+- Ağ penceresinde bir isteğin kartı nasıl bittiğini sözcükleriyle söylüyor, `503 Service Unavailable` gibi; başarısız olduysa, bekliyorsa ya da sahte yanıt aldıysa bir etiket içinde; ardından yöntemi, süresi, boyutu ve host'u öne çıkan adresi geliyor. **Yinele** ve **Sahtele** artık düğme, çalışamadıklarında soluklaşıp nedenini söylüyorlar, gerisi **Diğer**'de. Bunlar **Eylemler**'in ardındaydı.
 - Ağ penceresinde bir isteğin kartında **Yanıt**, **İstek**, **Başlıklar** ve **Zamanlama** sekmeleri var ve sonraki istek sizin bulunduğunuz sekmeyle açılıyor. Kart her seferinde **Başlıklar**'a dönüyordu, sürenin nasıl geçtiği de kartın ilk satırlarını gövdeden alıyordu. **İstek** adresin ne istediğini sıralıyor ve bir GraphQL sorgusunu satırlara ayırıyor, **Zamanlama** isteğin nasıl bağlandığını söylüyor. ⇧⌘] ve ⇧⌘[ aralarında geçiyor.
 - Ağ penceresinde bir isteğin başlıkları bir tablodur: önce gelen, sonra gönderilen; uzun bir değer üç satırda durur ve bir tıklamayla bütünüyle açılır; noktaların yerinde kilitle **Gizli** yazar. **Gövdede Bul** onların içinde de arar ve bulduğu değeri açar.
 - Ağ penceresinde bir JSON gövdesi ağaç olarak açılır; **Ağaç**, **Metin** ve **Yapı** üstünde sözcük olarak durur. **Gövdede Bul** ağaçta ve metinde aynı çalışır: her yeri işaretler, kaçıncısının göründüğünü söyler ve sonrakine gider. Listenin arandığı sözcükler gövdede hemen aranır. Ağaç yalnızca eşleşen satırları bırakıyordu, metinde Mac'in kendi arama çubuğu vardı ve ikisi de listenin aramasını bilmiyordu.

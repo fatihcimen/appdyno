@@ -250,7 +250,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)act:(NSString *)name on:(nullable NSString *)key;
 - (void)act:(NSString *)name value:(NSString *)said on:(nullable NSString *)key;
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(MVRow *)row;
-/// A deed of the card's Actions, on the request chosen, or its messages asked for.
+/// A deed of the card's head, on the request chosen, or its messages asked for.
 - (void)detailAct:(NSString *)name;
 /// A held request let go or failed in the card: sent with whether it was shown with real values.
 - (void)heldSent:(NSDictionary *)control;

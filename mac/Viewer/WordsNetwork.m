@@ -136,7 +136,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Settings, General, About, Certificate Trust Settings: full trust for %@.", "Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları: %@ için tam güven."},
     {"To undo: Remove Profile there, and Configure Proxy: Off.", "Geri almak için: orada Profili Sil, ve Proxy’yi Ayarla: Kapalı."},
     // what is done to a request, in its card's Actions, a row's menu and the menu bar's Network menu
-    {"Actions", "Eylemler"},
     {"Open in Window", "Pencerede Aç"},
     {"Copy as fetch", "fetch Olarak Kopyala"},
     {"Copy as URLSession", "URLSession Olarak Kopyala"},

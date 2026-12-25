@@ -136,17 +136,19 @@ NSArray<NSArray<NSString *> *> *MVNetworkFacts(NSDictionary *timings);
 @property(nonatomic, readonly) NSString *said;
 @end
 
-/// The head of a request's card: how it ended on a line of its own, whole; its address; and Actions beside it.
-@interface MVNetworkHead : NSStackView
+/// The head of a request's card: how it ended, its address, why it failed, and what is done with it most, over More.
+@interface MVNetworkHead : NSView <MVTakesTextSize>
 - (void)showEntry:(NSDictionary *)entry;
-/// A deed of its Actions was chosen, by its name; and whether one acts now, as the pane says.
+/// A deed was chosen, by a button of its own or in More, by its name; and why one cannot act now, as the pane says.
 @property(nonatomic, copy, nullable) void (^onDeed)(NSString *name);
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(NSString *name);
 /// Real values show, which a copy's words say.
 @property(nonatomic) BOOL real;
 /// What acts on a capture is off while none runs, with why: the capture ended where `why` is nil.
 - (void)showLive:(BOOL)live why:(nullable NSString *)why;
-/// Its status, its reason and its address, as a person reads them.
+/// How high it stands in a card that gives it this width, and is itself this high.
+- (CGFloat)highIn:(NSSize)card;
+/// How it ended, its figures, its address and its reason, as a person reads them.
 @property(nonatomic, readonly) NSString *said;
 @end
 

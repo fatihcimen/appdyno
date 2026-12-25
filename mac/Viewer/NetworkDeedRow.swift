@@ -1,0 +1,167 @@
+// What is done with a request most, on its card in the Network window: a button each, made from one list, and More,
+// which opens every deed there is. One that cannot work now is dim and says why under the pointer. They draw their own
+// marks and words: AppKit fades a button's in a window behind others, which this one usually is.
+import AppKit
+
+private let high = 24.0, side = 10.0, gap = 5.0, between = 6.0
+
+/// The buttons, first to last: each by its deed's name, with the short word it goes by here.
+private let offered = [
+  (name: "networkRepeat", words: "Repeat", symbol: "arrow.clockwise"),
+  (name: "networkMockFrom", words: "Mock", symbol: "arrow.triangle.turn.up.right.diamond")
+]
+
+/// How a button of the row is drawn: its mark, its words where it has room for them, and what stands at its end.
+private struct DeedLook {
+  let symbol: String
+  let words: String
+  var tail: String?
+
+  private func image(_ name: String, _ size: CGFloat) -> NSImage? {
+    MVSymbol(name, MVInkColor(), size * MVPaneTextScale(), .medium)
+  }
+
+  private var set: NSAttributedString {
+    NSAttributedString(string: words, attributes: [.font: MVPaneFont(12, .medium), .foregroundColor: MVInkColor()])
+  }
+
+  private var parts: [CGFloat] {
+    [image(symbol, 11)?.size.width, words.isEmpty ? nil : set.size().width, tail.flatMap { image($0, 8) }?.size.width]
+      .compactMap { $0.map { ceil($0) } }
+  }
+
+  var size: NSSize {
+    let scale = MVPaneTextScale(), parts = parts
+    let wide = parts.reduce(0, +) + gap * Double(parts.count - 1) + 2 * (words.isEmpty ? 7 : side)
+    return NSSize(width: wide, height: ceil(high * scale))
+  }
+
+  func draw(in bounds: NSRect, isOn: Bool, isPressed: Bool) {
+    guard let page = NSGraphicsContext.current?.cgContext else { return }
+    page.saveGState()
+    if !isOn {
+      // as one layer: a mark drawn by itself takes no alpha of the context's
+      page.setAlpha(0.45)
+      page.beginTransparencyLayer(auxiliaryInfo: nil)
+    }
+    let box = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+    MVRule(isPressed ? 0.16 : 0.07).setFill()
+    box.fill()
+    if MVStrongContrast() {
+      MVRule(0.6).setStroke()
+      box.stroke()
+    }
+    var left = words.isEmpty ? 7 : side
+    let put = { (image: NSImage?) in
+      guard let image else { return }
+      let place = NSRect(origin: NSPoint(x: left, y: round(bounds.midY - image.size.height / 2)), size: image.size)
+      image.draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+      left += ceil(image.size.width) + gap
+    }
+    put(image(symbol, 11))
+    if !words.isEmpty {
+      let size = set.size()
+      set.draw(at: NSPoint(x: left, y: round(bounds.midY - size.height / 2)))
+      left += ceil(size.width) + gap
+    }
+    put(tail.flatMap { image($0, 8) })
+    if !isOn { page.endTransparencyLayer() }
+    page.restoreGState()
+  }
+}
+
+final class DeedButton: MVBarButton, MVShowsWords {
+  var symbol = ""
+  var isBrief = false
+
+  private var look: DeedLook { DeedLook(symbol: symbol, words: shownWords) }
+  var shownWords: String { isBrief ? "" : title }
+  override var wantsUpdateLayer: Bool { false }
+  override var intrinsicContentSize: NSSize { look.size }
+  override func draw(_: NSRect) { look.draw(in: bounds, isOn: isEnabled, isPressed: isHighlighted) }
+  override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill() }
+  override var focusRingMaskBounds: NSRect { bounds }
+}
+
+/// Every deed there is, by its name and key.
+final class DeedMenu: NSPopUpButton, MVShowsWords {
+  var isBrief = false
+
+  private var look: DeedLook { DeedLook(symbol: "ellipsis", words: shownWords, tail: "chevron.down") }
+  var shownWords: String { isBrief ? "" : itemArray.first?.title ?? "" }
+  override var wantsUpdateLayer: Bool { false }
+  override var intrinsicContentSize: NSSize { look.size }
+  override func draw(_: NSRect) { look.draw(in: bounds, isOn: isEnabled, isPressed: isHighlighted) }
+  override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill() }
+  override var focusRingMaskBounds: NSRect { bounds }
+}
+
+final class DeedRow: NSView {
+  let more = DeedMenu(frame: .zero, pullsDown: true)
+  private let buttons: [DeedButton]
+
+  init(target: AnyObject, deed: Selector, chosen: Selector) {
+    buttons = offered.compactMap { one in
+      let button = MVMadeButton(DeedButton.self, MVWord(one.words), target, deed) as? DeedButton
+      button?.identifier = NSUserInterfaceItemIdentifier(one.name)
+      button?.symbol = one.symbol
+      button?.isBordered = false
+      return button
+    }
+    super.init(frame: .zero)
+    more.identifier = NSUserInterfaceItemIdentifier("networkActions")
+    more.isBordered = false
+    more.menu = MVNetworkDeedsMenu("", target, chosen)
+    more.menu?.insertItem(withTitle: MVWord("More"), action: nil, keyEquivalent: "", at: 0)
+    more.setAccessibilityLabel(MVWord("More"))
+    for button in buttons { addSubview(button) }
+    addSubview(more)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  /// Marks alone, where the card has no room for the words.
+  var isBrief = false {
+    didSet {
+      if isBrief == oldValue { return }
+      for button in buttons { button.isBrief = isBrief }
+      more.isBrief = isBrief
+      take()
+    }
+  }
+
+  func take() {
+    for part in all { part.needsDisplay = true }
+    needsLayout = true
+  }
+
+  /// Whether each works now, and why where it does not.
+  func say(whyOff: (String) -> String?) {
+    for button in buttons {
+      let name = button.identifier?.rawValue ?? "", why = whyOff(name)
+      button.isEnabled = why == nil
+      button.toolTip = why.map { MVWord($0) } ?? MVNetworkDeedTitle(name, false)
+      button.setAccessibilityLabel(MVNetworkDeedTitle(name, false))
+      button.setAccessibilityHelp(why.map { MVWord($0) })
+    }
+  }
+
+  private var all: [NSButton] { buttons + [more] }
+
+  override var intrinsicContentSize: NSSize {
+    let sizes = all.map(\.intrinsicContentSize)
+    let wide = sizes.reduce(0) { $0 + $1.width } + between * Double(sizes.count - 1)
+    return NSSize(width: wide, height: sizes.map(\.height).max() ?? 0)
+  }
+
+  override func layout() {
+    super.layout()
+    var left = 0.0
+    for part in all {
+      let size = part.intrinsicContentSize
+      part.frame = NSRect(x: left, y: 0, width: size.width, height: bounds.height)
+      left += size.width + between
+    }
+  }
+}

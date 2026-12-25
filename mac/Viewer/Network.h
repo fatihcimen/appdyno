@@ -208,14 +208,14 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// Why what acts on it is off, where not that the capture ended; and the request forgotten, as another source's come.
 @property(nonatomic, copy, nullable) NSString *offWhy;
 - (void)forget;
-/// A deed of its Actions was chosen, by its name, or its messages are asked for: `networkCurl`, `networkMessages`.
+/// A deed of its head was chosen, by its name, or its messages are asked for: `networkCurl`, `networkMessages`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
 /// What a person does with a value of a body it shows: `networkOnlyValue` with the value itself, `networkMockFrom` with
 /// its path.
 @property(nonatomic, copy, nullable) void (^onValue)(NSString *name, NSString *said);
 /// The words the list was searched by, which the find of a body begins with.
 @property(nonatomic, copy, nullable) NSString *listWords;
-/// Why a deed of its Actions does not act on the request it shows now, as the pane says; nil where it does.
+/// Why a deed of its head does not act on the request it shows now, as the pane says; nil where it does.
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(NSString *name);
 /// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
 - (void)showHeld:(NSDictionary *)held;

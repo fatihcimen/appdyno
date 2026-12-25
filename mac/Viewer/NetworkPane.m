@@ -206,7 +206,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
   if ([name isEqual:@"networkGo"]) return [self go:nil];
   if ([name isEqual:@"networkRead"]) return [self readAgain:nil];
-  // what is done to the request chosen, or to the two chosen, as its Actions do it
+  // what is done to the request chosen, or to the two chosen, as its card does it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;
   if ([name isEqual:@"networkSave"]) return [self saveHar];

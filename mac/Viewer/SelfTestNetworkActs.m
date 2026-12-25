@@ -62,7 +62,7 @@ static NSArray<NSString *> *itemsOf(NSMenu *menu) {
   return items;
 }
 
-/// The same deeds in the card's Actions, a row's menu and the menu bar's Network menu, by one list; and each, chosen in
+/// The same deeds in the card's More, a row's menu and the menu bar's Network menu, by one list; and each, chosen in
 /// the card, sent as the op an agent calls takes it, as real as the window shows.
 static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
@@ -84,7 +84,7 @@ static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   // and closed, as a person's click elsewhere closes it: the row it was opened on is outlined no more
   [list.tableView didCloseMenu:list.rowMenu withEvent:right];
   NSString *keys = [[barred filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"NOT SELF ENDSWITH ' 0' AND SELF != '—'"]] componentsJoinedByString:@" | "];
-  MVCheck(@"actions: the card's Actions, a row's menu and the menu bar's Network menu offer the same deeds, each by name and key, in one order", pulled.count == MVNetworkDeedNames().count + 5 && [pulled isEqual:barred] && [rowed isEqual:barred] && [actions.itemTitles.firstObject isEqual:MVWord(@"Actions")], [NSString stringWithFormat:@"%@ ; %@", [pulled componentsJoinedByString:@" | "], [rowed componentsJoinedByString:@" | "]]);
+  MVCheck(@"actions: the card's More, a row's menu and the menu bar's Network menu offer the same deeds, each by name and key, in one order", pulled.count == MVNetworkDeedNames().count + 5 && [pulled isEqual:barred] && [rowed isEqual:barred] && [actions.itemTitles.firstObject isEqual:MVWord(@"More")], [NSString stringWithFormat:@"%@ ; %@", [pulled componentsJoinedByString:@" | "], [rowed componentsJoinedByString:@" | "]]);
   MVCheck(@"actions: Open in Window, Compare, Copy as cURL and Repeat have keys", [keys containsString:@"networkRequestWindow"] && [keys containsString:@"networkCompare"] && [keys containsString:@"networkCurl"] && [keys containsString:@"networkRepeat "], keys);
   // each copy as the op makes it, real values asked for as the window shows them
   [pane choose:@"networkReal"];
@@ -165,7 +165,7 @@ static void checkOwnWindow(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *
     if ([view isKindOfClass:MVNetworkDetailView.class]) card = (MVNetworkDetailView *)view;
   [own layoutIfNeeded];
   if (getenv("APPDYNO_NETPANE_LOOK")) MVWriteWindow(own, [@(getenv("APPDYNO_NETPANE_LOOK")) stringByAppendingPathComponent:@"request-window.png"]);
-  MVCheck(@"window: its parts go to it by its id, while the card beside the list shows another", [card.head hasPrefix:@"500 | "] && [card.text containsString:@"down"] && [pane.detail containsString:@"https://a.test/x"] && ![pane.detail containsString:@"down"], card.text);
+  MVCheck(@"window: its parts go to it by its id, while the card beside the list shows another", [card.head hasPrefix:@"500 Internal Server Error | "] && [card.text containsString:@"down"] && [pane.detail containsString:@"https://a.test/x"] && ![pane.detail containsString:@"down"], card.text);
   [sent removeAllObjects];
   [pane choose:@"networkReal"];
   MVCheck(@"window: real values shown, it is asked for again as it was sent", [sent containsObject:@{@"op": @"control",

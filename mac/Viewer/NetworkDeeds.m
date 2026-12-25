@@ -1,5 +1,5 @@
 // What can be done to one request of the Network window, written once: each by the name the parent takes it by, its
-// words and its key where it has one, in groups, what a person does most first. The card's Actions, a row's menu and the menu
+// words and its key where it has one, in groups, what a person does most first. The card's More, a row's menu and the menu
 // bar's Network menu are each made from this list, so that an act cannot be in one and missing from another.
 #import "Network.h"
 #import "Words.h"
