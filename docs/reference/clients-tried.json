@@ -9,5 +9,17 @@
     "Codex CLI": "0.180.0",
     "Cline CLI": "3.0.77",
     "MCP Inspector": "2.20.0"
-  }
+  },
+  "reads": [
+    {
+      "device": "iPhone 17 Pro simulator (iOS 27.2)",
+      "first": 1513,
+      "next": 29
+    },
+    {
+      "device": "API 37 emulator",
+      "first": 834,
+      "next": 32
+    }
+  ]
 }

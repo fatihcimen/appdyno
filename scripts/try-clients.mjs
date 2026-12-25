@@ -1,24 +1,47 @@
 #!/usr/bin/env node
 // Connects each MCP client that needs no account to a published appdyno, and tells the README and the guide of it. All on
 // an empty home of its own: the clients and appdyno from npm, signed in to nothing, no model called and every device shut
-// out. Nothing is written unless every client did what those pages say of it:
-//   node scripts/try-clients.mjs [--appdyno <version>] [--keep]
+// out. Then that install reads the screen of the two devices named, a simulator and an emulator that are up, and the
+// first read is timed. Nothing is written unless every client did what those pages say of it:
+//   node scripts/try-clients.mjs --ios <udid> --android <serial> [--appdyno <version>] [--keep]
 // `--keep` leaves the home where it was made, to look into.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { URL } from 'node:url';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { keep } from './clients-tried.mjs';
+import { stopRunner } from './stop-runner.mjs';
 
 const { values: flags } = parseArgs({
-  options: { appdyno: { type: 'string', default: 'latest' }, keep: { type: 'boolean' } },
+  options: {
+    ios: { type: 'string' },
+    android: { type: 'string' },
+    appdyno: { type: 'string', default: 'latest' },
+    keep: { type: 'boolean' },
+  },
 });
+
+const { ios, android } = flags;
+if (!ios || !android) {
+  console.error(
+    'usage: try-clients.mjs --ios <udid> --android <serial> [--appdyno <version>] [--keep]',
+  );
+  process.exit(2);
+}
+const SDK = process.env.ANDROID_HOME ?? join(homedir(), 'Library/Android/sdk');
+const ADB = join(SDK, 'platform-tools/adb');
+/** Where a device's own tools are, for the servers that drive one. */
+const TOOLS = {
+  ANDROID_HOME: SDK,
+  ...(process.env.DEVELOPER_DIR && { DEVELOPER_DIR: process.env.DEVELOPER_DIR }),
+};
 
 /** Each client's package, its command, and what its version is said with. */
 const CLIENTS = /** @type {const} */ ({
@@ -131,6 +154,67 @@ function codexTools() {
     const clientInfo = { name: 'try-clients', title: 'try-clients', version: '1' };
     send({ id: 1, method: 'initialize', params: { clientInfo } });
   }).finally(() => server.kill());
+}
+
+/** What this Mac's own tool says, with its own settings. @param {string} cmd @param {string[]} args */
+const own = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' }).stdout.trim();
+
+/** A simulator by its model and system. @param {string} udid */
+function simulatorName(udid) {
+  const { devices } =
+    /** @type {{ devices: Record<string, { udid: string; deviceTypeIdentifier: string }[]> }} */ (
+      jsonIn(own('xcrun', ['simctl', 'list', 'devices', 'booted', '-j']))
+    );
+  for (const [runtime, sims] of Object.entries(devices)) {
+    const sim = sims.find((d) => d.udid === udid);
+    const [system = '', ...version] = runtime.split('.').at(-1)?.split('-') ?? [];
+    const model = sim?.deviceTypeIdentifier.split('.').at(-1)?.replaceAll('-', ' ');
+    if (model) return `${model} simulator (${system} ${version.join('.')})`;
+  }
+  throw new Error(`no simulator ${udid} is up`);
+}
+
+/** An emulator by its API level. @param {string} serial */
+function emulatorName(serial) {
+  if (!serial.startsWith('emulator-')) throw new Error(`${serial} is not an emulator`);
+  return `API ${own(ADB, ['-s', serial, 'shell', 'getprop', 'ro.build.version.sdk'])} emulator`;
+}
+
+/**
+ * How long this install takes to read a screen for the first time, from its server's start, and then again.
+ * @param {string} id
+ * @param {string} device
+ */
+async function firstRead(id, device) {
+  const client = new Client({ name: 'try-clients', version: '1' });
+  const read = async () => {
+    const answer = await client.callTool(
+      { name: 'read_screen', arguments: {} },
+      { timeout: 20 * 60_000, resetTimeoutOnProgress: true, onprogress: () => undefined },
+    );
+    if (answer.isError) throw new Error(`${device}: ${JSON.stringify(answer.content)}`);
+  };
+  const began = performance.now();
+  await client.connect(
+    new StdioClientTransport({
+      command: 'appdyno',
+      args: ['mcp', '--device', id],
+      env: { ...env, ...TOOLS, APPDYNO_ALLOW_DEVICES: `^${id}$` },
+      cwd: project,
+      stderr: 'ignore',
+    }),
+  );
+  try {
+    await read();
+    const first = Math.round(performance.now() - began);
+    const again = performance.now();
+    await read();
+    const next = Math.round(performance.now() - again);
+    console.log(`ok   ${device}: first screen in ${first} ms, the next in ${next} ms`);
+    return { device, first, next };
+  } finally {
+    await client.close();
+  }
 }
 
 /** A port nothing listens on. @returns {Promise<number>} */
@@ -248,12 +332,20 @@ try {
     http.kill();
   }
 
+  // the adb server outlives this run: it starts under the real home, not one about to go
+  own(ADB, ['start-server']);
+  const reads = [
+    await firstRead(ios, simulatorName(ios)),
+    await firstRead(android, emulatorName(android)),
+  ];
+
   const clients = Object.fromEntries(
     Object.entries(CLIENTS).map(([name, [pkg]]) => [name, versionOf(pkg)]),
   );
-  keep({ appdyno, on: new Date().toISOString().slice(0, 10), tools, clients });
+  keep({ appdyno, on: new Date().toISOString().slice(0, 10), tools, clients, reads });
   console.log('the README and the guide say this run: read them, then commit them with the record');
 } finally {
+  stopRunner(home, ios);
   if (flags.keep) console.log(`left: ${temp}`);
   else rmSync(temp, { recursive: true, force: true });
 }
