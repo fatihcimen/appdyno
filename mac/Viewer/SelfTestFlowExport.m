@@ -111,6 +111,7 @@ void MVCheckFlowExport(void) {
     [window.nsWindow orderOut:nil];
   }
   MVTestTurkish(NO);
+  MVCheckSelect();
 }
 
 void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {

@@ -96,7 +96,7 @@ static const double kOpensWide = 780;
       [weak keepInspector];
     };
     _inspector.onFlowClick = ^{
-      [weak watchElements];
+      [weak clickChosen];
     };
     // an issue chosen is marked where it stands, as the element under the pointer is
     _inspector.onMark = ^(NSDictionary *rect) {

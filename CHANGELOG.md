@@ -6,6 +6,7 @@
 
 ### Added
 
+- **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
 - **New Request** (⌥⌘C) in the Network window sends a request you write from this Mac, to an address the app has called in the capture. Only a request already in the list could be sent again.
 - **Edit and Repeat** and a paused request have a row for each query item and header, a JSON body in colour that says the line it breaks at, and **Format**. Their headers were one text, and a query was edited inside its address. A paused request also has **Send Unchanged**.
 - A HAR file or a run's report dropped on a Network window opens in it.
@@ -65,6 +66,7 @@
 
 ### Fixed
 
+- A click that copies or asserts an element waits for the screen a person sees: one made as the pane opened answered "Nothing is named there", or from the screen read when the pane was last open.
 - Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
 - Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
 - A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.

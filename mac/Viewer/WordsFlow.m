@@ -72,6 +72,7 @@ const MVWordRow MVWordTableFlow[] = {
     {"Replay passed: %@ steps in %@ s", "Yeniden oynatma geçti: %2$@ sn'de %1$@ adım"},
     {"Replay stopped", "Yeniden oynatma durduruldu"},
     {"Replay failed at step %@", "Yeniden oynatma %@. adımda başarısız oldu"},
+    {"Select Element", "Öğe Seç"},
     {"Replay From Step %@", "%@. Adımdan Oynat"},
     {"Goes on from there, on the screen the device is on", "Oradan, cihazın bulunduğu ekranda devam eder"},
     {"Details", "Ayrıntılar"},

@@ -62,8 +62,6 @@ NSTextField *MVPaneHeading(NSString *text);
 @property(nonatomic, readonly, nullable) NSString *clickDoes;
 /// A person chose what a click does.
 @property(nonatomic, copy, nullable) void (^onClick)(void);
-/// The window says what the pointer is over.
-@property(nonatomic) BOOL looking;
 /// A recording runs.
 @property(nonatomic) BOOL recording;
 - (void)chooseClick:(NSString *)does;

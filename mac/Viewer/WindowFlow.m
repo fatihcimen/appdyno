@@ -1,28 +1,61 @@
 // A window's part in a recording and in what is under the pointer: the parent reads and writes, the pane says what it
 // is told, and this keeps the two and the picture in step.
+#import "Peers.h"
+#import "Style.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 @implementation MVWindow (Flow)
 
-/// The pointer is asked about only while the Flow pane shows: an element's read costs the device.
+/// The pointer is asked about only while the Flow pane shows or an element is to be selected: its read costs the device.
 - (void)watchElements {
   // one not made yet holds no click and looks at nothing: Flow chosen has made it
   MVFlowPane *pane = (MVFlowPane *)[self.inspector madePane:MVPaneFlow];
   MVView *view = (MVView *)self.screenView;
-  BOOL wanted = self.inspecting && self.inspector.flowing;
+  BOOL flowing = self.inspecting && self.inspector.flowing, wanted = flowing || _selecting;
   // a click to copy or assert is the pane's: left, a click touches again, and the pane says Touch when it comes back
-  if (!wanted && pane.clickDoes) [pane chooseClick:@""];
-  view.clickDoes = wanted ? pane.clickDoes : nil;
+  if (!flowing && pane.clickDoes) [pane chooseClick:@""];
+  if (flowing && _selecting && !pane.clickDoes) [pane chooseClick:@"copy"];
+  view.clickDoes = flowing ? pane.clickDoes : _selecting ? @"copy"
+                                                         : nil;
+  if (wanted == view.inspects) return;
   view.inspects = wanted;
-  if (wanted == pane.looking) return;
-  pane.looking = wanted;
   if (!wanted) [view showMark:nil];
   MVEmitFrom(self.screenView, @{@"op": @"inspect", @"on": @(wanted)});
 }
 
 - (void)chooseClick:(NSString *)does {
   [self.inspector.flow chooseClick:does];
+}
+
+- (void)clickChosen {
+  if (_selecting && ![((MVFlowPane *)[self.inspector madePane:MVPaneFlow]).clickDoes isEqual:@"copy"]) _selecting = NO;
+  [self showSelecting];
+}
+
+- (void)selectElement {
+  if ([self endSelecting]) return;
+  _selecting = YES;
+  [self showSelecting];
+  // Esc is this window's while it is on, wherever the keyboard was
+  [self.nsWindow makeFirstResponder:self.screenView];
+}
+
+- (BOOL)endSelecting {
+  if (!_selecting) return NO;
+  _selecting = NO;
+  if (self.inspecting && self.inspector.flowing) [self.inspector.flow chooseClick:@""];
+  [self showSelecting];
+  return YES;
+}
+
+- (void)showSelecting {
+  [self paintSelecting];
+  [self watchElements];
+}
+
+- (void)paintSelecting {
+  [self.bar paint:@"selectElement" symbol:MVControlSymbol(@"selectElement") color:_selecting ? MVAccent() : MVInkColor()];
 }
 
 - (void)showFlow:(NSDictionary *)message {
@@ -46,7 +79,7 @@
 
 - (void)showElement:(NSDictionary *)message {
   [(MVView *)self.screenView showMark:message[@"rect"]];
-  [self.inspector.flow showElement:message];
+  [(MVFlowPane *)[self.inspector madePane:MVPaneFlow] showElement:message];
 }
 
 @end

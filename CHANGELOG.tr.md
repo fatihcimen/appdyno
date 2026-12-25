@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Ağ penceresinde **Yeni İstek** (⌥⌘C), yazdığınız bir isteği uygulamanın yakalamada çağırdığı bir adrese bu Mac'ten gönderiyor. Yalnızca listede olan bir istek yeniden gönderilebiliyordu.
 - **Düzenle ve Yinele** ile duraklatılan istekte her sorgu öğesinin ve her başlığın bir satırı, bozulduğu satırı söyleyen renkli bir JSON gövdesi ve **Biçimlendir** var. Başlıklar tek bir metindi, sorgu da adresin içinde düzenleniyordu. Duraklatılan istekte **Değiştirmeden Gönder** de var.
 - Ağ penceresine bırakılan bir HAR dosyası ya da koşu raporu orada açılıyor.
@@ -65,6 +66,7 @@
 
 ### Düzeltilenler
 
+- Bir öğeyi kopyalayan ya da doğrulayan tıklama, kişinin gördüğü ekranı bekliyor: panel açılırken yapılan bir tıklama "Orada adı olan bir şey yok" diyor ya da panelin son açık olduğu zamanki ekrandan yanıt veriyordu.
 - Yakalama bitmeden hemen önce Ağ penceresinin aramasından silinen sözler, aramanın çarkını artık döner bırakmıyor.
 - Bir yakalamayı durdurmak, **Listeyi Temizle** ile çıkarılanları artık Ağ penceresinin listesine geri getirmiyor.
 - Önde olmayan bir Ağ penceresinde bir isteğe ilk tıklama, nereye denk gelirse gelsin onu seçiyor. İki sütunun arasında yalnızca pencereyi öne getiriyordu.

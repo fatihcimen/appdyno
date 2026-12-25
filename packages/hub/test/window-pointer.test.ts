@@ -251,6 +251,38 @@ describe('the element under the pointer', () => {
     expect(t.device.calls.filter((c) => c.name === 'act')).toHaveLength(acts);
   });
 
+  it('copies from the screen a person sees, though it was not read yet or was read before they asked', async () => {
+    const t = setup();
+    const copied = () => t.told.filter((m) => m.op === 'copyText').map((m) => m.text);
+    // Select Element and a click at once: the first read is still to come
+    t.flow.onWindow({ op: 'inspect', on: true });
+    t.flow.onWindow({ op: 'pick', x: 0.5, y: 350 / 2400, as: 'copy' });
+    expect(t.toasts()).toEqual([]);
+    await t.settle();
+    expect(copied()).toEqual(['role=button text="Form"']);
+    // ended, and the app moved on with no one reading it: the screen kept from then is not what is clicked
+    t.flow.onWindow({ op: 'inspect', on: false });
+    await t.settle();
+    t.device.screen = 'form';
+    await vi.advanceTimersByTimeAsync(5_000);
+    t.flow.onWindow({ op: 'inspect', on: true });
+    t.flow.onWindow({ op: 'pick', x: 0.5, y: 550 / 2400, as: 'copy' });
+    await t.settle();
+    expect(copied()).toHaveLength(2);
+    expect(copied()[1]).toContain('Gönder');
+  });
+
+  it('forgets a click it could not answer once no one asks any more', async () => {
+    const t = setup();
+    t.flow.onWindow({ op: 'inspect', on: true });
+    t.flow.onWindow({ op: 'pick', x: 0.5, y: 350 / 2400, as: 'copy' });
+    t.flow.onWindow({ op: 'inspect', on: false });
+    await t.settle();
+    t.flow.onWindow({ op: 'inspect', on: true });
+    await t.settle();
+    expect(t.told.filter((m) => m.op === 'copyText')).toEqual([]);
+  });
+
   it('adds an assertion to a recording, by what the element says where its words do not name it', async () => {
     const t = await opened();
     t.device.screen = 'sent';
