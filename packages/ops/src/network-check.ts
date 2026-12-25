@@ -360,7 +360,12 @@ export function checked(
     return (await readCapture(s, now, true)) ?? read;
   };
   // asked of the device once, at the end of the wait: the app may have started again in it
-  const lacks = async () => (await readCapture(s, now))?.lacks;
+  const lacks = async () => {
+    const last = await readCapture(s, now);
+    const from = last?.entries.find((e) => e.id === w.after)?.at;
+    const past = from !== undefined && Date.parse(from) >= (last?.lacksUntil ?? Infinity);
+    return past ? undefined : last?.lacks;
+  };
   return checkedIn(
     { read: again, detail: answers.detailOf(s, now), lacks, source: now.via },
     w,
