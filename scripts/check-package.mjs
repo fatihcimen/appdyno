@@ -22,6 +22,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { must } from '@appdyno/core';
 import { checkAsStranger, EXAMPLES } from '../packages/appdyno/scripts/stranger.mjs';
+import { stopRunner } from './stop-runner.mjs';
 
 const { values: flags } = parseArgs({
   options: {
@@ -172,22 +173,6 @@ async function drive(device, app, keys) {
   });
 }
 
-/**
- * A runner outlives its server: stopped here, or it would run on from files about to go.
- * @param {string} udid
- */
-function stopRunner(udid) {
-  const state = join(HOME, 'Library/Caches/appdyno', `ios-${udid}.json`);
-  if (!existsSync(state)) return;
-  try {
-    /** @type {unknown} */
-    const runner = JSON.parse(readFileSync(state, 'utf8'));
-    process.kill(/** @type {{ pid: number }} */ (runner).pid, 'SIGTERM');
-  } catch {
-    /* gone already */
-  }
-}
-
 try {
   console.log(`PATH=${PATH}`);
   const tarball = await step('npm pack', () => {
@@ -280,7 +265,7 @@ try {
 } finally {
   if (flags.keep) console.log(`kept ${temp}`);
   else {
-    if (flags.ios) stopRunner(flags.ios);
+    if (flags.ios) stopRunner(HOME, flags.ios);
     rmSync(temp, { recursive: true, force: true });
   }
 }
