@@ -32,6 +32,8 @@
 
 ### Changed
 
+- **Goals** and **Help** in the hub are plain pages: a title, headings, and rows with a line between. Each stood in boxes with a coloured tile, so no part of the page led. What a slowdown is measured by, **Launch Time**, **Scrolling** or **A Flow…**, is one control that shows its choice. It was three buttons that looked like three actions.
+- **Follow the Goal** in Help opens Goals at that goal. It opened the page at its top, whichever goal it was.
 - The hub's sidebar has its devices first: what needs you, phones, simulators and emulators, then **Workspace** with Goals, Tools, AI Clients and Help. Each row has one plain symbol, in the Mac's accent colour for a place and a device that runs. The coloured tiles gave a device shut down as much weight as one that runs.
 - **Connect a Phone** is in the **+** menu over the hub's sidebar and, while there is no phone, in a Phones section that says so. It stood first in the list for good, a phone connected or not.
 - Every window stands on one flat colour, as a report's page does: the Inspector and the hub's pages on white or near black, and groups a little off it. Coloured glows stood behind them and took on the hue of the device's screen, so a colour that says failed read differently from corner to corner. The window no longer reads the picture for that hue.

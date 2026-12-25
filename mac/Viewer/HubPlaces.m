@@ -1,6 +1,7 @@
 // The hub's places: how a person comes to each, and what they are told as they do.
 #import "FirstRun.h"
 #import "HubParts.h"
+#import "Paths.h"
 #import "Place.h"
 #import "Settings.h"
 #import "Toast.h"
@@ -68,8 +69,12 @@ static const double kRowClickSeconds = 3;
   if (_help) return _help;
   _help = [MVHelpPane new];
   __weak MVHub *weak = self;
-  _help.onPlace = ^(NSString *title) {
-    [weak goTo:title];
+  _help.onGoal = ^(NSString *path) {
+    [weak goTo:@"Goals"];
+    // the page itself comes a pass after the room makes way for it
+    MVInPasses(@[^{
+      [weak.goalsPane showGoal:path];
+    }]);
   };
   return _help;
 }

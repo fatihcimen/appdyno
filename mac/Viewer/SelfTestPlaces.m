@@ -438,4 +438,5 @@ void MVCheckPlaces(void) {
   checkRowClick(hub);
   MVTapAsks(nil);
   MVCheckOneAct();
+  MVCheckHubPages();
 }

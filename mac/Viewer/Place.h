@@ -205,8 +205,8 @@ NSString *MVSaid(NSDictionary *said);
 - (void)fillOpen:(NSInteger)pane;
 - (void)showNotes:(NSArray<NSDictionary *> *)notes;
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
-/// A prompt's own goal, by the title of its place.
-@property(nonatomic, copy, nullable) void (^onPlace)(NSString *title);
+/// A prompt's own goal was asked for, by the goal's name.
+@property(nonatomic, copy, nullable) void (^onGoal)(NSString *path);
 @end
 
 /// A step's picture: a plain phone and what to do on it, drawn here.

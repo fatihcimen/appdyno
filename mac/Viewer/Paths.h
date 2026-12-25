@@ -12,6 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) void (^onDevice)(NSDictionary *device);
 /// A card's Open, with what it asks of the parent: the hub sends it, and stands the device up once it is open.
 @property(nonatomic, copy, nullable) void (^onOpen)(NSDictionary *ask);
+/// The goal of that name, brought into sight on the page and pointed out: another page led to it.
+- (void)showGoal:(NSString *)path;
 /// Another goal is open on the device, by its title: the card asked for says so, and offers to close it.
 - (void)heardOther:(NSString *)title;
 /// For a test: the file a person would pick for a goal, by the goal's name.
