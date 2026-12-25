@@ -104,14 +104,47 @@ function spanLanes(t: Timeline, p: Plot) {
   ];
 }
 
-/** A request as its mark is titled: its id, what it asked, how it ended, and the step whose action began it. */
+/** What began a request: a step, by its call or after it, as time tells it; the app's own timer; or nothing known. */
+function beganBy(t: Timeline, r: RequestSpan) {
+  if (r.every) return `, ${r.every}, by no step`;
+  const step = r.step === undefined ? undefined : t.steps.marks[r.step];
+  if (r.step === undefined || !step) return '';
+  return `, ${r.at > step.at + step.ms ? 'after' : 'by'} step ${r.step + 1}: ${step.name}`;
+}
+
+/** A request as its mark is titled: its id, what it asked, how it ended, and what began it. */
 const requestTitle = (t: Timeline, r: RequestSpan) =>
-  `${r.id === undefined ? '' : `${r.id} `}${r.name}${r.status ? ` ${r.status}` : ''}${r.step === undefined ? '' : `, by step ${r.step + 1}: ${t.steps.marks[r.step]?.name ?? ''}`}`;
+  `${r.id === undefined ? '' : `${r.id} `}${r.name}${r.status ? ` ${r.status}` : ''}${beganBy(t, r)}`;
+
+/** Requests in the rows of a lane, four deep, as they overlap: `row` says which. */
+const requestMarks = (
+  t: Timeline,
+  p: Plot,
+  marks: RequestSpan[],
+  cls: string,
+  row = (_: RequestSpan, i: number) => i,
+) =>
+  marks
+    .map((r, i) =>
+      span(
+        p,
+        { at: r.at, ms: r.ms ?? 0 },
+        r.failed ? 'late' : cls,
+        4 + (row(r, i) % 4) * 9,
+        7,
+        requestTitle(t, r),
+      ),
+    )
+    .join('');
 
 /** Every row of the page, on one scale. Click anywhere on a plot to go to that moment. */
 export function lanes(t: Timeline) {
   const p = plotOf(t);
   const log = t.logs.marks;
+  const [timed, asked] = [true, false].map((on) =>
+    t.network.marks.filter((r) => (r.every !== undefined) === on),
+  ) as [RequestSpan[], RequestSpan[]];
+  const polled = [...new Set(timed.map((r) => r.name))];
   const spoken = log.flatMap(({ at, level }) => (level ? [{ at, level }] : []));
   return [
     ...spanLanes(t, p),
@@ -129,20 +162,18 @@ export function lanes(t: Timeline) {
     ),
     lane('Frames', t.frames, () => frames(t, p), 'height: its length, to 100 ms'),
     lane('Stalls', t.stalls, () => t.stalls.marks.map((m) => span(p, m, 'late')).join('')),
-    lane('Requests', t.network, () =>
-      t.network.marks
-        .map((r, i) =>
-          span(
-            p,
-            { at: r.at, ms: r.ms ?? 0 },
-            r.failed ? 'late' : 'step',
-            4 + (i % 4) * 9,
-            7,
-            requestTitle(t, r),
+    lane('Requests', { ...t.network, marks: asked }, () => requestMarks(t, p, asked, 'step')),
+    ...(timed.length > 0
+      ? [
+          lane(
+            'Background',
+            { marks: timed },
+            // each address on a row of its own, which shows its beat
+            () => requestMarks(t, p, timed, 'timed', (r) => polled.indexOf(r.name)),
+            'on a timer',
           ),
-        )
-        .join(''),
-    ),
+        ]
+      : []),
     lane(
       'Traffic',
       t.traffic,

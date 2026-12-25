@@ -261,6 +261,32 @@ describe('a request on the clock', () => {
     ]);
   });
 
+  it('is under no step where the app asks it on a timer, with how often', () => {
+    const at = iso(FROM + 600);
+    const t = assemble(
+      gathered({
+        steps: [{ began: FROM + 100, at: FROM + 900, op: 'tap_screen', ok: true }],
+        requests: {
+          entries: [{ id: 4, at, ms: 5, url: 'https://a.example/status' }],
+          timed: [
+            {
+              since: FROM,
+              method: 'GET',
+              place: 'x',
+              everyMs: 5_100,
+              first: FROM,
+              last: FROM,
+              ids: [4, 9],
+            },
+          ],
+        },
+      }),
+    );
+    expect(t.network.marks.map((r) => [r.id, r.step, r.every])).toEqual([
+      [4, undefined, 'every 5 s'],
+    ]);
+  });
+
   it("is under the next step where that step's call began in the millisecond the one before ended", () => {
     const t = assemble(
       gathered({
