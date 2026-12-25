@@ -161,6 +161,10 @@ static void openPage(NSString *english, NSString *turkish) {
   openPage(@"#readme", @"/blob/main/README.tr.md");
 }
 
+- (void)openWindowHelp:(id)sender {
+  openPage(@"/blob/main/docs/reference/mirror.md", @"/blob/main/docs/reference/mirror.tr.md");
+}
+
 - (void)openTools:(id)sender {
   openPage(@"/blob/main/docs/reference/tools.md", @"/blob/main/docs/reference/tools.tr.md");
 }

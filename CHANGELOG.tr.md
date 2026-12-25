@@ -80,6 +80,7 @@
 
 ### Düzeltilenler
 
+- **Appdyno Yardımı** (⌘?) artık bir cihazın kendi penceresinin menü çubuğunda da var ve o pencereyi anlatan sayfayı açıyor. Bu tuş orada hiçbir şey yapmıyordu.
 - Bir öğeyi kopyalayan ya da doğrulayan tıklama, kişinin gördüğü ekranı bekliyor: panel açılırken yapılan bir tıklama "Orada adı olan bir şey yok" diyor ya da panelin son açık olduğu zamanki ekrandan yanıt veriyordu.
 - Yakalama bitmeden hemen önce Ağ penceresinin aramasından silinen sözler, aramanın çarkını artık döner bırakmıyor.
 - Bir yakalamayı durdurmak, **Listeyi Temizle** ile çıkarılanları artık Ağ penceresinin listesine geri getirmiyor.
