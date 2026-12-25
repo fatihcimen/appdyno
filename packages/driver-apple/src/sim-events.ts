@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 import {
+  noteInAnswer,
   run,
   type BiometricAnswer,
   type Push,
   type PushRoute,
   type PushTokenKind,
+  type PushType,
   type DeviceEvent,
   type DeviceEvents,
   type SettingName,
@@ -13,6 +15,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { ApnsPush } from './apns-push.js';
 import { simulatorApnsTarget } from './sim-apns.js';
 import { enrolled, simCtl, type SimCtl } from './sim-ctl.js';
+import { readStore } from './sim-lean.js';
 import { simulatorPush, simulatorRoutes } from './sim-push.js';
 import type { Simctl } from './simctl.js';
 
@@ -23,6 +26,12 @@ export const SIM_CANNOT = {
   sms: 'a simulator has no telephony: it cannot take an SMS',
   radio: "a simulator has no radios: it uses the Mac's network",
 } as const;
+
+/** What shows a push of these types on a simulator, which a lean one has off. */
+const SHOWN_BY: Partial<Record<PushType, { job: string; what: string }>> = {
+  live_activity: { job: 'com.apple.liveactivitiesd', what: 'Live Activities' },
+  widgets: { job: 'com.apple.chronod', what: 'widgets' },
+};
 
 /** The rows of the keychain's tables that are not the system's own. */
 const APP_ITEMS = `select count(*) from (${['genp', 'inet', 'cert', 'keys']
@@ -50,6 +59,11 @@ export class SimulatorEvents implements DeviceEvents {
   }
 
   push(app: string, push: Push) {
+    const shows = SHOWN_BY[push.type];
+    if (shows && readStore(this.udid)[shows.job])
+      noteInAnswer(
+        `this simulator's ${shows.what} are off, so it shows none: appdyno simulator lean ${this.udid} --undo turns them on from its next boot`,
+      );
     return push.type === 'alert' || !this.apns.ready
       ? simulatorPush(this.simctl, this.udid, app, push, this.front)
       : this.apns.push(app, push);

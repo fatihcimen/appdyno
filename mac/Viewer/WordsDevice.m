@@ -308,7 +308,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"%@ is made, and starts", "%@ oluşturuldu ve başlıyor"},
     {"Lighter", "Daha hafif"},
     {"This system version only supports standard mode.", "Bu sistem sürümü yalnızca standart modu destekliyor."},
-    {"Turns off background services like Siri on this simulator.", "Bu simulator'da Siri gibi arka plan servislerini kapatır."},
+    {"Turns off widgets, Live Activities and services like Siri on this simulator.", "Bu simulator'da widget'ları, Canlı Etkinlikleri ve Siri gibi servisleri kapatır."},
     {"Keeps the standard iOS services available.", "Standart iOS servisleri kullanılabilir."},
     {"Uses less memory. Runs without sound in the appdyno window.", "Daha az bellek kullanır. appdyno penceresinde sessiz çalışır."},
     {"Uses the standard emulator settings for memory, sound and display.", "Emulator'ın standart bellek, ses ve görüntü ayarlarını kullanır."},

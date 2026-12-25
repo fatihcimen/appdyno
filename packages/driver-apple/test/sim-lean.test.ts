@@ -26,10 +26,14 @@ const IOS_26 = 'com.apple.CoreSimulator.SimRuntime.iOS-26-5';
 const MADE = '0A000000-0000-4000-8000-0000000000A1';
 const COPY = '0A000000-0000-4000-8000-0000000000C1';
 const LIST = LEAN_LISTS[27]?.off.flatMap((g) => g.jobs) ?? [];
+/** What the list of 1.6.0 and 1.6.1 had off, which this one keeps on. */
+const WAS_OFF = LEAN_LISTS[27]?.kept.flatMap((k) => (k.wasOff ? [k.job] : [])) ?? [];
 /** Two jobs of the list this test's runtime lacks. */
 const LACKS = ['com.apple.tipsd', 'com.apple.financed'];
 /** A job of the runtime's that no list names, which a person turned off themselves. */
 const THEIRS = 'com.apple.Preferences.remote';
+
+const apple = (name: string) => `com.apple.${name}`;
 
 let home: string;
 let root: string;
@@ -39,11 +43,13 @@ function runtimeRoot() {
   const at = mkdtempSync(join(tmpdir(), 'appdyno-runtime-'));
   const daemons = join(at, 'System/Library/LaunchDaemons');
   const agents = join(at, 'System/Library/LaunchAgents');
-  mkdirSync(daemons, { recursive: true });
-  mkdirSync(agents, { recursive: true });
+  // where iOS keeps those that draw over apps, PosterBoard's among them; a runtime of old has no such folder
+  const angels = join(at, 'System/Library/LaunchAngels');
+  for (const folder of [daemons, agents, angels]) mkdirSync(folder, { recursive: true });
   const jobs = [...LIST.filter((j) => !LACKS.includes(j)), THEIRS];
   jobs.forEach((label, i) => {
-    const file = join(i % 2 ? agents : daemons, `${label === THEIRS ? 'apart' : label}.plist`);
+    const folder = label.endsWith('PosterBoard') ? angels : i % 2 ? agents : daemons;
+    const file = join(folder, `${label === THEIRS ? 'apart' : label}.plist`);
     writeFileSync(
       file,
       i % 3
@@ -136,7 +142,7 @@ describe('a simulator appdyno makes', () => {
     // nothing is booted to make it so
     expect(simctl.said.filter((s) => /^(boot|spawn|shutdown)/.test(s))).toEqual([]);
     expect(notes).toEqual([
-      `made lean: ${String(LIST.length - LACKS.length)} services a test device does not use are off (appdyno simulator lean ${MADE} --undo turns them on)`,
+      `made lean: ${String(LIST.length - LACKS.length)} services a test device does not use are off, its widgets and Live Activities with them (appdyno simulator lean ${MADE} --undo turns them on)`,
     ]);
   });
 
@@ -199,6 +205,29 @@ describe('the lean list on a simulator a person names', () => {
     expect(off(MADE)).toEqual([THEIRS]);
     expect(isLean(MADE, IOS_27)).toBe(false);
     expect(simctl.said.filter((s) => s.startsWith('spawn'))).toEqual([]);
+  });
+
+  it("made lean by an earlier appdyno, has on again what that one's list had off and this one keeps", async () => {
+    // as 1.6.1 made one: without what is off since, and with what is on again
+    const before = Object.fromEntries([...LIST.slice(4), ...WAS_OFF].map((j) => [j, true]));
+    writeStore(MADE, { ...before, [THEIRS]: true });
+    expect(isLean(MADE, IOS_27)).toBe(true);
+    const change = await setLean(fakeSimctl(), sim('Shutdown'));
+    expect(change.back).toEqual(WAS_OFF);
+    expect(change.changed).toEqual(LIST.slice(0, 4).filter((j) => !LACKS.includes(j)));
+    expect(off(MADE)).not.toEqual(expect.arrayContaining([expect.stringMatching(/gamed$/)]));
+    expect(off(MADE)).toContain(THEIRS);
+    // and undone without being made lean anew first, nothing of either list stays off
+    writeStore(MADE, { ...before, [THEIRS]: true });
+    const undone = await setLean(fakeSimctl(), sim('Shutdown'), true);
+    expect(undone.back).toEqual(WAS_OFF);
+    expect(off(MADE).filter((j) => !LACKS.includes(j))).toEqual([THEIRS]);
+  });
+
+  it('keeps off what a person turned off themselves on one no list was on, though an earlier list had it', async () => {
+    writeStore(MADE, { 'com.apple.gamed': true });
+    expect((await setLean(fakeSimctl(), sim('Shutdown'))).back).toEqual([]);
+    expect(readStore(MADE)['com.apple.gamed']).toBe(true);
   });
 
   it('booted, is asked of its own launchctl, which keeps the store, job by job', async () => {
@@ -273,6 +302,24 @@ describe("launchd's store, in a place anyone can write in", () => {
 });
 
 describe('the list of iOS 27', () => {
+  it('has off the widgets, Live Activities and wallpapers, and on the six a list before it had off', () => {
+    expect(LIST).toEqual(
+      expect.arrayContaining(['chronod', 'liveactivitiesd', 'PosterBoard'].map(apple)),
+    );
+    expect(WAS_OFF.toSorted()).toEqual(
+      [
+        'gamed',
+        'assistantd',
+        'routined',
+        'nanoregistrylaunchd',
+        'nanotimekitcompaniond',
+        'nanobackupd',
+      ]
+        .map(apple)
+        .toSorted(),
+    );
+  });
+
   /** iOS 27.2's own launchd jobs, by the file each is in and the Label it gives, as read from the runtime. */
   const jobs = readFileSync(join(import.meta.dirname, 'fixtures/ios-27.2-launchd-jobs.tsv'), 'utf8')
     .trim()
@@ -287,7 +334,7 @@ describe('the list of iOS 27', () => {
       ...(list?.off.flatMap((g) => g.jobs) ?? []),
       ...(list?.kept.map((k) => k.job) ?? []),
     ];
-    expect(named).toHaveLength(86);
+    expect(named).toHaveLength(89);
     expect(
       named
         .filter((job) => !labels.has(job))
@@ -301,10 +348,10 @@ describe('the list of iOS 27', () => {
     expect(Object.keys(LEAN_LISTS).map(Number)).toEqual([27]);
   });
 
-  it('turns off 82 jobs, each once, and keeps on none that it turns off', () => {
+  it('turns off 80 jobs, each once, and keeps on none that it turns off', () => {
     const off = list?.off.flatMap((g) => g.jobs) ?? [];
-    expect(new Set(off).size).toBe(82);
-    expect(off).toHaveLength(82);
+    expect(new Set(off).size).toBe(80);
+    expect(off).toHaveLength(80);
     expect(list?.kept.filter((k) => off.includes(k.job))).toEqual([]);
   });
 });
