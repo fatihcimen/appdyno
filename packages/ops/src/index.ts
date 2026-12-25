@@ -101,8 +101,9 @@ export {
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { hiddenRules, takenBy } from './network-look.js';
-export { detailLines, shownEntry, wentWrong } from './network-answer.js';
-export { HAR_DIR } from './network-save.js';
+export { detailLines, shownEntry, wentWrong, windowCounts } from './network-answer.js';
+export { HAR_DIR, saveHar } from './network-save.js';
+export { harAgain } from './network-har-again.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
 export { openHar, type HarFile } from './network-har-file.js';

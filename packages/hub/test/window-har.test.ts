@@ -125,6 +125,24 @@ describe('a HAR file opened with no device', () => {
     await h.close();
   });
 
+  it('keeps some of its requests, and saves a few of them in a HAR of their own', async () => {
+    const h = await hub();
+    h.control({ name: 'networkHar', file: written('ci.har', HAR) });
+    await vi.waitFor(() => expect(h.last('har')).toMatchObject({ total: 3 }));
+    h.control({ name: 'networkPin', ids: [2, 0], on: true });
+    await vi.waitFor(() => expect(h.last('pins').pins).toEqual([0, 2]));
+    const file = join(state, 'two.har');
+    h.control({ name: 'networkSave', ids: [2, 0], file });
+    await vi.waitFor(() =>
+      expect(h.answers().at(-1)).toMatchObject({ ok: true, text: 'HAR saved: 2 requests', file }),
+    );
+    expect((await openHar(file)).entries.map((e) => e.url)).toEqual([
+      'https://shop.test/checkout?token=•••',
+      'https://shop.test/cart',
+    ]);
+    await h.close();
+  });
+
   it('says what a file lacks as an agent hears it, and why one cannot be read', async () => {
     const h = await hub();
     h.control({ name: 'networkHar', file: written('cut.har', HAR.slice(0, HAR.length - 40)) });

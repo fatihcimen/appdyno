@@ -38,6 +38,9 @@ static const MVDeedRow kDeeds[] = {
     {NULL, NULL, 0, 0, NULL},
     {"networkCompare", "Compare", 'd', kCmd | kShift, "arrow.left.arrow.right"},
     {NULL, NULL, 0, 0, NULL},
+    {"networkPin", "Keep", 0, 0, "bookmark"},
+    {"networkSaveSome", "Save as HAR…", 's', kCmd | kShift, NULL},
+    {NULL, NULL, 0, 0, NULL},
     {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt, "macwindow"},
 };
 

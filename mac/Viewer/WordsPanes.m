@@ -119,7 +119,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Keeps each request's headers and text bodies until a new capture or a clear", "Her isteğin başlıklarını ve metin gövdelerini yeni bir yakalamaya ya da temizlemeye dek tutar"},
     {"Clear List", "Listeyi Temizle"},
     {"Show Real Values", "Gerçek Değerleri Göster"},
-    {"Empties this list only: the capture keeps its requests for AI clients", "Yalnızca bu listeyi boşaltır: yakalama, isteklerini yapay zekâ istemcileri için tutar"},
+    {"Empties this list, except for the requests you keep. AI clients can still read all of them", "Sakladıklarınız dışında bu listeyi boşaltır. Yapay zekâ istemcileri hepsini okumaya devam eder"},
     {"More", "Diğer"},
     {"More. Real values show in this window.", "Diğer. Bu pencerede gerçek değerler görünüyor."},
     {"%@ lost", "%@ kayıp"},
@@ -210,6 +210,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"Change This Rule", "Bu Kuralı Değiştir"},
     {"took %@ request", "%@ istek aldı"},
     {"took %@ requests", "%@ istek aldı"},
+    // before the rows a longer sentence ends as
+    {"HAR saved: %@ requests", "HAR kaydedildi: %@ istek"},
     {"%@ request", "%@ istek"},
     {"%@ requests", "%@ istek"},
     {"after %@", "%@ sonra"},

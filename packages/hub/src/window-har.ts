@@ -1,6 +1,7 @@
 import type { ViewerControl, ViewerMessage, ViewerOrder, ViewerSaid } from '@appdyno/core';
 import type { Policy } from '@appdyno/ops';
 import { paneHar } from './window-network-har.js';
+import { stampNow } from './window-network-save.js';
 import { networkShows } from './window-network-shows.js';
 
 /** What the window of a HAR opened with no device goes by, where a device's goes by its serial. */
@@ -25,6 +26,12 @@ export function harWindow(policy: Policy, send: (m: ViewerOrder) => void) {
     networkDetail: (m: ViewerControl<'networkDetail'>) => har.detail(m.id, m.real),
     networkCompare: (m: ViewerControl<'networkCompare'>) => har.compare(m.id, m.diff, m.real),
     networkFind: (m: ViewerControl<'networkFind'>) => har.find(m.words),
+    networkPin: (m: ViewerControl<'networkPin'>) => {
+      har.keep(m.ids, m.on);
+    },
+    // the file is saved already: a few of its requests are what there is to save
+    networkSave: ({ file, ids }: ViewerControl<'networkSave'>) =>
+      ids && har.saveSome({ stamp: stampNow(), file }, ids),
   };
   return {
     heard(m: ViewerMessage) {

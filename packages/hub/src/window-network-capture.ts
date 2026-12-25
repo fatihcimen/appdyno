@@ -3,6 +3,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { byOwnProxy, captures, pairedNow, takesRules, wayOf, type Capture } from '@appdyno/ops';
 import { capturedApart } from './window-network-apart.js';
 import type { paneFind } from './window-network-find.js';
+import { withMore, type keptRequests, type Listed } from './window-network-keep.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -60,6 +61,13 @@ const numbered = (data: Record<string, unknown>) =>
     ...e,
     id: typeof e.id === 'number' ? e.id : Number(data.dropped ?? 0) + i,
   }));
+
+/** The requests that ended as an answer lists them, how many there are in all, and those counted. */
+const listedAt = (data: Record<string, unknown>) => ({
+  entries: numbered(data) as Listed[],
+  total: totalOf(data),
+  ...(data.counts ? { counts: data.counts } : {}),
+});
 
 /** A capture by appdyno's own proxy, which takes rules, a throttle and bodies as the probe's does, is said to be. */
 const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
@@ -168,6 +176,44 @@ async function newestOf(device: Device, c: Capture | undefined) {
   return all?.entries.at(-1)?.id;
 }
 
+/** What a stop lists: the whole capture, or what came `since` a person cleared the list, up to the last it then held. */
+function endedAt(
+  data: Record<string, unknown>,
+  since: Record<string, unknown> | undefined,
+  cleared: number | undefined,
+) {
+  const all = listedAt(data);
+  if (!since) return all;
+  return withMore(
+    listedAt(since),
+    all.entries.filter((e) => Number(e.id) > Number(cleared)),
+  );
+}
+
+/** The capture read again and again while the pane shows, faster while a rule holds requests. */
+function pace(read: () => Promise<void>) {
+  let looking: NodeJS.Timeout | undefined;
+  let every = PROBE_LOOK_MS;
+  const paceOf = (c: Capture) => (holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS);
+  const quiet = () => {
+    clearInterval(looking);
+    looking = undefined;
+  };
+  const begin = (c: Capture) => {
+    quiet();
+    every = paceOf(c);
+    looking = setInterval(() => void read(), every);
+  };
+  return {
+    quiet,
+    begin,
+    /** A hold rule set or taken out since the pane began to look changes how often it is read. */
+    keep: (c: Capture) => {
+      if (looking && paceOf(c) !== every) begin(c);
+    },
+  };
+}
+
 /** What the stop wrote and listed, told before the pane is. */
 type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
 
@@ -179,6 +225,7 @@ export function paneCapture(
   device: Device,
   held: ReturnType<typeof heldBy>,
   finds: ReturnType<typeof paneFind>,
+  keeps: ReturnType<typeof keptRequests>,
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
@@ -194,11 +241,9 @@ export function paneCapture(
   let again = false;
   /** The last request a person cleared the list to: a read gives what came after it. */
   let cleared: number | undefined;
-  let looking: NodeJS.Timeout | undefined;
   /** Counts the starts and stops: a read begun before one says nothing once it ends, of a capture it did not read. */
   let turn = 0;
-  /** How often it is read while the pane shows: faster while a rule holds requests. */
-  let every = PROBE_LOOK_MS;
+  const looks = pace(() => read());
 
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
@@ -239,22 +284,21 @@ export function paneCapture(
       }
       const list = listOf(c, data, madeBy(c.by, o.named));
       // what this read looked for is said with what it found: the window's search is done once it hears its own
-      const found = { ...(await appOf(c)), ...(await finds.among(c, data, cleared)) };
+      const lists = (id: number) => cleared === undefined || id > cleared || keeps.stays(id);
+      const found = { ...(await appOf(c)), ...(await finds.among(c, data, lists)) };
       const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
+      keeps.begin(c.since);
+      await keeps.refresh(list.entries as Listed[]);
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
       else {
-        tell({ ...list, ...found, ...holds, ...capturedApart(serial, c, list, found) });
+        tell(
+          keeps.joined({ ...list, ...found, ...holds, ...capturedApart(serial, c, list, found) }),
+        );
         // some of it is still to be looked in: at once, not when the list is next read
         if (found.searching) again = true;
         shown = c;
-        // a hold rule set or taken out since the pane began to look changes how often it is read
-        const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
-        if (looking && want !== every) {
-          clearInterval(looking);
-          every = want;
-          looking = setInterval(() => void read(), every);
-        }
+        looks.keep(c);
       }
     } finally {
       reading = false;
@@ -266,8 +310,7 @@ export function paneCapture(
   };
 
   const look = async () => {
-    clearInterval(looking);
-    looking = undefined;
+    looks.quiet();
     const c = captures.read(serial);
     if (!c) {
       tell({ capturing: false, ...(await waysOf(device)) });
@@ -276,9 +319,7 @@ export function paneCapture(
     tell({ capturing: c.via, ...owned(c), since: c.since });
     await read();
     // a Flutter app's own profile is read again as the probe's file is
-    every = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
-    if ((takesRules(c) || c.via === 'dart') && o.wanted())
-      looking = setInterval(() => void read(), every);
+    if ((takesRules(c) || c.via === 'dart') && o.wanted()) looks.begin(c);
   };
 
   const start = async (via: NetworkVia, bodies = false) => {
@@ -314,6 +355,9 @@ export function paneCapture(
   /** The capture ended: with `save`, written as a HAR first, as its bodies end with it, and told to `saved`. */
   const stop = async (save?: string, saved?: Saved) => {
     const was = captures.read(serial);
+    // a stop lists the whole capture: what came since a person cleared the list is counted before it goes
+    const since =
+      cleared === undefined ? undefined : (await op({ action: 'read', after: cleared })).data;
     const { answer: said, data } = await op({
       action: 'stop',
       ...(save && { save, overwrite: true }),
@@ -336,15 +380,18 @@ export function paneCapture(
     const able = await waysOf(device);
     // the next capture began while this one was put away: the pane has that one, which this one's end would hide
     if (captures.read(serial)) return data;
-    tell({
-      capturing: false,
-      ...(was && { was: was.via, ...owned(was) }),
-      ...capturedApart(serial, was, { entries }),
-      total: totalOf(data),
-      ...(data.counts ? { counts: data.counts } : {}),
-      ...(data.note ? { note: capturedNote(data.note) } : {}),
-      ...able,
-    });
+    const { entries: told, ...counts } = endedAt(data, since, cleared);
+    await keeps.refresh(told);
+    tell(
+      keeps.joined({
+        capturing: false,
+        ...(was && { was: was.via, ...owned(was) }),
+        ...counts,
+        ...capturedApart(serial, was, { entries: told }),
+        ...(data.note ? { note: capturedNote(data.note) } : {}),
+        ...able,
+      }),
+    );
     return data;
   };
 
@@ -366,10 +413,7 @@ export function paneCapture(
       return read();
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */
-    quiet: () => {
-      clearInterval(looking);
-      looking = undefined;
-    },
+    quiet: looks.quiet,
     /** Whether this window started the capture there is, which it stops as it closes. */
     ours: () => ours,
   };

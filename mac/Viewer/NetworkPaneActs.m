@@ -62,7 +62,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _home);
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
-  if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self whyOff:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
+  if ([MVNetworkDeedNames() containsObject:name]) {
+    NSString *key = item.menu == _list.rowMenu ? _menuKey : _list.selected.key;
+    BOOL valid = MVNetworkDeedValid(item, [self whyOff:name on:key], _real);
+    item.title = [self titleOf:name on:key];
+    return valid;
+  }
   if ([name isEqual:@"networkRules"]) {
     item.title = MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
     return self.probing || _onRules;
@@ -106,6 +111,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (_answer.waiting) return;
   if (_har) return [self closeHar];
   if (_capturing) return [self askStop];
+  [self askStart];
+}
+
+- (void)start {
   NSInteger chosen = _way.indexOfSelectedItem;
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
   [self foot:@{@"sending": MVWord(@"Starting the capture")}];
@@ -186,6 +195,8 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// Why a deed on a request listed, or held in a window of its own, is off, or nil where it acts. One place decides it
 /// for the card's Actions, a row's menu, the menu bar and its keys, so that none offers what another refuses.
 - (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key {
+  // of those chosen, what has ended is saved
+  if ([name isEqual:@"networkSaveSome"]) key = [self endedOf:key];
   return [self whyOff:name entry:[self entryOf:key] ?: [self openedEntry:key]];
 }
 
@@ -196,6 +207,12 @@ static NSString *const kBodiesKept = @"networkBodies";
                                                                                                                           : @"Headers and bodies were not saved";
   if (!e) return @"Choose a request first";
   if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
+  // kept, and saved of a file's too, and of a capture of any kind that lists requests, or that is held here past its stop
+  BOOL saves = [name isEqual:@"networkSaveSome"];
+  if (saves || [name isEqual:@"networkPin"]) {
+    if (!_har && !_kept && !MVNetworkLists(_capturing)) return _capturing ? @"Only the host is known" : @"Requires an active capture";
+    return saves && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
+  }
   BOOL mocks = [name isEqual:@"networkMockFrom"];
   // a file read with no device chosen has no capture to give a rule to
   if (_har && (!mocks || _fileAlone)) return kHarOnly;
@@ -224,6 +241,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
   if ([name isEqual:@"networkCompare"]) return [self compareChosen];
+  if ([name isEqual:@"networkPin"]) return [self turnKept:key];
+  if ([name isEqual:@"networkSaveSome"]) return [self saveSome:[self deedKeys:key] on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
     MVCopyText(url.absoluteString ?: @"", MVPlaceBoard());
     MVToast(window, MVWord(@"Copied"), nil, nil);
@@ -261,7 +280,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *key = row.key;
   NSDictionary *e = row.entry ?: [self entryOf:key];
   for (NSString *name in MVNetworkDeedNames())
-    if (![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:MVNetworkDeedTitle(name, _real)
+    if (![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:[self titleOf:name on:key]
                                                                                                   handler:^BOOL {
                                                                                                     [weak act:name on:key];
                                                                                                     return YES;
@@ -280,8 +299,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (!_menuKey) return;
   for (NSMenuItem *item in MVNetworkDeedsMenu(@"", self, @selector(rowChosen:)).itemArray) {
     [item.menu removeItem:item];
-    // the row clicked is the list's, whose ⌘C copies the address
+    // the row clicked is the list's, whose ⌘C copies the address and whose Space keeps
     if ([item.identifier isEqual:@"networkCopyUrl"]) item.keyEquivalent = @"c";
+    if ([item.identifier isEqual:@"networkPin"]) {
+      item.keyEquivalent = @" ";
+      item.keyEquivalentModifierMask = 0;
+    }
     [menu addItem:item];
   }
 }

@@ -77,6 +77,7 @@ static NSArray<NSString *> *namesOf(id said) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
       if ([key isEqual:@"copy"]) [weak copyChosen];
+      if ([key isEqual:@"keep"]) [weak turnKept:nil];
     };
     _list.rowActions = ^(MVRow *row) {
       return [weak actionsOn:row];
@@ -231,6 +232,7 @@ static NSArray<NSString *> *namesOf(id said) {
     if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
     if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
+    if (m[@"ok"]) [self answered:m];
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
@@ -253,6 +255,8 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
   // told by itself of a file; what was found in a capture that runs comes with its list
   if ([m[@"inside"] isKindOfClass:NSArray.class] && !m[@"capturing"]) return [self showInside:m];
+  // what is kept, told by itself as it changes: the list and all that is said of its capture stand
+  if (m[@"pins"] && !m[@"capturing"]) return [self showPins:m];
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
@@ -308,11 +312,13 @@ static NSArray<NSString *> *namesOf(id said) {
     _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
     _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
     _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;
+    [self takePins:m];
   } else if (!capturing && !m[@"was"]) {
     // a stop that could not read its log tells no list: the one read before stands, never a list of none
     _told = _found = @[];
     _matched = nil;
     _counts = nil;
+    [self takePins:m];
   }
   [self searched:m];
   // the list is the latest of what the capture holds, and says so where it holds more

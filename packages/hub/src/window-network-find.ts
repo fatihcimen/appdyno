@@ -51,7 +51,8 @@ export function paneFind(device: Device, clean: (text: string) => string) {
   const among = async (
     c: Capture,
     data: Record<string, unknown>,
-    cleared: number | undefined,
+    /** Whether a request is one of the list, as those before a clear are not. */
+    lists: (id: number) => boolean,
   ): Promise<Finds> => {
     const mine = sought;
     const { words, failed } = mine;
@@ -71,9 +72,7 @@ export function paneFind(device: Device, clean: (text: string) => string) {
     const way = wayOf({ device }, c);
     const read = await way?.read(c.handle ?? {}, true).catch(() => undefined);
     if (!read) return { sought: mine, found: [], unread: true };
-    const all = read.entries
-      .map((e, i) => ({ ...e, id: e.id ?? i }))
-      .filter((e) => cleared === undefined || e.id > cleared);
+    const all = read.entries.map((e, i) => ({ ...e, id: e.id ?? i })).filter((e) => lists(e.id));
     // the list stands whatever becomes of the search: bodies that cannot be read are said not to have been looked in
     const inside = await search?.(all, captureDetail({ device }, c), {
       ...(c.via === 'dart' && { atOnce: ASKED_AT_ONCE }),

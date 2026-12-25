@@ -215,15 +215,15 @@ static NSString *partNamed(NSString *part) {
                                                            }]]];
 }
 
-/// The requests told, and those the op found past them, each once: found ones that are older stand by when they began.
+/// The requests told, and those kept and those the op found past them, each once: older ones stand by when they began.
 - (void)join {
-  if (!_found.count) {
+  if (!_found.count && !_past.count) {
     _entries = _told;
     return;
   }
   NSMutableSet *held = [NSMutableSet set];
   NSMutableArray<NSDictionary *> *all = [NSMutableArray array];
-  for (NSDictionary *e in [_told arrayByAddingObjectsFromArray:_found]) {
+  for (NSDictionary *e in [[_told arrayByAddingObjectsFromArray:_past ?: @[]] arrayByAddingObjectsFromArray:_found]) {
     if (![e isKindOfClass:NSDictionary.class]) continue;
     if (e[@"id"] && [held containsObject:e[@"id"]]) continue;
     if (e[@"id"]) [held addObject:e[@"id"]];

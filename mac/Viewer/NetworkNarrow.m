@@ -23,7 +23,11 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
 }
 
 - (BOOL)apart {
-  return _mocked || _paused || _chosen.count || _hidden.count;
+  return _mocked || _paused || _kept || _chosen.count || _hidden.count;
+}
+
+- (BOOL)known {
+  return _kept && !_failed && !_mocked && !_paused;
 }
 
 - (BOOL)on {
@@ -32,8 +36,8 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
 
 - (BOOL)takes:(MVRow *)row host:(NSString * (^)(void))host type:(NSString * (^)(void))type {
   // how it went: any of those on, and all where none is
-  BOOL scoped = _failed || _mocked || _paused;
-  if (scoped && !(_failed && row.bad) && !(_mocked && MVNetworkByRule(row.entry)) && !(_paused && MVNetworkPaused(row.entry))) return NO;
+  BOOL scoped = _failed || _mocked || _paused || _kept;
+  if (scoped && !(_failed && row.bad) && !(_mocked && MVNetworkByRule(row.entry)) && !(_paused && MVNetworkPaused(row.entry)) && !(_kept && row.kept)) return NO;
   if (_hidden.count && [_hidden containsObject:host()]) return NO;
   for (NSString *kind in _chosen) {
     NSString *said = [kind isEqual:@"method"] ? row.method : [kind isEqual:@"status"] ? row.code
@@ -45,7 +49,7 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
 }
 
 - (void)clear {
-  _failed = _mocked = _paused = NO;
+  _failed = _mocked = _paused = _kept = NO;
   [_chosen removeAllObjects];
   [_hidden removeAllObjects];
 }
