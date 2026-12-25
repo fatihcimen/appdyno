@@ -201,7 +201,7 @@ static void checkPast(MVNetworkPane *pane) {
 }
 
 /// A HAR file has its own, for as long as it is open; and what counts packets by host has none to keep.
-static void checkWhere(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+static void checkWhere(MVNetworkPane *pane) {
   [pane show:told(asked(1, 5), @[@1, @2], @[], 4)];
   [pane show:@{@"op": @"network",
                @"har": @"ci.har",
@@ -318,7 +318,7 @@ void MVCheckNetworkKeep(void) {
   checkMenu(pane, sent);
   checkCard(pane, sent);
   checkPast(pane);
-  checkWhere(pane, sent);
+  checkWhere(pane);
   checkStart(pane, sent);
   [pane leaveHome];
 }

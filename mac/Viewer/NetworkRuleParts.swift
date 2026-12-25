@@ -61,7 +61,7 @@ final class RuleNote: NSStackView {
 }
 
 /// A name of the form's first column, or the choice that stands in its place.
-func ruleName(_ words: String) -> NSTextField {
+@MainActor func ruleName(_ words: String) -> NSTextField {
   let name = MVText(words, .callout)
   name.textColor = MVQuietColor()
   name.widthAnchor.constraint(equalToConstant: ruleNameWide).isActive = true
@@ -70,7 +70,7 @@ func ruleName(_ words: String) -> NSTextField {
 
 /// A column each of whose rows is as wide as it is, whatever stands in the row: by the stack's own alignment one whose
 /// words gave way first stood short of the column's start.
-func ruleColumn(_ rows: [NSView], _ gap: CGFloat) -> NSStackView {
+@MainActor func ruleColumn(_ rows: [NSView], _ gap: CGFloat) -> NSStackView {
   let column = MVPaneStack(rows, gap)
   for row in rows { row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
   return column
@@ -78,7 +78,7 @@ func ruleColumn(_ rows: [NSView], _ gap: CGFloat) -> NSStackView {
 
 /// A control beside its name, its middle at the control's: `views` stand one after the other, the first of them that
 /// may be as wide as it likes taking the room there is.
-func ruleLine(_ name: NSView, _ views: [NSView]) -> NSStackView {
+@MainActor func ruleLine(_ name: NSView, _ views: [NSView]) -> NSStackView {
   let line = NSStackView(views: [name] + views)
   line.spacing = 6
   line.setCustomSpacing(ruleGap, after: name)
@@ -91,7 +91,7 @@ func ruleLine(_ name: NSView, _ views: [NSView]) -> NSStackView {
 private let ruleHigh = 24.0, ruleInset = 7.0
 
 /// A field on the palette's plate, with what stands at its end: as wide as the room it has, or `wide`.
-func rulePlate(_ field: NSTextField, wide: CGFloat? = nil, end: NSView? = nil) -> NSView {
+@MainActor func rulePlate(_ field: NSTextField, wide: CGFloat? = nil, end: NSView? = nil) -> NSView {
   (field.isBezeled, field.isBordered, field.drawsBackground) = (false, false, false)
   field.focusRingType = .none
   field.textColor = MVInkColor()
@@ -117,7 +117,7 @@ func rulePlate(_ field: NSTextField, wide: CGFloat? = nil, end: NSView? = nil) -
 }
 
 /// What a field says while it is empty, in an ink that reads: the system's own is too faint.
-func ruleHold(_ field: NSTextField, _ words: String) {
+@MainActor func ruleHold(_ field: NSTextField, _ words: String) {
   let font = field.font ?? .systemFont(ofSize: NSFont.systemFontSize)
   let look: [NSAttributedString.Key: Any] = [.foregroundColor: MVQuietColor(), .font: font]
   field.placeholderAttributedString = NSAttributedString(string: words, attributes: look)
@@ -194,7 +194,7 @@ final class MethodChoice: NSStackView, NSTextFieldDelegate {
 }
 
 /// Fields that scroll where there is too little room for them all.
-func rulePage(_ fields: NSView, edge: CGFloat) -> NSScrollView {
+@MainActor func rulePage(_ fields: NSView, edge: CGFloat) -> NSScrollView {
   let page = NSScrollView(), holder = MVPageView()
   holder.translatesAutoresizingMaskIntoConstraints = false
   // room for the ring of a control at the edge, which the clip would cut

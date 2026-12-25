@@ -201,7 +201,7 @@ static void checkValue(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
 
 /// A body of 300 kB, more than a capture keeps and a file may hold: opened and looked in within a hitch, as a tree and as
 /// its text; and every word over it whole in the window at its least size, what is looked for in it too.
-static void checkLoad(MVWindow *window, MVNetworkPane *pane, NSDictionary *json) {
+static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
   NSArray<NSString *> *found = MVNetworkCutIn(^(MVNetworkPane *fresh) {
     bodyOn(fresh, json).words = @"price";
   });
@@ -294,7 +294,7 @@ void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   checkListWords(pane, json);
   [pane show:@{@"op": @"network", @"detail": json}];
   checkValue(pane, sent);
-  checkLoad(window, pane, json);
+  checkLoad(pane, json);
   checkPicture(window, pane, parts);
   [pane show:@{@"op": @"network", @"detail": parts}];
   pane.onSend = sends;

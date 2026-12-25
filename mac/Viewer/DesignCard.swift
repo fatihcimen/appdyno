@@ -109,7 +109,7 @@ private final class CommentSheet: NSWindow {
     list.rowMenu = menu
     list.rowActions = { [weak self] row in
       guard let self, let one = difference(at: row.key) else { return [] }
-      let act = { (name: String, does: @escaping (MVDesignPane) -> Void) in
+      let act = { [weak self] (name: String, does: @escaping (MVDesignPane) -> Void) in
         NSAccessibilityCustomAction(name: MVWord(name)) { [weak self] in
           guard let self, chooseRow(row.key) else { return false }
           does(self)

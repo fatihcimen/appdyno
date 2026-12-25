@@ -194,7 +194,8 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
   [_shown removeAllObjects];
   [_wide removeAllObjects];
   for (NSString *key in MVNetworkColumnKeys()) {
-    if ([@[kNever, kInWide, kAlways] containsObject:shown[key]] && !MVNetworkColumnStays(key)) _shown[key] = shown[key];
+    NSString *when = shown[key];
+    if (when && [@[kNever, kInWide, kAlways] containsObject:when] && !MVNetworkColumnStays(key)) _shown[key] = when;
     if ([widths[key] isKindOfClass:NSNumber.class]) _wide[key] = widths[key];
     NSTableColumn *column = [_table tableColumnWithIdentifier:key];
     column.width = MIN(MAX((_wide[key].doubleValue ?: MVNetworkColumnStart(key)) * _scale, column.minWidth), column.maxWidth);

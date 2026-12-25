@@ -157,16 +157,12 @@ struct Listed {
   var origin: String? { (entry["again"] as? NSNumber)?.stringValue }
   private var number: Int { (entry["id"] as? NSNumber)?.intValue ?? 0 }
 
-  private static let reads: [ISO8601DateFormatter] = {
-    let parts = ISO8601DateFormatter(), whole = ISO8601DateFormatter()
-    parts.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return [parts, whole]
-  }()
+  private static let reads = [Date.ISO8601FormatStyle(includingFractionalSeconds: true), Date.ISO8601FormatStyle()]
 
   /// When it was made, where its source says.
   var made: Date? {
     guard let at = entry["at"] as? String else { return nil }
-    return Self.reads.lazy.compactMap { $0.date(from: at) }.first
+    return Self.reads.lazy.compactMap { try? $0.parse(at) }.first
   }
 
   /// Made before another: by their times, as a file lists them in any order, else as they were numbered.

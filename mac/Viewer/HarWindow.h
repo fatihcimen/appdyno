@@ -6,6 +6,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+NS_SWIFT_UI_ACTOR
 @interface MVHarWindow : NSObject
 /// What its messages go by to the parent and come by, where a device's go by its serial.
 @property(class, nonatomic, readonly) NSString *stage;

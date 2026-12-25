@@ -45,6 +45,7 @@ NSFont *MVPaneDigits(CGFloat size, NSFontWeight weight);
 CGFloat MVLineHeight(NSFont *font);
 
 /// A view whose rows, columns or words stand at the panes' text size.
+NS_SWIFT_UI_ACTOR
 @protocol MVTakesTextSize <NSObject>
 /// The size chosen, set again in it.
 - (void)takeTextSize;

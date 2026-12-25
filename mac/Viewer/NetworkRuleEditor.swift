@@ -286,7 +286,9 @@ extension RuleEditor {
       askNow()
       return
     }
-    timer = .scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in self?.askNow() }
+    timer = .scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+      MainActor.assumeIsolated { self?.askNow() }
+    }
   }
 
   private func askNow() {
