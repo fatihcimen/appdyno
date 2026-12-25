@@ -119,6 +119,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// A row of it, which draws its cells again as it is chosen: in a window behind others the selection is grey, where the
 /// hues are too faint, and no cell is told.
 @interface MVNetworkRowView : NSTableRowView
+/// The rule open would take this request.
+@property(nonatomic) BOOL taken;
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
@@ -152,6 +154,13 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// By a column, the way a first click on its name sorts: the longest and the largest first, and the rest from their least.
 - (void)sortBy:(NSString *)key;
 - (void)selectKey:(nullable NSString *)key;
+- (void)showSelected;
+- (void)showRow:(NSUInteger)at;
+- (NSPoint)pointOfRow:(NSUInteger)at;
+- (void)scrollToEnd;
+/// The requests a rule open would take, by their keys, each with a bar in a rule's colour at its row's start: a row made
+/// or read again takes its own, and who sets them marks those that stand.
+@property(nonatomic, copy, nullable) NSSet<NSString *> *taken;
 /// A request's host and its type, as its columns say them.
 - (NSString *)hostOf:(MVRow *)row;
 - (NSString *)typeOf:(MVRow *)row;

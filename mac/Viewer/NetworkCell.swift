@@ -44,15 +44,22 @@ extension NSView {
   }
 }
 
-extension NSTableCellView {
-  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
-  final var chosenInk: NSColor? {
-    if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
-    return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil
-  }
-}
+/// The bar at the start of a request the rule open would take.
+private let takenWide = 3.0
 
 @objc @implementation extension MVNetworkRowView {
+  var taken = false {
+    didSet { if taken != oldValue { needsDisplay = true } }
+  }
+
+  /// Over the row's ground and its selection, under its cells, which begin past it.
+  override open func draw(_ dirty: NSRect) {
+    super.draw(dirty)
+    if !taken { return }
+    (isSelected && isEmphasized ? NSColor.alternateSelectedControlTextColor : MVAgent()).setFill()
+    NSRect(x: 0, y: 0, width: takenWide, height: bounds.height).fill()
+  }
+
   override open var isSelected: Bool {
     didSet { for cell in subviews { cell.needsDisplay = true } }
   }
