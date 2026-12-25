@@ -12,8 +12,8 @@ export type LeanList = {
 const apple = (...names: string[]) => names.map((n) => `com.apple.${n}`);
 
 /**
- * Measured on iOS 27.2, on an iPhone 17 Pro: with these 80 off it boots, idles and passes the simulator suites. Of the
- * jobs kept, the first three broke one of those when they were off too, and the six after them were off until 1.6.2.
+ * Measured on iOS 27.2, on an iPhone 17 Pro: with these 79 off it boots, idles and passes the simulator suites. Of the
+ * jobs kept, the first three broke one of those when they were off too, and the seven after them were off until 1.6.2.
  */
 const IOS_27: LeanList = {
   off: [
@@ -133,7 +133,6 @@ const IOS_27: LeanList = {
         'findmy.findmylocated',
         'sosd',
         'safetycheckd',
-        'ScreenTimeAgent',
         'ScreenTimeSettingsAgent',
         'UsageTrackingAgent',
         'FamilyControlsAgent',
@@ -153,6 +152,11 @@ const IOS_27: LeanList = {
       why: 'without it SpringBoard and mobiletimerd ask for its sleep server in a loop, and an idle simulator takes 13 times the CPU',
     },
     { job: 'com.apple.suggestd', why: "without it a push's banner never comes to be tapped" },
+    {
+      job: 'com.apple.ScreenTimeAgent',
+      why: "without it Settings waits 22 s at its Screen Time page, by way of which each of its pages is opened, and a runner that starts meanwhile fails: SpringBoard has it as being updated until Settings' page has come",
+      wasOff: true,
+    },
     {
       job: 'com.apple.gamed',
       why: "without it each launch of an app by XCTest waited about 10 s on iOS 18.6, a person's own UI tests' too",

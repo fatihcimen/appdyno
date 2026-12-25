@@ -302,7 +302,7 @@ describe("launchd's store, in a place anyone can write in", () => {
 });
 
 describe('the list of iOS 27', () => {
-  it('has off the widgets, Live Activities and wallpapers, and on the six a list before it had off', () => {
+  it('has off the widgets, Live Activities and wallpapers, and on the seven a list before it had off', () => {
     expect(LIST).toEqual(
       expect.arrayContaining(['chronod', 'liveactivitiesd', 'PosterBoard'].map(apple)),
     );
@@ -314,6 +314,7 @@ describe('the list of iOS 27', () => {
         'nanoregistrylaunchd',
         'nanotimekitcompaniond',
         'nanobackupd',
+        'ScreenTimeAgent',
       ]
         .map(apple)
         .toSorted(),
@@ -348,10 +349,10 @@ describe('the list of iOS 27', () => {
     expect(Object.keys(LEAN_LISTS).map(Number)).toEqual([27]);
   });
 
-  it('turns off 80 jobs, each once, and keeps on none that it turns off', () => {
+  it('turns off 79 jobs, each once, and keeps on none that it turns off', () => {
     const off = list?.off.flatMap((g) => g.jobs) ?? [];
-    expect(new Set(off).size).toBe(80);
-    expect(off).toHaveLength(80);
+    expect(new Set(off).size).toBe(79);
+    expect(off).toHaveLength(79);
     expect(list?.kept.filter((k) => off.includes(k.job))).toEqual([]);
   });
 });

@@ -136,8 +136,8 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
       const disabled = await disabledOn(lean);
       for (const job of LISTED) expect(disabled).toMatch(off(job));
       // kept on, as the simulator needs them
-      for (const job of ['com.apple.suggestd', 'com.apple.gamed', 'com.apple.assistantd'])
-        expect(disabled).not.toMatch(off(job));
+      for (const job of ['suggestd', 'gamed', 'assistantd', 'ScreenTimeAgent'])
+        expect(disabled).not.toMatch(off(`com.apple.${job}`));
       const running = await simctl.exec(['spawn', lean, 'launchctl', 'list']);
       expect(running).not.toMatch(/\tcom\.apple\.chronod$/m);
       const listed = await simulatorProvider().list();
