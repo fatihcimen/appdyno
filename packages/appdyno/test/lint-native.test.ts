@@ -31,7 +31,7 @@ const HELPERS = ['SimAX', 'SimOpen', 'SimAccess', 'SimProbe', 'NetProbe', 'ViewP
 /**
  * xcrun as lint-native asks it: the SDK and clang it names by SDK and CLANG, and each pass of a file logged into CALLS,
  * timed by SLOW, with how many ran at once into CALLS.at-once, and a finding in the file FIND names, or for the
- * analyzer in FIND_ANALYZER's.
+ * analyzer in FIND_ANALYZER's. Swift is checked as one module, and has a finding where FIND_SWIFT is set.
  */
 const XCRUN = `case "$*" in
   *--show-sdk-path*) echo "\${SDK:-/sdk}" ; exit 0 ;;
@@ -40,6 +40,7 @@ const XCRUN = `case "$*" in
   *--version*) echo "clang \${CLANG:-1}" ; exit 0 ;;
 esac
 printf '%s\\n' "$*" >> "$CALLS"
+case "$*" in *-typecheck*) [ "\${FIND_SWIFT:-}" ] && echo "error: a finding" && exit 1; exit 0 ;; esac
 mkdir "$CALLS.locks/$$"; ls "$CALLS.locks" | wc -l >> "$CALLS.at-once"; sleep \${SLOW:-0}; rmdir "$CALLS.locks/$$"
 for w in "$@"; do case "$w" in *.m) file=$w ;; esac; done
 case "$*" in
@@ -259,6 +260,24 @@ describe('lint-native', () => {
       ].sort(),
     );
     expect(after.status).toBe(0);
+  });
+
+  it("checks the window's Swift as one module, for the oldest macOS and with a warning an error", () => {
+    const { dir } = passedClean();
+    for (const f of ['Pane.swift', 'Row.swift', 'SelfTestRow.swift'])
+      writeFileSync(join(dir, 'mac/Viewer', f), `// ${f}\n`);
+    const r = linted(dir);
+    expect(r.out).toMatch(/^ok {3}viewer-swift \(/m);
+    const flags =
+      'swiftc -typecheck -warnings-as-errors -strict-concurrency=complete -parse-as-library -swift-version 5 ' +
+      '-module-name Viewer -target arm64-apple-macosx13.5 -import-objc-header mac/Viewer/Viewer-Bridging.h';
+    expect(r.calls).toEqual([
+      `${flags} mac/Viewer/Pane.swift mac/Viewer/Row.swift`,
+      `${flags} -D MV_SELFTEST -Xcc -DMV_SELFTEST mac/Viewer/Pane.swift mac/Viewer/Row.swift mac/Viewer/SelfTestRow.swift`,
+    ]);
+    const found = linted(dir, { FIND_SWIFT: '1' });
+    expect(found.status).toBe(1);
+    expect(found.out).toContain('error: a finding\nFAIL viewer-swift (');
   });
 
   it('works on two files at a time, as every build here does', () => {

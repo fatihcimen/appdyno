@@ -270,7 +270,7 @@ try {
         // as the installed code reads them: all that are there
         const id = await nativeId({
           ...build,
-          sources: inFolder(/\.m$/),
+          sources: [...inFolder(/\.m$/), ...inFolder(/\.swift$/)],
           headers: inFolder(/\.h$/),
         });
         if (/** @type {Record<string, string>} */ (said)[build.name] !== id)

@@ -39,6 +39,9 @@ const VIEWER_FLAGS = [
 /** What tests the viewer: in no build a person runs, and not in the published package. */
 export const VIEWER_TEST_FILES = /^(SelfTest|Fixtures|fixtures)/;
 
+/** The oldest macOS the viewer runs on, which its Swift is compiled for whatever this Mac's own is. */
+const FLOOR = '13.5';
+
 const buildOf = (withTest: boolean): NativeBuild => {
   const dir = dirname(nativeFile('viewer', 'main.m'));
   const inDir = (ext: string) =>
@@ -48,8 +51,9 @@ const buildOf = (withTest: boolean): NativeBuild => {
       .map((f) => join(dir, f));
   return {
     name: withTest ? 'appdyno-viewer-test' : 'appdyno-viewer',
-    sources: inDir('.m'),
+    sources: [...inDir('.m'), ...inDir('.swift')],
     headers: inDir('.h'),
+    swift: { bridge: join(dir, 'Viewer-Bridging.h'), floor: FLOOR },
     flags: withTest ? [...VIEWER_FLAGS, '-DMV_SELFTEST'] : VIEWER_FLAGS,
   };
 };

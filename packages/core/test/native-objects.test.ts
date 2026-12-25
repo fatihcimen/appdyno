@@ -26,22 +26,30 @@ import {
  * a line of CALLS.tools, and the question that has FAIL in it fails. Each other call is a line of CALLS, and the file
  * after `-o` holds the files after it, so an object holds its source and a program the objects it was linked from. A
  * source that says `broken` fails, as clang can, after its output was begun; one that says `held back` waits for the
- * file GO, at most 10 s. A link of an empty object fails, as one of a source that says `calls nothing` does.
+ * file GO, at most 10 s. A link of an empty object fails, as one of a source that says `calls nothing` does. lipo joins
+ * the files it is given into the one after `-output`.
  */
 const XCRUN = `#!/bin/sh
 case "$*" in
-  *--show-sdk-*|*--version*)
+  *--show-sdk-*|*--version*|--find*)
     printf '%s\\n' "$*" >> "$CALLS.tools"
     case "$*" in *"\${FAIL:-none}"*) echo "xcrun: error: no such SDK" >&2; exit 1 ;; esac
     case "$*" in
       *--show-sdk-path*) echo /sdk ;;
       *--show-sdk-version*) echo "\${SDK_VERSION:-27.2}" ;;
       *--show-sdk-build-version*) echo 27C1 ;;
+      --find*) echo /tools/usr/bin/swiftc ;;
       *) echo "clang \${CLANG:-1}" ;;
     esac
     exit 0 ;;
 esac
 printf '%s\\n' "$*" >> "$CALLS"
+if [ "$1" = lipo ]; then
+  shift 2
+  while [ "$1" != -output ]; do joined="$joined $1"; shift; done
+  cat $joined > "$2"
+  exit 0
+fi
 case " $* " in *' -c '*) links= ;; *) links=1 ;; esac
 while [ "$1" != -o ]; do shift; done
 out=$2
@@ -269,6 +277,91 @@ describe('a build of many sources', () => {
     expect(one).toBe(two);
     expect(readFileSync(one, 'utf8')).toBe(b.sources.map((s) => `// ${s}\n`).join(''));
     expect(kept()).toHaveLength(3);
+  });
+});
+
+describe('a build with Swift among its sources', () => {
+  /** The build above with two Swift files, which take its header as they find it in the bridge. */
+  function mixed(): ReturnType<typeof build> {
+    const b = build();
+    const src = dirname(b.sources[0] ?? '');
+    const swift = ['Pane.swift', 'Row.swift'].map((f) => join(src, f));
+    for (const s of swift) writeFileSync(s, `// ${basename(s)}\n`);
+    const bridge = join(src, 'Bridge.h');
+    writeFileSync(bridge, '#import "parts.h"\n');
+    return {
+      ...b,
+      sources: [...b.sources, ...swift],
+      headers: [...b.headers, bridge],
+      flags: [...b.flags, '-framework', 'AppKit', '-DMORE'],
+      swift: { bridge, floor: '13.5' },
+    };
+  }
+  const host = process.arch === 'arm64' ? 'arm64' : 'x86_64';
+  /** Each line xcrun was called with since the last look, its paths by their last part. */
+  const lines = () => {
+    const said = readFileSync(calls, 'utf8').split('\n').filter(Boolean);
+    writeFileSync(calls, '');
+    return said.map((l) =>
+      l
+        .split(' ')
+        .map((w) => (w.startsWith(dir) ? basename(w) : w))
+        .join(' '),
+    );
+  };
+
+  it('compiles them together, as one module for the oldest macOS it is for, and links it by clang', async () => {
+    const b = mixed();
+    const binary = await nativeBinary(b);
+    const said = lines();
+    const swift = said.filter((l) => l.startsWith('swiftc '));
+    expect(swift).toHaveLength(1);
+    expect(swift[0]).toContain(`-target ${host}-apple-macosx13.5 `);
+    expect(swift[0]).toContain('-import-objc-header Bridge.h ');
+    expect(swift[0]).toContain('-DMORE -Xcc -DMORE ');
+    expect(swift[0]).toMatch(/ Pane\.swift Row\.swift$/);
+    // a framework is the link's to name
+    expect(swift[0]).not.toContain('AppKit');
+    expect(said.filter((l) => l.includes(' -c ') && l.startsWith('clang '))).toHaveLength(3);
+    // where the SDK and the compiler keep the libraries a Swift object asks its linker for
+    const link = said.filter((l) => !l.includes(' -c '));
+    expect(link).toHaveLength(1);
+    expect(link[0]).toMatch(
+      /^clang .*-L\/sdk\/usr\/lib\/swift -L\/tools\/usr\/lib\/swift\/macosx /,
+    );
+    expect(readFileSync(binary, 'utf8')).toContain('// Pane.swift\n// Row.swift\n');
+  });
+
+  it('compiles the module again for a change in it or in a header, and for no other source', async () => {
+    const b = mixed();
+    await nativeBinary(b);
+    lines();
+    writeFileSync(b.sources[1] ?? '', '// one, changed\n');
+    await nativeBinary(b);
+    expect(asked()).toEqual({ compiled: ['one.m'], links: 1 });
+    writeFileSync(b.sources[4] ?? '', '// Row, changed\n');
+    const binary = await nativeBinary(b);
+    expect(readFileSync(binary, 'utf8')).toContain('// Pane.swift\n// Row, changed\n');
+    expect(asked()).toEqual({ compiled: ['Row.swift'], links: 1 });
+    writeFileSync(b.headers[0] ?? '', '// parts, changed\n');
+    await nativeBinary(b);
+    expect(asked().compiled).toEqual(['Row.swift', 'main.m', 'one.m', 'two.m']);
+  });
+
+  it('for both kinds of Mac, compiles the module for each and joins the two', async () => {
+    const b = mixed();
+    vi.stubEnv('MACOSX_DEPLOYMENT_TARGET', '14.0');
+    const flags = [...b.flags, '-arch', 'arm64', '-arch', 'x86_64'];
+    const binary = await nativeBinary({ ...b, flags });
+    const said = lines();
+    expect(said.flatMap((l) => /^swiftc .*-target (\S+)/.exec(l)?.[1] ?? []).sort()).toEqual([
+      'arm64-apple-macosx14.0',
+      'x86_64-apple-macosx14.0',
+    ]);
+    expect(said.filter((l) => l.startsWith('lipo -create '))).toHaveLength(1);
+    const twice = '// Pane.swift\n// Row.swift\n'.repeat(2);
+    expect(readFileSync(binary, 'utf8')).toContain(twice);
+    expect(kept()).toHaveLength(4);
   });
 });
 
