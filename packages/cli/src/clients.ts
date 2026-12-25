@@ -50,8 +50,8 @@ export const CLIENTS: Client[] = [
     name: 'Claude Code',
     says: /claude-code/i,
     check: {
-      en: '`claude mcp list` should say Connected. Inside a session, `/mcp`.',
-      tr: '`claude mcp list` çıktısında Connected görünmeli. Oturum içinde `/mcp` yazın.',
+      en: '`claude mcp list` should say Connected. In a folder you have not trusted it says Not checked: start `claude` there once and trust it. Inside a session, `/mcp`.',
+      tr: '`claude mcp list` çıktısında Connected görünmeli. Güvenmediğiniz bir klasörde Not checked der: orada bir kez `claude` başlatıp klasöre güvenin. Oturum içinde `/mcp` yazın.',
     },
     files: ['.claude.json'],
     moved: { env: 'CLAUDE_CONFIG_DIR', file: '.claude.json' },

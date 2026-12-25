@@ -36,6 +36,7 @@
 
 ### Changed
 
+- The README and the clients guide name the versions the MCP clients were last tried with: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cline CLI 3.0.77 and MCP Inspector 2.20.0, against appdyno 1.6.1. `scripts/try-clients.mjs` connects them again after each release and writes the tables itself.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
 - What a pane of the Inspector is for stands out from its other buttons: **Compare**, **Set**, **Install…**, **Check Now** and **Open Apps** are on a blue tint, one in a pane at most. They looked like every button beside them.
@@ -80,6 +81,7 @@
 
 ### Fixed
 
+- **AI Clients** and the clients guide say what `claude mcp list` says in a folder you have not trusted, `Not checked`, and what to do: start `claude` there once and trust it. They said only that it should say Connected.
 - A click that copies or asserts an element waits for the screen a person sees: one made as the pane opened answered "Nothing is named there", or from the screen read when the pane was last open.
 - Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
 - Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
