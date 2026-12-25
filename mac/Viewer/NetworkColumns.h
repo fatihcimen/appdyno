@@ -82,6 +82,7 @@ MVNetworkSpan MVNetworkSpanOf(MVRow *row);
 
 /// When each request listed ran, on one scale, so that a bar twice as long took twice the time. By when they began, those
 /// that ran at the same time stand where each began among them; in any other order all begin at the start.
+NS_SWIFT_UI_ACTOR
 @interface MVNetworkTimeline : NSObject
 - (instancetype)initWithColumn:(NSTableColumn *)column;
 /// The requests listed, worked out once a cell of them is filled: a list whose column is hidden costs nothing.

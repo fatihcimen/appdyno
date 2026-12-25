@@ -10,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL opensFlows;
 @end
 
+NS_SWIFT_UI_ACTOR
 @interface MVRecentFiles : NSObject <NSMenuDelegate, NSMenuItemValidation>
 @property(class, nonatomic, readonly) MVRecentFiles *shared;
 /// A person opened a file, or a tool of theirs wrote one. A window behind others, as each of a test's, keeps none.

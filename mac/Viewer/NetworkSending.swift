@@ -80,7 +80,9 @@ final class SendingLine: NSStackView {
   /// Its time ticks from now on, while it shows.
   func start() {
     if timer != nil { return }
-    timer = .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.ticked() }
+    timer = .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.ticked() }
+    }
   }
 
   private func ticked() {

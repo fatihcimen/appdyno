@@ -262,7 +262,7 @@ static NSFont *chipFont(void) {
               }
               if (self.words.length) left = drawBarWords(self, self.words, self.font, ink, left) + kBarGap;
               if (self.count.length) left = drawBarWords(self, self.count, self.font, self.countInk, left) + kBarGap;
-              if (self.does.length) left = drawBarWords(self, self.does, self.font, MVAccent(), left) + kBarGap;
+              if (self.does.length) drawBarWords(self, self.does, self.font, MVAccent(), left);
               NSImage *tail = [self tail];
               if (tail) drawBarMark(self, tail, NSWidth(self.bounds) - kBarSide - tail.size.width);
             });

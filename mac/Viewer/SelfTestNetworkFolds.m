@@ -96,7 +96,7 @@ void MVCheckNetworkFolds(void) {
   MVCheck(@"folds: what a person looks for stands in sight under its host, closed or not, which is closed again after", [found isEqual:@"a.test 1 open #4"] && [stands(list) hasPrefix:@"a.test 4 closed"], [@[found, stands(list)] componentsJoinedByString:@" | "]);
   NSMenu *bar = MVMainMenu(nil);
   MVNetworkMenuJoin(bar, pane);
-  NSMenuItem *all;
+  NSMenuItem *all = [[NSMenuItem alloc] init];
   NSMenu *groups = [[bar itemWithTitle:MVWord(@"Network")].submenu itemWithTitle:MVWord(@"Group By")].submenu;
   for (NSMenuItem *item in groups.itemArray)
     if ([item.identifier isEqual:@"networkFold"]) all = item;

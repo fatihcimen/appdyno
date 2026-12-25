@@ -344,7 +344,7 @@ static void checkMock(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
 }
 
 /// From a capture that stopped and from a HAR: the form is filled all the same, and says what it lacks to be set.
-static void checkMockElsewhere(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+static void checkMockElsewhere(MVNetworkPane *pane) {
   MVNetworkRules *rules = pane.rules;
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray *entries = @[MVNetworkRequest(3, @"GET", @"https://a.test/v1/items/8", 200, 3)];
@@ -387,7 +387,7 @@ void MVCheckNetworkRuleTakes(void) {
   checkTakes(pane, sent);
   checkSaveKey(pane, sent);
   checkMock(pane, sent);
-  checkMockElsewhere(pane, sent);
+  checkMockElsewhere(pane);
   checkText(pane, sent);
   [pane leaveHome];
 }

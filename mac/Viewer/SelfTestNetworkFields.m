@@ -55,7 +55,7 @@ static void checkHeaders(MVWindow *window, MVNetworkPane *pane, MVNetworkDetailV
 }
 
 /// The find over them: a place in a long value closed opens it.
-static void checkHeadersFind(MVWindow *window, MVNetworkPane *pane, MVNetworkDetailView *card) {
+static void checkHeadersFind(MVNetworkPane *pane, MVNetworkDetailView *card) {
   NSTableView *table = (NSTableView *)MVViewNamed(card, @"networkHeaderRows");
   MVHeadersPage *page = (MVHeadersPage *)table.enclosingScrollView.superview;
   BOOL offered = [card finds:NSTextFinderActionShowFindInterface] && ![card finds:NSTextFinderActionNextMatch];
@@ -80,6 +80,6 @@ static void checkHeadersFind(MVWindow *window, MVNetworkPane *pane, MVNetworkDet
 void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   checkHeaders(window, pane, card, parts);
-  checkHeadersFind(window, pane, card);
+  checkHeadersFind(pane, card);
   [pane show:@{@"op": @"network", @"detail": parts}];
 }
