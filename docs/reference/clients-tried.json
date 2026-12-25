@@ -1,0 +1,13 @@
+{
+  "appdyno": "1.6.1",
+  "on": "2026-12-25",
+  "tools": 28,
+  "clients": {
+    "Claude Code": "2.1.358",
+    "Gemini CLI": "0.74.1",
+    "opencode": "1.19.6",
+    "Codex CLI": "0.180.0",
+    "Cline CLI": "3.0.77",
+    "MCP Inspector": "2.20.0"
+  }
+}

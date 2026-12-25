@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- **AI Clients** and the clients guide say what `claude mcp list` says in a folder you have not trusted, `Not checked`, and what to do: start `claude` there once and trust it. They said only that it should say Connected.
+- The README and the clients guide name the versions the MCP clients were last tried with: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cline CLI 3.0.77 and MCP Inspector 2.20.0, against appdyno 1.6.1. `scripts/try-clients.mjs` connects them again after each release and writes the tables itself, with how long a new install takes to read its first screen: 1.5 s on a simulator and 834 ms on an emulator.
 - The iOS runner rests while nothing is asked of it, and starts on a request as it comes. It looked for one every 10 ms: at rest on a simulator it took 1.1 % of a core, now 0.03 %, and a request waited up to 10 ms before it began.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
