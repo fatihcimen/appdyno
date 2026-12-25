@@ -1,11 +1,11 @@
-// The Performance pane's cards of live readings: a figure, its last minute on a chart with a scale, how it stands in words,
-// and what it cannot say, in a person's words. The pane lays them out and feeds them.
+// The cards of live readings, in the Performance pane and beside a window's device: a figure, its last minute on a chart with a scale, how it stands in words,
+// and what it cannot say, in a person's words. Each lays them out and feeds them.
 #import "Place.h"
 #import "Readings.h"
 #import "Words.h"
 
 enum { kSeconds = 60 };
-static const double kChartHeight = 34, kWhyWide = 244, kFigure = 20;
+static const double kChartHeight = 34, kPaneWide = 264, kNoteTakes = 20, kFigure = 20;
 
 /// What a line of readings shows, in the order it stands: what it means to a person, and the scale it is drawn on.
 typedef struct {
@@ -13,10 +13,14 @@ typedef struct {
   double least, room;
 } MVTrendRow;
 
+/// By the colour each has everywhere: the pane's three first.
 static const MVTrendRow kTrends[] = {
     {"fps", "Frame rate", "fps", "Frames each second: 60 is smooth on a 60 Hz screen; Still means no motion", 60, 0},
     {"cpuPercent", "CPU", "%", "Share of one core the app uses. Under 60% is good; over 90% slows the app", 100, 0},
     {"memoryMb", "Memory", "MB", "Memory the app holds now. A line that only climbs as steps repeat is a leak", 0, 0.25},
+    {"jankyFrames", "Jank", "frames", "Frames that came late each second. More than 3 is poor", 4, 0},
+    {"frozenFrames", "Frozen", "frames", "Frames that took longer than 700 ms. A person sees each as a freeze", 1, 0},
+    {"networkInKbps", "Network", "kbit/s", "What the app receives each second", 0, 0.25},
 };
 
 /// What a source says of a reading it has not, as a person reads it: the words of a tool's own parts are not theirs.
@@ -30,16 +34,17 @@ static NSString *const kReasons[][2] = {
 @implementation MVTrend
 @end
 
-/// A figure and its minute on a card of their own. What it cannot say stands in the same card, whole in as many lines as
+/// A figure and its minute. What it cannot say stands in the same card, whole in as many lines as
 /// it takes: two cut the frame rate's in Turkish after "Ölç'ten sonra", its last word lost.
-static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
+static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue, CGFloat wide) {
   MVTrend *trend = [MVTrend new];
   trend.field = @(row->field);
   trend.unit = @(row->unit);
   trend.now = MVText(@"–", MVStyleBody);
   trend.now.font = MVRoundedFont(kFigure, NSFontWeightSemibold);
   trend.now.alignment = NSTextAlignmentRight;
-  MVInk *dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVHue(hue) size:8];
+  trend.dot = MVHue(hue);
+  MVInk *dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:trend.dot size:8];
   trend.title = MVText(@(row->title), MVStyleCallout);
   NSStackView *name = [NSStackView stackViewWithViews:@[dot, trend.title]];
   name.spacing = 6;
@@ -49,7 +54,7 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   trend.line.stays = YES;
   trend.line.fills = YES;
   trend.line.glows = YES;
-  trend.line.color = MVHue(hue);
+  trend.line.color = trend.dot;
   trend.line.least = row->least;
   trend.line.room = row->room;
   [trend.line.heightAnchor constraintEqualToConstant:kChartHeight].active = YES;
@@ -68,21 +73,36 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   trend.judged = judged;
   trend.why = MVWrappedText(@"", MVStyleSub);
   trend.why.maximumNumberOfLines = 0;
-  trend.why.preferredMaxLayoutWidth = kWhyWide;
+  trend.why.preferredMaxLayoutWidth = wide - kNoteTakes;
   MVInk *note = [[MVInk alloc] initWithSymbol:@"info.circle" color:MVQuietColor() size:11];
   NSStackView *reason = [NSStackView stackViewWithViews:@[note, trend.why]];
   reason.spacing = 6;
   reason.alignment = NSLayoutAttributeTop;
   reason.hidden = YES;
   trend.reason = reason;
-  trend.view = MVCard(MVPlaceColumn(@[top, trend.line, judged, reason], 4), 10);
-  trend.view.toolTip = MVWord(@(row->about));
+  trend.body = MVPlaceColumn(@[top, trend.line, judged, reason], 4);
+  trend.about = MVWord(@(row->about));
   return trend;
+}
+
+MVTrend *MVTrendOf(NSString *field, CGFloat wide) {
+  for (size_t i = 0; i < sizeof kTrends / sizeof kTrends[0]; i++)
+    if ([field isEqual:@(kTrends[i].field)]) return trendOf(&kTrends[i], (NSInteger)i, wide);
+  return nil;
+}
+
+NSArray<NSString *> *MVTrendFields(void) {
+  return @[@"fps", @"jankyFrames", @"frozenFrames", @"cpuPercent", @"memoryMb", @"networkInKbps"];
 }
 
 NSArray<MVTrend *> *MVTrends(void) {
   NSMutableArray<MVTrend *> *trends = [NSMutableArray array];
-  for (size_t i = 0; i < sizeof kTrends / sizeof kTrends[0]; i++) [trends addObject:trendOf(&kTrends[i], (NSInteger)i)];
+  for (NSString *field in @[@"fps", @"cpuPercent", @"memoryMb"]) {
+    MVTrend *trend = MVTrendOf(field, kPaneWide);
+    trend.view = MVCard(trend.body, 10);
+    trend.view.toolTip = trend.about;
+    [trends addObject:trend];
+  }
   return trends;
 }
 

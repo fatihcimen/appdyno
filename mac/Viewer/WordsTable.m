@@ -371,6 +371,7 @@ const MVWordRow MVWordTable[] = {
     {"Saved to Movies: %@", "Filmler'e kaydedildi: %@"},
     {"%@ frames in %@ s", "%2$@ saniyede %1$@ kare"},
     {"%@ frames", "%@ kare"},
+    {"1 frame", "1 kare"},
     {"Rotating", "Döndürülüyor"},
     {"Rotating: the first turn starts the device agent", "Döndürülüyor: ilk döndürme cihaz ajanını başlatır"},
     {"The app in front does not turn", "Öndeki uygulama dönmüyor"},

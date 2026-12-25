@@ -4,6 +4,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class MVWindow;
+
 /// Every control under a view that shows and that a person who hears the window would hear nothing of.
 void MVSweepUnheard(NSView *view, NSMutableOrderedSet<NSString *> *found);
 /// Every field under a view whose hint is wider than its room for it: a hint that ends in an ellipsis hints at half.
@@ -21,5 +23,8 @@ void MVSweepTurning(NSView *view, NSString *surface, NSMutableOrderedSet<NSStrin
 NSDictionary *MVTestClients(void);
 /// A Test of the second of them, a line for each step, its screen's as named: `going`, `open` with a device to read, or `failed`.
 NSDictionary *MVTestSteps(NSString *screen);
+
+/// The numbers beside a device in a window of its own, awaited and then read.
+void MVSweepNumbers(MVWindow *window);
 
 NS_ASSUME_NONNULL_END

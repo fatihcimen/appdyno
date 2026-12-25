@@ -33,6 +33,7 @@
 
 ### Değişenler
 
+- Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.
 - Denetçi'de bir panelin asıl işi öbür düğmelerinden ayrılıyor: **Karşılaştır**, **Yaz**, **Kur…**, **Şimdi Denetle** ve **Uygulamaları Aç** mavi bir zeminde duruyor, bir panelde en çok bir tane. Yanlarındaki her düğme gibi görünüyorlardı.
 - **Ayarlarla Denetle…** Erişilebilirlik panelinin ayağında duruyor. Yalnızca ⋯ içinde bulunuyordu.

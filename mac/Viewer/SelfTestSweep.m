@@ -351,9 +351,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   window.nsWindow.appearance = [NSAppearance appearanceNamed:appearance];
   [window.nsWindow setContentSize:size];
   look(window.nsWindow, @"window: a device of its own");
-  [window toggleHud];
-  look(window.nsWindow, @"window: the numbers beside it");
-  [window toggleHud];
+  MVSweepNumbers(window);
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
     if (MVSendsFrom(pane)) continue;
     [window showPane:pane];
