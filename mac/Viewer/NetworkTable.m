@@ -60,6 +60,7 @@ static const double kHostHigh = 26;
     MVNetworkAddColumns(_table);
     // as each began, the newest last
     _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"at" ascending:YES]];
+    MVNetworkNameColumns(_table);
     _table.dataSource = self;
     _table.delegate = self;
     _table.target = self;

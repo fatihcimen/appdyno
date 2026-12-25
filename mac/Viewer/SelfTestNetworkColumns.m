@@ -49,8 +49,9 @@ static void checkRoom(MVNetworkPane *pane) {
   [pane chooseRequest:@""];
   size(pane, 890);
   NSString *narrow = shown(table);
+  BOOL narrowFills = fills(table);
   size(pane, 1240);
-  MVCheck(@"columns: beside a request open, and in a narrow window, those that tell requests apart are left, and the rest come back with the room", [beside isEqual:@"mark status method path ms"] && besideFills && [narrow isEqual:beside] && [shown(table) isEqual:wide] && fills(table), [@[beside, narrow, shown(table)] componentsJoinedByString:@" | "]);
+  MVCheck(@"columns: beside a request open its start stands yet, in a narrow window its size too, and the rest come back with the room", [beside isEqual:@"mark status method path at ms"] && besideFills && [narrow isEqual:@"mark status method path at ms size"] && narrowFills && [shown(table) isEqual:wide] && fills(table), [@[beside, narrow, shown(table)] componentsJoinedByString:@" | "]);
   [pane choose:@"networkByHost"];
   NSString *grouped = shown(table);
   [pane choose:@"networkByNone"];
@@ -106,6 +107,33 @@ static void checkChosen(MVNetworkPane *pane) {
   widths.onChoose = nil;
 }
 
+/// A list by itself, as wide as it is made: which columns stand in it.
+static NSString *atWide(MVNetworkTable *list, double wide) {
+  [list setFrameSize:NSMakeSize(wide, 400)];
+  return shown(list.tableView);
+}
+
+/// Each column has a width of the list it comes at; one a person asked for where it has no room of its own stands in any.
+static void checkSteps(void) {
+  MVNetworkTable *list = [[MVNetworkTable alloc] initWithFrame:NSMakeRect(0, 0, 1000, 400)];
+  MVNetworkWidths *widths = [list valueForKey:@"_widths"];
+  NSArray<NSString *> *steps = @[atWide(list, 599), atWide(list, 600), atWide(list, 720), atWide(list, 899), atWide(list, 900)];
+  double least = widths.least;
+  atWide(list, 500);
+  [widths turn:@"size"];
+  NSString *asked = atWide(list, 420);
+  // hidden where it has room and shown there again, it stands as at first
+  atWide(list, 1000);
+  [widths turn:@"at"];
+  [widths turn:@"at"];
+  NSString *again = atWide(list, 599);
+  [widths turn:@"size"];
+  NSString *none = atWide(list, 1000);
+  BOOL sound = [steps isEqual:@[@"mark status method path ms", @"mark status method path at ms", @"mark status method path at ms size", @"mark status method path at ms size", @"mark id status method path host at ms size"]];
+  MVCheck(@"columns: the start, the size, and then the number and the host each come as the list has room for them", sound && least < 420, [NSString stringWithFormat:@"%@ | least %.0f", [steps componentsJoinedByString:@" | "], least]);
+  MVCheck(@"columns: one asked for in a list too narrow for it stands in any, and one hidden and shown again as at first", [asked isEqual:@"mark status method path ms size"] && [again isEqual:asked] && [none isEqual:@"mark id status method path host at ms"], [@[asked, again, none] componentsJoinedByString:@" | "]);
+}
+
 static void checkFit(MVNetworkPane *pane) {
   // the column moved above slid to its place, and one set as it slides comes to its width with it
   MVPump(0.4);
@@ -130,6 +158,7 @@ void MVCheckNetworkColumns(void) {
   far[@"at"] = @"2026-12-19T16:00:15.812Z";
   [pane show:MVNetworkProbing(@[MVNetworkRequest(11, @"GET", @"https://api.shop.test/v2/cart", 404, 5), far])];
   checkRoom(pane);
+  checkSteps();
   // the number an agent names a request by, whole after a long capture
   [pane show:MVNetworkProbing(@[MVNetworkRequest(99999, @"GET", @"https://api.shop.test/v2/cart", 200, 5)])];
   MVNetworkCell *number = cell(pane, @"99999", @"id");

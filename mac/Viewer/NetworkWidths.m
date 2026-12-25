@@ -1,15 +1,17 @@
 // A request list's columns by its width and by a person's choice. A column shown, hidden or set moves every cell after
 // it, in each row the table holds: with thousands of requests a list whose every column was squeezed as a card opened
 // beside it held the main thread for what a person sees as a hitch. So only the path's width follows the list's, and a
-// narrow list lets go of its wide columns before it is made narrow.
+// list lets go of the columns it will have no room for before it is made narrow.
 #import "NetworkWidths.h"
 #import "Choices.h"
 #import "NetworkColumns.h"
 #import "Words.h"
 
-/// The list's width from which it has room for every column, at the pane's own text size.
-static const double kWide = 900;
-/// What is kept of a person's choice; and how a column shows where they made one: never, in a wide list, or in any.
+/// The list's width from which it has room for a column that stands in none until it is asked for, at the pane's own
+/// text size.
+static const double kAskedRoom = 900;
+/// What is kept of a person's choice; and how a column shows where they made one: never, in a list that has room for it,
+/// or in any.
 static NSString *const kShown = @"shown", *const kOrder = @"order", *const kWidths = @"widths", *const kSort = @"sort", *const kUp = @"up";
 static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlways = @"always";
 
@@ -17,6 +19,8 @@ static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlwa
   __weak NSTableView *_table;
   /// The text size the columns stand at.
   CGFloat _scale;
+  /// The list's width at the pane's own text size: without end before it has one.
+  double _room;
   /// What is set here is no choice of a person's.
   BOOL _setting;
   NSMutableDictionary<NSString *, NSString *> *_shown;
@@ -28,6 +32,7 @@ static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlwa
   if ((self = [super init])) {
     _table = table;
     _scale = MVPaneTextScale();
+    _room = INFINITY;
     _shown = [NSMutableDictionary dictionary];
     _wide = [NSMutableDictionary dictionary];
     _menu = [[NSMenu alloc] initWithTitle:MVWord(@"Columns")];
@@ -39,31 +44,41 @@ static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlwa
 }
 
 static NSString *firstHow(NSString *key) {
-  MVNetworkColumnShow show = MVNetworkColumnShows(key);
-  return show == MVNetworkColumnAsked ? kNever : show == MVNetworkColumnWide ? kInWide
-                                                                             : kAlways;
+  double room = MVNetworkColumnRoom(key);
+  return room < 0 ? kNever : room > 0 ? kInWide
+                                      : kAlways;
 }
 
-/// Whether a column stands in a list that narrow.
-- (BOOL)shows:(NSString *)key narrow:(BOOL)narrow {
+/// The list's width from which it has room for a column.
+static double roomFor(NSString *key) {
+  double room = MVNetworkColumnRoom(key);
+  return room < 0 ? kAskedRoom : room;
+}
+
+/// Whether a column stands in a list with that room.
+- (BOOL)shows:(NSString *)key in:(double)room {
   NSString *how = _shown[key] ?: firstHow(key);
   if ([key isEqual:@"host"] && _grouped) return NO;
-  return [how isEqual:kAlways] || (!narrow && [how isEqual:kInWide]);
+  return [how isEqual:kAlways] || ([how isEqual:kInWide] && room >= roomFor(key));
 }
 
 - (BOOL)shows:(NSString *)key {
   return ![_table tableColumnWithIdentifier:key].hidden;
 }
 
-/// Each column shown or gone as the list has room and a person chose; none told that stands so already.
-- (void)show {
-  BOOL was = _setting;
+/// Each column shown or gone as the list has room and a person chose, and whether any was; none told that stands so
+/// already.
+- (BOOL)show {
+  BOOL was = _setting, turned = NO;
   _setting = YES;
   for (NSTableColumn *column in _table.tableColumns) {
-    BOOL hidden = ![self shows:column.identifier narrow:_narrow];
-    if (column.hidden != hidden) column.hidden = hidden;
+    BOOL hidden = ![self shows:column.identifier in:_room];
+    if (column.hidden == hidden) continue;
+    column.hidden = hidden;
+    turned = YES;
   }
   _setting = was;
+  return turned;
 }
 
 /// The path takes what the others leave, or gives it.
@@ -81,19 +96,18 @@ static NSString *firstHow(NSString *key) {
   [self fill];
 }
 
-static BOOL narrowAt(double wide) {
-  return wide > 0 && wide < kWide * MVPaneTextScale();
+static double roomAt(double wide) {
+  return wide > 0 ? wide / MVPaneTextScale() : INFINITY;
 }
 
-- (BOOL)wide:(double)wide set:(void (^)(void))set {
-  BOOL narrow = narrowAt(wide), turns = narrow != _narrow;
-  _narrow = narrow;
+- (void)wide:(double)wide set:(void (^)(void))set {
+  double was = _room;
+  _room = roomAt(wide);
   // fewer columns first where the list turns narrow, and more once it is wide: the path never passes under its least
-  if (turns && narrow) [self show];
+  BOOL turned = _room < was && [self show];
   set();
-  if (turns && !narrow) [self show];
-  if (turns) [self fill];
-  return turns;
+  if (_room > was) turned = [self show];
+  if (turned) [self fill];
 }
 
 - (void)takeTextSizeAt:(double)wide rowHeight:(CGFloat)rowHeight {
@@ -102,7 +116,7 @@ static BOOL narrowAt(double wide) {
   // the rows let go first, as no cell then moves with the columns
   [_table reloadData];
   _setting = YES;
-  _narrow = narrowAt(wide);
+  _room = roomAt(wide);
   [self show];
   MVNetworkSizeColumns(_table, grown);
   _table.rowHeight = rowHeight;
@@ -114,7 +128,7 @@ static BOOL narrowAt(double wide) {
   // and what the table keeps before the first of them
   double wide = _table.intercellSpacing.width;
   for (NSTableColumn *column in _table.tableColumns)
-    if ([self shows:column.identifier narrow:YES]) wide += column.minWidth + _table.intercellSpacing.width;
+    if ([self shows:column.identifier in:0]) wide += column.minWidth + _table.intercellSpacing.width;
   return wide;
 }
 
@@ -129,10 +143,11 @@ static BOOL narrowAt(double wide) {
   if (self.onChoose) self.onChoose();
 }
 
-/// Turned on in a wide list, a column is as it was at first where it showed there, and in a narrow one it stands in any.
+/// Turned on in a list with room for it, a column is as it was at first where it showed there, and in a narrower one it
+/// stands in any.
 - (void)turn:(NSString *)key {
-  NSString *how = [self shows:key] ? kNever : _narrow ? kAlways
-                                                      : kInWide;
+  NSString *how = [self shows:key] ? kNever : _room < roomFor(key) ? kAlways
+                                                                   : kInWide;
   // a column that stands in a narrow list at first is asked back for both
   if ([how isEqual:kInWide] && [firstHow(key) isEqual:kAlways]) how = kAlways;
   _shown[key] = [how isEqual:firstHow(key)] ? nil : how;

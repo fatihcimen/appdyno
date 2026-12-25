@@ -7,24 +7,25 @@
 #import "Words.h"
 
 /// Each column: the key it sorts by, its name, how wide it starts, may become and may grow, whether its figures stand
-/// right, and where it shows. The mark of how a request stands leads, then what tells it apart at a glance: its number,
-/// how it was answered, and where it went, the path with whatever room the others leave.
+/// right, and the list's width it comes at. The mark of how a request stands leads, then what tells it apart at a glance:
+/// its number, how it was answered, and where it went, the path with whatever room the others leave. Beside a request
+/// open its start stands yet, as what came before it is what is looked for there; its number and its host are in its card.
 static const struct {
   const char *key, *title;
   double wide, least, most;
   BOOL right;
-  MVNetworkColumnShow show;
+  double room;
 } kColumns[] = {
-    {"mark", "", 22, 22, 22, NO, MVNetworkColumnAlways},
-    {"id", "ID", 48, 36, 90, YES, MVNetworkColumnWide},
-    {"status", "Status", 52, 44, 120, NO, MVNetworkColumnAlways},
-    {"method", "Method", 58, 46, 120, NO, MVNetworkColumnAlways},
-    {"path", "Path", 260, 160, 10000, NO, MVNetworkColumnAlways},
-    {"host", "Host", 150, 100, 400, NO, MVNetworkColumnWide},
-    {"at", "Started", 84, 80, 140, YES, MVNetworkColumnWide},
-    {"ms", "Duration", 72, 52, 140, YES, MVNetworkColumnAlways},
-    {"size", "Size", 64, 44, 140, YES, MVNetworkColumnWide},
-    {"type", "Type", 58, 40, 200, NO, MVNetworkColumnAsked},
+    {"mark", "", 22, 22, 22, NO, 0},
+    {"id", "ID", 48, 36, 90, YES, 900},
+    {"status", "Status", 52, 44, 120, NO, 0},
+    {"method", "Method", 58, 46, 120, NO, 0},
+    {"path", "Path", 260, 160, 10000, NO, 0},
+    {"host", "Host", 150, 100, 400, NO, 900},
+    {"at", "Started", 84, 80, 140, YES, 600},
+    {"ms", "Duration", 72, 52, 140, YES, 0},
+    {"size", "Size", 64, 44, 140, YES, 720},
+    {"type", "Type", 58, 40, 200, NO, -1},
 };
 
 enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
@@ -41,8 +42,8 @@ NSArray<NSString *> *MVNetworkColumnKeys(void) {
   return keys;
 }
 
-MVNetworkColumnShow MVNetworkColumnShows(NSString *key) {
-  return kColumns[indexOf(key)].show;
+double MVNetworkColumnRoom(NSString *key) {
+  return kColumns[indexOf(key)].room;
 }
 
 double MVNetworkColumnStart(NSString *key) {
