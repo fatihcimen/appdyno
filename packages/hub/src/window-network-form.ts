@@ -353,9 +353,14 @@ export function formLine(form: RuleForm, was?: string): string {
       part.words.flatMap((w) => (before[w] === undefined ? [] : [[w, before[w]]])),
     );
   });
-  const args = Object.assign({}, ...words) as Args;
+  const own = Object.assign({}, ...words) as Args;
   // what its fields say stands, whatever a word with none says of the same
-  const line = lineOf({ ...alsoWords(form), ...args, ...(before.off === true && { off: true }) });
+  const args: Args = { ...alsoWords(form), ...own, ...(before.off === true && { off: true }) };
+  // in the order the rule had them, and what is new to it after
+  const order = [...new Set([...Object.keys(before), ...Object.keys(args)])];
+  const line = lineOf(
+    Object.fromEntries(order.flatMap((k) => (args[k] === undefined ? [] : [[k, args[k]]]))),
+  );
   mockRule(ruleStep(line));
   return ruleLine(line);
 }
