@@ -36,7 +36,7 @@
 
 ### Değişenler
 
-- README ve istemciler kılavuzu, MCP istemcilerinin en son hangi sürümleriyle denendiğini söylüyor: appdyno 1.6.1'e karşı Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cline CLI 3.0.77 ve MCP Inspector 2.20.0. `scripts/try-clients.mjs` onları her sürümden sonra yeniden bağlıyor ve tabloları kendisi yazıyor.
+- README ve istemciler kılavuzu, MCP istemcilerinin en son hangi sürümleriyle denendiğini söylüyor: appdyno 1.6.1'e karşı Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cline CLI 3.0.77 ve MCP Inspector 2.20.0. `scripts/try-clients.mjs` onları her sürümden sonra yeniden bağlıyor ve tabloları kendisi yazıyor; yeni bir kurulumun ilk ekranını ne kadar sürede okuduğunu da ekliyor: bir simulator'da 1,5 sn, bir emulator'da 834 ms.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.
 - Denetçi'de bir panelin asıl işi öbür düğmelerinden ayrılıyor: **Karşılaştır**, **Yaz**, **Kur…**, **Şimdi Denetle** ve **Uygulamaları Aç** mavi bir zeminde duruyor, bir panelde en çok bir tane. Yanlarındaki her düğme gibi görünüyorlardı.

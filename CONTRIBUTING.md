@@ -169,7 +169,7 @@ The Homebrew tap rests on a key pair, made once: its public half is a deploy key
 
 A release goes in this order, as the workflow checks each step: the version raised in every package and the changelog's heading dated as `## 1.4.0 - 2026-11-20`, in both languages, and committed; `scripts/ci.sh --release-evidence --all-on <id>` on a simulator, then on an Android emulator, on that commit or a later one that changes only the docs; `docs/reference/evidence/<version>.json`, which those runs wrote, committed; `main` green with it, as the tag takes that run for its own; then the tag. A patch release adds nothing to the tools and takes nothing from them, and a minor one takes nothing. [Release](docs/reference/ci.md#release) says what each check holds.
 
-Once it is out, `node scripts/try-clients.mjs` connects each MCP client that needs no account to the release npm now has, on an empty home folder with every device shut out, and only if all of them do what the pages say writes their versions and the day into the README's table, the [clients guide](docs/guides/clients.md#what-this-was-tried-on) and `docs/reference/clients-tried.json`. A test holds the pages to that file.
+Once it is out, `node scripts/try-clients.mjs --ios <udid> --android <serial>` connects each MCP client that needs no account to the release npm now has, on an empty home folder with every device shut out, then times how long that install takes to read its first screen on the simulator and the emulator named. Only if all of it does what the pages say does it write the versions, the times and the day into the README's table, the [clients guide](docs/guides/clients.md#what-this-was-tried-on) and `docs/reference/clients-tried.json`. A test holds the pages to that file.
 
 ## The site
 
