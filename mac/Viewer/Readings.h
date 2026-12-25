@@ -47,7 +47,7 @@ void MVJudge(MVTrend *trend, double value, NSDictionary *sample);
 void MVClearTrend(MVTrend *trend);
 
 /// A row of the pane, the whole width of it: one of the measures.
-NSButton *MVPerfRowButton(NSString *name, NSInteger hue, id target);
+NSButton *MVPerfRowButton(NSString *name, id target);
 /// Rows that belong together on one card, with a hairline between them.
 NSView *MVPerfGrouped(NSArray<NSView *> *rows);
 /// A measure's result as the list shows it: its name and value, how it stands, and when a kept run was measured.

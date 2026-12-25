@@ -5,9 +5,9 @@
 #import "Readings.h"
 #import "Words.h"
 
-static const double kRowHeight = 36, kRowInset = 10, kTile = 24;
+static const double kRowHeight = 36, kRowInset = 10, kMark = 15, kMarkWide = 20;
 
-NSButton *MVPerfRowButton(NSString *name, NSInteger hue, id target) {
+NSButton *MVPerfRowButton(NSString *name, id target) {
   // its size is its row's: `buttonWithTitle:` would size it by the system's cell first
   NSButton *button = [[MVBarButton alloc] initWithFrame:NSZeroRect];
   button.title = @"";
@@ -16,14 +16,15 @@ NSButton *MVPerfRowButton(NSString *name, NSInteger hue, id target) {
   button.identifier = name;
   button.accessibilityLabel = MVControlTitle(name);
   button.bordered = NO;
-  NSView *mark = MVTile(MVControlSymbol(name), MVHueTile(hue), kTile);
+  NSView *mark = [[MVInk alloc] initWithSymbol:MVControlSymbol(name) color:MVAccent() size:kMark];
   NSTextField *words = MVText(MVControlTitle(name), MVStyleBody);
   NSStackView *row = [NSStackView stackViewWithViews:@[mark, words]];
-  row.spacing = 10;
+  row.spacing = 8;
   row.translatesAutoresizingMaskIntoConstraints = NO;
   [button addSubview:row];
   [NSLayoutConstraint activateConstraints:@[
     [button.heightAnchor constraintEqualToConstant:kRowHeight],
+    [mark.widthAnchor constraintEqualToConstant:kMarkWide],
     [row.leadingAnchor constraintEqualToAnchor:button.leadingAnchor
                                       constant:kRowInset],
     [row.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
