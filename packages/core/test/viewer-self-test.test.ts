@@ -189,7 +189,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'picture: one a capture kept stands in the well in place of the text, named by what its bytes are and its size',
     );
     expect(named).toContain(
-      'har: its requests stand in the list, its row named by the file with Close HAR, and nothing of a capture offered',
+      'har: its requests stand in the list, it is named by the file with Close HAR, and nothing of a capture offered',
     );
     expect(named).toContain(
       'views: a click again at the same place chooses the view behind, each in turn',
