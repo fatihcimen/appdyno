@@ -6,6 +6,7 @@
 #import "OutlineView.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
+#import "Words.h"
 
 /// A folder of `count` files, each `name/file N`, and a folder in it as deep as `deep`, under a row keyed `name`.
 static MVOutlineRow *folder(NSString *name, NSUInteger count, NSUInteger deep) {
@@ -63,7 +64,19 @@ static void checkKept(MVOutline *outline, NSMutableArray<NSString *> *told) {
   MVCheck(@"outline: a row chosen by its key opens the rows over it, which stay open, and stands in sight", [outline.selected.key isEqual:@"Library/deeper/deeper/file 0"] && [outline.expanded containsObject:@"Library/deeper"] && NSContainsRect(outline.contentView.documentVisibleRect, [outline.outlineView rectOfRow:outline.outlineView.selectedRow]), [NSString stringWithFormat:@"%@ %@", outline.selected.key, outline.expanded]);
 }
 
+/// What a list of thousands is narrowed by finds what a text folded holds, a dotless i too, which no search that takes a
+/// text as it stands gives for an i.
+static void checkHolds(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray<NSString *> *pair in @[@[@"INFO", @"info"], @[@"ISTANBUL", @"istanbul"], @[@"İstanbul", @"ISTANBUL"], @[@"Çağrı", @"cagri"], @[@"BAŞARISIZ", @"başarısız"], @[@"ilk", @"ılk"], @[@"Tapped Item 8", @"item 8"], @[@"Item 8", @"8 item"], @[@"sığ", @"sig 1"], @[@"", @"a"]]) {
+    NSString *words = MVFolded(pair[1]);
+    if (MVHoldsFolded(pair[0], words) != [MVFolded(pair[0]) containsString:words]) [wrong addObject:[pair componentsJoinedByString:@" / "]];
+  }
+  MVCheck(@"outline: a text searched as it stands holds what it holds folded, a dotless i too", !wrong.count && !MVHoldsFolded(nil, @"a"), [wrong componentsJoinedByString:@", "]);
+}
+
 static void checkFilter(MVOutline *outline) {
+  checkHolds();
   NSSet *before = outline.expanded;
   outline.filter = @"FILE 1";
   NSArray *found = shownKeys(outline);
