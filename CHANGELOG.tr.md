@@ -32,6 +32,8 @@
 
 ### Değişenler
 
+- Hub'daki **Araçlar** başlıklar altında satırlardan oluşan tek bir sayfa. Henüz seçilmemiş olan, bir uygulama ya da bir cihaz, satırların üstünde bir kez söyleniyor; soluk bir düğme de neyin gerektiğini işaretçinin altında söylüyor. Bunu her satır düğmesinin yerinde söylüyordu, renkli çiplerden bir çubuk da sayfanın üstünde yüzüyordu.
+- **Araçlar**'daki pool gruplar halinde: **Cihazlar**, **Boyut** ve bir çalıştırma sürerken **Lane'ler**. Cihazlar, sayılar, bu Mac'in yükü ve Xcode ile ilgili bir not küçük yazılı tek bir bloktu.
 - Hub'daki **Hedefler** ve **Yardım** sade birer sayfa: bir başlık, bölüm başlıkları ve aralarında çizgi olan satırlar. Her biri renkli karolu kutulardaydı, bu yüzden sayfanın hiçbir yeri öne çıkmıyordu. Yavaşlamanın neyle ölçüleceği, **Açılış Süresi**, **Kaydırma** ya da **Bir Flow…**, seçileni gösteren tek bir denetim. Üç ayrı işlem gibi görünen üç düğmeydi.
 - Yardım'daki **Hedefi İzle**, Hedefler'i o hedefte açıyor. Hangi hedef olursa olsun sayfayı en başından açıyordu.
 - Hub'ın kenar çubuğunda önce cihazlar var: sizden bir şey bekleyenler, telefonlar, simulator'lar ve emulator'lar; sonra Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım'la **Çalışma Alanı**. Her satırın tek, sade bir simgesi var; bir yerinki ve çalışan bir cihazınki Mac'in vurgu renginde. Renkli kutucuklar kapalı bir cihaza çalışan bir cihaz kadar ağırlık veriyordu.

@@ -248,7 +248,7 @@ NSString *MVSaid(NSDictionary *said);
 
 /// One row of Tools, with what came of it last.
 @interface MVToolRow : NSObject
-- (instancetype)initWithAbout:(NSArray<NSString *> *)about hue:(NSInteger)hue owner:(id)owner run:(SEL)run open:(SEL)open;
+- (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open;
 @property(nonatomic, readonly) NSView *view;
 @property(nonatomic, readonly) MVAccentButton *button;
 @property(nonatomic, readonly, copy) NSString *needs, *verb;
@@ -257,7 +257,7 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, readonly, copy) NSString *said;
 /// Its button now does what its preview showed.
 @property(nonatomic) BOOL armed;
-/// What it lacks, in a word: it cannot run, and says so where its button stands.
+/// What it lacks, in a word: it cannot run, and its button, dimmed, says why under the pointer and to VoiceOver.
 - (void)needs:(nullable NSString *)lack;
 - (void)began:(NSDictionary *)run device:(nullable NSString *)device;
 - (void)heardText:(NSString *)text;

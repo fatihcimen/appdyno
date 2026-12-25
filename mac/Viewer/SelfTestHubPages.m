@@ -46,7 +46,7 @@ static NSView *pageOf(MVHub *hub, NSString *title) {
 static void checkPlain(MVHub *hub) {
   NSMutableArray<NSString *> *tiled = [NSMutableArray array], *boxed = [NSMutableArray array], *titled = [NSMutableArray array];
   Class tile = NSClassFromString(@"MVTileView"), box = NSClassFromString(@"MVCardView");
-  NSArray<NSString *> *pages = @[@"Goals", @"Help"];
+  NSArray<NSString *> *pages = @[@"Goals", @"Tools", @"Help"];
   for (NSString *title in pages) {
     NSView *page = pageOf(hub, title);
     for (NSView *one in shownUnder(page)) {

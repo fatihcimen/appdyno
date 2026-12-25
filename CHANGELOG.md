@@ -32,6 +32,8 @@
 
 ### Changed
 
+- **Tools** in the hub is one page of rows under headings. What is still to choose, an app or a device, is said once over them, and a dimmed button says what it needs under the pointer. Each row said it in place of its button, and a bar of coloured chips floated over the page.
+- The pool in **Tools** stands in groups: **Devices**, **Size** and, while a run goes, **Lanes**. Devices, counts, this Mac's load and a note about Xcode were one block of small text.
 - **Goals** and **Help** in the hub are plain pages: a title, headings, and rows with a line between. Each stood in boxes with a coloured tile, so no part of the page led. What a slowdown is measured by, **Launch Time**, **Scrolling** or **A Flow…**, is one control that shows its choice. It was three buttons that looked like three actions.
 - **Follow the Goal** in Help opens Goals at that goal. It opened the page at its top, whichever goal it was.
 - The hub's sidebar has its devices first: what needs you, phones, simulators and emulators, then **Workspace** with Goals, Tools, AI Clients and Help. Each row has one plain symbol, in the Mac's accent colour for a place and a device that runs. The coloured tiles gave a device shut down as much weight as one that runs.
