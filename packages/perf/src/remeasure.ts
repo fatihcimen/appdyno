@@ -20,6 +20,7 @@ export const REMEASURE = { times: 1, most: 3, withinMs: 10 * 60_000 } as const;
  * baseline's runs move apart (the one `noisy` under its floor), which only another baseline decides.
  */
 const cures = (c: Comparison) =>
+  !!c.cured ||
   (c.verdict === 'noisy' && Math.abs(c.shift ?? 0) > (c.floor ?? 0)) ||
   (c.verdict === 'few-samples' &&
     c.n.current > 0 &&
@@ -76,6 +77,8 @@ export async function remeasure(o: {
   run: PerfRecord[];
   baseline: Baseline | undefined;
   rules: BudgetRule[];
+  /** What a release's gate asks a pass for: see `reportKey`. */
+  minSamples?: number | undefined;
   measure: (leftMs: number) => Promise<PerfRecord[] | undefined>;
   times?: number;
   withinMs?: number;
@@ -86,7 +89,7 @@ export async function remeasure(o: {
   const withinMs = o.withinMs ?? REMEASURE.withinMs;
   const start = now();
   const goes = [o.run];
-  const judge = () => reportKey(o.key, pooled(goes), o.baseline, o.rules);
+  const judge = () => reportKey(o.key, pooled(goes), o.baseline, o.rules, o.minSamples);
   let report = judge();
   let late = false;
   let empty = false;

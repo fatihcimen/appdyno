@@ -17,6 +17,7 @@ import {
   recordsOf,
   runKeys,
   saveAnswer,
+  saveBudget,
   saveReference,
   saveRun,
   toJUnit,
@@ -561,6 +562,19 @@ describe('what is kept of an answer', () => {
     assert(newest);
     expect(newest.run).toBe('run-2');
     expect(newest.notes).not.toContain('kept for run-1');
+  });
+
+  it("gives way to a release's gate that comes to something else of the same run", async () => {
+    const [dir, project] = [fresh(), fresh()];
+    await saveRun(dir, records('run-1', 100));
+    await saveBudget(project, { kind: 'launch.ttid_ms', max: 1000 });
+    const [plain] = await gateAnswers(dir, project);
+    assert(plain);
+    expect(plain.status).toBe('clear');
+    await saveAnswer(dir, { ...plain, notes: ['kept'] });
+    expect((await gateAnswers(dir, project, {}, 1))[0]?.notes).toEqual(['kept']);
+    const [release] = await gateAnswers(dir, project, {}, 99);
+    expect([release?.status, release?.notes.includes('kept')]).toEqual(['few-samples', false]);
   });
 
   it('writes the comment to a file, and touches no device to do it', async () => {
