@@ -209,11 +209,10 @@ static void checkTwo(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) 
   [sent removeAllObjects];
   choose(pane, @"7");
   NSString *early = asks(sent);
-  NSMenu *held = against(card).menu;
   NSArray<NSDictionary *> *answered = [orders() arrayByAddingObjectsFromArray:@[order(6, 7, 200, @"10:03:00.000"), order(7, 7, 200, @"10:04:00.000")]];
   [pane show:listed(answered)];
   NSString *late = asks(sent);
-  held = against(card).menu;
+  NSMenu *held = against(card).menu;
   [pane show:listed([answered arrayByAddingObject:order(8, 7, 200, @"10:05:00.000")])];
   MVCheck(@"changes: an earlier one that waited is compared once it has its answer", [early isEqual:@"7<6"] && [late isEqual:@"7<6 7<6"] && [asks(sent) isEqual:late], asks(sent));
   // a person may have it open as the next requests come

@@ -145,9 +145,9 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   // a request chosen while the rules stand in the card's place is shown as they close
   if (_onRules) return;
   if (e) [self detailView];
-  BOOL opens = _detailView.hidden && e;
-  _detailView.hidden = !e;
-  if (!e) return [_split adjustSubviews];
+  BOOL opens = _detailView.hidden && e && !_onRules;
+  _detailView.hidden = !e || _onRules;
+  if (!e || !key) return [_split adjustSubviews];
   // a text size chosen while the list stood unseen is taken before its columns give the card its room: read before, a
   // Large kept gave the list the whole window and the card none
   if (opens) MVTakeTextSizesNow(self);

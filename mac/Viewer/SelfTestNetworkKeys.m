@@ -99,7 +99,7 @@ static void checkCopy(MVNetworkPane *pane, NSMenu *bar) {
   NSMenuItem *copy = nil;
   for (NSMenuItem *item in [bar itemWithTitle:MVWord(@"Edit")].submenu.itemArray)
     if (item.action == @selector(copy:)) copy = item;
-  if (!copy) return MVCheck(@"keys: the Edit menu has a Copy", NO, nil);
+  if (!copy.action) return MVCheck(@"keys: the menu bar has Copy", NO, nil);
   NSPasteboard *board = MVPlaceBoard();
   [board clearContents];
   choose(pane, @[@"7", @"8"]);
