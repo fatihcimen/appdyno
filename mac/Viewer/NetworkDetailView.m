@@ -4,12 +4,13 @@
 #import "Choices.h"
 #import "Network.h"
 #import "NetworkCard.h"
-#import "NetworkHeld.h"
+#import "NetworkDetail.h"
+#import "NetworkEditor.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kInset = 14, kTop = 12;
+static const double kInset = MVCardInsetWide, kTop = 12;
 static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkRequest", *const kHeaders = @"networkHeaders", *const kTiming = @"networkTiming", *const kMessages = @"networkMessages", *const kChanges = @"networkChanges";
 
 /// Where what was sent and what came back is read: the window's own ground, from edge to edge, under one line.
@@ -23,27 +24,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 }
 @end
 
-@interface MVNetworkDetailView () <MVTakesTextSize>
-@end
-
-@implementation MVNetworkDetailView {
-  MVNetworkHead *_top;
-  NSLayoutConstraint *_topHigh;
-  NSTextField *_none;
-  /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
-  NSString *_repeating;
-  MVCardTabs *_tabs;
-  /// The tab a person chose last, which the next request opens on; a socket or a stream has its own.
-  NSString *_tab, *_socketTab;
-  /// Each tab's page, by its name, made as it first shows: one keeps its place while another is read.
-  NSMutableDictionary<NSString *, NSView<MVCardPage> *> *_pages;
-  NSStackView *_rows, *_all;
-  /// A request a rule holds is edited here in place of its well, made as the first is shown.
-  MVNetworkHeldView *_held;
-  NSView *_well;
-  NSDictionary *_entry, *_parts;
-  BOOL _reading;
-}
+@implementation MVNetworkDetailView
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -188,7 +169,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 }
 
 - (BOOL)tabs {
-  return _entry && !_tabs.hidden;
+  return _entry && !_tabs.hidden && !_writes;
 }
 
 - (void)setWhyOff:(NSString *_Nullable (^_Nullable)(NSString *))whyOff {
@@ -237,6 +218,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 }
 
 - (void)openChanges {
+  [self leaveNew];
   if (self.tabs) [self tabChosen:_tabs.chosen = kChanges];
 }
 
@@ -249,8 +231,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 - (void)setReal:(BOOL)real {
   if (real != _real) [_changes askAgain];
   _real = real;
-  _top.real = real;
-  _held.real = real;
+  _top.real = _held.real = real;
 }
 
 - (NSString *)tab {
@@ -291,8 +272,9 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   _entry = _parts = nil;
   [_changes forget];
   [self.messages forget];
-  // a request opened to send again is no request of another source that has its id
+  // a request opened to send again is no request of another source that has its id, nor is a new one of its app
   _repeating = nil;
+  _writes = NO;
 }
 
 - (void)showParts:(NSDictionary *)parts {
@@ -326,60 +308,6 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   [_tabs setCount:_changes.count of:kChanges];
 }
 
-/// A held request's parts, where they are the request's shown, to edit.
-- (void)showHeld:(NSDictionary *)held {
-  [_held showHeld:held];
-}
-
-/// A request's parts to edit and send again, where they are the request's shown: the editor opens on them.
-- (void)showRepeat:(NSDictionary *)form {
-  if (![[form[@"id"] description] isEqual:[_entry[@"id"] description]]) return;
-  _repeating = [form[@"id"] description];
-  [self fill];
-  [_held showRepeat:form];
-}
-
-- (void)heldAnswered:(BOOL)ok of:(id)key {
-  if ([_held answered:ok of:key] && ok) [self closeRepeat:@{}];
-}
-
-/// The editor sent what it held, or was cancelled: a request opened to send again goes back to its card.
-- (void)closeRepeat:(NSDictionary *)control {
-  if (!_repeating) return;
-  _repeating = nil;
-  [self fill];
-}
-
-/// A request a rule holds has its editor in place of its tabs and its well, and none other has it.
-- (BOOL)fillHeld {
-  // the editor opened to send it again stays while that request is shown, and closes as another is
-  if (![_repeating isEqual:[_entry[@"id"] description]]) _repeating = nil;
-  BOOL holding = [_entry[@"holding"] isKindOfClass:NSDictionary.class] || _repeating;
-  if (holding && !_held) {
-    _held = [MVNetworkHeldView new];
-    // it takes the room the well had, and gives it up as the card shrinks
-    [_held setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    [_held setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    [_rows addArrangedSubview:_held];
-    [_held.widthAnchor constraintEqualToAnchor:_rows.widthAnchor].active = YES;
-    __weak MVNetworkDetailView *weak = self;
-    _held.real = _real;
-    _held.onReal = ^{
-      if (weak.onAct) weak.onAct(@"networkReal");
-    };
-    // Cancel closes it at once; what is sent, as the parent says it went, and a refusal leaves what was typed
-    _held.onSend = ^(NSDictionary *control) {
-      if (!control.count) [weak closeRepeat:control];
-      else if (weak.onHeld) weak.onHeld(control);
-    };
-  }
-  _held.hidden = !holding;
-  _tabs.hidden = _well.hidden = holding;
-  _all.edgeInsets = NSEdgeInsetsMake(0, 0, holding ? kInset : 0, 0);
-  if (holding) [_held showEntry:_entry];
-  return holding;
-}
-
 /// Why a tab has nothing to read; nil where it has.
 - (nullable NSString *)noneIn:(NSString *)tab {
   // a socket's messages say so themselves, under the words they are sought by
@@ -400,9 +328,8 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 
 /// The well: the page of the tab chosen, or in its place why there is nothing to read in it.
 - (void)fill {
-  if (!_entry) return;
+  if ([self fillEditor] || !_entry) return;
   [self fillHead];
-  if ([self fillHeld]) return;
   NSString *tab = _tabs.chosen, *none = [self noneIn:tab];
   _none.stringValue = none ?: @"";
   _none.hidden = !none;

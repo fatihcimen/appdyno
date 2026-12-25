@@ -67,6 +67,10 @@ export const ASKED = {
     `Download ${what} to this Mac, to install this app`,
     'It runs with all that this user may do',
   ],
+  send: (method: string, url: string) => [
+    `Send ${method} ${onLine(url)} from this Mac`,
+    'Its server acts on it as on a request of the app: it may place an order, take a payment or send a message',
+  ],
   resend: (method: string, url: string) => [
     `Send ${method} ${onLine(url)} again from this Mac`,
     'Its server acts on it again as it did the first time: an order, a payment or a message may go twice',
@@ -202,11 +206,12 @@ export const URLS_AHEAD = byPerson(
  * of the person each time, unless the person allowed its address ahead with `--allow-urls`; `--locked` refuses it before
  * anyone is asked.
  */
-export async function approveResend(
+export async function approveSend(
   policy: Policy,
   s: Session,
   method: string,
   url: { real: string; shown: string },
+  again: boolean,
 ) {
   checkLocked(policy, 'capture_network send');
   // the address as it goes is what a person allowed; the question shows it cleaned
@@ -214,8 +219,8 @@ export async function approveResend(
   await askPerson(
     s,
     'capture_network send',
-    ASKED.resend(method, url.shown),
-    `a person sends it again from the Network pane; ${URLS_AHEAD}`,
+    ASKED[again ? 'resend' : 'send'](method, url.shown),
+    `a person sends it${again ? ' again' : ''} from the Network pane; ${URLS_AHEAD}`,
   );
 }
 

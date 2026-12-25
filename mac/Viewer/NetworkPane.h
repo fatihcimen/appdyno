@@ -68,7 +68,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   /// Start under the words that say what a capture does: the window's one filled button.
   MVAccentButton *_begin;
   /// The toolbar's: Start or Stop, Clear List, the rules in the requests' place and back, where the card stands, and More.
-  MVBarAct *_go, *_clear, *_ruled, *_placed, *_more;
+  MVBarAct *_go, *_clear, *_ruled, *_compose, *_placed, *_more;
   /// What closes a HAR: no main button, as what the window is for while one is open is reading it.
   MVBarAct *_again, *_shut;
   NSButton *_bodies, *_anew;
@@ -118,6 +118,8 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
+  /// The request that was chosen as a new one was begun: another chosen since has the card.
+  NSString *_writtenBeside;
   /// The request a rule would take that Show last brought into sight.
   NSString *_takenShown;
   /// The card under the list, as a person chose.
@@ -337,7 +339,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// What the parent told of one request, to the windows that show it: whole, its messages, its form to send again.
 - (void)tellRequests:(NSDictionary *)m;
 /// The parent answered: an editor that sent what it held for the request `key` hears whether it went.
-- (void)heldAnswered:(BOOL)ok of:(nullable id)key;
+- (BOOL)editorAnswered:(NSDictionary *)answer;
 /// Each window's request as the list now has it, its messages followed; asked for whole again, as real values show or hide.
 - (void)followRequests;
 - (void)askRequests;
@@ -362,7 +364,14 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)compareOn:(nullable NSString *)key;
 /// A card told what its request can be compared with, and whom to ask.
 - (void)setOut:(MVNetworkDetailView *)card key:(NSString *)key entry:(NSDictionary *)entry;
-/// The row of a request sent again, chosen as it is listed, its card on Changes.
+@end
+
+/// A new request, written in the card's place and sent from this Mac.
+@interface MVNetworkPane (Writes)
+/// Why no new request can be written now, in English; nil where one can.
+@property(nonatomic, readonly, nullable) NSString *whyNoNew;
+- (void)writeNew;
+/// The row a request sent from here made is chosen, as the list with it comes.
 - (void)chooseSent;
 @end
 

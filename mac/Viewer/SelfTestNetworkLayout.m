@@ -118,4 +118,6 @@ void MVCheckNetworkParts(void) {
   MVCheckNetworkTimeline();
   MVCheckNetworkKeep();
   MVCheckNetworkRoom();
+  MVCheckNetworkEditor();
+  MVCheckNetworkNew();
 }

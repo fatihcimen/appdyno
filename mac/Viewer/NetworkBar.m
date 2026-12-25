@@ -33,6 +33,7 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
                    @[@"networkThrottle", @"Network Speed", @"gauge.high", @""],
                    @[@"networkClear", @"Clear List", @"trash", @"Empties this list, except for the requests you keep. AI clients can still read all of them"],
                    @[@"networkRules", @"Show Rules", @"arrow.triangle.turn.up.right.diamond", @""],
+                   @[@"networkNew", @"New Request", @"square.and.pencil", @""],
                    @[@"networkLayout", @"Details Under the List", @"rectangle.bottomhalf.inset.filled", @""],
                    @[@"networkColumns", @"Columns", @"rectangle.split.3x1", @""]];
   for (NSArray<NSString *> *one in all) {
@@ -44,8 +45,8 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
       item.submenu.delegate = target;
     }
     if ([name isEqual:@"networkClear"]) item.keyEquivalent = @"k";
-    if ([name isEqual:@"networkRules"]) {
-      item.keyEquivalent = @"l";
+    if ([@[@"networkRules", @"networkNew"] containsObject:name]) {
+      item.keyEquivalent = [name isEqual:@"networkNew"] ? @"c" : @"l";
       item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
     }
     return item;
@@ -138,7 +139,7 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
     return items;
   };
   NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
-  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
+  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkNew"]), bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }

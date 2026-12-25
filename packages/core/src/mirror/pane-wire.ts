@@ -63,6 +63,8 @@ export type PaneControl =
       headers?: string;
       body?: string;
     }
+  /** A request a person wrote, sent from this Mac: its headers a line each, and no more in it than is written. */
+  | { name: 'networkNew'; url: string; method: string; headers?: string; body?: string }
   /** A HAR file a person picked, opened in the Network pane to read; with no file, the one open closed. */
   | { name: 'networkHar'; file?: string }
   /**

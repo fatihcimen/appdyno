@@ -8,8 +8,14 @@ private let between = 18.0, wordsHigh = 12.0, countAfter = 5.0
 /// The tabs there are, by name; the names are what a page goes by, too.
 private let titles = [
   "networkMessages": "Messages", "networkResponse": "Response", "networkRequest": "Request",
-  "networkHeaders": "Headers", "networkTiming": "Timing", "networkChanges": "Changes"
+  "networkHeaders": "Headers", "networkTiming": "Timing", "networkChanges": "Changes",
+  "networkFormQuery": "Query", "networkFormHeaders": "Headers"
 ]
+
+/// A tab's words; one with none of its own is a request's body, in the editor of one.
+@MainActor private func title(of name: String) -> String {
+  titles[name].map { MVWord($0) } ?? MVWordFor("Body", "request")
+}
 
 @_cdecl("MVNetworkTabItems") @MainActor func networkTabItems(_ target: AnyObject) -> [NSMenuItem] {
   [("Show Next Tab", "]", 1), ("Show Previous Tab", "[", -1)].map { title, key, places in
@@ -111,7 +117,7 @@ private final class CardTab: MVBarButton, MVShowsWords {
       if let tab = had.first(where: { $0.identifier?.rawValue == name }) { return tab }
       let tab = MVMadeButton(CardTab.self, "", self, #selector(tabChosen)) as? CardTab ?? CardTab()
       tab.identifier = NSUserInterfaceItemIdentifier(name)
-      tab.words = MVWord(titles[name] ?? name)
+      tab.words = title(of: name)
       tab.isBordered = false
       tab.setAccessibilityRole(.radioButton)
       tab.setAccessibilityLabel(tab.words)
@@ -136,6 +142,9 @@ private final class CardTab: MVBarButton, MVShowsWords {
   }
 
   var offered: [String] { tabs.compactMap { $0.identifier?.rawValue } }
+
+  /// How wide it is with every tab whole.
+  @nonobjc final var whole: CGFloat { tabs.reduce(0) { $0 + $1.intrinsicContentSize.width + between } - between }
 
   override open func layout() {
     super.layout()

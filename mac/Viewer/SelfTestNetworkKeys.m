@@ -130,7 +130,7 @@ static void checkDraft(MVNetworkPane *pane, NSMenu *bar, NSMutableArray<NSDictio
                             @"body": @"",
                             @"size": @0,
                             @"until": @0}}];
-  NSTextField *url = [[[pane valueForKey:@"_detailView"] valueForKey:@"_held"] valueForKey:@"_url"];
+  NSTextField *url = (NSTextField *)MVFindNamed([[pane valueForKey:@"_detailView"] valueForKey:@"_held"], @"networkHeldUrl");
   url.stringValue = @"https://a.test/other";
   [sent removeAllObjects];
   press(pane.home, bar, '\r', kCmd);

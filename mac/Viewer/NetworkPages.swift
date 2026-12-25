@@ -228,13 +228,7 @@ func fields(_ told: Any?) -> [Field] {
 
 /// What an address asks after its `?`, each a name and its value as a person reads it, in the order they stand.
 func queryFields(_ address: String) -> [Field] {
-  let whole = address.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
-  guard let mark = whole.firstIndex(of: "?") else { return [] }
-  return whole[whole.index(after: mark)...].split(separator: "&").map { one in
-    let sides = one.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-      .map { $0.removingPercentEncoding ?? String($0) }
-    return Field(name: sides[0], value: sides.count > 1 ? sides[1] : "")
-  }
+  AddressQuery(address).rows.map { Field(name: $0.name, value: $0.value) }
 }
 
 /// How a request's time was spent, a phase to a row with its bar, over when it was made and how it was connected.

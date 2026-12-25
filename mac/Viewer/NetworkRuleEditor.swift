@@ -53,7 +53,8 @@ final class RuleEditor: NSStackView {
     action: #selector(openMore(_:)))
   private var text = NSTextView()
   private var well = NSView()
-  private let page = NSScrollView()
+  /// The fields scroll where the window is too short for them all, and the buttons under them stay in sight.
+  private lazy var page = rulePage(fields, edge: pageEdge)
   private let remove = MVPlaceButton("Delete", "networkRuleRemove", NSNull(), #selector(removeRule))
   private let twice = MVPlaceButton("Duplicate", "networkRuleDuplicate", NSNull(), #selector(duplicate))
   private let cancel = MVPlaceButton("Cancel", "networkRuleCancel", NSNull(), #selector(leaveNow))
@@ -88,7 +89,6 @@ final class RuleEditor: NSStackView {
     maker.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     fields.onEdit = { [weak self] in self?.edited() }
     fields.onSubmit = { [weak self] in self?.saveRule() }
-    scroll()
     let head = MVPaneFoot([title, maker], [more]), foot = MVPaneFoot([remove, twice], [cancel, save])
     head.edgeInsets.left = pageEdge
     let column = ruleColumn([head, movedNote, page, well, why, foot], 10)
@@ -98,28 +98,6 @@ final class RuleEditor: NSStackView {
 
   @available(*, unavailable)
   required init?(coder _: NSCoder) { nil }
-
-  /// The fields scroll where the window is too short for them all, and the buttons under them stay in sight.
-  private func scroll() {
-    let holder = MVPageView()
-    holder.translatesAutoresizingMaskIntoConstraints = false
-    // room for the ring of a control at the edge, which the clip would cut
-    _ = MVInsetIn(holder, fields, NSEdgeInsets(top: 2, left: pageEdge, bottom: 8, right: pageEdge))
-    page.drawsBackground = false
-    page.hasVerticalScroller = true
-    page.autohidesScrollers = true
-    page.documentView = holder
-    let clip = page.contentView
-    NSLayoutConstraint.activate([
-      holder.topAnchor.constraint(equalTo: clip.topAnchor),
-      holder.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
-      holder.trailingAnchor.constraint(equalTo: clip.trailingAnchor)
-    ])
-    for axis in [NSLayoutConstraint.Orientation.vertical, .horizontal] {
-      page.setContentHuggingPriority(.init(1), for: axis)
-      page.setContentCompressionResistancePriority(.init(1), for: axis)
-    }
-  }
 
   // MARK: What is open
 

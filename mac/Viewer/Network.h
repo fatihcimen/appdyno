@@ -197,14 +197,9 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 @property(nonatomic, copy, nullable) NSString *listWords;
 /// Why a deed of its head does not act on the request it shows now, as the pane says; nil where it does.
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(NSString *name);
-/// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
-- (void)showHeld:(NSDictionary *)held;
+/// What its editors send, as the parent takes it; and a new request was sent or cancelled.
 @property(nonatomic, copy, nullable) void (^onHeld)(NSDictionary *control);
-/// A request's parts to edit and send again from this Mac, as the parent gives them: its editor opens on them.
-- (void)showRepeat:(NSDictionary *)form;
-/// The parent answered what its editor sent for the request `key`: sent again, it closes; refused, it stands as it was
-/// typed. An answer of another request, or of no request, is not its own.
-- (void)heldAnswered:(BOOL)ok of:(nullable id)key;
+@property(nonatomic, copy, nullable) void (^onWritten)(void);
 /// The tab that shows, by its page's name; set, the one the next request opens on. And the next tab, or the one before.
 @property(nonatomic, copy) NSString *tab;
 - (void)stepTab:(NSInteger)places;
@@ -226,6 +221,21 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// Edit's find in the page that shows, by a text finder's action, or in the messages; and whether one would find there.
 - (void)find:(NSTextFinderAction)action;
 - (BOOL)finds:(NSTextFinderAction)action;
+@end
+
+/// The editor that stands in the card's place: of a request a rule holds, of one sent again, and of a new one.
+@interface MVNetworkDetailView (Edits)
+/// The parts of a request a rule holds, as the parent gives them, to edit; and those of one to send again from this Mac,
+/// whose editor opens on them.
+- (void)showHeld:(NSDictionary *)held;
+- (void)showRepeat:(NSDictionary *)form;
+/// A new request, its address begun with `address`; and left for another request, what was written kept.
+- (void)showNew:(NSString *)address;
+- (void)leaveNew;
+@property(nonatomic, readonly) BOOL writes;
+/// The parent answered what its editor sent: sent, it closes; refused, it says why and stands as it was typed. NO where
+/// the answer is to another act.
+- (BOOL)editorAnswered:(NSDictionary *)answer;
 @end
 
 /// The app's requests as `capture_network` gives them, the ways this device has to see them, and what a person needs

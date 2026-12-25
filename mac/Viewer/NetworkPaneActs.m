@@ -72,6 +72,10 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.title = MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
     return self.probing || _onRules;
   }
+  if ([name isEqual:@"networkNew"]) {
+    item.toolTip = self.whyNoNew ? MVWord(self.whyNoNew) : nil;
+    return !self.whyNoNew;
+  }
   if ([name isEqual:@"networkGo"]) {
     item.title = _har ? MVWord(@"Close HAR") : MVWord(_capturing ? @"Stop Capture" : @"Start Capture");
     return _har || _go.enabled;

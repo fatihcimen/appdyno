@@ -207,9 +207,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   for (MVNetworkRequestWindow *each in _windows.allValues) [each.card showCompare:m[@"compare"]];
 }
 
-- (void)heldAnswered:(BOOL)ok of:(id)key {
-  [_detailView heldAnswered:ok of:key];
-  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card heldAnswered:ok of:key];
+- (BOOL)editorAnswered:(NSDictionary *)answer {
+  BOOL taken = [_detailView editorAnswered:answer];
+  for (MVNetworkRequestWindow *open in _windows.allValues) taken = [open.card editorAnswered:answer] || taken;
+  return taken;
 }
 
 - (void)followRequests {

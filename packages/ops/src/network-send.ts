@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '@appdyno/core';
-import { approveResend, URLS_AHEAD } from './approval.js';
+import { approveSend, URLS_AHEAD } from './approval.js';
 import { line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
 import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
@@ -221,8 +221,10 @@ export async function sendAgain(
       `${url.hostname} is the device's own address, which a request sent from this Mac does not reach`,
       'UNSUPPORTED',
     );
-  if (!SAFE.has(method))
-    await approveResend(policy, s, method, { real: url.href, shown: clean(url.href) });
+  if (!SAFE.has(method)) {
+    const address = { real: url.href, shown: clean(url.href) };
+    await approveSend(policy, s, method, address, id !== undefined);
+  }
   const body = made.body === undefined ? undefined : Buffer.from(made.body);
   const headers = sentHeaders(made.headers, body);
   const started = Date.now();

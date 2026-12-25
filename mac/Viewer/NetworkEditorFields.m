@@ -1,6 +1,6 @@
-// Field values and input checks shared by paused requests, responses and requests sent again.
+// Field values and input checks of the editor of a request.
 #import "Network.h"
-#import "NetworkHeld.h"
+#import "NetworkEditor.h"
 #import "Words.h"
 
 /// What stands for a hidden value in what the parent shows.
@@ -94,20 +94,4 @@ BOOL MVHeldAddressValid(NSString *value, NSString *_Nullable original) {
   if ([address isEqual:original]) return YES;
   NSURLComponents *parts = [NSURLComponents componentsWithString:address];
   return parts.scheme.length && parts.host.length;
-}
-
-NSUInteger MVHeldInvalidHeader(NSString *headers, NSRange *bad) {
-  NSUInteger offset = 0, number = 0;
-  for (NSString *line in [headers componentsSeparatedByString:@"\n"]) {
-    number++;
-    if (trim(line).length) {
-      NSRange colon = [line rangeOfString:@":"];
-      if (colon.location == NSNotFound || !isToken(trim([line substringToIndex:colon.location]))) {
-        *bad = NSMakeRange(offset, line.length);
-        return number;
-      }
-    }
-    offset += line.length + 1;
-  }
-  return 0;
 }

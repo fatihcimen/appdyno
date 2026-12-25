@@ -1,7 +1,6 @@
 // A request of the Network window compared with an earlier one of its endpoint, or with the one chosen beside it: the
 // parent reads both whole, finds what an agent's `read` with `diff=` finds, made off this Mac's main thread, and gives
-// it in parts, hidden values hidden unless a person shows them. The request's card sets them out under Changes. And a
-// request sent again: its new row is chosen, and opens there beside the one it came from.
+// it in parts, hidden values hidden unless a person shows them. The request's card sets them out under Changes.
 #import "NetworkCard.h"
 #import "NetworkPane.h"
 
@@ -72,21 +71,6 @@ static NSString *const kCompare = @"networkCompare";
   NSMutableDictionary *m = [@{@"op": @"control", @"name": kCompare, @"id": @(MAX(one, two)), @"diff": @(MIN(one, two)), @"card": @YES} mutableCopy];
   if (_real) m[@"real"] = @YES;
   MVPaneSend(self, m);
-}
-
-/// The row a request sent again made, chosen as the list with it comes, where a person still has the one it came from
-/// chosen: one who went on reading another is not taken from it.
-- (void)chooseSent {
-  NSDictionary *sent = _sent;
-  NSString *key = [sent[@"sent"] description];
-  if (!key || ![self entryOf:key]) return;
-  _sent = nil;
-  BOOL listed = [_list.rows indexOfObjectPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
-                  return [row.key isEqual:key];
-                }] != NSNotFound;
-  if (!listed || ![_list.selectedKeys isEqual:@[[sent[@"id"] description] ?: @""]]) return;
-  [_list selectKey:key];
-  [_detailView peekChanges];
 }
 
 @end

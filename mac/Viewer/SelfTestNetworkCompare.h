@@ -1,7 +1,7 @@
 // What the checks of two requests compared share: the checks themselves, and a comparison as the parent tells one, for
 // those that time or picture it, held to rows it shows. And the checks of what a colour says in the window,
 // and of its keys.
-#import "NetworkHeld.h"
+#import "NetworkEditor.h"
 #import "NetworkPane.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -13,7 +13,17 @@ void MVCheckNetworkInk(MVNetworkPane *pane);
 void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A request sent again from this Mac, as it was and through the card's editor, `editor`, which the checks of a held one
 /// leave closed.
-void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor);
+void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVRequestEditor *editor);
+/// The editor by itself: its query and its address, its headers pasted, its JSON set out, and its room.
+void MVCheckNetworkEditor(void);
+/// A new request, from the menu to its row in the list.
+void MVCheckNetworkNew(void);
+/// The header rows of an editor under a view, a line each; and other rows in their place, written as a person writes
+/// them: each a name and a value.
+NSString *MVHeaderLines(NSView *view);
+void MVWriteHeaders(NSView *view, NSArray<NSArray<NSString *> *> *rows);
+/// Words in a field as a person types them, its delegate told.
+void MVTypeIn(NSTextField *_Nullable field, NSString *words);
 /// Each part of the window by itself, in a window of its own: those below, one after another.
 void MVCheckNetworkParts(void);
 /// The window's regions: its toolbar, its scope bar, its list and its card, at each size it takes.
