@@ -70,14 +70,17 @@ export type Control =
       id: number;
       real?: boolean;
     }
-  /** What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. */
-  | { name: 'networkCompare'; id: number; diff: number; real?: boolean }
+  /**
+   * What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. With
+   * `card`, asked by a request's card and by no press: why the two cannot be compared is told in its place.
+   */
+  | { name: 'networkCompare'; id: number; diff: number; real?: boolean; card?: boolean }
   /** The capture as a HAR, or the requests of those ids alone, in the file a person chose, or on the Desktop where none. */
   | { name: 'networkSave'; file?: string; ids?: number[] }
   /** Requests a person keeps in the list, past the latest it holds and past Clear List, or lets go. */
   | { name: 'networkPin'; ids: number[]; on: boolean }
-  /** A request as the form of a rule that answers it as its server did; with `path`, that puts `value` there. */
-  | { name: 'networkMockFrom'; id: number; path?: string; value?: string }
+  /** A request as the form of a rule that answers it as its server did; with `path`, of a value in its JSON, that changes that value alone. */
+  | { name: 'networkMockFrom'; id: number; path?: string }
   /**
    * One rule, by the name the window was told it by: with none, a new one after the rest. As a form's fields, as its
    * line, or as an older window's fields.

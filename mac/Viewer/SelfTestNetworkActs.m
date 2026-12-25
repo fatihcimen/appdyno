@@ -1,8 +1,9 @@
 // What is done to one request in the Network window, from one list: its card's Actions, a row's menu and the menu bar's
-// Network menu, each sent as an agent's op takes it; a request in a window of its own; two compared in a sheet; a JSON
+// Network menu, each sent as an agent's op takes it; a request in a window of its own; two compared; a JSON
 // body's shape; File's HAR items; and each in time with 2,000 requests listed.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Toast.h"
 #import "Window.h"
@@ -63,7 +64,7 @@ static NSArray<NSString *> *itemsOf(NSMenu *menu) {
   return items;
 }
 
-/// The same deeds in the card's Actions, a row's menu and the menu bar's Network menu, by one list; and each, chosen in
+/// The same deeds in the card's More, a row's menu and the menu bar's Network menu, by one list; and each, chosen in
 /// the card, sent as the op an agent calls takes it, as real as the window shows.
 static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
@@ -85,7 +86,7 @@ static void checkOneList(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   // and closed, as a person's click elsewhere closes it: the row it was opened on is outlined no more
   [list.tableView didCloseMenu:list.rowMenu withEvent:right];
   NSString *keys = [[barred filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"NOT SELF ENDSWITH ' 0' AND SELF != '—'"]] componentsJoinedByString:@" | "];
-  MVCheck(@"actions: the card's Actions, a row's menu and the menu bar's Network menu offer the same deeds, each by name and key, in one order", pulled.count == MVNetworkDeedNames().count + 6 && [pulled isEqual:barred] && [rowed isEqual:barred] && [actions.itemTitles.firstObject isEqual:MVWord(@"Actions")], [NSString stringWithFormat:@"%@ ; %@", [pulled componentsJoinedByString:@" | "], [rowed componentsJoinedByString:@" | "]]);
+  MVCheck(@"actions: the card's More, a row's menu and the menu bar's Network menu offer the same deeds, each by name and key, in one order", pulled.count == MVNetworkDeedNames().count + 6 && [pulled isEqual:barred] && [rowed isEqual:barred] && [actions.itemTitles.firstObject isEqual:MVWord(@"More")], [NSString stringWithFormat:@"%@ ; %@", [pulled componentsJoinedByString:@" | "], [rowed componentsJoinedByString:@" | "]]);
   MVCheck(@"actions: Open in Window, Compare, Copy as cURL and Repeat have keys", [keys containsString:@"networkRequestWindow"] && [keys containsString:@"networkCompare"] && [keys containsString:@"networkCurl"] && [keys containsString:@"networkRepeat "], keys);
   // each copy as the op makes it, real values asked for as the window shows them
   [pane choose:@"networkReal"];
@@ -137,12 +138,15 @@ static void checkShape(MVWindow *window, MVNetworkPane *pane) {
   choose(pane, @"8");
   [pane show:@{@"op": @"network", @"detail": partsOf(request(8, @"POST", @"https://b.test/pay", 500), @"{\"error\":\"down\"}", @"{error: string}")}];
   NSString *next = card.shown;
-  [window pokeClick:@"networkBody"];
+  [window pokeClick:@"networkText"];
   MVPump(0.1);
   NSString *body = card.shown;
   [pane show:@{@"op": @"network", @"detail": partsOf(request(8, @"POST", @"https://b.test/pay", 500), @"down", nil)}];
+  MVPump(0.05);
   BOOL plain = MVFindControl(card, @"networkShape").isHiddenOrHasHiddenAncestor;
-  MVCheck(@"shape: a JSON body is read as its shape where a person chose it, from one request to the next, and as it was sent again; a body with none offers none", [shown isEqual:shape] && [next isEqual:@"{error: string}"] && [body hasPrefix:@"{\n  \"error\""] && plain, [NSString stringWithFormat:@"%@ | %@ | %@", shown, next, body]);
+  // a person's choice holds: left as one has it at first
+  [MVFindControl(card, @"networkTree") performClick:nil];
+  MVCheck(@"shape: a JSON body is read as its shape where a person chose it, from one request to the next, and as its text again; a body with none offers none", [shown isEqual:shape] && [next isEqual:@"{error: string}"] && [body hasPrefix:@"{\n  \"error\""] && plain, [NSString stringWithFormat:@"%@ | %@ | %@", shown, next, body]);
 }
 
 /// A request in a window of its own: named by its method and path, asked for whole, told its parts, asked for again as
@@ -163,7 +167,7 @@ static void checkOwnWindow(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *
     if ([view isKindOfClass:MVNetworkDetailView.class]) card = (MVNetworkDetailView *)view;
   [own layoutIfNeeded];
   if (getenv("APPDYNO_NETPANE_LOOK")) MVWriteWindow(own, [@(getenv("APPDYNO_NETPANE_LOOK")) stringByAppendingPathComponent:@"request-window.png"]);
-  MVCheck(@"window: its parts go to it by its id, while the card beside the list shows another", [card.head hasPrefix:@"500 | "] && [card.text containsString:@"down"] && [pane.detail containsString:@"https://a.test/x"] && ![pane.detail containsString:@"down"], card.text);
+  MVCheck(@"window: its parts go to it by its id, while the card beside the list shows another", [card.head hasPrefix:@"500 Internal Server Error | "] && [card.text containsString:@"down"] && [pane.detail containsString:@"https://a.test/x"] && ![pane.detail containsString:@"down"], card.text);
   [sent removeAllObjects];
   [pane choose:@"networkReal"];
   MVCheck(@"window: real values shown, it is asked for again as it was sent", [sent containsObject:@{@"op": @"control",
@@ -190,7 +194,7 @@ static void checkFile(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSInteger network = [bar indexOfItemWithTitle:MVWord(@"Network")], windows = [bar indexOfItemWithTitle:MVWord(@"Window")];
   NSArray *more = [[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"];
   NSArray *deeds = [[bar itemAtIndex:network].submenu.itemArray valueForKey:@"identifier"];
-  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkGroupBy"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"];
+  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkGroupBy"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"] && [deeds containsObject:@"answerWithValue"];
   BOOL joined = [file indexOfItemWithTitle:MVWord(@"Open…")] >= 0 && [file indexOfItemWithTitle:MVWord(@"Save HAR…")] > [file indexOfItemWithTitle:MVWord(@"Open…")] && network == windows - 1 && ![more containsObject:@"networkSave"] && twins;
   MVNetworkMenuLeave(bar);
   MVCheck(@"file: Save HAR… stands in File while the window is key, out of More, the Network menu before Window with More's items and a tree's copies, and both leave with it", joined && [itemsOf([bar itemWithTitle:MVWord(@"File")].submenu) isEqual:before] && [bar indexOfItemWithTitle:MVWord(@"Network")] < 0, [file.itemArray valueForKey:@"title"]);
@@ -223,12 +227,13 @@ static void checkTimes(MVNetworkPane *pane) {
     [pane choose:@"networkRequestWindow"];
   });
   NSDictionary *compare = MVNetworkComparison(many[100], many[1900], 22);
-  // shown as a person gets it, its sheet sliding in: each frame of the slide a pass of the main thread, the longest held
+  // as a person gets it, its tab opened and then its rows: the longest pass that held the main thread
   NSString *passes = nil;
-  double compared = MVLongestHold(0.5, ^{ [pane show:@{@"op": @"network",
-                                                       @"compare": compare}]; }, &passes);
+  double compared = MVLongestHold(0.5, ^{
+    [pane choose:@"networkCompare"];
+    [pane show:@{@"op": @"network", @"compare": compare}]; }, &passes);
   NSInteger shown = MVNetworkComparedRows(pane);
-  if (home.attachedSheet) [home endSheet:home.attachedSheet];
+  MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   MVCheck(@"actions: with 2,000 requests, two chosen stay chosen as the list is read again", [list.selectedKeys isEqual:(@[@"3100", @"4900"])], [list.selectedKeys componentsJoinedByString:@","]);
   MVJudgeTime(@"speed: with 2,000 requests, the list read again, Actions, a window of its own and a comparison each hold the main thread under 100 ms", MAX(MAX(read, ready), MAX(opened, compared)) < 100 && shown > 22, [NSString stringWithFormat:@"read again %.1f ms, Actions %.1f ms, own window %.1f ms; compared, %ld rows, passes: %@", read, ready, opened, (long)shown, passes]);
   [pane closeRequests];

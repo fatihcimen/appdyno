@@ -31,6 +31,13 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     _card.onAct = ^(NSString *name) {
       [weak act:name];
     };
+    _card.onValue = ^(NSString *name, NSString *said) {
+      MVNetworkRequestWindow *own = weak;
+      [own.pane act:name value:said on:own.key];
+    };
+    _card.onHeld = ^(NSDictionary *control) {
+      [weak.pane heldSent:control];
+    };
     _card.whyOff = ^NSString *(NSString *name) {
       MVNetworkRequestWindow *own = weak;
       return [name isEqual:@"networkRequestWindow"] || !own.pane ? @"Already open in this window" : [own.pane whyOff:name on:own.key];
@@ -62,6 +69,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)setEntry:(NSDictionary *)entry {
   NSMutableDictionary *e = [entry mutableCopy];
   e[@"id"] = _key;
+  e[@"pinned"] = @([_pane holds:@[_key]]);
   _entry = e;
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   _window.title = url.host ? [NSString stringWithFormat:@"%@ %@", [e[@"method"] ?: @"GET" description].uppercaseString, url.path.length ? url.path : @"/"] : MVNetworkRow(e, 0).title;
@@ -71,6 +79,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)act:(NSString *)name {
   if ([name isEqual:@"networkMessages"]) return [self follow];
   if ([name isEqual:@"networkReal"]) return [_pane choose:name];
+  if ([name isEqual:@"networkCompare"]) return [_card openChanges];
   [_pane act:name on:_key in:_window];
 }
 
@@ -78,7 +87,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)follow {
   NSDictionary *counted = [_entry[@"messages"] isKindOfClass:NSDictionary.class] ? _entry[@"messages"] : @{};
   NSString *words = _card.messageWords, *asked = [NSString stringWithFormat:@"%@ %@ %@", counted[@"in"], counted[@"out"], words];
-  if (!_pane.probing || ![_entry[@"kind"] isKindOfClass:NSString.class] || _card.section != 3 || [asked isEqual:_messagesAsked]) return;
+  if (!_pane.probing || ![_entry[@"kind"] isKindOfClass:NSString.class] || ![_card.tab isEqual:@"networkMessages"] || [asked isEqual:_messagesAsked]) return;
   _messagesAsked = asked;
   NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkMessages", @"id": @(_key.integerValue)} mutableCopy];
   if (words.length) m[@"words"] = words;
@@ -102,6 +111,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   [_card find:item.tag];
 }
 
+- (void)tabStepped:(NSMenuItem *)item {
+  [_card stepTab:item.tag];
+}
+
 - (void)fileChosen:(NSMenuItem *)item {
   [_pane choose:item.identifier];
 }
@@ -117,8 +130,11 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.action == @selector(findChosen:)) return [_card finds:item.tag];
+  if (item.action == @selector(tabStepped:)) return _card.tabs;
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
-  return MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
+  BOOL valid = MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
+  if ([item.identifier isEqual:@"networkPin"] && [_entry[@"pinned"] boolValue]) item.title = MVWord(@"Stop Keeping");
+  return valid;
 }
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
@@ -145,6 +161,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     open = [[MVNetworkRequestWindow alloc] initWithPane:self key:key entry:e];
     _windows[key] = open;
     [self dress:open.card];
+    // on the tab it was read at beside the list
+    if (_detailView.tab.length) open.card.tab = _detailView.tab;
+    [self setOut:open.card key:key entry:open.entry];
     [open.card showEntry:open.entry reading:_keeps];
     if (_keeps) [self askWhole:key];
     // each a step down from the window it was opened from, or from the one opened before it
@@ -182,6 +201,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     if ([m[@"held"] isKindOfClass:NSDictionary.class]) [card showHeld:m[@"held"]];
     if ([m[@"repeat"] isKindOfClass:NSDictionary.class]) [card showRepeat:m[@"repeat"]];
   }
+  // of two requests, which any of the windows may show
+  if (![m[@"compare"] isKindOfClass:NSDictionary.class]) return;
+  [_detailView showCompare:m[@"compare"]];
+  for (MVNetworkRequestWindow *each in _windows.allValues) [each.card showCompare:m[@"compare"]];
 }
 
 - (void)heldAnswered:(BOOL)ok of:(id)key {
@@ -195,7 +218,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     [self dress:open.card];
     // one the list has let go stays as it was last read
     if (!e) continue;
+    if (_keeps && [open.entry[@"inFlight"] boolValue] && ![e[@"inFlight"] boolValue]) [self askWhole:open.key];
     open.entry = e;
+    [self setOut:open.card key:open.key entry:open.entry];
     [open.card showEntry:open.entry reading:NO];
     [open follow];
   }

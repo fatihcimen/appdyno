@@ -17,7 +17,7 @@ import {
   NOT_DEBUGGABLE,
   PROBE_WHILE,
 } from '../src/window-network-capture.js';
-import { NO_REQUEST } from '../src/window-network-tools.js';
+import { NO_REQUEST } from '../src/window-network-shows.js';
 import { RULE_MOVED } from '../src/window-network-rules.js';
 import { windowSends } from '../src/window-sends.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';

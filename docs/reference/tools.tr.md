@@ -987,7 +987,7 @@ Bir kural isteği `has=` (isteğin gövdesi, yukarıdaki gibi) ve `when="Name: v
 
 ### Tek değer, biçim, fark
 
-`id` ve `path` ile `read`, yanıt gövdesinden tek bir değer verir (isteğinki için başına `request:`); `shape` değerler olmadan anahtarları ve türleri, `diff` ise başka bir istekten adres, durum, sorgu ve gövdelerde neyin farklı olduğunu verir. Başlıklar karşılaştırılmaz, yanıt da bunu söyler; iki istekten birinin gövdeleri saklanmamışsa gövdeler de karşılaştırılmaz. `read`, uygulamanın yaptığı ama probe'un göremediği şeylerle biter: `not seen here: 1 web view, 1 background session`.
+`id` ve `path` ile `read`, yanıt gövdesinden tek bir değer verir (isteğinki için başına `request:`); `shape` değerler olmadan anahtarları ve türleri, `diff` ise başka bir istekten adres, durum, sorgu, başlık ve gövdelerde neyin farklı olduğunu verir. `Date`, `ETag` ya da isteğin kendi kimliği gibi her istekte farklı olan bir başlık tek satırda adlandırılır ve sayılmaz. Aynı okunan ama türü farklı iki değer türlerini söyler: `response.n: "2" → 2 (string → number)`. İki istekten birinin başlıkları ve gövdeleri saklanmamışsa bunlar karşılaştırılmaz, yanıt da bunu söyler. `read`, uygulamanın yaptığı ama probe'un göremediği şeylerle biter: `not seen here: 1 web view, 1 background session`.
 
 ### Sınırlar
 

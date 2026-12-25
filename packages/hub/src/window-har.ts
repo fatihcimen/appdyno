@@ -24,7 +24,7 @@ export function harWindow(policy: Policy, send: (m: ViewerOrder) => void) {
     networkHar: ({ file }: ViewerControl<'networkHar'>) =>
       file === undefined ? har.close() : har.show(file),
     networkDetail: (m: ViewerControl<'networkDetail'>) => har.detail(m.id, m.real),
-    networkCompare: (m: ViewerControl<'networkCompare'>) => har.compare(m.id, m.diff, m.real),
+    networkCompare: (m: ViewerControl<'networkCompare'>) => har.compare(m),
     networkFind: (m: ViewerControl<'networkFind'>) => har.find(m.words),
     networkPin: (m: ViewerControl<'networkPin'>) => {
       har.keep(m.ids, m.on);

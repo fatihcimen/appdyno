@@ -189,34 +189,23 @@ static void checkStatuses(MVNetworkPane *pane) {
   MVCheck(@"ink: a method that writes is blue, and one that reads quiet", [[methods componentsJoinedByString:@" "] isEqual:@"quiet quiet blue quiet quiet blue blue blue quiet"], [methods componentsJoinedByString:@" "]);
 }
 
-/// Each piece of a set text by its colour, in order.
-static NSColor *_Nullable inkAt(NSAttributedString *text, NSString *piece) {
-  NSRange at = [text.string rangeOfString:piece];
-  return at.location == NSNotFound ? nil : [text attribute:NSForegroundColorAttributeName atIndex:at.location effectiveRange:NULL];
-}
-
 static void checkJson(void) {
-  NSString *json = @"{\"name\" : \"Ada\",\"count\":42,\"off\":false,\"none\":null,\"key\":\"•••\",\"list\":[-1.5,\"name\"]}";
-  NSAttributedString *text = MVNetworkBodyText(json);
-  NSArray<NSArray *> *want = @[@[@"\"name\"", MVAccent()], @[@"\"Ada\"", MVInkColor()], @[@"42", MVAgent()], @[@"false", MVOrange()], @[@"null", MVOrange()], @[@"\"•••\"", MVQuietColor()], @[@"-1.5", MVAgent()], @[@"{", MVQuietColor()]];
+  NSString *json = @"{\"name\" : \"Ada\",\"count\":42,\"off\":false,\"none\":null,\"key\":\"•••\",\"pin\":•••,\"list\":[-1.5,\"name\"]}";
+  MVBodyView *body = [[MVBodyView alloc] initWithFrame:NSMakeRect(0, 0, 420, 400)];
+  [body showParts:@{@"responseBody": json} of:@{@"id": @"1"}];
+  // a string in a list is a value, though a key has its letters: the line it ends in the text, its place in the tree
+  NSDictionary<NSString *, NSArray<NSArray *> *> *want = @{
+    @"networkText": @[@[@"\"name\": ", MVAccent()], @[@"\"Ada\"", MVInkColor()], @[@"42", MVAgent()], @[@"false", MVOrange()], @[@"null", MVOrange()], @[@"\"•••\"", MVQuietColor()], @[@"•••,", MVQuietColor()], @[@"-1.5", MVAgent()], @[@"{", MVQuietColor()], @[@"\"name\"\n", MVInkColor()]],
+    @"networkTree": @[@[@"name: ", MVAccent()], @[@": \"Ada\"", MVQuietColor()], @[@"\"Ada\"", MVInkColor()], @[@"42", MVAgent()], @[@"false", MVOrange()], @[@"null", MVOrange()], @[@"\"•••\"", MVQuietColor()], @[@"•••", MVQuietColor()], @[@"0: ", MVQuietColor()], @[@"-1.5", MVAgent()], @[@"\"name\"", MVInkColor()]],
+  };
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSArray *one in want)
-    if (!same(inkAt(text, one[0]), one[1])) [wrong addObject:[NSString stringWithFormat:@"text %@ %@", one[0], hue(inkAt(text, one[0]))]];
-  // a string in a list is a value, though a key has its letters
-  NSRange last = [text.string rangeOfString:@"\"name\"" options:NSBackwardsSearch];
-  if (!same([text attribute:NSForegroundColorAttributeName atIndex:last.location effectiveRange:NULL], MVInkColor())) [wrong addObject:@"text: a value as a key"];
-  MVJsonTree *tree = [MVJsonTree new];
-  tree.on = YES;
-  [tree showJson:json];
-  NSOutlineView *outline = [tree valueForKey:@"_outline"];
-  NSDictionary<NSString *, NSColor *> *values = @{@"name": MVInkColor(), @"count": MVAgent(), @"off": MVOrange(), @"none": MVOrange(), @"key": MVQuietColor()};
-  for (NSInteger row = 0; row < outline.numberOfRows; row++) {
-    MVJsonNode *node = [outline itemAtRow:row];
-    if (!values[node.key]) continue;
-    NSAttributedString *line = [(id<NSOutlineViewDataSource>)tree outlineView:outline objectValueForTableColumn:nil byItem:node];
-    if (!same(inkAt(line, node.key), MVAccent()) || !same([line attribute:NSForegroundColorAttributeName atIndex:line.length - 1 effectiveRange:NULL], values[node.key])) [wrong addObject:[@"tree " stringByAppendingString:line.string]];
+  for (NSString *mode in want) {
+    [(NSButton *)MVFindControl(body, mode) performClick:nil];
+    for (NSArray *one in want[mode])
+      if (!same([body inkOf:one[0]], one[1])) [wrong addObject:[NSString stringWithFormat:@"%@ %@ %@", mode, one[0], hue([body inkOf:one[0]])]];
   }
-  MVCheck(@"ink: a JSON body tells its keys, strings, numbers and true, false and null apart, alike in its text and its tree", !wrong.count && outline.numberOfRows >= 6, [wrong componentsJoinedByString:@", "]);
+  [(NSButton *)MVFindControl(body, @"networkTree") performClick:nil];
+  MVCheck(@"ink: a JSON body tells its keys, strings, numbers and true, false and null apart, alike in its text and its tree, and what is hidden is quiet", !wrong.count, [wrong componentsJoinedByString:@", "]);
 }
 
 static void checkBar(void) {
@@ -300,9 +289,7 @@ static void checkSplit(MVNetworkPane *pane) {
 
 static void checkWords(void) {
   MVTestTurkish(YES);
-  MVNetworkDetailView *card = [MVNetworkDetailView new];
-  NSButton *body = MVFindControl(card, @"networkBody");
-  NSString *said = body.title, *push = MVWord(@"Body"), *off = MVWord(@"Network capture is off");
+  NSString *said = MVWordFor(@"Body", @"request"), *push = MVWord(@"Body"), *off = MVWord(@"Network capture is off");
   MVTestTurkish(NO);
   MVCheck(@"ink: in Turkish a request's body is its gövde, a push's its metin, and a capture that is off is no kayıt", [said isEqual:@"Gövde"] && [push isEqual:@"Metin"] && [off isEqual:@"Ağ yakalaması kapalı"], [NSString stringWithFormat:@"%@, %@, %@", said, push, off]);
 }

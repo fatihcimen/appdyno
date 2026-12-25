@@ -4,6 +4,7 @@
 #import "NetworkCard.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "Words.h"
@@ -145,8 +146,7 @@ static void checkDraft(MVNetworkPane *pane, NSMenu *bar, NSMutableArray<NSDictio
                @"id": @7}];
 }
 
-/// The find in a body's text, which the Mac's own bar does, reached by the keys a Mac has for it; a JSON tree's own
-/// search takes ⇧⌘F, as it is what finds in it.
+/// The find in the body shown, a text's as a JSON tree's, reached by the keys a Mac has for it.
 static void checkFind(MVNetworkPane *pane, NSMenu *bar) {
   choose(pane, @[@"7"]);
   NSDictionary *parts = @{@"id": @7,
@@ -159,35 +159,50 @@ static void checkFind(MVNetworkPane *pane, NSMenu *bar) {
                           @"responseBodySize": @11};
   [pane show:@{@"op": @"network", @"detail": parts}];
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  NSTextView *text = [card valueForKey:@"_text"];
-  MVSegments *sections = [card valueForKey:@"_sections"];
-  sections.chosen = 2;
-  sections.onChoose(2);
-  BOOL taken = press(pane.home, bar, 'f', kCmd | kShift);
-  MVPump(0.05);
-  BOOL opened = text.enclosingScrollView.isFindBarVisible;
-  text.enclosingScrollView.findBarVisible = NO;
-  NSMutableArray<NSString *> *next = [NSMutableArray array];
-  for (NSMenuItem *item in [bar itemWithTitle:MVWord(@"Edit")].submenu.itemArray)
-    if (item.action == @selector(findChosen:) && item.tag != NSTextFinderActionShowFindInterface) [next addObject:[NSString stringWithFormat:@"%@ %ld %d", item.title, (long)item.tag, [(id<NSMenuItemValidation>)pane validateMenuItem:item]]];
-  NSArray *named = @[[NSString stringWithFormat:@"%@ %d 1", MVWord(@"Find Next"), (int)NSTextFinderActionNextMatch], [NSString stringWithFormat:@"%@ %d 1", MVWord(@"Find Previous"), (int)NSTextFinderActionPreviousMatch]];
-  MVCheck(@"keys: ⇧⌘F opens the find in the body shown, and Edit has Find Next and Find Previous for it", taken && opened && [next isEqual:named], [NSString stringWithFormat:@"taken %d, shown %d, %@", taken, opened, [next componentsJoinedByString:@" | "]]);
-  NSMutableDictionary *json = [parts mutableCopy];
-  json[@"responseBody"] = @"{\"one\":1}";
-  [pane show:@{@"op": @"network", @"detail": json}];
-  // made as the first JSON body shows
-  MVJsonTree *tree = [card valueForKey:@"_tree"];
-  BOOL was = tree.on;
-  tree.on = YES;
-  [pane show:@{@"op": @"network", @"detail": json}];
-  press(pane.home, bar, 'f', kCmd | kShift);
-  NSView *field = [tree valueForKey:@"_find"];
-  NSResponder *has = pane.home.firstResponder;
-  BOOL inTree = [has isKindOfClass:NSView.class] && [(NSView *)has isDescendantOf:field];
-  [pane.home makeFirstResponder:nil];
-  tree.on = was;
-  [pane show:@{@"op": @"network", @"detail": json}];
-  MVCheck(@"keys: ⇧⌘F puts the keyboard in a JSON tree's own search, where a tree shows", inTree, has.description);
+  MVNetworkChooseTab(card, @"networkResponse");
+  MVBodyView *body = (MVBodyView *)MVNetworkPageOf(card, @"networkResponse");
+  NSSearchField *field = (NSSearchField *)MVViewNamed(body, @"networkBodyFind");
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  // a text, then a JSON body's tree: the same keys do the same in both
+  for (NSString *text in @[@"one two one", @"{\"one\":1,\"two\":\"one\"}"]) {
+    NSMutableDictionary *told = [parts mutableCopy];
+    told[@"responseBody"] = text;
+    [pane show:@{@"op": @"network", @"detail": told}];
+    BOOL none = !press(pane.home, bar, 'g', kCmd);
+    BOOL taken = press(pane.home, bar, 'f', kCmd | kShift);
+    NSResponder *has = pane.home.firstResponder;
+    BOOL typing = [has isKindOfClass:NSView.class] && [(NSView *)has isDescendantOf:field];
+    body.words = @"one";
+    NSString *first = body.count;
+    BOOL next = press(pane.home, bar, 'g', kCmd);
+    NSString *second = body.count;
+    BOOL back = press(pane.home, bar, 'g', kCmd | kShift);
+    NSArray *want = @[MVFormat(@"%@ of %@", @[@"1", @"2"]), MVFormat(@"%@ of %@", @[@"2", @"2"])];
+    if (!none || !taken || !typing || !next || !back || ![@[first, second] isEqual:want] || ![body.count isEqual:first]) [wrong addObject:[NSString stringWithFormat:@"%@: none %d, field %d %d, %@ %d, %@ %d, %@", text, none, taken, typing, first, next, second, back, body.count]];
+    body.words = @"";
+    [pane.home makeFirstResponder:nil];
+  }
+  MVCheck(@"keys: ⇧⌘F puts the keyboard in the find of the body shown, a text's as a tree's, and ⌘G and ⇧⌘G go to the next and the one before, where there is one", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+}
+
+/// The tabs of the card by the menu bar, under the keys a Mac has for them, and only where a card shows some.
+static void checkTabs(MVNetworkPane *pane, NSMenu *bar) {
+  NSMutableArray<NSMenuItem *> *steps = [NSMutableArray array];
+  for (NSMenu *menu in [bar.itemArray valueForKey:@"submenu"])
+    if ([menu isKindOfClass:NSMenu.class])
+      for (NSMenuItem *item in menu.itemArray)
+        if ([item.identifier isEqual:@"networkTab"]) [steps addObject:item];
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  choose(pane, @[]);
+  BOOL none = steps.count == 2 && ![pane validateMenuItem:steps[0]];
+  choose(pane, @[@"7"]);
+  MVNetworkChooseTab(card, @"networkResponse");
+  NSMutableArray<NSString *> *went = [NSMutableArray array];
+  for (NSMenuItem *item in steps) {
+    [NSApp sendAction:item.action to:item.target from:item];
+    [went addObject:[NSString stringWithFormat:@"%@%lu %@ %d", item.keyEquivalent, item.keyEquivalentModifierMask >> 17, card.tab, [pane validateMenuItem:item]]];
+  }
+  MVCheck(@"keys: ⇧⌘] and ⇧⌘[ show the card's next tab and the one before, and are grey with no request chosen", none && [went isEqual:@[@"]9 networkRequest 1", @"[9 networkResponse 1"]], [went componentsJoinedByString:@" | "]);
 }
 
 /// A row's menu: what a person does most first, in groups, a symbol at the head of each and at no other.
@@ -222,6 +237,7 @@ void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   checkCopy(pane, bar);
   checkDraft(pane, bar, sent);
   checkFind(pane, bar);
+  checkTabs(pane, bar);
   MVNetworkMenuLeave(bar);
   choose(pane, @[]);
 }

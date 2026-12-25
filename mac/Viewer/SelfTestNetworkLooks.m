@@ -4,8 +4,10 @@
 // iPhone over Wi-Fi card once paired, and over a capture's list. A menu kept off every screen opens on
 // none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
 // it does not act now, as the menu draws them.
+#import "NetworkCard.h"
 #import "Passes.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "Words.h"
@@ -300,7 +302,12 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   [menu removeFromSuperview];
   [MVFindControl(card, @"networkShape") performClick:nil];
   MVSweepLook(home, @"window: network body as its shape");
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  [MVFindControl(card, @"networkText") performClick:nil];
+  MVSweepLook(home, @"window: network body as its text");
+  [MVFindControl(card, @"networkTree") performClick:nil];
+  ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).words = @"e";
+  MVSweepLook(home, @"window: network body as a tree, looked in");
+  ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).words = @"";
   [pane choose:@"networkRequestWindow"];
   NSWindow *own = [pane.requestWindows objectForKey:@"1"];
   own.appearance = home.appearance;
@@ -330,15 +337,12 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
                              @"unlike": @[],
                              @"unsure": @[],
                              @"headers": @[]}}];
-  MVPumpUntil(2, ^BOOL {
-    return !MVPassesDue();
-  });
-  NSWindow *sheet = home.attachedSheet;
+  [pane choose:@"networkCompare"];
   // its heads and each place: one with no row in it pictured nothing a person compares
   NSInteger rows = MVNetworkComparedRows(pane);
-  if (rows >= 5) MVSweepLook(sheet, @"sheet: network requests compared");
-  else MVSweepMissing(@"sheet: network requests compared");
-  if (sheet) [home endSheet:sheet];
+  if (rows >= 5) MVSweepLook(home, @"window: network requests compared");
+  else MVSweepMissing(@"window: network requests compared");
+  MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   choose(pane, @[]);
   sweepMore(pane);
 }

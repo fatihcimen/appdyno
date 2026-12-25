@@ -44,11 +44,12 @@ static NSString *const kSheet = @"networkStart";
 }
 
 - (NSString *)titleOf:(NSString *)name on:(nullable NSString *)key {
-  return [name isEqual:@"networkPin"] && [self holds:[self deedKeys:key]] ? MVWord(@"Stop Keeping") : MVNetworkDeedTitle(name, _real);
+  if ([name isEqual:@"networkPin"] && [self holds:[self deedKeys:key]]) return MVWord(@"Stop Keeping");
+  // two chosen are those compared
+  return [name isEqual:@"networkCompare"] && [self chosenBeside:key] ? MVWord(@"Compare") : MVNetworkDeedTitle(name, _real);
 }
 
-- (void)turnKept:(nullable NSString *)key {
-  NSArray<NSString *> *keys = key ? [self deedKeys:key] : _list.selectedKeys;
+- (void)turnKept:(NSArray<NSString *> *)keys {
   if (!keys.count || [self whyOff:@"networkPin" on:keys.firstObject]) return;
   MVPaneSend(self, @{@"op": @"control", @"name": @"networkPin", @"ids": [keys valueForKey:@"integerValue"], @"on": @(![self holds:keys])});
 }

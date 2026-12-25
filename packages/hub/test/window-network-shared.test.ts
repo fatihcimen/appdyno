@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { madeBy } from '../src/window-network-rules.js';
 import { SAVED } from '../src/window-network-save.js';
-import { NO_REQUEST } from '../src/window-network-tools.js';
+import { NO_REQUEST } from '../src/window-network-shows.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';

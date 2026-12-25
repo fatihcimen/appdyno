@@ -1,0 +1,242 @@
+// Changes, the tab of a request's card in the Network window: which request it is compared with where a person chose
+// none, the others its pop-up holds, how many differ said on the tab before it opens, an answer of two asked before let
+// go, and the row of a request sent again opened beside the one it came from.
+#import "NetworkCard.h"
+#import "NetworkPane.h"
+#import "Place.h"
+#import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
+#import "SelfTestNetworkCompare.h"
+#import "Words.h"
+
+static NSDictionary *order(NSInteger number, NSInteger item, NSInteger status, NSString *at) {
+  return @{@"id": @(number),
+           @"method": @"GET",
+           @"url": [NSString stringWithFormat:@"https://a.test/orders/%ld", (long)item],
+           @"endpoint": @"GET a.test/orders/{id}",
+           @"status": @(status),
+           @"ms": @120,
+           @"at": [NSString stringWithFormat:@"2026-12-01T%@Z", at]};
+}
+
+/// Four of one endpoint, the last told made before the third, and one of another; each but the last asked by the app.
+static NSArray<NSDictionary *> *orders(void) {
+  return @[order(1, 7, 200, @"10:00:00.000"), order(2, 8, 500, @"10:00:20.000"), @{@"id": @3,
+                                                                                   @"method": @"GET",
+                                                                                   @"url": @"https://a.test/me",
+                                                                                   @"endpoint": @"GET a.test/me",
+                                                                                   @"status": @200,
+                                                                                   @"ms": @5,
+                                                                                   @"at": @"2026-12-01T10:00:30.000Z"},
+           order(4, 7, 200, @"10:01:00.000"), order(5, 9, 404, @"10:00:50.000")];
+}
+
+static NSDictionary *listed(NSArray<NSDictionary *> *entries) {
+  return @{@"op": @"network",
+           @"capturing": @"probe",
+           @"since": @1793000000000,
+           @"bodies": @YES,
+           @"entries": entries};
+}
+
+static NSDictionary *detailOf(NSDictionary *entry) {
+  return @{@"op": @"network",
+           @"detail": @{@"id": entry[@"id"],
+                        @"lines": @[],
+                        @"request": entry,
+                        @"kept": @YES,
+                        @"requestHeaders": @[],
+                        @"responseHeaders": @[],
+                        @"responseBody": @"{}",
+                        @"responseBodySize": @2}};
+}
+
+/// What the parent says of those two of a list, `count` of their prices apart.
+static NSDictionary *told(NSArray<NSDictionary *> *entries, NSUInteger was, NSUInteger now, NSInteger count) {
+  return @{@"op": @"network",
+           @"compare": MVNetworkComparison(entries[was], entries[now], count)};
+}
+
+static void choose(MVNetworkPane *pane, NSString *number) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [list selectKey:number];
+}
+
+static NSPopUpButton *against(MVNetworkDetailView *card) {
+  return (NSPopUpButton *)MVViewNamed(card, @"networkAgainst");
+}
+
+static NSString *asks(NSArray<NSDictionary *> *sent) {
+  NSMutableArray<NSString *> *asked = [NSMutableArray array];
+  for (NSDictionary *one in sent)
+    if ([one[@"name"] isEqual:@"networkCompare"]) [asked addObject:[NSString stringWithFormat:@"%@<%@%@", one[@"id"], one[@"diff"], [one[@"real"] boolValue] ? @" real" : @""]];
+  return [asked componentsJoinedByString:@" "];
+}
+
+static NSString *countOn(MVNetworkDetailView *card) {
+  return MVFindControl(card, @"networkChanges").accessibilityLabel ?: @"";
+}
+
+/// The latest earlier one of its endpoint, by when each was made; the pop-up names it and holds the rest.
+static void checkWhich(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  choose(pane, @"4");
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSString *before = asks(sent);
+  [pane show:detailOf(orders()[3])];
+  NSString *asked = asks(sent), *waits = countOn(card);
+  [pane show:told(orders(), 4, 3, 3)];
+  [pane show:listed(orders())];
+  MVCheck(@"changes: as a request's parts come it is compared with the latest earlier one of its endpoint, once, and its tab says how many differ", !before.length && [asked isEqual:@"5<4"] && [asks(sent) isEqual:asked] && [waits isEqual:@"Changes"] && [countOn(card) isEqual:@"Changes, 3"] && [card.tab isEqual:@"networkResponse"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", before, asks(sent), waits, countOn(card)]);
+  MVNetworkChooseTab(card, @"networkChanges");
+  NSArray<NSString *> *names = against(card).itemTitles;
+  NSArray<NSString *> *want = @[@"#5, 404, 10 s before", @"#2, 500, 40 s before", @"#1, 200, 1 min before"];
+  MVCheck(@"changes: a pop-up names the one it is compared with and holds the others, the latest first", [names isEqual:want] && against(card).indexOfSelectedItem == 0, [names componentsJoinedByString:@" | "]);
+  [sent removeAllObjects];
+  [against(card) selectItemAtIndex:1];
+  [against(card) sendAction:against(card).action to:against(card).target];
+  NSString *other = asks(sent);
+  // the answer of the two before comes late
+  [pane show:told(orders(), 4, 3, 3)];
+  NSInteger late = MVNetworkComparedRows(pane);
+  [pane show:told(orders(), 1, 3, 1)];
+  MVCheck(@"changes: another chosen there is asked for, and what is said of the one before is let go", [other isEqual:@"4<2"] && late == 0 && MVNetworkComparedRows(pane) == 3 && [countOn(card) isEqual:@"Changes, 1"], [NSString stringWithFormat:@"%@, %ld rows, %ld rows, %@", other, (long)late, (long)MVNetworkComparedRows(pane), countOn(card)]);
+}
+
+/// The next request chosen has its own; one with none before it says so, and what asks for it is off with why.
+static void checkNext(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  [sent removeAllObjects];
+  choose(pane, @"2");
+  NSString *asked = asks(sent);
+  NSInteger rows = MVNetworkComparedRows(pane);
+  choose(pane, @"3");
+  [pane show:told(orders(), 0, 1, 2)];
+  NSString *none = MVWord(@"No earlier request like it. Choose two in the list to compare them.");
+  MVCheck(@"changes: a request chosen after is asked for as its tab shows, and never shows what was said of another", [asked isEqual:@"2<1"] && rows == 0 && [card.shown isEqual:none], [NSString stringWithFormat:@"%@, %ld rows, %@", asked, (long)rows, card.shown]);
+  // the parent has the parts of one of the two no more
+  choose(pane, @"4");
+  NSString *kept = @"Compare reads their headers and bodies, which were not kept. Start a capture that keeps them";
+  [pane show:@{@"op": @"network",
+               @"compare": @{@"id": @5, @"diff": @4, @"why": kept}}];
+  NSString *cannot = card.shown;
+  MVCheck(@"changes: two that cannot be compared say why in their place, and no number stands on the tab", [cannot hasSuffix:kept] && MVNetworkComparedRows(pane) == 0 && [countOn(card) isEqual:@"Changes"], [NSString stringWithFormat:@"%@, %@", cannot, countOn(card)]);
+  NSString *first = [pane whyOff:@"networkCompare" on:@"1"], *lone = [pane whyOff:@"networkCompare" on:@"3"], *has = [pane whyOff:@"networkCompare" on:@"2"];
+  MVCheck(@"changes: Compare with Earlier is off, with why, on one that has none before it", first && [lone isEqual:first] && !has, [NSString stringWithFormat:@"%@ | %@ | %@", first, lone, has]);
+  // a key of the menu bar opens it from any other tab
+  choose(pane, @"2");
+  MVNetworkChooseTab(card, @"networkResponse");
+  [pane choose:@"networkCompare"];
+  MVCheck(@"changes: Compare with Earlier opens them", [card.tab isEqual:@"networkChanges"], card.tab);
+  [pane choose:@"networkRequestWindow"];
+  NSWindow *own = pane.requestWindows[@"2"];
+  [pane show:told(orders(), 0, 1, 2)];
+  NSTableView *rowsIn = (NSTableView *)MVViewNamed(own.contentView, @"networkChangeRows");
+  MVCheck(@"changes: a window of its own shows them too", rowsIn.numberOfRows == 4 && MVNetworkComparedRows(pane) == 4, [NSString stringWithFormat:@"%ld, %ld", (long)rowsIn.numberOfRows, (long)MVNetworkComparedRows(pane)]);
+  [own close];
+  MVPump(0.05);
+}
+
+/// One sent again: its row is chosen as it is listed, and opens beside the one it came from, whatever its address became.
+static void checkSent(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  choose(pane, @"2");
+  MVNetworkChooseTab(card, @"networkResponse");
+  NSMutableDictionary *again = [order(6, 70, 200, @"10:02:00.000") mutableCopy];
+  again[@"how"] = @"resent";
+  again[@"again"] = @2;
+  [sent removeAllObjects];
+  NSDictionary *went = @{@"op": @"answer",
+                         @"name": @"network",
+                         @"ok": @YES,
+                         @"text": @"Sent again from this Mac",
+                         @"id": @2,
+                         @"sent": @6};
+  [pane show:went];
+  NSArray<NSDictionary *> *with = [orders() arrayByAddingObject:again];
+  [pane show:listed(with)];
+  NSString *tab = card.tab, *asked = asks(sent);
+  NSArray *chosen = list.selectedKeys;
+  [pane show:told(with, 1, 5, 2)];
+  NSString *named = against(card).titleOfSelectedItem;
+  MVCheck(@"changes: a request sent again is chosen as it is listed, on what differs from the one it came from", [chosen isEqual:@[@"6"]] && [tab isEqual:@"networkChanges"] && [asked isEqual:@"6<2"] && [named hasPrefix:@"#2, 500, "] && MVNetworkComparedRows(pane) == 4, [NSString stringWithFormat:@"%@ %@ %@ %@", chosen, tab, asked, named]);
+  choose(pane, @"3");
+  NSString *stays = card.tab;
+  // a person who went on to another request before it was listed is not taken from it
+  NSMutableDictionary *late = [went mutableCopy];
+  late[@"sent"] = @7;
+  [pane show:late];
+  NSMutableDictionary *seventh = [again mutableCopy];
+  seventh[@"id"] = @7;
+  [pane show:listed([with arrayByAddingObject:seventh])];
+  MVCheck(@"changes: the next request opens on the tab a person was at, and one who went on to another stays there", [stays isEqual:@"networkResponse"] && [list.selectedKeys isEqual:@[@"3"]], [NSString stringWithFormat:@"%@ %@", stays, list.selectedKeys]);
+}
+
+/// What the menu bar's item that compares is called now.
+static NSString *titleOf(MVNetworkPane *pane) {
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
+  item.identifier = @"networkCompare";
+  [pane validateMenuItem:item];
+  return item.title;
+}
+
+/// Two chosen are those compared, and one chosen again after them is compared with its own; one that waits for its
+/// answer is asked for as that comes.
+static void checkTwo(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSMutableDictionary *waits = [order(6, 7, 0, @"10:03:00.000") mutableCopy];
+  [waits removeObjectForKey:@"status"];
+  waits[@"inFlight"] = @YES;
+  [pane show:listed([orders() arrayByAddingObject:waits])];
+  choose(pane, @"4");
+  MVNetworkChooseTab(card, @"networkChanges");
+  [sent removeAllObjects];
+  [list selectKeys:@[@"3", @"4"]];
+  NSString *two = asks(sent), *named = against(card).titleOfSelectedItem, *both = titleOf(pane);
+  choose(pane, @"3");
+  choose(pane, @"4");
+  NSString *back = asks(sent), *one = titleOf(pane);
+  MVCheck(@"changes: the menu says Compare with two chosen, and Compare with Earlier with one", [both isEqual:@"Compare"] && [one isEqual:@"Compare with Earlier"], [NSString stringWithFormat:@"%@, %@", both, one]);
+  MVCheck(@"changes: two chosen are compared with each other, and one alone with its earlier one again", [two isEqual:@"4<3"] && [named hasPrefix:@"#3, GET /me, 200, "] && [back isEqual:@"4<3 5<4"], [NSString stringWithFormat:@"%@ | %@ | %@", two, named, back]);
+  [sent removeAllObjects];
+  choose(pane, @"6");
+  NSString *flying = card.shown, *none = asks(sent);
+  [pane show:listed([orders() arrayByAddingObject:order(6, 7, 200, @"10:03:00.000")])];
+  MVCheck(@"changes: one that waits for its answer says so, and is compared as that comes", [flying isEqual:MVWord(@"No response yet")] && !none.length && [asks(sent) isEqual:@"6<4"], [NSString stringWithFormat:@"%@ | %@ | %@", flying, none, asks(sent)]);
+  // one asked while the earlier still waited for its answer
+  [pane show:listed([orders() arrayByAddingObjectsFromArray:@[waits, order(7, 7, 200, @"10:04:00.000")]])];
+  [sent removeAllObjects];
+  choose(pane, @"7");
+  NSString *early = asks(sent);
+  NSArray<NSDictionary *> *answered = [orders() arrayByAddingObjectsFromArray:@[order(6, 7, 200, @"10:03:00.000"), order(7, 7, 200, @"10:04:00.000")]];
+  [pane show:listed(answered)];
+  NSString *late = asks(sent);
+  NSMenu *held = against(card).menu;
+  [pane show:listed([answered arrayByAddingObject:order(8, 7, 200, @"10:05:00.000")])];
+  MVCheck(@"changes: an earlier one that waited is compared once it has its answer", [early isEqual:@"7<6"] && [late isEqual:@"7<6 7<6"] && [asks(sent) isEqual:late], asks(sent));
+  // a person may have it open as the next requests come
+  MVCheck(@"changes: the pop-up's list stands as the requests are listed again, where it holds the same", against(card).menu == held && held.numberOfItems == 5, [NSString stringWithFormat:@"%d, %ld", against(card).menu == held, (long)held.numberOfItems]);
+  choose(pane, @"6");
+  [sent removeAllObjects];
+  [pane choose:@"networkReal"];
+  NSString *real = asks(sent);
+  [pane choose:@"networkReal"];
+  MVCheck(@"changes: real values shown, or hidden again, are asked for", [real isEqual:@"6<4 real"] && [asks(sent) isEqual:@"6<4 real 6<4"], asks(sent));
+}
+
+void MVCheckNetworkChanges(void) {
+  MVNetworkPane *pane = [[MVNetworkPane alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth - 32, 640)];
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  pane.onSend = ^(NSDictionary *message) {
+    [sent addObject:message];
+  };
+  [pane openWindow:YES];
+  [pane show:listed(orders())];
+  checkWhich(pane, sent);
+  checkNext(pane, sent);
+  checkSent(pane, sent);
+  checkTwo(pane, sent);
+  MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
+  [pane leaveHome];
+}

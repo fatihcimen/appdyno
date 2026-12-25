@@ -1,7 +1,7 @@
 import type { CallScope, Device, NetworkEntry, ViewerControl } from '@appdyno/core';
 import { captures, cleanHeaders, redactNetwork, wayOf, type Policy } from '@appdyno/ops';
 import { editWords, type HeldForm } from './window-network-hold.js';
-import { NO_REQUEST } from './window-network-tools.js';
+import { NO_REQUEST } from './window-network-shows.js';
 
 type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
 
@@ -71,8 +71,10 @@ export function repeatControls(
         return;
       }
       answer({ line: 'Sending it again from this Mac' });
-      const { answer: told } = await send({ action: 'send', id: m.id, edit }, ask);
-      own(told.ok ? { ok: true, text: 'Sent again from this Mac' } : told);
+      const { answer: told, data } = await send({ action: 'send', id: m.id, edit }, ask);
+      // and with the row it made, for the window to choose as the list with it comes
+      const sent = (data?.entries as NetworkEntry[] | undefined)?.[0]?.id;
+      own(told.ok ? { ok: true, text: 'Sent again from this Mac', sent } : told);
       await refresh();
     },
   };

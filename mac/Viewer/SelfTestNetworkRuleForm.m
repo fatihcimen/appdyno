@@ -327,12 +327,11 @@ static void checkMock(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSView *card = [pane valueForKey:@"_detailView"];
   MVCheck(@"rule form: a mock of a request takes three steps with the list in sight, and Save leads back to the request", asks && opens && [saved isEqual:(@{@"op": @"control", @"name": @"networkRuleSave", @"form": form})] && rules.hidden && !card.isHiddenOrHasHiddenAncestor && [list.selected.key isEqual:@"3"], [NSString stringWithFormat:@"%d %d %@", asks, opens, saved]);
   [sent removeAllObjects];
-  [pane answerRequest:@"3" withValue:@"Ada" at:@"items[0].name"];
+  [pane act:@"networkMockFrom" value:@"items[0].name" on:@"3"];
   BOOL value = [sent.lastObject isEqual:(@{@"op": @"control",
                                            @"name": @"networkMockFrom",
                                            @"id": @3,
-                                           @"path": @"items[0].name",
-                                           @"value": @"Ada"})];
+                                           @"path": @"items[0].name"})];
   NSDictionary *change = @{@"method": @"GET",
                            @"host": @"a.test",
                            @"path": @"/v1/items/8",

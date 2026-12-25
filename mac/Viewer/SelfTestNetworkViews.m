@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "Viewer.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -19,7 +20,7 @@ static NSString *plain(NSString *text) {
 
 /// The phases a row each, where each began on one scale; a handshake within its connection, at its end.
 static void checkWaterfall(MVNetworkDetailView *card) {
-  MVWaterfall *fall = [card valueForKey:@"_fall"];
+  MVWaterfall *fall = ((MVTimingPage *)MVNetworkPageOf(card, @"networkTiming")).fall;
   NSArray<NSArray<NSNumber *> *> *spans = fall.spans;
   // DNS 1, Connect 2, no TLS, Wait 5, Receive 1250: each from where the one before ended
   MVCheck(@"waterfall: each phase stands a row of its own, from where the one before ended, on one scale", spans.count == 4 && near(spans[1][0], 1 / 1258.0) && near(spans[2][0], 3 / 1258.0) && near(spans[3][0], 8 / 1258.0) && near(spans[3][1], 1250 / 1258.0) && MVStands(fall, card) && NSHeight(fall.frame) >= 4 * 12 - 0.5, spans.description);
@@ -42,7 +43,7 @@ static void checkWaterfall(MVNetworkDetailView *card) {
                        @"wait": @20,
                        @"receive": @5,
                        @"reused": @YES}];
-  MVCheck(@"waterfall: a connection there already has the wait and what came, and no row for what it did not make, each a line of the pane's 11-point words", alone.spans.count == 2 && [plain(alone.said) isEqual:@"Wait 20 ms  Receive 5 ms"] && alone.intrinsicContentSize.height == 2 * MVLineHeight(MVPaneFont(11, NSFontWeightMedium)), alone.said);
+  MVCheck(@"waterfall: a connection there already has the wait and what came, and no row for what it did not make, each a row of 20 points", alone.spans.count == 2 && [plain(alone.said) isEqual:@"Wait 20 ms  Receive 5 ms"] && alone.intrinsicContentSize.height == 40, alone.said);
   [alone showTimings:@{@"cache": @YES,
                        @"wait": @1}];
   MVCheck(@"waterfall: one from the cache says so in its place", alone.shown && [alone.said isEqual:MVWord(@"From the cache")] && !alone.spans.count, alone.said);
@@ -52,9 +53,9 @@ static void checkWaterfall(MVNetworkDetailView *card) {
 
 /// A body read into its tree: every key in its order, every value as it came, each with the path an agent takes to it.
 static void checkJson(void) {
-  MVJsonNode *root = MVJsonParse(@"{\"data\":{\"items\":[{\"price\":3},{\"price\":7.50}]}, \"a\\\"b\":\"x\\ny\",\"ok\":true}");
-  MVJsonNode *data = root.children.firstObject, *price = data.children[0].children[1].children[0], *quoted = root.children[1];
-  MVCheck(@"tree: a body's keys stand in the order they came, each value as it was written", [[root.children valueForKey:@"key"] isEqual:(@[@"data", @"a\"b", @"ok"])] && [price.text isEqual:@"7.50"] && [data.text isEqual:@"{1}"] && [data.children[0].text isEqual:@"[2]"], [[root.children valueForKey:@"key"] description]);
+  id<MVJsonNode> root = MVJsonParse(@"{\"data\":{\"items\":[{\"price\":3},{\"price\":7.50}]}, \"a\\\"b\":\"x\\ny\",\"ok\":true}");
+  id<MVJsonNode> data = root.children.firstObject, price = data.children[0].children[1].children[0], quoted = root.children[1];
+  MVCheck(@"tree: a body's keys stand in the order they came, each value as it was written", [[root.children valueForKey:@"key"] isEqual:(@[@"data", @"a\"b", @"ok"])] && [price.text isEqual:@"7.50"] && [data.text isEqual:[NSString stringWithFormat:@"{ %@ }", MVFormat(@"%@ key", @[@"1"])]] && [data.children[0].text isEqual:[NSString stringWithFormat:@"[ %@ ]", MVFormat(@"%@ items", @[@"2"])]], [[root.children valueForKey:@"key"] description]);
   MVCheck(@"tree: a value copies as it was sent, a string as its own characters, and its path as an agent's path takes it", [price.path isEqual:@"data.items[1].price"] && [data.value isEqual:@"{\"items\":[{\"price\":3},{\"price\":7.50}]}"] && [quoted.value isEqual:@"x\ny"] && !quoted.path && [root.children[2].value isEqual:@"true"], [NSString stringWithFormat:@"%@ | %@ | %@", price.path, data.value, quoted.value]);
   NSMutableString *deep = [NSMutableString string];
   for (int i = 0; i < 200; i++) [deep appendString:@"["];
@@ -106,7 +107,7 @@ static NSArray<NSString *> *titleCut(MVNetworkPane *fresh) {
 
 /// The window's own words cut in a pane made anew, in its window at the least size it takes, in English and in Turkish,
 /// as `set` leaves it: its toolbar with it.
-static NSArray<NSString *> *cutIn(void (^set)(MVNetworkPane *fresh)) {
+NSArray<NSString *> *MVNetworkCutIn(void (^set)(MVNetworkPane *fresh)) {
   NSMutableArray<NSString *> *found = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
@@ -128,136 +129,6 @@ static NSArray<NSString *> *cutIn(void (^set)(MVNetworkPane *fresh)) {
   }
   MVTestTurkish(NO);
   return found;
-}
-
-/// A fresh pane's card on the request of these parts, its section of what came back chosen.
-static MVNetworkDetailView *cardOn(MVNetworkPane *fresh, NSDictionary *parts) {
-  NSMutableDictionary *entry = [parts[@"request"] mutableCopy];
-  entry[@"id"] = parts[@"id"];
-  [fresh show:@{@"op": @"network",
-                @"capturing": @"probe",
-                @"since": @(NSDate.date.timeIntervalSince1970 * 1000 - 4000000),
-                @"bodies": @YES,
-                @"entries": @[entry]}];
-  [[fresh valueForKey:@"_list"] selectKey:[parts[@"id"] description]];
-  [fresh show:@{@"op": @"network", @"detail": parts}];
-  MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"];
-  sections.chosen = 2;
-  sections.onChoose(2);
-  return card;
-}
-
-/// The tree at what a capture keeps, 64 kB, opened and sought within a hitch; and every word of it whole in the window at its least size.
-static void checkTreeLoad(MVWindow *window, MVNetworkPane *pane, NSDictionary *json) {
-  NSArray<NSString *> *found = cutIn(^(MVNetworkPane *fresh) {
-    NSButton *toggle = MVFindControl(cardOn(fresh, json), @"networkTree");
-    [toggle sendAction:toggle.action to:toggle.target];
-    ((MVJsonTree *)[[fresh valueForKey:@"_detailView"] valueForKey:@"_tree"]).words = @"price";
-  });
-  MVCheck(@"tree: its switch, its search and how many match stand whole in the window at its least size, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
-  NSMutableString *body = [NSMutableString stringWithString:@"{\"items\":["];
-  for (int i = 0; body.length < 64 * 1024 - 80; i++) [body appendFormat:@"%@{\"id\":%d,\"name\":\"item %d\",\"price\":%d.5,\"tags\":[\"a\",\"b\"]}", i ? @"," : @"", i, i, i % 90];
-  [body appendString:@"]}"];
-  NSMutableDictionary *large = [json mutableCopy];
-  large[@"responseBody"] = body;
-  large[@"responseBodySize"] = @(body.length);
-  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  [pane show:@{@"op": @"network", @"detail": large}];
-  MVJsonTree *tree = [card valueForKey:@"_tree"];
-  NSButton *toggle = MVFindControl(card, @"networkTree");
-  double on = timedMs(window.nsWindow, ^{
-    [toggle sendAction:toggle.action to:toggle.target];
-  });
-  double one = timedMs(window.nsWindow, ^{
-    tree.words = @"item 777";
-  });
-  // a letter every value holds: the most a search opens
-  double every = timedMs(window.nsWindow, ^{
-    tree.words = @"e";
-  });
-  NSUInteger rows = tree.rows.count;
-  tree.words = @"";
-  [toggle sendAction:toggle.action to:toggle.target];
-  MVJudgeTime(@"speed: a JSON body of 64 kB opens as a tree and is sought, each within a hitch", on < 100 && one < 100 && every < 100, [NSString stringWithFormat:@"opened in %.1f ms, one value sought in %.1f ms, a letter in every value in %.1f ms (%lu rows)", on, one, every, (unsigned long)rows]);
-}
-
-/// The tree in the card: its switch, its rows opened a level, narrowed by words, kept as the list is read again.
-static void checkTree(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
-  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  NSString *body = @"{\"data\":{\"user\":{\"name\":\"Grace\"},\"items\":[{\"price\":3},{\"price\":7.5}]},\"token\":\"•••\",\"odd key\":null}";
-  NSMutableDictionary *json = [parts mutableCopy];
-  json[@"responseBody"] = body;
-  json[@"responseBodySize"] = @(body.length);
-  [pane show:@{@"op": @"network", @"detail": json}];
-  [window pokeClick:@"networkResponse"];
-  MVPump(0.1);
-  MVJsonTree *tree = [card valueForKey:@"_tree"];
-  NSView *text = [[card valueForKey:@"_text"] enclosingScrollView];
-  MVCheck(@"tree: a JSON body offers its tree beside its text, which shows first", tree && MVStands(MVFindControl(card, @"networkTree"), card) && !tree.showing && !text.hidden, nil);
-  [window pokeClick:@"networkTree"];
-  MVPump(0.1);
-  NSArray<NSString *> *opened = @[@"data: {2}", @"  user: {1}", @"  items: [2]", @"token: \"•••\"", @"odd key: null"];
-  MVLook(window, @"request-tree");
-  MVCheck(@"tree: switched on, it stands in the text's place, its first level opened", tree.showing && text.hidden && MVStands(tree, card) && [tree.rows isEqual:opened], tree.rows.description);
-  tree.words = @"price";
-  NSArray<NSString *> *found = @[@"data: {2}", @"  items: [2]", @"    0: {1}", @"      price: 3", @"    1: {1}", @"      price: 7.5"];
-  MVCheck(@"tree: words leave the values that hold them and those above them, opened, and say how many", [tree.rows isEqual:found] && [tree.count isEqual:MVFormat(@"%@ match", @[@"2"])], tree.rows.description);
-  [pane show:@{@"op": @"network", @"detail": json}];
-  [window pokeClick:@"networkHeaders"];
-  MVPump(0.1);
-  BOOL away = !tree.showing;
-  [window pokeClick:@"networkResponse"];
-  MVPump(0.1);
-  MVCheck(@"tree: read again, and its section left and chosen again, it keeps its words, what they found and that it is on", away && tree.showing && [tree.rows isEqual:found], tree.rows.description);
-  tree.words = @"";
-  MVCheck(@"tree: its words cleared, every value is back", [tree.rows isEqual:opened], tree.rows.description);
-  [window pokeClick:@"networkTree"];
-  MVPump(0.1);
-  MVCheck(@"tree: switched off, the text is back as it was", !tree.showing && !text.hidden && [card.shown hasPrefix:@"{\n  \"data\": {"], card.shown);
-  checkTreeLoad(window, pane, json);
-  [pane show:@{@"op": @"network", @"detail": parts}];
-}
-
-/// A picture in place of a text: drawn, named by what its bytes are; one not kept, or that does not draw, says why.
-static void checkPicture(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
-  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  NSString *dot = @"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-  NSMutableDictionary *drawn = [parts mutableCopy];
-  [drawn removeObjectForKey:@"responseBody"];
-  drawn[@"responseImage"] = dot;
-  drawn[@"responseBodySize"] = @68;
-  drawn[@"responseHeaders"] = @[@{@"name": @"Content-Type", @"value": @"image/png"}];
-  [pane show:@{@"op": @"network", @"detail": drawn}];
-  [window pokeClick:@"networkResponse"];
-  MVPump(0.1);
-  MVBodyPicture *picture = [card valueForKey:@"_picture"];
-  NSTextField *kind = [card valueForKey:@"_kind"];
-  NSView *text = [[card valueForKey:@"_text"] enclosingScrollView];
-  MVLook(window, @"request-picture");
-  MVCheck(@"picture: one a capture kept stands in the well in place of the text, named by what its bytes are and its size", MVStands(picture, card) && picture.image && text.hidden && [kind.stringValue isEqual:@"PNG · 1 × 1 · 68 B"], kind.stringValue);
-  MVBodyPicture *alone = [MVBodyPicture new];
-  BOOL gif = [alone showBase64:@"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"] && [alone.said isEqual:@"GIF · 1 × 1"];
-  BOOL junk = ![alone showBase64:@"bm90IGEgcGljdHVyZQ=="] && !alone.image && !alone.said.length;
-  MVCheck(@"picture: another kind is named by its bytes, and bytes that are no picture draw nothing", gif && junk, alone.said);
-  drawn[@"responseImage"] = @"bm90IGEgcGljdHVyZQ==";
-  [pane show:@{@"op": @"network", @"detail": drawn}];
-  NSString *junked = card.shown;
-  [drawn removeObjectForKey:@"responseImage"];
-  drawn[@"responseBodySize"] = @(70 * 1024);
-  [pane show:@{@"op": @"network", @"detail": drawn}];
-  NSString *want = MVFormat(@"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", @[@"72 KB"]);
-  MVCheck(@"picture: one past what a capture keeps whole, or that does not draw, says so in its place", picture.hidden && [card.shown isEqual:want] && [junked hasPrefix:MVFormat(@"A picture of %@", @[@"68 B"])], card.shown);
-  NSMutableArray<NSString *> *found = [NSMutableArray arrayWithArray:cutIn(^(MVNetworkPane *fresh) {
-                                                        cardOn(fresh, drawn);
-                                                      })];
-  drawn[@"responseImage"] = dot;
-  drawn[@"responseBodySize"] = @68;
-  [found addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
-           cardOn(fresh, drawn);
-         })];
-  MVCheck(@"picture: what is said of one, drawn or not kept, stands whole in the window at its least size, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
-  [pane show:@{@"op": @"network", @"detail": parts}];
 }
 
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
@@ -328,16 +199,18 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [window pokeClick:@"networkResponse"];
   MVPump(0.1);
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVWaterfall *fall = [card valueForKey:@"_fall"];
+  NSString *body = card.shown;
+  MVNetworkChooseTab(card, @"networkTiming");
+  MVWaterfall *fall = ((MVTimingPage *)MVNetworkPageOf(card, @"networkTiming")).fall;
   NSButton *actions = MVFindControl(card, @"networkActions");
   NSString *readOnly = MVWord(@"HAR files are read-only. You can copy addresses, but not mock or repeat requests.");
-  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [card.shown isEqual:@"{\n  \"ok\": true\n}"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
+  MVCheck(@"har: its request's card is a capture's, its phases as the file has them, and nothing acts on it, with why", [body isEqual:@"ok: true"] && fall.spans.count == 5 && [fall.toolTip isEqual:[NSString stringWithFormat:@"HTTP/2\n%@", MVWord(@"As the HAR file has them")]] && !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:readOnly], fall.toolTip);
   // a name as long as the one Save HAR gives is the window's title, and takes no room from Close HAR: whole in a window
   // as it opens, and in one at its least size, where the system cuts it, under the pointer on Close HAR
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   for (NSNumber *wide in @[@0, @1180])
-    [cut addObjectsFromArray:cutIn(^(MVNetworkPane *fresh) {
+    [cut addObjectsFromArray:MVNetworkCutIn(^(MVNetworkPane *fresh) {
            if (wide.doubleValue) [fresh.home setContentSize:NSMakeSize(wide.doubleValue, 760)];
            [fresh show:@{@"op": @"network",
                          @"har": saved,
@@ -398,9 +271,11 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   [pane show:@{@"op": @"network", @"detail": parts}];
+  MVNetworkChooseTab(card, @"networkTiming");
+  MVPump(0.05);
   MVLook(window, @"request-waterfall");
   checkWaterfall(card);
+  MVNetworkChooseTab(card, @"networkResponse");
   checkJson();
-  checkTree(window, pane, parts);
-  checkPicture(window, pane, parts);
+  MVCheckNetworkBody(window, pane, parts);
 }

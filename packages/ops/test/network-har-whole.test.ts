@@ -107,7 +107,7 @@ describe('one request of a HAR file', () => {
     expect(shape.text).toContain('response body shape: {orderId: string, amount: number}');
     const diff = await network({ action: 'read', id: 9, diff: 8 });
     expect(diff.text.split('\n').slice(1)).toEqual([
-      '8 → 9: 8 differ',
+      '8 → 9: 7 differ',
       'status: 500 → 201',
       'request.attempt: 2 → 3',
       `response.code: "${CODE}" → none`,
@@ -115,7 +115,7 @@ describe('one request of a HAR file', () => {
       'response.orderId: none → "test-42"',
       'response.amount: none → 380',
       'request header X-Fixture: fx-09 → fx-10',
-      'response header X-Request-Id: trace-09 → trace-10',
+      '1 header that always differs: X-Request-Id',
     ]);
     expect(await network({ action: 'read', id: 9, diff: 99 })).toMatchObject({
       error: true,

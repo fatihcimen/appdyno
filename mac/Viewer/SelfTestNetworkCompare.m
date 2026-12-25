@@ -1,11 +1,11 @@
-// Two requests chosen in the Network window, compared: a button where two are chosen, which was first and how each ended,
-// the places they differ with what each was beside it, a field not there told from a null, their headers counted apart,
-// and Esc back to the same two rows.
+// Two requests chosen in the Network window, compared: a button where two are chosen, and in the card, under Changes, what
+// each place they differ was and is, a field not there told from a null, by which one was made first and how long each
+// took; the headers that always differ folded, and the same two rows still chosen after.
 #import "SelfTestNetworkCompare.h"
-#import "NetworkCompare.h"
-#import "Passes.h"
+#import "NetworkCard.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "Words.h"
 
 static NSDictionary *request(NSInteger number, NSInteger status, NSInteger ms, NSString *at) {
@@ -32,16 +32,11 @@ static NSDictionary *compared(void) {
            @"unlike": @[],
            @"unsure": @[@"request"],
            @"headers": @[@{@"in": @"request", @"at": @"X-Fixture", @"was": @"fx-09", @"now": @"fx-10"},
-                         @{@"in": @"response", @"at": @"X-Request-Id", @"was": @"trace-09", @"now": @"trace-10"}]};
-}
-
-static MVCompareTable *_Nullable tableIn(NSView *view) {
-  if ([view isKindOfClass:MVCompareTable.class]) return (MVCompareTable *)view;
-  for (NSView *child in view.subviews) {
-    MVCompareTable *found = tableIn(child);
-    if (found) return found;
-  }
-  return nil;
+                         @{@"in": @"response",
+                           @"at": @"X-Request-Id",
+                           @"was": @"trace-09",
+                           @"now": @"trace-10",
+                           @"always": @YES}]};
 }
 
 NSDictionary *MVNetworkComparison(NSDictionary *was, NSDictionary *now, NSInteger count) {
@@ -60,57 +55,112 @@ NSDictionary *MVNetworkComparison(NSDictionary *was, NSDictionary *now, NSIntege
            @"headers": @[]};
 }
 
-NSInteger MVNetworkComparedRows(MVNetworkPane *pane) {
-  return tableIn(pane.home.attachedSheet.contentView).outline.numberOfRows;
+static NSTableView *_Nullable rowsIn(MVNetworkPane *pane) {
+  NSView *rows = MVViewNamed(pane.home.contentView, @"networkChangeRows");
+  return rows.isHiddenOrHasHiddenAncestor ? nil : (NSTableView *)rows;
 }
 
-static NSString *wordsIn(NSView *view) {
-  NSMutableArray<NSString *> *words = [NSMutableArray array];
-  if ([view isKindOfClass:NSTextField.class] && !view.hiddenOrHasHiddenAncestor) [words addObject:((NSTextField *)view).stringValue];
-  for (NSView *child in view.subviews) [words addObject:wordsIn(child)];
-  return [[words filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]] componentsJoinedByString:@" | "];
+NSInteger MVNetworkComparedRows(MVNetworkPane *pane) {
+  return rowsIn(pane).numberOfRows;
+}
+
+static MVChangesPage *pageOf(MVNetworkPane *pane) {
+  return (MVChangesPage *)MVNetworkPageOf([pane valueForKey:@"_detailView"], @"networkChanges");
 }
 
 static void showIn(MVNetworkPane *pane, NSDictionary *compare) {
   [pane show:@{@"op": @"network", @"compare": compare}];
-  MVPumpUntil(2, ^BOOL {
-    return !MVPassesDue();
-  });
+  [pane.home layoutIfNeeded];
+}
+
+/// What the row at that place says, its word first.
+static NSString *saysAt(NSTableView *rows, NSInteger row) {
+  return ((id<MVShowsWords>)[rows viewAtColumn:0 row:row makeIfNecessary:YES]).shownWords ?: @"";
+}
+
+static void press(NSView *view, unichar key) {
+  NSString *said = [NSString stringWithCharacters:&key length:1];
+  [view keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagFunction timestamp:0 windowNumber:view.window.windowNumber context:nil characters:said charactersIgnoringModifiers:said isARepeat:NO keyCode:0]];
+}
+
+static NSString *joined(NSArray<NSString *> *lines) {
+  return [lines componentsJoinedByString:@"\n"];
+}
+
+/// A page of the two in no window, in the language the window has now.
+static MVChangesPage *alone(void) {
+  MVChangesPage *page = [[MVChangesPage alloc] initWithFrame:NSMakeRect(0, 0, 900, 400)];
+  page.changes = [MVCardChanges new];
+  [page.changes show:compared()[@"now"] others:@[compared()[@"was"]] beside:nil];
+  [page.changes tell:compared()];
+  [page showParts:@{} of:compared()[@"now"]];
+  [page layoutSubtreeIfNeeded];
+  return page;
 }
 
 static void checkRows(MVNetworkPane *pane) {
-  NSWindow *sheet = pane.home.attachedSheet;
-  MVCompareTable *table = tableIn(sheet.contentView);
-  NSArray<NSString *> *want = @[@"Status and bodies  6 differences", @"Status: 500 → 201", @"Request · attempt: 2 → 3", @"Response · code: \"CARD_DECLINED_DEMO\" → Not there", @"Response · message: null → Not there", @"Response · orderId: Not there → \"test-42\"", @"Response · amount: Not there → 380", @"Headers  2 differences"];
-  MVCheck(@"compare: each place two differ is a row with what it was and is, a field not there told from a null, and the headers counted apart", [table.lines isEqual:want], [table.lines componentsJoinedByString:@"\n"]);
-  NSString *words = wordsIn(sheet.contentView);
-  NSString *told = [NSString stringWithFormat:@"%@ took less", words];
-  MVCheck(@"compare: both stand over them, each with when and how it ended, and by how much the later was quicker", [words containsString:@"/v1/checkout"] && [words containsString:@"500"] && [words containsString:@"201"] && [words containsString:@"03.320"] && [words containsString:@"2271 ms"], told);
-  MVCheck(@"compare: a body kept only in part says so", [words containsString:@"Only the saved part of the request body was compared"], words);
-  NSOutlineView *outline = table.outline;
-  id headers = [outline itemAtRow:outline.numberOfRows - 1];
-  [outline expandItem:headers];
-  MVCheck(@"compare: the headers open under their count", [[table.lines subarrayWithRange:NSMakeRange(7, table.lines.count - 7)] isEqual:(@[@"Headers  2 differences", @"Request · X-Fixture: fx-09 → fx-10", @"Response · X-Request-Id: trace-09 → trace-10"])], [table.lines componentsJoinedByString:@"\n"]);
-  // a column dragged narrower, and back: its words are measured once, and wrap at the width they are given
-  NSTableColumn *was = [outline tableColumnWithIdentifier:@"was"];
-  double wide = was.width, first = NSHeight([outline rectOfRow:3]), brief = NSHeight([outline rectOfRow:2]);
-  was.width = was.minWidth;
-  double wrapped = NSHeight([outline rectOfRow:3]), beside = NSHeight([outline rectOfRow:2]);
-  was.width = wide;
-  double again = NSHeight([outline rectOfRow:3]);
+  MVChangesPage *page = pageOf(pane);
+  NSTableView *rows = rowsIn(pane);
+  NSArray<NSString *> *want = @[@"Status 1", @"Status: 500 → 201", @"Request Headers 1", @"Request Headers · X-Fixture: fx-09 → fx-10", @"Response Body 4", @"Response Body · code: \"CARD_DECLINED_DEMO\" → Not there", @"Response Body · message: null → Not there", @"Response Body · orderId: Not there → \"test-42\"", @"Response Body · amount: Not there → 380", @"Request Body 1", @"Request Body · attempt: 2 → 3", @"1 header that always differs"];
+  NSArray<NSString *> *lines = page.lines, *places = lines.count ? [lines subarrayWithRange:NSMakeRange(1, lines.count - 1)] : @[];
+  MVCheck(@"compare: each place two differ is a row under its part with what it was and is, a field not there told from a null, and the headers that always differ counted apart", [places isEqual:want], joined(lines));
+  NSString *heads = lines.firstObject ?: @"", *shown = page.shown;
+  MVCheck(@"compare: over them stand both, each with when it was made and how long it took, and by how much the later was quicker", [heads containsString:@"Earlier Request\n"] && [heads containsString:@"03.320, 2.37 s"] && [heads containsString:@"Later Request\n"] && [heads containsString:@"03.735, 96 ms"] && [shown containsString:@"The later request took 2271 ms less."], [heads stringByAppendingFormat:@" | %@", shown]);
+  MVCheck(@"compare: a body kept only in part says so", [shown containsString:@"Only the saved part of the request body was compared"], shown);
+  // what became of a place is a word, and not its colour alone
+  NSArray<NSString *> *words = @[saysAt(rows, 2), saysAt(rows, 6), saysAt(rows, 8)];
+  MVCheck(@"compare: a place says whether it changed, went or came", [words[0] hasPrefix:@"Changed, "] && [words[1] hasPrefix:@"Removed, "] && [words[2] hasPrefix:@"Added, "], joined(words));
+  NSInteger last = rows.numberOfRows - 1;
+  [rows selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)last] byExtendingSelection:NO];
+  [pane.home makeFirstResponder:rows];
+  press(rows, NSRightArrowFunctionKey);
+  NSString *opened = page.lines.lastObject;
+  press(rows, NSLeftArrowFunctionKey);
+  MVCheck(@"compare: the headers that always differ open under their count, and fold again", [opened isEqual:@"Headers · X-Request-Id: trace-09 → trace-10"] && [page.lines isEqual:lines], [opened stringByAppendingFormat:@" | %@", joined(page.lines)]);
+  // a page narrowed, and back: its words are measured at the width they are given
+  MVChangesPage *own = alone();
+  NSTableView *its = (NSTableView *)MVViewNamed(own, @"networkChangeRows");
+  double first = NSHeight([its rectOfRow:6]), brief = NSHeight([its rectOfRow:2]);
+  [own setFrameSize:NSMakeSize(300, 400)];
+  [own layoutSubtreeIfNeeded];
+  double wrapped = NSHeight([its rectOfRow:6]), beside = NSHeight([its rectOfRow:2]);
+  [own setFrameSize:NSMakeSize(900, 400)];
+  [own layoutSubtreeIfNeeded];
+  double again = NSHeight([its rectOfRow:6]);
   MVCheck(@"compare: a row is as tall as its words at the width its column has", wrapped > first * 1.4 && beside == brief && again == first, [NSString stringWithFormat:@"%.0f, %.0f narrow, %.0f again; a short one %.0f, %.0f", first, wrapped, again, brief, beside]);
   // a person copies the rows chosen, as everywhere rows are
-  [outline selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
-  [sheet makeFirstResponder:outline];
-  [outline tryToPerform:@selector(copy:) with:nil];
+  [rows selectRowIndexes:[NSIndexSet indexSetWithIndex:6] byExtendingSelection:NO];
+  [pane.home makeFirstResponder:rows];
+  [rows tryToPerform:@selector(copy:) with:nil];
   NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
-  MVCheck(@"compare: Copy takes the rows chosen", [copied isEqual:want[3]], copied);
+  MVCheck(@"compare: Copy takes the rows chosen", [copied isEqual:want[5]], copied);
 }
 
-/// Esc, as the keyboard sends it to the sheet.
-static void pressEscape(NSWindow *window) {
-  NSEvent *event = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:window.windowNumber context:nil characters:@"\x1b" charactersIgnoringModifiers:@"\x1b" isARepeat:NO keyCode:53];
-  [window sendEvent:event];
+/// Two that do not differ, and two whose difference is hidden, past what is shown or of type alone: each says which.
+static void checkSaid(MVNetworkPane *pane) {
+  NSMutableDictionary *alike = [compared() mutableCopy];
+  [alike addEntriesFromDictionary:@{@"differ": @[],
+                                    @"unsure": @[]}];
+  alike[@"headers"] = @[compared()[@"headers"][1]];
+  showIn(pane, alike);
+  NSArray<NSString *> *none = pageOf(pane).lines;
+  alike[@"unsure"] = @[@"response"];
+  showIn(pane, alike);
+  NSArray<NSString *> *unsure = pageOf(pane).lines;
+  MVCheck(@"compare: two that do not differ say so, those headers that always do left aside, and no more where only a part was saved", none.count == 3 && [none[1] isEqual:@"Same as the earlier one"] && [unsure[1] isEqual:@"No difference in what was saved"], [joined(none) stringByAppendingFormat:@" | %@", joined(unsure)]);
+  // a value hidden on both sides, as a token that changed: its row says why the two read alike
+  alike[@"unsure"] = @[];
+  alike[@"headers"] = @[@{@"in": @"request", @"at": @"Authorization", @"was": @"Bearer •••", @"now": @"Bearer •••"}, @{@"in": @"request", @"at": @"Cookie", @"now": @"•••"}];
+  alike[@"differ"] = @[@{@"in": @"response",
+                         @"at": @"n",
+                         @"was": @"\"2\"",
+                         @"now": @"2",
+                         @"types": @[@"string", @"number"]},
+                       @{@"in": @"response", @"at": @"long", @"was": @"\"aaaa…", @"now": @"\"aaaa…"}];
+  showIn(pane, alike);
+  NSArray<NSString *> *said = pageOf(pane).lines;
+  MVCheck(@"compare: two values that differ and are hidden say so, and one that is only there does not", [said containsObject:@"Request Headers · Authorization: Bearer ••• → Bearer •••, Hidden values differ"] && [said containsObject:@"Request Headers · Cookie: Not there → •••"], joined(said));
+  MVCheck(@"compare: two that read alike say how they differ, by their types or further on than is shown", [said containsObject:@"Response Body · n: \"2\" → 2, number 2, was text \"2\""] && [said containsObject:@"Response Body · long: \"aaaa… → \"aaaa…, They differ further on"], joined(said));
 }
 
 void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
@@ -123,56 +173,34 @@ void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray
   MVPump(0.1);
   MVCheck(@"compare: where two are chosen a button compares them, and where one is there is none", one && !button.hiddenOrHasHiddenAncestor && button.enabled, [NSString stringWithFormat:@"one %d, two %d, on %d", one, !button.hiddenOrHasHiddenAncestor, button.enabled]);
   MVLook(window, @"compare-two");
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSString *tab = card.tab;
   [sent removeAllObjects];
   [button performClick:nil];
-  MVCheck(@"compare: the two chosen are compared, the earlier as what was", [sent.lastObject isEqual:(@{@"op": @"control",
-                                                                                                        @"name": @"networkCompare",
-                                                                                                        @"id": @9,
-                                                                                                        @"diff": @8})],
-          sent.description);
-  // told twice before it comes down, as two presses tell it: one sheet, the later's
+  MVCheck(@"compare: the two chosen are compared in the card, the earlier as what was", [card.tab isEqual:@"networkChanges"] && [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                                                                            @"name": @"networkCompare",
+                                                                                                                                                            @"id": @9,
+                                                                                                                                                            @"diff": @8,
+                                                                                                                                                            @"card": @YES})],
+          [card.tab stringByAppendingFormat:@" %@", sent]);
+  // told twice before it is laid out, as two presses tell it: the later's stands
   NSMutableDictionary *before = [compared() mutableCopy];
   before[@"differ"] = @[];
-  [pane show:@{@"op": @"network",
-               @"compare": before}];
+  [pane show:@{@"op": @"network", @"compare": before}];
   showIn(pane, compared());
-  MVCheck(@"compare: told twice, one sheet comes, the later's", pane.home.sheets.count == 1 && MVNetworkComparedRows(pane) > 3, [NSString stringWithFormat:@"%lu sheets, %ld rows", (unsigned long)pane.home.sheets.count, (long)MVNetworkComparedRows(pane)]);
+  MVCheck(@"compare: told twice, the later stands, and no sheet comes over the window", !pane.home.sheets.count && MVNetworkComparedRows(pane) > 3, [NSString stringWithFormat:@"%lu sheets, %ld rows", (unsigned long)pane.home.sheets.count, (long)MVNetworkComparedRows(pane)]);
   MVLook(window, @"compare");
   checkRows(pane);
-  NSOutlineView *outline = tableIn(pane.home.attachedSheet.contentView).outline;
-  double ends = NSMaxX([outline rectOfColumn:outline.numberOfColumns - 1]), room = NSWidth(outline.enclosingScrollView.contentView.bounds);
-  MVCheck(@"compare: the later request's values end inside the list", ends > 0 && ends <= room + 0.5, [NSString stringWithFormat:@"%.0f in %.0f", ends, room]);
-  NSWindow *sheet = pane.home.attachedSheet;
-  pressEscape(sheet);
-  MVPump(0.1);
-  MVCheck(@"compare: Esc closes it on the same two rows", !pane.home.attachedSheet && [list.selectedKeys isEqual:(@[@"8", @"9"])], [NSString stringWithFormat:@"%@, %@", pane.home.attachedSheet, list.selectedKeys]);
-  NSMutableDictionary *alike = [compared() mutableCopy];
-  [alike addEntriesFromDictionary:@{@"differ": @[],
-                                    @"unsure": @[],
-                                    @"headers": @[]}];
-  showIn(pane, alike);
-  NSArray<NSString *> *none = tableIn(pane.home.attachedSheet.contentView).lines;
-  MVCheck(@"compare: two that do not differ say so", [none isEqual:(@[@"Status and bodies  No difference", @"Headers  No difference"])], [none componentsJoinedByString:@"\n"]);
-  // a value hidden on both sides, as a token that changed: its row says why the two read alike
-  alike[@"headers"] = @[@{@"in": @"request", @"at": @"Authorization", @"was": @"Bearer •••", @"now": @"Bearer •••"}, @{@"in": @"request", @"at": @"Cookie", @"now": @"•••"}];
-  showIn(pane, alike);
-  NSOutlineView *hiding = tableIn(pane.home.attachedSheet.contentView).outline;
-  [hiding expandItem:[hiding itemAtRow:hiding.numberOfRows - 1]];
+  NSTableView *rows = rowsIn(pane);
+  double ends = NSMaxX([rows rectOfColumn:0]), room = NSWidth(rows.enclosingScrollView.contentView.bounds);
+  MVCheck(@"compare: the later request's values end inside the card", ends > 0 && ends <= room + 0.5, [NSString stringWithFormat:@"%.0f in %.0f", ends, room]);
+  checkSaid(pane);
   MVLook(window, @"compare-hidden");
-  NSArray<NSString *> *hidden = tableIn(pane.home.attachedSheet.contentView).lines;
-  NSString *cell = ((NSTableCellView *)[hiding viewAtColumn:2 row:2 makeIfNecessary:YES]).textField.stringValue;
-  MVCheck(@"compare: two values that differ and are hidden say so, and one that is only there does not", [cell isEqual:[@"Bearer •••\n" stringByAppendingString:MVWord(@"Different, but hidden")]] && [hidden containsObject:@"Request · Authorization: Bearer ••• → Bearer •••, Different, but hidden"] && [hidden containsObject:@"Request · Cookie: Not there → •••"], [NSString stringWithFormat:@"%@ | %@", cell, [hidden componentsJoinedByString:@" | "]]);
-  [window pokeClick:@"networkCompareDone"];
-  MVPump(0.1);
-  MVCheck(@"compare: Done closes it", !pane.home.attachedSheet, nil);
+  MVNetworkChooseTab(card, tab);
+  MVCheck(@"compare: another tab is read on the same two rows", !rowsIn(pane) && [list.selectedKeys isEqual:(@[@"8", @"9"])], [NSString stringWithFormat:@"%@, %@", card.tab, list.selectedKeys]);
   MVTestTurkish(YES);
-  showIn(pane, compared());
-  MVPump(0.1);
-  MVLook(window, @"compare-tr");
-  NSString *turkish = [wordsIn(pane.home.attachedSheet.contentView) stringByAppendingString:[tableIn(pane.home.attachedSheet.contentView).lines componentsJoinedByString:@" | "]];
+  NSString *turkish = alone().shown;
   MVTestTurkish(NO);
-  MVCheck(@"compare: in Turkish no word of it is English", [turkish containsString:@"Yanıt · orderId: Yok → \"test-42\""] && [turkish containsString:@"2271 ms daha kısa sürdü"] && ![turkish containsString:@"Not there"] && ![turkish containsString:@"Headers"] && ![turkish containsString:@"Earlier"], turkish);
-  [pane.home endSheet:pane.home.attachedSheet];
-  MVPump(0.1);
+  MVCheck(@"compare: in Turkish no word of it is English", [turkish containsString:@"Yanıt Gövdesi · orderId: Yok → \"test-42\""] && [turkish containsString:@"2271 ms daha kısa sürdü"] && [turkish containsString:@"Her istekte farklı olan 1 başlık"] && ![turkish containsString:@"Not there"] && ![turkish containsString:@"Headers"] && ![turkish containsString:@"Earlier"] && ![turkish containsString:@"before"], turkish);
   [list selectKey:nil];
 }

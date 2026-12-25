@@ -1,8 +1,6 @@
-// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, whole on a line
-// of its own; its address, with what there is to do with it; how its time was spent; and its headers, what was sent and
-// what came back, one of the three at a time in a well of its own, a JSON body as its text, its tree or its shape; a
-// socket's or a stream's headers and messages. It is drawn at once from what the list has of the request, and filled
-// when the parent gives its parts.
+// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, its address and
+// what there is to do with it; and under a row of tabs one page at a time in a well of its own, a socket's or a stream's
+// messages first. It is drawn at once from what the list has of it, and filled when the parent gives its parts.
 #import "Choices.h"
 #import "Network.h"
 #import "NetworkCard.h"
@@ -11,7 +9,8 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWordsWide = 360;
+static const double kInset = 14, kTop = 12;
+static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkRequest", *const kHeaders = @"networkHeaders", *const kTiming = @"networkTiming", *const kMessages = @"networkMessages", *const kChanges = @"networkChanges";
 
 /// Where what was sent and what came back is read: the window's own ground, from edge to edge, under one line.
 @interface MVWellView : NSView
@@ -24,100 +23,54 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
 }
 @end
 
-/// Its messages are sought as a person types, once they pause.
-@interface MVNetworkDetailView () <NSSearchFieldDelegate, MVTakesTextSize>
+@interface MVNetworkDetailView () <MVTakesTextSize>
 @end
 
 @implementation MVNetworkDetailView {
   MVNetworkHead *_top;
-  NSTextField *_kind, *_none;
+  NSLayoutConstraint *_topHigh;
+  NSTextField *_none;
   /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
   NSString *_repeating;
-  MVWaterfall *_fall;
-  /// A JSON body as a tree, and a picture, each made as the first shows.
-  MVJsonTree *_tree;
-  MVBodyPicture *_picture;
-  MVSegments *_sections;
-  /// A JSON body as it was sent, or its shape as an agent's `shape` reads it: a person's choice, held from one request
-  /// to the next; and the room the switch takes, none where the body has no shape.
-  MVSegments *_shape;
-  NSLayoutConstraint *_shapeGone;
-  NSSearchField *_find;
-  /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
-  NSTextField *_count;
-  NSStackView *_findRow, *_rows, *_all;
+  MVCardTabs *_tabs;
+  /// The tab a person chose last, which the next request opens on; a socket or a stream has its own.
+  NSString *_tab, *_socketTab;
+  /// Each tab's page, by its name, made as it first shows: one keeps its place while another is read.
+  NSMutableDictionary<NSString *, NSView<MVCardPage> *> *_pages;
+  NSStackView *_rows, *_all;
   /// A request a rule holds is edited here in place of its well, made as the first is shown.
   MVNetworkHeldView *_held;
-  NSTextView *_text;
   NSView *_well;
-  NSDictionary *_entry, *_parts, *_said;
+  NSDictionary *_entry, *_parts;
   BOOL _reading;
-}
-
-/// The count wraps at the width the card has, which the window gives it.
-- (void)layout {
-  [super layout];
-  CGFloat wide = NSWidth(_findRow.frame);
-  if (wide <= 0 || fabs(_count.preferredMaxLayoutWidth - wide) < 0.5) return;
-  _count.preferredMaxLayoutWidth = wide;
-  [super layout];
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _top = [MVNetworkHead new];
+    _topHigh = [_top.heightAnchor constraintEqualToConstant:0];
+    _topHigh.active = YES;
     __weak MVNetworkDetailView *weak = self;
     _top.onDeed = ^(NSString *name) {
       if (weak.onAct) weak.onAct(name);
     };
-    _fall = [MVWaterfall new];
-    _sections = [[MVSegments alloc] initWithNames:@[@"networkHeaders", @"networkRequest", @"networkResponse", @"networkMessages"] titles:@[@"Headers", @"Request", @"Response", @"Messages"] small:YES];
-    _sections.onChoose = ^(NSInteger at) {
-      [weak fill];
-      if (at == 3) [weak seek:nil];
+    _pages = [NSMutableDictionary dictionary];
+    _tab = kAnswer;
+    _socketTab = kMessages;
+    _tabs = [MVCardTabs new];
+    _tabs.onChoose = ^(NSString *name) {
+      [weak tabChosen:name];
     };
-    _find = MVNetworkMessagesFind(self, @selector(seek:));
-    _find.delegate = self;
-    // the search as wide as the card, and how many under it, on a second line where a language needs one
-    _count = MVWrappedText(@"", MVStyleSub);
-    MVHoldContent(_count);
-    _count.maximumNumberOfLines = 0;
-    _count.preferredMaxLayoutWidth = kWordsWide;
-    _findRow = MVPaneStack(@[_find, _count], 4);
-    _findRow.hidden = YES;
-    NSScrollView *scroll = [NSTextView scrollableTextView];
-    _text = scroll.documentView;
-    _text.identifier = @"networkDetail";
-    _text.accessibilityLabel = MVWord(@"The request chosen");
-    _text.editable = NO;
-    _text.selectable = YES;
-    _text.drawsBackground = NO;
-    _text.usesFindBar = YES;
-    _text.textContainerInset = NSMakeSize(kInset - 5, kWellTop);
-    scroll.drawsBackground = NO;
-    scroll.autohidesScrollers = YES;
-    _kind = MVContentText(@"", MVStyleSub);
-    _kind.font = MVPaneDigits(11, NSFontWeightRegular);
+    _changes = [MVCardChanges new];
     _none = MVWrappedText(@"", MVStyleCallout);
     _none.textColor = MVQuietColor();
     _none.alignment = NSTextAlignmentCenter;
     _none.maximumNumberOfLines = 0;
     MVHoldContent(_none);
     _well = [MVWellView new];
-    for (NSView *part in @[scroll, _kind, _none]) {
-      part.translatesAutoresizingMaskIntoConstraints = NO;
-      [_well addSubview:part];
-    }
+    _none.translatesAutoresizingMaskIntoConstraints = NO;
+    [_well addSubview:_none];
     [NSLayoutConstraint activateConstraints:@[
-      [scroll.topAnchor constraintEqualToAnchor:_well.topAnchor
-                                       constant:1],
-      [scroll.bottomAnchor constraintEqualToAnchor:_well.bottomAnchor],
-      [scroll.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor],
-      [scroll.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor],
-      [_kind.topAnchor constraintEqualToAnchor:_well.topAnchor
-                                      constant:kKindTop],
-      [_kind.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor
-                                           constant:-kInset],
       [_none.centerYAnchor constraintEqualToAnchor:_well.centerYAnchor],
       [_none.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor
                                           constant:kInset],
@@ -125,43 +78,117 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
                                            constant:-kInset],
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
-    [self makeShape];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    _rows = MVPaneStack(@[_top, _fall, _sections, _findRow], 8);
+    _rows = MVPaneStack(@[_top, _tabs], 8);
     NSView *head = MVInsetIn([NSView new], _rows, NSEdgeInsetsMake(kTop, kInset, 0, kInset));
-    _all = MVPaneFill(self, @[head, _well], 10);
+    _all = MVPaneFill(self, @[head, _well], 0);
     // each as wide as the card, whatever it holds: a text view asks for no width of its own, nor a holder of what it holds
     for (NSView *part in @[head, _well]) [part.widthAnchor constraintEqualToAnchor:_all.widthAnchor].active = YES;
     _live = YES;
+    [self takeTextSize];
     MVTakeTextSizes(self);
   }
   return self;
 }
 
-/// The text size chosen again: the same words set again in it, which keeping them as they were would not.
 - (void)takeTextSize {
-  _kind.font = MVPaneDigits(11, NSFontWeightRegular);
-  [_text.textStorage setAttributedString:[NSAttributedString new]];
-  [self fill];
+  _none.font = MVPaneFont(12, NSFontWeightRegular);
 }
 
-/// Body or Shape, in the well's corner beside what it says of the body: a JSON body's switch, which its tree's stands beside.
-- (void)makeShape {
-  _shape = [[MVSegments alloc] initWithNames:@[@"networkBody", @"networkShape"] titles:@[MVWordFor(@"Body", @"request"), @"Shape"] small:YES];
-  _shape.hidden = YES;
-  _shape.accessibilityLabel = MVWord(@"Body or its shape");
-  __weak MVNetworkDetailView *weak = self;
-  _shape.onChoose = ^(__unused NSInteger at) {
-    [weak fill];
-  };
-  _shape.translatesAutoresizingMaskIntoConstraints = NO;
-  [_well addSubview:_shape];
-  _shapeGone = [_shape.widthAnchor constraintEqualToConstant:0];
+/// The head as high as its words are at the width the card has now.
+- (void)layout {
+  [self fitHead];
+  [super layout];
+}
+
+- (void)fitHead {
+  CGFloat wide = NSWidth(self.bounds) - 2 * kInset;
+  // till the card is laid out, at the least the window gives it
+  CGFloat high = [_top highIn:NSMakeSize(wide > 0 ? wide : 392, NSHeight(self.bounds))];
+  if (_topHigh.constant != high) _topHigh.constant = high;
+}
+
+/// A page in the well, as large as it is under its line.
+- (void)fillWell:(NSView *)page {
+  page.translatesAutoresizingMaskIntoConstraints = NO;
+  [_well addSubview:page];
   [NSLayoutConstraint activateConstraints:@[
-    [_shape.centerYAnchor constraintEqualToAnchor:_kind.centerYAnchor],
-    [_shape.trailingAnchor constraintEqualToAnchor:_kind.leadingAnchor
-                                          constant:-8],
+    [page.topAnchor constraintEqualToAnchor:_well.topAnchor
+                                   constant:1],
+    [page.bottomAnchor constraintEqualToAnchor:_well.bottomAnchor],
+    [page.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor],
+    [page.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor],
   ]];
+}
+
+/// What asks for the requests that hold a value alone.
+- (void (^)(NSString *))only {
+  __weak MVNetworkDetailView *weak = self;
+  return ^(NSString *value) {
+    if (weak.onValue) weak.onValue(@"networkOnlyValue", value);
+  };
+}
+
+/// The page of a tab, in the well.
+- (NSView<MVCardPage> *)page:(NSString *)name {
+  NSView<MVCardPage> *page = _pages[name];
+  if (page) return page;
+  MVBodyView *body = nil;
+  __weak MVNetworkDetailView *weak = self;
+  if ([name isEqual:kSent]) {
+    MVRequestPage *sent = [MVRequestPage new];
+    page = sent;
+    body = sent.body;
+  } else if ([name isEqual:kMessages]) {
+    MVMessagesPage *messages = [MVMessagesPage new];
+    messages.onSeek = ^{
+      [weak seek];
+    };
+    page = messages;
+  } else if ([name isEqual:kTiming]) page = [MVTimingPage new];
+  else if ([name isEqual:kChanges]) {
+    MVChangesPage *differs = [MVChangesPage new];
+    differs.changes = _changes;
+    differs.onChoose = ^(NSString *key) {
+      [weak compareWith:key];
+    };
+    page = differs;
+  } else if ([name isEqual:kHeaders]) {
+    MVHeadersPage *headers = [MVHeadersPage new];
+    headers.onOnly = [self only];
+    page = headers;
+  } else page = body = [MVBodyView new];
+  body.onOnly = [self only];
+  body.onAnswer = ^(NSString *path) {
+    if (weak.onValue) weak.onValue(@"networkMockFrom", path);
+  };
+  body.whyNoRule = ^NSString *_Nullable {
+    return weak.whyOff ? weak.whyOff(@"networkMockFrom") : nil;
+  };
+  _pages[name] = page;
+  [self fillWell:page];
+  return page;
+}
+
+/// The page the card shows now; nil where it says why there is nothing to read.
+- (nullable NSView<MVCardPage> *)shownPage {
+  NSView<MVCardPage> *page = _pages[_tabs.chosen];
+  return page.hidden || _well.hidden || !_none.hidden ? nil : page;
+}
+
+- (void)tabChosen:(NSString *)name {
+  if ([_entry[@"kind"] isKindOfClass:NSString.class]) _socketTab = name;
+  else _tab = name;
+  [self fill];
+  if ([name isEqual:kMessages]) [self seek];
+}
+
+- (void)stepTab:(NSInteger)places {
+  if (self.tabs) [_tabs step:places];
+}
+
+- (BOOL)tabs {
+  return _entry && !_tabs.hidden;
 }
 
 - (void)setWhyOff:(NSString *_Nullable (^_Nullable)(NSString *))whyOff {
@@ -169,24 +196,24 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   _top.whyOff = whyOff;
 }
 
-/// The messages are asked for again: their tab chosen, or the words they are sought by changed.
-- (void)controlTextDidChange:(NSNotification *)note {
-  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(seek:) object:nil];
-  [self performSelector:@selector(seek:) withObject:nil afterDelay:0.3];
-}
-
-- (void)seek:(id)sender {
+/// Its messages are asked for: their tab chosen, or the words they are sought by changed.
+- (void)seek {
   if (self.onAct) self.onAct(@"networkMessages");
 }
 
+- (nullable MVMessagesPage *)messages {
+  return (MVMessagesPage *)_pages[kMessages];
+}
+
 - (NSString *)messageWords {
-  return [_find.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  return self.messages.words ?: @"";
 }
 
 /// A socket's messages, where they are the request's shown: one asked for before another was chosen is not.
 - (void)showMessages:(NSDictionary *)said {
   if (![[said[@"id"] description] isEqual:[_entry[@"id"] description]]) return;
-  _said = said;
+  [self page:kMessages];
+  self.messages.said = said;
   [self fill];
 }
 
@@ -200,14 +227,44 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   [_top showLive:_live why:offWhy];
 }
 
+- (void)showCompare:(NSDictionary *)compared {
+  if ([_changes tell:compared]) [self fill];
+}
+
+- (void)compareWith:(NSString *)key {
+  [_changes choose:key];
+  [self fill];
+}
+
+- (void)openChanges {
+  if (self.tabs) [self tabChosen:_tabs.chosen = kChanges];
+}
+
+- (void)peekChanges {
+  if (!self.tabs) return;
+  _tabs.chosen = kChanges;
+  [self fill];
+}
+
 - (void)setReal:(BOOL)real {
+  if (real != _real) [_changes askAgain];
   _real = real;
   _top.real = real;
   _held.real = real;
 }
 
-- (NSInteger)section {
-  return _sections.chosen;
+- (NSString *)tab {
+  return _tabs.chosen;
+}
+
+- (void)setTab:(NSString *)tab {
+  if ([tab isEqual:kMessages]) _socketTab = tab;
+  else _tab = [tab copy];
+}
+
+/// The tab that holds what the list's words were found in, by the part the parent names; nil where it names none.
+- (nullable NSString *)foundTab {
+  return _foundIn ? @{@"sentHeaders": kHeaders, @"gotHeaders": kHeaders, @"sent": kSent, @"got": kAnswer, @"messages": kMessages}[_foundIn] : nil;
 }
 
 /// The request the list has, at once: its head from what its row says, and its well waiting where its parts are asked for.
@@ -215,22 +272,25 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   // by its name as words: the list names a request by a string, and its parts by a number
   BOOL same = _entry[@"id"] && [[_entry[@"id"] description] isEqual:[entry[@"id"] description]];
   _entry = entry;
-  // a socket or a stream has its headers and its messages, and no body of its own to read
+  // a socket or a stream has what it said, its headers and its time, and no body of its own to read
   BOOL socket = [entry[@"kind"] isKindOfClass:NSString.class];
-  for (NSInteger at = 1; at < 4; at++) [_sections setShown:(at == 3) == socket at:at];
+  NSArray<NSString *> *tabs = socket ? @[kMessages, kHeaders, kTiming, kChanges] : @[kAnswer, kSent, kHeaders, kTiming, kChanges];
+  [_tabs offer:tabs];
   if (!same) {
-    _parts = _said = nil;
-    _find.stringValue = @"";
-    // what failed is opened for what came back, and a socket for what it said
-    _sections.chosen = socket ? 3 : MVNetworkFailed(entry) || [entry[@"how"] isKindOfClass:NSString.class] ? 2
-                                                                                                           : 0;
+    _parts = nil;
+    [self.messages forget];
+    // the tab a person was at; or, where the list was searched, the one that has what was found, till they choose one
+    NSString *found = self.foundTab, *stays = socket ? _socketTab : _tab;
+    _tabs.chosen = found && [tabs containsObject:found] ? found : stays;
   }
   _reading = reading && !_parts;
   [self fill];
 }
 
 - (void)forget {
-  _entry = _parts = _said = nil;
+  _entry = _parts = nil;
+  [_changes forget];
+  [self.messages forget];
   // a request opened to send again is no request of another source that has its id
   _repeating = nil;
 }
@@ -241,19 +301,29 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   if ([parts[@"request"] isKindOfClass:NSDictionary.class]) {
     NSMutableDictionary *entry = [parts[@"request"] mutableCopy];
     entry[@"id"] = parts[@"id"];
-    // what its answer held, which the list alone heard
-    if ([[_entry[@"id"] description] isEqual:[parts[@"id"] description]]) entry[@"graphqlErrors"] = _entry[@"graphqlErrors"];
+    // what its answer held and whether it is kept, which the list alone heard
+    BOOL same = [[_entry[@"id"] description] isEqual:[parts[@"id"] description]];
+    for (NSString *own in same ? @[@"graphqlErrors", @"pinned"] : @[]) entry[own] = _entry[own];
     _entry = entry;
   }
   [self fill];
 }
 
-/// The head of the card, and how its time was spent.
+/// The head of the card, and how many of what each tab holds.
 - (void)fillHead {
   [_top showEntry:_entry];
-  NSDictionary *timings = [_parts[@"timings"] isKindOfClass:NSDictionary.class] ? _parts[@"timings"] : nil;
-  [_fall showTimings:timings];
-  _fall.hidden = !_fall.shown;
+  [self fitHead];
+  self.needsLayout = YES;
+  NSUInteger headers = 0;
+  for (NSString *part in @[@"requestHeaders", @"responseHeaders"]) {
+    NSArray *these = _parts[part];
+    if ([these isKindOfClass:NSArray.class]) headers += these.count;
+  }
+  [_tabs setCount:headers ? MVCount(headers) : nil of:kHeaders];
+  NSDictionary *counted = [_entry[@"messages"] isKindOfClass:NSDictionary.class] ? _entry[@"messages"] : @{};
+  NSUInteger messages = [counted[@"in"] unsignedIntegerValue] + [counted[@"out"] unsignedIntegerValue];
+  [_tabs setCount:messages ? MVCount(messages) : nil of:kMessages];
+  [_tabs setCount:_changes.count of:kChanges];
 }
 
 /// A held request's parts, where they are the request's shown, to edit.
@@ -280,7 +350,7 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   [self fill];
 }
 
-/// A request a rule holds has its editor in place of its sections and its well, and none other has it.
+/// A request a rule holds has its editor in place of its tabs and its well, and none other has it.
 - (BOOL)fillHeld {
   // the editor opened to send it again stays while that request is shown, and closes as another is
   if (![_repeating isEqual:[_entry[@"id"] description]]) _repeating = nil;
@@ -304,95 +374,49 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
     };
   }
   _held.hidden = !holding;
-  _sections.hidden = _well.hidden = holding;
+  _tabs.hidden = _well.hidden = holding;
   _all.edgeInsets = NSEdgeInsetsMake(0, 0, holding ? kInset : 0, 0);
-  if (holding) {
-    _findRow.hidden = YES;
-    [_held showEntry:_entry];
-  }
+  if (holding) [_held showEntry:_entry];
   return holding;
 }
 
-/// The well: the section chosen, or in its place why there is nothing to read in it.
+/// Why a tab has nothing to read; nil where it has.
+- (nullable NSString *)noneIn:(NSString *)tab {
+  // a socket's messages say so themselves, under the words they are sought by
+  if ([tab isEqual:kMessages]) return nil;
+  if ([_entry[@"how"] isEqual:@"passed"]) return MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
+  // when it was made and how long it took the list says of any
+  if ([tab isEqual:kTiming]) return nil;
+  if ([tab isEqual:kChanges]) {
+    if (!_changes.against) return MVWord(@"No earlier request like it. Choose two in the list to compare them.");
+    if ([_entry[@"inFlight"] boolValue]) return MVWord(@"No response yet");
+    // both are read for it, whether or not this one's own parts came
+    if (_reading) return nil;
+  }
+  if (_reading) return MVWord(@"Reading");
+  if (_parts) return MVNetworkNotKept(_parts);
+  return _why ?: MVWord(@"This way of capturing keeps no headers or bodies.");
+}
+
+/// The well: the page of the tab chosen, or in its place why there is nothing to read in it.
 - (void)fill {
   if (!_entry) return;
   [self fillHead];
   if ([self fillHeld]) return;
-  NSString *none = nil, *kind = @"", *json = nil, *shape = nil;
-  BOOL pictured = NO;
-  NSAttributedString *text = [NSAttributedString new];
-  NSInteger at = _sections.chosen;
-  NSString *lost = _parts ? MVNetworkNotKept(_parts) : nil;
-  _findRow.hidden = at != 3;
-  if (at == 3) {
-    text = MVNetworkMessagesText(_said[@"list"] ?: @[]);
-    none = MVNetworkMessagesNone(_said, _entry, _live);
-    _count.stringValue = _said ? MVNetworkMessagesCount(_said) : @"";
-  } else if ([_entry[@"how"] isEqual:@"passed"]) none = MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
-  else if (_reading) none = MVWord(@"Reading");
-  else if (lost) none = lost;
-  else if (!_parts) none = _why ?: MVWord(@"This way of capturing keeps no headers or bodies.");
-  else if (at == 0) text = MVNetworkHeadersText(@[@[MVWord(@"Request"), _parts[@"requestHeaders"] ?: @[]], @[MVWord(@"Response"), _parts[@"responseHeaders"] ?: @[]]]);
-  else {
-    NSString *body = _parts[at == 1 ? @"requestBody" : @"responseBody"], *image = _parts[at == 1 ? @"requestImage" : @"responseImage"];
-    double size = [_parts[at == 1 ? @"requestBodySize" : @"responseBodySize"] doubleValue];
-    // what came back, as the card's head says how it ended: never that no server was reached beside a cut answer
-    MVNetworkEnd end = at == 2 ? MVNetworkEndOf(_entry) : MVNetworkEndWhole;
-    if ([body isKindOfClass:NSString.class] && body.length) {
-      text = MVNetworkBodyText(body);
-      kind = [NSString stringWithFormat:@"%@ · %@", MVNetworkBodyKind(body), MVNetworkSize(size > 0 ? size : body.length)];
-      // what arrived of an answer cut off, said to be no more than that
-      if (end == MVNetworkEndCut) kind = [NSString stringWithFormat:@"%@ · %@", MVWord(@"Cut off"), kind];
-      if ([MVNetworkBodyKind(body) isEqual:@"JSON"]) json = body;
-      shape = json ? _parts[at == 1 ? @"requestShape" : @"responseShape"] : nil;
-      // its shape in place of its text, as an agent reads it, where a person chose it
-      if ([shape isKindOfClass:NSString.class] && _shape.chosen == 1) text = [[NSAttributedString alloc] initWithString:shape attributes:@{NSFontAttributeName: MVPaneMono(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()}];
-    } else if ([image isKindOfClass:NSString.class] && [(_picture ?: (_picture = [MVBodyPicture pictureIn:_well])) showBase64:image]) {
-      kind = [NSString stringWithFormat:@"%@ · %@", _picture.said, MVNetworkSize(size)];
-      pictured = YES;
-    } else if (size > 0) none = MVNetworkPictureNotKept(_parts[at == 1 ? @"requestHeaders" : @"responseHeaders"], size) ?: MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
-    else if (end == MVNetworkEndCut) none = MVWord(@"Its answer began and was cut off, and none of its body came.");
-    else if (end == MVNetworkEndUnreached) none = MVWord(@"It never reached a server.");
-    else if (end == MVNetworkEndNothing) none = MVWord(@"Nothing came back before it ended.");
-    else if (end == MVNetworkEndByRule) none = MVWord(@"A rule ended it, and nothing came back.");
-    else none = MVWord(at == 1 ? @"It sent no body." : @"Nothing came back in its body.");
-  }
-  // messages follow their end while a person is at it, as a list does, and start there
-  NSScrollView *scroll = _text.enclosingScrollView;
-  if (at == 3) [self fitText];
-  BOOL atEnd = scroll.hidden || NSMaxY(scroll.contentView.documentVisibleRect) >= NSHeight(_text.frame) - 2;
-  _kind.stringValue = kind;
+  NSString *tab = _tabs.chosen, *none = [self noneIn:tab];
   _none.stringValue = none ?: @"";
   _none.hidden = !none;
-  __weak MVNetworkDetailView *weak = self;
-  BOOL shaped = !none && [shape isKindOfClass:NSString.class];
-  _shape.hidden = !shaped;
-  _shapeGone.active = !shaped;
-  if (json && !_tree) _tree = [MVJsonTree treeIn:_well beside:_shape onSwitch:^{ [weak fill]; }];
-  [_tree showJson:none || (shaped && _shape.chosen == 1) ? nil : json];
-  _picture.hidden = !pictured;
-  scroll.hidden = none != nil || _tree.showing || pictured;
-  // what the well's corner says of it stands over the text, not on its first line
-  _text.textContainerInset = NSMakeSize(kInset - 5, shaped ? kKindTop + 28 : kind.length ? kKindTop + 18
-                                                                                         : kWellTop);
-  // the same words again keep what a person selected in them, and where they had scrolled to
-  // by their letters: two colours made apart are never one to the text's own comparison
-  if (![_text.string isEqual:text.string]) {
-    [_text.textStorage setAttributedString:text];
-    if (at == 3 && atEnd) {
-      [self fitText];
-      // the text view is flipped: its end is its height less what the well shows
-      NSClipView *clip = scroll.contentView;
-      [clip scrollToPoint:NSMakePoint(0, MAX(0, NSHeight(_text.frame) - NSHeight(clip.bounds)))];
-      [scroll reflectScrolledClipView:clip];
-    }
+  for (NSString *name in _pages) _pages[name].hidden = none || ![name isEqual:tab];
+  // a text size chosen as another tab showed
+  MVTakeTextSizesNow(_well);
+  // what differs is asked for as its tab opens, and as a request's parts are here, so that the tab says how many
+  if ((_parts || [tab isEqual:kChanges]) && ![self noneIn:kChanges]) [_changes ask];
+  if (!none) {
+    NSView<MVCardPage> *page = [self page:tab];
+    self.messages.live = _live;
+    page.listWords = _listWords ?: @"";
+    [page showParts:_parts ?: @{} of:_entry];
   }
-}
-
-/// The text view as tall as its text now, not at the next pass: where its end is, is read and scrolled to by that.
-- (void)fitText {
-  [_text.layoutManager ensureLayoutForTextContainer:_text.textContainer];
-  [_text sizeToFit];
 }
 
 - (NSString *)text {
@@ -406,27 +430,20 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kKindTop = 12, kWords
   return [lines componentsJoinedByString:@"\n"];
 }
 
-/// A tree and messages keep the rows that hold the words, so that there is no next one to go to.
 - (BOOL)finds:(NSTextFinderAction)action {
-  if (!_entry || _well.hidden || !_none.hidden) return NO;
-  return action == NSTextFinderActionShowFindInterface ? _tree.showing || !_findRow.hidden || !_text.enclosingScrollView.hidden : !_text.enclosingScrollView.hidden && _findRow.hidden;
+  return _entry && [self.shownPage finds:action];
 }
 
 - (void)find:(NSTextFinderAction)action {
-  if (![self finds:action]) return;
-  if (_tree.showing) return [_tree seek];
-  if (!_findRow.hidden) return (void)[self.window makeFirstResponder:_find];
-  NSMenuItem *item = [NSMenuItem new];
-  item.tag = action;
-  [_text performTextFinderAction:item];
+  if ([self finds:action]) [self.shownPage find:action];
 }
 
 - (NSString *)shown {
-  return _none.hidden ? [_text.string copy] : _none.stringValue;
+  return _none.hidden ? self.shownPage.shown ?: @"" : _none.stringValue;
 }
 
 - (NSString *)head {
-  return [NSString stringWithFormat:@"%@ | %@", _top.said, _fall.said];
+  return _top.said;
 }
 
 @end

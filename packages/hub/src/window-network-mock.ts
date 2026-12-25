@@ -8,6 +8,7 @@ import {
   type ViewerControl,
   type ViewerTold,
 } from '@appdyno/core';
+import { jsonOf, pathKeys, valueAt } from '@appdyno/flows';
 import {
   bodyOperation,
   captureDetail,
@@ -24,8 +25,8 @@ import {
 import { formLine, ruleForm, type RuleForm } from './window-network-form.js';
 import { ruleFields } from './window-network-rules.js';
 import type { paneHar } from './window-network-har.js';
-import type { Whole } from './window-network-shows.js';
-import { NO_REQUEST, type networkTools } from './window-network-tools.js';
+import { NO_REQUEST, type Whole } from './window-network-shows.js';
+import type { networkTools } from './window-network-tools.js';
 
 /** A rule's line holds this much, as the op takes one: a body past it goes in a file, which the rule reads. */
 const MAX_LINE = 4_000;
@@ -100,6 +101,22 @@ function answerOf({ entry, detail }: Whole, clean: (text: string) => string) {
     },
     lacks,
   };
+}
+
+/** What stands for a value that is hidden, in quotes of its own where the value had none. */
+const readable = (body: string) => body.replace(/([:[,]\s*)•••/g, `$1"${HIDDEN}"`);
+
+/**
+ * The value at `path` of the JSON a server answered, written as `set=` reads one, for a person to change; empty where
+ * it is hidden or not there.
+ */
+function valueWord({ detail }: Whole, path: string, clean: (text: string) => string) {
+  const body = jsonOf(readable(clean(detail?.responseBody ?? '')));
+  const value = body && valueAt(body.value, pathKeys(path) ?? []);
+  const text = JSON.stringify(value) as string | undefined;
+  // a text goes in with no quotes, but for one that would read as another value without them
+  const word = typeof value === 'string' && !jsonOf(value) ? value : (text ?? '');
+  return word.includes(HIDDEN) ? '' : word;
 }
 
 /**
@@ -187,12 +204,12 @@ export function mockControls(
       });
     },
 
-    /** A rule of a request's answer, for the person to change or set; or, by a path, of one value of its real answer. */
-    networkMockFrom: async ({ id, path, value }: ViewerControl<'networkMockFrom'>) => {
+    /** A rule of a request's answer, for the person to change or set; or, by a path, of one value of its real answer, as it stands. */
+    networkMockFrom: async ({ id, path }: ViewerControl<'networkMockFrom'>) => {
       const one = await listed.whole(id);
       if (!one) return;
       if (path !== undefined) {
-        const changes = [{ is: 'value' as const, name: path, value: value ?? '' }];
+        const changes = [{ is: 'value' as const, name: path, value: valueWord(one, path, clean) }];
         tell({ form: { ...asksOf(one), does: 'change', changes } });
         return;
       }

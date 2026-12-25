@@ -159,7 +159,7 @@ export function windowNetwork(
     networkUrlSession: (m: ViewerControl<'networkUrlSession'>) =>
       tools.copy(m.id, 'urlsession', m.real),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
-      har.isOpen() ? har.compare(m.id, m.diff, m.real) : tools.compare(m.id, m.diff, m.real),
+      har.isOpen() ? har.compare(m) : tools.compare(m),
     ...list.controls(capture),
     networkHar: async ({ file }: ViewerControl<'networkHar'>) => {
       if (file === undefined) {

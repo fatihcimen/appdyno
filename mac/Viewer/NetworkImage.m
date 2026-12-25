@@ -6,9 +6,6 @@
 #import "Window.h"
 #import "Words.h"
 
-/// What the well's corner says stands over its top: a picture starts under it.
-static const double kInset = 10, kUnderCorner = 26;
-
 /// What a picture is by how its bytes begin, not by what its headers call it; nil where none of these.
 static NSString *_Nullable kindOf(NSData *bytes) {
   const uint8_t *b = bytes.bytes;
@@ -28,30 +25,6 @@ static NSString *_Nullable kindOf(NSData *bytes) {
 @implementation MVBodyPicture {
   NSString *_shown;
   NSString *_said;
-}
-
-+ (instancetype)pictureIn:(NSView *)well {
-  MVBodyPicture *picture = [MVBodyPicture new];
-  picture.identifier = @"networkPicture";
-  picture.imageScaling = NSImageScaleProportionallyDown;
-  picture.imageAlignment = NSImageAlignCenter;
-  picture.editable = NO;
-  picture.translatesAutoresizingMaskIntoConstraints = NO;
-  [picture setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  [picture setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  [picture setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  [well addSubview:picture];
-  [NSLayoutConstraint activateConstraints:@[
-    [picture.topAnchor constraintEqualToAnchor:well.topAnchor
-                                      constant:kUnderCorner],
-    [picture.bottomAnchor constraintEqualToAnchor:well.bottomAnchor
-                                         constant:-kInset],
-    [picture.leadingAnchor constraintEqualToAnchor:well.leadingAnchor
-                                          constant:kInset],
-    [picture.trailingAnchor constraintEqualToAnchor:well.trailingAnchor
-                                           constant:-kInset],
-  ]];
-  return picture;
 }
 
 /// Read once for each picture: the list is read again every few seconds, and the same bytes are drawn already.

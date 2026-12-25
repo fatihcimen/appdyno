@@ -7,6 +7,7 @@ import type {
   HubStarted,
   MeasuredTold,
   NetworkCompared,
+  NetworkUncompared,
   NetworkToldMore,
   PushState,
 } from './pane-wire.js';
@@ -340,7 +341,7 @@ export type ViewerOrder = Staged &
         copy?: string;
         rule?: string;
         /** What differs between two requests, as `networkCompare` asked. */
-        compare?: NetworkCompared;
+        compare?: NetworkCompared | NetworkUncompared;
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
       } & NetworkToldMore)

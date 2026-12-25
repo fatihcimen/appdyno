@@ -376,7 +376,10 @@ describe('the Network pane sending a request again from this Mac', () => {
     ]);
     await expect
       .poll(() => said.filter((m) => m.op === 'answer').at(-1))
-      .toMatchObject({ ok: true, text: 'Sent again from this Mac', id: 0 });
+      .toMatchObject({ ok: true, text: 'Sent again from this Mac', id: 0, sent: 1 });
+    // the row it made, by which the window chooses it and compares it with the one it came from
+    const listed = () => told('entries').entries as Record<string, unknown>[] | undefined;
+    await expect.poll(() => listed()?.find((e) => e.id === 1)).toMatchObject({ again: 0 });
     web.close();
   });
 });

@@ -10,6 +10,13 @@ const MAX_DIFFS = 20;
 const MAX_LISTED = 200;
 const LISTED_CHARS = 400;
 
+/**
+ * Headers no two answers share, each a time, a mark of what an answer held or the name of one request: that they differ
+ * says nothing. One a request has and the other lacks says something, whichever it is.
+ */
+const ALWAYS =
+  /^(age|date|expires|last-modified|if-modified-since|etag|if-none-match|server-timing|x-(runtime|timer|response-time)|traceparent|tracestate|baggage|sentry-trace|b3|x-b3-\w+|cf-ray|x-amz-id-2|x-cloud-trace-context|(\w+-)*(request|correlation|trace|span|cf)-?id)$/i;
+
 type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
 type Part = 'address' | 'status' | 'query' | Side;
 type Differs = { in: Part; at: string; key: PathKey | undefined; was: unknown; now: unknown };
@@ -37,6 +44,18 @@ function differencesBy(clean: Clean) {
     return JSON.stringify(was) === JSON.stringify(now) ? [] : [{ in: part, at, key, was, now }];
   };
   return differences;
+}
+
+/** What JSON calls a value that holds no other. */
+const typeOf = (v: unknown) => (v === null ? 'null' : typeof v);
+const holds = (v: unknown) => typeof v === 'object' && v !== null;
+const textOf = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
+
+/** The types of two values that read alike and are not of one, as `"2"` and `2`: told by nothing else a person sees. */
+function typesOf({ was, now }: Differs): [string, string] | undefined {
+  if (was === undefined || now === undefined || holds(was) || holds(now)) return undefined;
+  const types: [string, string] = [typeOf(was), typeOf(now)];
+  return types[0] !== types[1] && textOf(was) === textOf(now) ? types : undefined;
 }
 
 const queryOf = (e: NetworkEntry) => {
@@ -100,7 +119,7 @@ function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
     : `${side} body: the first ${Buffer.byteLength(was)} of ${a} B were kept, the rest is not compared`;
 }
 
-/** The headers of one side that differ by name in any case, each value as it may be shown. */
+/** The headers of one side that differ by name in any case, each value as it may be shown, and which always do. */
 function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean, most: number) {
   const of = ({ d }: Whole) => {
     const headers = (side === 'request' ? d?.requestHeaders : d?.responseHeaders) ?? {};
@@ -121,6 +140,7 @@ function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean, most: n
         at: (x ?? y)?.name ?? name,
         ...(x && { was: cut(x.value, most) }),
         ...(y && { now: cut(y.value, most) }),
+        ...(x && y && ALWAYS.test(name) && { always: true as const }),
       },
     ];
   });
@@ -134,10 +154,12 @@ export function diffLines(was: Whole, now: Whole, clean: Clean) {
   const isBody = (x: Differs) => SIDES.some((side) => side === x.in);
   const places = lacking.length > 0 ? all.places.filter((x) => !isBody(x)) : all.places;
   const bodies = lacking.length > 0 ? [] : all.bodies;
-  const headers =
+  const unlike =
     lacking.length > 0
       ? []
       : SIDES.flatMap((side) => headersDiffer(was, now, side, clean, VALUE_CHARS));
+  const headers = unlike.filter((h) => !h.always);
+  const always = unlike.filter((h) => h.always).map((h) => h.at);
   const count = places.length + bodies.filter((b) => b.unlike).length + headers.length;
   const none =
     lacking.length > 0
@@ -146,12 +168,18 @@ export function diffLines(was: Whole, now: Whole, clean: Clean) {
         ? 'what was kept'
         : 'address, status, query, headers or bodies';
   const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
+  const types = (x: Differs) => {
+    const both = typesOf(x);
+    return both ? ` (${both.join(' → ')})` : '';
+  };
   const id = (e: NetworkEntry) => e.id ?? 0;
   return [
     `${id(was.e)} → ${id(now.e)}: ${count === 0 ? `no difference in ${none}` : `${count} differ`}`,
     ...places
       .slice(0, MAX_DIFFS)
-      .map((x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}`),
+      .map(
+        (x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}${types(x)}`,
+      ),
     ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
     ...bodies.map(bodyLine),
     ...(lacking.length > 0
@@ -161,6 +189,11 @@ export function diffLines(was: Whole, now: Whole, clean: Clean) {
       .slice(0, MAX_DIFFS)
       .map((h) => `${h.in} header ${h.at}: ${h.was ?? 'none'} → ${h.now ?? 'none'}`),
     ...(headers.length > MAX_DIFFS ? [`${headers.length - MAX_DIFFS} more headers differ`] : []),
+    ...(always.length > 0
+      ? [
+          `${always.length === 1 ? '1 header that always differs' : `${always.length} headers that always differ`}: ${always.join(', ')}`,
+        ]
+      : []),
   ];
 }
 
@@ -171,6 +204,10 @@ export function diffLines(was: Whole, now: Whole, clean: Clean) {
 export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
   const { places, bodies } = compared(was, now, clean);
   const value = (x: Differs, v: unknown) => shown(x.key, v, clean, LISTED_CHARS);
+  const types = (x: Differs) => {
+    const both = typesOf(x);
+    return both ? { types: both } : {};
+  };
   const bytes = (text: string | undefined, size: number | undefined) =>
     size ?? (text === undefined ? undefined : Buffer.byteLength(text));
   return {
@@ -179,6 +216,7 @@ export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
       ...(x.at && { at: x.at.replace(/^\./, '') }),
       ...(x.was !== undefined && { was: value(x, x.was) }),
       ...(x.now !== undefined && { now: value(x, x.now) }),
+      ...types(x),
     })),
     ...(places.length > MAX_LISTED && { more: places.length - MAX_LISTED }),
     unlike: bodies

@@ -80,8 +80,11 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
   MVNetworkScope *_scope;
   NSView *_listHead;
-  /// The rows of two compared, whose sheet is laid out and comes down in the passes after.
-  NSView *_comparing;
+  /// The first request of each endpoint listed, by its key, and the list they are of.
+  NSDictionary<NSString *, NSString *> *_firsts;
+  NSArray<NSDictionary *> *_firstsOf;
+  /// The parent's answer to a request sent again, till the list has the row it made.
+  NSDictionary *_sent;
   MVFilterField *_filter;
   NSMenu *_menu;
   /// Made as the rules first show, or are asked of; till then what the parent said of them, and the pane's column.
@@ -108,6 +111,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// Nil until the device has said how it can be captured.
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
+  /// The one last asked for whole was still waiting for its answer.
+  BOOL _askedFlying;
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
@@ -276,8 +281,9 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)chooseRequest:(NSString *)key;
 - (void)leave;
 - (void)act:(NSString *)name on:(nullable NSString *)key;
+- (void)act:(NSString *)name value:(NSString *)said on:(nullable NSString *)key;
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(MVRow *)row;
-/// A deed of the card's Actions, on the request chosen, or its messages asked for.
+/// A deed of the card's head, on the request chosen, or its messages asked for.
 - (void)detailAct:(NSString *)name;
 /// A held request let go or failed in the card: sent with whether it was shown with real values.
 - (void)heldSent:(NSDictionary *)control;
@@ -291,11 +297,13 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// The requests a deed on one of them is of: every one chosen where it is among them, else it alone. And one of those
 /// that ended, where any did.
 - (NSArray<NSString *> *)deedKeys:(nullable NSString *)key;
+/// Whether each of them is kept.
+- (BOOL)holds:(NSArray<NSString *> *)keys;
 - (nullable NSString *)endedOf:(nullable NSString *)key;
 /// A deed's words, which for one kept say that it is let go.
 - (NSString *)titleOf:(NSString *)name on:(nullable NSString *)key;
 /// Those a deed on that request is of kept, or every one chosen with none named, or let go where each of them is kept already.
-- (void)turnKept:(nullable NSString *)key;
+- (void)turnKept:(NSArray<NSString *> *)keys;
 - (void)saveSome:(NSArray<NSString *> *)keys on:(nullable NSWindow *)window;
 /// A capture started, asked first where it lets go of what is kept: saved, as a person chose there, it starts once that is
 /// `answered` well.
@@ -319,9 +327,6 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)tellRules;
 /// The form of a rule made of a request, as the parent told it.
 - (void)fillRule:(NSDictionary *)told;
-/// "Answer With Another Value…": a rule for requests like this one that lets the server answer and puts `value` at
-/// `path` of its answer, opened in its form to be changed and saved. The path as `items[0].name`.
-- (void)answerRequest:(NSString *)key withValue:(NSString *)value at:(NSString *)path;
 @end
 
 /// A request in a window of its own, made as a person opens it, which it follows as the list is told again.
@@ -342,12 +347,21 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 @property(nonatomic, readonly) NSDictionary<NSString *, NSWindow *> *requestWindows;
 @end
 
-/// Two requests chosen, compared by the parent as an agent's `diff=` compares them, and the difference in a sheet.
+/// A request compared with an earlier one, or with the one chosen beside it, by the parent as an agent's `diff=`
+/// compares them, and the difference in its card.
 @interface MVNetworkPane (Compare)
-- (void)compareChosen;
+/// The request chosen beside the one of that key, where a person chose two; nil where not.
+- (nullable NSString *)chosenBeside:(nullable NSString *)key;
 /// Compare in the scope bar, there while two are chosen.
 - (void)sayCompare;
-- (void)showCompare:(NSDictionary *)compare;
+/// Why that request has nothing to be compared with, in English, or nil where it has.
+- (nullable NSString *)whyNotCompared:(NSDictionary *)e key:(nullable NSString *)key;
+/// What the request of that key differs by, in the card.
+- (void)compareOn:(nullable NSString *)key;
+/// A card told what its request can be compared with, and whom to ask.
+- (void)setOut:(MVNetworkDetailView *)card key:(NSString *)key entry:(NSDictionary *)entry;
+/// The row of a request sent again, chosen as it is listed, its card on Changes.
+- (void)chooseSent;
 @end
 
 /// The window's own items in the menu bar while it is key; and Save HAR…, to a file a person names.
@@ -364,6 +378,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// and those found, once each; and what the note says of how many match.
 @interface MVNetworkPane (Finds)
 - (void)seek;
+/// What of a request holds the words the list was searched by, as the parent named it; nil where it was found by its row.
+- (nullable NSString *)partFound:(nullable NSString *)key;
 - (void)searched:(NSDictionary *)m;
 /// The list is of a file, a HAR or a capture kept past its stop, whose headers and bodies a search looks in too.
 @property(nonatomic, readonly) BOOL ofFile;

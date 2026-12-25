@@ -84,7 +84,8 @@ static NSArray<NSString *> *namesOf(id said) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
       if ([key isEqual:@"copy"]) [weak copyChosen];
-      if ([key isEqual:@"keep"]) [weak turnKept:nil];
+      MVNetworkPane *pane = weak;
+      if (pane && [key isEqual:@"keep"]) [pane turnKept:pane->_list.selectedKeys];
     };
     _list.rowActions = ^(MVRow *row) {
       return [weak actionsOn:row];
@@ -194,7 +195,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
   if ([name isEqual:@"networkGo"]) return [self go:nil];
   if ([name isEqual:@"networkRead"]) return [self readAgain:nil];
-  // what is done to the request chosen, or to the two chosen, as its Actions do it
+  // what is done to the request chosen, or to the two chosen, as its card does it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;
   if ([name isEqual:@"networkSave"]) return [self saveHar];
@@ -220,6 +221,7 @@ static NSArray<NSString *> *namesOf(id said) {
     if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
     if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
+    if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
@@ -227,9 +229,8 @@ static NSArray<NSString *> *namesOf(id said) {
   }
   // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
   // else of the pane changes
-  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
+  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class] || [m[@"compare"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
-  if ([m[@"compare"] isKindOfClass:NSDictionary.class]) return [self showCompare:m[@"compare"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
     MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without headers or body. They were not saved."), nil, nil);

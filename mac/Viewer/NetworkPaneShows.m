@@ -35,6 +35,10 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   _detailView.onAct = ^(NSString *name) {
     [weak detailAct:name];
   };
+  _detailView.onValue = ^(NSString *name, NSString *said) {
+    MVNetworkPane *pane = weak;
+    if (pane) [pane act:name value:said on:pane->_list.selected.key];
+  };
   _detailView.whyOff = ^NSString *(NSString *name) {
     MVNetworkPane *pane = weak;
     return pane ? [pane whyOff:name on:pane->_list.selected.key] : @"";
@@ -71,6 +75,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   [self layOut];
   [self showDetail:_list.selected.key];
   [self followRequests];
+  [self chooseSent];
   [self makeCardAhead];
 }
 
@@ -142,18 +147,26 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   if (e) [self detailView];
   BOOL opens = _detailView.hidden && e;
   _detailView.hidden = !e;
-  if (!e) return [_split adjustSubviews];
+  if (!e || !key) return [_split adjustSubviews];
   // a text size chosen while the list stood unseen is taken before its columns give the card its room: read before, a
   // Large kept gave the list the whole window and the card none
   if (opens) MVTakeTextSizesNow(self);
-  if (_keeps && key && ![key isEqual:_askedKey]) {
+  // one asked for while it waited for its answer is asked for again as that has come; till then its card says how it
+  // ended, over what is known of it
+  BOOL flies = [e[@"inFlight"] boolValue];
+  if (_keeps && key && (![key isEqual:_askedKey] || (_askedFlying && !flies))) {
     _askedKey = key;
+    _askedFlying = flies;
     [self askWhole:key];
   }
-  BOOL has = _parts && [key isEqual:_wholeKey];
+  BOOL half = !flies && [_parts[@"request"][@"inFlight"] boolValue];
+  BOOL has = _parts && [key isEqual:_wholeKey] && !half;
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
+  entry[@"pinned"] = @([self holds:[self deedKeys:key]]);
   [self dress:_detailView];
+  _detailView.foundIn = [self partFound:key];
+  [self setOut:_detailView key:key entry:entry];
   [_detailView showEntry:entry reading:_keeps && !has];
   // Ask once per pause. Changing Show Real Values clears _heldAsked.
   NSString *heldKey = MVHoldIdentity(entry);
@@ -184,6 +197,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   card.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")
                                                                                                                                                                                      : nil;
   card.real = _real;
+  card.listWords = _filter.words;
 }
 
 - (void)askWhole:(NSString *)key {
