@@ -312,12 +312,12 @@ export function networkTools(
 
     /**
      * A rule that answers the request's address as the server did, as its line, for the person to set or change; with
-     * `set`, a path into its JSON, one that lets the server answer and changes that value alone.
+     * `path`, into its JSON, one that lets the server answer and changes that value alone.
      */
-    mockFrom: (id: number, set?: string) =>
+    mockFrom: (id: number, path?: string) =>
       withRequest(id, ({ entry, detail }) => {
-        if (set !== undefined) {
-          told(ruleLine(setLine({ entry, detail }, set, clean)));
+        if (path !== undefined) {
+          told(ruleLine(setLine({ entry, detail }, path, clean)));
           return;
         }
         const line = mockLine({ entry, detail }, clean);

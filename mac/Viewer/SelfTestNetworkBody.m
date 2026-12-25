@@ -190,7 +190,7 @@ static void checkValue(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   NSDictionary *rule = @{@"op": @"control",
                          @"name": @"networkMockFrom",
                          @"id": @7,
-                         @"set": @"data.items[0].price"};
+                         @"path": @"data.items[0].price"};
   MVCheck(@"value: Answer With Another Value asks for a rule of that value alone", [sent.lastObject isEqual:rule], sent.lastObject.description);
   (void)does(2, @"Show Only Requests With This Value");
   NSString *words = pane.filter.words;

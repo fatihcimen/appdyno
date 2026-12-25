@@ -282,7 +282,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     return;
   }
   if ([self whyOff:name on:key]) return;
-  MVPaneSend(self, @{@"op": @"control", @"name": @"networkMockFrom", @"id": @(key.integerValue), @"set": said});
+  MVPaneSend(self, @{@"op": @"control", @"name": @"networkMockFrom", @"id": @(key.integerValue), @"path": said});
 }
 
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(MVRow *)row {

@@ -30,17 +30,20 @@ const HIDDEN = '•••';
 const readable = (body: string) => body.replace(/([:[,]\s*)•••/g, `$1"${HIDDEN}"`);
 
 /**
- * A rule's line that lets the server answer a request and changes the one value at `path` of its JSON: the value as it
- * is, written as `set=` reads one, for the person to change. One that is hidden or not there is left empty.
+ * The value at `path` of the JSON a server answered, written as `set=` reads one, for a person to change; empty where
+ * it is hidden or not there.
  */
-export function setLine({ entry, detail }: Mocked, path: string, clean: (text: string) => string) {
+export function valueWord({ detail }: Mocked, path: string, clean: (text: string) => string) {
   const body = jsonOf(readable(clean(detail?.responseBody ?? '')));
   const value = body && valueAt(body.value, pathKeys(path) ?? []);
   const text = JSON.stringify(value) as string | undefined;
   // a text goes in with no quotes, but for one that would read as another value without them
   const word = typeof value === 'string' && !jsonOf(value) ? value : (text ?? '');
-  return [
-    ...asked(entry),
-    `set=${JSON.stringify(`${path}=${word.includes(HIDDEN) ? '' : word}`)}`,
-  ].join(' ');
+  return word.includes(HIDDEN) ? '' : word;
+}
+
+/** A rule's line that lets the server answer a request and changes the one value at `path` of its JSON. */
+export function setLine(one: Mocked, path: string, clean: (text: string) => string) {
+  const word = `${path}=${valueWord(one, path, clean)}`;
+  return [...asked(one.entry), `set=${JSON.stringify(word)}`].join(' ');
 }

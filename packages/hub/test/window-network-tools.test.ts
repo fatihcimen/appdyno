@@ -73,12 +73,12 @@ it.each([
   ['one that is hidden, left for the person to write', 'token', 'token='],
   ['one hidden with no quotes around it', 'pin', 'pin='],
   ['one the answer no longer has', 'gone.away', 'gone.away='],
-])("opens a rule that changes one value of the server's answer: %s", async (_, set, word) => {
+])("opens a rule that changes one value of the server's answer: %s", async (_, path, word) => {
   const { tools, told } = toolsOn(
     { status: 200, detail: '0' },
     '{"items":[{"price":3},{"price":7.5}],"plan":"free","code":"42","next":null,"token":"tok-0042","pin":4321}',
   );
-  await tools.mockFrom(0, set);
+  await tools.mockFrom(0, path);
   const { rule, fields } = told.at(-1) as { rule: string; fields: Record<string, string> };
   expect(ruleStep(rule).args).toEqual({ request: 'a.test/y', method: 'GET', set: [word] });
   expect(fields).toMatchObject({ host: 'a.test', path: '/y', method: 'GET' });
