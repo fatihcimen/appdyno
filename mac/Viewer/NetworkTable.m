@@ -34,7 +34,7 @@ static const double kHostHigh = 26;
   /// Rows set again choose again what was chosen, which tells no one.
   BOOL _quiet;
   MVNetworkWidths *_widths;
-  MVNetworkHosts *_groups;
+  MVNetworkGroups *_groups;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -42,7 +42,7 @@ static const double kHostHigh = 26;
     _requests = _shown = @[];
     _types = [NSMutableDictionary dictionary];
     _hosts = [NSMutableDictionary dictionary];
-    _groups = [MVNetworkHosts new];
+    _groups = [MVNetworkGroups new];
     _table = [MVNetworkTableView new];
     // from edge to edge, and with no gap of the system's over a host's row, as its other such style has
     _table.style = NSTableViewStylePlain;
@@ -107,7 +107,7 @@ static const double kHostHigh = 26;
   return _requests;
 }
 
-- (MVNetworkHosts *)groups {
+- (MVNetworkGroups *)groups {
   return _groups;
 }
 
@@ -142,13 +142,11 @@ static const double kHostHigh = 26;
   _shown = _requests;
   if (_byHost) {
     NSSortDescriptor *by = _table.sortDescriptors.firstObject;
-    NSArray<MVRow *> *all;
     _shown = [_groups rowsOf:_requests
                           by:^(MVRow *row) { return [self hostOf:row]; }
                       counts:_hostCounts
-                        down:[by.key isEqual:@"host"] && !by.ascending
-                         all:&all];
-    _requests = all;
+                        down:[by.key isEqual:@"host"] && !by.ascending];
+    _requests = _groups.requests;
   }
   _quiet = YES;
   [self redraw:was];
