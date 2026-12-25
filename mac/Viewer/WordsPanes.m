@@ -230,6 +230,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Fail requests no rule takes", "Hiçbir kuralın almadığı istekleri başarısız kıl"},
     {"Failed: no rule took it", "Başarısız: hiçbir kural almadı"},
     {"In flight for %@", "%@ süredir yolda"},
+    {"Open for %@", "%@ süredir açık"},
     {"Not seen here: %@", "Burada görünmeyenler: %@"},
     {"web views: %@", "web görünümleri: %@"},
     {"background sessions: %@", "arka plan oturumları: %@"},
