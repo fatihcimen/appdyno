@@ -12,8 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /// A window kept off every screen: it never shows, and the window server still composites it.
-/// Where a window kept off every screen stands for `frame`: one AppKit would place on a screen, as it orders a panel in
-/// or brings a window on for its sheet, goes back off them at its size. A person's windows are never kept off one.
+/// Where a window kept off every screen stands for `frame`: one AppKit would place on a screen or near one, as it orders
+/// a panel in or brings a window on for its sheet, goes far off them at its size. A person's windows are never kept off one.
 NSRect MVKeptOffFrame(NSRect frame);
 
 /// A window's delegate that names its window's parts in the order the keyboard goes through them: Tab and ⌃Tab go
