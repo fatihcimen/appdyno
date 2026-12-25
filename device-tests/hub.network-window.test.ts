@@ -184,20 +184,23 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       const chosen = Date.now();
       poke({ request: String(entry?.id) });
       await click('networkResponse');
+      // JSON stands as its tree first, a line a field, and its text a click away
       const tookToOpen = await within('its body', OPENED_MS, chosen, (p) =>
-        /"ok"\s*:\s*true/.test(lines(p)),
+        p.some((x) => x.text === 'ok: true'),
       );
       await shown('body');
+      await click('networkText');
+      await within('its text', OPENED_MS, Date.now(), (p) => /"ok"\s*:\s*true/.test(lines(p)));
       await click('networkHeaders');
       await within('its headers', OPENED_MS, Date.now(), (p) =>
-        /Content-Type\s+application\/json/i.test(lines(p)),
+        p.some((x) => /^content-type: application\/json$/i.test(x.text)),
       );
       await shown('headers');
 
-      // what its answer said it was, in the list's column of types, which gives its room to the path while one is open
+      // its host and its size, in the list's own columns, which give their room to the path while one is open
       poke({ request: '' });
-      await within('its type, the request left', OPENED_MS, Date.now(), (p) =>
-        inRow(p, [PATH, 'GET', '200', 'json']),
+      await within('its host and size, the request left', OPENED_MS, Date.now(), (p) =>
+        inRow(p, ['200', 'GET', PATH, `${host}:${String(web.port)}`, '26 B']),
       );
 
       // the same path asked for another state, and the two compared from the menu as an agent's read with diff has them
@@ -234,21 +237,22 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
         ...differ.map(
           (d) => `${d.in === 'query' ? 'request.query' : d.in}.${d.at}: ${d.was} → ${d.now}`,
         ),
-        'headers are not compared: read with each id gives them',
+        // seconds apart, as the steps before took them
+        '1 header that always differs: Date',
       ]);
-      // the same values in the sheet's own cells, each on its field's line, the earlier request's first
-      await within('what differs, side by side', OPENED_MS, Date.now(), (p) =>
+      // the same values in the later request's card, a line a place under its part, what always differs told apart
+      await within('what differs, in the card', OPENED_MS, Date.now(), (p) =>
         [
-          ['Earlier Request', `GET ${PATH}`, '200'],
-          ['Later Request', `GET ${PATH}`, '200'],
-          ['Status and bodies', '1 difference'],
-          ['Response · state', '"open"', '"paid"'],
-          ['Query', '1 difference'],
-          ['state', '"open"', '"paid"'],
-        ].every((row) => inRow(p, row)),
+          'Compared with',
+          'Query 1',
+          'Changed, Query · state: "open" → "paid"',
+          'Response Body 1',
+          'Changed, Response Body · state: "open" → "paid"',
+          '1 header that always differs',
+        ].every((text) => p.some((x) => x.text === text)),
       );
       await shown('compared');
-      await click('networkCompareDone');
+      poke({ request: '' });
 
       // closed, the capture goes on and what it listed stays; opened again, the request is there
       poke({ network: 'close' });

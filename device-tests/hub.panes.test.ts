@@ -102,8 +102,8 @@ const PANES: readonly Pane[] = [
   },
 ];
 
-type Part = { text: string; x: number; y: number; h: number };
-/** The Inspector's tabs, each a button of a symbol alone, and how far in from its left edge they begin. */
+type Part = { text: string; kind?: string; x: number; y: number; h: number };
+/** The Inspector's tabs, each a symbol alone but the chosen one, which says its name, and how far in they begin. */
 const TABS = 7;
 const TABS_INSET = 10;
 /**
@@ -111,13 +111,15 @@ const TABS_INSET = 10;
  * width left out what a wider one shows at its edge. Without the row there is no Inspector, and no word of it.
  */
 const inspectorEdge = (parts: Part[]) => {
-  const rows = new Map<string, number[]>();
-  for (const p of parts.filter((one) => one.text === 'Button')) {
+  const rows = new Map<string, Part[]>();
+  for (const p of parts) {
     const row = `${String(p.y)} ${String(p.h)}`;
-    rows.set(row, [...(rows.get(row) ?? []), p.x]);
+    rows.set(row, [...(rows.get(row) ?? []), p]);
   }
-  const tabs = [...rows.values()].find((row) => row.length === TABS);
-  return tabs ? Math.min(...tabs) - TABS_INSET : Infinity;
+  const tabs = [...rows.values()].find(
+    (row) => row.length === TABS && row.filter((p) => p.kind === 'symbol').length === TABS - 1,
+  );
+  return tabs ? Math.min(...tabs.map((p) => p.x)) - TABS_INSET : Infinity;
 };
 
 const until = untilWithin(60_000);
