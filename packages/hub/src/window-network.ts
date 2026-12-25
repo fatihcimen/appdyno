@@ -13,6 +13,7 @@ import { paneHar } from './window-network-har.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
+import { listedOf, mockControls } from './window-network-mock.js';
 import { networkTools } from './window-network-tools.js';
 import { phoneCard } from './window-network-phone.js';
 import { paneScenarios } from './window-network-scenarios.js';
@@ -23,6 +24,9 @@ type Call = ReturnType<typeof windowSends>['call'];
 
 const MOST = 200;
 export const NO_PROBE = 'Start an in-app capture first';
+
+/** The time a file saved now is named by. */
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
 
 /** A capture that runs is asked by the op; a file, a HAR or what a stopped one is kept in, is looked in here. */
 const finding =
@@ -63,17 +67,17 @@ export function windowNetwork(
   const answer = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'network', ...m });
   const broke = (e: unknown) => answer({ ok: false, text: (e as Error).message });
-  const read = (args: Record<string, unknown>) =>
-    call('network', 'capture_network', { ...args, limit: MOST });
+  const read = (args: Record<string, unknown>, picked = false) =>
+    call('network', 'capture_network', { ...args, limit: MOST }, undefined, false, picked);
   // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing,
   // and a release lets go what another call may be waiting on
-  const op = (args: Record<string, unknown>) =>
+  const op = (args: Record<string, unknown>, picked?: boolean) =>
     args.action === 'read' ||
     args.action === 'release' ||
     (args.action === 'mock' && Object.keys(args).length === 1) ||
     !o.inOrder
-      ? read(args)
-      : o.inOrder(() => read(args));
+      ? read(args, picked)
+      : o.inOrder(() => read(args, picked));
 
   const held = heldBy(serial, op, o.named);
   const scenarios = paneScenarios(serial, policy, op, answer);
@@ -91,7 +95,8 @@ export function windowNetwork(
     // the project's scenarios with each list, and the one whose rules hold
     if (!har.isOpen()) tell(m.entries ? { ...told, ...scenarios.said() } : told);
   };
-  const finds = paneFind(device, (text) => redactNetwork(policy, text));
+  const clean = (text: string) => redactNetwork(policy, text);
+  const finds = paneFind(device, clean);
   const capture = paneCapture(device, held, finds, live, answer, op, {
     wanted: () => wanted,
     recording: () => o.recording(),
@@ -100,7 +105,6 @@ export function windowNetwork(
   });
   // a paired iPhone has appdyno's own proxy among its ways: the pane is told them again
   const phone = phoneCard(device, tell, () => capture.look());
-  const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
 
   /** Whether the capture holds the rule of that id now. */
   const holds = (id: unknown) =>
@@ -111,14 +115,14 @@ export function windowNetwork(
     await capture.read();
   };
   /** A change of the rules or throttle of the probe or appdyno's proxy, by the op an agent makes it with; then what holds now. */
-  const change = async (args: Record<string, unknown>, done: string) => {
+  const change = async (args: Record<string, unknown>, done: string, picked?: boolean) => {
     // no capture: the op would start one, and restart the app under a person who asked for a rule
     if (!takesRules(captures.read(serial))) {
       answer({ ok: false, text: NO_PROBE });
       return;
     }
     const set = await held.changing(async () => {
-      const { answer: said, code } = await op(args);
+      const { answer: said, code } = await op(args, picked);
       // the rule named went a moment before: nothing was set. What else is not found, a rule's file, is said as it is
       if (code === 'NOT_FOUND' && args.rule !== undefined && !holds(args.rule)) return false;
       answer(said.ok ? { ok: true, text: done } : said);
@@ -165,7 +169,6 @@ export function windowNetwork(
       tools.copy(m.id, 'urlsession', m.real),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m.id, m.diff, m.real) : tools.compare(m.id, m.diff, m.real),
-    networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id),
     networkSave: ({ file }: ViewerControl<'networkSave'>) => tools.save(stamp(), { file }),
     // a stopped capture's list goes with what was kept of it
     networkClear: () => {
@@ -184,6 +187,7 @@ export function windowNetwork(
       if (har.isOpen()) capture.quiet();
     },
     ...ruleControls(serial, change, moved),
+    ...mockControls(serial, clean, tell, listedOf(device, har, tools, answer)),
     // a scenario's rules in place of the last one's, by the op as a flow's `mock from=` sets them
     networkScenario: async ({ scenario }: ViewerControl<'networkScenario'>) => {
       if (!takesRules(captures.read(serial))) {

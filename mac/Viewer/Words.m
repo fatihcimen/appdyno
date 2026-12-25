@@ -26,7 +26,8 @@ static NSLocale *locale(void) {
   return [NSLocale localeWithLocaleIdentifier:MVTurkish() ? @"tr_TR" : @"en_US"];
 }
 
-/// Each table in its order, but Help's: its rows with a `%@` are filled by name and never guessed from a label.
+/// Each table in its order, but Help's and the rules': their rows with a `%@` are filled by name and never guessed from
+/// a label.
 static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTable, MVWordCount);
   // where the Performance pane's rows stood, in the first table: Connect's "%@ s" and Activity's "%@ ms" took its
@@ -48,31 +49,37 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableInspector, MVWordCountInspector);
 }
 
+/// A table's rows that have a `%@`, or those that have none, by their English.
+static void keep(NSMutableDictionary *all, const MVWordRow *table, size_t count, BOOL shaped) {
+  for (size_t i = 0; i < count; i++)
+    if (!strstr(table[i].en, "%@") != shaped) all[@(table[i].en)] = @(table[i].tr);
+}
+
 /// What has no `%@` is found at once; what has one is a pattern, in the table's order, so a longer row may stand first.
 static NSDictionary<NSString *, NSString *> *exact(void) {
   static NSDictionary *words;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
-    void (^take)(const MVWordRow *, size_t) = ^(const MVWordRow *table, size_t count) {
-      for (size_t i = 0; i < count; i++)
-        if (!strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
-    };
-    take(MVWordTableHelp, MVWordCountHelp);
-    eachTable(take);
+    keep(all, MVWordTableHelp, MVWordCountHelp, NO);
+    keep(all, MVWordTableRules, MVWordCountRules, NO);
+    eachTable(^(const MVWordRow *table, size_t count) {
+      keep(all, table, count, NO);
+    });
     words = all;
   });
   return words;
 }
 
-/// Help's rows with a `%@` are filled by name and are no patterns: its "On %@" must take no line that merely begins so.
+/// Help's rows with a `%@` and the rules' are filled by name and are no patterns: "On %@" must take no line that merely
+/// begins so, nor "%@ waits %@" one of another's.
 static NSDictionary<NSString *, NSString *> *forms(void) {
   static NSDictionary *words;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
-    for (size_t i = 0; i < MVWordCountHelp; i++)
-      if (strstr(MVWordTableHelp[i].en, "%@")) all[@(MVWordTableHelp[i].en)] = @(MVWordTableHelp[i].tr);
+    keep(all, MVWordTableHelp, MVWordCountHelp, YES);
+    keep(all, MVWordTableRules, MVWordCountRules, YES);
     words = all;
   });
   return words;

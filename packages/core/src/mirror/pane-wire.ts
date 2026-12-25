@@ -98,6 +98,23 @@ export type NetworkToldMore = {
   platform?: string;
   /** A socket's or a stream's messages, as `networkMessages` asked for them. */
   messages?: unknown;
+  /**
+   * The form of a rule made of a request, as `networkMockFrom` asked for it, and what its body lacks of the answer:
+   * `none` of it was kept, or a `part`; and which requests a form's rule would take, as `networkRuleTry` asked, with how
+   * many are `unsure`, the rule's line, the form of one asked of as text, the id of one above that hides it, or what is
+   * wrong with it.
+   */
+  form?: unknown;
+  lacks?: 'none' | 'part';
+  trying?: {
+    turn: number;
+    ids?: number[];
+    unsure?: number;
+    rule?: string;
+    form?: unknown;
+    hiddenBy?: string;
+    wrong?: string;
+  };
   /** A held request in its parts, as `networkHeld` asked for it; and one to send again, as `networkRepeatForm` did. */
   held?: unknown;
   repeat?: unknown;

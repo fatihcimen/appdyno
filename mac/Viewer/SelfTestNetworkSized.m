@@ -179,11 +179,11 @@ static void checkCardAndTree(void) {
 static void checkRulesClosed(void) {
   MVNetworkPane *pane = filled(50, YES);
   CGFloat small = rowOf(pane);
-  [pane sectionChosen:1];
+  [pane openRules];
   MVSetPaneText(MVPaneTextLarge);
   taken();
   CGFloat kept = rowOf(pane);
-  [pane sectionChosen:0];
+  [pane closeRules];
   CGFloat now = rowOf(pane);
   MVCheck(@"network: the rules closed on a text size chosen while they stood in the list's place, the list stands at that size at once", kept == small && now > small, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept under the rules, %.0f closed", small, kept, now]);
   MVSetPaneText(MVPaneTextSmall);
