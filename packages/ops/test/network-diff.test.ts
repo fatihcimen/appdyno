@@ -95,3 +95,72 @@ describe('a body keyed by what a capture hides', () => {
     ]);
   });
 });
+
+describe('headers that differ from one answer to the next', () => {
+  const id = (n: number) => ({
+    requestHeaders: { traceparent: `00-${n}`, 'X-Try': '1' },
+    responseHeaders: { Date: `at ${n}`, ETag: `W/"${n}"`, 'X-Request-Id': `r-${n}` },
+  });
+
+  it('are named in one line and are no difference, in an answer and in the window', () => {
+    expect(lines(id(1), id(2))).toEqual([
+      '0 → 1: no difference in address, status, query, headers or bodies',
+      '4 headers that always differ: traceparent, Date, ETag, X-Request-Id',
+    ]);
+    const { headers } = whatDiffers(got(0, id(1)), got(1, id(2)), (text) => text);
+    expect(headers).toContainEqual({
+      in: 'response',
+      at: 'Date',
+      was: 'at 1',
+      now: 'at 2',
+      always: true,
+    });
+    expect(headers.every((h) => h.always)).toBe(true);
+  });
+
+  it('are counted apart from those that say something', () => {
+    const now = { ...id(2), requestHeaders: { ...id(2).requestHeaders, 'X-Try': '2' } };
+    expect(lines(id(1), now)).toEqual([
+      '0 → 1: 1 differ',
+      'request header X-Try: 1 → 2',
+      '4 headers that always differ: traceparent, Date, ETag, X-Request-Id',
+    ]);
+  });
+
+  it('say something where one of the two lacks them', () => {
+    const { headers } = whatDiffers(
+      got(0, { responseHeaders: { ETag: 'x' } }),
+      got(1, {}),
+      (text) => text,
+    );
+    expect(headers).toEqual([{ in: 'response', at: 'ETag', was: 'x' }]);
+  });
+
+  it('are none that only look like an id', () => {
+    const of = (key: string) => ({ requestHeaders: { 'Idempotency-Key': key, 'X-User-Id': key } });
+    expect(lines(of('a'), of('b'))[0]).toBe('0 → 1: 2 differ');
+  });
+});
+
+describe('two values that read alike and are not of one type', () => {
+  const [was, now] = [
+    got(0, { responseBody: '{"n":"2","gone":null,"on":"true","same":"a"}' }),
+    got(1, { responseBody: '{"n":2,"gone":"null","on":true,"same":1}' }),
+  ];
+
+  it('say their types, in an answer and in the window', () => {
+    expect(diffLines(was, now, (text) => text)).toEqual([
+      '0 → 1: 4 differ',
+      'response.n: "2" → 2 (string → number)',
+      'response.gone: null → "null" (null → string)',
+      'response.on: "true" → true (string → boolean)',
+      'response.same: "a" → 1',
+    ]);
+    expect(whatDiffers(was, now, (text) => text).differ).toEqual([
+      { in: 'response', at: 'n', was: '"2"', now: '2', types: ['string', 'number'] },
+      { in: 'response', at: 'gone', was: 'null', now: '"null"', types: ['null', 'string'] },
+      { in: 'response', at: 'on', was: '"true"', now: 'true', types: ['string', 'boolean'] },
+      { in: 'response', at: 'same', was: '"a"', now: '1' },
+    ]);
+  });
+});

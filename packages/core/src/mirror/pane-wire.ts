@@ -71,8 +71,18 @@ export type PaneControl =
    */
   | { name: 'networkPhone'; act: 'on' | 'off' | 'fresh' | 'unpair'; address?: string };
 
-/** Where two requests differ: the part, the path in it, and each one's value as text, none where one lacks the place. */
-type NetworkPlace = { in: string; at?: string; was?: string; now?: string };
+/**
+ * Where two requests differ: the part, the path in it, and each one's value as text, none where one lacks the place.
+ * `types`: of two values that read alike and are not of one type. `always`: a header no two answers share.
+ */
+type NetworkPlace = {
+  in: string;
+  at?: string;
+  was?: string;
+  now?: string;
+  types?: [string, string];
+  always?: boolean;
+};
 
 /**
  * Two requests compared, the earlier as `was`: the places an agent's `diff=` names, how many more there are, the bodies
