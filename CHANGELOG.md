@@ -32,6 +32,7 @@
 
 ### Changed
 
+- **AI Clients** is a page of rows: how each client stands is the symbol before its name, where a letter on a coloured tile stood. The HTTP server is one line and **Start Server** while it is off. Its token and four paragraphs about tunnels stood there for everyone, and come now as it starts.
 - **Tools** in the hub is one page of rows under headings. What is still to choose, an app or a device, is said once over them, and a dimmed button says what it needs under the pointer. Each row said it in place of its button, and a bar of coloured chips floated over the page.
 - The pool in **Tools** stands in groups: **Devices**, **Size** and, while a run goes, **Lanes**. Devices, counts, this Mac's load and a note about Xcode were one block of small text.
 - **Goals** and **Help** in the hub are plain pages: a title, headings, and rows with a line between. Each stood in boxes with a coloured tile, so no part of the page led. What a slowdown is measured by, **Launch Time**, **Scrolling** or **A Flow…**, is one control that shows its choice. It was three buttons that looked like three actions.

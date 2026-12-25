@@ -46,7 +46,7 @@ static NSView *pageOf(MVHub *hub, NSString *title) {
 static void checkPlain(MVHub *hub) {
   NSMutableArray<NSString *> *tiled = [NSMutableArray array], *boxed = [NSMutableArray array], *titled = [NSMutableArray array];
   Class tile = NSClassFromString(@"MVTileView"), box = NSClassFromString(@"MVCardView");
-  NSArray<NSString *> *pages = @[@"Goals", @"Tools", @"Help"];
+  NSArray<NSString *> *pages = @[@"Goals", @"Tools", @"AI Clients", @"Help"];
   for (NSString *title in pages) {
     NSView *page = pageOf(hub, title);
     for (NSView *one in shownUnder(page)) {
@@ -63,6 +63,39 @@ static void checkPlain(MVHub *hub) {
   double wide = NSWidth(((MVPageView *)((NSScrollView *)hub.placeShown.subviews.firstObject).documentView).subviews.firstObject.frame);
   MVCheck(@"pages: a page's column is as wide as it reads well, whatever its sentence takes", wide == 660, [NSString stringWithFormat:@"%.0f", wide]);
   MVCheck(@"pages: each has one title, its own", [titled isEqual:want], [titled componentsJoinedByString:@" | "]);
+}
+
+static NSDictionary *served(NSDictionary *server) {
+  return @{@"rows": MVTestClients()[@"rows"],
+           @"browser": @[@"Six"],
+           @"server": server};
+}
+
+/// How each of the server's buttons past its Start is found, and whether what its token gives is there to read.
+static NSString *serverStands(NSView *page) {
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  for (NSString *name in @[@"showToken", @"copyToken", @"newToken", @"copyAddress"]) [found addObject:MVFoundAs(MVFindControl(page, name), page)];
+  NSMutableSet<NSString *> *words = [NSMutableSet set];
+  for (NSView *one in shownUnder(page))
+    if ([one isKindOfClass:NSTextField.class]) [words addObject:((NSTextField *)one).stringValue];
+  NSUInteger said = 0;
+  for (NSString *head in @[@"What a token gives", @"What a tunnel means"]) said += [words containsObject:MVWord(head)];
+  [found addObject:[NSString stringWithFormat:@"%lu told", (unsigned long)said]];
+  return [found componentsJoinedByString:@", "];
+}
+
+/// The token of a server that was off, and four paragraphs on what it means to give one out, stood there for everyone.
+static void checkServer(MVHub *hub) {
+  NSView *page = pageOf(hub, @"AI Clients");
+  [hub showClients:served(@{})];
+  NSString *off = serverStands(page);
+  [hub showClients:served(@{@"starting": @YES})];
+  NSString *starts = serverStands(page);
+  [hub showClients:served(@{@"address": @"http://127.0.0.1:1/mcp"})];
+  NSString *on = serverStands(page);
+  [hub showClients:served(@{})];
+  MVCheck(@"server: while it is off it is one line and its Start", [off isEqual:@"hidden, hidden, hidden, hidden, 0 told"] && [MVFoundAs(MVFindControl(page, @"serverPower"), page) isEqual:@"stands"], off);
+  MVCheck(@"server: what a token gives and a tunnel means is there to read before its address can be copied", [starts isEqual:@"stands, stands, stands, hidden, 2 told"] && [on isEqual:@"stands, stands, stands, stands, 2 told"], [@[starts, on] componentsJoinedByString:@" | "]);
 }
 
 /// What a slowdown is measured by is one choice of three, as a radio group is, and not three acts.
@@ -118,7 +151,15 @@ void MVCheckHubPages(void) {
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", @"running")],
               @"kinds": @[@{@"kind": @"simulator"}]}];
+  // its clients listed, a file's lines shown before they go in, a test's steps, and the server on: the most it says
+  [hub showClients:MVTestClients()];
+  [hub showClients:MVTestSteps(@"failed")];
+  [hub showClients:@{@"preview": @{@"client": @"Three", @"file": @"/x/three", @"did": @"added", @"lines": @[@"+ \"appdyno\": {}"]},
+                     @"rows": MVTestClients()[@"rows"],
+                     @"browser": @[@"Six"],
+                     @"server": @{@"address": @"http://127.0.0.1:1/mcp"}}];
   checkPlain(hub);
+  checkServer(hub);
   checkChoice(hub);
   checkFollow(hub);
   MVTapAsks(nil);
