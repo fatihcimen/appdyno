@@ -26,9 +26,9 @@ final class RuleRowCell: NSTableCellView {
     says.textColor = rule.isOff || isUnread || isHiddenByOne ? MVQuietColor() : MVInkColor()
     under.stringValue = Self.facts(rule, isUnread: isUnread, isHidden: isHiddenByOne).joined(separator: " · ")
     let unread = "Unread, as the app refuses the capture's certificate: only host rules apply"
-    // whole, where the row has not the room for them, and the line an agent would write
-    let whole = [rule.sentence, under.stringValue, isUnread ? MVWord(unread) : nil, rule.line]
-    toolTip = whole.compactMap { $0 }.joined(separator: "\n")
+    // the line an agent would write, and what is cut in the row whole in its own place
+    toolTip = isUnread ? "\(rule.line)\n\(MVWord(unread))" : rule.line
+    for words in [says, under] { words.allowsExpansionToolTips = true }
     toggle.controlSize = .mini
     toggle.state = rule.isOff ? .off : .on
     toggle.identifier = .init("networkRuleOn.\(at)")
@@ -68,6 +68,8 @@ final class RuleRowCell: NSTableCellView {
     }
     NSLayoutConstraint.activate([
       toggle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: rowSide),
+      // drawn as small as it is, and taller to click
+      toggle.heightAnchor.constraint(equalToConstant: 24),
       lines.leadingAnchor.constraint(equalTo: toggle.trailingAnchor, constant: 10),
       lines.trailingAnchor.constraint(equalTo: opens.leadingAnchor, constant: -8),
       opens.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -rowSide),

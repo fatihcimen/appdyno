@@ -321,9 +321,11 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
   MVPump(0.05);
   look(home, @"window: network capture shared with an agent");
   [window pokeClick:@"networkShowRules"];
-  [window pokeClick:@"networkRule.0"];
   MVPump(0.05);
   look(home, @"window: network rules");
+  [window pokeClick:@"networkRule.0"];
+  MVPump(0.05);
+  look(home, @"window: network rule in its form");
   [window pokeClick:@"networkGo"];
   MVPump(0.1);
   NSWindow *sheet = home.attachedSheet;

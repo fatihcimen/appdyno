@@ -49,8 +49,6 @@ static NSSet<NSString *> *knownSmall(void) {
     @"hub: Tools: MVBarButton index:3",
     @"hub: Tools: MVBarButton index:4",
     @"hub: Tools: MVBarButton index:5",
-    @"window: network rules: NSSwitch networkRuleOn.0",
-    @"window: network rules: NSSwitch networkRuleOn.1",
     @"window: pane Views: NSSlider viewsSpread"
   ]];
 }
