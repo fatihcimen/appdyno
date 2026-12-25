@@ -101,6 +101,7 @@ export class ProbeCapture {
       entries,
       ...(notes.length > 0 && { note: notes.join('; ') }),
       ...(lacks && { lacks }),
+      ...(lost && { lost }),
     };
   }
 

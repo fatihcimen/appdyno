@@ -176,7 +176,9 @@ describe('the probe of an Android app', () => {
     const none = 'no request has finished in the app since the probe went in';
     expect((await net.read(handle)).note).toBe(none);
     expect(ran).not.toContain('adb reverse tcp:40123 tcp:40123');
+    expect((await net.read(handle)).lost).toBeUndefined();
     listed = '\n';
+    expect((await net.read(handle)).lost).toMatch(/^the device lost its way to appdyno's proxy/);
     expect((await net.read(handle)).note).toBe(
       `${none}; the device lost its way to appdyno's proxy, as a cable pulled takes it: what the app asked for meanwhile failed, and from now on goes through again`,
     );
