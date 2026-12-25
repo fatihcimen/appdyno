@@ -183,10 +183,10 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'waterfall: a handshake measured within its connection stands at its end, and the wait follows the connection',
     );
     expect(named).toContain(
-      'tree: words leave the values that hold them and those above them, opened, and say how many',
+      'find: in the tree each place is counted and gone to in turn, round to the first, what it is in opened',
     );
     expect(named).toContain(
-      'picture: one a capture kept stands in the well in place of the text, named by what its bytes are and its size',
+      'picture: one a capture kept stands in place of the text, named by what its bytes are and its size',
     );
     expect(named).toContain(
       'har: its requests stand in the list, it is named by the file with Close HAR, and nothing of a capture offered',
