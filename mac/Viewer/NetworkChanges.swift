@@ -53,10 +53,16 @@ private struct Comparing {
     self.others = others
     if isOther || against == nil { compare(with: others.first.map { Listed(entry: $0 as NSDictionary).key }) }
     if let here = entryOf(against) {
+      // asked while it waited for its answer, it is asked for again as that comes
+      if Self.waits(kept), !Self.waits(here) { asked = nil }
       kept = here
     } else if let kept = kept as? [AnyHashable: Any] {
       self.others = [kept] + others
     }
+  }
+
+  private static func waits(_ entry: NSDictionary?) -> Bool {
+    (entry?["inFlight"] as? NSNumber)?.boolValue == true
   }
 
   private func entryOf(_ key: String?) -> NSDictionary? {
@@ -73,8 +79,7 @@ private struct Comparing {
 
   /// The one to ask for now: none where it was, or while the one shown waits for its answer.
   var due: String? {
-    let flies = (shown?["inFlight"] as? NSNumber)?.boolValue == true
-    return flies || asked == against ? nil : against
+    Self.waits(shown) || asked == against ? nil : against
   }
 
   mutating func tell(_ compared: [AnyHashable: Any]) -> Bool {
@@ -182,6 +187,7 @@ private final class AgainstRow: NSView {
     against.choice.target = self
     against.choice.action = #selector(chosen)
     table.onTall = { [weak self] in self?.page.needsLayout = true }
+    take()
     MVTakeTextSizes(self)
   }
 
@@ -217,14 +223,18 @@ private final class AgainstRow: NSView {
   }
 
   private final func offer(_ changes: MVCardChanges, beside shown: Listed) {
-    let menu = NSMenu()
-    for other in changes.others.prefix(most) {
-      let listed = Listed(entry: other as NSDictionary)
-      let item = menu.addItem(withTitle: listed.named(beside: shown), action: nil, keyEquivalent: "")
-      item.representedObject = listed.key
+    let others = changes.others.prefix(most).map { Listed(entry: $0 as NSDictionary) }
+    let names = others.map { $0.named(beside: shown) }, keys = others.map(\.key)
+    // the same stay in the menu there is, which a person may have open
+    let stood = against.choice.itemArray
+    if stood.map(\.title) != names || stood.map({ $0.representedObject as? String }) != keys {
+      let menu = NSMenu()
+      for (name, key) in zip(names, keys) {
+        menu.addItem(withTitle: name, action: nil, keyEquivalent: "").representedObject = key
+      }
+      against.choice.menu = menu
     }
-    against.choice.menu = menu
-    let at = menu.items.firstIndex { $0.representedObject as? String == changes.against }
+    let at = keys.firstIndex { $0 == changes.against }
     against.choice.selectItem(at: at ?? 0)
     against.choice.toolTip = against.choice.titleOfSelectedItem
     against.needsLayout = true

@@ -204,6 +204,21 @@ static void checkTwo(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) 
   NSString *flying = card.shown, *none = asks(sent);
   [pane show:listed([orders() arrayByAddingObject:order(6, 7, 200, @"10:03:00.000")])];
   MVCheck(@"changes: one that waits for its answer says so, and is compared as that comes", [flying isEqual:MVWord(@"No response yet")] && !none.length && [asks(sent) isEqual:@"6<4"], [NSString stringWithFormat:@"%@ | %@ | %@", flying, none, asks(sent)]);
+  // one asked while the earlier still waited for its answer
+  [pane show:listed([orders() arrayByAddingObjectsFromArray:@[waits, order(7, 7, 200, @"10:04:00.000")]])];
+  [sent removeAllObjects];
+  choose(pane, @"7");
+  NSString *early = asks(sent);
+  NSMenu *held = against(card).menu;
+  NSArray<NSDictionary *> *answered = [orders() arrayByAddingObjectsFromArray:@[order(6, 7, 200, @"10:03:00.000"), order(7, 7, 200, @"10:04:00.000")]];
+  [pane show:listed(answered)];
+  NSString *late = asks(sent);
+  held = against(card).menu;
+  [pane show:listed([answered arrayByAddingObject:order(8, 7, 200, @"10:05:00.000")])];
+  MVCheck(@"changes: an earlier one that waited is compared once it has its answer", [early isEqual:@"7<6"] && [late isEqual:@"7<6 7<6"] && [asks(sent) isEqual:late], asks(sent));
+  // a person may have it open as the next requests come
+  MVCheck(@"changes: the pop-up's list stands as the requests are listed again, where it holds the same", against(card).menu == held && held.numberOfItems == 5, [NSString stringWithFormat:@"%d, %ld", against(card).menu == held, (long)held.numberOfItems]);
+  choose(pane, @"6");
   [sent removeAllObjects];
   [pane choose:@"networkReal"];
   NSString *real = asks(sent);
