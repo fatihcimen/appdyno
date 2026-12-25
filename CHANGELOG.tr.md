@@ -8,6 +8,7 @@ appdyno 1.6.2, göremediği bir şeyi geçmiş sayan denetimleri düzeltiyor: ar
 
 ### Düzeltilenler
 
+- Android'de otomatik döndürme, appdyno bağlıyken nasıl ayarlandıysa öyle kalıyor. appdyno'nun ajanı UI otomasyonunu bırakırken Android, ajanın bağlandığında bulduğu kilidi geri koyuyordu; o arada bir kişinin açtığı otomatik döndürme de yeniden kapanıyordu.
 - **Yapay Zekâ İstemcileri** ve istemciler kılavuzu, bir istemcinin güvenmediğiniz bir klasörde verdiği `Not checked` yanıtını ve ne yapılacağını söylüyor: istemciyi orada bir kez başlatıp klasöre güvenin. Yalnızca Connected demesi gerektiğini söylüyorlardı.
 - README ve istemciler kılavuzu, 25 Aralık'ta appdyno 1.6.1'e bağlanan MCP istemcilerinin sürümlerini ve yeni bir kurulumun ilk ekranını ne kadar sürede okuduğunu söylüyor: bir simulator'da 1,5 sn, bir emulator'da 834 ms. 1.5.1 ile denenenleri söylüyorlardı. `scripts/try-clients.mjs` bunu her sürümden sonra yineliyor ve tabloları kendisi yazıyor.
 - iOS runner'ı kendisinden bir şey istenmezken dinleniyor ve bir isteğe geldiği anda başlıyor. Her 10 ms'de bir istek var mı diye bakıyordu: bir simulator'da boştayken bir çekirdeğin %1,1'ini alıyordu, şimdi %0,03'ünü, ve bir istek başlamadan önce 10 ms'ye kadar bekliyordu.

@@ -8,6 +8,7 @@ appdyno 1.6.2 stops more checks from passing on what they could not see: a captu
 
 ### Fixed
 
+- Auto-rotate on Android stays as it was set while appdyno was connected. As appdyno's agent let go of UI automation, Android put back the lock the agent had found when it connected, so auto-rotate that a person had turned on meanwhile went off again.
 - **AI Clients** and the clients guide say what a client answers in a folder you have not told it to trust, `Not checked`, and what to do: start the client there once and trust it. They said only that it should say Connected.
 - The README and the clients guide name the versions of the MCP clients connected to appdyno 1.6.1 on 25 December, and how long a new install takes to read its first screen: 1.5 s on a simulator and 834 ms on an emulator. They named those of 1.5.1. `scripts/try-clients.mjs` does it again after each release and writes the tables itself.
 - The iOS runner rests while nothing is asked of it, and starts on a request as it comes. It looked for one every 10 ms: at rest on a simulator it took 1.1 % of a core, now 0.03 %, and a request waited up to 10 ms before it began.
