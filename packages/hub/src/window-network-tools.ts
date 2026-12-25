@@ -113,6 +113,9 @@ const shapes = (d: NetworkDetail, show: (text: string) => string) => {
   };
 };
 
+/** Two requests to compare, `diff` the earlier; `card`, asked by a request's card and by no press. */
+export type Comparing = { id: number; diff: number; real?: boolean; card?: boolean };
+
 /**
  * Two requests compared as the op's `diff=` compares them, in parts for a window. The one made first is what was, by
  * their times where a file lists them in another order.
@@ -266,10 +269,16 @@ export function networkTools(
     });
   };
 
-  /** What differs between two requests whole, or why it cannot be said. */
-  const showCompared = (id: number, diff: number, was: Whole, now: Whole, real: boolean) => {
-    if (!was.detail || !now.detail) answer({ ok: false, text: NOT_KEPT });
-    else tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
+  /** What differs between two requests whole, or why it cannot be said: on the card, where that asked by itself. */
+  const showCompared = (asked: Comparing, was?: Whole, now?: Whole) => {
+    const { id, diff, real = false, card } = asked;
+    if (was?.detail && now?.detail) {
+      tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
+      return;
+    }
+    const why = was && now ? NOT_KEPT : NO_REQUEST;
+    if (card) tell({ compare: { id, diff, why } });
+    else answer({ ok: false, text: why });
   };
 
   return {
@@ -296,11 +305,8 @@ export function networkTools(
      * What differs between two requests, the earlier first, as an agent's `read` `diff=` finds it and their headers with
      * it: each value hidden unless the person asked otherwise.
      */
-    compare: async (id: number, diff: number, real = false) => {
-      const [was, now] = await Promise.all([whole(diff), whole(id)]);
-      if (!was || !now) answer({ ok: false, text: NO_REQUEST });
-      else showCompared(id, diff, was, now, real);
-    },
+    compare: async (asked: Comparing) =>
+      showCompared(asked, ...(await Promise.all([whole(asked.diff), whole(asked.id)]))),
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 

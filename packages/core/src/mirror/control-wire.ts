@@ -70,8 +70,11 @@ export type Control =
       id: number;
       real?: boolean;
     }
-  /** What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. */
-  | { name: 'networkCompare'; id: number; diff: number; real?: boolean }
+  /**
+   * What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. With
+   * `card`, asked by a request's card and by no press: why the two cannot be compared is told in its place.
+   */
+  | { name: 'networkCompare'; id: number; diff: number; real?: boolean; card?: boolean }
   /** The capture as a HAR, in the file a person chose, or on the Desktop where none. */
   | { name: 'networkSave'; file?: string }
   /** A rule of its answer; with `set`, the path of a value in its JSON, one that changes that value alone. */
