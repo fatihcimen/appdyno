@@ -312,6 +312,7 @@ static const double kHostHigh = 26;
 /// What a screen reader has of a row, and what it offers to do to it.
 - (void)label:(NSTableRowView *)view row:(MVRow *)row {
   view.accessibilityLabel = row.says ?: row.title;
+  if ([view isKindOfClass:MVNetworkRowView.class]) ((MVNetworkRowView *)view).taken = row.key && [_taken containsObject:row.key];
   if (self.rowActions && !row.header) view.accessibilityCustomActions = self.rowActions(row);
 }
 
