@@ -111,16 +111,8 @@ static NSString *countWords(NSDictionary *_Nullable m) {
 /// under a screen that has changed ever since.
 static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
   NSString *state = [m[@"state"] description] ?: @"";
-  // why it failed is the band's, whole, as the device named it
-  if ([state isEqual:@"failed"]) return MVWord(@"The screen was not checked");
-  if ([state isEqual:@"moving"]) {
-    if (![told[@"summary"] length]) return MVWord(@"The screen keeps changing, so it is not checked by itself");
-    return [NSString stringWithFormat:@"%@\n%@", stateWords(told, nil), MVFormat(@"Checked at %@. The screen has kept changing since", @[MVClockOf([told[@"at"] doubleValue])])];
-  }
-  if (![state isEqual:@"done"]) {
-    NSDictionary *said = @{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"};
-    return MVWord(said[state] ?: @"");
-  }
+  if ([state isEqual:@"moving"]) return [NSString stringWithFormat:@"%@\n%@", stateWords(told, nil), MVFormat(@"Checked at %@. The screen has kept changing since", @[MVClockOf([told[@"at"] doubleValue])])];
+  if (![state isEqual:@"done"]) return MVWord(@{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"}[state] ?: @"");
   NSDictionary *counts = m[@"counts"];
   NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:MVFormat(@"%@ of %@ criteria tested. Not a conformance result.", @[MVCount([counts[@"tested"] unsignedIntegerValue]), MVCount([counts[@"criteria"] unsignedIntegerValue])])];
   // what is new since the app's baseline file, and what the file asks to be looked at; or why it could not be read
@@ -140,7 +132,7 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     _issues = @[];
     _open = [NSMutableSet set];
     // the head is said whole, on as many lines as it takes; its Refresh checks the screen shown again
-    _head = [[MVPaneHead alloc] initSaying:@"Waiting for the screen to settle" refresh:@"auditAgain" target:self action:@selector(again:)];
+    _head = [[MVPaneHead alloc] initSaying:@"Checks the screen shown" refresh:@"auditAgain" target:self action:@selector(again:)];
     // over it, once a check is done, what it found: first, and strong
     _counts = MVWrappedText(@"", MVStyleStrong);
     _counts.hidden = YES;
@@ -178,9 +170,13 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
     [card setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _card = MVCardInset(card, 8, 12);
     _card.hidden = YES;
-    _none = MVEmptyCard(@"info.circle", @"");
-    _noneWords = MVFirstWords(_none);
+    _none = MVPaneNote(@"");
+    _none.maximumNumberOfLines = 0;
+    MVHoldContent(_none);
     _none.hidden = YES;
+    _unchecked = [[MVEmptyState alloc] initWithName:@"auditNone" symbol:@"accessibility" acts:@[] inPane:YES];
+    _room = _unchecked.room;
+    [self sayUnchecked];
     _list = [MVList new];
     _list.inColumn = YES;
     _list.rowMenu = MVCopyMenu(_list);
@@ -195,7 +191,7 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
       });
       [pane mark:row.key];
     };
-    NSStackView *stack = MVPaneFill(self, [[@[_head, _now, standard] arrayByAddingObjectsFromArray:acts] arrayByAddingObjectsFromArray:@[_none, _list, _card, MVPaneGap(), foot]], 10);
+    NSStackView *stack = MVPaneFill(self, [[@[_head, _now, standard] arrayByAddingObjectsFromArray:acts] arrayByAddingObjectsFromArray:@[_none, _list, _room, _card, MVPaneGap(), foot]], 10);
     [_card.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   }
   return self;
@@ -366,17 +362,15 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
 /// check with settings.
 - (void)show:(NSDictionary *)m {
   if ([m[@"op"] isEqual:@"answer"]) return [self swept:m];
-  NSString *state = [m[@"state"] description] ?: @"", *was = [_audit[@"state"] description];
+  NSString *state = [m[@"state"] description] ?: @"";
   _audit = m;
   NSInteger chosen = [_standard indexOfItemWithRepresentedObject:m[@"standard"]];
   if (chosen >= 0) [_standard selectItemAtIndex:chosen];
   // what was found stands, dimmed, until the next audit's result takes its place: a re-check of the screen a person is
   // fixing empties nothing they read. Export saves the check under way, so it waits for it
   BOOL reading = [state isEqual:@"reading"];
-  // what a write came to stands until the check after it begins; why a check failed, until the pane says where the next
-  // one stands
-  if (reading || ([was isEqual:@"failed"] && ![state isEqual:@"failed"])) [_head clear];
-  if ([state isEqual:@"failed"]) [_head tell:MVCapitalized(MVSentence([m[@"why"] description] ?: @"")) what:@"" tone:MVAnswerFailed];
+  // what a write came to stands until the check after it begins
+  if (reading) [_head clear];
   if ([@[@"done", @"failed", @"reading"] containsObject:state]) {
     [self mark:nil];
     if (!reading) {
@@ -394,9 +388,20 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
   _export.enabled = !reading && [[_told[@"summary"] description] length] > 0;
   // a button held while the check runs says what it waits for
   _export.toolTip = MVWord(reading ? @"Waits for the check under way, then saves it" : @"Saves the check shown, whole, in a folder on the Desktop");
-  // nothing listed is no pass: the card says what was not tested, with no mark of success
+  // nothing listed is no pass: it says what was not tested, with no mark of success
   _none.hidden = ![state isEqual:@"done"] || _issues.count;
-  _noneWords.stringValue = MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(MVAuditList(m[@"untested"]).count)]);
+  _none.stringValue = MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(MVAuditList(m[@"untested"]).count)]);
+}
+
+/// With no check of this screen to list: what the next one waits for, or why there was none.
+- (void)sayUnchecked {
+  NSString *state = [_audit[@"state"] description] ?: @"waiting";
+  BOOL failed = [state isEqual:@"failed"], moving = [state isEqual:@"moving"];
+  _unchecked.waits = [@[@"waiting", @"reading"] containsObject:state];
+  [_unchecked mark:failed ? @"exclamationmark.triangle" : @"accessibility" color:failed ? MVOrange() : MVQuietColor()];
+  if (failed) return [_unchecked say:MVWord(@"The screen was not checked") words:MVCapitalized(MVSentence([_audit[@"why"] description] ?: @""))];
+  if (moving) return [_unchecked say:MVWord(@"The screen keeps changing") words:MVWord(@"It is checked by itself once it stands still.")];
+  [_unchecked say:stateWords(@{@"state": state}, nil) words:[state isEqual:@"waiting"] ? MVWord(@"The check starts by itself.") : @""];
 }
 
 - (void)sayState {
@@ -407,7 +412,10 @@ static NSString *stateWords(NSDictionary *m, NSDictionary *told) {
   _counts.hidden = !_counts.stringValue.length;
   // the baseline file's path is long, and is asked for seldom: under the pointer
   _counts.toolTip = _head.line.toolTip = [[done[@"baselineFile"] description] stringByAbbreviatingWithTildeInPath];
-  [_head say:stateWords(_audit, _told)];
+  BOOL any = [[_told[@"summary"] description] length] > 0;
+  _room.hidden = any;
+  [_head say:any ? stateWords(_audit, _told) : MVWord(@"Checks the screen shown")];
+  if (!any) [self sayUnchecked];
 }
 
 - (NSArray<MVRow *> *)rows {

@@ -1,27 +1,38 @@
-// What stands in the middle of the Network window where no list does: before a capture, as its first request is
-// waited for, where one did not start, and where nothing a person looks for is in the list. One look for all of them:
-// a mark, a title, a sentence, and one button.
+// What stands where there is nothing to show: in the Network window before a capture, as its first request is waited
+// for and where one did not start; in a pane as what it shows is first read, or where it cannot be; and in both where
+// a search finds nothing. One look for all of them: a mark, a title, a sentence, and one button.
 import AppKit
 
-private let widest = 360.0, markSize = 28.0
-/// Under the mark, the title and the words, and between what is offered.
-private let underMark = 12.0, underTitle = 4.0, underWords = 16.0, between = 10.0
+/// How it is drawn in a window and in a pane: how wide its words run at most, its mark, and the room under the mark and
+/// the words.
+private struct EmptyLook {
+  let widest, mark, underMark, underWords: Double
+  let title, words: MVStyle
+
+  static let window = EmptyLook(widest: 360, mark: 28, underMark: 12, underWords: 16, title: .hero, words: .body)
+  static let pane = EmptyLook(widest: 240, mark: 22, underMark: 8, underWords: 12, title: .strong, words: .callout)
+}
+
+/// Under the title, and between what is offered.
+private let underTitle = 4.0, between = 10.0
 /// Where its middle stands in the room: at the half, words read as too low.
 private let height = 0.9
 private let leastOver = 24.0, leastUnder = 12.0
 
-@objc @implementation extension MVNetworkRoomView {
+@objc @implementation extension MVEmptyState {
   let title: NSTextField
   let words: NSTextField
+  @nonobjc private final let look: EmptyLook
   private final let picture: MVInk
   private final let wheel: NSProgressIndicator
   private final let more: MVFoldButton
   private final let about: NSTextField
 
-  init(name: String, symbol: String, acts: [NSView]) {
-    title = MVWrappedText("", .hero)
-    words = MVWrappedText("", .body)
-    picture = MVInk(symbol: symbol, color: MVQuietColor(), size: markSize)
+  init(name: String, symbol: String, acts: [NSView], inPane: Bool) {
+    look = inPane ? .pane : .window
+    title = MVWrappedText("", look.title)
+    words = MVWrappedText("", look.words)
+    picture = MVInk(symbol: symbol, color: MVQuietColor(), size: look.mark)
     wheel = NSProgressIndicator()
     more = MVFoldButton.foldNamed(name + "More", target: NSNull(), action: #selector(turnMore))
     about = MVWrappedText("", .callout)
@@ -29,11 +40,10 @@ private let leastOver = 24.0, leastUnder = 12.0
     identifier = NSUserInterfaceItemIdentifier(name)
     dress(name)
     for part in [picture, wheel, title, words] + acts + [more, about] { addArrangedSubview(part) }
-    setCustomSpacing(underMark, after: picture)
-    setCustomSpacing(underMark, after: wheel)
-    setCustomSpacing(underWords, after: words)
+    setCustomSpacing(look.underMark, after: picture)
+    setCustomSpacing(look.underMark, after: wheel)
+    setCustomSpacing(look.underWords, after: words)
     more.target = self
-    widthAnchor.constraint(lessThanOrEqualToConstant: widest).isActive = true
   }
 
   @available(*, unavailable)
@@ -47,8 +57,9 @@ private let leastOver = 24.0, leastUnder = 12.0
       field.identifier = NSUserInterfaceItemIdentifier(name + part)
       field.maximumNumberOfLines = 0
       field.alignment = field == about ? .natural : .center
-      MVWrapsAtItsWidth(field, widest)
+      MVWrapsAtItsWidth(field, look.widest)
       MVHoldContent(field)
+      field.widthAnchor.constraint(lessThanOrEqualToConstant: look.widest).isActive = true
     }
     words.textColor = MVQuietColor()
     about.textColor = MVQuietColor()
@@ -94,7 +105,7 @@ private let leastOver = 24.0, leastUnder = 12.0
     if self.title.stringValue != title { self.title.stringValue = title }
     if self.words.stringValue != words { self.words.stringValue = words }
     self.words.isHidden = words.isEmpty
-    setCustomSpacing(words.isEmpty ? underWords : underTitle, after: self.title)
+    setCustomSpacing(words.isEmpty ? look.underWords : underTitle, after: self.title)
   }
 
   func room() -> NSView {
@@ -117,9 +128,9 @@ private let leastOver = 24.0, leastUnder = 12.0
     return room
   }
 
-  /// A wheel no person sees turns for nothing.
+  /// A wheel no person sees turns for nothing, and one stands still for a person who asked for less motion.
   private final func turnWheel() {
-    if waits && window != nil && !isHiddenOrHasHiddenAncestor {
+    if waits && window != nil && !isHiddenOrHasHiddenAncestor && MVMoves() {
       wheel.startAnimation(nil)
     } else {
       wheel.stopAnimation(nil)

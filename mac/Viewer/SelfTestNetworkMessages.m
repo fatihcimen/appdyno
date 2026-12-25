@@ -250,7 +250,7 @@ static void checkProbeCard(MVWindow *window) {
                 @"capturing": @NO,
                 @"ways": @[@"probe", @"bytes"],
                 @"platform": @"android"}];
-  MVNetworkRoomView *room = [fresh valueForKey:@"_card"];
+  MVEmptyState *room = [fresh valueForKey:@"_card"];
   NSString *android = [NSString stringWithFormat:@"%@ %@", fresh.said, room.detail];
   [fresh show:@{@"op": @"network",
                 @"capturing": @NO,

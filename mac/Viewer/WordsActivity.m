@@ -4,9 +4,9 @@
 
 const MVWordRow MVWordTableActivity[] = {
     // the pane's own
-    {"Nothing yet. Ask an AI client to use this device: each thing it does is listed here, newest first.", "Henüz bir şey yok. Bir yapay zekâ istemcisinden bu cihazı kullanmasını isteyin: yaptığı her şey burada, en yenisi başta listelenir."},
+    {"Ask an AI client to use this device. Each thing it does is listed here, newest first.", "Bir yapay zekâ istemcisinden bu cihazı kullanmasını isteyin. Yaptığı her şey burada, en yenisi üstte listelenir."},
     {"Search the calls", "Çağrılarda ara"},
-    {"No call matches “%@”.", "“%@” ile eşleşen çağrı yok."},
+    {"No call matches “%@”", "“%@” ile eşleşen çağrı yok"},
     {"An AI client", "Bir yapay zekâ istemcisi"},
     {"Copy Run", "Çalıştırmayı Kopyala"},
     {"Copy Call", "Çağrıyı Kopyala"},

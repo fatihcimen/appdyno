@@ -1,14 +1,15 @@
-// What stands in the middle of the Network window where no list does.
+// What stands where there is nothing to show, or not yet: in the middle of the Network window, and of a pane's room.
 #import <AppKit/AppKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// One state of a window with nothing to list, in the middle of the room it has: its mark, a title, a sentence of what to
-/// do, and under them the one button a person came for with what is chosen beside it. No wider than a person reads.
-@interface MVNetworkRoomView : NSStackView
+/// One state of a window or a pane with nothing to list, in the middle of the room it has: its mark, a title, a sentence of
+/// what to do or why, and under them the one button a person came for with what is chosen beside it. Its words
+/// run no wider than a person reads; its buttons take what theirs need. A part of a pane with nothing in it, as Performance's results, has a quiet sentence in its place and none of this.
+@interface MVEmptyState : NSStackView
 /// Found by `name`, and its title, its words and its sign of a wait by that with Title, Words and Waits after it. `acts`
-/// stand under the words, in their order.
-- (instancetype)initWithName:(NSString *)name symbol:(NSString *)symbol acts:(NSArray<NSView *> *)acts;
+/// stand under the words, in their order. `inPane`: smaller, for the Inspector's width.
+- (instancetype)initWithName:(NSString *)name symbol:(NSString *)symbol acts:(NSArray<NSView *> *)acts inPane:(BOOL)inPane;
 @property(nonatomic, readonly) NSTextField *title, *words;
 /// Its mark: quiet ink, but for one a person has to see to.
 - (void)mark:(NSString *)symbol color:(NSColor *)color;

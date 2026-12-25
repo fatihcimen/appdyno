@@ -43,7 +43,7 @@ static void worded(NSView *view, NSString *surface) {
   for (NSView *child in view.subviews) worded(child, surface);
 }
 
-/// Words that say a surface waits, as "Reading apps…" does, and whether a progress indicator stands in sight (ST3).
+/// Words that say a surface waits, as "Looking for a phone…" does, and whether a progress indicator stands in sight (ST3).
 static void waiting(NSView *view, NSMutableArray<NSString *> *said, BOOL *progress) {
   // a button's words that end in an ellipsis ask for more before it acts, as Measure Journey… asks for a file, and so do a
   // menu's item's, as the sweep draws one: no wait

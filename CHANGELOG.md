@@ -32,6 +32,7 @@
 
 ### Changed
 
+- A pane with nothing to show says so in the middle of its room, in one look for all of them: what it reads or waits for, or why there is none and what to do. It was a small line at the top, a card, a spinner or a red band, by the pane; "Open an app of yours to see its data" stood in the red of a fault.
 - The Inspector's chosen tab says its name beside its symbol, and a pane begins about 45 points higher. The name, the device and its state took two lines of their own under the tabs, though the window's bar says the last two already. **Refresh** stands at the end of the pane's first line.
 - The Inspector's lists stand in line with the filter over them and the buttons under them, on no card. A chosen row stood 10 to 24 points further in, by another measure in each pane.
 - Every window stands on one flat colour, as a report's page does: the Inspector and the hub's pages on white or near black, and groups a little off it. Coloured glows stood behind them and took on the hue of the device's screen, so a colour that says failed read differently from corner to corner. The window no longer reads the picture for that hue.

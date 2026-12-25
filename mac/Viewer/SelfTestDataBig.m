@@ -59,14 +59,14 @@ static void checkBigTree(MVWindow *window, MVDataPane *pane) {
   MVCheck(@"data: a container of 2,000 files lists each once all is open, and a search shows the files that hold its words under their folders", all == 2 + 20 + 2000 && tree.shown == 2 + 20 + 20, [NSString stringWithFormat:@"%lu open, %lu found", (unsigned long)all, (unsigned long)tree.shown]);
   MVJudgeTime(@"speed: a container of 2,000 files told, all opened and searched, each within a hitch", told < 100 && opened < 100 && filtered < 100, [NSString stringWithFormat:@"told %.1f ms, opened %.1f ms, searched %.1f ms", told, opened, filtered]);
   search(pane, @"nothing like this");
-  NSTextField *none = [pane valueForKey:@"_noMatch"];
-  MVCheck(@"data: a search that keeps no row says so over the outline", !none.isHiddenOrHasHiddenAncestor && [none.stringValue isEqual:MVFormat(@"No match for “%@”", @[@"nothing like this"])], none.stringValue);
+  MVEmptyState *none = [pane valueForKey:@"_none"];
+  MVCheck(@"data: a search that keeps no row says so in the outline's place", !none.isHiddenOrHasHiddenAncestor && !none.waits && [none.title.stringValue isEqual:MVFormat(@"No match for “%@”", @[@"nothing like this"])], none.title.stringValue);
   search(pane, @"");
   NSSearchField *field = [pane valueForKey:@"_search"];
   [window.nsWindow makeFirstResponder:nil];
   [window perform:@"find"];
   MVPump(0.1);
-  MVCheck(@"find: with Data shown, ⌘F puts the keyboard in its search, and all its rows stand again", none.hidden && tree.shown == all && field.currentEditor != nil && window.nsWindow.firstResponder == field.currentEditor, NSStringFromClass([window.nsWindow.firstResponder class]));
+  MVCheck(@"find: with Data shown, ⌘F puts the keyboard in its search, and all its rows stand again", none.isHiddenOrHasHiddenAncestor && !tree.hidden && tree.shown == all && field.currentEditor != nil && window.nsWindow.firstResponder == field.currentEditor, NSStringFromClass([window.nsWindow.firstResponder class]));
   [window.nsWindow makeFirstResponder:nil];
 }
 

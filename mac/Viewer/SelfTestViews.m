@@ -1,6 +1,7 @@
 // The Views pane in a window kept behind, on the fixture's UIKit screen as `read_screen` `views` `raw` read it on a
 // simulator (fixtures/views-uikit.json): drawn from a picture painted for it, a click on each of 20 points choosing the
 // view the read draws there, and a view's constraints as the parent tells them.
+#import "EmptyState.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Toast.h"
@@ -331,7 +332,8 @@ void MVCheckViews(NSString *fixtures) {
                @"ok": @NO,
                @"text": @"no activity has the focus to read its views",
                @"views": @[]}];
-  MVCheck(@"views: why none were read begins as a sentence does, whole in the band under the head, which says what it shows once read", [pane.head.band.said isEqual:@"No activity has the focus to read its views"] && pane.head.band.tone == MVAnswerFailed && [pane.said isEqual:MVWord(@"Shows the app's views once they are read")], pane.head.band.said);
+  MVEmptyState *none = [pane valueForKey:@"_none"];
+  MVCheck(@"views: why none were read begins as a sentence does, whole in the views' place", !none.isHiddenOrHasHiddenAncestor && !none.waits && [none.title.stringValue isEqual:MVWord(@"No views to show")] && [none.words.stringValue isEqual:@"No activity has the focus to read its views"] && [pane.said isEqual:MVWord(@"The app's views")], none.words.stringValue);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @NO,
@@ -341,7 +343,7 @@ void MVCheckViews(NSString *fixtures) {
   [sent removeAllObjects];
   [window pokeClick:@"viewsProbe"];
   MVPump(0.1);
-  MVCheck(@"views: where the app has no probe, it says so in the band, an app's id as it is, and offers to start it with one", scene.planes == 0 && [pane.head.band.said isEqual:@"dev.app runs without the view probe"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"viewsProbe"}], sent.description);
+  MVCheck(@"views: where the app has no probe, it says so in their place, an app's id as it is, and offers to start it with one", scene.planes == 0 && [none.words.stringValue isEqual:@"dev.app runs without the view probe"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"viewsProbe"}], sent.description);
   // a Flutter app's own widgets after its views, as read_screen views raw gives them
   NSArray *widgets = @[@{@"type": @"HomePage", @"source": @"main.dart:20"},
                        @{@"type": @"ElevatedButton",

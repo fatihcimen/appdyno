@@ -137,7 +137,7 @@ static NSArray<NSString *> *namesOf(id said) {
   _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies until a new capture or a clear");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
-  _card = [[MVNetworkRoomView alloc] initWithName:@"networkRoom" symbol:kFresh acts:@[_begin, _way, _bodies]];
+  _card = [[MVEmptyState alloc] initWithName:@"networkRoom" symbol:kFresh acts:@[_begin, _way, _bodies] inPane:NO];
   _cardTitle = _card.title;
   _cardWords = _card.words;
   _cardPlace = _card.room;

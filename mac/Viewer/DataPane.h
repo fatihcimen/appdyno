@@ -1,6 +1,7 @@
 // The Inspector's Data pane: the files, preferences and databases of the app it shows, as `transfer_files` reads them, a
 // file's preview, a preference set or removed as the person's own, and a file pulled to the Desktop or pushed in.
 #import "DataGrid.h"
+#import "EmptyState.h"
 #import "Inspector.h"
 #import "Outline.h"
 #import "PaneHead.h"
@@ -50,9 +51,11 @@ NSString *MVDataRowsOf(NSDictionary *table);
   NSString *_lasting;
   MVSegments *_sections;
   MVOutline *_tree;
-  /// What filters the part shown, and what the outline says where it keeps no row.
+  /// What filters the part shown; and in the outline's place, in a room of its own, that the part is being read, why it is
+  /// not, or that no row holds what is sought.
   NSSearchField *_search;
-  NSTextField *_noMatch;
+  MVEmptyState *_none;
+  NSView *_room;
   /// A table's rows or a query's, under their columns, with how many and Copy as CSV under them.
   MVDataGrid *_grid;
   NSView *_gridPart;

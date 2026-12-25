@@ -26,12 +26,18 @@ NSTextField *MVPaneHeading(NSString *text) {
 }
 @end
 
-NSTextField *_Nullable MVFirstWords(NSView *view) {
-  for (NSView *sub in view.subviews) {
-    NSTextField *found = [sub isKindOfClass:NSTextField.class] ? (NSTextField *)sub : MVFirstWords(sub);
-    if (found) return found;
-  }
-  return nil;
+NSTextField *MVHintIn(NSView *card) {
+  NSTextField *hint = MVPaneNote(@"");
+  hint.alignment = NSTextAlignmentCenter;
+  hint.translatesAutoresizingMaskIntoConstraints = NO;
+  [card addSubview:hint];
+  [NSLayoutConstraint activateConstraints:@[
+    [hint.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+    [hint.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+    [hint.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
+                                               constant:-24],
+  ]];
+  return hint;
 }
 
 NSView *MVPaneGap(void) {

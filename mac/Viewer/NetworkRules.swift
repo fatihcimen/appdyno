@@ -21,8 +21,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
   @objc(_unmatched) private let unmatched = MVCheckbox(
     MVWord("Fail requests no rule takes"), NSNull(), #selector(keep(_:)))
   private let first = MVPaneNote("The first rule that matches a request is used.")
-  private let empty = MVEmptyCard(
-    "arrow.triangle.turn.up.right.diamond",
+  private let empty = MVPaneNote(
     "Answer a request yourself, change what comes back, or make it fail, without touching the server. "
       + "Rules hold until the capture stops.")
   private let add = MVPlaceButton("New Rule", "networkRuleNew", NSNull(), #selector(newRule))
@@ -43,7 +42,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
       named: "networkRulesClose", symbol: "xmark", size: 12, label: "Hide Rules", target: self,
       action: #selector(closeRules))
     add.target = self
-    first.maximumNumberOfLines = 0
+    for note in [first, empty] { note.maximumNumberOfLines = 0 }
     let keeps = NSStackView(views: [MVPaneHeading("When a Request Fails"), strict, unmatched])
     (keeps.orientation, keeps.alignment, keeps.spacing) = (.vertical, .leading, 6)
     let swaps = MVPaneFoot([scenarioName, scenario], [])

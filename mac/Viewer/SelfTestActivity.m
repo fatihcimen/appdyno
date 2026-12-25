@@ -2,6 +2,7 @@
 // the main thread free, found by a search, and reached by the keyboard and a screen reader.
 #import "Activity.h"
 #import "Choices.h"
+#import "EmptyState.h"
 #import "Outline.h"
 #import "Place.h"
 #import "Poke.h"
@@ -62,7 +63,7 @@ static void checkWords(void) {
   NSWindow *window;
   MVActivityPane *pane = paneShown(&window);
   MVCheck(@"activity: an empty pane says what to do, and shows no search", [MVWindowParts(window) indexOfObjectPassingTest:^BOOL(NSDictionary *part, __unused NSUInteger at, __unused BOOL *stop) {
-                                                                             return [part[@"text"] hasPrefix:@"Nothing yet. Ask an AI client to use this device"];
+                                                                             return [part[@"text"] hasPrefix:@"Ask an AI client to use this device"];
                                                                            }] != NSNotFound &&
                                                                                ((NSView *)[pane valueForKey:@"_search"]).hidden,
           nil);
@@ -117,8 +118,8 @@ static void checkWords(void) {
   MVCheck(@"activity: a search for a client keeps its runs whole", rows.count == 2 && [rows[0] hasPrefix:@"Test Client\n"] && [rows[1] hasPrefix:@"Read the screen\n"], [rows componentsJoinedByString:@" | "]);
   search.stringValue = @"zebra";
   [search sendAction:search.action to:search.target];
-  NSTextField *none = [pane valueForKey:@"_noMatch"];
-  MVCheck(@"activity: a search that finds nothing says so", pane.lines == 0 && !none.hidden && [none.stringValue isEqual:@"No call matches “zebra”."], none.stringValue);
+  MVEmptyState *none = [pane valueForKey:@"_none"];
+  MVCheck(@"activity: a search that finds nothing says so", pane.lines == 0 && !none.isHiddenOrHasHiddenAncestor && [none.title.stringValue isEqual:@"No call matches “zebra”"], none.title.stringValue);
   search.stringValue = @"";
   [search sendAction:search.action to:search.target];
   // in Turkish: the call's words, the failure's, a client's name kept

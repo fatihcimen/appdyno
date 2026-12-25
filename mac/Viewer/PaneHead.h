@@ -40,8 +40,8 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
 @interface MVRoomSplit : NSSplitView
 @end
 
-/// The first words a view holds, as the one line of an empty card, which a pane says anew as what it shows changes.
-NSTextField *_Nullable MVFirstWords(NSView *view);
+/// Quiet words in the middle of a card that shows nothing yet, as what to choose to see it there.
+NSTextField *MVHintIn(NSView *card);
 /// The room a column has to spare, taken only where nothing else in it takes it: a pane's foot stays at its foot.
 NSView *MVPaneGap(void);
 /// A pane's foot: `leading` at its leading edge, and `trailing` at its trailing one, the primary action last, as a Mac's

@@ -2,6 +2,7 @@
 // shown within a frame's budget; and a contrast said in a person's figures.
 #import "Activity.h"
 #import "AuditPane.h"
+#import "EmptyState.h"
 #import "PaneHead.h"
 #import "SelfTestAudit.h"
 #import "Words.h"
@@ -182,7 +183,9 @@ static void checkRestless(void) {
     [pane show:moving];
     [pane layoutSubtreeIfNeeded];
     MVWordsCut(pane, pane, cut);
-    [said addObject:pane.said];
+    MVEmptyState *unchecked = [pane valueForKey:@"_unchecked"];
+    [said addObject:[@[unchecked.title.stringValue, unchecked.words.stringValue] componentsJoinedByString:@". "]];
+    if (unchecked.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": nothing says why none stands"]];
     if (!now) [unpressed addObject:[in stringByAppendingString:@": no Check Now"]];
     if (!hidden) [unpressed addObject:[in stringByAppendingString:@": Check Now stood before it changed"]];
     if (now.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": Check Now hidden while it changes"]];
@@ -192,6 +195,7 @@ static void checkRestless(void) {
     ended[@"at"] = @1790000000000;
     [pane show:ended];
     if (!now.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": Check Now stood once checked"]];
+    if (!unchecked.isHiddenOrHasHiddenAncestor) [unkept addObject:[in stringByAppendingString:@": the empty state over what was found"]];
     [pane show:moving];
     [pane layoutSubtreeIfNeeded];
     MVWordsCut(pane, pane, cut);
@@ -208,7 +212,7 @@ static void checkRestless(void) {
   NSString *at = MVClockOf(1790000000000);
   NSString *all = [said componentsJoinedByString:@" | "];
   NSString *plain = [all stringByReplacingOccurrencesOfString:at withString:@"T"];
-  MVCheck(@"audit: a screen that keeps changing is said as one, and so is when the findings shown were read", [plain isEqual:@"The screen keeps changing, so it is not checked by itself | Checked at T. The screen has kept changing since | Ekran sürekli değiştiği için kendiliğinden denetlenmiyor | T saatinde denetlendi. Ekran o zamandan beri değişiyor"], all);
+  MVCheck(@"audit: a screen that keeps changing is said as one, and so is when the findings shown were read", [plain isEqual:@"The screen keeps changing. It is checked by itself once it stands still. | Checked at T. The screen has kept changing since | Ekran sürekli değişiyor. Durduğunda kendiliğinden denetlenir. | T saatinde denetlendi. Ekran o zamandan beri değişiyor"], all);
   MVCheck(@"audit: Check Now stands while the screen keeps changing, and only then", !unpressed.count, [unpressed componentsJoinedByString:@"; "]);
   MVCheck(@"audit: the findings of the last check stay, and can be exported, while the screen keeps changing", !unkept.count, [unkept componentsJoinedByString:@"; "]);
   MVCheck(@"audit: nothing is cut where the screen keeps changing", !cut.count, [cut componentsJoinedByString:@", "]);

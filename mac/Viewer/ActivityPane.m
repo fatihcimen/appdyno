@@ -4,6 +4,7 @@
 // screen reader reach each row.
 #import "Activity.h"
 #import "Choices.h"
+#import "EmptyState.h"
 #import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -14,6 +15,7 @@
 enum { kKept = 5000,
        kMadeHere = 64 };
 static const double kQuietMs = 20000;
+static NSString *const kNothing = @"clock.arrow.circlepath";
 
 @interface MVActivityPane () <NSMenuDelegate, NSMenuItemValidation>
 @end
@@ -37,8 +39,9 @@ static const double kQuietMs = 20000;
   NSUInteger _taken;
   NSSearchField *_search;
   MVOutline *_outline;
-  NSView *_none, *_slack;
-  NSTextField *_noMatch;
+  /// In the list's place while no call is in it, and the room it stands in.
+  MVEmptyState *_none;
+  NSView *_room;
   /// Calls whose words are being made off the main thread, and a pass that lists them is due.
   NSUInteger _making;
   BOOL _due;
@@ -49,9 +52,8 @@ static const double kQuietMs = 20000;
     _calls = [NSMutableArray array];
     _runs = [NSMutableArray array];
     _search = MVPaneFilter(@"activitySearch", @"Search the calls", self, @selector(searched:));
-    _none = MVEmptyCard(@"clock.arrow.circlepath", @"Nothing yet. Ask an AI client to use this device: each thing it does is listed here, newest first.");
-    _noMatch = MVPaneNote(@"");
-    MVHoldContent(_noMatch);
+    _none = [[MVEmptyState alloc] initWithName:@"activityNone" symbol:kNothing acts:@[] inPane:YES];
+    _room = _none.room;
     _outline = [MVOutline new];
     _outline.inColumn = YES;
     _outline.rowHeight = MVActivityRowHeight();
@@ -65,10 +67,7 @@ static const double kQuietMs = 20000;
     menu.delegate = self;
     _outline.outlineView.menu = menu;
     [_outline setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    // what takes the room where no call is listed, as the list does where one is
-    _slack = [NSView new];
-    [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[[self makeRecord], _search, _none, _noMatch, _outline, _slack], 10);
+    MVPaneFill(self, @[[self makeRecord], _search, _outline, _room], 10);
     [self list];
   }
   return self;
@@ -281,11 +280,14 @@ static const double kQuietMs = 20000;
 }
 
 - (void)showState {
-  _none.hidden = _calls.count > 0;
-  _search.hidden = _outline.hidden = !_none.hidden;
-  _slack.hidden = !_outline.hidden;
-  _noMatch.hidden = _outline.shown || !_calls.count;
-  _noMatch.stringValue = MVFormat(@"No call matches “%@”.", @[_search.stringValue]);
+  BOOL any = _calls.count > 0;
+  _search.hidden = !any;
+  _outline.hidden = !_outline.shown;
+  _room.hidden = _outline.shown > 0;
+  if (_outline.shown) return;
+  [_none mark:any ? @"magnifyingglass" : kNothing color:MVQuietColor()];
+  if (any) [_none say:MVFormat(@"No call matches “%@”", @[_search.stringValue]) words:@""];
+  else [_none say:MVWord(@"Nothing yet") words:MVWord(@"Ask an AI client to use this device. Each thing it does is listed here, newest first.")];
 }
 
 /// A row as it is drawn: a call, its mark where it failed; or the heading of a run, which a screen reader presses to open

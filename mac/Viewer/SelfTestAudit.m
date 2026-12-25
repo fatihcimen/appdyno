@@ -5,6 +5,7 @@
 #import "SelfTestAudit.h"
 #import "AuditPane.h"
 #import "DeviceSaid.h"
+#import "EmptyState.h"
 #import "Place.h"
 #import "Poke.h"
 #import "SelfTest.h"
@@ -129,7 +130,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"standard": @"wcag22-aa",
                @"issues": @[]}];
   NSButton *export = [pane valueForKey:@"_export"];
-  MVCheck(@"audit: it says it is reading, and holds Refresh and Export", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && pane.head.refresh && !pane.head.refresh.enabled && !pane.head.canRefresh && !export.enabled, pane.said);
+  MVEmptyState *unchecked = [pane valueForKey:@"_unchecked"];
+  MVCheck(@"audit: with no check yet it says in the findings' place that it is reading, and holds Refresh and Export", !unchecked.isHiddenOrHasHiddenAncestor && unchecked.waits && [unchecked.title.stringValue isEqual:MVWord(@"Auditing the screen shown")] && [pane.said isEqual:MVWord(@"Checks the screen shown")] && pane.head.refresh && !pane.head.refresh.enabled && !pane.head.canRefresh && !export.enabled, unchecked.title.stringValue);
   MVCheck(@"audit: while it reads, a spinner stands in Refresh's place, at full ink", pane.head.refresh.busy && pane.head.refresh.spinner && !pane.head.refresh.spinner.hidden && pane.head.refresh.imagePosition == NSNoImage && pane.head.refresh.alphaValue == 1, nil);
   NSDictionary *rect = @{@"x": @0,
                          @"y": @0.1,
@@ -254,8 +256,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                               @"issues": @[],
                               @"untested": untested},
                             0, 0, 8, -1)];
-  NSView *none = [pane valueForKey:@"_none"];
-  NSTextField *card = [pane valueForKey:@"_noneWords"];
+  NSTextField *none = [pane valueForKey:@"_none"], *card = none;
   MVCheck(@"audit: nothing found says no failure was found by these checks and what was not tested, never that it passes", !none.hidden && [card.stringValue isEqual:MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(47)])] && [[pane.rows valueForKey:@"title"] isEqual:@[group(@"Not tested here", 47)]] && !MVClaimsConformance(card.stringValue), card.stringValue);
   // a check with settings, as the parent answers it by name: asked from its menu, its steps as they come, then each
   // setting, what a setting showed, and what was not restored, plainly, with Restore Settings
@@ -433,7 +434,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                @"standard": @"wcag22-aa",
                @"why": @"the target app is not in front",
                @"issues": @[]}];
-  MVCheck(@"audit: why it failed begins as a sentence does, in the band under a head that says the screen was not checked", [pane.head.band.said isEqual:MVCapitalized(MVSentence(@"the target app is not in front"))] && pane.head.band.tone == MVAnswerFailed && [pane.said isEqual:MVWord(@"The screen was not checked")] && none.hidden, pane.head.band.said);
+  MVCheck(@"audit: why it failed begins as a sentence does, in the findings' place, under that the screen was not checked", !unchecked.isHiddenOrHasHiddenAncestor && [unchecked.words.stringValue isEqual:MVCapitalized(MVSentence(@"the target app is not in front"))] && [unchecked.title.stringValue isEqual:MVWord(@"The screen was not checked")] && !unchecked.waits && none.hidden, unchecked.words.stringValue);
   [pane show:MVAuditCounted(@{@"op": @"audit",
                               @"state": @"done",
                               @"standard": @"wcag22-aa",

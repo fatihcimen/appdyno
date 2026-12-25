@@ -1,17 +1,17 @@
 // The Logs pane's state, which its parts in two files share: the log and its search in `LogPane.m`, the app's crash
 // reports in `LogCrashes.m`.
+#import "EmptyState.h"
 #import "Inspector.h"
 #import "LogText.h"
 #import "PaneHead.h"
 #import "Place.h"
-#import "Wait.h"
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @interface MVLogPane () {
   MVSegments *_sections;
-  NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard, *_slack;
+  NSView *_logPart, *_crashPart, *_find, *_buttons, *_logCard;
   NSPopUpButton *_level;
   NSSearchField *_search;
   /// How many times the search's words stand in the lines kept, beside the search; while a long log is searched past a
@@ -26,8 +26,14 @@ NS_ASSUME_NONNULL_BEGIN
   /// Whose log it follows, or that it is paused; and what a device says of its log, in the band under.
   MVPaneHead *_head;
   /// What an empty card says: that the search holds no line; and that the app's first line is awaited, with a spinner.
-  NSTextField *_crashNote, *_empty;
-  MVWaitView *_waiting;
+  NSTextField *_crashNote;
+  /// Over the card while no line stands in it, in a room of its own: the first is waited for, or none holds what is sought.
+  MVEmptyState *_none;
+  NSView *_room;
+  /// In place of the search and the card where the device gives no log at all, or no app is in front: why, in a room of its
+  /// own.
+  MVEmptyState *_away;
+  NSView *_awayRoom;
   NSTextView *_text, *_report;
   MVList *_crashes;
   NSMutableArray<NSDictionary *> *_lines, *_held;

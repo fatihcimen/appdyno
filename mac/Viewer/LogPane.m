@@ -10,7 +10,6 @@ enum { kKeep = 2000,
        // the most lines made at once on the main thread: a search of one letter over 2,500 held it 150 ms
        kAtOnce = 300 };
 /// The widest the card's wait stands: its words wrap under that.
-static const double kWaitWide = 240;
 /// How long a search is made before a spinner says so, in seconds: past a hitch.
 static const double kSpinAfter = 0.1;
 
@@ -119,24 +118,14 @@ static const double kSpinAfter = 0.1;
   _text = MVReadText(@"logText", @"The app's log", &card);
   _logCard = card;
   [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sayCopy) name:NSTextViewDidChangeSelectionNotification object:_text];
-  _empty = MVPaneNote(@"");
-  _empty.alignment = NSTextAlignmentCenter;
-  _waiting = MVNewWait(MVStyleSub, kWaitWide);
-  for (NSView *note in @[_empty, _waiting]) {
-    note.translatesAutoresizingMaskIntoConstraints = NO;
-    [card addSubview:note];
-    [NSLayoutConstraint activateConstraints:@[
-      [note.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
-      [note.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-      [note.widthAnchor constraintLessThanOrEqualToAnchor:card.widthAnchor
-                                                 constant:-24],
-    ]];
-  }
+  _none = [[MVEmptyState alloc] initWithName:@"logNone" symbol:@"magnifyingglass" acts:@[] inPane:YES];
+  _room = _none.room;
+  MVPinEdges(_room, card);
   // what takes the room where no log comes, as the log's card does where one does
-  _slack = [NSView new];
-  _slack.hidden = YES;
-  [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  NSStackView *part = MVPaneStack(@[find, card, _slack], 8);
+  _away = [[MVEmptyState alloc] initWithName:@"logAway" symbol:@"text.alignleft" acts:@[] inPane:YES];
+  _awayRoom = _away.room;
+  _awayRoom.hidden = YES;
+  NSStackView *part = MVPaneStack(@[find, card, _awayRoom], 8);
   [card setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
   return part;
 }
@@ -227,7 +216,7 @@ static const double kSpinAfter = 0.1;
   [self spin:NO];
 }
 
-/// An empty card says why: the app's first line is awaited, with a spinner, or the search holds no line of it. Beside
+/// An empty card says why: the app's first line is awaited, or no line it wrote holds what is sought. Beside
 /// the search, how many times what it holds stands in the lines kept.
 - (void)showEmpty {
   NSString *sought = _search.stringValue;
@@ -238,14 +227,10 @@ static const double kSpinAfter = 0.1;
   _found.stringValue = !hits ? MVWord(@"No matches") : hits == 1 ? MVWord(@"1 match")
                                                                  : MVFormat(@"%@ matches", @[MVCount(hits)]);
   BOOL any = _text.textStorage.length > 0;
-  BOOL waits = !any && !_lines.count;
-  _waiting.words = waits ? MVWord(@"Waiting for the app's first line…") : @"";
-  // its time from when the card began to wait, as every wait says it past 3 s
-  if (waits && !_waiting.since) _waiting.since = [NSDate date];
-  if (!waits) _waiting.since = nil;
-  _waiting.hidden = !waits;
-  _empty.hidden = any || !_lines.count;
-  _empty.stringValue = sought.length ? MVFormat(@"No line holds “%@”", @[sought]) : @"";
+  _none.waits = !_lines.count;
+  _room.hidden = any || !(_none.waits || sought.length);
+  if (_none.waits) [_none say:MVWord(@"Waiting for the app's first line") words:MVWord(@"Lines show here as the app writes them.")];
+  else [_none say:MVFormat(@"No line holds “%@”", @[sought]) words:@""];
   [self sayCopy];
 }
 
@@ -396,10 +381,11 @@ static const double kSpinAfter = 0.1;
   }
   if ([m[@"note"] isKindOfClass:NSString.class]) {
     _note = m[@"note"];
-    // a device that gives no log at all: its note alone, and what works on a log hidden, until another note comes
+    // a device that gives no log at all, or no app to read: why alone, and what works on a log hidden, until another comes
     BOOL none = [m[@"none"] boolValue];
     _find.hidden = _buttons.hidden = _logCard.hidden = none;
-    _slack.hidden = !none;
+    _awayRoom.hidden = !none;
+    if (none) [_away say:MVWord(@"No log to show") words:MVSentence(_note)];
   }
   NSArray *lines = [m[@"lines"] isKindOfClass:NSArray.class] ? m[@"lines"] : @[];
   if (_paused) [_held addObjectsFromArray:lines];
@@ -408,13 +394,13 @@ static const double kSpinAfter = 0.1;
 }
 
 /// The head: paused; else whose log it is, as it comes, where a device says nothing of it; and what a device says of its
-/// log, whole, in the band under.
+/// log, whole, in the band under, or in the pane's middle where there is no log to stand over.
 - (void)sayAbout {
   // the app's name, and what a device says of its log, keep its words as they are
   BOOL follows = _app.length && !_note.length;
   [_head say:_paused ? MVWord(@"Paused") : follows ? MVFormat(@"The log of %@, as it comes", @[_app])
                                                    : MVWord(@"The app's log")];
-  if (_note.length) [_head tell:MVSentence(_note) what:@"" tone:MVAnswerCaution];
+  if (_note.length && _awayRoom.hidden) [_head tell:MVSentence(_note) what:@"" tone:MVAnswerCaution];
   else [_head clear];
 }
 

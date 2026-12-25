@@ -281,12 +281,13 @@ static void checkShut(MVDataPane *pane) {
   NSString *line = @"%@'s data opens only from a debuggable build. Install a debuggable build of yours to see its files, preferences and databases here.";
   [pane show:shut];
   MVPump(0.1);
+  MVEmptyState *none = [pane valueForKey:@"_none"];
   NSMutableArray<NSString *> *shown = [NSMutableArray array];
   shownWords(pane, shown);
-  MVCheck(@"data: an app no one may read says so by its name, with what to do, whole in the band under the head, and shows no part, card or button", [shown isEqual:(@[MVFormat(@"The data of %@", @[@"Release App"]), MVFormat(line, @[@"Release App"])])] && [pane.head.band.said isEqual:MVFormat(line, @[@"Release App"])] && pane.head.band.tone == MVAnswerCaution, [shown componentsJoinedByString:@" | "]);
+  MVCheck(@"data: an app no one may read says so by its name, with what to do, whole in the middle of the pane, and shows no part, card or button", [shown isEqual:(@[MVFormat(@"The data of %@", @[@"Release App"]), MVWord(@"This build keeps its data closed"), MVFormat(line, @[@"Release App"])])] && !none.waits, [shown componentsJoinedByString:@" | "]);
   MVTestTurkish(YES);
   [pane show:shut];
-  NSString *turkish = pane.head.band.said, *table = MVSentence(MVFormat(line, @[@"Release App"]));
+  NSString *turkish = none.words.stringValue, *table = MVSentence(MVFormat(line, @[@"Release App"]));
   MVTestTurkish(NO);
   NSString *whole = @"Release App uygulamasının verileri yalnızca debug derlemesinde açılır. Dosyalarını, tercihlerini ve veritabanlarını burada görmek için kendi debug derlemenizi kurun.";
   MVCheck(@"data: in Turkish that line is whole, and no row of another sentence takes it", [turkish isEqual:whole] && ![table containsString:@"üzerinde"], [NSString stringWithFormat:@"%@ | %@", turkish, table]);
