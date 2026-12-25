@@ -6,6 +6,7 @@ const double MVPageApart = 24, MVPageWords = 28;
 static const double kSentenceWide = 560, kUnderTitle = 4, kUnderHeading = 8, kRowTall = 10, kMark = 14, kMarkWide = 16;
 /// A word's share of its row, and what is between it and what it means.
 static const double kWordShare = 0.3, kWordGap = 16;
+static const double kFormRow = 32, kFormGap = 8, kFormInset = 4;
 static const double kPointedAlpha = 0.14, kPointedOut = 12, kPointedRound = 10, kPointedSeconds = 1.6;
 
 /// `view` in `holder`, free to be placed by what the caller says of its edges.
@@ -104,6 +105,23 @@ NSView *MVPairRow(NSString *word, NSString *meaning) {
   tight.priority = NSLayoutPriorityDefaultLow;
   tight.active = YES;
   return row;
+}
+
+NSView *MVFormRow(NSString *asks, NSArray<NSView *> *controls) {
+  NSTextField *label = MVText(asks, MVStyleBody);
+  [label setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  for (NSView *control in controls) {
+    [control setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    // a stack holds its parts by a priority of its own
+    if ([control isKindOfClass:NSStackView.class]) [(NSStackView *)control setHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+  }
+  NSView *row = MVPlaceRow(label, controls);
+  [row.heightAnchor constraintGreaterThanOrEqualToConstant:kFormRow].active = YES;
+  return row;
+}
+
+NSView *MVFormBox(NSArray<NSView *> *rows) {
+  return MVCard(MVPageRows(rows, 0), kFormInset);
 }
 
 @interface MVPointedView : NSView

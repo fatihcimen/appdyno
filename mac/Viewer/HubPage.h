@@ -24,6 +24,10 @@ NSView *MVMarkedRow(NSView *_Nullable mark, NSTextField *title, NSView *words);
 NSView *MVPageMark(NSString *symbol);
 /// A word, and beside it what it means.
 NSView *MVPairRow(NSString *word, NSString *meaning);
+/// A form's row: what is asked at its left, and at its right the controls that answer it, each as wide as it is.
+NSView *MVFormRow(NSString *asks, NSArray<NSView *> *controls);
+/// A form's rows in one group, a line between each two.
+NSView *MVFormBox(NSArray<NSView *> *rows);
 /// The row a person was brought to stands on the accent a moment, as where it stands is not where they looked.
 void MVPointOut(NSView *row);
 

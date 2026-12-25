@@ -1,5 +1,6 @@
 // Tools: what appdyno does at a terminal, from the window. Each row is a command of the parent's own table, run by the parent
-// as a person would run it. A section has its colour, and an index that stays in sight while the page scrolls.
+// as a person would run it. What they work on is chosen once over them, where what is still to choose is said too.
+#import "HubPage.h"
 #import "HubParts.h"
 #import "Inspector.h"
 #import "RunPage.h"
@@ -7,7 +8,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kFieldWide = 300, kIndexTile = 18, kIndexHigh = 36, kIndexGap = 10;
+static const double kFieldWide = 300, kFolderWide = 214;
 
 /// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button.
 static NSArray<NSDictionary *> *sections(BOOL fromApp) {
@@ -25,8 +26,6 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   }
   return @[
     @{@"title": @"Performance Gate",
-      @"symbol": @"gauge.with.dots.needle.33percent",
-      @"hue": @0,
       @"rows": @[
         @[@"baseline", @"Save as Baseline", @"Keep the newest runs as what later ones are compared with.", @"a", @"Save"],
         @[@"compare", @"Compare with Baseline", @"Say whether the newest runs got worse.", @"a", @"Compare"],
@@ -34,13 +33,9 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
         @[@"survey", @"Measure Everything", @"Run each performance measure on the device in turn, then gather the results in one report page. The app restarts.", @"ad", @"Start"],
       ]},
     @{@"title": @"Flows",
-      @"symbol": @"arrow.triangle.branch",
-      @"hue": @1,
       @"rows": @[@[@"flows", @"Run Flows", @"Replay every flow in the folder on the device.", @"df", @"Run"]]},
     // appdyno's own simulators and emulators for lanes, with what `pool status` says of them above its rows
     @{@"title": @"Pool",
-      @"symbol": @"square.stack.3d.down.right",
-      @"hue": @5,
       @"pool": @YES,
       @"rows": @[
         @[@"pool-up", @"Boot the Pool", @"Bring each kind up to its target: the pool's own devices first, then new copies.", @"t", @"Boot"],
@@ -49,21 +44,15 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
         @[@"lanes", @"Run Flows in Lanes", @"Share a folder's flows among devices, a lane each, and open one page at the end.", @"", @"Run…"],
       ]},
     @{@"title": @"Record",
-      @"symbol": @"record.circle",
-      @"hue": @2,
       @"rows": @[
         @[@"timeline", @"Timeline", @"Keep video, touches, frames and requests on one clock for 30 s.", @"ad", @"Record"],
         @[@"flight", @"Flight Recorder", @"Keep the last seconds of the app, saved on a crash or a stall, until you stop it.", @"ad", @"Start"],
         @[@"measure", @"Measure While I Test", @"Watch the app while you run your own tests elsewhere, until you stop it.", @"ad", @"Start"],
       ]},
     @{@"title": @"Reports",
-      @"symbol": @"chart.bar.doc.horizontal",
-      @"hue": @3,
       @"rows": @[@[@"dashboard", @"Dashboard", @"Write one page of what was measured, and open it.", @"", @"Open"]]},
     // the one section whose rows differ from the app or not
     @{@"title": @"This Mac",
-      @"symbol": @"desktopcomputer",
-      @"hue": @4,
       @"mac": @YES,
       @"rows": mac},
   ];
@@ -74,13 +63,10 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 @implementation MVToolsPane {
   NSMutableDictionary<NSString *, MVToolRow *> *_rows;
-  /// Each section by its place in the index, null until it is made.
-  NSMutableArray *_sectionViews;
   NSTextField *_app, *_folder, *_target;
   NSPopUpButton *_device;
   NSArray<NSString *> *_apps;
-  NSStackView *_column, *_index;
-  NSScrollView *_page;
+  NSStackView *_column;
   NSDictionary *_shownDevice;
   BOOL _fromApp;
   MVPoolPane *_pool;
@@ -94,27 +80,11 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _column = MVPlaceColumn(@[], 18);
-    _index = [NSStackView stackViewWithViews:@[]];
-    _index.spacing = 12;
-    _index.edgeInsets = NSEdgeInsetsMake(0, 14, 0, 14);
-    _page = MVPlacePage(_column);
-    _page.automaticallyAdjustsContentInsets = NO;
-    NSView *bar = MVGlass(_index, kIndexHigh / 2, YES);
-    for (NSView *part in @[_page, bar]) {
-      part.translatesAutoresizingMaskIntoConstraints = NO;
-      [self addSubview:part];
-    }
-    [NSLayoutConstraint activateConstraints:@[
-      [bar.topAnchor constraintEqualToAnchor:self.safeAreaLayoutGuide.topAnchor
-                                    constant:kIndexGap],
-      [bar.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
-      [bar.heightAnchor constraintEqualToConstant:kIndexHigh],
-      [_page.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [_page.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [_page.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-      [_page.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-    ]];
+    _column = MVPlaceColumn(@[], MVPageApart);
+    NSScrollView *page = MVPlacePage(_column);
+    page.frame = self.bounds;
+    page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [self addSubview:page];
     _pool = [MVPoolPane new];
     __weak MVToolsPane *weak = self;
     _pool.onCount = ^{
@@ -125,73 +95,42 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   return self;
 }
 
-/// The page runs on under the index, and starts below it.
-- (void)layout {
-  [super layout];
-  _page.contentInsets = NSEdgeInsetsMake(self.safeAreaInsets.top + kIndexHigh + kIndexGap, 0, 0, 0);
-}
-
 - (void)build {
   _rows = [NSMutableDictionary dictionary];
-  _sectionViews = [NSMutableArray array];
-  [_column addArrangedSubview:MVPlaceHead(@"wrench.and.screwdriver", MVHueTile(3), @"Tools", @"What a terminal would do, from here: measure, compare, record and report.")];
-  [_column addArrangedSubview:[self subjectCard]];
-  // the index and each section come a pass each once the page is first in a window, as it fades in, a section made as it
-  // comes: all made at once, and the first shown with the page, held its first pass past 50 ms
-  NSMutableArray<NSView *> *chips = [NSMutableArray array];
-  NSStackView *column = _column, *index = _index;
-  NSMutableArray<dispatch_block_t> *later = [NSMutableArray arrayWithObject:^{
-    for (NSView *chip in chips) [index addArrangedSubview:chip];
-  }];
+  NSView *head = MVPageHead(@"Tools", @"What a terminal would do, from here: measure, compare, record and report.");
+  [_column addArrangedSubview:head];
+  [_column addArrangedSubview:[self subject]];
+  [_column setCustomSpacing:16 afterView:head];
+  // each section comes in a pass of its own once the page is first in a window, as it fades in, made as it comes: all
+  // made at once, and the first shown with the page, held its first pass past 50 ms
+  NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
   __weak MVToolsPane *weak = self;
-  [sections(_fromApp) enumerateObjectsUsingBlock:^(NSDictionary *section, NSUInteger at, __unused BOOL *stop) {
-    [self->_sectionViews addObject:NSNull.null];
-    [later addObject:^{
-      [weak addSection:at to:column];
-    }];
-    [chips addObject:[self indexButton:section at:at]];
+  for (NSUInteger at = 0; at < sections(_fromApp).count; at++) [later addObject:^{
+    [weak addSection:at];
   }];
   _later = later;
   [self refreshRows];
 }
 
 /// The section at `at` as the page lists them now, with its rows as they stand.
-- (void)addSection:(NSUInteger)at to:(NSStackView *)column {
+- (void)addSection:(NSUInteger)at {
   NSDictionary *section = sections(_fromApp)[at];
-  NSStackView *rows = MVPlaceColumn(section[@"pool"] ? @[_pool.view] : @[], 0);
-  [self fill:rows with:section];
+  NSStackView *rows = MVPageRows([self rowsOf:section], MVPageWords);
   if (section[@"mac"]) _macRows = rows;
-  NSView *whole = MVPlaceColumn(@[MVText(section[@"title"], MVStyleStrong), MVCard(rows, 2)], 6);
-  _sectionViews[at] = whole;
-  [column addArrangedSubview:whole];
+  NSStackView *whole = MVPageSection(section[@"title"], section[@"pool"] ? @[_pool.view, rows] : @[rows]);
+  if (section[@"pool"]) [whole setCustomSpacing:16 afterView:_pool.view];
+  [_column addArrangedSubview:whole];
   [self refreshRows];
 }
 
-- (void)fill:(NSStackView *)rows with:(NSDictionary *)section {
-  for (NSArray<NSString *> *row in section[@"rows"]) {
-    if (rows.arrangedSubviews.count) [rows addArrangedSubview:MVSeparator()];
-    [rows addArrangedSubview:[self rowFor:row hue:[section[@"hue"] integerValue]]];
-  }
-}
-
-- (NSView *)indexButton:(NSDictionary *)section at:(NSUInteger)at {
-  NSButton *button = [MVBarButton buttonWithTitle:MVWord(section[@"title"]) target:self action:@selector(indexClicked:)];
-  button.identifier = [NSString stringWithFormat:@"index:%lu", (unsigned long)at];
-  button.bordered = NO;
-  button.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
-  button.contentTintColor = MVInkColor();
-  NSStackView *chip = [NSStackView stackViewWithViews:@[MVTile(section[@"symbol"], MVHueTile([section[@"hue"] integerValue]), kIndexTile), button]];
-  chip.spacing = 4;
-  return chip;
-}
-
-- (void)indexClicked:(NSButton *)sender {
-  NSView *section = _sectionViews[[sender.identifier substringFromIndex:@"index:".length].integerValue];
-  if ([section isKindOfClass:NSView.class]) [section scrollRectToVisible:section.bounds];
+- (NSArray<NSView *> *)rowsOf:(NSDictionary *)section {
+  NSMutableArray<NSView *> *rows = [NSMutableArray array];
+  for (NSArray<NSString *> *about in section[@"rows"]) [rows addObject:[self rowFor:about]];
+  return rows;
 }
 
 /// What the rows run on: one app, one device and one folder, chosen once for all of them.
-- (NSView *)subjectCard {
+- (NSView *)subject {
   NSString *kept = _app.stringValue;
   _app = [NSTextField textFieldWithString:kept ?: MVFrontAppId() ?
                                                                  : @""];
@@ -209,34 +148,19 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   _folder.accessibilityLabel = MVWord(@"Folder");
   _folder.delegate = self;
   NSView *folderPlate = MVFieldPlate(_folder, nil);
-  [folderPlate.widthAnchor constraintEqualToConstant:kFieldWide - 86].active = YES;
+  [folderPlate.widthAnchor constraintEqualToConstant:kFolderWide].active = YES;
   _device = MVDeviceChoice(self, @selector(deviceChosen:));
   NSStackView *folder = [NSStackView stackViewWithViews:@[folderPlate, MVPlaceButton(@"Choose…", @"chooseFolder", self, @selector(chooseFolder:))]];
-  NSGridView *grid = [NSGridView gridViewWithViews:@[@[MVText(@"App", MVStyleStrong), appPlate], @[MVText(@"Device", MVStyleStrong), _device], @[MVText(@"Folder", MVStyleStrong), folder]]];
-  grid.rowSpacing = 8;
-  grid.columnSpacing = 12;
-  [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
-  // a name on the line of its field's words, where the top would stand it above them
-  grid.yPlacement = NSGridCellPlacementCenter;
   [self fillDevice:_shownDevice];
-  // its own width: stretched to a column, what it does with the rest differs from one launch to the next
-  NSView *held = [NSView new];
-  grid.translatesAutoresizingMaskIntoConstraints = NO;
-  [held addSubview:grid];
-  [NSLayoutConstraint activateConstraints:@[
-    [grid.topAnchor constraintEqualToAnchor:held.topAnchor],
-    [grid.bottomAnchor constraintEqualToAnchor:held.bottomAnchor],
-    [grid.leadingAnchor constraintEqualToAnchor:held.leadingAnchor],
-    [grid.trailingAnchor constraintLessThanOrEqualToAnchor:held.trailingAnchor],
-  ]];
-  _target = MVParagraph(@"", MVStyleSub);
+  _target = MVParagraph(@"", MVStyleCallout);
+  _target.textColor = MVQuietColor();
   // an app's id and a device's name are their own
   MVHoldContent(_target);
-  return MVCard(MVPlaceColumn(@[held, _target], 8), 12);
+  return MVPlaceColumn(@[MVFormBox(@[MVFormRow(@"App", @[appPlate]), MVFormRow(@"Device", @[_device]), MVFormRow(@"Folder", @[folder])]), _target], 8);
 }
 
-- (NSView *)rowFor:(NSArray<NSString *> *)about hue:(NSInteger)hue {
-  MVToolRow *row = [[MVToolRow alloc] initWithAbout:about hue:hue owner:self run:@selector(rowClicked:) open:@selector(openClicked:)];
+- (NSView *)rowFor:(NSArray<NSString *> *)about {
+  MVToolRow *row = [[MVToolRow alloc] initWithAbout:about owner:self run:@selector(rowClicked:) open:@selector(openClicked:)];
   _rows[about[0]] = row;
   if ([about[0] isEqual:@"clients-preview"]) _rows[@"clients"] = row;
   return row.view;
@@ -303,8 +227,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   // a section not made yet is made as the page lists it then
   if (!_macRows) return;
   for (NSArray<NSString *> *row in [sections(!_fromApp).lastObject[@"rows"] arrayByAddingObject:@[@"clients"]]) [_rows removeObjectForKey:row[0]];
-  for (NSView *view in _macRows.arrangedSubviews.copy) [view removeFromSuperview];
-  [self fill:_macRows with:sections(_fromApp).lastObject];
+  MVFillPageRows(_macRows, [self rowsOf:sections(_fromApp).lastObject], MVPageWords);
   [self refreshRows];
 }
 
@@ -317,7 +240,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   return [row.needs containsString:@"t"] ? _pool.lacks : nil;
 }
 
-/// A row says for itself what it lacks.
+/// What is still to choose is said once over the rows, and by each button that waits for it.
 - (void)refreshRows {
   for (MVToolRow *row in _rows.allValues) [row needs:row.running ? nil : [self lackOf:row]];
   _target.stringValue = MVToolTarget(_app.stringValue, _shownDevice ? MVDeviceRow(_shownDevice).title : nil, MVFrontAppId());

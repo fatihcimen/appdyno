@@ -1,12 +1,13 @@
 // One row of Tools: what it does, and once it has run, what came of it in a person's words, with its device, how long it
 // took and its page. What the command said in full stays behind Show Details, as it is full of ids and paths, but for a
 // failure, whose reason is in it.
+#import "HubPage.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Words.h"
 
 static const NSUInteger kLinesShown = 10;
-static const double kRowLeast = 40, kRowInset = 7, kShowSeconds = 0.2, kTileSide = 30, kEndGrows = 1.35, kWaitWide = 320;
+static const double kShowSeconds = 0.2, kEndGrows = 1.35, kWaitWide = 320;
 
 /// A row's own mark.
 static NSString *symbolOf(NSString *name) {
@@ -62,7 +63,6 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   /// A run under way, as every wait is shown, in its result's place; its Stop is the row's own button.
   MVWaitView *_wait;
   NSStackView *_resultLine;
-  NSView *_lackChip;
   NSButton *_open, *_details;
   NSView *_logCard;
   NSMutableString *_said;
@@ -72,14 +72,13 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   BOOL _opened;
 }
 
-- (instancetype)initWithAbout:(NSArray<NSString *> *)about hue:(NSInteger)hue owner:(id)owner run:(SEL)run open:(SEL)open {
+- (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open {
   if ((self = [super init])) {
     NSString *name = about[0];
     _needs = about[3];
     _verb = about[4];
     _button = MVPlacePrimary(_verb, [@"run:" stringByAppendingString:name], owner, run);
     _button.quiet = YES;
-    _button.hue = MVHue(hue);
     _open = MVPlaceButton(@"Open", [@"open:" stringByAppendingString:name], owner, open);
     _details = MVPlaceButton(@"Show Details", [@"details:" stringByAppendingString:name], self, @selector(toggleDetails:));
     _open.hidden = _details.hidden = YES;
@@ -95,21 +94,13 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
     _resultLine.hidden = YES;
     _meta = MVContentText(@"", MVStyleSub);
     _meta.hidden = YES;
-    _lackChip = MVChip(@"circle.dashed", @"", MVQuietColor());
-    _lackChip.hidden = YES;
     NSStackView *lines = MVPlaceColumn(@[_title, _hint, _resultLine, _meta], 1);
     [lines setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *words = [NSStackView stackViewWithViews:@[MVTile(symbolOf(name), MVHueTile(hue), kTileSide), lines]];
-    words.spacing = 12;
-    words.distribution = NSStackViewDistributionFill;
-    NSView *top = MVPlaceRow(words, @[_details, _open, _lackChip, _button]);
-    [top.heightAnchor constraintGreaterThanOrEqualToConstant:kRowLeast].active = YES;
     _log = MVCodeText(@"");
     _logCard = MVCard(_log, 8);
     _logCard.hidden = YES;
-    NSStackView *whole = MVPlaceColumn(@[top, _logCard], 4);
-    whole.edgeInsets = NSEdgeInsetsMake(kRowInset, 0, kRowInset, 0);
-    _view = whole;
+    NSStackView *whole = MVPlaceColumn(@[MVPlaceRow(lines, @[_details, _open, _button]), _logCard], 8);
+    _view = MVMarkedRow(MVPageMark(symbolOf(name)), _title, whole);
   }
   return self;
 }
@@ -120,9 +111,7 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
 
 - (void)needs:(nullable NSString *)lack {
   _button.enabled = !lack;
-  _button.hidden = lack != nil;
-  _lackChip.hidden = !lack;
-  if (lack) MVChipSay(_lackChip, lack);
+  _button.toolTip = lack ? MVWord(lack) : nil;
 }
 
 /// Its result line in its hint's place, coming in the first time: what a run is at while it runs, what it came to once
