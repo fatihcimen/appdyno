@@ -275,8 +275,7 @@ extension JsonTree {
   }
 }
 
-/// A row that draws its words itself: a tree of thousands then opens and is stepped through with no field for each.
-final class JsonCell: NSTableCellView, MVShowsWords {
+final class JsonCell: DrawnCell {
   var row = JsonRow(words: "", inks: []) {
     didSet {
       toolTip = row.words
@@ -284,30 +283,7 @@ final class JsonCell: NSTableCellView, MVShowsWords {
     }
   }
 
-  init(named name: NSUserInterfaceItemIdentifier) {
-    super.init(frame: NSRect(x: 0, y: 0, width: 100, height: 18))
-    identifier = name
-  }
-
-  @available(*, unavailable)
-  required init?(coder _: NSCoder) { nil }
-
-  var shownWords: String { row.words }
-  override var isFlipped: Bool { true }
-  override var backgroundStyle: NSView.BackgroundStyle {
-    didSet { needsDisplay = true }
-  }
-
-  override func viewDidChangeEffectiveAppearance() {
-    super.viewDidChangeEffectiveAppearance()
-    needsDisplay = true
-  }
-
-  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
-  private var over: NSColor? {
-    if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
-    return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil
-  }
+  override var shownWords: String { row.words }
 
   override func draw(_: NSRect) {
     let font = MVPaneMono(12, .regular), over = over
@@ -339,8 +315,4 @@ final class JsonCell: NSTableCellView, MVShowsWords {
     guard let mark = row.current ?? row.marks.first, wide(line, 0, NSMaxRange(mark)) > bounds.width else { return 0 }
     return max(0, mark.location - 8)
   }
-
-  override func isAccessibilityElement() -> Bool { true }
-  override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
-  override func accessibilityValue() -> Any? { row.words }
 }

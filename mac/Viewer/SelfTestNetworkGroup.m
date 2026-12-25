@@ -95,15 +95,13 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
            @"afterMb": @(after)};
 }
 
-/// The open list's row height, the size of the path in its first row in sight and of the first of its card's words: a
+/// The open list's row height, the size of the path in its first row in sight and the height of a row of its card's body: a
 /// chosen row scrolled out of sight as the rows grew has no cell to read.
 static NSArray<NSNumber *> *sizes(MVNetworkTable *list, MVNetworkDetailView *card) {
   NSTableView *table = list.tableView;
   NSInteger first = (NSInteger)[table rowsInRect:table.visibleRect].location;
   MVNetworkCell *cell = first < table.numberOfRows ? [table viewAtColumn:[table columnWithIdentifier:@"path"] row:first makeIfNecessary:YES] : nil;
-  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
-  NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
-  return @[@(table.rowHeight), @(cell.font.pointSize), @(set.pointSize)];
+  return @[@(table.rowHeight), @(cell.font.pointSize), @([(NSTableView *)MVViewNamed([card valueForKey:@"_answer"], @"networkTreeRows") rowHeight])];
 }
 
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes) {
@@ -174,6 +172,11 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   grouped = grouped && list.shown.count == 5000;
   // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again, each
   // in a pass of its own, the longest timed
+  [list selectKey:@"12500"];
+  list.onSelect(list.selected);
+  [pane show:detail];
+  [response performClick:nil];
+  [home layoutIfNeeded];
   NSArray<NSNumber *> *small = sizes(list, card);
   double sized = MVLongestHold(0.5, ^{ MVSetPaneText(MVPaneTextLarge); }, NULL);
   MVPumpUntil(2, ^BOOL {

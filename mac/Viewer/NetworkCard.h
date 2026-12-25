@@ -44,6 +44,20 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 - (nullable NSColor *)inkOf:(NSString *)piece NS_SWIFT_NAME(ink(of:));
 @end
 
+/// A request's headers, what came back and what was sent, each a name and its value, and a find over them.
+@interface MVHeadersPage : NSView
+/// The headers of these parts of the request `entry`; told again of the same request, what was opened, chosen, looked for
+/// and in sight stays.
+- (void)showParts:(NSDictionary *)parts of:(NSDictionary *)entry;
+/// The words the list was searched by; and a value's requests alone are asked for.
+@property(nonatomic, copy) NSString *listWords;
+@property(nonatomic, copy, nullable) void (^onOnly)(NSString *value);
+- (void)find:(NSTextFinderAction)action;
+- (BOOL)finds:(NSTextFinderAction)action;
+/// What it shows as a person reads it, a line to a row; and which place of how many its find is at.
+@property(nonatomic, readonly) NSString *shown, *count;
+@end
+
 /// What is done with a value of a JSON body, as its menu and the Network menu have it: aimed at `target`, or with none at
 /// whatever has the keyboard.
 NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target);

@@ -188,8 +188,6 @@ NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
 /// what may be chosen, which `target` fills as it opens.
 NSMenuItem *MVNetworkBarItem(NSString *name, id target);
 
-/// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
-NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
 /// A socket's or a stream's messages as the parent gives them: each with when, which way, what and how long, then its
 /// text; how many there are and match; why there are none to show; and the field whose words the op chooses them by.
 NSAttributedString *MVNetworkMessagesText(NSArray *messages);

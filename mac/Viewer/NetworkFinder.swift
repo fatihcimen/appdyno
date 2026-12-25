@@ -1,6 +1,6 @@
-// The find field over a body of the Network window's card: its words, which place of how many is shown, and the two
+// The find field over a page of the Network window's card: its words, which place of how many is shown, and the two
 // marks that go to the next and the one before. Return goes on, ⇧Return back, and Esc clears it and gives the keyboard
-// back to the body.
+// back to what it is looked for in.
 import AppKit
 
 private let fieldLeast = 112.0, fieldMost = 200.0, apart = 6.0
@@ -24,10 +24,13 @@ extension NSView {
   var onStep: ((Int) -> Void)?
   var onDone: (() -> Void)?
 
-  override init(frame: NSRect) {
-    super.init(frame: frame)
-    field.identifier = NSUserInterfaceItemIdentifier("networkBodyFind")
-    field.placeholderString = MVWord("Find in Body")
+  /// What the list's words put in the field: only a person's own stay from one request to the next.
+  private var seeded = ""
+
+  init(named name: String, hint: String) {
+    super.init(frame: .zero)
+    field.identifier = NSUserInterfaceItemIdentifier(name)
+    field.placeholderString = MVWord(hint)
     field.setAccessibilityLabel(field.placeholderString)
     field.controlSize = .small
     field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -53,6 +56,19 @@ extension NSView {
     set { field.stringValue = newValue }
   }
   var said: String { count.isHidden ? "" : count.stringValue }
+
+  /// The words the list was searched by, where a text shown anew has them, in the field: all of them as they stand
+  /// together, else the first of them it has. A person's own words stay. Gives whether others stand there now.
+  func seed(_ listWords: String, in text: NSString?) -> Bool {
+    guard words == seeded else { return false }
+    let all = listWords.trimmed, before = words
+    let has = { (one: String) in
+      !one.isEmpty && text.map { !BodyFind(one, in: $0, most: 1).found.isEmpty } == true
+    }
+    seeded = ([all] + all.components(separatedBy: " ")).first(where: has) ?? ""
+    if seeded != before { words = seeded }
+    return seeded != before
+  }
 
   func say(_ find: BodyFind?) {
     count.stringValue = find?.said ?? ""
@@ -83,7 +99,10 @@ extension NSView {
   @objc private func goOn() { onStep?(1) }
   @objc private func goBack() { onStep?(-1) }
 
-  func controlTextDidChange(_: Notification) { onWords?() }
+  func controlTextDidChange(_: Notification) {
+    seeded = ""
+    onWords?()
+  }
 
   func control(_: NSControl, textView _: NSTextView, doCommandBy command: Selector) -> Bool {
     switch command {
@@ -91,6 +110,7 @@ extension NSView {
       onStep?(NSApp.currentEvent?.modifierFlags.contains(.shift) == true ? -1 : 1)
     case #selector(NSResponder.cancelOperation(_:)):
       field.stringValue = ""
+      seeded = ""
       onWords?()
       onDone?()
     default: return false

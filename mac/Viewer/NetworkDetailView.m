@@ -35,6 +35,7 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kWordsWide = 360;
   MVWaterfall *_fall;
   /// What was sent and what came back, each made as it first shows: one keeps its place while the other is read.
   MVBodyView *_sent, *_answer;
+  MVHeadersPage *_headers;
   MVSegments *_sections;
   NSSearchField *_find;
   /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
@@ -131,24 +132,43 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kWordsWide = 360;
   [self fill];
 }
 
+/// A page in the well, as large as it is under its line.
+- (void)fillWell:(NSView *)page {
+  page.translatesAutoresizingMaskIntoConstraints = NO;
+  [_well addSubview:page];
+  [NSLayoutConstraint activateConstraints:@[
+    [page.topAnchor constraintEqualToAnchor:_well.topAnchor
+                                   constant:1],
+    [page.bottomAnchor constraintEqualToAnchor:_well.bottomAnchor],
+    [page.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor],
+    [page.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor],
+  ]];
+}
+
+/// What asks for the requests that hold a value alone.
+- (void (^)(NSString *))only {
+  __weak MVNetworkDetailView *weak = self;
+  return ^(NSString *value) {
+    if (weak.onValue) weak.onValue(@"networkOnlyValue", value);
+  };
+}
+
+- (MVHeadersPage *)headers {
+  if (_headers) return _headers;
+  _headers = [MVHeadersPage new];
+  _headers.onOnly = [self only];
+  [self fillWell:_headers];
+  return _headers;
+}
+
 /// The body that came back, or that was sent, in the well.
 - (MVBodyView *)bodyOf:(BOOL)answer {
   MVBodyView *had = answer ? _answer : _sent;
   if (had) return had;
   MVBodyView *body = [MVBodyView new];
-  body.translatesAutoresizingMaskIntoConstraints = NO;
-  [_well addSubview:body];
-  [NSLayoutConstraint activateConstraints:@[
-    [body.topAnchor constraintEqualToAnchor:_well.topAnchor
-                                   constant:1],
-    [body.bottomAnchor constraintEqualToAnchor:_well.bottomAnchor],
-    [body.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor],
-    [body.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor],
-  ]];
+  [self fillWell:body];
   __weak MVNetworkDetailView *weak = self;
-  body.onOnly = ^(NSString *value) {
-    if (weak.onValue) weak.onValue(@"networkOnlyValue", value);
-  };
+  body.onOnly = [self only];
   body.onAnswer = ^(NSString *path) {
     if (weak.onValue) weak.onValue(@"networkMockFrom", path);
   };
@@ -333,14 +353,17 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kWordsWide = 360;
   else if (_reading) none = MVWord(@"Reading");
   else if (lost) none = lost;
   else if (!_parts) none = _why ?: MVWord(@"This way of capturing keeps no headers or bodies.");
-  else if (at == 0) text = MVNetworkHeadersText(@[@[MVWord(@"Request"), _parts[@"requestHeaders"] ?: @[]], @[MVWord(@"Response"), _parts[@"responseHeaders"] ?: @[]]]);
-  else {
+  else if (at == 0) {
+    self.headers.listWords = _listWords ?: @"";
+    [_headers showParts:_parts of:_entry];
+  } else {
     MVBodyView *body = [self bodyOf:at == 2];
     body.listWords = _listWords ?: @"";
     [body showParts:_parts of:_entry answer:at == 2];
   }
   _none.stringValue = none ?: @"";
   _none.hidden = !none;
+  _headers.hidden = none || text || at != 0;
   _sent.hidden = none || text || at != 1;
   _answer.hidden = none || text || at != 2;
   [self setText:none ? nil : text follows:at == 3];
@@ -385,12 +408,14 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kWordsWide = 360;
 - (BOOL)finds:(NSTextFinderAction)action {
   if (!_entry || _well.hidden || !_none.hidden) return NO;
   if (self.body) return [self.body finds:action];
+  if (_headers && !_headers.hidden) return [_headers finds:action];
   return action == NSTextFinderActionShowFindInterface || _findRow.hidden;
 }
 
 - (void)find:(NSTextFinderAction)action {
   if (![self finds:action]) return;
   if (self.body) return [self.body find:action];
+  if (_headers && !_headers.hidden) return [_headers find:action];
   if (!_findRow.hidden) return (void)[self.window makeFirstResponder:_find];
   NSMenuItem *item = [NSMenuItem new];
   item.tag = action;
@@ -398,8 +423,9 @@ static const double kInset = 14, kTop = 12, kWellTop = 10, kWordsWide = 360;
 }
 
 - (NSString *)shown {
-  return !_none.hidden ? _none.stringValue : self.body ? self.body.shown
-                                                       : [_text.string copy];
+  if (!_none.hidden) return _none.stringValue;
+  return self.body ? self.body.shown : _headers && !_headers.hidden ? _headers.shown
+                                                                    : [_text.string copy];
 }
 
 - (NSString *)head {

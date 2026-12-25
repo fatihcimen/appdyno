@@ -22,6 +22,7 @@
 
 ### Değişenler
 
+- Ağ penceresinde bir isteğin başlıkları bir tablodur: önce gelen, sonra gönderilen; uzun bir değer üç satırda durur ve bir tıklamayla bütünüyle açılır; noktaların yerinde kilitle **Gizli** yazar. **Gövdede Bul** onların içinde de arar ve bulduğu değeri açar.
 - Ağ penceresinde bir JSON gövdesi ağaç olarak açılır; **Ağaç**, **Metin** ve **Yapı** üstünde sözcük olarak durur. **Gövdede Bul** ağaçta ve metinde aynı çalışır: her yeri işaretler, kaçıncısının göründüğünü söyler ve sonrakine gider. Listenin arandığı sözcükler gövdede hemen aranır. Ağaç yalnızca eşleşen satırları bırakıyordu, metinde Mac'in kendi arama çubuğu vardı ve ikisi de listenin aramasını bilmiyordu.
 - Gövdenin altındaki satır, seçilen değeri yoluyla adlandırır; bir tıklama yolu kopyalar.
 - Ağ penceresi artık daha çok istek gösteriyor ve liste daha yukarıda başlıyor: ilk istek pencerenin tepesinden 110 punto aşağıda. Listenin üstündeki çubuk onu **Başarısız**, **Sahte yanıt** ve **Duraklatıldı** ile, yönteme, duruma, türe ve host'a göre, her birinin sayısıyla daraltıyor, bir host'u da gizliyor.

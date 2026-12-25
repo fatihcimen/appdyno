@@ -70,7 +70,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
   private final let acts = JsonActs()
   private final var chips: [BodyMode: MVScopeChip] = [:]
   private final let what = MVContentText("", .sub)
-  private final let finder = BodyFinder()
+  private final let finder = BodyFinder(named: "networkBodyFind", hint: "Find in Body")
   private lazy final var opensFind = MVSymbolButton(
     named: "networkBodySeek", symbol: "magnifyingglass", size: 12, label: "Find in Body", target: self,
     action: #selector(seek))
@@ -91,8 +91,6 @@ private final class PathLine: MVBarButton, MVShowsWords {
   private final var lines = CodeLines("")
   private final var shape: CodeLines?
   private final var find: BodyFind?
-  /// What the list's words put in the find field: only a person's own stay from one request to the next.
-  private final var seeded = ""
   /// The find row under the bar, where the bar has no room for it.
   private final var seeks = false
   private final var drawn = false
@@ -118,7 +116,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
     why.maximumNumberOfLines = 0
     MVHoldContent(why)
     for part in [what, finder, opensFind, copyButton, line, why] { addSubview(part) }
-    finder.onWords = { [weak self] in self?.sought() }
+    finder.onWords = { [weak self] in self?.look(keeps: false) }
     finder.onStep = { [weak self] places in self?.step(places) }
     finder.onDone = { [weak self] in
       self?.seeks = false
@@ -264,7 +262,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
     get { finder.words }
     set {
       finder.words = newValue
-      sought()
+      look(keeps: false)
     }
   }
 }
@@ -274,27 +272,14 @@ extension MVBodyView {
   /// The text what is looked for is found in: the one shown.
   private var searched: CodeLines { mode == .shape ? shape ?? lines : lines }
 
-  /// The words the list was searched by, where the body has them, in the field: all of them as they stand together,
-  /// else the first of them it has. A person's own words stay.
+  /// The list's words in the field where the body has them, or those a person looks for, found in it.
   private func seed(anew: Bool = false, keeps: Bool = true) {
-    var words = finder.words
-    if words == seeded {
-      let all = listWords.trimmed, text = searched.text
-      let has = { (one: String) in !one.isEmpty && !BodyFind(one, in: text, most: 1).found.isEmpty }
-      seeded = reads ? ([all] + all.components(separatedBy: " ")).first(where: has) ?? "" : ""
-      words = seeded
-    }
-    let other = words != finder.words
-    if anew || other { seekWords(words, keeps: keeps && !other) }
+    let other = finder.seed(listWords, in: reads ? searched.text : nil)
+    if anew || other { look(keeps: keeps && !other) }
   }
 
-  private func sought() {
-    seeded = ""
-    seekWords(finder.words, keeps: false)
-  }
-
-  private func seekWords(_ words: String, keeps: Bool) {
-    if finder.words != words { finder.words = words }
+  private func look(keeps: Bool) {
+    let words = finder.words
     let before = keeps ? find?.at ?? 0 : 0
     find = words.isEmpty || !reads ? nil : BodyFind(words, in: searched.text)
     if let found = find?.found.count, found > 0 { find?.at = min(before, found - 1) }
