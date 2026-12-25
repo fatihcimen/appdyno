@@ -148,7 +148,8 @@ NSString *MVNetworkWayName(NSString *via) {
     return;
   }
   for (MVAnswerView *foot in feet) {
-    if (m[@"sending"]) [foot sending:m[@"sending"] since:m[@"since"]];
+    if (!m.count) [foot clear];
+    else if (m[@"sending"]) [foot sending:m[@"sending"] since:m[@"since"]];
     else [foot show:m];
   }
   NSUInteger now = ++_answered;

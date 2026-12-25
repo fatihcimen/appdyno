@@ -10,6 +10,7 @@
 #import "Network.h"
 #import "NetworkCard.h"
 #import "NetworkColumns.h"
+#import "NetworkEditor.h"
 #import "NetworkPane.h"
 #import "NetworkRoom.h"
 #import "NetworkScope.h"

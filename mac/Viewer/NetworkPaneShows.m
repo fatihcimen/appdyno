@@ -1,7 +1,7 @@
 // What the parent tells the Network pane, the list the pane makes of it, and the request chosen in that list.
 #import "Choices.h"
 #import "NetworkColumns.h"
-#import "NetworkHeld.h"
+#import "NetworkEditor.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -45,6 +45,11 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   };
   _detailView.onHeld = ^(NSDictionary *control) {
     [weak heldSent:control];
+  };
+  _detailView.onWritten = ^{
+    MVNetworkPane *pane = weak;
+    // one sent is shown as the list with it comes, in the place it was written: closed till then, the card would flash
+    if (pane && !pane->_sent[@"new"]) [pane showDetail:pane->_list.selected.key];
   };
   // the rules stand in its place while they are open
   if (!_onRules) [_split addSubview:_detailView];
@@ -145,12 +150,15 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   // a request chosen while the rules stand in the card's place is shown as they close
   if (_onRules) return;
   if (e) [self detailView];
-  BOOL opens = _detailView.hidden && e;
-  _detailView.hidden = !e;
-  if (!e || !key) return [_split adjustSubviews];
+  // a new request being written stands there till another is chosen
+  if (e && ![key isEqual:_writtenBeside]) [_detailView leaveNew];
+  BOOL writes = _detailView.writes, opens = _detailView.hidden && (e || writes);
+  _detailView.hidden = !e && !writes;
   // a text size chosen while the list stood unseen is taken before its columns give the card its room: read before, a
   // Large kept gave the list the whole window and the card none
   if (opens) MVTakeTextSizesNow(self);
+  if (writes && opens) [self giveRoom];
+  if (!e || !key || writes) return [_split adjustSubviews];
   // one asked for while it waited for its answer is asked for again as that has come; till then its card says how it
   // ended, over what is known of it
   BOOL flies = [e[@"inFlight"] boolValue];

@@ -51,6 +51,44 @@ export type HeldEdit = Pick<
 /** Refused as a person is told: the pane says it as it is. */
 const said = (text: string) => Object.assign(new Error(text), { said: true });
 
+/** What a person typed, refused where a hidden value stands in it: sent, it would be its three dots. */
+const sent = (text: string) => {
+  if (text.includes(HIDDEN)) throw said(HIDDEN_SENT);
+  return text;
+};
+
+/** The headers of an editor, a line each; a line that is none is refused, and an empty one is none. */
+const headersOf = (text: string) =>
+  text
+    .split('\n')
+    .filter((l) => l.trim())
+    .map((l) => {
+      const colon = l.indexOf(':');
+      const name = l.slice(0, Math.max(colon, 0)).trim();
+      if (!name) throw said(NOT_HEADER);
+      return { name, value: l.slice(colon + 1).trim() };
+    });
+
+/** A body as an edit has it: typed, it must never become the command line's instruction to read a file. */
+const bodyWord = (body: string) => {
+  if (body.startsWith('@')) throw said(FILE_BODY);
+  return `body=${sent(body)}`;
+};
+
+/** The op's words for a request a person wrote from nothing: its address, its method, and what else they gave. */
+export function newWords(form: Omit<ViewerControl<'networkNew'>, 'op' | 'name'>): string[] {
+  const url = sent(form.url.trim());
+  if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) throw said(NOT_URL);
+  const method = form.method.trim().toUpperCase();
+  if (!method) throw said(EMPTIED);
+  return [
+    `url=${url}`,
+    `method=${method}`,
+    ...headersOf(form.headers ?? '').map((h) => `${h.name}: ${sent(h.value)}`),
+    ...(form.body ? [bodyWord(form.body)] : []),
+  ];
+}
+
 /**
  * The op's edits that make what a person's editor holds of what it was shown: each part that differs, a header given
  * no line taken out. A value still hidden is refused where it would be sent, as are an address on another host, a
@@ -58,10 +96,6 @@ const said = (text: string) => Object.assign(new Error(text), { said: true });
  */
 export function editWords(shown: HeldForm, form: HeldEdit): string[] {
   const words: string[] = [];
-  const sent = (text: string) => {
-    if (text.includes(HIDDEN)) throw said(HIDDEN_SENT);
-    return text;
-  };
   const method = form.method?.trim().toUpperCase();
   const status = form.status?.trim();
   if (method === '' || status === '') throw said(EMPTIED);
@@ -75,15 +109,7 @@ export function editWords(shown: HeldForm, form: HeldEdit): string[] {
   }
   if (status && Number(status) !== shown.status) words.push(`status=${status}`);
   if (form.headers !== undefined) {
-    const lines = form.headers
-      .split('\n')
-      .filter((l) => l.trim())
-      .map((l) => {
-        const colon = l.indexOf(':');
-        const name = l.slice(0, Math.max(colon, 0)).trim();
-        if (!name) throw said(NOT_HEADER);
-        return { name, value: l.slice(colon + 1).trim() };
-      });
+    const lines = headersOf(form.headers);
     const was = (name: string) =>
       shown.headers.find((h) => h.name.toLowerCase() === name.toLowerCase());
     for (const h of lines)
@@ -92,11 +118,7 @@ export function editWords(shown: HeldForm, form: HeldEdit): string[] {
       if (!lines.some((l) => l.name.toLowerCase() === h.name.toLowerCase()))
         words.push(`${h.name}:`);
   }
-  if (form.body !== undefined && form.body !== (shown.body ?? '')) {
-    // A typed body must never become the command line's instruction to read a file.
-    if (form.body.startsWith('@')) throw said(FILE_BODY);
-    words.push(`body=${sent(form.body)}`);
-  }
+  if (form.body !== undefined && form.body !== (shown.body ?? '')) words.push(bodyWord(form.body));
   return words;
 }
 

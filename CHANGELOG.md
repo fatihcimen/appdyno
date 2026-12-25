@@ -6,6 +6,8 @@
 
 ### Added
 
+- **New Request** (⌥⌘C) in the Network window sends a request you write from this Mac, to an address the app has called in the capture. Only a request already in the list could be sent again.
+- **Edit and Repeat** and a paused request have a row for each query item and header, a JSON body in colour that says the line it breaks at, and **Format**. Their headers were one text, and a query was edited inside its address. A paused request also has **Send Unchanged**.
 - A HAR file or a run's report dropped on a Network window opens in it.
 - **Keep** in the Network window, on Space, on a request's card and in its menu, holds a request past the latest 200 and past **Clear List**, with a bookmark in its row; **Kept** over the list shows those alone. A request you were looking into left the list as newer ones came. A new capture asks before it lets them go.
 - **Save as HAR…** (⇧⌘S) in the Network window saves only the requests chosen, as three attempts of one payment. **Save HAR…** writes the whole capture.

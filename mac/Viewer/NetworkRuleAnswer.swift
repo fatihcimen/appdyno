@@ -102,10 +102,7 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
 
   /// The status's words, what the body is, and which of the text and the file it stands as.
   private func saySelf() {
-    let code = Int(status.stringValue.trimmed) ?? (status.stringValue.isEmpty ? 200 : 0)
-    let known = (100...599).contains(code)
-    let words = code == 200 ? "OK" : HTTPURLResponse.localizedString(forStatusCode: code).capitalized
-    statusSays.stringValue = known ? words : ""
+    statusSays.stringValue = statusWords(status.stringValue.isEmpty ? "200" : status.stringValue)
     let read = file == nil ? bodyRead(body.string) : nil
     let isLacking = body.string.isEmpty && !lacking.isEmpty
     bodySays.stringValue = read?.says ?? (isLacking ? MVWord(lacking) : "")
@@ -120,21 +117,6 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
     }
     let lines = Double(body.string.reduce(1) { $1.isNewline ? $0 + 1 : $0 })
     high?.constant = min(max(bodyLeast, lines * bodyLine + bodyInset), bodyMost)
-  }
-
-  /// What a body is where it means to be JSON: whole, or the line of what is wrong with it. A rule may still answer
-  /// with it, as a person tries what the app makes of a broken one.
-  private func bodyRead(_ text: String) -> (says: String, isWhole: Bool)? {
-    guard let first = text.first(where: { !$0.isWhitespace }), "{[".contains(first) else { return nil }
-    let data = Data(text.utf8)
-    do {
-      _ = try JSONSerialization.jsonObject(with: data)
-      return (MVWord("Valid JSON"), true)
-    } catch {
-      let at = (error as NSError).userInfo["NSJSONSerializationErrorIndex"] as? Int ?? data.count
-      let line = data.prefix(at).reduce(1) { $1 == UInt8(ascii: "\n") ? $0 + 1 : $0 }
-      return (MVFormat("Not valid JSON: line %@", [String(line)]), false)
-    }
   }
 
   @objc private func chooseFile() {
@@ -172,6 +154,27 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
   func textDidChange(_: Notification) {
     isEmptied = false
     edited()
+  }
+}
+
+/// What a status says in words; nothing for what is none.
+func statusWords(_ status: String) -> String {
+  guard let code = Int(status.trimmed), (100...599).contains(code) else { return "" }
+  return code == 200 ? "OK" : HTTPURLResponse.localizedString(forStatusCode: code).capitalized
+}
+
+/// What a body is where it means to be JSON: whole, or the line of what is wrong with it. It may still be sent, as a
+/// person tries what is made of a broken one.
+func bodyRead(_ text: String) -> (says: String, isWhole: Bool)? {
+  guard let first = text.first(where: { !$0.isWhitespace }), "{[".contains(first) else { return nil }
+  let data = Data(text.utf8)
+  do {
+    _ = try JSONSerialization.jsonObject(with: data)
+    return (MVWord("Valid JSON"), true)
+  } catch {
+    let at = (error as NSError).userInfo["NSJSONSerializationErrorIndex"] as? Int ?? data.count
+    let line = data.prefix(at).reduce(1) { $1 == UInt8(ascii: "\n") ? $0 + 1 : $0 }
+    return (MVFormat("Not valid JSON: line %@", [String(line)]), false)
   }
 }
 

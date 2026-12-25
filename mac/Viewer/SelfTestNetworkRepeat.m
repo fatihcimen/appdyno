@@ -1,5 +1,5 @@
 // A request sent again from this Mac, in the Network pane of a window kept behind: as it was, and through its card's editor.
-#import "NetworkHeld.h"
+#import "NetworkEditor.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
@@ -9,7 +9,6 @@
 /// nowhere in it, and turned on in the More menu it had every later try refused.
 static void checkRepeatReal(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSTextView *body) {
   NSButton *shows = MVFindControl(pane, @"networkHeldReal"), *again = MVFindControl(pane, @"networkRepeatSend");
-  NSTextView *headers = (NSTextView *)MVFindNamed(pane, @"networkHeldHeaders");
   MVCheck(@"repeat: its editor has Show Real Values in sight, off", MVStands(shows, pane) && shows.state == NSControlStateValueOff, shows.title);
   NSDictionary *asked = @{@"op": @"control",
                           @"name": @"networkRepeatForm",
@@ -41,18 +40,18 @@ static void checkRepeatReal(MVNetworkPane *pane, NSMutableArray<NSDictionary *> 
                                  @"until": @0,
                                  @"real": @YES} mutableCopy];
   [pane show:@{@"op": @"network", @"repeat": form.copy}];
-  MVCheck(@"repeat: they come into what was typed, which stays", [headers.string isEqual:@"Authorization: Bearer t0k"] && [body.string isEqual:@"{\"n\":3}"], headers.string);
+  MVCheck(@"repeat: they come into what was typed, which stays", [MVHeaderLines(pane) isEqual:@"Authorization: Bearer t0k"] && [body.string isEqual:@"{\"n\":3}"], MVHeaderLines(pane));
   [sent removeAllObjects];
   [again performClick:nil];
   MVPump(0.1);
   BOOL real = sent.count == 1 && [sent[0][@"headers"] isEqual:@"Authorization: Bearer t0k"] && [sent[0][@"real"] isEqual:@YES];
-  MVCheck(@"repeat: Send Again says how the values it was edited from were shown, hidden or real, whatever the switch says since", hidden && real, sent.description);
+  MVCheck(@"repeat: Send says how the values it was edited from were shown, hidden or real, whatever the switch says since", hidden && real, sent.description);
   [pane show:refused];
   [shows performClick:nil];
   form[@"headers"] = @[@{@"name": @"Authorization", @"value": @"•••"}];
   form[@"real"] = nil;
   [pane show:@{@"op": @"network", @"repeat": form.copy}];
-  MVCheck(@"repeat: turned off, they are hidden again in what was typed", !pane.real && [headers.string isEqual:@"Authorization: •••"] && [body.string isEqual:@"{\"n\":3}"], headers.string);
+  MVCheck(@"repeat: turned off, they are hidden again in what was typed", !pane.real && [MVHeaderLines(pane) isEqual:@"Authorization: •••"] && [body.string isEqual:@"{\"n\":3}"], MVHeaderLines(pane));
 }
 
 /// The row of what sends it, in the longer language, on a card at its narrowest: a request sent again, one paused and an
@@ -60,9 +59,10 @@ static void checkRepeatReal(MVNetworkPane *pane, NSMutableArray<NSDictionary *> 
 static void checkRowsNarrow(void) {
   MVTestTurkish(YES);
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  NSInteger stands = 0;
   for (NSString *at in @[@"repeat", @"request", @"answer"]) {
     // a card of 400 pt, less its insets
-    MVNetworkHeldView *editor = [[MVNetworkHeldView alloc] initWithFrame:NSMakeRect(0, 0, 372, 420)];
+    MVRequestEditor *editor = [[MVRequestEditor alloc] initWithFrame:NSMakeRect(0, 0, 372, 420)];
     BOOL repeats = [at isEqual:@"repeat"];
     [editor showEntry:repeats ? @{@"id": @"20"} : @{@"id": @"20",
                                                     @"holding": @{@"at": at, @"until": @0}}];
@@ -71,19 +71,20 @@ static void checkRowsNarrow(void) {
                            @"method": @"POST",
                            @"url": @"https://shop.test/v1/order",
                            @"status": @201,
-                           @"headers": @[],
+                           @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}],
                            @"size": @0};
     if (repeats) [editor showRepeat:form];
     else [editor showHeld:form];
     [editor layoutSubtreeIfNeeded];
     for (NSString *name in @[@"networkHeldReal", @"networkRepeatSend", @"networkRepeatCancel", @"networkRelease", @"networkHeldFail"]) {
       NSButton *button = (NSButton *)MVFindNamed(editor, name);
-      if (button.hidden) continue;
+      if (!button || button.hidden) continue;
+      stands++;
       if (!MVStands(button, editor) || NSWidth(button.frame) < button.intrinsicContentSize.width - 0.5) [cut addObject:[NSString stringWithFormat:@"%@ %@ %@, of %.0f", at, button.title, NSStringFromRect([button convertRect:button.bounds toView:editor]), button.intrinsicContentSize.width]];
     }
   }
   MVTestTurkish(NO);
-  MVCheck(@"editor: on the narrowest card its switch and its buttons stand whole in Turkish", !cut.count, [cut componentsJoinedByString:@"; "]);
+  MVCheck(@"editor: on the narrowest card its switch and its buttons stand whole in Turkish", !cut.count && stands == 9, [NSString stringWithFormat:@"%ld stand; %@", stands, [cut componentsJoinedByString:@"; "]]);
 }
 
 /// Esc closes the editor as Cancel does, from a line of it, a box of it or a button; a paused request's stays, as it has
@@ -93,15 +94,15 @@ static void checkEscape(void) {
                          @"at": @"request",
                          @"method": @"POST",
                          @"url": @"https://shop.test/v1/order",
-                         @"headers": @[],
+                         @"headers": @[@{@"name": @"Accept", @"value": @"*/*"}],
                          @"body": @"{}",
                          @"size": @2};
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   for (NSString *at in @[@"repeat", @"paused"])
-    for (NSString *name in @[@"networkHeldUrl", @"networkHeldBody", @"networkHeldHeaders"]) {
+    for (NSString *name in @[@"networkHeldUrl", @"networkHeldBody", @"networkHeldHeader.0.name"]) {
       NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 500, 500) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
       window.releasedWhenClosed = NO;
-      MVNetworkHeldView *editor = [[MVNetworkHeldView alloc] initWithFrame:NSMakeRect(0, 0, 500, 500)];
+      MVRequestEditor *editor = [[MVRequestEditor alloc] initWithFrame:NSMakeRect(0, 0, 500, 500)];
       [window.contentView addSubview:editor];
       __block NSInteger cancelled = 0, others = 0;
       editor.onSend = ^(NSDictionary *control) {
@@ -113,6 +114,7 @@ static void checkEscape(void) {
                                                       @"holding": @{@"at": @"request", @"until": @0}}];
       if (repeats) [editor showRepeat:form];
       else [editor showHeld:form];
+      if ([name hasPrefix:@"networkHeldHeader"]) [MVFindControl(editor, @"networkFormHeaders") performClick:nil];
       [editor layoutSubtreeIfNeeded];
       [window makeFirstResponder:MVFindNamed(editor, name)];
       NSEvent *escape = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:window.windowNumber context:nil characters:@"\x1b" charactersIgnoringModifiers:@"\x1b" isARepeat:NO keyCode:53];
@@ -140,7 +142,7 @@ static void checkRepeatApart(MVNetworkPane *pane, NSMutableArray<NSDictionary *>
   MVPump(0.05);
   [sent removeAllObjects];
   [MVFindControl(own.contentView, @"networkRepeatSend") performClick:nil];
-  MVCheck(@"repeat: Send Again in a request's own window sends what its editor holds", sent.count == 1 && [sent[0][@"name"] isEqual:@"networkRepeat"] && [sent[0][@"body"] isEqual:@"{\"n\":3}"], sent.description);
+  MVCheck(@"repeat: Send in a request's own window sends what its editor holds", sent.count == 1 && [sent[0][@"name"] isEqual:@"networkRepeat"] && [sent[0][@"body"] isEqual:@"{\"n\":3}"], sent.description);
   [own close];
   MVPump(0.05);
   // the card beside the list goes back to the request too
@@ -151,7 +153,7 @@ static void checkRepeatApart(MVNetworkPane *pane, NSMutableArray<NSDictionary *>
                @"id": @20}];
 }
 
-void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor) {
+void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVRequestEditor *editor) {
   NSTextView *body = (NSTextView *)MVFindNamed(pane, @"networkHeldBody");
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   // a request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor, from its Actions
@@ -223,9 +225,9 @@ void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
                @"ok": @YES,
                @"text": @"Sent again from this Mac",
                @"id": @20}];
-  MVCheck(@"repeat: Send Again sends what the editor holds and waits: refused, it stands as typed to send again; sent, the card is the request's again", waits && kept && editor.hidden, sent.description);
+  MVCheck(@"repeat: Send sends what the editor holds and waits: refused, it stands as typed to send again; sent, the card is the request's again", waits && kept && editor.hidden, sent.description);
   checkRepeatApart(pane, sent);
-  MVCheck(@"repeat: while Send Again waits, an answer to another act leaves its editor waiting; its own request's answer closes it", waitsOn, nil);
+  MVCheck(@"repeat: while Send waits, an answer to another act leaves its editor waiting; its own request's answer closes it", waitsOn, nil);
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @1793000000000,

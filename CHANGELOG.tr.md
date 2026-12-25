@@ -6,6 +6,8 @@
 
 ### Eklenenler
 
+- Ağ penceresinde **Yeni İstek** (⌥⌘C), yazdığınız bir isteği uygulamanın yakalamada çağırdığı bir adrese bu Mac'ten gönderiyor. Yalnızca listede olan bir istek yeniden gönderilebiliyordu.
+- **Düzenle ve Yinele** ile duraklatılan istekte her sorgu öğesinin ve her başlığın bir satırı, bozulduğu satırı söyleyen renkli bir JSON gövdesi ve **Biçimlendir** var. Başlıklar tek bir metindi, sorgu da adresin içinde düzenleniyordu. Duraklatılan istekte **Değiştirmeden Gönder** de var.
 - Ağ penceresine bırakılan bir HAR dosyası ya da koşu raporu orada açılıyor.
 - Ağ penceresinde **Sakla**, Boşluk tuşuyla, isteğin kartından ya da menüsünden, bir isteği listenin son 200'ünden çıksa da **Listeyi Temizle** kullanılsa da listede tutuyor, satırına bir yer imi koyuyor; listenin üstündeki **Saklanan** yalnızca onları gösteriyor. İncelediğiniz bir istek, yenileri geldikçe listeden çıkıyordu. Yeni bir yakalama onları bırakmadan önce soruyor.
 - Ağ penceresinde **HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçili istekleri kaydediyor, bir ödemenin üç denemesi gibi. **HAR Kaydet…** bütün yakalamayı yazar.

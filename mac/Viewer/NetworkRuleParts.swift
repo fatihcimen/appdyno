@@ -30,6 +30,9 @@ final class RuleNote: NSStackView {
   @available(*, unavailable)
   required init?(coder _: NSCoder) { nil }
 
+  /// What it says; nothing while it stands aside.
+  var said: String { isHidden ? "" : words.stringValue }
+
   /// What stands while nothing is wrong, in English.
   var hint = "" {
     didSet { if hint != oldValue { say(nil) } }
@@ -120,6 +123,99 @@ func ruleHold(_ field: NSTextField, _ words: String) {
   field.placeholderAttributedString = NSAttributedString(string: words, attributes: look)
 }
 
+/// The methods a request is made by most. Another is written.
+private let methodsMost = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+
+/// A request's method: chosen from the most used, or written.
+final class MethodChoice: NSStackView, NSTextFieldDelegate {
+  var onEdit: (() -> Void)?
+  var onSubmit: (() -> Void)?
+  private let choice = NSPopUpButton(), other: NSTextField, plate: NSView
+  /// How many choices stand before the methods: one, where a request may be of any.
+  private let first: Int
+
+  /// `any`: the words for one of any method, where there is such a choice.
+  init(_ named: String, other otherName: String, any: String? = nil, wide: CGFloat) {
+    other = MVSendField(otherName, "PROPFIND", "Method", NSNull(), #selector(submitted))
+    plate = rulePlate(other, wide: wide)
+    first = any == nil ? 0 : 1
+    super.init(frame: .zero)
+    spacing = 6
+    choice.identifier = .init(named)
+    choice.setAccessibilityLabel(MVWord("Method"))
+    choice.addItems(withTitles: [any.map { MVWord($0) }].compactMap { $0 } + methodsMost + [MVWord("Other…")])
+    (choice.target, choice.action) = (self, #selector(chosen))
+    (other.target, other.delegate) = (self, self)
+    for part in [choice, plate] { addArrangedSubview(part) }
+    lay()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  private var isOther: Bool { choice.indexOfSelectedItem >= first + methodsMost.count }
+
+  /// None: a request of any method, or one still to be written.
+  var method: String? {
+    get {
+      let written = other.stringValue.trimmed.uppercased(), at = choice.indexOfSelectedItem - first
+      return isOther ? written.isEmpty ? nil : written : methodsMost.indices.contains(at) ? methodsMost[at] : nil
+    }
+    set {
+      let known = newValue.map { methodsMost.firstIndex(of: $0) ?? methodsMost.count }
+      let isWritten = known == methodsMost.count
+      // one a person types stays as they type it
+      if newValue == method, isOther == isWritten { return }
+      choice.selectItem(at: known.map { $0 + first } ?? 0)
+      other.stringValue = isWritten ? newValue ?? "" : ""
+      lay()
+    }
+  }
+
+  var isEnabled = true {
+    didSet { for control in [choice, other] as [NSControl] { control.isEnabled = isEnabled } }
+  }
+
+  /// Where it is written, or chosen.
+  var field: NSView { isOther ? other : choice }
+
+  private func lay() { plate.isHidden = !isOther }
+
+  @objc private func chosen() {
+    lay()
+    // one more field stands, and a person writes in it next
+    if isOther, other.stringValue.isEmpty { window?.makeFirstResponder(other) }
+    onEdit?()
+  }
+
+  @objc private func submitted() { onSubmit?() }
+
+  func controlTextDidChange(_: Notification) { onEdit?() }
+}
+
+/// Fields that scroll where there is too little room for them all.
+func rulePage(_ fields: NSView, edge: CGFloat) -> NSScrollView {
+  let page = NSScrollView(), holder = MVPageView()
+  holder.translatesAutoresizingMaskIntoConstraints = false
+  // room for the ring of a control at the edge, which the clip would cut
+  _ = MVInsetIn(holder, fields, NSEdgeInsets(top: 2, left: edge, bottom: 8, right: edge))
+  page.drawsBackground = false
+  page.hasVerticalScroller = true
+  page.autohidesScrollers = true
+  page.documentView = holder
+  let clip = page.contentView
+  NSLayoutConstraint.activate([
+    holder.topAnchor.constraint(equalTo: clip.topAnchor),
+    holder.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+    holder.trailingAnchor.constraint(equalTo: clip.trailingAnchor)
+  ])
+  for axis in [NSLayoutConstraint.Orientation.vertical, .horizontal] {
+    page.setContentHuggingPriority(.init(1), for: axis)
+    page.setContentCompressionResistancePriority(.init(1), for: axis)
+  }
+  return page
+}
+
 /// What a row of a list may be: by the wire's word for it, its name here, and what its fields wait for.
 struct RuleRowKind {
   let key, title: String
@@ -131,7 +227,7 @@ struct RuleRowKind {
 /// A row of a list of the form: what it is, its name, its value, and the way to take it out.
 private final class RuleRow: NSStackView {
   let kinds: [RuleRowKind]
-  let kind = NSPopUpButton(), note = RuleNote()
+  let kind = NSPopUpButton(), note: RuleNote
   let name = MVSendField("", " ", "Name", NSNull(), #selector(RuleRows.submitted))
   let value = MVSendField("", " ", "Value", NSNull(), #selector(RuleRows.submitted))
   let remove = MVSymbolButton(
@@ -141,9 +237,11 @@ private final class RuleRow: NSStackView {
   /// The list's name, where it stands in the place of a choice: beside the first of its rows.
   let lead: NSTextField?
 
-  init(_ kinds: [RuleRowKind], lead: NSTextField?, owner: RuleRows) {
+  /// `isBare`: with nothing before its name, where the list is all there is on its page.
+  init(_ kinds: [RuleRowKind], lead: NSTextField?, isBare: Bool, owner: RuleRows) {
     self.kinds = kinds
     self.lead = lead
+    note = RuleNote(under: !isBare)
     namePlate = rulePlate(name)
     super.init(frame: .zero)
     let valuePlate = rulePlate(value)
@@ -155,9 +253,16 @@ private final class RuleRow: NSStackView {
     kind.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
     kind.widthAnchor.constraint(equalToConstant: ruleNameWide).isActive = true
     for field in [name, value] { field.delegate = owner }
+    // a field of a single line makes spaces of the line breaks pasted in it, and headers pasted come a line each
+    if isBare {
+      name.usesSingleLineMode = false
+      name.cell?.wraps = false
+      name.cell?.isScrollable = true
+    }
     for control in [kind, name, value, remove] as [NSControl] { control.target = owner }
     kind.action = #selector(RuleRows.turned(_:))
-    let line = ruleLine(lead ?? kind, [namePlate, valuePlate, remove])
+    let line = isBare ? ruleLine(namePlate, [valuePlate, remove])
+      : ruleLine(lead ?? kind, [namePlate, valuePlate, remove])
     // half and half: a header's name, or where a value lies, is as long as most values
     let share = namePlate.widthAnchor.constraint(equalTo: valuePlate.widthAnchor)
     share.priority = .defaultHigh
@@ -208,22 +313,23 @@ private final class RuleRow: NSStackView {
 final class RuleRows: NSStackView, NSTextFieldDelegate {
   var onEdit: (() -> Void)?
   var onSubmit: (() -> Void)?
-  private let list: String, title: String?, kinds: [RuleRowKind]
+  private let list: String, title: String?, kinds: [RuleRowKind], isBare: Bool
   private var rows: [RuleRow] = []
   private let stack = ruleColumn([], ruleRowGap)
   private let add: NSButton
   private let more = MVPlaceButton("", "", NSNull(), #selector(unfold))
   private var folded = false
 
-  /// `title`: the name of the list, where every row of it is of one kind.
+  /// `title`: the name of the list, where every row of it is of one kind; one with none is all there is on its page.
   init(_ list: String, title: String? = nil, kinds: [RuleRowKind], add words: String) {
     (self.list, self.title, self.kinds) = (list, title, kinds)
+    isBare = title == nil && kinds.count == 1
     add = MVPlaceButton(words, "\(list)Add", NSNull(), #selector(addRow))
     super.init(frame: .zero)
     more.identifier = .init("\(list)More")
     for button in [add, more] { button.target = self }
     let empty = title.map { ruleName($0) } ?? ruleName(" ")
-    let foot = ruleLine(empty, [add, more, NSView()])
+    let foot = isBare ? ruleLine(add, [NSView()]) : ruleLine(empty, [add, more, NSView()])
     lead = title == nil ? nil : empty
     MVPinEdges(ruleColumn([stack, foot], ruleRowGap), self)
     lay()
@@ -239,16 +345,21 @@ final class RuleRows: NSStackView, NSTextFieldDelegate {
     get { rows.map(\.entry) }
     set {
       if newValue == entries { return }
+      // as many as there are: each keeps its fields, and the one a person types in the keyboard
+      if newValue.count == rows.count {
+        for (row, one) in zip(rows, newValue) where row.entry != one { row.entry = one }
+        return lay()
+      }
       for row in rows { row.removeFromSuperview() }
       rows = []
-      folded = newValue.count > rowsMost
+      folded = newValue.count > rowsMost && !isBare
       for one in newValue { append(one) }
       lay()
     }
   }
 
   private func append(_ entry: RuleEntry) {
-    let row = RuleRow(kinds, lead: title == nil ? nil : ruleName(" "), owner: self)
+    let row = RuleRow(kinds, lead: title == nil ? nil : ruleName(" "), isBare: isBare, owner: self)
     row.entry = entry
     rows.append(row)
     stack.addArrangedSubview(row)
@@ -274,6 +385,14 @@ final class RuleRows: NSStackView, NSTextFieldDelegate {
       // what keeps the rule from being saved is never folded away
       if found != nil, row.isHidden { unfold() }
     }
+  }
+
+  /// The keyboard in a row, in its value or in its name, after what is written there.
+  func focus(_ at: Int, inValue: Bool = false) {
+    guard rows.indices.contains(at) else { return }
+    let field = inValue ? rows[at].value : rows[at].name
+    window?.makeFirstResponder(field)
+    field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.utf16.count, length: 0)
   }
 
   @objc private func addRow() {

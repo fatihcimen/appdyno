@@ -37,6 +37,7 @@ static NSArray<NSString *> *labelOf(NSString *name) {
                         @"networkFind": @[@"Search", @"magnifyingglass"],
                         @"networkSpeed": @[@"Network Speed", @"gauge.high"],
                         @"networkRules": @[@"Rules", @"arrow.triangle.turn.up.right.diamond"],
+                        @"networkNew": @[@"New Request", @"square.and.pencil"],
                         @"networkLayout": @[@"Details Under the List", @"rectangle.bottomhalf.inset.filled"],
                         @"networkMenu": @[@"More", @"ellipsis.circle"]};
   return all[name];
@@ -44,7 +45,7 @@ static NSArray<NSString *> *labelOf(NSString *name) {
 
 /// What it does in the overflow, where the window has no room for it: the Network menu's own item.
 static NSMenuItem *overflowOf(NSString *name, id target) {
-  NSDictionary *deeds = @{@"networkCapture": @"networkGo", @"networkClear": @"networkClear", @"networkSpeed": @"networkThrottle", @"networkRules": @"networkRules", @"networkLayout": @"networkLayout"};
+  NSDictionary *deeds = @{@"networkCapture": @"networkGo", @"networkClear": @"networkClear", @"networkSpeed": @"networkThrottle", @"networkRules": @"networkRules", @"networkNew": @"networkNew", @"networkLayout": @"networkLayout"};
   return deeds[name] ? MVNetworkBarItem(deeds[name], target) : nil;
 }
 
@@ -76,6 +77,8 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   _ruled = [MVBarAct actNamed:@"networkShowRules" symbol:@"arrow.triangle.turn.up.right.diamond" words:MVWord(@"Rules") target:self action:@selector(turnRules)];
   // it says which of the two shows, as a switch does
   _ruled.buttonType = NSButtonTypePushOnPushOff;
+  _compose = [MVBarAct actNamed:@"networkNew" symbol:@"square.and.pencil" words:MVWord(@"New Request") target:self action:@selector(writeNew)];
+  _compose.brief = YES;
   _placed = [MVBarAct actNamed:@"networkLayout" symbol:@"rectangle.righthalf.inset.filled" words:MVWord(@"Details Under the List") target:self action:@selector(turnLayout)];
   _placed.brief = YES;
   _more = [MVBarAct actNamed:@"networkMore" symbol:@"ellipsis.circle" words:MVWord(@"More") target:self action:@selector(openMenu:)];
@@ -139,11 +142,12 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
-  return [standing() arrayByAddingObject:NSToolbarSpaceItemIdentifier];
+  // New Request is a person's to put there: with it, a window at its least has no room for More
+  return [standing() arrayByAddingObjectsFromArray:@[@"networkNew", NSToolbarSpaceItemIdentifier]];
 }
 
 - (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)inserted {
-  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkLayout": _placed, @"networkMenu": _more};
+  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkNew": _compose, @"networkLayout": _placed, @"networkMenu": _more};
   NSArray<NSString *> *label = labelOf(name);
   if (!label) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
@@ -227,6 +231,8 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
                                        : MVWord(@"The app's network is slowed");
   _ruled.enabled = probe || _onRules;
   _throttle.enabled = probe;
+  _compose.enabled = !self.whyNoNew;
+  _compose.toolTip = MVWord(self.whyNoNew ?: @"New Request");
   [self fitBar];
 }
 

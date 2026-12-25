@@ -195,6 +195,7 @@ static NSArray<NSString *> *namesOf(id said) {
       return;
     }
   if ([name isEqual:@"networkRules"]) return [self turnRules];
+  if ([name isEqual:@"networkNew"]) return [self writeNew];
   if ([name isEqual:@"networkLayout"]) return [self turnLayout];
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
   if ([name isEqual:@"networkGo"]) return [self go:nil];
@@ -218,14 +219,14 @@ static NSArray<NSString *> *namesOf(id said) {
 /// The parent's `network`, and the answer of a start or a stop.
 - (void)show:(NSDictionary *)m {
   if ([m[@"op"] isEqual:@"answer"]) {
-    [self foot:m];
-    // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
-    if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
+    if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
+    // an editor waiting on what it sent hears its own request's answer and no other, and says itself why it was refused
+    BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
+    [self foot:refused ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
     if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
     if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
-    if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];

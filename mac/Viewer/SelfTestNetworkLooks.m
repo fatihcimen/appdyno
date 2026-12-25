@@ -174,12 +174,30 @@ static void sweepMore(MVNetworkPane *pane) {
                           @"most": @(until.timeIntervalSince1970 * 1000 + 570000)}}];
   MVSweepLook(home, @"window: network request paused, in its editor");
   NSButton *send = MVFindControl(pane, @"networkRelease");
-  NSTextView *headers = [send.target valueForKey:@"_headers"];
-  headers.string = @"Authorization: •••\nContent-Type application/json";
+  MVWriteHeaders(send.target, @[@[@"Authorization", @"•••"], @[@"Content Type", @"application/json"]]);
   [send sendAction:send.action to:send.target];
   [home.contentView layoutSubtreeIfNeeded];
   MVSweepLook(home, @"window: network request with an invalid header");
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[]];
+  // a new one, with a query and a body, and as it is refused
+  [pane writeNew];
+  NSButton *sends = MVFindControl(pane, @"networkNewSend");
+  MVRequestEditor *editor = sends.target;
+  MVTypeIn((NSTextField *)MVFindNamed(editor, @"networkHeldUrl"), @"https://pay.example.test/v1/charge?locale=en-GB&expand=items,address");
+  MVSweepLook(home, @"window: network new request");
+  [MVFindControl(editor, @"networkFormBody") performClick:nil];
+  NSTextView *body = (NSTextView *)MVFindNamed(editor, @"networkHeldBody");
+  body.string = @"{\"amount\":5,\"currency\":\"EUR\",\"gift\":false}";
+  [body didChangeText];
+  [sends sendAction:sends.action to:sends.target];
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @NO,
+               @"new": @YES,
+               @"text": @"The app has not called https://pay.example.test in this capture. A new request goes only to an address it has called."}];
+  [home.contentView layoutSubtreeIfNeeded];
+  MVSweepLook(home, @"window: network new request refused");
+  [MVFindControl(editor, @"networkRepeatCancel") performClick:nil];
   [pane openRules];
   // the rule opened in its form before, which the list told since no longer holds, put away
   [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];

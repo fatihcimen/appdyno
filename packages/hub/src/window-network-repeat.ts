@@ -1,15 +1,29 @@
 import type { CallScope, Device, NetworkEntry, ViewerControl } from '@appdyno/core';
 import { captures, cleanHeaders, redactNetwork, wayOf, type Policy } from '@appdyno/ops';
-import { editWords, type HeldForm } from './window-network-hold.js';
+import { editWords, newWords, type HeldForm } from './window-network-hold.js';
 import { NO_REQUEST } from './window-network-shows.js';
 
-type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
+type Called = {
+  answer: { ok: boolean; text: string };
+  data: Record<string, unknown> | undefined;
+  code?: string | undefined;
+};
+
+/** A new request to a server the app has not called: from here this Mac would be a client for any address. */
+export const notCalled = (origin: string) =>
+  `The app has not called ${origin} in this capture. A new request goes only to an address it has called.`;
+
+/** The number of the row a request sent from this Mac made, which the window chooses as the list with it comes. */
+const rowOf = ({ data }: Called) => ({
+  sent: (data?.entries as NetworkEntry[] | undefined)?.[0]?.id,
+});
 
 /**
  * A request of the capture sent again from this Mac, from the Network pane: as it was, or as a person edited it in the
- * card, by the op an agent sends one again with. Its editor is shown it cleaned unless the person asked for real
- * values; what is sent is what the person changed, on what the capture kept. A method that may change what a server
- * holds is asked of the person in this window's own question, as the op asks an agent's person.
+ * card, by the op an agent sends one again with; and a new one, with only what they wrote. Its editor is shown it
+ * cleaned unless the person asked for real values; what is sent is what the person changed, on what the capture kept.
+ * A method that may change what a server holds is asked of the person in this window's own question, as the op asks an
+ * agent's person.
  */
 export function repeatControls(
   device: Device,
@@ -71,10 +85,29 @@ export function repeatControls(
         return;
       }
       answer({ line: 'Sending it again from this Mac' });
-      const { answer: told, data } = await send({ action: 'send', id: m.id, edit }, ask);
-      // and with the row it made, for the window to choose as the list with it comes
-      const sent = (data?.entries as NetworkEntry[] | undefined)?.[0]?.id;
-      own(told.ok ? { ok: true, text: 'Sent again from this Mac', sent } : told);
+      const called = await send({ action: 'send', id: m.id, edit }, ask);
+      const { answer: told } = called;
+      own(told.ok ? { ok: true, text: 'Sent again from this Mac', ...rowOf(called) } : told);
+      await refresh();
+    },
+
+    networkNew: async (m: ViewerControl<'networkNew'>) => {
+      // answered as a new one's, which has no id yet: the editor waiting on it takes no other for its own
+      const own = (a: Record<string, unknown>) => answer({ ...a, new: true });
+      let edit: string[];
+      try {
+        edit = newWords(m);
+      } catch (e) {
+        own({ ok: false, text: (e as Error).message });
+        return;
+      }
+      answer({ line: 'Sending it from this Mac' });
+      const called = await send({ action: 'send', edit }, ask);
+      const { answer: told, code } = called;
+      const strange =
+        code === 'POLICY_DENIED' && told.text.includes('no address this capture has seen');
+      if (told.ok) own({ ok: true, text: 'Sent from this Mac', ...rowOf(called) });
+      else own(strange ? { ok: false, text: notCalled(new URL(m.url.trim()).origin) } : told);
       await refresh();
     },
   };

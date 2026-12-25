@@ -28,6 +28,7 @@ import {
   OWN_HOST,
   type HeldForm,
 } from '../src/window-network-hold.js';
+import { notCalled } from '../src/window-network-repeat.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
@@ -255,81 +256,87 @@ describe('the Network pane on a request a rule holds', () => {
   });
 });
 
+/** A window on a capture that holds one POST to a server of this Mac, what that server got, and what was asked of a person. */
+async function sending() {
+  const got: { method: string; url: string; auth: string | undefined; body: string }[] = [];
+  const web = createServer((req, res) => {
+    const parts: Buffer[] = [];
+    req.on('data', (c: Buffer) => parts.push(c));
+    req.on('end', () => {
+      got.push({
+        method: req.method ?? '',
+        url: req.url ?? '',
+        auth: req.headers.authorization,
+        body: Buffer.concat(parts).toString(),
+      });
+      res.end('{"ok":true}');
+    });
+  });
+  await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
+  const port = (web.address() as AddressInfo).port;
+  const t = setup(new FakeDevice());
+  const { dir, log } = captureFolder();
+  writeControl(dir, { bodies: true, rules: [] });
+  writeFileSync(
+    join(dir, 'bodies', '7-1.json'),
+    JSON.stringify({
+      requestHeaders: { Authorization: 'Bearer real-88', 'Content-Type': 'application/json' },
+      responseHeaders: {},
+      requestBody: '{"n":1}',
+      requestBodySize: 7,
+    }),
+  );
+  appendFileSync(
+    log,
+    `${JSON.stringify({ at: Date.now(), method: 'POST', url: `http://localhost:${port}/order`, status: 201, ms: 3, bytes: 2, detail: '7-1' })}\n`,
+  );
+  captures.write(t.device.serial, {
+    via: 'probe',
+    since: Date.now(),
+    handle: { via: 'probe', dir, log, app: 'dev.app' },
+    bodies: true,
+  });
+  Object.assign(t.device, {
+    network: {
+      paths: () => Promise.resolve([{ via: 'probe', sees: 'requests' }]),
+      start: () => Promise.resolve({}),
+      read: () => Promise.resolve({ entries: probeEntries(readFileSync(log, 'utf8')) }),
+      stop: () => Promise.resolve({ entries: [] }),
+      control: () => undefined,
+      detail: folderDetail,
+      // a simulator's, whose loopback is this Mac's
+      sharesMacNetwork: true,
+    },
+  });
+  const said: Record<string, unknown>[] = [];
+  const asked: string[] = [];
+  const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
+  const network = windowNetwork(
+    t.device,
+    t.ctx.policy,
+    () => ({ tell: (m: Record<string, unknown>) => void said.push(m) }),
+    sends.call,
+    {
+      recording: t.flow.recording,
+      measuring: () => false,
+      inOrder: t.flow.inOrder,
+      // the window's own question, answered yes as a person would
+      ask: (question) => {
+        asked.push(question);
+        return Promise.resolve(true);
+      },
+    },
+  );
+  const control = (m: Record<string, unknown>) =>
+    network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
+  const told = (has: string) => said.filter((m) => m.op === 'network' && has in m).at(-1) ?? {};
+  const answered = () => said.filter((m) => m.op === 'answer').at(-1);
+  return { got, port, asked, control, told, answered, close: () => web.close() };
+}
+
 describe('the Network pane sending a request again from this Mac', () => {
   it('shows it cleaned, asks the window first for a POST, and sends what the editor changed with what it hid', async () => {
-    const got: { method: string; url: string; auth: string | undefined; body: string }[] = [];
-    const web = createServer((req, res) => {
-      const parts: Buffer[] = [];
-      req.on('data', (c: Buffer) => parts.push(c));
-      req.on('end', () => {
-        got.push({
-          method: req.method ?? '',
-          url: req.url ?? '',
-          auth: req.headers.authorization,
-          body: Buffer.concat(parts).toString(),
-        });
-        res.end('{"ok":true}');
-      });
-    });
-    await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
-    const port = (web.address() as AddressInfo).port;
-    const t = setup(new FakeDevice());
-    const { dir, log } = captureFolder();
-    writeControl(dir, { bodies: true, rules: [] });
-    writeFileSync(
-      join(dir, 'bodies', '7-1.json'),
-      JSON.stringify({
-        requestHeaders: { Authorization: 'Bearer real-88', 'Content-Type': 'application/json' },
-        responseHeaders: {},
-        requestBody: '{"n":1}',
-        requestBodySize: 7,
-      }),
-    );
-    appendFileSync(
-      log,
-      `${JSON.stringify({ at: Date.now(), method: 'POST', url: `http://localhost:${port}/order`, status: 201, ms: 3, bytes: 2, detail: '7-1' })}\n`,
-    );
-    captures.write(t.device.serial, {
-      via: 'probe',
-      since: Date.now(),
-      handle: { via: 'probe', dir, log, app: 'dev.app' },
-      bodies: true,
-    });
-    Object.assign(t.device, {
-      network: {
-        paths: () => Promise.resolve([{ via: 'probe', sees: 'requests' }]),
-        start: () => Promise.resolve({}),
-        read: () => Promise.resolve({ entries: probeEntries(readFileSync(log, 'utf8')) }),
-        stop: () => Promise.resolve({ entries: [] }),
-        control: () => undefined,
-        detail: folderDetail,
-        // a simulator's, whose loopback is this Mac's
-        sharesMacNetwork: true,
-      },
-    });
-    const said: Record<string, unknown>[] = [];
-    const asked: string[] = [];
-    const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
-    const network = windowNetwork(
-      t.device,
-      t.ctx.policy,
-      () => ({ tell: (m: Record<string, unknown>) => void said.push(m) }),
-      sends.call,
-      {
-        recording: t.flow.recording,
-        measuring: () => false,
-        inOrder: t.flow.inOrder,
-        // the window's own question, answered yes as a person would
-        ask: (question) => {
-          asked.push(question);
-          return Promise.resolve(true);
-        },
-      },
-    );
-    const control = (m: Record<string, unknown>) =>
-      network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
-    const told = (has: string) => said.filter((m) => m.op === 'network' && has in m).at(-1) ?? {};
-    const answered = () => said.filter((m) => m.op === 'answer').at(-1);
+    const { got, port, asked, control, told, answered, close } = await sending();
     control({ name: 'networkRepeatForm', id: 0 });
     await expect
       .poll(() => told('repeat').repeat)
@@ -374,12 +381,63 @@ describe('the Network pane sending a request again from this Mac', () => {
         /^Send POST http:\/\/localhost:\d+\/order\?again=1 again from this Mac on /,
       ),
     ]);
+    // answered with the number of the row it made, which the window opens on
     await expect
-      .poll(() => said.filter((m) => m.op === 'answer').at(-1))
+      .poll(() => answered())
       .toMatchObject({ ok: true, text: 'Sent again from this Mac', id: 0, sent: 1 });
     // the row it made, by which the window chooses it and compares it with the one it came from
     const listed = () => told('entries').entries as Record<string, unknown>[] | undefined;
     await expect.poll(() => listed()?.find((e) => e.id === 1)).toMatchObject({ again: 0 });
-    web.close();
+    close();
+  });
+
+  it('sends a new one with only what a person wrote, and opens it by its number', async () => {
+    const { got, port, asked, control, answered, close } = await sending();
+    control({
+      name: 'networkNew',
+      url: ` http://localhost:${port}/health?deep=1 `,
+      method: 'get',
+      headers: 'X-Try: 1\n\nAccept: application/json',
+      body: '',
+    });
+    await expect
+      .poll(() => answered())
+      .toMatchObject({ ok: true, text: 'Sent from this Mac', new: true, sent: 1 });
+    expect(got).toEqual([{ method: 'GET', url: '/health?deep=1', auth: undefined, body: '' }]);
+    // a read is asked of nobody; one that may change something is, as a repeat is
+    expect(asked).toEqual([]);
+    control({
+      name: 'networkNew',
+      url: `http://localhost:${port}/order`,
+      method: 'POST',
+      body: '{"n":3}',
+    });
+    await expect.poll(() => answered()).toMatchObject({ ok: true, sent: 2 });
+    expect(got.at(-1)).toMatchObject({ method: 'POST', body: '{"n":3}' });
+    // it was never sent before, and the question does not say that it was
+    expect(asked).toEqual([
+      expect.stringMatching(/^Send POST http:\/\/localhost:\d+\/order from this Mac on /),
+    ]);
+    close();
+  });
+
+  it('refuses a new one a person can put right in the words of the window', async () => {
+    const { got, port, control, answered, close } = await sending();
+    const url = `http://localhost:${port}/order`;
+    const refusals: [Record<string, unknown>, string][] = [
+      [{ url: 'localhost/order' }, NOT_URL],
+      [{ url: 'ftp://localhost/order' }, NOT_URL],
+      [{ url, method: ' ' }, EMPTIED],
+      [{ url, headers: 'Accept' }, NOT_HEADER],
+      [{ url, headers: 'Authorization: •••' }, HIDDEN_SENT],
+      [{ url, method: 'POST', body: '@/etc/hosts' }, FILE_BODY],
+      [{ url: 'https://other.test/v1' }, notCalled('https://other.test')],
+    ];
+    for (const [form, text] of refusals) {
+      control({ name: 'networkNew', method: 'GET', ...form });
+      await expect.poll(() => answered()).toMatchObject({ ok: false, new: true, text });
+    }
+    expect(got).toEqual([]);
+    close();
   });
 });

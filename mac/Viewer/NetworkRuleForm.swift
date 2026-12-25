@@ -3,8 +3,6 @@
 // it is, and kept.
 import AppKit
 
-/// The methods a rule is asked for most. Another is written.
-private let ruleMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 private let numberWide = 72.0
 
 /// One of the things a rule may do: as the menu names it and says it under the pointer, and the fields it has.
@@ -31,9 +29,7 @@ final class RuleFormView: NSStackView {
   /// How long it pauses, as its field was filled with it.
   private var givenPause = ""
 
-  private let method = NSPopUpButton()
-  private let otherMethod = RuleFormView.field("networkRuleOtherMethod", "PROPFIND", "Method")
-  private lazy var otherPlate = rulePlate(otherMethod)
+  private let method = MethodChoice("networkRuleMethod", other: "networkRuleOtherMethod", any: "Any", wide: 110)
   private let host = RuleFormView.field("networkRuleHost", "api.example.com", "Host"), hostNote = RuleNote()
   private let hostChoice = MVSymbolButton(
     named: "networkRuleHosts", symbol: "chevron.down", size: 11, label: "Hosts of the capture", target: NSNull(),
@@ -86,11 +82,13 @@ final class RuleFormView: NSStackView {
     let column = ruleColumn(columns, 14)
     column.insertArrangedSubview(MVSeparator(), at: 1)
     MVPinEdges(column, self)
-    for field in [otherMethod, host, path, to, hold, delay, times] { (field.target, field.delegate) = (self, self) }
+    for field in [host, path, to, hold, delay, times] { (field.target, field.delegate) = (self, self) }
     for rows in [conditions, changes] {
       rows.onEdit = { [weak self] in self?.edited() }
       rows.onSubmit = { [weak self] in self?.onSubmit?() }
     }
+    method.onEdit = { [weak self] in self?.edited() }
+    method.onSubmit = { [weak self] in self?.onSubmit?() }
     answer.onEdit = { [weak self] in self?.edited() }
     answer.onSubmit = { [weak self] in self?.onSubmit?() }
     hostChoice.target = self
@@ -108,8 +106,7 @@ final class RuleFormView: NSStackView {
     also.isSelectable = true
     also.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     alsoLine.toolTip = MVWord("The rule says this too. The form has no field for it, and keeps it as it is.")
-    let methodLine = ruleLine(ruleName("Method"), [method, otherPlate, NSView()])
-    otherPlate.widthAnchor.constraint(equalToConstant: 110).isActive = true
+    let methodLine = ruleLine(ruleName("Method"), [method, NSView()])
     let hostLine = ruleLine(ruleName("Host"), [rulePlate(host, end: hostChoice)])
     let pathLine = ruleLine(ruleName("Path"), [rulePlate(path)])
     return ruleColumn([
@@ -153,7 +150,6 @@ final class RuleFormView: NSStackView {
   }
 
   private func fillChoices() {
-    fill(method, "networkRuleMethod", "Method", [MVWord("Any")] + ruleMethods + [MVWord("Other…")])
     fill(does, "networkRuleDoes", "Does", [])
     fill(fail, "networkRuleFail", "Failure", RuleForm.fails.map { MVWord($0.1) })
     fill(pauses, "networkRulePauses", "Pause", ["Request", "Response"].map { MVWord($0) })
@@ -172,7 +168,6 @@ final class RuleFormView: NSStackView {
   /// What stands of it, by what is chosen in it.
   private func lay() {
     for one in deeds { one.part?.isHidden = one.does != deed }
-    otherPlate.isHidden = method.indexOfSelectedItem <= ruleMethods.count
     timesPlate.isHidden = often.indexOfSelectedItem != 1
     timesWord.isHidden = timesPlate.isHidden
     alsoLine.isHidden = given.also.isEmpty
@@ -184,8 +179,7 @@ extension RuleFormView {
   var form: RuleForm {
     get {
       var form = given
-      let at = method.indexOfSelectedItem, other = otherMethod.stringValue.trimmed.uppercased()
-      form.method = at <= 0 ? nil : at <= ruleMethods.count ? ruleMethods[at - 1] : other.isEmpty ? nil : other
+      form.method = method.method
       form.host = host.stringValue
       form.path = said(path)
       form.conditions = conditions.entries
@@ -202,9 +196,7 @@ extension RuleFormView {
     }
     set {
       given = newValue
-      let known = newValue.method.map { ruleMethods.firstIndex(of: $0) ?? ruleMethods.count }
-      method.selectItem(at: known.map { $0 + 1 } ?? 0)
-      otherMethod.stringValue = known == ruleMethods.count ? newValue.method ?? "" : ""
+      method.method = newValue.method
       host.stringValue = newValue.host
       path.stringValue = newValue.path ?? ""
       // a pattern among the words with no field says the path
@@ -274,8 +266,6 @@ extension RuleFormView {
 
   @objc private func chosen() {
     lay()
-    // one more field stands, and a person writes in it next
-    if !otherPlate.isHidden, otherMethod.stringValue.isEmpty { window?.makeFirstResponder(otherMethod) }
     if !timesPlate.isHidden, times.stringValue.isEmpty { times.stringValue = "1" }
     edited()
   }
