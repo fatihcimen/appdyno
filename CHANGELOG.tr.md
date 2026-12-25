@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 1.6.2 - 2026-12-25
+## 1.6.2 - 2026-12-26
 
 appdyno 1.6.2, göremediği bir şeyi geçmiş sayan denetimleri düzeltiyor: arada boşluk kalan bir yakalama, tamamı okunamayan bir gövde ya da uygulaması kapanmış bir adım artık geçmiyor. Ağ penceresi klavyeyle kullanılabiliyor ve daha rahat okunuyor, Mac uygulaması her pencerenin ne yaptığını açıkça söylüyor, her araç da bir yapay zekâ istemcisine ne zaman kullanılacağını ve neyi değiştirdiğini anlatıyor. **Daha hafif** ile oluşturulan bir simulator 6,4-8,0 GB yerine 5,4-5,5 GB bellek kullanıyor ve kimsenin bakmadığı şeyler Mac'e daha az yük oluyor.
 
