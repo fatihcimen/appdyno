@@ -109,6 +109,41 @@ describe('the Network pane and an agent on one capture', () => {
     expect(madeBy('cli', () => 'no')).toBe('cli');
   });
 
+  it('names the app its requests are of, asked of the device once, and by its id where the device has no name', async () => {
+    const p = pane();
+    let asked = 0;
+    const listApps = () => {
+      asked += 1;
+      return Promise.resolve([{ id: 'dev.app', name: 'Shop' }]);
+    };
+    Object.assign(p.t.device.apps, { listApps });
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.last().app).toBe('Shop');
+    const reads = () => p.said.filter((m) => m.entries).length;
+    const before = reads();
+    p.control({ name: 'networkRead' });
+    await expect.poll(reads).toBeGreaterThan(before);
+    expect(p.last()).toMatchObject({ app: 'Shop', entries: [] });
+    expect(asked).toBe(1);
+
+    const unnamed = pane();
+    Object.assign(unnamed.t.device.apps, { listApps: () => Promise.reject(new Error('gone')) });
+    unnamed.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => unnamed.last().app).toBe('dev.app');
+  });
+
+  it("names no app where the capture is of the whole device, as appdyno's proxy is", async () => {
+    const p = pane();
+    captures.write(p.t.device.serial, {
+      via: 'probe',
+      since: Date.now(),
+      handle: { via: 'probe' },
+    });
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.last().entries).toEqual([]);
+    expect(p.last()).not.toHaveProperty('app');
+  });
+
   it('counts the whole capture past the latest 200, and finds what is older', async () => {
     const entries = Array.from({ length: 3_000 }, (_, i) => ({
       method: 'GET',

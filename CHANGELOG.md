@@ -26,6 +26,7 @@
 - The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.
 - The Network list's columns can be shown, hidden, moved and fitted, and stand so in the next window. The status comes first. Each request's number and start show where the list is wide.
 - Grouped by host, a click closes a host over its requests and opens it again.
+- The Network window's title is the app whose requests it lists, with the device and the way they are captured under it.
 
 ### Fixed
 

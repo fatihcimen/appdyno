@@ -26,6 +26,7 @@
 - Ağ penceresi 760 × 480 puntoya kadar küçültülebiliyor; önceden en az 1100 punto genişti. 900 puntodan dar bir pencerede bir isteğin ayrıntıları listenin altında duruyor; **Ayrıntılar Listenin Altında** onları daha geniş bir pencerede de oraya koyuyor.
 - Ağ listesinin sütunları artık gösterilebiliyor, gizlenebiliyor, taşınabiliyor, sözlerine göre genişletilebiliyor ve sonraki pencerede de öyle duruyor. Durum başta geliyor. Liste genişken her isteğin numarası ve başlangıcı da görünüyor.
 - Host'a göre gruplanınca bir host'a tıklamak onu isteklerinin üstüne kapatıyor, yeniden tıklamak açıyor.
+- Ağ penceresinin başlığı artık isteklerini listelediği uygulamanın adı; altında cihaz ve yakalama yolu yazıyor.
 
 ### Düzeltilenler
 

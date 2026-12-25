@@ -137,6 +137,37 @@ function listOf(c: Capture, data: Record<string, unknown>, by: string | undefine
   };
 }
 
+/**
+ * The app a capture's requests are of, by its own name, for the window's title; by its id where the device gives none,
+ * and nothing for a capture of the whole device. Each is asked of the device once.
+ */
+function appNames(device: Device) {
+  const names = new Map<string, Promise<string>>();
+  return async (c: Capture) => {
+    const id = c.handle?.app;
+    if (typeof id !== 'string') return {};
+    const asked =
+      names.get(id) ??
+      device.apps.listApps(false).then(
+        (apps) => apps.find((a) => a.id === id)?.name ?? id,
+        () => {
+          // asked again with the next read
+          names.delete(id);
+          return id;
+        },
+      );
+    names.set(id, asked);
+    return { app: await asked };
+  };
+}
+
+/** The number of the last request a capture holds; none where there is none, or it could not be read. */
+async function newestOf(device: Device, c: Capture | undefined) {
+  const way = c && wayOf({ device }, c);
+  const all = await way?.read(c?.handle ?? {}).catch(() => undefined);
+  return all?.entries.at(-1)?.id;
+}
+
 /** What the stop wrote and listed, told before the pane is. */
 type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
 
@@ -154,6 +185,7 @@ export function paneCapture(
   o: { wanted(): boolean; recording(): boolean; measuring(): boolean; named?: Named },
 ) {
   const { serial } = device;
+  const appOf = appNames(device);
   let ours = false;
   /** The capture the pane was last told runs: one that went meanwhile, by an agent's stop, is told as ended. */
   let shown: Capture | undefined;
@@ -180,7 +212,13 @@ export function paneCapture(
     }
     // a trace has nothing to read until it stops, and a read would refuse
     if (c.via === 'trace') {
-      tell({ capturing: c.via, since: c.since, entries: [], note: TRACE_LATER });
+      tell({
+        capturing: c.via,
+        since: c.since,
+        entries: [],
+        note: TRACE_LATER,
+        ...(await appOf(c)),
+      });
       shown = c;
       return;
     }
@@ -201,7 +239,7 @@ export function paneCapture(
       }
       const list = listOf(c, data, madeBy(c.by, o.named));
       // what this read looked for is said with what it found: the window's search is done once it hears its own
-      const found = await finds.among(c, data, cleared);
+      const found = { ...(await appOf(c)), ...(await finds.among(c, data, cleared)) };
       const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
@@ -312,13 +350,7 @@ export function paneCapture(
 
   /** The list emptied for a person: what the capture holds stays, and a read gives what comes after. */
   const clear = async () => {
-    const c = captures.read(serial);
-    const all =
-      c &&
-      (await wayOf({ device }, c)
-        ?.read(c.handle ?? {})
-        .catch(() => undefined));
-    cleared = all?.entries.at(-1)?.id ?? cleared;
+    cleared = (await newestOf(device, captures.read(serial))) ?? cleared;
     await read();
   };
 
