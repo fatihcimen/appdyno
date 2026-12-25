@@ -175,17 +175,39 @@ static void checkCardAndTree(void) {
   [pane leaveHome];
 }
 
-/// Large chosen while the rules stood in the list's place: closed, the list stands at that size at once.
+/// The requests chosen stay so as the list takes a text size: a card stood with no row chosen beside it.
+static void checkChosenKept(void) {
+  MVNetworkPane *pane = filled(50, YES);
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [list selectKeys:@[@"10007", @"10003"]];
+  CGFloat small = rowOf(pane);
+  MVSetPaneText(MVPaneTextLarge);
+  taken();
+  NSSet<NSString *> *kept = [NSSet setWithArray:list.selectedKeys], *both = [NSSet setWithArray:@[@"10007", @"10003"]];
+  MVCheck(@"network: the requests chosen stay chosen as the list takes a text size", rowOf(pane) > small && [kept isEqual:both] && [list.selected.key isEqual:@"10003"], [NSString stringWithFormat:@"a row %.0f pt, then %.0f; chosen after: %@", small, rowOf(pane), [list.selectedKeys componentsJoinedByString:@", "]]);
+  MVSetPaneText(MVPaneTextSmall);
+  taken();
+  [pane leaveHome];
+}
+
+/// Large chosen while the rules stand in the card's place: the list beside them takes it at once, and the card, out of
+/// sight until then, as they close.
 static void checkRulesClosed(void) {
   MVNetworkPane *pane = filled(50, YES);
-  CGFloat small = rowOf(pane);
+  [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10001"];
+  [pane show:@{@"op": @"network", @"detail": whole(10001)}];
+  NSView *card = [pane valueForKey:@"_detailView"];
+  MVSegments *sections = [card valueForKey:@"_sections"];
+  sections.chosen = 2;
+  sections.onChoose(2);
+  CGFloat small = rowOf(pane), words = wordsOf(card);
   [pane openRules];
   MVSetPaneText(MVPaneTextLarge);
   taken();
-  CGFloat kept = rowOf(pane);
+  CGFloat beside = rowOf(pane), kept = wordsOf(card);
   [pane closeRules];
-  CGFloat now = rowOf(pane);
-  MVCheck(@"network: the rules closed on a text size chosen while they stood in the list's place, the list stands at that size at once", kept == small && now > small, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept under the rules, %.0f closed", small, kept, now]);
+  CGFloat now = wordsOf(card);
+  MVCheck(@"network: a text size chosen while the rules stand in the card's place is the list's beside them at once, and the card's as they close", beside > small && rowOf(pane) == beside && words > 0 && kept == words && now > words && MVStands(card, pane), [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f beside the rules, %.0f closed; the card's words %.1f, %.1f kept, %.1f closed", small, beside, rowOf(pane), words, kept, now]);
   MVSetPaneText(MVPaneTextSmall);
   taken();
   [pane leaveHome];
@@ -239,6 +261,7 @@ void MVCheckNetworkSized(void) {
     checkOpenedOn();
     checkEmptied();
     checkCardAndTree();
+    checkChosenKept();
     checkRulesClosed();
     checkRequestWindow();
     checkUncovered();

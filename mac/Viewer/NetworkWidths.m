@@ -113,13 +113,21 @@ static double roomAt(double wide) {
 - (void)takeTextSizeAt:(double)wide rowHeight:(CGFloat)rowHeight {
   double grown = MVPaneTextScale() / _scale;
   _scale = MVPaneTextScale();
-  // the rows let go first, as no cell then moves with the columns
+  NSMutableIndexSet *chosen = [_table.selectedRowIndexes mutableCopy];
+  NSInteger last = _table.selectedRow;
+  // the rows let go first, as no cell then moves with the columns; and with them which were chosen
   [_table reloadData];
   _setting = YES;
   _room = roomAt(wide);
   [self show];
   MVNetworkSizeColumns(_table, grown);
   _table.rowHeight = rowHeight;
+  // the last of them last, as the one a card shows
+  if (last >= 0) {
+    [chosen removeIndex:(NSUInteger)last];
+    [_table selectRowIndexes:chosen byExtendingSelection:NO];
+    [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)last] byExtendingSelection:YES];
+  }
   [self fill];
   _setting = NO;
 }
