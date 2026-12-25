@@ -12,6 +12,8 @@ NSString *MVInstalledSystems(NSDictionary *choices, NSArray<NSDictionary *> *sys
 
 extern NSString *const MVFoldKey;
 extern NSString *const MVKindKey;
+/// The line that says there is no phone yet, whose click goes to Connect a Phone.
+extern NSString *const MVPhoneKey;
 extern NSString *const MVMakingKey;
 extern NSString *const MVPlaceKey;
 /// A line about the search itself, which is no device.
@@ -160,6 +162,7 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVPathPane *_path;
   /// The device a goal was just asked to open on: its answer stands that device up.
   NSString *_pathOpening;
+  /// Connect a Phone, a page of its own no row of the workspace names.
   MVPlace *_connectPlace;
   BOOL _placeByItself;
   NSString *_opening;
@@ -193,6 +196,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 @property(nonatomic, copy, nullable) void (^onChosen)(NSString *_Nullable serial);
 - (void)choose:(nullable NSString *)key;
 - (nullable NSDictionary *)deviceKeyed:(nullable NSString *)key;
+/// The row of what the room shows is the one chosen; none, where no row is its.
+- (void)markChosen;
 /// A simulator or an emulator is listed, running or not: a phone is the Connect guide's to wait for.
 - (BOOL)hasVirtual;
 /// The hub's window, or one of the app's by its identifier, as a device's Network window is `appdynoNetwork:<serial>`;
@@ -228,6 +233,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The same, for the menu bar's item, whose choice may come before the hub lists the device: chosen once it is listed.
 - (void)want:(NSString *)serial;
 - (void)askNew:(NSButton *)sender;
+/// What the sidebar's + offers: a simulator, an emulator, or a phone connected.
+- (NSMenu *)newMenu;
 - (void)startClicked:(nullable id)sender;
 - (void)besideClicked:(nullable id)sender;
 - (void)openClicked:(nullable id)sender;

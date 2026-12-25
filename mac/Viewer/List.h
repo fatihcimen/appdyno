@@ -8,8 +8,10 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVRow ()
 /// How far along its wait is, from 0 to 1, which a bar under its words shows: a download's, beside its Stop.
 @property(nonatomic, copy, nullable) NSNumber *waitsPart;
-/// A row of one line that stands lower than the others of its sidebar, its tile smaller: a place's, over the devices.
+/// A sidebar's row of one line, as high as the Mac's own: a place's, and one that says a kind of device has none.
 @property(nonatomic) BOOL low;
+/// Its state is told by a shape whatever a person asked for: an agent's hand, or a need of a person.
+@property(nonatomic) BOOL shaped;
 @end
 
 /// A row of a list: the chosen one wears the house's mark, its title weighed, and a heading held at the top has a ground.
@@ -26,10 +28,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, nullable) NSArray<NSTextField *> *figures;
 @property(nonatomic, copy, nullable) void (^onPress)(void);
 /// A button that stands only where the pointer is or the row is chosen, a dot standing in its place at rest, so that the
-/// row's words have the room; and what keeps the words clear of it while it stands.
+/// row's words have the room; or one that stays.
 @property(nonatomic, nullable) NSButton *press;
+@property(nonatomic) BOOL pressStays;
 @property(nonatomic, nullable) NSView *rest;
-@property(nonatomic, nullable) NSLayoutConstraint *clearOfPress;
 - (void)choose:(BOOL)chosen;
 - (void)hover:(BOOL)over;
 @end
@@ -59,6 +61,8 @@ NS_ASSUME_NONNULL_BEGIN
   /// What a row does as it is opened, where a list's rows open.
   void (^_opens)(MVRow *row);
 }
+- (void)rowButton:(NSButton *)sender;
+- (void)stand:(NSButton *)press of:(MVRow *)row in:(MVRowCell *)cell;
 /// Told as rows' heights change after they were given: a guess measured, or their words wrapped anew at a new width. A
 /// card as tall as its rows follows by it.
 @property(nonatomic, copy, nullable) void (^onHeights)(void);
@@ -96,6 +100,15 @@ NSString *MVRowLooks(MVRow *row);
 - (void)lineClicked:(nullable id)sender;
 - (NSView *)hostCell:(MVRow *)row;
 - (NSView *)lineCell:(MVRow *)row;
+@end
+
+/// The hub's sidebar.
+@interface MVList (Sidebar)
+/// Its rows as a Mac's sidebar has them, and what comes or goes opens or closes, as `letRowsArrive` says.
+- (void)useSidebarStyle;
+/// A row that does not wrap: its height, and its cell.
+- (CGFloat)sidebarHeight:(MVRow *)row;
+- (MVRowCell *)sidebarCell:(MVRow *)row;
 @end
 
 /// Rows that open.

@@ -32,6 +32,8 @@
 
 ### Değişenler
 
+- Hub'ın kenar çubuğunda önce cihazlar var: sizden bir şey bekleyenler, telefonlar, simulator'lar ve emulator'lar; sonra Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım'la **Çalışma Alanı**. Her satırın tek, sade bir simgesi var; bir yerinki ve çalışan bir cihazınki Mac'in vurgu renginde. Renkli kutucuklar kapalı bir cihaza çalışan bir cihaz kadar ağırlık veriyordu.
+- **Telefon Bağla**, hub'ın kenar çubuğunun üstündeki **+** menüsünde ve telefon yokken bunu söyleyen Telefonlar bölümünde. Telefon bağlı olsun olmasın hep listenin başında duruyordu.
 - Bütün pencereler düz tek bir renk üzerinde duruyor, rapor sayfaları da öyle: Denetçi ve ana pencerenin sayfaları beyaz ya da siyaha yakın, gruplar ondan biraz farklı. Arkalarında cihaz ekranının rengini alan parlamalar vardı, bu yüzden başarısızlığı anlatan renk pencerenin bir köşesinden diğerine farklı okunuyordu. Pencere artık o renk için görüntüyü okumuyor.
 - Düğmeler ve bölüm şeritleri sistemin biçiminde ve yüksekliğinde, 24 punto. 28 puntoluk kapsüllerdi.
 - Ağ penceresi, ortasında bir başlık, tek cümle ve **Başlat** ile açılıyor. Yakalamanın neleri görüp neleri dışarıda bıraktığı **Neleri yakalar** altında; diğer yakalama yollarının her biri ne gördüğünü bir satırla söylüyor. Pencere beş satırlık bir paragrafla açılıyordu.

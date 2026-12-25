@@ -1,7 +1,6 @@
 // What the hub's window and its room say of what stands in them: a title that is the place's own, a room with nothing to
-// choose from, the sidebar's low rows, the agent's colour on a device it holds, and what VoiceOver hears as one comes or goes.
+// choose from, and what VoiceOver hears as a device comes or goes.
 #import "HubParts.h"
-#import "List.h"
 #import "Peers.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
@@ -100,58 +99,6 @@ static void checkNoDevices(void) {
   [hub.room.window orderOut:nil];
 }
 
-/// The places stand as low as a Mac's own sidebar row, their names in line with the devices' under them.
-static void checkLowRows(void) {
-  MVHub *hub = MVOpenHub(NO);
-  [hub show:@{@"devices": @[MVHubDevice(@"sim", @"simulator", @"running")],
-              @"kinds": bothKinds()}];
-  [hub.room.window layoutIfNeeded];
-  MVPump(0.1);
-  MVList *list = [hub valueForKey:@"_list"];
-  NSTableView *table = [list valueForKey:@"_table"];
-  double tallest = 0, tile = 0, over = 0, device = 0, placeName = 0, deviceName = 0;
-  for (NSUInteger at = 0; at < list.rows.count; at++) {
-    MVRow *row = list.rows[at];
-    if (row.header) continue;
-    double high = [table rectOfRow:(NSInteger)at].size.height;
-    MVRowCell *cell = [table viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
-    [cell layoutSubtreeIfNeeded];
-    if ([row.key hasPrefix:MVPlaceKey]) {
-      tallest = MAX(tallest, high);
-      tile = MAX(tile, NSWidth(cell.mark.frame));
-      over = MAX(over, NSMaxY([table rectOfRow:(NSInteger)at]));
-      placeName = NSMinX(cell.title.frame);
-    } else if ([row.title isEqual:@"sim"]) {
-      device = high;
-      deviceName = NSMinX(cell.title.frame);
-    }
-  }
-  MVCheck(@"sidebar: a place's row is low, its tile with it and its name in line with a device's, so that five leave the devices the room", tallest > 0 && tallest <= 32 && tile == 20 && over <= 165 && device >= 44 && placeName == deviceName, [NSString stringWithFormat:@"places %.0f pt high, tile %.0f, %.0f pt in all, a device's row %.0f, names at %.0f and %.0f", tallest, tile, over, device, placeName, deviceName]);
-  [hub.room.window orderOut:nil];
-}
-
-/// A device's name too long for its row keeps both its ends: two phones apart in their last word alone read alike.
-static void checkNameCut(void) {
-  MVHub *hub = MVOpenHub(NO);
-  NSMutableDictionary *phone = [MVHubDevice(@"phone", @"phone", @"running") mutableCopy], *held = [MVHubDevice(@"held", @"phone", @"running") mutableCopy];
-  phone[@"name"] = @"Samsung Galaxy S25 Ultra";
-  held[@"name"] = @"Samsung Galaxy S25 Edge";
-  held[@"held"] = @{@"by": @"appdyno mcp"};
-  [hub show:@{@"devices": @[phone, held],
-              @"kinds": bothKinds()}];
-  MVList *list = [hub valueForKey:@"_list"];
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  BOOL middle = YES;
-  for (NSUInteger at = 0; at < list.rows.count; at++) {
-    if (list.rows[at].header || [list.rows[at].key hasPrefix:MVPlaceKey] || !list.rows[at].tile) continue;
-    MVRowCell *cell = [[list valueForKey:@"_table"] viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
-    middle = middle && cell.title.lineBreakMode == NSLineBreakByTruncatingMiddle;
-    [said addObject:[NSString stringWithFormat:@"%@ %lu", cell.title.stringValue, (unsigned long)cell.title.lineBreakMode]];
-  }
-  MVCheck(@"sidebar: a device's name too long for its row is cut in its middle, both its ends in sight", middle && said.count == 2, [said componentsJoinedByString:@", "]);
-  [hub.room.window orderOut:nil];
-}
-
 /// A simulator or an emulator is shut down or started; a phone is unplugged or connected: VoiceOver hears which.
 static void checkMoved(void) {
   MVHub *hub = MVOpenHub(NO);
@@ -181,7 +128,5 @@ void MVCheckHubRoom(void) {
   checkTitles();
   checkTitleLeft();
   checkNoDevices();
-  checkLowRows();
-  checkNameCut();
   checkMoved();
 }

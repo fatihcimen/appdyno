@@ -17,10 +17,18 @@ static const double kRowClickSeconds = 3;
 /// in, or at once where it is chosen or told something before.
 - (void)addOwnPlaces {
   __weak MVHub *weak = self;
-  NSArray *own = @[@[@"Connect a Phone", @"cable.connector", ^NSView * {
-                       return weak.connectPane;
-                     }],
-                   @[@"Goals", @"flag.checkered", ^NSView * {
+  MVPlace * (^made)(NSArray *) = ^(NSArray *one) {
+    MVPlace *place = [MVPlace new];
+    place.title = MVWord(one[0]);
+    place.symbol = one[1];
+    place.make = one[2];
+    return place;
+  };
+  // no place to be in, but what a person does to a phone: the + menu, the Phones section and File go to it
+  _connectPlace = made(@[@"Connect a Phone", @"cable.connector", ^NSView * {
+                           return weak.connectPane;
+                         }]);
+  NSArray *own = @[@[@"Goals", @"flag.checkered", ^NSView * {
                        return weak.goalsPane;
                      }],
                    @[@"Tools", @"wrench.and.screwdriver", ^NSView * {
@@ -33,14 +41,7 @@ static const double kRowClickSeconds = 3;
                        return weak.helpPane;
                      }]];
   if (!_places) _places = [NSMutableArray array];
-  for (NSArray *one in own) {
-    MVPlace *place = [MVPlace new];
-    place.title = MVWord(one[0]);
-    place.symbol = one[1];
-    place.make = one[2];
-    [_places addObject:place];
-  }
-  _connectPlace = _places.firstObject;
+  for (NSArray *one in own) [_places addObject:made(one)];
 }
 
 - (MVConnectPane *)connectPane {
@@ -107,8 +108,8 @@ static const double kRowClickSeconds = 3;
 
 - (void)goTo:(NSString *)title {
   [self leaveNote];
-  for (MVPlace *place in _places)
-    if ([place.title isEqual:MVWord(title)]) [self choosePlace:place];
+  for (MVPlace *place in [@[_connectPlace] arrayByAddingObjectsFromArray:_places])
+    if ([place.title isEqual:MVWord(title)]) return [self choosePlace:place];
 }
 
 /// By itself only while a person stands at the guide, with no device on the stage: elsewhere a phone gets its row, and nothing moves.

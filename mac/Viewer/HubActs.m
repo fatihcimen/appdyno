@@ -9,11 +9,17 @@
 
 @implementation MVHub (Acts)
 
-- (void)askNew:(NSButton *)sender {
+- (NSMenu *)newMenu {
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@"New"];
   [menu addItemWithTitle:MVWord(@"New Simulator…") action:@selector(newSimulator:) keyEquivalent:@""].target = self;
   [menu addItemWithTitle:MVWord(@"New Emulator…") action:@selector(newEmulator:) keyEquivalent:@""].target = self;
-  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, sender.bounds.size.height + 6) inView:sender];
+  [menu addItem:NSMenuItem.separatorItem];
+  [menu addItemWithTitle:MVWord(@"Connect a Phone") action:@selector(connectPhone:) keyEquivalent:@""].target = self;
+  return menu;
+}
+
+- (void)askNew:(NSButton *)sender {
+  [[self newMenu] popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, sender.bounds.size.height + 6) inView:sender];
 }
 
 /// The sheet stands at once and asks what can be made as it opens: what failed or was slow at the hub's start may answer now.
@@ -115,7 +121,7 @@
     }
 }
 
-/// A row's own button: Start where it is shut down, New where its kind has none yet, Stop where one downloads.
+/// A row's own button: Start where it is shut down, New or Connect where its kind has none yet, Stop where one downloads.
 - (void)rowPressed:(MVRow *)row {
   if ([row.key hasPrefix:MVSearchKey]) {
     _search.stringValue = @"";
@@ -123,6 +129,7 @@
     // the button goes with its row, and the keyboard would go to nothing
     return (void)[_window makeFirstResponder:_search];
   }
+  if ([row.key isEqual:MVPhoneKey]) return [self connectPhone:nil];
   if ([row.key hasPrefix:MVKindKey]) return [self ask:[row.key substringFromIndex:MVKindKey.length]];
   if ([row.key hasPrefix:MVMakingKey]) return [self stopMaking:[row.key substringFromIndex:MVMakingKey.length]];
   NSDictionary *device = [self deviceKeyed:row.key];

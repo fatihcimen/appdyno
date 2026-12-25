@@ -294,8 +294,7 @@ NSColor *MVMarkRed(void);
 /// What a secondary click on a row offers, and the row it was on.
 @property(nonatomic, nullable) NSMenu *rowMenu;
 @property(nonatomic, readonly, nullable) NSString *clickedKey;
-/// With either, rows are matched by key or title, and what comes or goes opens or closes; else a list just shows what it is given.
-- (void)useSidebarStyle;
+/// Rows are matched by key or title, and what comes or goes opens or closes; else a list just shows what it is given.
 - (void)letRowsArrive;
 @end
 

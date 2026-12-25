@@ -18,51 +18,11 @@ static CGFloat rowHigh(void) {
   return MVPaneTextScale() > 1 ? lineHigh() + MVLineHeight(MVPaneDigits(11, NSFontWeightRegular)) : lineHigh();
 }
 static const double kHeaderHeight = 30, kTileSide = 26;
-/// A low row's height, the Mac's own for a sidebar of one line and its tile's room, and its tile.
-static const double kLowHeight = 30, kLowTile = 20;
 const NSTimeInterval MVListChangeSeconds = 0.2;
-/// What a bar under a row's wait takes beneath its words, in a row a sidebar's height besides.
-static const double kBarRoom = 14;
 /// What an inset table's row keeps on each side, and the room a row's end keeps, all told.
 static const double kWrapMargins = 28;
 /// A tree's step in, and the deepest drawn: a big app's views go thirty deep, which would leave a row no room for words.
 static const double kIndent = 12, kDeepest = 8;
-/// The most a row's wait says on a line, a sidebar's width less its row's own margins and mark.
-static const double kWaitWide = 240;
-
-/// Fixed-height sidebar rows share the same insets. Only the space at the trailing edge
-/// changes on hover, so scrolling them into view needs no stack views or constraint updates.
-@interface MVSidebarCell : MVRowCell
-@property(nonatomic) CGFloat tile;
-@end
-
-@implementation MVSidebarCell
-- (BOOL)isFlipped {
-  return YES;
-}
-
-- (void)layout {
-  [super layout];
-  CGFloat mid = NSMidY(self.bounds), end = NSWidth(self.bounds);
-  // a low row's tile stands in the middle of the others' column, and its name in line with theirs
-  self.mark.frame = NSMakeRect(8 + (kTileSide - self.tile) / 2, floor(mid - self.tile / 2), self.tile, self.tile);
-  if (self.press && !self.press.hidden) {
-    end -= 6 + 22;
-    self.press.frame = NSMakeRect(end, floor(mid - 11), 22, 22);
-  } else if (self.rest) {
-    end -= 8 + 14;
-    self.rest.frame = NSMakeRect(end, floor(mid - 7), 14, 14);
-  }
-  CGFloat x = 8 + kTileSide + 10, wide = MAX(0, end - x - 4);
-  NSSize title = self.title.intrinsicContentSize;
-  NSSize detail = self.subtitle.hidden ? NSZeroSize : self.subtitle.intrinsicContentSize;
-  // NSTextField draws inside its frame. Align the text itself with wrapped
-  // rows, whose stack uses the same alignment rects.
-  CGFloat y = mid - (title.height + (detail.height ? detail.height + 1 : 0)) / 2;
-  self.title.frame = [self.title frameForAlignmentRect:NSMakeRect(x, y, MIN(wide, title.width), title.height)];
-  if (detail.height) self.subtitle.frame = [self.subtitle frameForAlignmentRect:NSMakeRect(x, y + title.height + 1, MIN(wide, detail.width), detail.height)];
-}
-@end
 
 @class MVRow;
 static NSString *identityOf(MVRow *row);
@@ -261,25 +221,8 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   MVRow *row = _rows[at];
   if (_lines) return row.header ? lineHigh() : _table.rowHeight;
   if (row.header) return kHeaderHeight;
-  if (row.low) return kLowHeight;
-  if (row.waitsPart && row.waitsSince) return table.rowHeight + kBarRoom;
-  if (!row.wraps || !row.detail.length) return table.rowHeight;
+  if (!row.wraps || !row.detail.length) return table.style == NSTableViewStyleSourceList ? [self sidebarHeight:row] : table.rowHeight;
   return [self wrappedHeight:at lowest:MIN(table.rowHeight, kHeaderHeight)];
-}
-
-- (void)useSidebarStyle {
-  _table.style = NSTableViewStyleSourceList;
-  _table.rowHeight = 44;
-  _arrives = YES;
-  __weak MVList *weak = self;
-  // the chosen row's button by Return or Space, as it stands only where the pointer is or the row is chosen
-  _table.onKey = ^BOOL(NSString *key) {
-    MVList *list = weak;
-    MVRow *row = list.selected;
-    if (![key isEqual:@"open"] || !row.button || !list.onButton) return NO;
-    list.onButton(row);
-    return YES;
-  };
 }
 
 - (void)letRowsArrive {
@@ -319,23 +262,22 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
 
 /// A row's cell, as it shows its row now.
 - (NSView *)cellFor:(MVRow *)row in:(NSTableView *)table {
+  if (row.header) return [self headerCell:row in:[MVRowCell new]];
   MVRowCell *wraps = [self wrapCell:row in:table indent:6 + MIN(row.level, kDeepest) * kIndent];
-  BOOL sidebar = table.style == NSTableViewStyleSourceList;
-  BOOL pointed = row.button && row.buttonWhenPointed && sidebar;
-  BOOL fixed = sidebar && row.tile && !row.level && !row.header && !row.wraps && !row.waitsSince && (!row.button || pointed);
-  MVRowCell *cell = wraps ?: (fixed ? [MVSidebarCell new] : [MVRowCell new]);
+  if (wraps) {
+    // in a sidebar the whole name, as a long one is cut where the row ends
+    wraps.toolTip = row.help ?: table.style == NSTableViewStyleSourceList ? row.title
+                                                                          : nil;
+    return wraps;
+  }
+  if (table.style == NSTableViewStyleSourceList) return [self sidebarCell:row];
+  MVRowCell *cell = [MVRowCell new];
   cell.toolTip = row.help;
-  // in a sidebar the whole name, as a long one is cut where the row ends
-  if (sidebar && !row.help) cell.toolTip = row.title;
-  if (row.header) return [self headerCell:row in:cell];
-  if (wraps) return wraps;
-  NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, row.low ? kLowTile : kTileSide)
+  NSView *icon = row.tile && row.picture ? MVPictureTile(row.picture, row.tile, kTileSide) : row.tile ? MVTile(row.symbol, row.tile, kTileSide)
                                                                                          : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
                                                                                                       : [NSView new];
   // a row may have no line beneath, as a note where a list would stand has none: a label of nothing is refused
   NSTextField *title = MVContentText(row.title ?: @"", MVStyleBody);
-  // two phones are often told apart by their last word alone
-  if (sidebar) title.lineBreakMode = NSLineBreakByTruncatingMiddle;
   cell.title = title;
   // and one line beneath at most, but in a row that wraps, as high as its lines: a second, as a tool's failure brings,
   // stood over the next row
@@ -348,56 +290,16 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   }
   detail.hidden = !row.detail.length;
   cell.subtitle = detail;
-  NSView *beneath = detail;
-  // a row that waits says so as every wait does, its time counted from when it began, whatever cell it is drawn in
-  if (row.waitsSince && row.detail.length) {
-    MVWaitView *wait = MVNewWait(MVStyleSub, kWaitWide);
-    wait.words = row.detail;
-    wait.since = row.waitsSince;
-    if (row.waitsPart) {
-      // a bar as low as a sidebar's own, as wide as the row leaves it beside its button: as wide as its words, a stub
-      wait.part = row.waitsPart.doubleValue;
-      wait.indicator.controlSize = NSControlSizeSmall;
-      NSLayoutConstraint *wide = [wait.widthAnchor constraintEqualToConstant:kWaitWide];
-      wide.priority = NSLayoutPriorityDefaultLow + 50;
-      wide.active = YES;
-    }
-    beneath = wait;
-  }
-  NSString *pressName = [NSString stringWithFormat:@"%@:%@", row.button, row.key ?: @""];
-  NSButton *press = nil;
-  // a Start in words cut iPhone 18 Pro Max to read as the iPhone 18 Pro above it: a symbol leaves the name its room
-  if (pointed) press = [MVSymbolButton buttonNamed:pressName symbol:@"play.fill" size:13 label:row.button target:self action:@selector(rowButton:)];
-  else if (row.button) press = MVPlaceButton(row.button, pressName, self, @selector(rowButton:));
+  NSButton *press = row.button ? MVPlaceButton(row.button, [NSString stringWithFormat:@"%@:%@", row.button, row.key ?: @""], self, @selector(rowButton:)) : nil;
   MVInk *dot = nil;
-  if (press) {
-    [cell addSubview:press];
-    __weak MVList *weak = self;
-    cell.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:MVWord(row.button)
-                                                                                  handler:^BOOL {
-                                                                                    [weak rowButton:press];
-                                                                                    return YES;
-                                                                                  }]];
-  }
-  // a button kept for where the pointer is or the row is chosen has the row's dot in its place the rest of the time;
-  // elsewhere the button stands for the dot
-  if (row.dot && (!press || pointed)) {
+  if (press) [self stand:press of:row in:cell];
+  // a button at the row's end stands for the dot
+  if (row.dot && !press) {
     // a dot says what it says by its colour: a person who asked for more than colour gets a mark to read
     dot = [[MVInk alloc] initWithSymbol:MVWithoutColor() ? row.dotShape ?: @"circle.fill" : @"circle.fill" color:row.dot size:MVWithoutColor() ? 12 : 8];
     [cell addSubview:dot];
   }
-  if (fixed) {
-    cell.mark = icon;
-    ((MVSidebarCell *)cell).tile = row.low ? kLowTile : kTileSide;
-    cell.press = press;
-    cell.rest = dot;
-    [cell addSubview:icon];
-    [cell addSubview:title];
-    [cell addSubview:detail];
-    [cell choose:NO];
-    return cell;
-  }
-  NSStackView *lines = [NSStackView stackViewWithViews:@[title, beneath]];
+  NSStackView *lines = [NSStackView stackViewWithViews:@[title, detail]];
   lines.orientation = NSUserInterfaceLayoutOrientationVertical;
   lines.alignment = NSLayoutAttributeLeading;
   lines.spacing = 1;
@@ -411,7 +313,6 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
                                            constant:-6],
       [press.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
     ]];
-    if (pointed) [NSLayoutConstraint activateConstraints:@[[press.widthAnchor constraintEqualToConstant:22], [press.heightAnchor constraintEqualToConstant:22]]];
   }
   if (dot) {
     dot.translatesAutoresizingMaskIntoConstraints = NO;
@@ -422,24 +323,29 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
       [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
     ]];
   }
+  NSView *end = press ?: dot;
   stack.translatesAutoresizingMaskIntoConstraints = NO;
   [cell addSubview:stack];
   [NSLayoutConstraint activateConstraints:@[
     [icon.widthAnchor constraintEqualToConstant:row.tile ? kTileSide : 18],
     [stack.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
                                         constant:(row.tile ? 8 : 6) + MIN(row.level, kDeepest) * kIndent],
-    [stack.trailingAnchor constraintLessThanOrEqualToAnchor:dot ? dot.leadingAnchor : cell.trailingAnchor
+    [stack.trailingAnchor constraintLessThanOrEqualToAnchor:end ? end.leadingAnchor : cell.trailingAnchor
                                                    constant:-4],
     [stack.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
   ]];
-  if (!press) return cell;
-  NSLayoutConstraint *clear = [stack.trailingAnchor constraintLessThanOrEqualToAnchor:press.leadingAnchor constant:-4];
-  if (!pointed) clear.active = YES;
-  cell.press = pointed ? press : nil;
-  cell.rest = dot;
-  cell.clearOfPress = pointed ? clear : nil;
-  [cell choose:NO];
   return cell;
+}
+
+/// A row's button in its cell: a screen reader has it as an action of the row.
+- (void)stand:(NSButton *)press of:(MVRow *)row in:(MVRowCell *)cell {
+  [cell addSubview:press];
+  __weak MVList *weak = self;
+  cell.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:MVWord(row.button)
+                                                                                handler:^BOOL {
+                                                                                  [weak rowButton:press];
+                                                                                  return YES;
+                                                                                }]];
 }
 
 - (void)rowButton:(NSButton *)sender {
