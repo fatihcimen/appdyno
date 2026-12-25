@@ -135,7 +135,7 @@ Kenar çubuğundaki **Yardım** ya da command-?, en son önünüzde açık olan 
 ### Claude Code
 
 1. `appdyno install` çalıştırın ya da elle ekleyin: `claude mcp add --scope user --transport stdio appdyno -- npx -y appdyno mcp`
-2. Kontrol: `claude mcp list` çıktısında `appdyno: ... ✔ Connected` görünmeli. Oturum içinde `/mcp` yazın.
+2. Kontrol: `claude mcp list` çıktısında `appdyno: ... ✔ Connected` görünmeli. Güvenmediğiniz bir klasörde `Not checked` der: orada bir kez `claude` başlatıp klasöre güvenin. Oturum içinde `/mcp` yazın.
 3. Deneyin: "cihazları listele" deyin.
 
 `--scope user` sunucuyu bütün projelerde kullanılabilir kılar. Bu seçenek olmadan sunucu yalnızca bulunduğunuz klasöre eklenir.
@@ -540,16 +540,16 @@ Yapay Zekâ İstemcileri'ndeki Ekle ve Güncelle bunu Dock'tan açılan bir iste
 
 ## Neyle denendi
 
-macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.5.1 ile, istemciler de npm'den onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-12-07'de:
+macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.6.1 ile, istemciler de npm'den onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-12-25 günü:
 
 | denenen                                                                    | sonuç                                                                                                                     |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | listedeki her istemci için `appdyno install`                               | her dosya yazıldı; ikinci kez: hepsi "already right"                                                                      |
-| Claude Code 2.1.333, stdio ve HTTP, `claude mcp list` ile                  | iki yoldan da bağlandı; yanlış token 401 ile, ikinci istemci 409 ile reddedildi                                           |
-| Gemini CLI 0.72.0, opencode 1.19.6, kendi `mcp list` komutlarıyla          | bağlandı; Gemini CLI, klasörüne güvenildikten sonra                                                                       |
-| Codex CLI 0.174.0, `codex mcp list` ve uygulama sunucusuyla                | dosyasını okuyup appdyno'yu listeledi; uygulama sunucusunun `mcpServerStatus/list` çağrısı bağlandı ve 28 aracı listeledi |
-| Cline CLI 3.0.76, `cline config --json` ile                                | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
-| MCP Inspector 2.18.0 komut satırı, stdio ve token adreste olmak üzere HTTP | iki yoldan da 28 aracı listeledi, HTTP üzerinden `list_devices` çağırdı                                                   |
+| Claude Code 2.1.358, stdio ve HTTP, `claude mcp list` ile                  | iki yoldan da bağlandı; yanlış token 401 ile, ikinci istemci 409 ile reddedildi                                           |
+| Gemini CLI 0.74.1, opencode 1.19.6, kendi `mcp list` komutlarıyla          | bağlandı; Gemini CLI, klasörüne güvenildikten sonra                                                                       |
+| Codex CLI 0.180.0, `codex mcp list` ve uygulama sunucusuyla                | dosyasını okuyup appdyno'yu listeledi; uygulama sunucusunun `mcpServerStatus/list` çağrısı bağlandı ve 28 aracı listeledi |
+| Cline CLI 3.0.77, `cline config --json` ile                                | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
+| MCP Inspector 2.20.0 komut satırı, stdio ve token adreste olmak üzere HTTP | iki yoldan da 28 aracı listeledi, HTTP üzerinden `list_devices` çağırdı                                                   |
 
 Bunların hiçbirinde bir model çağrılmadı. Claude Code, Gemini CLI ve opencode kendi `mcp list` komutlarıyla soruldu; bu komut Connected der, araç sayısı vermez. Codex CLI'ın, yardım metninde deneysel denen uygulama sunucusuna ise bir betik, hesap olmadan, sunucunun kendi JSON-RPC'siyle sordu; bu, Codex CLI 0.166.0'ın dosyasını okuduğu ve daha ileri gidilmediği 2026-11-04'te denenmemişti. Bir Codex ya da Cline oturumu giriş ister; hiçbiri başlatılmadı.
 
