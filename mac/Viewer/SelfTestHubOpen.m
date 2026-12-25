@@ -7,6 +7,7 @@
 #import "Peers.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Settings.h"
 #import "Toast.h"
 #import "Words.h"
@@ -22,15 +23,20 @@ static NSArray<NSString *> *selected(NSArray<NSDictionary *> *said) {
   return serials;
 }
 
-static void checkEntriesWait(void) {
-  NSMenu *menu = NSApp.mainMenu;
+MVApp *MVHubBehind(NSMutableArray<NSDictionary *> *said) {
   MVApp *app = [[MVApp alloc] initWithWindow:YES];
   [app setBehind:YES];
-  NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [said addObject:message];
   });
   [app openHub:NO];
+  return app;
+}
+
+static void checkEntriesWait(void) {
+  NSMenu *menu = NSApp.mainMenu;
+  NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
+  MVApp *app = MVHubBehind(said);
   MVHub *hub = [app valueForKey:@"_hub"];
   NSWindow *window = [hub valueForKey:@"_window"];
   BOOL early = !hub.opened && !hub.room && !window.contentViewController;

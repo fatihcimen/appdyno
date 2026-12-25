@@ -52,6 +52,10 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSView *_root;
   BOOL _homeShown, _summaryShown;
   __weak MVNetworkSide *_side;
+  /// The name of a window of a HAR file alone; the file asked for last, and why it could not be read, till another is
+  /// asked for.
+  NSString *_fileAlone, *_asked, *_refused;
+  void (^_onClosed)(void);
   /// The card that starts a capture, at a width to read in the middle of the window.
   NSView *_cardPlace, *_rulesPlace;
   void (^_onSend)(NSDictionary *message);
@@ -320,6 +324,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)pickHarOn:(nullable NSWindow *)window;
 - (void)openHar:(NSString *)file;
 - (void)closeHar;
+/// The parent read the file, or could not: a window of a file alone says why where its list would stand.
+- (void)heardOfFile:(NSDictionary *)m;
 - (void)showHar:(nullable NSString *)har;
 - (void)showHarList:(NSDictionary *)m;
 @end

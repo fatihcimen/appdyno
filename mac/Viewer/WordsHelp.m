@@ -83,7 +83,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"⌘1 to ⌘8", "⌘1 ile ⌘8"},
     {"Chooses one of the first eight devices in the sidebar, from any of the app's windows.", "Kenar çubuğundaki ilk sekiz cihazdan birini, uygulamanın herhangi bir penceresinden seçer."},
     {"Edit › Search Devices. Return chooses the first one found.", "Düzen › Cihazlarda Ara. Return bulunan ilkini seçer."},
-    {"File › Open…: a run's report, and with a device open a HAR file or a flow too.", "Dosya › Aç…: bir çalıştırmanın raporu; bir cihaz açıkken bir HAR dosyası ya da bir flow da."},
+    {"File › Open…: a run's report or a HAR file, and with a device open a flow too.", "Dosya › Aç…: bir çalıştırmanın raporu ya da bir HAR dosyası; bir cihaz açıkken bir flow da."},
     {"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.", "Cihazın ekranından pencerenin sonraki ya da önceki bölümüne geçer. Klavye cihazdayken tek başına ⇥ cihaza gider."},
     // what to do when something fails
     {"When Something Fails", "Bir Şey Çalışmadığında"},

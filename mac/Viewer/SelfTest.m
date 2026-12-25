@@ -5,6 +5,7 @@
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "Place.h"
+#import "SelfTestHub.h"
 #import "SelfTestParts.h"
 #import "Words.h"
 #import <arpa/inet.h>
@@ -408,6 +409,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckConnect(); });
   group(^{ MVCheckHubDevices(); });
   group(^{ MVCheckHubOpen(); });
+  group(^{ MVCheckHarWindow(); });
   group(^{ MVCheckKeys(); });
   group(^{ MVCheckMenuWalk(); });
   group(^{ MVCheckBar(); });

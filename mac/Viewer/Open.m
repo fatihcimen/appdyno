@@ -23,7 +23,7 @@ void MVChooseFile(NSWindow *window, NSString *message, NSArray<NSString *> *kind
 }
 
 NSArray<NSString *> *MVOpenKinds(BOOL device) {
-  return device ? @[@"html", @"har", @"flow"] : @[@"html"];
+  return device ? @[@"html", @"har", @"flow"] : MVHarKinds();
 }
 
 NSArray<NSString *> *MVHarKinds(void) {
@@ -31,9 +31,7 @@ NSArray<NSString *> *MVHarKinds(void) {
 }
 
 NSString *MVOpenName(NSArray<NSString *> *kinds) {
-  BOOL flow = [kinds containsObject:@"flow"], har = [kinds containsObject:@"har"];
-  return MVWord(flow ? @"Open Report, HAR or Flow…" : har ? @"Open HAR or Report…"
-                                                          : @"Open Report…");
+  return MVWord([kinds containsObject:@"flow"] ? @"Open Report, HAR or Flow…" : @"Open HAR or Report…");
 }
 
 @implementation MVWindow (Open)

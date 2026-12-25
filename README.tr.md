@@ -61,7 +61,7 @@ Ajandan uygulamanıza bir push göndermesini, uygulamanızın açtığı her ba�
 
 ## HAR dosyasındaki HTTP trafiğini inceleyin
 
-Ödeme neden üçüncü denemede tamamlandı? [Örnek HAR dosyasını](packages/testing/src/fixtures/shop.har) [Mac uygulamasının Ağ penceresinde](docs/reference/mirror.tr.md#ağ) **⌘O** ile açın, `checkout` sözcüğünü filtreleyin ve istekleri karşılaştırın. Sunucu sırasıyla **401**, **500** ve **201** döndürdü.
+Ödeme neden üçüncü denemede tamamlandı? [Örnek HAR dosyasını](packages/testing/src/fixtures/shop.har) [Mac uygulamasının Ağ penceresinde](docs/reference/mirror.tr.md#ağ) **⌘O** ile açın, bunun için cihaz gerekmez, `checkout` sözcüğünü filtreleyin ve istekleri karşılaştırın. Sunucu sırasıyla **401**, **500** ve **201** döndürdü.
 
 Aynı dosyayı cihaz bağlamadan MCP üzerinden denetlemek için appdyno’yu depo kökünde başlatın ve `capture_network` aracını aşağıdaki parametrelerle çağırın. Denetim dosyayı yerel olarak okur ve istek sayısı değişirse başarısız olur. Ağa istek göndermez.
 

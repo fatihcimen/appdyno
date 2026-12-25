@@ -1,38 +1,29 @@
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { stateDir, type Device, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { jsonOf } from '@appdyno/flows';
+import { stateDir, type Device, type NetworkEntry } from '@appdyno/core';
 import {
   captures,
   cleanHeaders,
   wayOf,
-  detailLines,
   openHar,
-  redactNetwork,
   ruleFromRequest,
   ruleLine,
-  shapeOf,
-  shownEntry,
-  whatDiffers,
   type HarFile,
   type Policy,
 } from '@appdyno/ops';
 
 import { copyAs, type CopyForm } from './window-network-copy.js';
 import { ruleFields } from './window-network-rules.js';
+import { networkShows, type Whole } from './window-network-shows.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
 export const SAVED = 'HAR saved';
-export const NOT_KEPT =
-  'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
 export const TOO_LONG =
   'Its answer is too long for a rule here. Save it to a file and use body=@file';
 /** A rule's line holds this much: an answer past it goes in a file, where this window's server has a folder for one. */
 const MAX_RULE = 4_000;
 
-/** A request whole; one a stopped capture kept has its phases as its HAR holds them. */
-export type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined; timings?: object };
 type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
 
 /**
@@ -103,81 +94,6 @@ const moveFile = (from: string, to: string) => {
   }
 };
 
-/** What a body that is JSON is made of, as an agent's `shape` says it; none of a body that is not. */
-const shapes = (d: NetworkDetail, show: (text: string) => string) => {
-  const [sent, got] = [jsonOf(d.requestBody), jsonOf(d.responseBody)];
-  return {
-    ...(sent && { requestShape: shapeOf(sent.value, show) }),
-    ...(got && { responseShape: shapeOf(got.value, show) }),
-  };
-};
-
-/**
- * Two requests compared as the op's `diff=` compares them, in parts for a window. The one made first is what was, by
- * their times where a file lists them in another order.
- */
-function compared(
-  was: Whole & { id: number },
-  now: Whole & { id: number },
-  show: (text: string) => string,
-): Record<string, unknown> {
-  const madeAt = ({ entry }: Whole) => Date.parse(entry.at ?? '');
-  if (madeAt(now) < madeAt(was)) return compared(now, was, show);
-  const [e, f] = [shownEntry(was.entry, show), shownEntry(now.entry, show)];
-  return {
-    id: now.id,
-    diff: was.id,
-    was: e,
-    now: f,
-    ...whatDiffers({ e, d: was.detail }, { e: f, d: now.detail }, show),
-  };
-}
-
-/**
- * One request in its parts, for a window to set out and name in its own language: what the list says of it, what
- * the session measured, and its headers and bodies where they were kept, cleaned as its lines are.
- */
-const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: string) => string) => ({
-  request: {
-    ...(e.method && { method: e.method }),
-    ...(e.url && { url: e.url }),
-    ...(e.status !== undefined && { status: e.status }),
-    ...(e.ms !== undefined && { ms: e.ms }),
-    ...(e.bytes !== undefined && { bytes: e.bytes }),
-    ...(e.error && { error: e.error }),
-    // the transport's own number for it, by which the window tells a request that reached no server
-    ...(e.code !== undefined && { code: e.code }),
-    ...(e.how && { how: e.how }),
-    ...(e.unset && { unset: e.unset }),
-    ...(e.unasked && { unasked: e.unasked }),
-    ...(e.to && { to: e.to }),
-    ...(e.inFlight && { inFlight: true }),
-    ...(e.kind && { kind: e.kind, messages: e.messages ?? { in: 0, out: 0 } }),
-  },
-  ...(e.timings && { timings: e.timings }),
-  kept: d !== undefined,
-  ...(d && {
-    requestHeaders: cleanHeaders(show, d.requestHeaders),
-    responseHeaders: cleanHeaders(show, d.responseHeaders),
-    ...(d.requestBody !== undefined && { requestBody: show(d.requestBody) }),
-    ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
-    ...(d.responseBody !== undefined && { responseBody: show(d.responseBody) }),
-    ...(d.responseBodySize !== undefined && { responseBodySize: d.responseBodySize }),
-    // a picture is a person's to see, drawn in their window alone
-    ...(d.requestImage !== undefined && { requestImage: d.requestImage }),
-    ...(d.responseImage !== undefined && { responseImage: d.responseImage }),
-    // a JSON body's keys and their types, as `read` `shape` gives an agent them: of the body as it was, with no value
-    ...shapes(d, show),
-  }),
-  // a socket's or a stream's messages, before it ends as after
-  ...(d?.messages && {
-    messages: d.messages.map((m) => ({
-      ...m,
-      ...(m.text !== undefined && { text: show(m.text) }),
-    })),
-  }),
-});
-
 /**
  * What a person does with one request in the Network pane beyond reading the list: see it whole, copy it as a command,
  * make a rule of its answer, and keep the capture as a file. All of it is read from the capture an agent reads.
@@ -210,8 +126,7 @@ export function networkTools(
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
 ) {
-  const clean = (text: string) => redactNetwork(policy, text);
-  const as = (real: boolean) => (real ? (text: string) => text : clean);
+  const { clean, as, showWhole, showCompared } = networkShows(policy, tell, answer);
   const stopped = keptCapture(device.serial);
 
   const whole = async (id: number): Promise<Whole | undefined> => {
@@ -264,30 +179,6 @@ export function networkTools(
   const told = (rule: string) => tell({ rule, fields: ruleFields(rule) });
 
   /** One request whole, as the op's lines have it, with what its source adds: cleaned, unless the person asked otherwise. */
-  const showWhole = (
-    id: number,
-    { entry, detail }: Whole,
-    real: boolean,
-    more: Record<string, unknown> = {},
-  ) => {
-    const show = as(real);
-    const shown = shownEntry(entry, show);
-    tell({
-      detail: {
-        id,
-        lines: detailLines(shown, detail, show),
-        ...parts(shown, detail, show),
-        ...more,
-      },
-    });
-  };
-
-  /** What differs between two requests whole, or why it cannot be said. */
-  const showCompared = (id: number, diff: number, was: Whole, now: Whole, real: boolean) => {
-    if (!was.detail || !now.detail) answer({ ok: false, text: NOT_KEPT });
-    else tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
-  };
-
   return {
     detail: (id: number, real = false) =>
       withRequest(id, (w) => showWhole(id, w, real, w.timings ? { timings: w.timings } : {})),

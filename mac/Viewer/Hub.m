@@ -1,6 +1,7 @@
 // The hub: every device this Mac can reach in a sidebar, and the one chosen, live, in its room. A stage stands there by
 // the same code as in a window of its own; what a person asks goes to the parent as a message.
 #import "Defaults.h"
+#import "HarWindow.h"
 #import "HubParts.h"
 #import "Settings.h"
 #import "Window.h"
@@ -302,6 +303,7 @@ static NSString *stateWords(NSDictionary *device) {
 }
 
 - (void)poke:(NSDictionary *)message {
+  if ([message[@"openHar"] isKindOfClass:NSString.class]) return [MVHarWindow open:message[@"openHar"]];
   if (message[@"clickOn"]) return [self pokeClick:message[@"clickOn"]];
   if (message[@"clickRow"]) return [self pokeRow:message[@"clickRow"]];
   if (message[@"board"]) return [self pokeBoard];

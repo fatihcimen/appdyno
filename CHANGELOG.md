@@ -6,6 +6,7 @@
 
 ### Added
 
+- File › **Open…** opens a HAR file with no device chosen, in a Network window of its own: the same list, search, card and comparison, with none of a capture's controls. It asked for a device first.
 - **Timeline** in the Network list: a bar for each request, as long as it took, on one scale for all of them. Requests that ran at the same time are joined and stand where each began, so that a slow one, and what waited for it, is seen without comparing figures. It shows in a list at least 1,080 points wide.
 - **Group** over the Network window's list puts the requests under a row for each endpoint, `GET /v2/orders/{id}` whatever the order: how many calls it had, how many failed, and how long they took on average and at most. The list has no groups until you ask for them. The same menu sorts by start, duration, status or size, and by duration the slowest endpoint is on top. It could be grouped by host alone, by a button with no words.
 - `rn_reload` on `inspect_app` with `target` reloads that React Native app alone. It reloaded every app connected to the Metro, whichever was named, and said only that it had reloaded.

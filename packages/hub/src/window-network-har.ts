@@ -11,7 +11,8 @@ import {
   type Policy,
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
-import { NO_REQUEST, type networkTools } from './window-network-tools.js';
+import type { networkShows } from './window-network-shows.js';
+import { NO_REQUEST } from './window-network-tools.js';
 
 export const HAR_OPENED = 'The HAR file is open';
 export const HAR_EMPTY = 'That HAR file holds no request';
@@ -31,9 +32,11 @@ export function paneHar(
   policy: Policy,
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
-  tools: Pick<ReturnType<typeof networkTools>, 'showWhole' | 'showCompared'>,
+  shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCompared'>,
 ) {
   let open: { file: string; stamp: string; whole: HarFile['whole'] } | undefined;
+  /** The file asked for last, which another, or the window's close, takes the place of while it is read. */
+  let asking: object | undefined;
   /** The search asked last, which any later one, and the file's close, puts an end to. */
   let search: object | undefined;
   /** What says a file is as it was: its size and when it changed; none where it is gone. */
@@ -72,8 +75,10 @@ export function paneHar(
      * of meanwhile: what it was last told of it stands, its Stop question with it.
      */
     async show(file: string) {
+      const mine = (asking = {});
       const stamp = stampOf(file);
       const read = stamp === undefined ? undefined : await openHar(file).catch(() => undefined);
+      if (asking !== mine) return;
       if (stamp === undefined || !read) {
         answer({ ok: false, text: HAR_UNREAD });
         return;
@@ -103,13 +108,13 @@ export function paneHar(
     async detail(id: number, real = false) {
       const [one] = await read([id]);
       if (one)
-        tools.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
+        shows.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
     },
 
     /** Two of its requests compared, the earlier first, as two of a capture's are. */
     async compare(id: number, diff: number, real = false) {
       const [was, now] = await read([diff, id]);
-      if (was && now) tools.showCompared(id, diff, was, now, real);
+      if (was && now) shows.showCompared(id, diff, was, now, real);
     },
 
     /**
@@ -143,7 +148,7 @@ export function paneHar(
     },
 
     close: () => {
-      open = search = undefined;
+      open = search = asking = undefined;
     },
   };
 }

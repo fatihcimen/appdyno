@@ -1,4 +1,5 @@
 // What a person asks of a device from the hub: start and stop it, make one, open it in a window, pair it.
+#import "HarWindow.h"
 #import "HubParts.h"
 #import "Open.h"
 #import "RunPage.h"
@@ -159,15 +160,16 @@
   [self goTo:@"Connect a Phone"];
 }
 
-/// File › Open…: a run's page, as `appdyno test` leaves one, on the run page, any other page in the browser; and with a
-/// device chosen, a HAR file or a flow, which go to it.
+/// File › Open…: a run's page, as `appdyno test` leaves one, on the run page, any other page in the browser; a HAR file,
+/// in the Network window of the device chosen, or in one of its own where none is; and with a device chosen, a flow.
 - (void)openDocument:(id)sender {
   if (MVPlaceIsBehind()) return MVOpenOutside(@"open panel");
   MVWindow *holder = [self holder];
   __weak MVHub *weak = self;
-  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report. For a HAR file or a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
+  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report or a HAR file. For a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
     MVWindow *now = [weak holder];
     if (now) [now openFile:file];
+    else if ([file.pathExtension.lowercaseString isEqual:@"har"]) [MVHarWindow open:file];
     else MVOpenPage(file);
   });
 }

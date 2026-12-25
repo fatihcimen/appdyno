@@ -67,7 +67,7 @@ NSArray<NSArray<NSString *> *> *MVHelpKeys(void) {
   return @[
     @[MVWord(@"⌘1 to ⌘8"), MVWord(@"Chooses one of the first eight devices in the sidebar, from any of the app's windows.")],
     @[@"⌥⌘F", MVWord(@"Edit › Search Devices. Return chooses the first one found.")],
-    @[@"⌘O", MVWord(@"File › Open…: a run's report, and with a device open a HAR file or a flow too.")],
+    @[@"⌘O", MVWord(@"File › Open…: a run's report or a HAR file, and with a device open a flow too.")],
     @[@"⌃⇥  ⌃⇧⇥", MVWord(@"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.")],
   ];
 }

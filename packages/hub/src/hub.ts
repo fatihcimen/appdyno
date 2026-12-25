@@ -16,6 +16,7 @@ import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
 import { checkCreate, FOCUS_SIGNAL, noticesOn, type ServerContext } from '@appdyno/ops';
 import { settingsAsked } from './settings.js';
+import { HAR_STAGE, harWindow } from './window-har.js';
 
 export type HubRun = {
   /** A person asked for the keyboard. */
@@ -177,6 +178,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   /** What is being made now, to stop, by the window's name for each, or its kind where it gave none. */
   const makings = new Map<string, AbortController>();
   const starts = deviceStarts();
+  const file = harWindow(ctx.policy, (m) => link.send(m));
   const acts: { [A in HubAsk['action']]: (m: ViewerHubAsk<A>) => unknown } = {
     // the device chosen is the one whose goal the window shows
     select: (m) => Promise.all([room.select(m), paths.watch(m.serial)]),
@@ -243,6 +245,10 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   let ended: () => void = () => undefined;
   let deaths: number[] = [];
   const heard = (m: ViewerMessage) => {
+    if (m.stage === HAR_STAGE) {
+      file.heard(m);
+      return;
+    }
     if (typeof m.stage === 'string') {
       stageHeard(m, m.stage, stages, quitting);
       return;
@@ -270,6 +276,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       }
       o.log(`the window ended, and comes back: ${tail.slice(-200)}`);
       list.forgetTold();
+      file.end();
       listen(start());
       // a new window has no stage, and says goodbye of none
       quitting.clear();
