@@ -3,7 +3,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** @typedef {{ appdyno: string; on: string; tools: number; clients: Record<string, string> }} Tried */
+/**
+ * How long a new install took to its first read of a screen, from its server's start, and to the next, in milliseconds.
+ * @typedef {{ device: string; first: number; next: number }} First
+ */
+/** @typedef {{ appdyno: string; on: string; tools: number; clients: Record<string, string>; reads: First[] }} Tried */
 
 const root = join(import.meta.dirname, '..');
 const RECORD = 'docs/reference/clients-tried.json';
@@ -11,7 +15,7 @@ const RECORD = 'docs/reference/clients-tried.json';
 /**
  * Where a page says the run: from one phrase to the next, both its own. What stands outside, as what a client called
  * itself on an earlier day, is of its own run and stays.
- * @type {{ file: string; from: string; to: string; clients: string[] }[]}
+ * @type {{ file: string; from: string; to: string; clients: string[]; reads?: boolean }[]}
  */
 export const SAID = [
   ...[
@@ -30,6 +34,7 @@ export const SAID = [
     file,
     from,
     to,
+    reads: true,
     clients: ['Claude Code', 'Gemini CLI', 'opencode', 'Codex CLI', 'Cline CLI', 'MCP Inspector'],
   })),
 ];
@@ -59,11 +64,39 @@ const words = (t, clients) => [
   ...clients.map((name) => `${name} ${String(t.clients[name])}`),
 ];
 
+/**
+ * The first reads as the guide says them.
+ * @param {'en' | 'tr'} lang
+ * @param {First[]} reads
+ */
+export function readsSaid(lang, reads) {
+  /** @param {number} ms */
+  const s = (ms) => {
+    if (ms < 1000) return `${ms} ms`;
+    const tenths = (Math.round(ms / 100) / 10).toFixed(1);
+    return lang === 'en' ? `${tenths} s` : `${tenths.replace('.', ',')} sn`;
+  };
+  if (lang === 'tr')
+    return `Yeni bir kurulum ilk ekranını sunucusu başladıktan sonra okudu: ${reads
+      .map((r) => `${r.device} ${s(r.first)}, sonraki okuma ${s(r.next)}`)
+      .join('; ')}.`;
+  return `A new install read its first screen ${reads
+    .map(
+      (r, i) =>
+        `${s(r.first)} after${i ? '' : ' its server started'} on an ${r.device}, and the next in ${s(r.next)}`,
+    )
+    .join('; ')}.`;
+}
+
+/** @param {string} file */
+const langOf = (file) => (file.endsWith('.tr.md') ? 'tr' : 'en');
+
 /** What a page does not say of the last run: none where it is up to date. @param {Tried} t */
 export const unsaid = (t = tried()) =>
   SAID.flatMap((where) => {
     const { said } = part(readFileSync(join(root, where.file), 'utf8'), where);
-    return words(t, where.clients)
+    const reads = where.reads ? [readsSaid(langOf(where.file), t.reads)] : [];
+    return [...words(t, where.clients), ...reads]
       .filter((w) => !said.includes(w))
       .map((w) => `${where.file}: ${w}`);
   });
@@ -84,7 +117,11 @@ export function retold(text, where, was, now) {
     new RegExp(`\\b${was.tools}(?= (tools|aracı))`, 'g'),
     String(now.tools),
   );
-  return before + counted + after;
+  const lang = langOf(where.file);
+  const timed = where.reads
+    ? counted.replace(readsSaid(lang, was.reads), readsSaid(lang, now.reads))
+    : counted;
+  return before + timed + after;
 }
 
 /** The run kept, and both pages told of it. @param {Tried} now */
