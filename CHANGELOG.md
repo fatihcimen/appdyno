@@ -22,6 +22,7 @@
 
 ### Changed
 
+- `diff` on `capture_network` `read` names the headers that differ with every request, as `Date`, `ETag` and a request's own id, in one line and does not count them: two requests alike in all else said that four things differ. Two values that read alike, `"2"` and `2`, say their types.
 - The head of a request's card in the Network window says how it ended with its words, `503 Service Unavailable`, in a chip where it failed, waits or was mocked, then its method, time and size, and its address with the host standing out. **Repeat** and **Mock** are buttons, dim with the reason where they cannot work, and **More** has the rest. They were behind **Actions**.
 - A request's card in the Network window has tabs, **Response**, **Request**, **Headers** and **Timing**, and the next request opens on the one you were at. It went back to **Headers** each time, and how the time was spent took the card's first rows from the body. **Request** lists what the address asks and sets out a GraphQL query, and **Timing** says how the request was connected. ⇧⌘] and ⇧⌘[ go between them.
 - A request's headers in the Network window are a table: what came back, then what was sent, a long value in three lines and whole on a click, and **Hidden** with a lock where dots stood. **Find in Body** looks in them too, opening a value it finds something in.

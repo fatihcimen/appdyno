@@ -61,7 +61,7 @@ describe("two of a file's requests compared in the Network window", () => {
     ]);
     expect(told.headers).toEqual([
       { in: 'request', at: 'X-Fixture', was: 'fx-09', now: 'fx-10' },
-      { in: 'response', at: 'X-Request-Id', was: 'trace-09', now: 'trace-10' },
+      { in: 'response', at: 'X-Request-Id', was: 'trace-09', now: 'trace-10', always: true },
     ]);
     expect(told).toMatchObject({ id: 9, diff: 8 });
   });

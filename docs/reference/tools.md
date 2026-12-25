@@ -987,7 +987,7 @@ A rule also takes a request by `has=` (the request's body, as above) and `when="
 
 ### One value, a shape, a diff
 
-`read` with `id` and `path` gives one value of the answer's body (`request:` before it for the request's), `shape` the keys and types with no values, and `diff` what differs from another request in address, status, query and bodies. Headers are not compared, and the answer says so; nor are bodies where one of the two requests has none kept. `read` ends with what the app made that the probe cannot see: `not seen here: 1 web view, 1 background session`.
+`read` with `id` and `path` gives one value of the answer's body (`request:` before it for the request's), `shape` the keys and types with no values, and `diff` what differs from another request in address, status, query, headers and bodies. A header that differs with every request, as `Date`, `ETag` or a request's own id, is named in one line and is not counted. Two values that read alike and are not of one type say their types: `response.n: "2" → 2 (string → number)`. Headers and bodies are not compared where one of the two requests has none kept, and the answer says so. `read` ends with what the app made that the probe cannot see: `not seen here: 1 web view, 1 background session`.
 
 ### Limits
 

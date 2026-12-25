@@ -22,6 +22,7 @@
 
 ### Değişenler
 
+- `capture_network` `read` için `diff`, `Date`, `ETag` ve isteğin kendi kimliği gibi her istekte farklı olan başlıkları tek satırda adlandırır ve saymaz: başka her şeyi aynı olan iki istek için dört şeyin farklı olduğunu söylüyordu. Aynı okunan `"2"` ve `2` gibi iki değer türlerini söyler.
 - Ağ penceresinde bir isteğin kartı nasıl bittiğini sözcükleriyle söylüyor, `503 Service Unavailable` gibi; başarısız olduysa, bekliyorsa ya da sahte yanıt aldıysa bir etiket içinde; ardından yöntemi, süresi, boyutu ve host'u öne çıkan adresi geliyor. **Yinele** ve **Sahtele** artık düğme, çalışamadıklarında soluklaşıp nedenini söylüyorlar, gerisi **Diğer**'de. Bunlar **Eylemler**'in ardındaydı.
 - Ağ penceresinde bir isteğin kartında **Yanıt**, **İstek**, **Başlıklar** ve **Zamanlama** sekmeleri var ve sonraki istek sizin bulunduğunuz sekmeyle açılıyor. Kart her seferinde **Başlıklar**'a dönüyordu, sürenin nasıl geçtiği de kartın ilk satırlarını gövdeden alıyordu. **İstek** adresin ne istediğini sıralıyor ve bir GraphQL sorgusunu satırlara ayırıyor, **Zamanlama** isteğin nasıl bağlandığını söylüyor. ⇧⌘] ve ⇧⌘[ aralarında geçiyor.
 - Ağ penceresinde bir isteğin başlıkları bir tablodur: önce gelen, sonra gönderilen; uzun bir değer üç satırda durur ve bir tıklamayla bütünüyle açılır; noktaların yerinde kilitle **Gizli** yazar. **Gövdede Bul** onların içinde de arar ve bulduğu değeri açar.
