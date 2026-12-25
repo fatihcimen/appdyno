@@ -85,6 +85,61 @@ static void checkFits(void) {
   MVTestTurkish(NO);
 }
 
+/// The system's own field of these words in the window's title, outside what the window holds.
+static NSTextField *_Nullable fieldOf(NSString *words, NSView *view, NSWindow *home) {
+  if (view == home.contentView) return nil;
+  if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:words]) return (NSTextField *)view;
+  for (NSView *child in view.subviews) {
+    NSTextField *found = fieldOf(words, child, home);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// Under the title, the device and the way where the system gives them the room, and less words, whole, where it does not.
+static void checkUnder(void) {
+  NSMutableArray<NSString *> *cut = [NSMutableArray array], *seen = [NSMutableArray array];
+  BOOL whole = YES;
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVInspector *inspector = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:NSApp];
+    MVNetworkSide *side = [MVNetworkSide new];
+    MVNetworkPane *pane = side.pane;
+    pane.onSend = ^(__unused NSDictionary *message) {
+    };
+    [inspector addSubview:side];
+    [pane openWindow:YES];
+    for (NSString *device in @[@"iPhone 17 Pro", @"iPhone 17 Pro Max", @"iPad Pro 13-inch (M4)"]) {
+      inspector.deviceName = device;
+      for (NSString *state in @[@"on", @"packets", @"stopped", @"har"])
+        for (NSNumber *width in @[@760, @860, @1000, @1080, @1180]) {
+          [pane show:states()[@"on"]];
+          if ([state isEqual:@"stopped"]) {
+            NSMutableDictionary *ended = [states()[@"on"] mutableCopy];
+            ended[@"capturing"] = @NO;
+            [pane show:ended];
+          } else if ([state isEqual:@"packets"]) [pane show:@{@"op": @"network",
+                                                              @"capturing": @"packets",
+                                                              @"entries": @[]}];
+          else if ([state isEqual:@"har"]) [pane show:states()[@"har"]];
+          [pane.home setContentSize:NSMakeSize(width.doubleValue, 480)];
+          MVPump(0.02);
+          [pane.home layoutIfNeeded];
+          NSString *said = pane.home.subtitle;
+          NSTextField *field = fieldOf(said, MVNetworkTop(pane), pane.home);
+          double room = NSWidth(field.frame), wants = field.intrinsicContentSize.width;
+          if (!field || !said.length || wants > room + 1) [cut addObject:[NSString stringWithFormat:@"%@ “%@” %.0f in %.0f", width, said, wants, room]];
+          if (width.integerValue == 1180 && [state isEqual:@"on"]) whole = whole && [said isEqual:[NSString stringWithFormat:@"%@ · %@", device, MVWord(@"In-App Capture")]];
+          if ([device isEqual:@"iPhone 17 Pro"]) [seen addObject:[NSString stringWithFormat:@"%@ %@", width, said]];
+        }
+    }
+    [pane leaveHome];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"toolbar: under the title no word is cut at any width, whatever the capture does, in English and Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
+  MVCheck(@"toolbar: and as the window opens it says the device and the way whole", whole, [seen componentsJoinedByString:@" | "]);
+}
+
 /// The window at its size as it opens and at its least; and what its title says.
 static void checkWindow(MVNetworkPane *pane) {
   NSSize opens = pane.home.contentView.frame.size, least = pane.home.contentMinSize;
@@ -266,5 +321,6 @@ void MVCheckNetworkBar(void) {
   checkFind(pane);
   [pane leaveHome];
   checkGone();
+  checkUnder();
   checkFits();
 }

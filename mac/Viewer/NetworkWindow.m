@@ -105,6 +105,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
 - (void)windowDidResize:(NSNotification *)note {
   [self keepRoom];
   [self fitBar];
+  [self nameHome];
 }
 
 /// Covered, minimized, hidden with the app or on another Space, and seen again: its time gone stops and starts.
