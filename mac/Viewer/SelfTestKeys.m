@@ -316,7 +316,7 @@ static void checkOpenNamed(void) {
                    @"look": @{}}];
   on = named(own) && named(own.inspector.network) && on;
   [own leave];
-  MVCheck(@"menus: Open… says what opens here: a report in the hub with no device, a HAR file and a flow too with one, a HAR file or a report in the Network window", on && [said isEqual:@[MVWord(@"Open Report…"), MVWord(@"Open Report, HAR or Flow…"), MVWord(@"Open Report, HAR or Flow…"), MVWord(@"Open HAR or Report…")]], [said componentsJoinedByString:@"|"]);
+  MVCheck(@"menus: Open… says what opens here: a HAR file or a report in the hub with no device, a flow too with one, a HAR file or a report in the Network window", on && [said isEqual:@[MVWord(@"Open HAR or Report…"), MVWord(@"Open Report, HAR or Flow…"), MVWord(@"Open Report, HAR or Flow…"), MVWord(@"Open HAR or Report…")]], [said componentsJoinedByString:@"|"]);
 }
 
 void MVCheckKeys(void) {

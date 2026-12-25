@@ -20,12 +20,23 @@
 }
 
 - (void)openHar:(NSString *)file {
+  _refused = nil;
+  _asked = file.lastPathComponent;
   [self foot:@{@"sending": MVWord(@"Reading the HAR file")}];
+  if (_fileAlone) [self layOut];
   MVPaneSend(self, @{@"op": @"control", @"name": @"networkHar", @"file": file});
 }
 
 - (void)closeHar {
+  if (_fileAlone) return [_home close];
   MVPaneSend(self, @{@"op": @"control", @"name": @"networkHar"});
+}
+
+- (void)heardOfFile:(NSDictionary *)m {
+  // a file that opened is its list; and with one open, the foot says why another does not take its place
+  _refused = [m[@"ok"] boolValue] || _har ? nil : [m[@"text"] description];
+  if (_refused || [m[@"ok"] boolValue]) [_answer clear];
+  [self layOut];
 }
 
 /// The HAR the list holds, by its name; nil, the capture's again. A request of one file is no request of another, nor

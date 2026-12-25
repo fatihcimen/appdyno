@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Dosya › **Aç…**, bir HAR dosyasını cihaz seçili değilken de kendi Ağ penceresinde açıyor: aynı liste, arama, kart ve karşılaştırma var, bir yakalamanın denetimleri yok. Önce bir cihaz istiyordu.
 - Ağ listesinde **Zaman Çizelgesi**: her istek için sürdüğü kadar uzun, hepsi tek ölçekte bir çubuk. Aynı anda süren istekler birleşiyor ve başladıkları yerde duruyor; yavaş olan da onu bekleyen de sayıları karşılaştırmadan görülüyor. En az 1.080 punto geniş bir listede görünüyor.
 - Ağ penceresindeki listenin üstünde duran **Grupla**, istekleri her endpoint için bir satırın altına koyuyor, hangi sipariş olursa olsun `GET /v2/orders/{id}`: kaç çağrısı oldu, kaçı başarısız oldu, ortalama ve en çok ne kadar sürdüler. Siz istemedikçe listede grup yok. Aynı menü başlangıca, süreye, duruma ya da boyuta göre de sıralıyor; süreye göre en yavaş endpoint en üstte duruyor. Liste yalnızca host'a göre, üstünde yazı olmayan bir düğmeyle gruplanabiliyordu.
 - `inspect_app` ile `rn_reload`, `target` verildiğinde yalnız o React Native uygulamasını yeniden yükler. Hangisi adlandırılırsa adlandırılsın Metro'ya bağlı her uygulamayı yeniden yüklüyor, yanıtı da yalnızca yeniden yüklediğini söylüyordu.

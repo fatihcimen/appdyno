@@ -32,4 +32,9 @@ void MVCheckOneAct(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);
 
+/// A HAR opened from the hub with no device: a window of the file alone.
+void MVCheckHarWindow(void);
+/// The app as it opens its hub, kept behind, with what it says to the parent put in `said` till `MVTapEmits(nil)`.
+MVApp *MVHubBehind(NSMutableArray<NSDictionary *> *said);
+
 NS_ASSUME_NONNULL_END

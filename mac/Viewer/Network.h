@@ -296,6 +296,10 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 - (void)makeRoot;
 - (void)openWindow:(BOOL)open;
 - (void)leaveHome;
+/// The name a window of a HAR file alone goes by, with no device and no Inspector: set before the window is made. It has
+/// nothing of a capture's, and closes with its file; and what is told as it closes.
+@property(nonatomic, copy, nullable) NSString *fileAlone;
+@property(nonatomic, copy, nullable) void (^onClosed)(void);
 /// Whether its summary shows in the Inspector: the pane reads the device while that or its window shows.
 @property(nonatomic) BOOL summaryShown;
 - (void)watchAgain;

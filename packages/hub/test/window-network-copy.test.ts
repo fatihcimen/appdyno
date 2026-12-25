@@ -7,7 +7,8 @@ import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { windowNetwork } from '../src/window-network.js';
 import { copyAs } from '../src/window-network-copy.js';
-import { NOT_KEPT, SAVED } from '../src/window-network-tools.js';
+import { NOT_KEPT } from '../src/window-network-shows.js';
+import { SAVED } from '../src/window-network-tools.js';
 import { windowSends } from '../src/window-sends.js';
 
 let state: string;

@@ -189,6 +189,8 @@ NSString *MVNetworkWayName(NSString *via) {
   NSInteger chosen = wayAt(via ?: @"");
   NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
   if (!_ways && !_capturing) title = MVWord(@"Checking what this device can capture");
+  // a file's own window, as the file is read and after one that could not be: why, where the list would stand
+  if (_fileAlone) title = MVWord(_refused ?: @"Reading the HAR file");
   // Android's in-app capture goes in another way, and a pin of the app's own is asked there
   if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
   if ([via isEqual:@"proxy"] && !_proxy) {

@@ -61,7 +61,7 @@ Ask it as well to send your app a push, to open each link your app opens, or to 
 
 ## Inspect HTTP traffic from a HAR file
 
-Why did checkout take three tries? Open the [sample HAR](packages/testing/src/fixtures/shop.har) in the [Mac app’s Network window](docs/reference/mirror.md#network) with **⌘O**, filter for `checkout` and compare the requests. The server returned **401**, then **500**, then **201**.
+Why did checkout take three tries? Open the [sample HAR](packages/testing/src/fixtures/shop.har) in the [Mac app’s Network window](docs/reference/mirror.md#network) with **⌘O**, with a device or without one, filter for `checkout` and compare the requests. The server returned **401**, then **500**, then **201**.
 
 To check the same file over MCP without a device, start appdyno in the repository root and call `capture_network` with these arguments. The check reads the file locally and fails if the count changes. It sends no requests.
 

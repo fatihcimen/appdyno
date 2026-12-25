@@ -25,6 +25,11 @@ static NSArray<NSToolbarItemIdentifier> *standing(void) {
   return @[@"networkCapture", @"networkClear", NSToolbarSpaceItemIdentifier, @"networkFind", NSToolbarFlexibleSpaceItemIdentifier, @"networkSpeed", @"networkRules", @"networkLayout", @"networkMenu"];
 }
 
+/// Those of a window of a file alone, which has no capture to start, clear, slow or answer.
+static NSArray<NSToolbarItemIdentifier> *ofFile(void) {
+  return @[@"networkFind", NSToolbarFlexibleSpaceItemIdentifier, @"networkLayout", @"networkMenu"];
+}
+
 /// What each says of itself in the palette, and where the window has no room for it: its words and its mark.
 static NSArray<NSString *> *labelOf(NSString *name) {
   NSDictionary *all = @{@"networkCapture": @[@"Capture", @"record.circle"],
@@ -92,7 +97,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:[NSString stringWithFormat:@"network.%lu", (unsigned long)++made]];
   bar.delegate = self;
   bar.displayMode = NSToolbarDisplayModeIconOnly;
-  bar.allowsUserCustomization = YES;
+  bar.allowsUserCustomization = !_fileAlone;
   // its buttons say their own words, where the window has the room
   if (@available(macOS 15, *)) bar.allowsDisplayModeCustomization = NO;
   return bar;
@@ -119,6 +124,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 
 /// As a person left the toolbar of the last such window, of the items this version has.
 - (NSArray<NSToolbarItemIdentifier> *)keptItems {
+  if (_fileAlone) return ofFile();
   NSArray *kept = [MVDefaults() arrayForKey:kKept];
   NSArray *made = [self toolbarAllowedItemIdentifiers:_home.toolbar];
   NSArray *stands = [kept filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id item, __unused NSDictionary *bindings) {
@@ -159,7 +165,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 /// its window as it is made is no change of theirs. A window kept behind for a test keeps nothing of a person's.
 // shortcut: a second device's window open meanwhile stands as it was until it is made again; tell each if a person asks
 - (void)barChanged {
-  if (!_barStands || (MVPlaceIsBehind() && !MVDefaultsAreATest())) return;
+  if (!_barStands || _fileAlone || (MVPlaceIsBehind() && !MVDefaultsAreATest())) return;
   __weak MVNetworkPane *weak = self;
   dispatch_async(dispatch_get_main_queue(), ^{
     MVNetworkPane *pane = weak;
@@ -225,19 +231,24 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 
 /// Start and Stop take a press where there is a way to capture and nothing sent is still to be answered.
 - (void)offerGo {
-  _go.enabled = _begin.enabled = !_answer.waiting && (_capturing || _ways.count);
+  _go.enabled = !_answer.waiting && (_capturing || _ways.count);
+  _begin.enabled = _go.enabled || _refused;
 }
 
 /// What the window lists, in its title, and what of: the app, on its device, by the way it is captured, in as many words
 /// as stand there whole; or a HAR by its file's name.
 - (void)nameHome {
+  if (_har || _fileAlone) {
+    _home.title = _har ?: _asked ?
+                                 : MVWord(@"HAR file");
+    _home.subtitle = MVWord(@"HAR file");
+    return;
+  }
   NSString *name = _side.deviceName, *way = _capturing ? MVNetworkWayName(_capturing) : nil, *state = way ?: self.stoppedAt;
-  _home.title = _har ?: _app ?
-                             : MVWord(@"Network");
-  if (_har || !name.length || !state) {
-    _home.subtitle = _har ? MVWord(@"HAR file") : name.length ? name
-                                              : state         ?
-                                                              : @"";
+  _home.title = _app ?: MVWord(@"Network");
+  if (!name.length || !state) {
+    _home.subtitle = name.length ? name : state ?
+                                                : @"";
     return;
   }
   NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"%@ · %@", name, state]];

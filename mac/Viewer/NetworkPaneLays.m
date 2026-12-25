@@ -17,7 +17,7 @@
   if (!probe) _onRules = NO;
   // the card has Start in it while nothing has been captured, with the way where the device has more than one, and what
   // to keep; once a list stands, Start is the toolbar's, and the way is in More
-  _begin.hidden = !starts || _har || !_ways.count;
+  _begin.hidden = !starts || _har || !(_ways.count || _refused);
   _way.hidden = !starts || _har || _ways.count < 2;
   _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"] || ([via isEqual:@"proxy"] && !_proxy));
   [self sayBar];

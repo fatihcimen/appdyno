@@ -6,9 +6,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// A file of one of `kinds`, by their extensions, from a panel on `window` that says `message`: `chosen` hears its path.
 void MVChooseFile(NSWindow *window, NSString *message, NSArray<NSString *> *kinds, void (^chosen)(NSString *file));
 
-/// The kinds Open… takes: a run's report anywhere; a HAR file and a flow where a device takes them.
+/// The kinds Open… takes: a run's report and a HAR file anywhere, a flow where a device takes it.
 NSArray<NSString *> *MVOpenKinds(BOOL device);
-/// The same in the Network window: a run's report and a HAR file.
+/// The two that need no device, and all the Network window takes.
 NSArray<NSString *> *MVHarKinds(void);
 /// Open…'s name in the menu bar where a window takes those kinds: what it opens there.
 NSString *MVOpenName(NSArray<NSString *> *kinds);

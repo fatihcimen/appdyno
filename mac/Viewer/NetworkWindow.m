@@ -12,13 +12,15 @@
 static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 480;
 
 /// The window's own view, which names the device the pane's messages are of: its summary's, in that device's Inspector.
+/// A window of a file alone has a name of its own.
 @interface MVNetworkRoot : NSView <MVStaged>
 @property(nonatomic, weak, nullable) NSView *of;
+@property(nonatomic, copy, nullable) NSString *named;
 @end
 
 @implementation MVNetworkRoot
 - (nullable NSString *)stage {
-  return MVStageOf(_of);
+  return _named ?: MVStageOf(_of);
 }
 @end
 
@@ -82,6 +84,27 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
   ((MVNetworkRoot *)_root).of = side;
 }
 
+- (nullable NSString *)fileAlone {
+  return _fileAlone;
+}
+
+- (void)setFileAlone:(nullable NSString *)name {
+  _fileAlone = [name copy];
+  ((MVNetworkRoot *)_root).named = name;
+  // the one filled button is the way to a file, as it is to a capture in a device's window
+  _begin.title = MVWord(@"Open HAR or Report…");
+  _begin.action = @selector(openDocument:);
+  [self layOut];
+}
+
+- (nullable void (^)(void))onClosed {
+  return _onClosed;
+}
+
+- (void)setOnClosed:(nullable void (^)(void))closed {
+  _onClosed = [closed copy];
+}
+
 /// Shown where a person asked, or behind every window where a test does; its frame is kept by the device it is of.
 - (void)openWindow:(BOOL)open {
   if (!open) return [_home close];
@@ -116,6 +139,10 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
 - (void)windowWillClose:(NSNotification *)note {
   _homeShown = NO;
   [self watchAgain];
+  if (!_fileAlone) return;
+  // the parent lets go of the file, and the window of its pane: a file opened again is read again
+  MVPaneSend(self, @{@"op": @"control", @"name": @"networkHar"});
+  if (_onClosed) _onClosed();
 }
 
 - (BOOL)summaryShown {
