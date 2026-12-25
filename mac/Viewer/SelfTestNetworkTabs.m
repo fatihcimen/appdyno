@@ -86,7 +86,7 @@ static void checkWhich(MVNetworkPane *pane, MVNetworkDetailView *card) {
   [pane show:@{@"op": @"network", @"detail": parts(some()[3], nil)}];
   MVNetworkChooseTab(card, @"networkResponse");
   NSString *own = card.shown;
-  MVCheck(@"tabs: a request opens on what came back, then on the tab last read, never with an earlier request's answer", [first isEqual:@"networkResponse"] && [has isEqual:@[@"networkResponse", @"networkRequest", @"networkHeaders", @"networkTiming"]] && [stays isEqual:@"networkHeaders"] && [waits isEqual:MVWord(@"Reading")] && [late isEqual:waits] && [own isEqual:@"of: 4"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@ | %@", first, stays, waits, late, own]);
+  MVCheck(@"tabs: a request opens on what came back, then on the tab last read, never with an earlier request's answer", [first isEqual:@"networkResponse"] && [has isEqual:@[@"networkResponse", @"networkRequest", @"networkHeaders", @"networkTiming", @"networkChanges"]] && [stays isEqual:@"networkHeaders"] && [waits isEqual:MVWord(@"Reading")] && [late isEqual:waits] && [own isEqual:@"of: 4"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@ | %@", first, stays, waits, late, own]);
   MVNetworkChooseTab(card, @"networkTiming");
   choose(pane, @"3");
   NSArray *socket = tabs.offered;
@@ -95,7 +95,7 @@ static void checkWhich(MVNetworkPane *pane, MVNetworkDetailView *card) {
   choose(pane, @"1");
   NSString *back = tabs.chosen;
   choose(pane, @"3");
-  MVCheck(@"tabs: a socket's are its messages first, its headers and its time, and the last one read of each kind stays its own", [socket isEqual:@[@"networkMessages", @"networkHeaders", @"networkTiming"]] && [opens isEqual:@"networkMessages"] && [back isEqual:@"networkTiming"] && [tabs.chosen isEqual:@"networkHeaders"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", socket, opens, back, tabs.chosen]);
+  MVCheck(@"tabs: a socket's are its messages first, its headers, its time and its changes, and the last one read of each kind stays its own", [socket isEqual:@[@"networkMessages", @"networkHeaders", @"networkTiming", @"networkChanges"]] && [opens isEqual:@"networkMessages"] && [back isEqual:@"networkTiming"] && [tabs.chosen isEqual:@"networkHeaders"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", socket, opens, back, tabs.chosen]);
   MVNetworkChooseTab(card, @"networkMessages");
 }
 
@@ -172,8 +172,9 @@ static void checkRow(MVNetworkPane *pane, MVNetworkDetailView *card) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     MVCardTabs *tabs = [MVCardTabs new];
-    [tabs offer:@[@"networkResponse", @"networkRequest", @"networkHeaders", @"networkTiming"]];
+    [tabs offer:@[@"networkResponse", @"networkRequest", @"networkHeaders", @"networkTiming", @"networkChanges"]];
     [tabs setCount:@"23" of:@"networkHeaders"];
+    [tabs setCount:@"14" of:@"networkChanges"];
     tabs.chosen = @"networkTiming";
     for (int wide = 420; wide >= 120; wide -= 20) {
       tabs.frame = NSMakeRect(0, 0, wide, 24);
@@ -195,7 +196,7 @@ static void checkRow(MVNetworkPane *pane, MVNetworkDetailView *card) {
   [card stepTab:1];
   NSString *next = card.tab;
   [card stepTab:-2];
-  MVCheck(@"tabs: the next and the one before go round", [next isEqual:@"networkRequest"] && [card.tab isEqual:@"networkTiming"], [NSString stringWithFormat:@"%@ %@", next, card.tab]);
+  MVCheck(@"tabs: the next and the one before go round", [next isEqual:@"networkRequest"] && [card.tab isEqual:@"networkChanges"], [NSString stringWithFormat:@"%@ %@", next, card.tab]);
 }
 
 /// One opened while it waits for its answer is asked for once more when the list says it ended, and not again; what a

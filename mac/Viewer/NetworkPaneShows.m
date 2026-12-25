@@ -75,6 +75,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   [self layOut];
   [self showDetail:_list.selected.key];
   [self followRequests];
+  [self chooseSent];
   [self makeCardAhead];
 }
 
@@ -164,6 +165,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   entry[@"id"] = key;
   [self dress:_detailView];
   _detailView.foundIn = [self partFound:key];
+  [self setOut:_detailView key:key entry:entry];
   [_detailView showEntry:entry reading:_keeps && !has];
   // Ask once per pause. Changing Show Real Values clears _heldAsked.
   NSString *heldKey = MVHoldIdentity(entry);

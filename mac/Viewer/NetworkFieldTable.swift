@@ -19,19 +19,9 @@ final class FieldTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate,
   init(named name: String, label: String, prose: Bool = false) {
     self.prose = prose
     super.init(frame: .zero)
-    let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("field"))
-    addTableColumn(column)
-    identifier = NSUserInterfaceItemIdentifier(name)
-    setAccessibilityLabel(MVWord(label))
-    headerView = nil
-    style = .plain
-    intercellSpacing = .zero
-    backgroundColor = .clear
-    columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-    allowsMultipleSelection = true
+    listsDrawnCells(named: name, label: label)
     dataSource = self
     delegate = self
-    target = self
     action = #selector(clicked)
     menu = NSMenu()
     menu?.delegate = self

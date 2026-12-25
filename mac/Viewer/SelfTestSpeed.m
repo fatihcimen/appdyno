@@ -381,7 +381,7 @@ static void checkPanes(void) {
   const double pressMs = 12, shapePressMs = 16;
   MVJudgeTime(@"speed: with 5,000 requests, the answer chosen by a key's press, the app's own work in it", took[@"pressed"].doubleValue < pressMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms), AppKit's wait as it shows the press left out", took[@"pressed"].doubleValue, pressMs]);
   MVJudgeTime(@"speed: with 5,000 requests, the shape chosen by a key's press, the longest the main thread stays awake in it", took[@"shapeAwake"].doubleValue < shapePressMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms), its own work %.1f ms in all", took[@"shapeAwake"].doubleValue, shapePressMs, took[@"shapePressed"].doubleValue]);
-  MVJudgeTime(@"speed: with 5,000 requests, two compared in a sheet", took[@"compared"].doubleValue < comparedMs && took[@"comparedRows"].integerValue > 40, [stood(@"compared", comparedMs) stringByAppendingFormat:@"; %@ rows; passes: %@", took[@"comparedRows"], passes]);
+  MVJudgeTime(@"speed: with 5,000 requests, two compared in the card", took[@"compared"].doubleValue < comparedMs && took[@"comparedRows"].integerValue > 40, [stood(@"compared", comparedMs) stringByAppendingFormat:@"; %@ rows; passes: %@", took[@"comparedRows"], passes]);
   MVJudgeSettingsSized(took);
   MVJudgeTime(@"speed: with 5,000 requests, the list grouped by host and back", took[@"byHost"].doubleValue < byHostMs && took[@"byTime"].doubleValue < byTimeMs, [NSString stringWithFormat:@"by host %.1f ms (budget %.0f ms), by time %.1f ms (budget %.0f ms)", took[@"byHost"].doubleValue, byHostMs, took[@"byTime"].doubleValue, byTimeMs]);
   // the card a request opens on, made in a pass after a capture's first rows show, ahead of the first opened, in a

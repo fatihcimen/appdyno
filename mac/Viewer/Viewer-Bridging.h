@@ -12,6 +12,7 @@
 #import "NetworkColumns.h"
 #import "NetworkScope.h"
 #import "Place.h"
+#import "RowCopy.h"
 #import "Settings.h"
 #import "Toast.h"
 #import "Window.h"

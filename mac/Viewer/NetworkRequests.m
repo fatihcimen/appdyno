@@ -78,6 +78,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)act:(NSString *)name {
   if ([name isEqual:@"networkMessages"]) return [self follow];
   if ([name isEqual:@"networkReal"]) return [_pane choose:name];
+  if ([name isEqual:@"networkCompare"]) return [_card openChanges];
   [_pane act:name on:_key in:_window];
 }
 
@@ -159,6 +160,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     [self dress:open.card];
     // on the tab it was read at beside the list
     if (_detailView.tab.length) open.card.tab = _detailView.tab;
+    [self setOut:open.card key:key entry:open.entry];
     [open.card showEntry:open.entry reading:_keeps];
     if (_keeps) [self askWhole:key];
     // each a step down from the window it was opened from, or from the one opened before it
@@ -196,6 +198,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     if ([m[@"held"] isKindOfClass:NSDictionary.class]) [card showHeld:m[@"held"]];
     if ([m[@"repeat"] isKindOfClass:NSDictionary.class]) [card showRepeat:m[@"repeat"]];
   }
+  // of two requests, which any of the windows may show
+  if (![m[@"compare"] isKindOfClass:NSDictionary.class]) return;
+  [_detailView showCompare:m[@"compare"]];
+  for (MVNetworkRequestWindow *each in _windows.allValues) [each.card showCompare:m[@"compare"]];
 }
 
 - (void)heldAnswered:(BOOL)ok of:(id)key {
@@ -211,6 +217,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     if (!e) continue;
     if (_keeps && [open.entry[@"inFlight"] boolValue] && ![e[@"inFlight"] boolValue]) [self askWhole:open.key];
     open.entry = e;
+    [self setOut:open.card key:open.key entry:open.entry];
     [open.card showEntry:open.entry reading:NO];
     [open follow];
   }
