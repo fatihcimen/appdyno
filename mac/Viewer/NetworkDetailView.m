@@ -24,6 +24,9 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 }
 @end
 
+@interface MVNetworkDetailView () <MVTakesTextSize>
+@end
+
 @implementation MVNetworkDetailView {
   MVNetworkHead *_top;
   NSLayoutConstraint *_topHigh;
@@ -83,8 +86,14 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     // each as wide as the card, whatever it holds: a text view asks for no width of its own, nor a holder of what it holds
     for (NSView *part in @[head, _well]) [part.widthAnchor constraintEqualToAnchor:_all.widthAnchor].active = YES;
     _live = YES;
+    [self takeTextSize];
+    MVTakeTextSizes(self);
   }
   return self;
+}
+
+- (void)takeTextSize {
+  _none.font = MVPaneFont(12, NSFontWeightRegular);
 }
 
 /// The head as high as its words are at the width the card has now.

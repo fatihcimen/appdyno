@@ -69,19 +69,29 @@ struct ChangeRow {
       string: text, attributes: [.font: font, .foregroundColor: ink, .paragraphStyle: style])
   }
 
-  /// Its place, what it was and what it is, as they are drawn: `over`, the one ink of a row chosen.
-  func words(over: NSColor? = nil) -> [NSAttributedString] {
+  /// One of the two over a column that wide: its time whole, or without its thousandths where they would go to a line
+  /// of their own, and how long it took on one line with its unit.
+  private static func head(_ said: String, in wide: CGFloat, _ ink: NSColor) -> NSAttributedString {
+    let digits = MVPaneDigits(wordsHigh, .regular)
+    var kept = said.replacingOccurrences(of: #"(?<=\d) (?=\p{L})"#, with: "\u{00A0}", options: .regularExpression)
+    let widest = kept.split(separator: "\n").dropFirst().flatMap { $0.split(separator: " ") }
+      .map { ($0 as NSString).size(withAttributes: [.font: digits]).width }.max() ?? 0
+    if widest > wide {
+      kept = kept.replacingOccurrences(of: #"(?<=:\d\d)\.\d{3}"#, with: "", options: .regularExpression)
+    }
+    let set = set(kept, digits, ink, by: .byWordWrapping)
+    let first = (kept as NSString).range(of: "\n").location
+    let title = NSRange(location: 0, length: first == NSNotFound ? set.length : first)
+    set.addAttribute(.font, value: MVPaneFont(wordsHigh, .medium), range: title)
+    return set
+  }
+
+  /// Its place, what it was and what it is, as they are drawn in a row that wide: `over`, the one ink of a row chosen.
+  func words(in width: CGFloat, over: NSColor? = nil) -> [NSAttributedString] {
     let quiet = over ?? MVQuietColor(), plain = MVPaneFont(wordsHigh, .regular)
     if case let .heads(was, now) = kind {
-      return [MVWord("Field"), was, now].map { said in
-        // a time stays beside its unit where the two wrap
-        let kept = said.replacingOccurrences(of: #"(?<=\d) (?=\p{L})"#, with: "\u{00A0}", options: .regularExpression)
-        let set = Self.set(kept, MVPaneDigits(wordsHigh, .regular), quiet, by: .byWordWrapping)
-        let first = (kept as NSString).range(of: "\n").location
-        let title = NSRange(location: 0, length: first == NSNotFound ? set.length : first)
-        set.addAttribute(.font, value: MVPaneFont(wordsHigh, .medium), range: title)
-        return set
-      }
+      let wide = ChangePlaces(width).was.wide
+      return [MVWord("Field"), was, now].map { Self.head($0, in: wide, quiet) }
     }
     guard let place else { return [] }
     let mono = MVPaneMono(wordsHigh, .regular), ink = over ?? MVInkColor()
@@ -102,7 +112,7 @@ struct ChangeRow {
     case .same: return ceil(56 * scale)
     case .heads, .place:
       let places = ChangePlaces(width)
-      let lines = zip(words(), [places.name, places.was, places.now]).map { FieldRow.lines($0, in: $1.wide) }
+      let lines = zip(words(in: width), [places.name, places.was, places.now]).map { FieldRow.lines($0, in: $1.wide) }
       return ceil(max(rowLeast, Double(min(lines.max() ?? 1, linesMost)) * lineLeast + 6) * scale)
     }
   }
@@ -177,7 +187,7 @@ final class ChangeCell: DrawnCell {
       MVRule(0.12).setFill()
       NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill(using: .sourceOver)
     }
-    for (words, place) in zip(row.words(over: over), [places.name, places.was, places.now]) {
+    for (words, place) in zip(row.words(in: bounds.width, over: over), [places.name, places.was, places.now]) {
       words.draw(
         with: NSRect(x: place.left, y: top, width: place.wide, height: high),
         options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])

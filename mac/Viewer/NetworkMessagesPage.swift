@@ -63,7 +63,9 @@ private let side = 14.0, apart = 8.0
     count.preferredMaxLayoutWidth = wide
     count.isHidden = count.stringValue.isEmpty
     let counts = count.isHidden ? 0 : ceil(count.intrinsicContentSize.height) + 4
-    count.frame = NSRect(x: side, y: apart + high + 4, width: wide, height: max(counts - 4, 0))
+    // its words on the edge the messages' own stand on
+    count.frame = count.frame(
+      forAlignmentRect: NSRect(x: side, y: apart + high + 4, width: wide, height: max(counts - 4, 0)))
     let top = apart + high + counts + 4, rest = max(bounds.height - top, 0)
     scroll.frame = NSRect(x: 0, y: top, width: bounds.width, height: rest)
     why.preferredMaxLayoutWidth = wide
