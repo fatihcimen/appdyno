@@ -1,6 +1,7 @@
 // The Network pane and what it is made of: the side of it in the Inspector, the window of its own it stands in, its
-// table of requests, the card that opens one, its rules and what it asks before a stop.
+// table of requests, the card that opens one and what it asks before a stop.
 #import "Inspector.h"
+#import "NetworkRules.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -12,8 +13,6 @@ typedef NS_ENUM(NSInteger, MVNetworkGrouping) { MVNetworkGroupingNone,
 /// Plain HTTP text shared by the rule and pause editors. The caller sizes the enclosing view.
 NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *_Nonnull __strong *_Nonnull well);
 
-/// The rules the probe holds for the app's requests, as `network` `mock` lists them: one added, changed, turned off
-/// and on, or removed here is set by that op.
 /// A request's row in the pane's list, and one still under way as that; its figures in a line; and the key a person's
 /// choice of it is kept by.
 MVRow *MVNetworkRow(NSDictionary *entry, NSUInteger at);
@@ -52,48 +51,6 @@ MVNetworkEnd MVNetworkEndOf(NSDictionary *entry);
 /// One request whole as text, from the parts the parent gives, each part named in the Mac's language.
 NSString *MVNetworkDetailText(NSDictionary *detail);
 
-/// A way a rule fails a request, and a rule whole, as a person reads them: what it takes, and then what it does.
-NSString *MVNetworkFailWord(NSString *fail);
-NSString *MVNetworkRuleSentence(NSDictionary *rule);
-
-/// A rule as fields, each under its name, with its line for who would rather type it. The parent reads a line into
-/// them and writes them as one.
-@interface MVNetworkRuleForm : NSView
-/// A field changed; and enter was pressed in one.
-@property(nonatomic, copy, nullable) void (^onEdit)(void);
-@property(nonatomic, copy, nullable) void (^onSubmit)(void);
-/// What the fields hold, by the names the parent reads a rule's parts by: none for one left empty.
-@property(nonatomic, readonly) NSDictionary<NSString *, NSString *> *fields;
-/// The rule's line, whether it shows, and whether it was typed in last: then it is what is saved, and not the fields.
-@property(nonatomic, copy) NSString *line;
-@property(nonatomic) BOOL asText;
-@property(nonatomic, readonly) BOOL typed;
-- (void)show:(nullable NSDictionary *)fields line:(nullable NSString *)line;
-@end
-
-/// The probe's rules, each as a sentence with its switch; one chosen, or a new one, opens under the list to be written.
-@interface MVNetworkRules : NSView
-/// Where a change goes: one rule saved, removed or switched, by its name.
-@property(nonatomic, copy, nullable) void (^onSend)(NSDictionary *message);
-/// A rule made of a request's answer was added: the person goes back to the request.
-@property(nonatomic, copy, nullable) void (^onDone)(void);
-/// The parent's rules, each with its line, its parts, what it took, and whether it is off.
-- (void)show:(NSArray<NSDictionary *> *)rules;
-/// A rule opened to be added, as one made of a request's answer, by its line and its parts.
-- (void)fill:(NSString *)line fields:(nullable NSDictionary *)fields;
-/// What the capture holds beside its rules: whether a failed request fails an action, and one no rule takes fails.
-- (void)showStrict:(BOOL)strict unmatched:(BOOL)fails;
-/// The project's scenarios, its `appdyno-network/*.rules` by name, and the one whose rules hold, to choose from.
-- (void)showScenarios:(NSArray<NSString *> *)names chosen:(nullable NSString *)chosen;
-@property(nonatomic, readonly) NSArray<NSString *> *scenarios;
-@property(nonatomic, readonly) MVNetworkRuleForm *form;
-@property(nonatomic, readonly) NSUInteger count;
-/// What each rule's row says, whole.
-@property(nonatomic, readonly) NSArray<NSString *> *says;
-/// A rule is open under the list; it went from the list by another's doing, and the pane says so; it was made of a request's answer.
-@property(nonatomic, readonly) BOOL editing, moved, fromRequest;
-@end
-
 /// A cell of the Network window's list, which draws its words itself: a screen of rows whose cells were fields of their
 /// own held the main thread past 100 ms as a HAR of thousands first showed. Each column's cell keeps its alignment, its
 /// cut and its mark's room; a row chosen in a window in front has its words in the selection's own colour.
@@ -119,6 +76,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// A row of it, which draws its cells again as it is chosen: in a window behind others the selection is grey, where the
 /// hues are too faint, and no cell is told.
 @interface MVNetworkRowView : NSTableRowView
+/// The rule open would take this request.
+@property(nonatomic) BOOL taken;
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
@@ -152,6 +111,9 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// By a column, the way a first click on its name sorts: the longest and the largest first, and the rest from their least.
 - (void)sortBy:(NSString *)key;
 - (void)selectKey:(nullable NSString *)key;
+/// The requests a rule open would take, by their keys, each with a bar in a rule's colour at its row's start: a row made
+/// or read again takes its own, and who sets them marks those that stand.
+@property(nonatomic, copy, nullable) NSSet<NSString *> *taken;
 /// A request's host and its type, as its columns say them.
 - (NSString *)hostOf:(MVRow *)row;
 - (NSString *)typeOf:(MVRow *)row;

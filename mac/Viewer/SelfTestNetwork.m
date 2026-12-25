@@ -331,23 +331,32 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"request: Mock This Answer asks for a rule of the request chosen", [sent.lastObject isEqual:mock], [sent.lastObject description]);
   [pane show:@{@"op": @"network",
                @"rule": @"\"a.test/x\" status=200 body=ok",
-               @"fields": @{@"host": @"a.test", @"path": @"/x", @"status": @"200", @"body": @"ok"}}];
-  MVCheck(@"request: and the rule opens under the rules in its fields, to be added or changed", !pane.rules.hidden && pane.rules.editing && pane.rules.fromRequest && [pane.rules.form.line isEqual:@"\"a.test/x\" status=200 body=ok"] && [pane.rules.form.fields isEqual:(@{@"host": @"a.test", @"path": @"/x", @"status": @"200", @"body": @"ok"})], pane.rules.form.fields.description);
+               @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"}}];
+  MVCheck(@"request: and the rule opens beside the list in its fields, to be saved or changed", !pane.rules.hidden && pane.rules.editing && pane.rules.fromRequest && MVStands(list, pane) && [pane.rules.form isEqual:(@{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"})], pane.rules.form.description);
   [sent removeAllObjects];
   [window pokeClick:@"networkRuleSave"];
   MVPump(0.1);
   NSDictionary *made = @{@"op": @"control",
                          @"name": @"networkRuleSave",
-                         @"fields": @{@"host": @"a.test", @"path": @"/x", @"status": @"200", @"body": @"ok"}};
-  MVCheck(@"request: added, it is sent as a new rule, and the person is back at the request", [sent.lastObject isEqual:made] && pane.rules.hidden && [list.selected.key isEqual:@"7"] && pane.detail.length, [sent.lastObject description]);
+                         @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"}};
+  BOOL waits = pane.rules.editing;
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Rule saved"}];
+  MVCheck(@"request: saved, it is sent as a new rule, and once it is set the person is back at the request", [sent.lastObject isEqual:made] && waits && pane.rules.hidden && [list.selected.key isEqual:@"7"] && pane.detail.length, [sent.lastObject description]);
   [pane show:@{@"op": @"network",
-               @"rule": @"\"a.test/x\" status=200 body=ok",
-               @"fields": @{@"host": @"a.test"}}];
+               @"rule": @"\"a.test/x\" status=200",
+               @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200"}}];
   [window pokeClick:@"networkRuleCancel"];
   MVPump(0.1);
+  BOOL away = pane.rules.hidden && !list.hidden;
   [window pokeClick:@"networkShowRules"];
   MVPump(0.1);
-  MVCheck(@"capture: the requests stand first, and the rules in their place when asked for", pane.rules.hidden && !list.hidden, nil);
+  BOOL beside = MVStands(pane.rules, pane) && MVStands(list, pane);
+  [window pokeClick:@"networkShowRules"];
+  MVPump(0.1);
+  MVCheck(@"capture: the requests stand first, and the rules beside them when asked for", away && beside && pane.rules.hidden && !list.hidden, nil);
   // a probe's requests are read again every 3 s; past the most a read holds, the oldest go and every place moves
   MVChooseRowForSetUp(list, @"POST /pay");
   MVPump(0.1);

@@ -3,9 +3,9 @@
 #import "SelfTest.h"
 #import "Choices.h"
 #import "FirstRun.h"
-#import "HubParts.h"
 #import "Place.h"
 #import "SelfTestHub.h"
+#import "SelfTestNetworkRules.h"
 #import "SelfTestParts.h"
 #import "Words.h"
 #import <arpa/inet.h>
@@ -424,6 +424,8 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckDevice(); });
   MVPartBegins(2);
   group(^{ MVCheckPanes(); });
+  group(^{ MVCheckNetworkRuleForms(fixtures); });
+  group(^{ MVCheckNetworkRuleTakes(); });
   group(^{ MVCheckViews(fixtures); });
   group(^{ MVCheckOutline(); });
   group(^{ MVCheckData(); });

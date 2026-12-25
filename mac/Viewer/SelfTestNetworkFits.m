@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkRules.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -68,7 +69,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
   NSArray<NSDictionary *> *rules = @[@{@"rule": @"\"pay.example.test/v1/pay\" method=POST status=503",
                                        @"id": @"aa1111",
                                        @"hits": @12,
-                                       @"fields": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"status": @"503"}}];
+                                       @"form": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"does": @"answer", @"status": @"503"}}];
   NSDictionary *probing = @{@"op": @"network",
                             @"capturing": @"probe",
                             @"since": @(NSDate.date.timeIntervalSince1970 * 1000 - 4000000),
@@ -181,9 +182,9 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"text": @"In-app capture restarts the app: stop the recording first, or wait for the measure to end",
                   @"hint": @"allow it by --allow-urls with pay.example.test in it"}];
     state(@"refused");
-    [fresh sectionChosen:1];
+    [fresh openRules];
     state(@"rules");
-    [[fresh.rules valueForKey:@"_table"] selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    MVRuleOpen(fresh, 0);
     state(@"rule open");
     [fresh show:@{@"op": @"network",
                   @"capturing": @"probe",
@@ -192,7 +193,8 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"rules": @[],
                   @"entries": requests}];
     state(@"rule changed elsewhere");
-    [fresh sectionChosen:0];
+    [fresh.rules leave:^{}];
+    [fresh closeRules];
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
                   @"was": @"probe",

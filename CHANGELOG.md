@@ -9,6 +9,8 @@
 - File › **Open…** opens a HAR file with no device chosen, in a Network window of its own: the same list, search, card and comparison, with none of a capture's controls. It asked for a device first.
 - **Timeline** in the Network list: a bar for each request, as long as it took, on one scale for all of them. Requests that ran at the same time are joined and stand where each began, so that a slow one, and what waited for it, is seen without comparing figures. It shows in a list at least 1,080 points wide.
 - **Group** over the Network window's list puts the requests under a row for each endpoint, `GET /v2/orders/{id}` whatever the order: how many calls it had, how many failed, and how long they took on average and at most. The list has no groups until you ask for them. The same menu sorts by start, duration, status or size, and by duration the slowest endpoint is on top. It could be grouped by host alone, by a button with no words.
+- A rule in the Network window can change a value or a header of the server's own response, answer with headers and with a file, ask for a query item, a header or a GraphQL operation, and hold for the first times given, each in a field of its own. All of these had to be typed as the rule's text.
+- While a rule is open in the Network window, the requests it would take have a purple bar in the list and are counted: "Matches 3 of 42 listed requests". What a rule takes was seen only once it had taken it. A rule that one above it keeps from ever being used says so.
 - `rn_reload` on `inspect_app` with `target` reloads that React Native app alone. It reloaded every app connected to the Metro, whichever was named, and said only that it had reloaded.
 - What an app asks on a timer, as a status it polls, is told apart from what an action began: a timeline shows it in a row of its own, **Background**, a report names it once above the steps, and no action's answer counts it. Time alone tied each request to the action before it, so a poll read as the work of whatever was tapped last. A request that began once a step's call had ended says `after step 3` in the timeline, not `by step 3`.
 - `--min-samples N` on the performance gate, for a release: a pass takes N samples on each side and a quiet machine, and is `INCONCLUSIVE` without them, exit 3. One start on a busy Mac passed with a note. `perf compare`, `perf budget`, `perf why`, `perf comment`, `test --measure`, which measures again for them, and `measure --gate` take it; without it nothing changes.
@@ -25,6 +27,8 @@
 ### Changed
 
 - In the Network list a path's last part stands out, `orders/81` of `/v2/orders/81`. What leads to it, the same in most rows, is in quiet ink, as its query was.
+- The Network window's rules stand beside the list of requests, where a request's details stand. They took the list's place, so a rule was written with the requests out of sight. The field of a body is 160 points high at least and was 64, what keeps a rule from being saved is said beside its field, and a form with changes asks before it closes.
+- **Mock This Answer** in the Network window fills the answer's headers in too, and works on a request of a stopped capture and of an open HAR. It took the content type alone, and only while the capture ran.
 - The Network window shows more and starts higher: the first request stands 110 points under the window's top. A bar over the list narrows it by **Failed**, **Mocked** and **Paused**, by method, status, type and host, each with its count, and hides a host.
 - The Network window's toolbar is a Mac app's: capture, **Clear List**, search, speed, **Rules** with how many are on, where a request's details stand, and **More**. View › **Customize Toolbar…** changes it, and the Network menu has all of it too. **Requests** beside **Rules** is gone: press **Rules** again.
 - The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.
@@ -35,6 +39,7 @@
 ### Fixed
 
 - A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.
+- The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
 - **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.

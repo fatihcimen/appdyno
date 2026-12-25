@@ -3,6 +3,7 @@ import { stepLine } from '@appdyno/flows';
 import type { NetworkEntry } from '@appdyno/core';
 import {
   captures,
+  hiddenRules,
   ruleId,
   ruleLine,
   ruleStep,
@@ -11,7 +12,10 @@ import {
   WINDOW,
 } from '@appdyno/ops';
 
-/** The parts of a rule a window has a field for; what has none stays as the words of its line, in `match`. */
+import { ruleForm, type RuleForm } from './window-network-form.js';
+import { savedLine } from './window-network-mock.js';
+
+/** The parts of a rule an older window has a field for; what has none stays as the words of its line, in `match`. */
 const FIELDS = [
   'method',
   'host',
@@ -115,10 +119,10 @@ export const madeBy = (by: string | undefined, named?: Named) =>
       ? by
       : (named?.(by) ?? by);
 
-/** A rule with its id, as the op lists it, and its parts, for a window's fields: no parts where its line reads as no rule. */
+/** A rule with its id, as the op lists it, and its parts, for a window's form: no parts where its line reads as no rule. */
 export const withFields = (rule: { rule: string }) => {
   try {
-    return { ...rule, fields: ruleFields(rule.rule) };
+    return { ...rule, fields: ruleFields(rule.rule), form: ruleForm(rule.rule) };
   } catch {
     return rule;
   }
@@ -152,18 +156,19 @@ export function heldBy(
     const by = (made: string | undefined) => madeBy(made, named);
     const throttleBy = by(c?.throttleBy);
     const listedRules = (data.rules as { rule: string; id: string }[] | undefined) ?? [];
-    const unread = unreadRules(
-      listedRules.map((r) => r.rule),
-      entries,
-    );
+    const lines = listedRules.map((r) => r.rule);
+    const unread = unreadRules(lines, entries);
+    const hidden = hiddenRules(lines);
     const holds = {
       // each with who made it, where that was not a window
       rules: listedRules.map((r) => {
         const maker = by(c?.rulesBy?.[r.id]);
+        const hiddenBy = hidden.get(r.id);
         return {
           ...withFields(r),
           ...(maker && { by: maker }),
           ...(unread.has(r.id) && { unread: true }),
+          ...(hiddenBy && { hiddenBy }),
         };
       }),
       throttle: typeof data.throttle === 'string' ? data.throttle : 'full',
@@ -219,19 +224,24 @@ export function heldBy(
  */
 export function ruleControls(
   serial: string,
-  change: (args: Record<string, unknown>, done: string) => Promise<void>,
+  /** `picked`: a file the rule answers with is one the person picked, read where it is. */
+  change: (args: Record<string, unknown>, done: string, picked?: boolean) => Promise<void>,
   moved: () => Promise<void>,
 ) {
-  /** The rule of that id changed by `to`, from its line as it stands, or taken out where it gives none. */
-  const one = async (id: string, done: string, to: (line: string) => string | undefined) => {
+  /** The rule of that id changed by `to`, from its line as it stands. */
+  const one = async (id: string, done: string, to: (line: string) => string, picked = false) => {
     const was = captures.read(serial)?.rules?.find((line) => ruleId(line) === id);
     if (was === undefined) return moved();
-    const next = to(was);
-    await change({ action: 'mock', rule: id, rules: next === undefined ? [] : [next] }, done);
+    await change({ action: 'mock', rule: id, rules: [to(was)] }, done, picked);
   };
   return {
     /** A new rule after the rest, as the op adds one; with `id`, in place of the rule of that name, on or off as it was. */
-    networkRuleSave: async ({ id, rule, fields }: ViewerControl<'networkRuleSave'>) => {
+    networkRuleSave: async ({ id, form, rule, fields }: ViewerControl<'networkRuleSave'>) => {
+      if (form) {
+        const rows = form as RuleForm;
+        if (id !== undefined) return one(id, 'Rule saved', (was) => savedLine(rows, was), true);
+        return change({ action: 'mock', rules: [savedLine(rows)], add: true }, 'Rule added', true);
+      }
       const line = rule === undefined ? fieldsLine(fields ?? {}) : ruleLine(rule);
       if (id === undefined)
         return change({ action: 'mock', rules: [line], add: true }, 'Rule added');
@@ -245,7 +255,8 @@ export function ruleControls(
     networkRuleRemove: ({ id }: ViewerControl<'networkRuleRemove'>) =>
       change({ action: 'mock', rule: id, rules: [] }, 'Rule removed'),
     networkRuleSwitch: ({ id, on }: ViewerControl<'networkRuleSwitch'>) =>
-      one(id, on ? 'Rule turned on' : 'Rule turned off', (was) => ruleSwitched(was, on)),
+      // the file it answers with, where it has one, is the one it had
+      one(id, on ? 'Rule turned on' : 'Rule turned off', (was) => ruleSwitched(was, on), true),
     networkKeep: ({ strict, unmatched }: ViewerControl<'networkKeep'>) =>
       change(
         {

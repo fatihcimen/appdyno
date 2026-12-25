@@ -57,7 +57,7 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSString *_fileAlone, *_asked, *_refused;
   void (^_onClosed)(void);
   /// The card that starts a capture, at a width to read in the middle of the window.
-  NSView *_cardPlace, *_rulesPlace;
+  NSView *_cardPlace;
   void (^_onSend)(NSDictionary *message);
   BOOL _watching;
   MVAnswerView *_answer;
@@ -105,6 +105,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
+  /// The request a rule would take that Show last brought into sight.
+  NSString *_takenShown;
   /// The card under the list, as a person chose.
   BOOL _under;
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
@@ -215,6 +217,9 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// list or back beside it.
 - (void)giveRoom;
 - (void)keepRoom;
+/// Where the line between the two stands, and it moved there, as far as both have the room they need.
+- (CGFloat)lineAt;
+- (void)setLine:(CGFloat)at;
 @end
 
 /// What a person does in it.
@@ -242,9 +247,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)openMenu:(nullable id)sender;
 - (void)menuChosen:(NSMenuItem *)item;
 
-- (void)sectionChosen:(NSInteger)at;
-/// The rules in place of the requests and back, as ⌥⌘L turns them; and the addresses of those chosen, copied.
-- (void)turnRules;
+/// The addresses of the requests chosen, copied.
 - (void)copyChosen;
 - (void)readAgain:(nullable id)sender;
 - (void)wayChosen:(nullable id)sender;
@@ -258,6 +261,27 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)detailAct:(NSString *)name;
 /// A held request let go or failed in the card: sent with whether it was shown with real values.
 - (void)heldSent:(NSDictionary *)control;
+@end
+
+/// The rules, in the card's place beside the list.
+@interface MVNetworkPane (Rules)
+/// A capture that takes rules runs, whatever file the list holds in its place.
+@property(nonatomic, readonly) BOOL takesRules;
+/// The rules beside the list, or the card again, as ⌥⌘L turns them: a form a person changed is asked for first.
+- (void)turnRules;
+- (void)openRules;
+- (void)closeRules;
+/// What stands beside the list, or under it: the rules, or the card of the request chosen.
+@property(nonatomic, readonly, nullable) NSView *beside;
+/// It stands where it should, as the pane stands; and the rules told the requests listed, their hosts, and why no rule
+/// can be set.
+- (void)placeRules;
+- (void)tellRules;
+/// The form of a rule made of a request, as the parent told it.
+- (void)fillRule:(NSDictionary *)told;
+/// "Answer With Another Value…": a rule for requests like this one that lets the server answer and puts `value` at
+/// `path` of its answer, opened in its form to be changed and saved. The path as `items[0].name`.
+- (void)answerRequest:(NSString *)key withValue:(NSString *)value at:(NSString *)path;
 @end
 
 /// A request in a window of its own, made as a person opens it, which it follows as the list is told again.

@@ -302,12 +302,12 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
                        @"id": @"aa1111",
                        @"hits": @1,
                        @"by": @"Acme Agent",
-                       @"fields": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"status": @"503"}},
+                       @"form": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"does": @"answer", @"status": @"503"}},
                      @{@"rule": @"\"api.example.test/v1/feed\" fail=offline off",
                        @"id": @"bb2222",
                        @"hits": @0,
                        @"off": @YES,
-                       @"fields": @{@"host": @"api.example.test", @"path": @"/v1/feed", @"fail": @"offline"}}];
+                       @"form": @{@"host": @"api.example.test", @"path": @"/v1/feed", @"does": @"fail", @"fail": @"offline"}}];
   // begun 90 s before the clock the sweep holds, to the whole second: its time gone reads 01:30 in each picture
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
@@ -321,9 +321,11 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
   MVPump(0.05);
   look(home, @"window: network capture shared with an agent");
   [window pokeClick:@"networkShowRules"];
-  [window pokeClick:@"networkRule.0"];
   MVPump(0.05);
   look(home, @"window: network rules");
+  [window pokeClick:@"networkRule.0"];
+  MVPump(0.05);
+  look(home, @"window: network rule in its form");
   [window pokeClick:@"networkGo"];
   MVPump(0.1);
   NSWindow *sheet = home.attachedSheet;

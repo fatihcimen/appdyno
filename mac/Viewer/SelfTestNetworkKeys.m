@@ -83,10 +83,11 @@ static void checkRules(MVNetworkPane *pane, NSMenu *bar) {
   NSString *before = item.title;
   press(pane.home, bar, 'l', kCmd | kOpt);
   NSInteger there = ruled.state;
+  BOOL beside = MVStands(pane.rules, pane) && MVStands([pane valueForKey:@"_list"], pane);
   [network update];
   NSString *after = item.title;
   press(pane.home, bar, 'l', kCmd | kOpt);
-  MVCheck(@"keys: ⌥⌘L shows the rules and then the requests again, and its item says which is next", there == NSControlStateValueOn && ruled.state == NSControlStateValueOff && [before isEqual:MVWord(@"Show Rules")] && [after isEqual:MVWord(@"Show Requests")], [NSString stringWithFormat:@"%ld %ld %@ %@", (long)there, (long)ruled.state, before, after]);
+  MVCheck(@"keys: ⌥⌘L shows the rules beside the requests and hides them again, and its item says which is next", there == NSControlStateValueOn && beside && ruled.state == NSControlStateValueOff && [before isEqual:MVWord(@"Show Rules")] && [after isEqual:MVWord(@"Hide Rules")], [NSString stringWithFormat:@"%ld %ld %@ %@", (long)there, (long)ruled.state, before, after]);
 }
 
 /// ⌘C is Edit › Copy, for what has the keyboard: a list's requests by their addresses, a body's text by what is

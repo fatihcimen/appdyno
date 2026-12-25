@@ -34,7 +34,7 @@ export function paneHar(
   answer: (m: Record<string, unknown>) => void,
   shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCompared'>,
 ) {
-  let open: { file: string; stamp: string; whole: HarFile['whole'] } | undefined;
+  let open: ({ file: string; stamp: string } & Pick<HarFile, 'whole' | 'entries'>) | undefined;
   /** The file asked for last, which another, or the window's close, takes the place of while it is read. */
   let asking: object | undefined;
   /** The search asked last, which any later one, and the file's close, puts an end to. */
@@ -69,6 +69,9 @@ export function paneHar(
 
   return {
     isOpen: () => open !== undefined,
+    /** The requests of the file open, by their places, and one of them whole; none, with why said, where it changed. */
+    entries: () => open?.entries ?? [],
+    whole: async (id: number) => (await read([id]))[0],
 
     /**
      * The file's requests in the list, by their place in it, in place of the capture's, which the pane is told nothing
@@ -93,7 +96,7 @@ export function paneHar(
         answer({ ok: false, text: note ?? HAR_EMPTY });
         return;
       }
-      open = { file, stamp, whole: read.whole };
+      open = { file, stamp, whole: read.whole, entries: read.entries };
       search = undefined;
       answer({ ok: true, text: HAR_OPENED });
       tell({

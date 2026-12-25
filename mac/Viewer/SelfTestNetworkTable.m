@@ -86,9 +86,9 @@ static void checkSameNumbers(MVNetworkPane *pane) {
     [pane show:MVNetworkProbing(first)];
     [table scrollRowToVisible:0];
     [pane.home displayIfNeeded];
-    if (behind) [pane sectionChosen:1];
+    if (behind) [pane openRules];
     [pane show:MVNetworkProbing(then)];
-    if (behind) [pane sectionChosen:0];
+    if (behind) [pane closeRules];
     [pane.home layoutIfNeeded];
     [pane.home displayIfNeeded];
     return drawn(table);

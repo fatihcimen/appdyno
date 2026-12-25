@@ -127,5 +127,5 @@ export function networkShows(
     else tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
   };
 
-  return { clean, as, showWhole, showCompared };
+  return { as, showWhole, showCompared };
 }

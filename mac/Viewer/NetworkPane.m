@@ -230,6 +230,7 @@ static NSArray<NSString *> *namesOf(id said) {
     // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
     if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
+    if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
@@ -245,13 +246,9 @@ static NSArray<NSString *> *namesOf(id said) {
     MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without headers or body. They were not saved."), nil, nil);
     return;
   }
-  // a rule made of a request's answer stands in the rules' field, for a person to set
-  if ([m[@"rule"] isKindOfClass:NSString.class]) {
-    _onRules = YES;
-    [self.rules fill:m[@"rule"] fields:[m[@"fields"] isKindOfClass:NSDictionary.class] ? m[@"fields"] : nil];
-    [self layOut];
-    return [self showDetail:_list.selected.key];
-  }
+  // a rule made of a request opens in its form, for a person to set; and which requests the form's rule would take
+  if ([m[@"form"] isKindOfClass:NSDictionary.class] || [m[@"rule"] isKindOfClass:NSString.class]) return [self fillRule:m];
+  if ([m[@"trying"] isKindOfClass:NSDictionary.class]) return [_rules showTrying:m[@"trying"]];
   // a HAR's requests hold the list in place of the capture's, which the next whole state takes back
   if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
   // told by itself of a file; what was found in a capture that runs comes with its list

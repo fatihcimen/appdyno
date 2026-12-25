@@ -1,4 +1,4 @@
-// Where the card of the request chosen stands: right of the list, or under it where the window has no room for both side
+// Where the card of the request chosen stands, or the rules in its place: right of the list, or under it where the window has no room for both side
 // by side or a person put it there. And the line between the two, which leaves each the room it needs.
 #import "Defaults.h"
 #import "NetworkPane.h"
@@ -70,7 +70,7 @@ static NSString *const kUnderKept = @"networkCardUnder";
 
 /// No room kept for a card that is closed: the list takes it all.
 - (BOOL)splitView:(NSSplitView *)split shouldHideDividerAtIndex:(NSInteger)divider {
-  return !_detailView || _detailView.hidden;
+  return !self.beside || self.beside.hidden;
 }
 
 - (void)turnSplit {
@@ -88,13 +88,21 @@ static NSString *const kUnderKept = @"networkCardUnder";
   [_split setPosition:MAX(MIN(self.splitLong - _split.dividerThickness - round(share), most), self.lineLeast) ofDividerAtIndex:0];
 }
 
+- (CGFloat)lineAt {
+  NSView *list = _split.subviews.firstObject;
+  return _split.vertical ? NSWidth(list.frame) : NSHeight(list.frame);
+}
+
+- (void)setLine:(CGFloat)at {
+  [_split setPosition:MAX(MIN(at, self.lineMost), self.lineLeast) ofDividerAtIndex:0];
+}
+
 - (void)keepRoom {
-  if (_split.subviews.count < 2 || !_detailView || _detailView.hidden) return;
+  if (_split.subviews.count < 2 || !self.beside || self.beside.hidden) return;
   [self.window layoutIfNeeded];
   if (_split.vertical == self.cardUnder) return [self giveRoom];
-  NSRect list = _split.subviews.firstObject.frame;
-  CGFloat at = _split.vertical ? NSWidth(list) : NSHeight(list), to = MAX(MIN(at, self.lineMost), self.lineLeast);
-  if (fabs(to - at) > 0.5) [_split setPosition:to ofDividerAtIndex:0];
+  CGFloat at = [self lineAt], to = MAX(MIN(at, self.lineMost), self.lineLeast);
+  if (fabs(to - at) > 0.5) [self setLine:to];
 }
 
 @end
