@@ -159,13 +159,19 @@ export function reactNativeOps(ctx: ServerContext) {
           return reply(t, { done: t, ...(s && { shown }) });
         }
         if (action === 'reload') {
-          // Metro's own route; a server without it still has the runtime's
-          const r = await fetch(`${base}/reload`, {
-            method: 'POST',
-            redirect: 'manual',
-            signal: AbortSignal.timeout(5_000),
-          }).catch(() => undefined);
-          if (r?.ok) return reply('reloaded through Metro', { done: 'reloaded through Metro' });
+          // Metro's own route reloads every app connected to it, so a target named goes by its runtime; a server without
+          // the route has the runtime's too
+          const r = target
+            ? undefined
+            : await fetch(`${base}/reload`, {
+                method: 'POST',
+                redirect: 'manual',
+                signal: AbortSignal.timeout(5_000),
+              }).catch(() => undefined);
+          if (r?.ok) {
+            const done = `reloaded every app connected to the Metro at ${base}`;
+            return reply(done, { done });
+          }
           const t = await one(base, target);
           const session = await runtime(base, t);
           try {

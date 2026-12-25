@@ -186,9 +186,21 @@ describe('react_native', () => {
     expect(metro.calls).toContain('Runtime.enable');
   });
 
+  it('reloads the target named alone, by its own runtime, though Metro has a route for them all', async () => {
+    metro = await fakeMetro({ reloadRoute: true, targets: 2 });
+    const args = { action: 'reload', metro: metro.metro };
+    expect(await call({ ...args, target: 'device-0' })).toBe('reloaded device-0');
+    expect(metro.calls).toContain('Page.reload');
+    expect(metro.calls).not.toContain('POST /reload');
+    await expect(call({ ...args, target: 'device-9' })).rejects.toThrow('no target device-9 at');
+    expect(metro.calls).not.toContain('POST /reload');
+  });
+
   it('reloads through Metro, and through the runtime where Metro has no route', async () => {
     metro = await fakeMetro({ reloadRoute: true });
-    expect(await call({ action: 'reload', metro: metro.metro })).toBe('reloaded through Metro');
+    expect(await call({ action: 'reload', metro: metro.metro })).toBe(
+      'reloaded every app connected to the Metro at http://' + metro.metro,
+    );
     expect(metro.calls).toContain('POST /reload');
     metro.close();
     metro = await fakeMetro({ reloadRoute: false });
