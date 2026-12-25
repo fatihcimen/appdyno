@@ -42,8 +42,8 @@ static NSDictionary *asked(NSInteger last) {
   return MVNetworkProbing(all);
 }
 
-/// 26 pt each, right under the request before it, its name and its counts whole in it.
-static void checkHigh(MVNetworkTable *list) {
+/// 26 pt each, right under the request before it, its name and its counts whole in it, as wide as the list.
+void MVCheckNetworkGroupsHigh(MVNetworkTable *list, NSString *when) {
   NSTableView *table = list.tableView;
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   BOOL right = YES;
@@ -57,7 +57,7 @@ static void checkHigh(MVNetworkTable *list) {
     right &= fabs(NSMinY(row) - ends) < 0.5 && NSHeight(row) == (heads ? 26 : 22) && fabs(NSMidY(in) - NSMidY(row)) <= 1 && (!heads || NSWidth(in) > NSWidth(table.visibleRect) - 40);
     ends = NSMaxY(row);
   }
-  MVCheck(@"folds: a host's row is 26 pt high, right under the request before it and as wide as the list", right, [said componentsJoinedByString:@", "]);
+  MVCheck([NSString stringWithFormat:@"folds: a group's row is 26 pt high, right under the row before it and as wide as the list, %@", when], right, [said componentsJoinedByString:@", "]);
 }
 
 void MVCheckNetworkFolds(void) {
@@ -69,7 +69,7 @@ void MVCheckNetworkFolds(void) {
   [pane choose:@"networkByHost"];
   MVPump(0.05);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
-  checkHigh(list);
+  MVCheckNetworkGroupsHigh(list, @"as the list is first grouped");
   NSString *open = stands(list);
   pressRow(list, 0, 0);
   NSString *closed = stands(list);
@@ -97,19 +97,24 @@ void MVCheckNetworkFolds(void) {
   NSMenu *bar = MVMainMenu(nil);
   MVNetworkMenuJoin(bar, pane);
   NSMenuItem *all;
-  for (NSMenuItem *item in [bar itemWithTitle:MVWord(@"Network")].submenu.itemArray)
+  NSMenu *groups = [[bar itemWithTitle:MVWord(@"Network")].submenu itemWithTitle:MVWord(@"Group By")].submenu;
+  for (NSMenuItem *item in groups.itemArray)
     if ([item.identifier isEqual:@"networkFold"]) all = item;
-  BOOL may = [pane validateMenuItem:all] && [all.title isEqual:MVWord(@"Collapse All Hosts")];
+  BOOL may = [pane validateMenuItem:all] && [all.title isEqual:MVWord(@"Collapse All")];
   [pane menuChosen:all];
   NSString *none = stands(list);
-  BOOL turns = [pane validateMenuItem:all] && [all.title isEqual:MVWord(@"Expand All Hosts")];
+  BOOL turns = [pane validateMenuItem:all] && [all.title isEqual:MVWord(@"Expand All")];
   [pane menuChosen:all];
   NSString *every = stands(list);
   pressRow(list, 0, NSEventModifierFlagOption);
   NSString *option = stands(list);
-  [pane choose:@"networkByTime"];
+  // every host closed, the first one opened: the rows under it move down as they are
+  pressRow(list, 0, 0);
+  MVCheckNetworkGroupsHigh(list, @"and under a host opened over closed ones");
+  pressRow(list, 0, 0);
+  [pane choose:@"networkByNone"];
   BOOL off = ![pane validateMenuItem:all];
-  MVCheck(@"folds: the menu bar closes every host and opens them again, as an Option-click does, and does nothing where the list is by time", may && turns && off && [none isEqual:@"a.test 4 closed b.test 1 closed"] && [every isEqual:@"a.test 4 open #1 #3 #4 #5 b.test 1 open #2"] && [option isEqual:none], [NSString stringWithFormat:@"%d %d %d %@ | %@ | %@", may, turns, off, none, every, option]);
+  MVCheck(@"folds: the menu bar closes every host and opens them again, as an Option-click does, and does nothing where the list has no groups", may && turns && off && [none isEqual:@"a.test 4 closed b.test 1 closed"] && [every isEqual:@"a.test 4 open #1 #3 #4 #5 b.test 1 open #2"] && [option isEqual:none], [NSString stringWithFormat:@"%d %d %d %@ | %@ | %@", may, turns, off, none, every, option]);
   MVNetworkMenuLeave(bar);
   [pane leaveHome];
 }

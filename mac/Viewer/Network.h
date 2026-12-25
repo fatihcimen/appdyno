@@ -4,6 +4,11 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// How the list is grouped: not at all, as at first, under a row for each host, or under one for each endpoint.
+typedef NS_ENUM(NSInteger, MVNetworkGrouping) { MVNetworkGroupingNone,
+                                                MVNetworkGroupingHost,
+                                                MVNetworkGroupingEndpoint };
+
 /// Plain HTTP text shared by the rule and pause editors. The caller sizes the enclosing view.
 NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *_Nonnull __strong *_Nonnull well);
 
@@ -117,14 +122,14 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
 /// the pane chooses, reads and menus its rows as it did one.
 @interface MVNetworkTable : NSScrollView <NSTableViewDataSource, NSTableViewDelegate>
-/// The requests it lists, in the order they stand: sorted as the table is, under a row for each host where grouped,
+/// The requests it lists, in the order they stand: sorted as the table is, under a row for each group where grouped,
 /// which is none of these.
 @property(nonatomic, copy) NSArray<MVRow *> *rows;
-@property(nonatomic) BOOL byHost;
-/// Each host's requests and those of them that failed, as the parent counted the whole capture's: a host's row says
-/// those where set, and what is listed of it where not, as a list a person narrowed has it.
-@property(nonatomic, copy, nullable) NSDictionary<NSString *, NSArray<NSNumber *> *> *hostCounts;
-/// Every row as the table stands, the hosts' among them.
+@property(nonatomic) MVNetworkGrouping grouping;
+/// Each host's requests and each endpoint's, as the parent counted the whole capture's: a group's row says those where
+/// set, and what is listed of it where not, as a list a person narrowed has it.
+@property(nonatomic, copy, nullable) NSDictionary *counts;
+/// Every row as the table stands, the groups' among them.
 @property(nonatomic, readonly) NSArray<MVRow *> *shown;
 @property(nonatomic, copy, nullable) void (^onSelect)(MVRow *_Nullable row);
 /// `open` for Return or a double click, `escape`, `delete`.
@@ -142,25 +147,29 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly) NSMenu *columnMenu;
 /// The column the rows are sorted by, by its key: `at` as each began, `host`, `status` and the rest.
 @property(nonatomic, readonly) NSString *sortKey;
+/// By a column, the way a first click on its name sorts: the longest and the largest first, and the rest from their least.
 - (void)sortBy:(NSString *)key;
 - (void)selectKey:(nullable NSString *)key;
-- (void)showSelected;
-- (void)showRow:(NSUInteger)at;
-- (NSPoint)pointOfRow:(NSUInteger)at;
-- (void)scrollToEnd;
 /// A request's host and its type, as its columns say them.
 - (NSString *)hostOf:(MVRow *)row;
 - (NSString *)typeOf:(MVRow *)row;
 /// What came back is of this content type, as its headers said once read.
 - (void)setType:(NSString *)type ofKey:(NSString *)key;
 @end
-/// Its hosts, each closed over its requests or open.
-@interface MVNetworkTable (Hosts)
-/// Whether a person's words or the scope bar narrow the list: no host is closed over what was looked for.
+/// What of it is in sight, a request by its place in `rows`: its group is opened first where it is closed.
+@interface MVNetworkTable (Places)
+- (void)showSelected;
+- (void)showRow:(NSUInteger)at;
+- (NSPoint)pointOfRow:(NSUInteger)at;
+- (void)scrollToEnd;
+@end
+/// Its groups, each closed over its requests or open.
+@interface MVNetworkTable (Groups)
+/// Whether a person's words or the scope bar narrow the list: no group is closed over what was looked for.
 @property(nonatomic) BOOL narrowed;
 @property(nonatomic, readonly) BOOL allClosed;
 - (void)closeAll:(BOOL)closed;
-- (void)turnHost:(NSString *)host;
+- (void)turnGroup:(NSString *)name;
 @end
 /// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read,
 /// and `theirs` where it is no name of the window's own but the last part of a type the server named. The window's own
@@ -180,10 +189,12 @@ BOOL MVNetworkDeedValid(NSMenuItem *item, NSString *_Nullable whyOff, BOOL real)
 /// copies; and in File, Save HAR….
 void MVNetworkMenuJoin(NSMenu *bar, id target);
 void MVNetworkMenuLeave(NSMenu *bar);
-/// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, and
-/// what closes every host or opens it again; each sending `menuChosen:`.
+/// The pane's More, for the whole capture: Clear List and Show Real Values, each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
-NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
+/// How the list may be grouped, what closes every group or opens it again, and what it may be sorted by, put in the menu
+/// over the list, as the menu bar has them; and a way of grouping by the name of its item.
+void MVNetworkArrange(NSMenu *menu, id target);
+NSString *MVNetworkGroupingName(MVNetworkGrouping grouping);
 /// What the window's toolbar has, by its name there, as an item of a menu: a deed, sending `menuChosen:`, or a menu of
 /// what may be chosen, which `target` fills as it opens.
 NSMenuItem *MVNetworkBarItem(NSString *name, id target);

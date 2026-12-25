@@ -44,6 +44,14 @@ extension NSView {
   }
 }
 
+extension NSTableCellView {
+  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
+  final var chosenInk: NSColor? {
+    if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
+    return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil
+  }
+}
+
 @objc @implementation extension MVNetworkRowView {
   override open var isSelected: Bool {
     didSet { for cell in subviews { cell.needsDisplay = true } }
@@ -122,7 +130,7 @@ extension NSView {
   }
 
   override open func draw(_: NSRect) {
-    let over = over
+    let over = chosenInk
     if marked, let mark { drawMark(over.map { inked(mark, $0) } ?? mark, middle: bounds.width / 2) }
     if words.isEmpty { return }
     let high = ceil(font.ascender - font.descender + font.leading)
@@ -142,12 +150,6 @@ extension NSView {
     if let query, !query.isEmpty, (aside ?? "").isEmpty, left > queryLeast {
       drawAfter(query, from: ends, wide: left, line, over)
     }
-  }
-
-  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
-  private final var over: NSColor? {
-    if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
-    return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil
   }
 
   private final func drawChip(_ over: NSColor?) {

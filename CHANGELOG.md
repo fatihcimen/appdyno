@@ -6,6 +6,7 @@
 
 ### Added
 
+- **Group** over the Network window's list puts the requests under a row for each endpoint, `GET /v2/orders/{id}` whatever the order: how many calls it had, how many failed, and how long they took on average and at most. The list has no groups until you ask for them. The same menu sorts by start, duration, status or size, and by duration the slowest endpoint is on top. It could be grouped by host alone, by a button with no words.
 - `rn_reload` on `inspect_app` with `target` reloads that React Native app alone. It reloaded every app connected to the Metro, whichever was named, and said only that it had reloaded.
 - What an app asks on a timer, as a status it polls, is told apart from what an action began: a timeline shows it in a row of its own, **Background**, a report names it once above the steps, and no action's answer counts it. Time alone tied each request to the action before it, so a poll read as the work of whatever was tapped last. A request that began once a step's call had ended says `after step 3` in the timeline, not `by step 3`.
 - `--min-samples N` on the performance gate, for a release: a pass takes N samples on each side and a quiet machine, and is `INCONCLUSIVE` without them, exit 3. One start on a busy Mac passed with a note. `perf compare`, `perf budget`, `perf why`, `perf comment`, `test --measure`, which measures again for them, and `measure --gate` take it; without it nothing changes.

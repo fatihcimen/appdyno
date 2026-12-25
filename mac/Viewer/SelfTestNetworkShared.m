@@ -3,6 +3,7 @@
 // another set; and the list by time.
 #import "Inspector.h"
 #import "NetworkPane.h"
+#import "NetworkScope.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Toast.h"
@@ -219,26 +220,27 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [home setFrame:was display:NO];
 }
 
-/// The list by when each request began unless a person groups it by host, by the switch over it or the menu bar's
-/// Network menu, and back.
+/// The list by when each request began, with no groups, unless a person groups it, by the menu over it or the menu bar's
+/// Network menu; and back.
 static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200)], @{})];
-  NSButton *group = MVFindControl(pane, @"networkByHost");
+  MVScopeMenu *group = (MVScopeMenu *)MVFindControl(pane, @"networkGroupOf");
   NSMenu *bar = MVMainMenu(nil);
   MVNetworkMenuJoin(bar, pane);
   NSMenu *network = [bar itemWithTitle:MVWord(@"Network")].submenu;
-  NSMenuItem *byTime = [network itemWithTitle:MVWord(@"By Time")], *byHost = [network itemWithTitle:MVWord(@"By Host")];
-  BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:byTime], inMore = [[[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"] containsObject:@"networkByTime"];
-  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, as the switch over it and the menu bar say, and More has it no more", [keys(pane) isEqual:@"1 2 3"] && group.state == NSControlStateValueOff && MVStands(group, pane) && byTime.state == NSControlStateValueOn && offered && !inMore, keys(pane));
-  [window pokeClick:@"networkByHost"];
+  NSMenu *groups = [network itemWithTitle:MVWord(@"Group By")].submenu;
+  NSMenuItem *none = [groups itemWithTitle:MVWord(@"None")], *byHost = [groups itemWithTitle:MVWord(@"Host")], *over = [group.list itemWithTitle:MVWord(@"Host")];
+  BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:none], inMore = [[[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"] containsObject:@"networkByNone"];
+  MVCheck(@"time: the list stands by when each began, the oldest first and the newest last, in no groups, as the menu over it and the menu bar say, and More has it no more", [keys(pane) isEqual:@"1 2 3"] && group.state == NSControlStateValueOff && [group.title isEqual:MVWord(@"Group")] && MVStands(group, pane) && none.state == NSControlStateValueOn && offered && !inMore, keys(pane));
+  [NSApp sendAction:over.action to:over.target from:over];
   MVPump(0.05);
   [(id<NSMenuItemValidation>)pane validateMenuItem:byHost];
-  MVCheck(@"time: the switch over the list, clicked, lists each host's under its row, each host's as they began", [keys(pane) isEqual:@"1 3 2"] && group.state == NSControlStateValueOn && byHost.state == NSControlStateValueOn, keys(pane));
+  MVCheck(@"time: Host in the menu over the list lists each host's under its row, each host's as they began, and the menu says so", [keys(pane) isEqual:@"1 3 2"] && group.state == NSControlStateValueOn && [group.title hasSuffix:MVWord(@"Host")] && byHost.state == NSControlStateValueOn, keys(pane));
   [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200), request(4, @"b.test", 200)], @{})];
   MVCheck(@"time: what comes after takes its place under its host", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
-  [NSApp sendAction:byTime.action to:byTime.target from:byTime];
+  [NSApp sendAction:none.action to:none.target from:none];
   looks(window, @"by-time");
-  MVCheck(@"time: By Time in the menu bar puts them back as they began, what came after last, and the switch with them", [keys(pane) isEqual:@"1 2 3 4"] && group.state == NSControlStateValueOff, keys(pane));
+  MVCheck(@"time: None in the menu bar puts them back as they began, what came after last, and the menu over the list with them", [keys(pane) isEqual:@"1 2 3 4"] && group.state == NSControlStateValueOff, keys(pane));
   MVNetworkMenuLeave(bar);
 }
 

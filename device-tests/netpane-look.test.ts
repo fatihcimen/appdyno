@@ -285,7 +285,7 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
       await ok('capture_network', { action: 'throttle', throttle: '3g' });
       await until('the speed set', () => network((m) => m.throttle === '3g').length > 0);
       await looked('speed');
-      poke({ choose: 'networkByTime' });
+      poke({ choose: 'networkByNone' });
       await looked('by-time');
       poke({ choose: 'networkByHost' });
 

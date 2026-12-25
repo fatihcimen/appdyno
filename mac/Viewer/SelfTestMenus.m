@@ -118,7 +118,7 @@ static void checkWalk(void) {
   [window leave];
   BOOL power = [each[@"simulator"] containsObject:@"power"] && [each[@"emulator"] containsObject:@"power"] && ![each[@"phone"] containsObject:@"power"];
   BOOL measuring = [each[@"phone"] containsObject:@"measureLaunch"] && ![each[@"phone"] containsObject:@"measureStop"] && ![each[@"phone"] containsObject:@"measureAgain"];
-  BOOL captured = [capture containsObject:@"networkSave"] && [capture containsObject:@"networkClear"] && [capture containsObject:@"networkByTime"] && ![capture containsObject:@"copyValue"];
+  BOOL captured = [capture containsObject:@"networkSave"] && [capture containsObject:@"networkClear"] && [capture containsObject:@"networkByNone"] && ![capture containsObject:@"copyValue"];
   NSMutableArray<NSString *> *told = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"power %d measuring %d captured %d", power, measuring, captured]];
   each[@"capture on"] = capture;
   for (NSString *state in each) [told addObject:[NSString stringWithFormat:@"%@: %@", state, [[each[state].allObjects sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@" "]]];

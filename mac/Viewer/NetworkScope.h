@@ -78,11 +78,10 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 @end
 
 /// The bar: All, Failed, and Mocked and Paused while there are any; the menus of what a request is; at its end the hosts
-/// hidden, Compare while two are chosen, how many stand in the list, and the switch that puts each host's under a row of
-/// its own.
+/// hidden, Compare while two are chosen, how many stand in the list, and the menu that groups and sorts it.
 @interface MVNetworkScope : NSView
 - (instancetype)initWithFilter:(MVFilterField *)filter list:(MVNetworkTable *)list;
-/// A deed of the pane's own, by its name: `networkByHost`, `networkByTime`, `networkCompare`.
+/// A deed of the pane's own, by its name: `networkByNone`, `networkCompare`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
 /// The requests all of it is counted of, how many the whole capture has and how many of them failed, and how many are
 /// listed where that is not all.
@@ -91,7 +90,9 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 - (void)say:(nullable NSString *)few whole:(nullable NSString *)whole;
 /// Whether two are chosen to be compared, and why they cannot be.
 - (void)compares:(BOOL)two whyOff:(nullable NSString *)why;
-@property(nonatomic) BOOL byHost;
+/// How the list is grouped, as its menu says; and that menu, which the pane fills.
+@property(nonatomic) MVNetworkGrouping grouping;
+@property(nonatomic, readonly) NSMenu *arranging;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -395,7 +395,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void);
 /// `chosen`, its parts come `parts` and its answer chosen by a posted click `answer`, `came` whether it was), its body's
 /// shape by a posted click (`shape`, `shapeCame` whether it was), each chosen anew by a key's press (`pressed`,
 /// `shapePressed`), two compared (`compared`, the rows its sheet shows `comparedRows`, its passes in `passes`), the list
-/// grouped by host (`byHost`) and back (`byTime`); and `grouped`, whether a row for each host stood over its own with the two chosen kept.
+/// grouped by host (`byHost`), by endpoint (`byEndpoint`) and back (`byTime`); and `grouped`, whether a row for each
+/// stood over its own with the two chosen kept.
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes);
 /// Its rules, by the probe.
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);

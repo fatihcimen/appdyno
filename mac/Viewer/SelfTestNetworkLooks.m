@@ -134,7 +134,7 @@ static void sweepMore(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   [pane choose:@"networkByHost"];
   MVSweepLook(home, @"window: network requests by host");
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
   pane.filter.words = @"banner";
   pane.filter.searching = YES;
   MVSweepLook(home, @"window: network searching the whole capture");

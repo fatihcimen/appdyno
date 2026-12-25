@@ -1,51 +1,87 @@
-// The groups of the Network window's list: a row for each host over its requests, which a press on it closes over them
-// and opens again. What a person closed stays closed as more comes and in the next capture; while words or the scope
-// bar narrow the list every group is open, or what was looked for would stand out of sight.
+// The groups of the Network window's list: a row for each host, or for each endpoint, over its requests, which a press
+// on it closes over them and opens again. What a person closed stays closed as more comes and in the next capture;
+// while words or the scope bar narrow the list every group is open, or what was looked for would stand out of sight.
 import AppKit
 
+/// What may stand under a group's row or be put away: each host's requests stand at first, and each endpoint's do not,
+/// as a list of endpoints is read for how many calls each had, how many failed and how long they took.
+private struct Folds {
+  /// How a group stands that no person turned, one that comes later too; and those turned.
+  var closed: Bool
+  var turned: Set<String> = []
+
+  func closes(_ name: String) -> Bool { closed != turned.contains(name) }
+  mutating func turn(_ name: String) {
+    if turned.remove(name) == nil { turned.insert(name) }
+  }
+}
+
 @objc @implementation extension MVNetworkGroups {
-  /// The groups closed; and those closed before the list was narrowed.
-  private var closed: Set<String> = [], before: Set<String> = []
+  @nonobjc private final var hosts = Folds(closed: false), endpoints = Folds(closed: true)
+  /// How the groups stand while the list is narrowed.
+  @nonobjc private final var sought: Folds?
   /// Every group of the list last made.
   private var names: [String] = []
   private var listed: [MVRow] = []
 
-  var narrowed = false {
-    didSet {
-      if narrowed == oldValue { return }
-      if narrowed { before = closed }
-      closed = narrowed ? [] : before
+  var grouping = MVNetworkGrouping.none
+
+  @nonobjc private final var folds: Folds {
+    get { sought ?? (grouping == .endpoint ? endpoints : hosts) }
+    set {
+      if sought != nil { sought = newValue; return }
+      if grouping == .endpoint { endpoints = newValue } else { hosts = newValue }
     }
   }
 
-  func turn(_ name: String) {
-    if closed.remove(name) == nil { closed.insert(name) }
+  var narrowed = false {
+    didSet { if narrowed != oldValue { sought = narrowed ? Folds(closed: false) : nil } }
   }
 
-  func open(_ name: String) -> Bool { closed.remove(name) != nil }
+  func turn(_ name: String) { folds.turn(name) }
 
-  var anyClosed: Bool { !closed.isEmpty }
-
-  var allClosed: Bool { !names.isEmpty && closed.isSuperset(of: names) }
-
-  func closeAll(_ all: Bool) {
-    if all { closed.formUnion(names) } else { closed = [] }
+  func open(_ name: String) -> Bool {
+    let was = folds.closes(name)
+    if was { folds.turn(name) }
+    return was
   }
+
+  var anyClosed: Bool { folds.closed || !folds.turned.isEmpty }
+
+  var allClosed: Bool { !names.isEmpty && names.allSatisfy(folds.closes) }
+
+  func closeAll(_ all: Bool) { folds = Folds(closed: all) }
 
   var requests: [MVRow] { listed }
 
-  func rows(of rows: [MVRow], by nameOf: (MVRow) -> String, counts: [String: [NSNumber]]?, down: Bool) -> [MVRow] {
+  func rows(
+    of rows: [MVRow], by nameOf: (MVRow) -> String, counted: (String) -> [NSNumber]?, down: Bool
+  ) -> [MVRow] {
     var own: [String: [MVRow]] = [:], out: [MVRow] = []
+    names = []
     for row in rows {
       let name = nameOf(row)
-      if name.isEmpty { out.append(row) } else { own[name, default: []].append(row) }
+      if name.isEmpty { out.append(row) } else if own[name]?.append(row) == nil {
+        own[name] = [row]
+        // an endpoint stands where the first of its requests does: sorted by how long, the slowest is on top
+        names.append(name)
+      }
     }
     listed = out
-    names = own.keys.sorted { $0.localizedStandardCompare($1) == (down ? .orderedDescending : .orderedAscending) }
-    for name in names {
-      let under = own[name] ?? []
-      let counted = counts?[name].flatMap { $0.count == 2 ? $0.map(\.uintValue) : nil }
-      let head = headed(name, count: counted?[0] ?? UInt(under.count), failed: counted?[1] ?? MVNetworkBad(under))
+    if grouping == .host {
+      names.sort { $0.localizedStandardCompare($1) == (down ? .orderedDescending : .orderedAscending) }
+    }
+    let heads = names.map { name in
+      let under = own[name] ?? [], whole = counted(name)
+      return grouping == .endpoint ? Endpoint(name, under, whole).head : host(name, under, whole)
+    }
+    // one host's alone, as an app's own server's, are told apart by nothing it says
+    if Set(heads.map(\.aside)).count == 1 { heads.forEach { $0.aside = nil } }
+    for head in heads {
+      let under = own[head.title] ?? []
+      // no request's: a request's key is its number
+      head.key = "group \(head.title)"
+      head.closed = folds.closes(head.title)
       out.append(head)
       if !head.closed { out += under }
       listed += under
@@ -53,17 +89,21 @@ import AppKit
     return out
   }
 
-  /// A group's row, which is no request: its name, its counts, and the words a screen reader has of it.
-  private final func headed(_ name: String, count: UInt, failed: UInt) -> MVRow {
+  /// A host's row: its name, its counts, and the words a screen reader has of it.
+  @nonobjc private final func host(_ name: String, _ own: [MVRow], _ counted: [NSNumber]?) -> MVRow {
     let row = MVRow.headerNamed(name)
-    // no request's: a request's key is its number
-    row.key = "host \(name)"
-    row.count = count
-    row.failed = failed
-    row.closed = closed.contains(name)
-    var says = [name, MVFormat(count == 1 ? "%@ request" : "%@ requests", [MVCount(count)])]
-    if failed > 0 { says.append(MVFormat("%@ failed", [MVCount(failed)])) }
-    row.says = says.joined(separator: ", ")
+    let whole = counted?.count == 2 ? counted : nil
+    row.count = whole?[0].uintValue ?? UInt(own.count)
+    row.failed = whole?[1].uintValue ?? MVNetworkBad(own)
+    row.says = ([name] + row.countsSaid).joined(separator: ", ")
     return row
+  }
+}
+
+extension MVRow {
+  /// How many requests a group's row stands over, and how many of them failed.
+  var countsSaid: [String] {
+    let all = MVFormat(count == 1 ? "%@ request" : "%@ requests", [MVCount(count)])
+    return failed > 0 ? [all, MVFormat("%@ failed", [MVCount(failed)])] : [all]
   }
 }

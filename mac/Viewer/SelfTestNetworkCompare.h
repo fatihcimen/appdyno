@@ -20,6 +20,10 @@ void MVCheckNetworkLayout(void);
 void MVCheckNetworkBar(void);
 /// The list's hosts folded: by a press, from the menu bar, and what no fold hides.
 void MVCheckNetworkFolds(void);
+/// Each group's row as wide as the list and as high as it is to be, right under the row before it: `when`, in words.
+void MVCheckNetworkGroupsHigh(MVNetworkTable *list, NSString *when);
+/// The list under a row for each endpoint: off at first, what a row says of its calls, and its rows by the keyboard.
+void MVCheckNetworkEndpoints(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
 /// The list's columns by its width and by a person's choice.
