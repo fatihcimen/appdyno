@@ -106,12 +106,7 @@ export { HAR_DIR } from './network-save.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
 export { openHar, type HarFile } from './network-har-file.js';
-export {
-  bodyOperation,
-  GRAPHQL_ERRORS,
-  heardOperations,
-  queryOperation,
-} from './network-graphql.js';
+export { bodyOperation, graphqlParts, heardOperations, queryOperation } from './network-graphql.js';
 export { harFind, type HeldIn } from './network-har-find.js';
 export { captureDetail, type Detail } from './network-detail.js';
 export { captureFind } from './network-live-find.js';

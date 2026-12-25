@@ -3,6 +3,7 @@
 #import "Choices.h"
 #import "DesignPane.h"
 #import "Figma.h"
+#import "HarWindow.h"
 #import "List.h"
 #import "Network.h"
 #import "NetworkColumns.h"

@@ -69,8 +69,10 @@ describe.runIf(hostCan('window'))('a HAR with no device, in the real window', ()
     expect(lacks).toBeDefined();
     expect(entries).toHaveLength(11);
     link.send({ op: 'poke', openHar: file });
-    await vi.waitFor(async () => expect(await words()).toContain('ci run.har'), WAIT);
+    // its name is on the window a moment before the table has drawn its rows
+    await vi.waitFor(async () => expect(await words()).toContain('#0'), WAIT);
     const shown = await words();
+    expect(shown).toContain('ci run.har');
     for (const { id = -1 } of entries) expect(shown).toContain(`#${id}`);
     expect(shown).not.toContain('#11');
     expect(shown).toContain('The file is incomplete. Some requests may be missing.');

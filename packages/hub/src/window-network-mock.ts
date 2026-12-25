@@ -24,7 +24,8 @@ import {
 import { formLine, ruleForm, type RuleForm } from './window-network-form.js';
 import { ruleFields } from './window-network-rules.js';
 import type { paneHar } from './window-network-har.js';
-import { NO_REQUEST, type networkTools, type Whole } from './window-network-tools.js';
+import type { Whole } from './window-network-shows.js';
+import { NO_REQUEST, type networkTools } from './window-network-tools.js';
 
 /** A rule's line holds this much, as the op takes one: a body past it goes in a file, which the rule reads. */
 const MAX_LINE = 4_000;

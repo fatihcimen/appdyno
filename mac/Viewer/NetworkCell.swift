@@ -44,6 +44,14 @@ extension NSView {
   }
 }
 
+extension NSTableCellView {
+  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
+  final var chosenInk: NSColor? {
+    if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
+    return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil
+  }
+}
+
 /// The bar at the start of a request the rule open would take.
 private let takenWide = 3.0
 

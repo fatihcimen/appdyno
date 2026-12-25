@@ -2,25 +2,13 @@ import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkEntry } from '@appdyno/core';
-import {
-  captures,
-  cleanHeaders,
-  wayOf,
-  openHar,
-  redactNetwork,
-  shapeOf,
-  shownEntry,
-  whatDiffers,
-  type HarFile,
-  type Policy,
-} from '@appdyno/ops';
+import { captures, cleanHeaders, wayOf, openHar, type HarFile, type Policy } from '@appdyno/ops';
 
 import { copyAs, type CopyForm } from './window-network-copy.js';
+import { networkShows, type Whole } from './window-network-shows.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
 export const SAVED = 'HAR saved';
-export const NOT_KEPT =
-  'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
 
 type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
 
@@ -109,7 +97,7 @@ export function networkTools(
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
 ) {
-  const { clean, as, showWhole, showCompared } = networkShows(policy, tell, answer);
+  const { as, showWhole, showCompared } = networkShows(policy, tell, answer);
   const stopped = keptCapture(device.serial);
 
   const whole = async (id: number): Promise<Whole | undefined> => {

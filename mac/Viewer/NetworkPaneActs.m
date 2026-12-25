@@ -197,7 +197,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (!e) return @"Choose a request first";
   if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
   BOOL mocks = [name isEqual:@"networkMockFrom"];
-  if (_har && !mocks) return kHarOnly;
+  // a file read with no device chosen has no capture to give a rule to
+  if (_har && (!mocks || _fileAlone)) return kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
   if ([e[@"how"] isEqual:@"passed"]) return @"Only the host is known";
   BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];

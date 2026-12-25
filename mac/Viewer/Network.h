@@ -111,10 +111,6 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 /// By a column, the way a first click on its name sorts: the longest and the largest first, and the rest from their least.
 - (void)sortBy:(NSString *)key;
 - (void)selectKey:(nullable NSString *)key;
-- (void)showSelected;
-- (void)showRow:(NSUInteger)at;
-- (NSPoint)pointOfRow:(NSUInteger)at;
-- (void)scrollToEnd;
 /// The requests a rule open would take, by their keys, each with a bar in a rule's colour at its row's start: a row made
 /// or read again takes its own, and who sets them marks those that stand.
 @property(nonatomic, copy, nullable) NSSet<NSString *> *taken;

@@ -35,6 +35,8 @@ export function paneHar(
   shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCompared'>,
 ) {
   let open: ({ file: string; stamp: string } & Pick<HarFile, 'whole' | 'entries'>) | undefined;
+  /** The file asked for last, which another, or the window's close, takes the place of while it is read. */
+  let asking: object | undefined;
   /** The search asked last, which any later one, and the file's close, puts an end to. */
   let search: object | undefined;
   /** What says a file is as it was: its size and when it changed; none where it is gone. */

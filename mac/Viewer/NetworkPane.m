@@ -229,6 +229,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [self foot:m];
     // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
     if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
+    if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
     if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
