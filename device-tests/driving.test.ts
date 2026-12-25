@@ -8,6 +8,7 @@ import { macSyncsPasteboard } from '../packages/driver-apple/src/sim-clipboard.j
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import {
+  endSession,
   NO_DIRECT,
   grantAsInstalled,
   noAlertLeft,
@@ -292,8 +293,7 @@ describe.skipIf(!android)('driving on Android', () => {
     ok(await h.call('use_device', { device: android, app: APP }));
   }, 180_000);
   afterAll(async () => {
-    await h.ctx.end();
-    h.ctx.close();
+    await endSession(h.ctx);
     await new AndroidDevice(android).stopAgent().catch(() => undefined);
   }, 60_000);
 
@@ -456,8 +456,7 @@ describe.skipIf(!android)('driving on Android', () => {
     expect((await scales()).replace(/\s+/g, ' ').trim()).toBe('0 0 0');
     await a.set({ name: 'animations', value: 'on' });
     expect((await scales()).replace(/\s+/g, ' ').trim()).toBe('1 1 1');
-    await a.ctx.end();
-    a.ctx.close();
+    await endSession(a.ctx);
     await expect.poll(scales, { timeout: 15_000, interval: 500 }).toBe(before);
 
     // a setting, then a session with the option that dies and comes back: as the user had them, whichever came last
@@ -465,8 +464,7 @@ describe.skipIf(!android)('driving on Android', () => {
     const b = session();
     await b.ctx.use(android);
     await b.set({ name: 'restore' });
-    await b.ctx.end();
-    b.ctx.close();
+    await endSession(b.ctx);
     ok(await h.call('set_device', { name: 'restore' }));
     await expect.poll(scales, { timeout: 15_000, interval: 500 }).toBe(before);
   }, 120_000);
@@ -510,8 +508,7 @@ describe.skipIf(!ios)('driving on a simulator', () => {
     ok(await h.call('launch_app'));
   }, 300_000);
   afterAll(async () => {
-    await h.ctx.end();
-    h.ctx.close();
+    await endSession(h.ctx);
     // a permission prompt answered, where a test failed before it was
     await noAlertLeft(simulatorProvider(), ios);
   }, 60_000);
@@ -672,8 +669,7 @@ describe.skipIf(!iphone || !iphoneFixture)('driving on an iPhone', () => {
     ok(await h.call('launch_app'));
   }, 300_000);
   afterAll(async () => {
-    await h.ctx.end();
-    h.ctx.close();
+    await endSession(h.ctx);
     // a prompt a failed test left open, denied on this phone, where a simulator was asked
     await noAlertLeft(runnerPhones(), iphone, true);
   }, 60_000);

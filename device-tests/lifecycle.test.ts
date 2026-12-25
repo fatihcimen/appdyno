@@ -10,7 +10,7 @@ import {
   simulatorProvider,
   type DeviceProvider,
 } from './workspace.js';
-import { opsOn, SIM_FIXTURE, ok, type Call } from './helpers.js';
+import { endSession, opsOn, SIM_FIXTURE, ok, type Call } from './helpers.js';
 import { quietNow } from './quiet.js';
 
 /**
@@ -120,7 +120,7 @@ for (const p of PLATFORMS)
       o = opsOn(p.provider(), p.serial, APP);
       call = o.call;
     }, 600_000);
-    afterAll(() => o.ctx.close());
+    afterAll(() => endSession(o.ctx), 60_000);
 
     it('counts exactly one shake a call, several in a row', async () => {
       await fresh(p, call);

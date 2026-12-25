@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { simulatorProvider } from './workspace.js';
-import { opsOn } from './helpers.js';
+import { endSession, opsOn } from './helpers.js';
 
 /**
  * Text typed on our own simulator (APPDYNO_IOS_UDID, with the fixture installed; never a default) stays as typed once
@@ -34,7 +34,7 @@ const keyboard = () =>
 describe.runIf(udid)('text typed on a simulator', () => {
   const before = udid ? keyboard() : [];
   const { ctx, call } = opsOn(simulatorProvider(), udid, 'dev.appdyno.fixture');
-  afterAll(() => ctx.close());
+  afterAll(() => endSession(ctx), 60_000);
 
   it('stays as typed through the form, three times, as a journey measured, and typed then sent', async () => {
     for (let round = 1; round <= 3; round++) {
