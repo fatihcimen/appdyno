@@ -156,8 +156,14 @@ NSScrollView *MVPaneScroll(NSView *column) {
     [self addArrangedSubview:_lines];
     self.alignment = NSLayoutAttributeTop;
     self.hidden = YES;
+    _widest = kWordsWide;
   }
   return self;
+}
+
+- (void)setWidest:(CGFloat)widest {
+  _widest = widest;
+  for (NSTextField *field in @[_words, _what]) MVWrapsAtItsWidth(field, widest);
 }
 
 - (void)say:(NSString *)words what:(NSString *)what symbol:(NSString *)symbol color:(NSColor *)color {
