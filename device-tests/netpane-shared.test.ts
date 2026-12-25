@@ -11,7 +11,7 @@ import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { captures, DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { opCaller, SIM_FIXTURE, toolCaller, type Call } from './helpers.js';
+import { endSession, opCaller, SIM_FIXTURE, toolCaller, type Call } from './helpers.js';
 import { Simctl } from './workspace.js';
 import { untilWithin } from './until.js';
 
@@ -195,7 +195,7 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- as above
     link?.send({ op: 'quit' });
     await done;
-    ctx.close();
+    await endSession(ctx);
   }, 120_000);
 
   it(

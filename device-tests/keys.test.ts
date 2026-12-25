@@ -9,7 +9,16 @@ import { HID_FIRST_ANSWER_MS, startSimHid } from '../packages/driver-apple/src/s
 import { usageOf } from '../packages/driver-apple/src/simtouch.js';
 import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
 import { Adb, androidProvider, IosDevice, simulatorProvider, Simctl } from './workspace.js';
-import { ok, type Call, IPHONE, NO_DIRECT, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import {
+  endSession,
+  ok,
+  type Call,
+  IPHONE,
+  NO_DIRECT,
+  onIphone,
+  opsOn,
+  SIM_FIXTURE,
+} from './helpers.js';
 
 /**
  * What a keyboard does in a real field, read back from it, on the emulator APPDYNO_ANDROID_SERIAL names and the
@@ -127,7 +136,7 @@ describe.skipIf(!ANDROID)('keys on Android', () => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-keys-')));
     o = opsOn(androidProvider(new Adb()), ANDROID, APP);
   });
-  afterAll(() => o.ctx.close());
+  afterAll(() => endSession(o.ctx), 60_000);
   keysOf(
     () => o.call,
     () => clipboardShared(ANDROID),
@@ -164,7 +173,7 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
     // the runner's start here, in this budget: a hosted Mac took over 100 s for it, which the first case's 120 s ran out under
     ok(await o.call('launch_app'));
   }, 300_000);
-  afterAll(() => o.ctx.close());
+  afterAll(() => endSession(o.ctx), 60_000);
   keysOf(() => o.call, macSyncsPasteboard);
   /**
    * The simulator's keyboard given Turkish as a window's helper on a Turkish Mac gives it: a helper of another process

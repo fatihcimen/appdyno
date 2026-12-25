@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { opCaller, type Call, runnerPhones } from './helpers.js';
+import { endSession, opCaller, type Call, runnerPhones } from './helpers.js';
 import { Adb, androidProvider, simulatorProvider, decodePng, Devicectl } from './workspace.js';
 import { takeAwayEvents } from './emulator-events.js';
 import { untilWithin } from './until.js';
@@ -150,7 +150,7 @@ for (const { platform, serial, provider } of targets)
       if (platform === 'iphone') await new Devicectl(serial).install(iphoneFixture);
       h = harness(serial, provider());
       await h.ok('launch_app');
-      return () => h.ctx.close();
+      return () => endSession(h.ctx);
     }, 240_000);
 
     // devicectl offers no recording on some phones (an iPhone 13 Pro Max on iOS 27.0.1): then it says so, with what to do
@@ -396,8 +396,7 @@ describe.skipIf(!android)('network on Android', () => {
     await h.ok('launch_app');
     return async () => {
       // a test that failed half way must not leave the device on a proxy that is about to close
-      await h.ctx.end();
-      h.ctx.close();
+      await endSession(h.ctx);
       web.close();
     };
   }, 240_000);
@@ -499,8 +498,8 @@ describe.skipIf(!simulator)('network on a simulator', () => {
     web = await localWeb();
     h = harness(simulator, simulatorProvider());
     await h.ok('launch_app');
-    return () => {
-      h.ctx.close();
+    return async () => {
+      await endSession(h.ctx);
       web.close();
     };
   }, 240_000);
@@ -539,7 +538,7 @@ for (const { platform, serial, provider, pageId, other } of [
       await h.ok('launch_app');
       await h.ok('open_link', { url: 'appdyno-fixture://open/web' });
       await h.ok('check_element', { selector: { text: 'Web content' }, timeoutMs: 5000 });
-      return () => h.ctx.close();
+      return () => endSession(h.ctx);
     }, 240_000);
 
     it('marks what a web view shows in the screen', async () => {
@@ -673,7 +672,7 @@ for (const { platform, serial, provider } of targets)
       await h.ok('manage_app', { action: 'stop' });
       await h.ok('launch_app');
       await open('dialog', 'Open dialog');
-      return () => h.ctx.close();
+      return () => endSession(h.ctx);
     }, 240_000);
 
     it('finds a screen the same as its baseline', async () => {

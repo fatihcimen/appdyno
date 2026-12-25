@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BARE, lib, root, toolsOf } from './ci-shell.js';
-import { GATES, kept, mcpFile, repoOf, report, soakFile } from './release-evidence-repo.js';
+import {
+  GATES,
+  kept,
+  mcpFile,
+  repoOf,
+  report,
+  soakFile,
+  stampOf,
+} from './release-evidence-repo.js';
 
 const ci = join(root, 'scripts/ci.sh');
 const text = readFileSync(ci, 'utf8');
@@ -156,6 +164,10 @@ for a in "$@"; do case "$a" in --outputFile.json=*) cp "$HOME/.tools/report.json
 [ -n "\${APPDYNO_SOAK_OUT:-}" ] || exit 0
 [ -n "\${KILL:-}" ] && kill -9 $PPID
 mkdir -p "$APPDYNO_SOAK_OUT" && cp "$HOME/.tools/soak.json" "$HOME/.tools/soak-mcp.json" "$APPDYNO_SOAK_OUT"`;
+/** The time of day, but for a run's stamp: the next line of .tools/stamps, while it has one. */
+const DATE = `[ "$2" = +%Y%m%dT%H%M%SZ ] && [ -s "$HOME/.tools/stamps" ] || exec /bin/date "$@"
+head -n 1 "$HOME/.tools/stamps"
+tail -n +2 "$HOME/.tools/stamps" >"$HOME/.tools/rest" && mv "$HOME/.tools/rest" "$HOME/.tools/stamps"`;
 /** An emulator that is up and draws on the host's GPU. */
 const ADB = `case "$*" in
   *SurfaceFlinger*) echo 'GLES: Google (Apple), Android Emulator (Apple M1)' ;;
@@ -179,6 +191,7 @@ describe('ci.sh itself, a night and then a release', () => {
       df: 'echo; echo "disk 1 1 99999999 1%"',
       swift: 'exit 0',
       'xcode-select': 'echo /none',
+      date: DATE,
     });
     r.write('.tools/report.json', JSON.stringify(report()));
     r.write('.tools/soak.json', JSON.stringify(soakFile()));
@@ -217,6 +230,16 @@ describe('ci.sh itself, a night and then a release', () => {
     expect(kept(m).runs[0]).toMatchObject({
       night: { commit: m.head, clean: true, soak: { passed: true } },
     });
+  }, 60_000);
+
+  it('keeps the record of a run that began in the same second', () => {
+    const m = mac();
+    const [one, next] = [stampOf(Date.now()), stampOf(Date.now() + 1000)];
+    m.write('.tools/stamps', `${[one, one, next].join('\n')}\n`);
+    expect(m.ran(['--soak', 'emulator-5554']).status).toBe(0);
+    const release = m.ran(RELEASE);
+    expect([release.status, release.stderr]).toEqual([0, '']);
+    expect(readdirSync(join(m.dir, '.ci/runs'))).toEqual([`${one}.json`, `${next}.json`]);
   }, 60_000);
 
   it('soaks in the sweep where the night was killed in its soak', () => {

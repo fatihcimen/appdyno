@@ -9,7 +9,7 @@ import {
   refuseWhereSynced,
 } from '../packages/driver-apple/src/sim-clipboard.js';
 import { RpcDevice, Simctl, simulatorProvider } from './workspace.js';
-import { opsOn } from './helpers.js';
+import { endSession, opsOn } from './helpers.js';
 
 /**
  * Our own simulator's clipboard (APPDYNO_IOS_UDID, never a default) while this Mac syncs pasteboards, as Simulator.app
@@ -71,8 +71,8 @@ describe.skipIf(!udid)("a simulator's clipboard while this Mac syncs it", () => 
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-clipboard-state-')));
     o = opsOn(simulatorProvider(), udid, APP);
   });
-  afterAll(() => {
-    o.ctx.close();
+  afterAll(async () => {
+    await endSession(o.ctx);
     vi.restoreAllMocks();
   });
 

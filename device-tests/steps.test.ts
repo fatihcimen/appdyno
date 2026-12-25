@@ -9,7 +9,7 @@ import {
   Simctl,
   type AndroidDevice,
 } from './workspace.js';
-import { ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
+import { endSession, ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * A sequence of any tools in one call, against the fixture, on the emulator APPDYNO_ANDROID_SERIAL names and the
@@ -175,7 +175,7 @@ describe.skipIf(!ANDROID)('steps on Android', () => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-steps-')));
     o = opsOn(androidProvider(new Adb()), ANDROID, APP);
   });
-  afterAll(() => o.ctx.close());
+  afterAll(() => endSession(o.ctx), 60_000);
   const shell = async (command: string) =>
     ((await o.ctx.session()).device as AndroidDevice).shell(command);
   stepsOf(() => o.call);
@@ -198,7 +198,7 @@ describe.skipIf(!SIMULATOR)('steps on a simulator', () => {
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
     o = opsOn(simulatorProvider(), SIMULATOR, APP);
   }, 300_000);
-  afterAll(() => o.ctx.close());
+  afterAll(() => endSession(o.ctx), 60_000);
   stepsOf(() => o.call);
   shiftsOf(
     () => o.call,

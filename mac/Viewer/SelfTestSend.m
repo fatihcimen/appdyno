@@ -2,6 +2,7 @@
 // keyboard, and what its buttons do with nothing to send.
 #import "SelfTestSend.h"
 #import "Place.h"
+#import "Present.h"
 #import "SelfTest.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
@@ -145,7 +146,16 @@ void MVSweepSend(MVWindow *device, NSWindow *beside, NSString *where) {
   [device.inspector closeSend];
 }
 
+/// AppKit, as it ordered the panel in, set it 16 points over a screen of 768, and it grew down onto that screen.
+static void checkKeptOff(void) {
+  NSRect screen = NSScreen.mainScreen.frame, far = NSMakeRect(MVOffscreenAt, MVOffscreenAt - 112, 360, 576);
+  NSRect over = MVKeptOffFrame(NSMakeRect(NSMinX(screen), NSMaxY(screen) + 16, 360, 464));
+  BOOL off = NSEqualRects(over, NSMakeRect(MVOffscreenAt, MVOffscreenAt, 360, 464));
+  MVCheck(@"send: a panel kept off every screen is set far from one, and stays where it is far already", off && NSEqualRects(MVKeptOffFrame(far), far), NSStringFromRect(over));
+}
+
 void MVCheckSend(void) {
+  checkKeptOff();
   for (NSNumber *turkish in @[@NO, @YES]) {
     NSString *language = turkish.boolValue ? @"Turkish" : @"English";
     MVTestTurkish(turkish.boolValue);

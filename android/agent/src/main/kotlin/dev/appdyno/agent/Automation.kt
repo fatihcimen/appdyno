@@ -137,14 +137,16 @@ class Automation private constructor(private val looper: Looper) {
         current = null
         // the system puts back the rotation it found when the automation last connected, which may be a turn: a turn a
         // host wrote down stays, and that host puts it back; any other goes back to how it was before, as a person's turn
-        // in a window does
-        val after = if (keepTurn) {
-            SettingsScript.restoreTurn(ROTATION.zip(rotation()))
+        // in a window does; with no turn at all it stays as it stands now, not as it was found
+        val stood = ROTATION.zip(rotation())
+        val turned = if (keepTurn) {
+            SettingsScript.restoreTurn(stood)
         } else {
             beforeTurn?.let { SettingsScript.undoTurn(ROTATION.zip(it)) }
         }
         forgetTurn()
         conn?.let { unreleased.keep(ua to it) }
+        val after = turned ?: SettingsScript.keepTurn(stood, ROTATION.zip(rotation()))
         if (after != null) sh("sh", "-c", after)
     }
 

@@ -190,8 +190,8 @@ fi
 began=$(git rev-parse HEAD)
 clean=true
 $mx node packages/appdyno/scripts/release-evidence.mjs ready >/dev/null 2>&1 || clean=false
-stamp=$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p .ci/runs .ci/logs
+own_stamp
 # the device's model and OS read now, while it answers, and kept in the run's record: one that dies before the end, as
 # an emulator's renderer did after its last suite, is named as it was, and a rerun on it finds its sweep. What is no
 # JSON object is null, as a record that does not parse stops every later read of .ci/runs

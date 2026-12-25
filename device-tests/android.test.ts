@@ -651,6 +651,35 @@ describe.skipIf(!serial)('android agent on a device', () => {
     expect(await wide(false)).toBe(true);
   });
 
+  it('leaves auto-rotate as it was changed while an agent was connected, by a person or an agent before it', async () => {
+    const lock = async () => (await d.shell('settings get system accelerometer_rotation')).trim();
+    const put = (v: string) => d.shell(`settings put system accelerometer_rotation ${v}`);
+    const bound = async () => (await d.shell('dumpsys accessibility')).includes('Ui Automation[');
+    // let go, so that a turn before this one is undone, which writes auto-rotate for 3 s more
+    d.close();
+    await expect.poll(bound, { timeout: 10_000 }).toBe(false);
+    await new Promise((r) => setTimeout(r, 4_000));
+    const was = await lock();
+    try {
+      for (const [found, then] of [
+        // an agent killed after a turn has it undone within a second, which may be after the next one connected
+        ['0', '1'],
+        ['1', '0'],
+      ] as const) {
+        await put(found);
+        await d.tree();
+        await put(then);
+        // the agent lets its automation go 2 s after its last host, and the system puts back the lock it found
+        d.close();
+        await expect.poll(bound, { timeout: 10_000 }).toBe(false);
+        await expect.poll(lock, { timeout: 5_000 }).toBe(then);
+        await new Promise((r) => setTimeout(r, 4_000));
+      }
+    } finally {
+      await put(was);
+    }
+  }, 60_000);
+
   it("reaches the form's Send button in landscape by scrolling, where a small screen leaves it out", async () => {
     await open('FORM');
     const send = async () => find(await screen(), 'SEND');

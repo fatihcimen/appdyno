@@ -56,6 +56,15 @@ export const SUITE_POLICY = {
   writeDirs: writeDirsOf([tmpdir()]),
 };
 
+/**
+ * The end of a suite's session as a server's: what it changed on its device goes back, as the keyboard's corrections that
+ * the first typing on a simulator turns off, and then it closes. Closed alone it leaves them to the next.
+ */
+export async function endSession(ctx: ServerContext) {
+  await ctx.end();
+  ctx.close();
+}
+
 /** The operations on one device with stores of their own, as a client calls them. */
 export function opsOn(
   provider: DeviceProvider,

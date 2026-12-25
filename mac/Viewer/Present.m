@@ -129,9 +129,12 @@ BOOL MVSeen(NSView *view) {
   return kept.offscreen || (window.occlusionState & NSWindowOcclusionStateVisible);
 }
 
+/// How near a screen is no place for a window kept off them all: one that grows would reach it.
+static const CGFloat kNear = 10000;
+
 NSRect MVKeptOffFrame(NSRect frame) {
   for (NSScreen *screen in NSScreen.screens)
-    if (NSIntersectsRect(frame, screen.frame)) return (NSRect){{MVOffscreenAt, MVOffscreenAt}, frame.size};
+    if (NSIntersectsRect(frame, NSInsetRect(screen.frame, -kNear, -kNear))) return (NSRect){{MVOffscreenAt, MVOffscreenAt}, frame.size};
   return frame;
 }
 

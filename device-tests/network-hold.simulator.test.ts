@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { opCaller, SIM_FIXTURE, type Call } from './helpers.js';
+import { endSession, opCaller, SIM_FIXTURE, type Call } from './helpers.js';
 import { Simctl, simulatorProvider, sleep } from './workspace.js';
 
 /**
@@ -90,7 +90,7 @@ describe.skipIf(!udid)('a hold on a simulator', () => {
     await ok('launch_app');
     return async () => {
       await call('capture_network', { action: 'stop' });
-      ctx.close();
+      await endSession(ctx);
       web.close();
     };
   }, 240_000);

@@ -158,9 +158,10 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   [_mark.widthAnchor constraintEqualToConstant:kMark + 2].active = YES;
   NSArray<NSView *> *ends = [self controlsFor:_target];
   _ends = ends;
-  // what takes more than one control has a line of its own under the label, but a message's sender, on the label's line
-  NSUInteger onLine = _kind < MVRowLocation ? ends.count : _kind == MVRowSms ? 1
-                                                                             : 0;
+  // what takes more than one control has a line of its own under the label, but its first field, on the label's line: beside
+  // three buttons a phone number's hint of 38 points had 50, and 29 with scroll bars that always show
+  NSUInteger onLine = _kind < MVRowLocation ? ends.count : _kind == MVRowBiometric ? 0
+                                                                                   : 1;
   NSView *gap = [NSView new];
   [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
   // the mark stands right after the words it marks, and the control at the line's end, as high as a menu is
@@ -219,14 +220,14 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _hint = @{@"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250"}[_name];
     _field = plated(MVSendField(named, _hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
-    _field = plated(MVSendField(named, @"41.01, 28.98", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
+    _field = plated(MVSendField(named, @"41.01, 28.98", @"Latitude, longitude", target, @selector(typed:)), kControlWide, views, controls);
     button(@"Route…", @"route");
     button(@"Clear", @"clear");
   } else if (_kind == MVRowBiometric) {
     button(@"Match", @"match");
     button(@"No Match", @"nomatch");
   } else if (_kind == MVRowCall) {
-    _field = plated(MVSendField(named, @"+1555", @"Phone number", target, @selector(typed:)), 0, views, controls);
+    _field = plated(MVSendField(named, @"+1555", @"Phone number", target, @selector(typed:)), kControlWide, views, controls);
     button(@"Call", @"call");
     button(@"Answer", @"accept");
     button(@"End", @"end");

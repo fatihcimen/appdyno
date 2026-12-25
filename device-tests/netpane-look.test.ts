@@ -9,7 +9,7 @@ import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { opCaller, SIM_FIXTURE, type Call } from './helpers.js';
+import { endSession, opCaller, SIM_FIXTURE, type Call } from './helpers.js';
 import { Simctl } from './workspace.js';
 import { untilWithin } from './until.js';
 
@@ -167,7 +167,7 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
     link?.send({ op: 'quit' });
     await done;
     web.close();
-    ctx.close();
+    await endSession(ctx);
   }, 120_000);
 
   it(
