@@ -234,6 +234,7 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
         ...differ.map(
           (d) => `${d.in === 'query' ? 'request.query' : d.in}.${d.at}: ${d.was} → ${d.now}`,
         ),
+        'headers are not compared: read with each id gives them',
       ]);
       // the same values in the sheet's own cells, each on its field's line, the earlier request's first
       await within('what differs, side by side', OPENED_MS, Date.now(), (p) =>

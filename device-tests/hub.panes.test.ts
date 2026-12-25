@@ -87,20 +87,18 @@ const PANES: readonly Pane[] = [
     tab: 'tabScreen',
     segment: 'screenAccessibility',
     ms: 15_000,
-    // the head of check_screen's own answer, as the pane says it
+    // the head of check_screen's own answer, in the pane's words
     shows: (w) =>
-      w.some((t) =>
-        /^WCAG 2\.2 AA, this screen: \d+ failed, \d+ for a person; \d+ of 55 criteria tested, \d+ not\./.test(
-          t,
-        ),
-      ),
+      w.includes('WCAG 2.2 AA') &&
+      w.some((t) => /^\d+ of 55 criteria tested\. Not a conformance result\.$/.test(t)) &&
+      w.some((t) => /^\d+ failed, \d+ to check by hand$/.test(t)),
   },
   // after Accessibility, which its tab shows first
   {
     tab: 'tabScreen',
     segment: 'screenViews',
     ms: 20_000,
-    shows: (w) => w.some((t) => /^\d+ views? drawn/.test(t)),
+    shows: (w) => w.some((t) => /^\d+ views( drawn$|\. Most are drawn by )/.test(t)),
   },
 ];
 
