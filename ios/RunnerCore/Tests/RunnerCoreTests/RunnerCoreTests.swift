@@ -313,6 +313,59 @@ final class GestureTimelineTests: XCTestCase {
         XCTAssertNil(oneFingerDrag([stroke], app: nil))
     }
 
+    func testALongPressASwipeAndADoubleTapAreTouchesOnATimelineOfTheirOwn() {
+        let press = pressTouch(x: 20, y: 30, ms: 800)
+        XCTAssertEqual(press.path.map { [$0.x, $0.y, $0.t] }, [[20, 30, 0]])
+        XCTAssertEqual(press.liftAt, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(pressTouch(x: 1, y: 1, ms: 0).liftAt, 0.05)
+        // as XCUI's drag goes: down for a tap's length, then to its end in the time asked for, and up as it arrives
+        let swipe = dragTouch(from: (x: 200, y: 700), to: (x: 200, y: 300), ms: 250)
+        XCTAssertEqual(swipe.path.map { [$0.x, $0.y] }, [[200, 700], [200, 700], [200, 300]])
+        XCTAssertEqual(swipe.path.map(\.t), [0, 0.05, 0.3])
+        XCTAssertEqual(swipe.liftAt, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(dragTouch(from: (x: 0, y: 0), to: (x: 0, y: 9), ms: 0).liftAt, 0.07, accuracy: 0.0001)
+        // the first finger is up before the second goes down, and soon enough to be one double tap
+        let taps = doubleTapTouches(x: 5, y: 6)
+        XCTAssertEqual(taps.map { $0.path.map { [$0.x, $0.y] } }, [[[5, 6]], [[5, 6]]])
+        XCTAssertEqual(taps.map { $0.path[0].t }, [0, 0.15])
+        XCTAssertEqual(taps.map(\.liftAt), [0.05, 0.2])
+    }
+
+    func testATouchTheSynthesizerRefusedGoesByXCUIOnceAndOneItGaveNoWordOfIsATimeoutNotSentAgain() throws {
+        var (byXCUI, asked) = (0, 0)
+        let send = { (upright: Bool, answer: Bool?) in
+            try touchOnce(upright: upright,
+                          synthesized: { asked += 1; return try synthesized(answer, "a long press") },
+                          byXCUI: { byXCUI += 1 })
+        }
+        try send(true, true)
+        XCTAssertEqual(byXCUI, 0)
+        try send(true, false)
+        XCTAssertEqual(byXCUI, 1)
+        XCTAssertThrowsError(try send(true, nil)) { XCTAssertEqual(($0 as? AgentError)?.code, "TIMEOUT") }
+        XCTAssertEqual(byXCUI, 1)
+        XCTAssertEqual(asked, 3)
+        // a turned screen: XCUI's own, which takes the way from the app
+        try send(false, true)
+        XCTAssertEqual(byXCUI, 2)
+        XCTAssertEqual(asked, 3)
+    }
+
+    func testAScreenStandsUprightByTheDeviceAndTheAppsShape() {
+        let tall = (w: 402.0, h: 874.0), wide = (w: 874.0, h: 402.0)
+        XCTAssertTrue(standsUpright(device: 1, app: tall, pad: false))
+        XCTAssertTrue(standsUpright(device: 1, app: nil, pad: true))
+        // on a desk, as a tap: a phone's tall app alone says it, an iPad's says nothing
+        XCTAssertTrue(standsUpright(device: 5, app: tall, pad: false))
+        XCTAssertFalse(standsUpright(device: 5, app: tall, pad: true))
+        XCTAssertFalse(standsUpright(device: 5, app: nil, pad: false))
+        // turned either way or on its head, and a wide app on a phone held upright
+        for device in [2, 3, 4] {
+            XCTAssertFalse(standsUpright(device: device, app: device == 2 ? tall : wide, pad: false))
+        }
+        XCTAssertFalse(standsUpright(device: 1, app: wide, pad: false))
+    }
+
     func testBadGesturesAreRefused() {
         XCTAssertThrowsError(try gestureTimeline([]))
         XCTAssertThrowsError(try gestureTimeline([[sample(0, 0, 0)], []]))

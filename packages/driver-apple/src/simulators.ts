@@ -16,6 +16,7 @@ import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './r
 import { LEAN_LISTS } from './lean-list.js';
 import { copyStore, forgetLaunchd, isLean, leanListOf, setLean } from './sim-lean.js';
 import { listedApps } from './sim-data.js';
+import { memoryNote } from './sim-memory.js';
 import { appsElsewhere, forgetApps } from './sim-settle.js';
 import { assertUdid, type Simctl, type Simulator } from './simctl.js';
 
@@ -216,7 +217,7 @@ export class Simulators implements VirtualDevices {
     try {
       const { list, changed, runtime } = await setLean(this.simctl, sim);
       return list
-        ? `made lean: ${String(changed.length)} services a test device does not use are off (${how})`
+        ? `made lean: ${String(changed.length)} services a test device does not use are off, its widgets and Live Activities with them (${how})`
         : `made full: ${runtime} has no lean list here`;
     } catch (e) {
       return `made full: ${e instanceof Error ? e.message : String(e)}`;
@@ -289,6 +290,8 @@ export class Simulators implements VirtualDevices {
     if (!SIMULATOR_ID.test(id))
       throw new DeviceError('INVALID_ARGUMENT', `not a simulator id: ${id}`);
     await this.simctl.boot(id);
+    const note = await memoryNote(this.simctl, id);
+    if (note) noteInAnswer(note);
     return id;
   }
 

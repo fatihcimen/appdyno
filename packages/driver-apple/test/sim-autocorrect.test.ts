@@ -5,7 +5,10 @@ import { SimulatorSettings } from '../src/sim-settings.js';
 
 const SIM = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
 
-/** A simulator's `defaults`, as `simctl spawn` runs it: a key not set is an error to read; `notifyutil` is heard. */
+/**
+ * A simulator's `defaults`, as `simctl spawn` runs it on iOS 27.2: a key not set is an error to read, and in a domain
+ * nothing wrote to yet, as a new simulator's, another; `notifyutil` is heard.
+ */
 const simulator = (set: Record<string, string> = {}, failing?: string) => {
   const store = new Map(Object.entries(set));
   const told: string[] = [];
@@ -18,9 +21,12 @@ const simulator = (set: Record<string, string> = {}, failing?: string) => {
       if (verb === 'read') {
         if (failing) return Promise.reject(new Error(failing));
         const v = store.get(at);
-        return v === undefined
-          ? Promise.reject(new Error('does not exist'))
-          : Promise.resolve(`${v}\n`);
+        if (v !== undefined) return Promise.resolve(`${v}\n`);
+        const written = [...store.keys()].some((k) => k.startsWith(`${domain} `));
+        const why = written
+          ? `Could not find key '${key}' in domain '${domain}'.`
+          : `Domain '${domain}' not found.`;
+        return Promise.reject(new Error(`simctl spawn: Error: ${why}`));
       }
       if (verb === 'write') store.set(at, value === 'YES' ? '1' : '0');
       if (verb === 'delete') store.delete(at);

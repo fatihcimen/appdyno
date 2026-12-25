@@ -111,10 +111,14 @@ export async function readCapture(
   bare = false,
 ): Promise<NetworkAnswer | undefined> {
   if (c.via === 'proxy' && !byOwnProxy(c)) return undefined;
-  return must(wayOf(s, c), "the device's capture").read(
+  const answer = await must(wayOf(s, c), "the device's capture").read(
     must(c.handle, "the capture's handle"),
     bare,
   );
+  const lost =
+    bare || !byOwnProxy(c) || !c.proxy ? undefined : await s.device.settings.proxyAgain?.(c.proxy);
+  if (!lost) return answer;
+  return { ...answer, note: [answer.note, lost].filter(Boolean).join('; ') };
 }
 
 /**

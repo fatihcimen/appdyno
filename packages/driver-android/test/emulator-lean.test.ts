@@ -10,9 +10,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inCall, run } from '@appdyno/core';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { leanStart, madeLean, ramNormal, setAvdLean, withLean } from '../src/emulator-lean.js';
+import { gpuCheck } from '../src/emulator-gpu.js';
 import { emulatorRuns } from '../src/emulator-runs.js';
 import { AndroidEmulators } from '../src/emulators.js';
 import { androidProvider } from '../src/provider.js';
@@ -75,8 +77,8 @@ describe('the lean profile of an AVD', () => {
     avd('old', 'system-images/android-34/google_apis/arm64-v8a');
     avd('small', API_36, 'hw.ramSize=1536');
     avd('large', API_36, 'hw.ramSize=4G');
-    // as Android Studio makes an API 37 one
-    avd('next', API_37);
+    // a person's own choice of more
+    avd('next', API_37, 'hw.ramSize=4096');
     expect(setAvdLean(avds, 'prior')).toEqual({
       changed: false,
       why: 'API 35 has no lean profile yet',
@@ -87,9 +89,22 @@ describe('the lean profile of an AVD', () => {
     );
     expect(setAvdLean(avds, 'large').why).toMatch(/^its RAM is 4096 MB/);
     expect(setAvdLean(avds, 'next').why).toBe(
-      'its RAM is 2048 MB, and API 37 was measured lean at 3072 MB',
+      'its RAM is 4096 MB, and API 37 was measured lean at 3072 MB',
     );
     expect(['prior', 'old', 'small', 'large', 'next'].some(marked)).toBe(false);
+  });
+
+  it('of API 37 made with less RAM, as Android Studio makes one, starts it at the 3072 MB measured, its config as it was', () => {
+    avd('studio', API_37, 'hw.ramSize=2G');
+    const config = () => readFileSync(join(avds, 'studio.avd/config.ini'), 'utf8');
+    const before = config();
+    const flags = ['-memory', '3072', '-lowram', '-no-audio', '-no-window'];
+    expect(setAvdLean(avds, 'studio')).toEqual({ changed: true, flags });
+    expect(leanStart(avds, 'studio')).toEqual(flags);
+    expect(config()).toBe(before);
+    expect(madeLean(avds, 'studio', false)).toMatch(
+      /^made lean: it starts with -memory 3072 -lowram /,
+    );
   });
 
   it('is marked once, taken off by undo, and names no AVD that is not here or not a name', () => {
@@ -183,6 +198,58 @@ describe('an AVD made', () => {
   });
 });
 
+describe('an AVD avdmanager makes, as any but a Pixel 7', () => {
+  const system = 'system-images;android-37.0;google_apis;arm64-v8a';
+  const config = (name: string) => readFileSync(join(avds, `${name}.avd/config.ini`), 'utf8');
+  /** avdmanager as it writes a Pixel 9: 2G of RAM, and drawing left to the emulator's own choice. */
+  const make = async (name: string, full = false) => {
+    mkdirSync(join(sdk, 'cmdline-tools/latest/bin'), { recursive: true });
+    mkdirSync(join(sdk, API_37), { recursive: true });
+    writeFileSync(
+      join(sdk, 'cmdline-tools/latest/bin/avdmanager'),
+      `#!/bin/sh
+mkdir -p "${avds}/$4.avd"
+printf 'hw.device.name=pixel_9\nimage.sysdir.1=${API_37}/\nhw.ramSize=2G\nhw.gpu.enabled=no\nhw.gpu.mode=auto\nvm.heapSize=256M\n' >"${avds}/$4.avd/config.ini"
+echo path=${avds}/$4.avd >"${avds}/$4.ini"
+`,
+      { mode: 0o755 },
+    );
+    const notes: string[] = [];
+    await inCall({ notes }, () =>
+      new AndroidEmulators({} as Adb).create({ name, model: 'pixel_9', system, full }),
+    );
+    return notes;
+  };
+
+  it('has the RAM its API was measured lean at, so that Lighter makes it lean, and a full one its own', async () => {
+    expect(await make('lean')).toEqual([
+      expect.stringMatching(/^made lean: it starts with -lowram /),
+    ]);
+    expect(marked('lean')).toBe(true);
+    expect(config('lean')).toMatch(/^hw\.ramSize=3072$/m);
+    await make('full', true);
+    expect(marked('full')).toBe(false);
+    expect(config('full')).toMatch(/^hw\.ramSize=2G$/m);
+    // each other word of avdmanager's stays
+    expect(config('lean')).toMatch(/^vm\.heapSize=256M$/m);
+  });
+
+  it("draws on a Mac's GPU, where the emulator's own choice with no window drew on the CPU", async () => {
+    for (const [name, full] of [
+      ['lean', false],
+      ['full', true],
+    ] as const) {
+      await onHost('darwin', () => make(name, full));
+      expect(config(name)).toMatch(/^hw\.gpu\.enabled=yes$/m);
+      expect(config(name)).toMatch(/^hw\.gpu\.mode=host$/m);
+      expect(config(name).match(/hw\.gpu\.mode/g)).toHaveLength(1);
+    }
+    // another host's keeps avdmanager's word
+    await onHost('linux', () => make('linux', false));
+    expect(config('linux')).toMatch(/^hw\.gpu\.mode=auto$/m);
+  });
+});
+
 /** An emulator that writes the flags it was started with, and is up until `emu kill`, as adb lists it. */
 function fakeEmulator(said: (serial: string, command: string) => string) {
   const up = join(sdk, 'up');
@@ -261,15 +328,54 @@ describe('a device of normal RAM', () => {
   });
 });
 
+const QEMU = '/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless';
+const listing = (lines: string[]) =>
+  vi
+    .mocked(run)
+    .mockImplementation(((cmd: string, args?: readonly string[]) =>
+      cmd === 'ps'
+        ? Promise.resolve({ stdout: lines.join('\n'), stderr: '' })
+        : realRun(cmd, args as string[])) as typeof run);
+
+describe('what an emulator draws by', () => {
+  const says = (name: string, mode: string) =>
+    writeFileSync(
+      join(avds, `${name}.avd/hardware-qemu.ini`),
+      `hw.ramSize = 2560\nhw.gpu.enabled = true\nhw.gpu.mode = ${mode}\n`,
+    );
+
+  it('is what it came to, by the file it writes as it starts, though no flag names it', async () => {
+    avd('mine');
+    says('mine', 'host');
+    listing([`${QEMU} -avd mine -port 5554 -no-window`]);
+    expect(await gpuCheck('emulator-5554')).toEqual({
+      name: 'emulator gpu',
+      ok: true,
+      warn: false,
+      detail: 'host',
+    });
+    // `auto` with no window came to a renderer on the CPU
+    says('mine', 'lavapipe');
+    listing([`${QEMU} -avd mine -port 5554 -gpu auto -no-window`]);
+    expect(await gpuCheck('emulator-5554')).toMatchObject({
+      ok: false,
+      warn: true,
+      detail: 'lavapipe',
+      fix: expect.stringContaining('start the emulator with -gpu host') as unknown,
+    });
+  });
+
+  it('is the flag it started with where that file is not there, and not said where neither tells', async () => {
+    listing([`${QEMU} -avd mine -port 5554 -gpu host`]);
+    expect(await gpuCheck('emulator-5554')).toMatchObject({ ok: true, detail: 'host' });
+    listing([`${QEMU} -avd mine -port 5554`]);
+    expect(await gpuCheck('emulator-5554')).toMatchObject({ warn: true, detail: 'unknown' });
+    vi.mocked(run).mockRejectedValue(new Error('no ps'));
+    expect(await gpuCheck('emulator-5554')).toBeUndefined();
+  });
+});
+
 describe('list_devices', () => {
-  const QEMU = '/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless';
-  const listing = (lines: string[]) =>
-    vi
-      .mocked(run)
-      .mockImplementation(((cmd: string, args?: readonly string[]) =>
-        cmd === 'ps'
-          ? Promise.resolve({ stdout: lines.join('\n'), stderr: '' })
-          : realRun(cmd, args as string[])) as typeof run);
   const reads = () => vi.mocked(run).mock.calls.filter(([cmd]) => cmd === 'ps').length;
   const listed = () =>
     androidProvider({
@@ -290,6 +396,7 @@ describe('list_devices', () => {
     avd('marked');
     setAvdLean(avds, 'marked');
     avd('prior', API_35);
+    avd('studio', API_37, 'hw.ramSize=2G');
     listing([
       `${QEMU} -avd lean -port 5554 -no-snapshot-save -no-boot-anim -lowram -no-audio -no-window -grpc 1 -grpc-use-token`,
       // marked, but started by Android Studio with its window
@@ -297,12 +404,12 @@ describe('list_devices', () => {
       // the flags of a profile its API has not
       `${QEMU} -avd prior -port 5558 -lowram -no-audio -no-window`,
     ]);
-    expect(await listed()).toEqual([
-      'lean sdk_gphone64_arm64',
-      'sdk_gphone64_arm64',
-      'sdk_gphone64_arm64',
-      'sdk_gphone64_arm64',
-    ]);
+    const plain = 'sdk_gphone64_arm64';
+    expect(await listed()).toEqual([`lean ${plain}`, plain, plain, plain]);
+    // Android Studio's API 37 is lean at the RAM it was started with, and without it is not
+    const studio = `${QEMU} -avd studio -port 5554 -lowram -no-audio -no-window`;
+    listing([studio, `${studio.replace('5554', '5556')} -memory 3072`]);
+    expect(await listed()).toEqual([plain, `lean ${plain}`, plain, plain]);
   });
 
   it('reads a process once, as it keeps its flags, and again one that took its port since', async () => {
