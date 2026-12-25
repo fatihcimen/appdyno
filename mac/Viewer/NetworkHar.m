@@ -14,9 +14,41 @@
   if (MVPlaceIsBehind() || !window) return;
   __weak MVNetworkPane *weak = self;
   MVChooseFile(window, @"Choose a run's report or a HAR file.", MVHarKinds(), ^(NSString *file) {
-    if ([file.pathExtension.lowercaseString isEqual:@"har"]) [weak openHar:file];
-    else MVOpenPage(file);
+    [weak take:file];
   });
+}
+
+- (void)take:(NSString *)file {
+  if ([file.pathExtension.lowercaseString isEqual:@"har"]) [self openHar:file];
+  else MVOpenPage(file);
+}
+
+- (void)takeDrops {
+  self.wantsLayer = YES;
+  [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+}
+
+/// The window's edge says that what is held over it is taken there.
+- (void)ring:(BOOL)on {
+  self.layer.borderColor = MVColorIn(self, MVAccent()).CGColor;
+  self.layer.borderWidth = on ? 2 : 0;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+  BOOL takes = MVFileIn(sender.draggingPasteboard, MVHarKinds()) != nil;
+  [self ring:takes];
+  return takes ? NSDragOperationCopy : NSDragOperationNone;
+}
+
+- (void)draggingExited:(nullable id<NSDraggingInfo>)sender {
+  [self ring:NO];
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+  [self ring:NO];
+  NSString *file = MVFileIn(sender.draggingPasteboard, MVHarKinds());
+  if (file) [self take:file];
+  return file != nil;
 }
 
 - (void)openHar:(NSString *)file {

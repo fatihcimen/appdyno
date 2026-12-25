@@ -2,6 +2,7 @@
 // agent calls, through the parent: dropped here or on the device, chosen by Install… or from the builds found on this Mac.
 #import "AppsPane.h"
 #import "List.h"
+#import "Open.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "Present.h"
@@ -16,19 +17,12 @@
 static const double kAppClickSeconds = 3;
 
 /// What `manage_app install` takes, by the name's extension.
-static NSSet<NSString *> *packages(void) {
-  static NSSet *kinds;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    kinds = [NSSet setWithArray:@[@"apk", @"aab", @"apks", @"app", @"ipa", @"zip", @"xcarchive"]];
-  });
-  return kinds;
+static NSArray<NSString *> *packages(void) {
+  return @[@"apk", @"aab", @"apks", @"app", @"ipa", @"zip", @"xcarchive"];
 }
 
 NSString *_Nullable MVPackageIn(NSPasteboard *board) {
-  NSArray<NSURL *> *urls = [board readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
-  if (urls.count != 1 || ![packages() containsObject:urls[0].pathExtension.lowercaseString]) return nil;
-  return urls[0].path;
+  return MVFileIn(board, packages());
 }
 
 void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {

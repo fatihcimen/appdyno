@@ -25,22 +25,31 @@ static NSString *const kSpeeds[][3] = {
 
 enum { kSpeedCount = sizeof kSpeeds / sizeof kSpeeds[0] };
 
-/// Each way by its name, as a person reads it, what a capture by it is called, and what it shows.
-static NSString *const kWays[][4] = {
-    {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Restarts the app with in-app capture, then lists each request it makes through URLSession: method, address, status, time and size. Background sessions and Network.framework are not captured. While it is in, the app's own certificate check (pinning) is not asked."},
-    {@"proxy", @"Proxy", @"See what goes through the proxy", @"Lists what goes through the proxy this device already uses, where this tool can read the proxy's list. HTTPS shows only its host unless the proxy decrypts it."},
-    {@"bytes", @"Data Totals", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
-    {@"packets", @"Packets by Port", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
-    {@"trace", @"Trace", @"See this app's requests by a trace", @"Launches the app again under Instruments' HTTP Traffic, for an app signed for development, and lists each request when the capture stops: method, address, status, time and size. Stopping takes about a minute, and ends the app."},
-    {@"dart", @"Dart VM", @"See this Flutter app's requests", @"Lists each request a Flutter debug or profile build makes through dart:io, from its own Dart VM service: method, address, status, time and headers, and bodies where they are kept. Nothing is restarted, and no proxy or certificate is needed."},
+/// A way to capture as a person reads it: its name, what a capture by it is called, what there is to know before it
+/// starts, all it lists, what it does not see, and what it sees in a line of the menu it is chosen from.
+typedef struct {
+  NSString *via, *name, *title, *words, *lists, *misses, *sees;
+} MVWay;
+
+static const MVWay kWays[] = {
+    {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Starting restarts the app. No proxy and no certificate are needed.", @"Lists each request the app makes through URLSession: method, address, status, time and size. While it is in, the app's own certificate check (pinning) is not asked.", @"Background sessions and Network.framework are not captured.", @"Restarts the app, and lists every request"},
+    {@"proxy", @"Proxy", @"See what goes through the proxy", @"Lists what goes through the proxy this device already uses.", @"The list is read from the proxy, where this tool can. HTTPS shows only its host unless the proxy decrypts it.", @"An app that does not use the proxy is not listed.", @"What goes through the device's proxy"},
+    {@"bytes", @"Data Totals", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses.", nil, nil, @"Totals alone, with no addresses"},
+    {@"packets", @"Packets by Port", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses.", nil, nil, @"Counts by port, with no addresses"},
+    {@"trace", @"Trace", @"See this app's requests by a trace", @"Lists the app's requests when the capture stops. Stopping takes about a minute, and ends the app.", @"Launches the app again under Instruments' HTTP Traffic, for an app signed for development. Each request has its method, address, status, time and size.", nil, @"Every request, listed once it stops"},
+    {@"dart", @"Dart VM", @"See this Flutter app's requests", @"Nothing is restarted, and no proxy or certificate is needed.", @"Lists each request a Flutter debug or profile build makes through dart:io, from its own Dart VM service: method, address, status, time and headers, and bodies where they are kept.", @"Only requests made through dart:io are captured.", @"A Flutter app's requests, with no restart"},
 };
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 
 /// appdyno's own proxy, offered for an iPhone its card paired: the proxy a person set on the phone, which this tool runs.
-static NSString *const kOwnProxy = @"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host. An app that does not use the proxy is not listed.";
+static const MVWay kOwnProxy = {@"proxy", @"Proxy", @"See what goes through appdyno's proxy", @"Lists what the apps on this iPhone send through appdyno's proxy on this Mac.", @"Each request has its method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.", @"An app that does not use the proxy is not listed.", @"What this iPhone's apps send through this Mac"};
 
-static NSString *const kAndroidProbe = @"Restarts a debug build of the app with in-app capture, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. Requests that go around that proxy are not captured. A request to a host the app pins a certificate for fails while it is in.";
+/// Android's in-app capture goes in another way, and a pin of the app's own is asked there.
+static const MVWay kAndroidProbe = {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Starting restarts the app's debug build. There is no proxy or certificate to set up.", @"Lists each request the app makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.", @"Requests that go around the system's proxy are not captured.", @"Restarts the app, and lists every request"};
+
+/// How long a capture lists nothing before the room says what it does not see.
+static const double kDoubtSeconds = 10;
 
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
 static NSString *const kCapturing[kWayCount] = {@"Capturing in the app since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@", @"Capturing from the Dart VM service since %@"};
@@ -51,7 +60,7 @@ BOOL MVNetworkLists(NSString *_Nullable via) {
 
 static NSInteger wayAt(NSString *via) {
   for (NSInteger i = 0; i < kWayCount; i++)
-    if ([kWays[i][0] isEqual:via]) return i;
+    if ([kWays[i].via isEqual:via]) return i;
   return -1;
 }
 
@@ -98,7 +107,19 @@ static NSString *timeOf(NSDate *when) {
 
 NSString *MVNetworkWayTitle(NSString *via) {
   NSInteger at = wayAt(via);
-  return MVWord(at < 0 ? via : kWays[at][1]);
+  return MVWord(at < 0 ? via : kWays[at].name);
+}
+
+void MVNetworkFillWays(NSPopUpButton *menu, NSArray<NSString *> *ways, NSString *proxy) {
+  [menu removeAllItems];
+  for (NSString *via in ways) {
+    NSInteger at = wayAt(via);
+    BOOL own = [via isEqual:@"proxy"];
+    NSString *name = MVNetworkWayName(via), *sees = at < 0 ? nil : MVWord(own && !proxy ? kOwnProxy.sees : kWays[at].sees);
+    [menu addItemWithTitle:own && proxy ? [NSString stringWithFormat:@"%@ %@", name, proxy] : name];
+    if (@available(macOS 14.4, *)) menu.lastItem.subtitle = sees;
+    else menu.lastItem.toolTip = sees;
+  }
 }
 
 /// In the window's title a capture is named by its way alone: that it restarts the app is said where it starts.
@@ -184,38 +205,88 @@ NSString *MVNetworkWayName(NSString *via) {
   return !_capturing && !_har && _stopped && _allRows.count ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)]) : nil;
 }
 
-/// What the card says where no request is listed: what the way chosen does, what the device lacks, or that it listens.
+/// The way a capture goes, as this device takes it.
+- (MVWay)wayOf:(NSString *)via at:(NSInteger)at {
+  if ([via isEqual:@"proxy"] && !_proxy) return kOwnProxy;
+  return _android && [via isEqual:@"probe"] ? kAndroidProbe : kWays[at];
+}
+
+/// What the room says where no request is listed: what the way chosen does, why it did not start, what the device lacks,
+/// or that the first request is waited for.
 - (void)sayCard:(NSString *)via {
-  NSInteger chosen = wayAt(via ?: @"");
-  NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
-  if (!_ways && !_capturing) title = MVWord(@"Checking what this device can capture");
+  NSInteger at = wayAt(via ?: @"");
+  MVWay way = {0};
+  if (at >= 0) way = [self wayOf:via at:at];
+  BOOL counts = _capturing && !MVNetworkLists(_capturing), waits = _capturing && !counts;
+  NSString *title = way.title ?: _needs && _ways ? @"What this device needs"
+                                                 : @"No requests to show on this device";
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  if (way.words) [lines addObject:MVWord(way.words)];
+  if (!_ways && !_capturing) title = @"Checking what this device can capture";
   // a file's own window, as the file is read and after one that could not be: why, where the list would stand
-  if (_fileAlone) title = MVWord(_refused ?: @"Reading the HAR file");
-  // Android's in-app capture goes in another way, and a pin of the app's own is asked there
-  if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
-  if ([via isEqual:@"proxy"] && !_proxy) {
-    title = MVWord(@"See what goes through appdyno's proxy");
-    words = MVWord(kOwnProxy);
-  }
-  BOOL counts = _capturing && !MVNetworkLists(_capturing);
-  if (_capturing && !counts) {
-    title = MVWord(@"Listening");
-    words = MVWord(@"Make a request in the app, and it shows here.");
+  if (_fileAlone) title = _refused ?: @"Reading the HAR file";
+  if (waits) {
+    title = _listed ? @"Waiting for the next request" : @"Waiting for the first request";
+    [lines setArray:@[MVWord(@"Use the app on the device.")]];
   }
   // what a capture says of itself keeps an address or an app as it came
   // and starts as a sentence does, where the op wrote it as the end of one
   if (_noteSaid.length) {
     NSString *said = MVSentence(_noteSaid);
-    words = [[said substringToIndex:1].localizedUppercaseString stringByAppendingString:[said substringFromIndex:1]];
+    [lines setArray:@[[[said substringToIndex:1].localizedUppercaseString stringByAppendingString:[said substringFromIndex:1]]]];
   }
+  BOOL doubts = waits && !_listed && way.misses && [self doubtsBy:MVNow()];
+  // apart from what to do
+  if (doubts) [lines addObject:@""];
+  if (doubts) [lines addObject:[NSString stringWithFormat:@"%@ %@", MVWord(@"Not seeing a request?"), MVWord(way.misses)]];
   // what the app made that this way cannot see, so that an empty list is not read as an app that asked for nothing
-  if (_unseen.length && _capturing) words = [NSString stringWithFormat:@"%@\n%@", words, _unseen];
-  // what lists no requests says what would, while it counts too
-  if (_needs && !_capturing) words = chosen >= 0 ? [NSString stringWithFormat:@"%@\n%@", words, MVWord(_needs)] : MVWord(_needs);
-  else if (_needs && counts) words = [NSString stringWithFormat:@"%@\n%@", words, MVWord(_needs)];
-  _cardTitle.stringValue = title;
-  _cardWords.stringValue = words;
-  _cardWords.hidden = !words.length;
+  if (_unseen.length && _capturing) [lines addObject:_unseen];
+  // what lists no requests says what would, while it counts too; with a way that lists them it is one more thing to know
+  BOOL known = way.lists && !_capturing;
+  if (_needs && !waits && !known) [lines addObject:MVWord(_needs)];
+  if (_unstarted) {
+    title = @"The capture did not start";
+    [lines setArray:@[_unstarted]];
+  }
+  [_card say:MVWord(title) words:[lines componentsJoinedByString:@"\n"]];
+  BOOL failed = _unstarted || _refused;
+  [_card mark:failed ? @"exclamationmark.triangle" : @"network" color:failed ? MVOrange() : MVQuietColor()];
+  _card.waits = waits || (_fileAlone ? !_refused : !_ways && !_capturing);
+  NSMutableArray<NSString *> *details = [NSMutableArray array];
+  for (NSString *one in @[way.lists ?: @"", way.misses ?: @"", _needs ?: @""])
+    if (one.length) [details addObject:MVWord(one)];
+  _card.detail = known && !failed ? [details componentsJoinedByString:@" "] : nil;
+  if (!_fileAlone) _begin.title = MVWord(_unstarted ? @"Try Again" : @"Start");
+  [self doubtLater:waits && !_listed && !doubts && way.misses];
+}
+
+- (BOOL)doubtsBy:(NSDate *)now {
+  return _since && [now timeIntervalSinceDate:_since] >= kDoubtSeconds;
+}
+
+- (void)doubtLater:(BOOL)waits {
+  if (!waits || _doubts.valid) {
+    if (!waits) [_doubts invalidate];
+    return;
+  }
+  __weak MVNetworkPane *weak = self;
+  _doubts = [NSTimer scheduledTimerWithTimeInterval:MAX(1, kDoubtSeconds - [MVNow() timeIntervalSinceDate:_since ?: MVNow()])
+                                            repeats:NO
+                                              block:^(__unused NSTimer *timer) {
+                                                [weak layOut];
+                                              }];
+}
+
+- (void)startAnswered:(NSDictionary *)m {
+  BOOL asked = _asksStart;
+  _asksStart = NO;
+  if (!asked || [m[@"ok"] boolValue] || _allRows.count) return;
+  // said where it was started, in the window and in the Inspector, and once
+  NSString *why = MVSentence([m[@"text"] description] ?: @""), *hint = MVSentence([m[@"hint"] description] ?: @"");
+  _unstarted = hint.length ? [NSString stringWithFormat:@"%@\n%@", why, hint] : why;
+  [_answer clear];
+  [_side.answer clear];
+  [self layOut];
 }
 
 @end

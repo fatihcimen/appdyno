@@ -234,6 +234,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 - (void)offerGo {
   _go.enabled = !_answer.waiting && (_capturing || _ways.count);
   _begin.enabled = _go.enabled || _refused;
+  _anew.enabled = _go.enabled;
 }
 
 /// What the window lists, in its title, and what of: the app, on its device, by the way it is captured, in as many words

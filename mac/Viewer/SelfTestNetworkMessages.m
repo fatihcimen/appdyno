@@ -249,12 +249,13 @@ static void checkProbeCard(MVWindow *window) {
                 @"capturing": @NO,
                 @"ways": @[@"probe", @"bytes"],
                 @"platform": @"android"}];
-  NSString *android = fresh.said;
+  MVNetworkRoomView *room = [fresh valueForKey:@"_card"];
+  NSString *android = [NSString stringWithFormat:@"%@ %@", fresh.said, room.detail];
   [fresh show:@{@"op": @"network",
                 @"capturing": @NO,
                 @"ways": @[@"probe"],
                 @"platform": @"ios"}];
-  NSString *ios = fresh.said;
+  NSString *ios = [NSString stringWithFormat:@"%@ %@", fresh.said, room.detail];
   [fresh removeFromSuperview];
   MVCheck(@"probe: on Android its card offers it first and says it goes through the system's proxy and fails a pinned host; on iOS, URLSession", [android containsString:@"HttpURLConnection and OkHttp"] && [android containsString:@"pins a certificate"] && ![android containsString:@"URLSession"] && [ios containsString:@"URLSession"], [NSString stringWithFormat:@"%@ | %@", android, ios]);
 }

@@ -107,3 +107,15 @@ void MVCheckNetworkLayout(void) {
   checkCard(pane);
   [pane leaveHome];
 }
+
+void MVCheckNetworkParts(void) {
+  MVCheckNetworkLayout();
+  MVCheckNetworkBar();
+  MVCheckNetworkFolds();
+  MVCheckNetworkEndpoints();
+  MVCheckNetworkScope();
+  MVCheckNetworkColumns();
+  MVCheckNetworkTimeline();
+  MVCheckNetworkKeep();
+  MVCheckNetworkRoom();
+}

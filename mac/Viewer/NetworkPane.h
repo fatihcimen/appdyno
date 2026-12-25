@@ -1,4 +1,5 @@
 // The Network pane's own parts, for the files it is written in: what it holds, and what one file asks of another.
+#import "NetworkRoom.h"
 #import "NetworkScope.h"
 #import "Place.h"
 #import "Window.h"
@@ -56,19 +57,19 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// asked for.
   NSString *_fileAlone, *_asked, *_refused;
   void (^_onClosed)(void);
-  /// The card that starts a capture, at a width to read in the middle of the window.
+  /// The room that what starts a capture stands in the middle of.
   NSView *_cardPlace;
   void (^_onSend)(NSDictionary *message);
   BOOL _watching;
   MVAnswerView *_answer;
-  NSStackView *_captureRow, *_cardRows;
-  /// Start in the card that says what a capture does: the window's one filled button.
+  NSStackView *_captureRow;
+  /// Start under the words that say what a capture does: the window's one filled button.
   MVAccentButton *_begin;
   /// The toolbar's: Start or Stop, Clear List, the rules in the requests' place and back, where the card stands, and More.
   MVBarAct *_go, *_clear, *_ruled, *_placed, *_more;
   /// What closes a HAR: no main button, as what the window is for while one is open is reading it.
   MVBarAct *_again, *_shut;
-  NSButton *_bodies;
+  NSButton *_bodies, *_anew;
   NSTextField *_note, *_cardTitle, *_cardWords;
   /// What the capture is doing, in words; and the app it is of, where the parent names it.
   NSString *_stands, *_app;
@@ -91,10 +92,15 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   NSString *_scenarioSaid;
   NSStackView *_column;
   MVNetworkTable *_list;
-  NSView *_card, *_slack;
-  /// In place of a list a search left empty: why, and the way back.
-  NSView *_none;
-  NSTextField *_noneWords;
+  NSView *_slack;
+  /// In place of a list where nothing has been captured, and where a search left none: why, and the way on.
+  MVNetworkRoomView *_card, *_none;
+  NSButton *_unfilter;
+  /// Why the capture asked for last did not start; and once one waits long for its first request, when that is said.
+  NSString *_unstarted;
+  NSTimer *_doubts;
+  /// A capture was asked for here and is not answered; and this one has listed a request.
+  BOOL _asksStart, _listed;
   NSTimer *_tick;
   NSArray<MVRow *> *_allRows;
   /// Each list told, counted: rows made off the main thread stand only where no list was told after theirs.
@@ -167,7 +173,12 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
 - (void)sayState;
 /// When the capture whose requests still stand in the list ended, in words.
 @property(nonatomic, readonly, nullable) NSString *stoppedAt;
+/// In the room with no list: what a capture by this way does, that its first request is waited for, or why none runs.
 - (void)sayCard:(nullable NSString *)via;
+/// Whether the first request is waited for, so that after a while the room says what this capture does not see.
+- (void)doubtLater:(BOOL)waits;
+/// A capture asked for here was answered: where it did not start, the room says why, and not the foot.
+- (void)startAnswered:(NSDictionary *)m;
 - (void)foot:(NSDictionary *)m;
 @end
 
@@ -184,6 +195,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
 - (void)nameHome;
 @end
 
+/// The ways to capture, as the menu they are chosen from names them, each with what it sees.
+void MVNetworkFillWays(NSPopUpButton *menu, NSArray<NSString *> *ways, NSString *_Nullable proxy);
 /// What a way to capture is called here, by the op's word for it, and in the window's title, where what it does first is
 /// not said again; and what the app made that no way sees, as a line.
 NSString *MVNetworkWayTitle(NSString *via);
@@ -374,6 +387,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// A HAR file, or a run's report, from a panel on `window`: File › Open… of the Network window or a request's own.
 - (void)pickHarOn:(nullable NSWindow *)window;
 - (void)openHar:(NSString *)file;
+/// A HAR file or a report dropped on the window opens as one picked does.
+- (void)takeDrops;
 - (void)closeHar;
 /// The parent read the file, or could not: a window of a file alone says why where its list would stand.
 - (void)heardOfFile:(NSDictionary *)m;

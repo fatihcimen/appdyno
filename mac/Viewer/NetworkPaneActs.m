@@ -117,8 +117,10 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)start {
   NSInteger chosen = _way.indexOfSelectedItem;
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
+  _asksStart = YES;
+  _unstarted = nil;
   [self foot:@{@"sending": MVWord(@"Starting the capture")}];
-  [self offerGo];
+  [self layOut];
   // the box stands where the way chosen keeps them: the probe, a Flutter app's own profile, and appdyno's proxy
   if (!_bodies.hidden && _bodies.state == NSControlStateValueOn) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen], @"bodies": @YES});
   else MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen]});
@@ -177,6 +179,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (void)wayChosen:(id)sender {
+  _unstarted = nil;
   [self layOut];
 }
 
@@ -318,6 +321,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.target = self;
     item.identifier = menu.identifier;
     item.toolTip = one.toolTip;
+    if (@available(macOS 14.4, *)) item.subtitle = one.subtitle;
     item.tag = [of indexOfItem:one];
     item.state = item.tag == of.indexOfSelectedItem ? NSControlStateValueOn : NSControlStateValueOff;
   }

@@ -181,14 +181,7 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetwork(window, pane, sent);
   MVCheckNetworkKept(pane, sent);
   MVCheckNetworkPhone(window, pane, sent);
-  MVCheckNetworkLayout();
-  MVCheckNetworkBar();
-  MVCheckNetworkFolds();
-  MVCheckNetworkEndpoints();
-  MVCheckNetworkScope();
-  MVCheckNetworkColumns();
-  MVCheckNetworkTimeline();
-  MVCheckNetworkKeep();
+  MVCheckNetworkParts();
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];
   MVPump(0.1);

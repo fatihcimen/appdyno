@@ -14,6 +14,7 @@
   BOOL probe = self.probing, any = _allRows.count > 0;
   // a capture that ended leaves its list, and the words that narrow it
   BOOL left = !_capturing && any, starts = !_capturing && !any;
+  if (_capturing && any) _listed = YES;
   [self placeRules];
   // the card has Start in it while nothing has been captured, with the way where the device has more than one, and what
   // to keep; once a list stands, Start is the toolbar's, and the way is in More
@@ -31,6 +32,7 @@
   MVTakeTextSizesNow(_split);
   _card.hidden = _onRules || any;
   _cardPlace.hidden = _card.hidden;
+  if (_card.hidden) [self doubtLater:NO];
   _phone.compact = _capturing != nil;
   if (!_card.hidden) [self sayCard:via];
   // what a file lacks, and what a capture that ended can no longer do, with why
@@ -38,11 +40,12 @@
   if (_har && _noteSaid.length) [notes addObject:MVWord(_noteSaid)];
   // a HAR's list is the file's, whatever the capture under it came to
   BOOL over = left && _wasProbe && !_har;
-  if (over) [notes addObject:MVWord(_kept ? @"Capture stopped. You can read, copy and save its requests here until a new one starts." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];
+  if (over) [notes addObject:MVWord(_kept ? @"This capture has ended. You can still read, compare, copy and save its requests." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = !notes.count;
+  _anew.hidden = !(over && _ways.count);
   _listHead.hidden = _note.hidden;
-  _slack.hidden = !_split.hidden;
+  _slack.hidden = !_split.hidden || !_card.hidden;
   [self sayNone:any && !_list.rows.count];
   [_split adjustSubviews];
   // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs;

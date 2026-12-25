@@ -59,11 +59,11 @@ static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                @"capturing": @NO,
                @"ways": @[@"probe", @"proxy"],
                @"proxy": @"127.0.0.1:9090"}];
-  MVCheck(@"network: the ways the device has, a proxy by where it is, to choose from where it has more than one", [way.itemTitles isEqual:@[MVWord(@"In-App Capture (Restarts the App)"), [MVWord(@"Proxy") stringByAppendingString:@" 127.0.0.1:9090"]]] && MVStands(way, card), [way.itemTitles componentsJoinedByString:@"|"]);
+  MVCheck(@"network: the ways the device has, a proxy by where it is, to choose from where it has more than one", [way.itemTitles isEqual:@[MVWord(@"In-App Capture"), [MVWord(@"Proxy") stringByAppendingString:@" 127.0.0.1:9090"]]] && MVStands(way, card), [way.itemTitles componentsJoinedByString:@"|"]);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];
-  MVCheck(@"empty: the card says what in-app capture does, that the app restarts, and holds Start", [pane.said containsString:MVWord(@"See this app's requests")] && [pane.said containsString:@"Restarts the app"] && MVStands(begin, card) && [begin.title isEqual:MVWord(@"Start")] && [go.title isEqual:begin.title] && go.enabled && way.isHiddenOrHasHiddenAncestor, pane.said);
+  MVCheck(@"empty: the card says what in-app capture does, that the app restarts, and holds Start", [pane.said containsString:MVWord(@"See this app's requests")] && [pane.said containsString:@"restarts the app"] && MVStands(begin, card) && [begin.title isEqual:MVWord(@"Start")] && [go.title isEqual:begin.title] && go.enabled && way.isHiddenOrHasHiddenAncestor, pane.said);
   MVLook(window, @"empty");
   MVCheck(@"empty: headers and bodies are kept unless a person says not", MVStands(bodies, card) && bodies.state == NSControlStateValueOn, nil);
   [sent removeAllObjects];
@@ -79,7 +79,7 @@ static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                @"name": @"network",
                @"ok": @NO,
                @"text": @"Open an app of yours to capture its requests"}];
-  MVCheck(@"error: what the parent refused stands at the pane's foot, and stays", [pane.answer.said isEqual:MVWord(@"Open an app of yours to capture its requests")] && MVStands(pane.answer, pane) && NSMinY([pane.answer convertRect:pane.answer.bounds toView:pane]) < NSMinY([card convertRect:card.bounds toView:pane]), pane.answer.said);
+  MVCheck(@"error: why the capture did not start stands over its button, and stays", [pane.cardWords isEqual:MVWord(@"Open an app of yours to capture its requests")] && MVStands(card, pane) && !pane.answer.said.length, pane.said);
   bodies.state = NSControlStateValueOff;
   [sent removeAllObjects];
   [window pokeClick:@"networkGo"];
@@ -116,7 +116,7 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane show:probing(@[], @{@"throttle": @"full",
                             @"rules": @[],
                             @"unseen": @{@"webview": @2, @"background": @1}})];
-  MVCheck(@"listening: with no request yet the card says it listens, and what the app made that it cannot see", [pane.said containsString:MVWord(@"Listening")] && [pane.said hasSuffix:@"Not seen here: web views: 2, background sessions: 1"] && MVStands(card, pane), pane.said);
+  MVCheck(@"listening: with no request yet the card says it listens, and what the app made that it cannot see", [pane.said containsString:MVWord(@"Waiting for the first request")] && [pane.said hasSuffix:@"Not seen here: web views: 2, background sessions: 1"] && MVStands(card, pane), pane.said);
   MVLook(window, @"listening");
   MVCheck(@"capture: the toolbar holds Stop and the time gone, and says since when and how many requests to a screen reader", MVStands(go, top) && [go.title isEqual:MVWord(@"Stop")] && [go.count containsString:@":"] && [go.accessibilityLabel hasPrefix:@"Stop, Capturing in the app since "] && [go.accessibilityLabel hasSuffix:@", 0 requests"] && [go.accessibilityLabel hasSuffix:pane.stateSaid], [NSString stringWithFormat:@"%@ | %@ | %@", go.count, go.accessibilityLabel, pane.stateSaid]);
   // its time gone ticks only where a person sees it: its window ordered out stops it saying nothing, and ordered in again

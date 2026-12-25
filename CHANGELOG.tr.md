@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Ağ penceresine bırakılan bir HAR dosyası ya da koşu raporu orada açılıyor.
 - Ağ penceresinde **Sakla**, Boşluk tuşuyla ya da isteğin menüsünden, bir isteği listenin son 200'ünden çıksa da **Listeyi Temizle** kullanılsa da listede tutuyor, satırına bir yer imi koyuyor; listenin üstündeki **Saklanan** yalnızca onları gösteriyor. İncelediğiniz bir istek, yenileri geldikçe listeden çıkıyordu. Yeni bir yakalama onları bırakmadan önce soruyor.
 - Ağ penceresinde **HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçili istekleri kaydediyor, bir ödemenin üç denemesi gibi. **HAR Kaydet…** bütün yakalamayı yazar.
 - Dosya › **Aç…**, bir HAR dosyasını cihaz seçili değilken de kendi Ağ penceresinde açıyor: aynı liste, arama, kart ve karşılaştırma var, bir yakalamanın denetimleri yok. Önce bir cihaz istiyordu.
@@ -28,6 +29,9 @@
 
 ### Değişenler
 
+- Ağ penceresi, ortasında bir başlık, tek cümle ve **Başlat** ile açılıyor. Yakalamanın neleri görüp neleri dışarıda bıraktığı **Neleri yakalar** altında; diğer yakalama yollarının her biri ne gördüğünü bir satırla söylüyor. Pencere beş satırlık bir paragrafla açılıyordu.
+- Henüz isteği olmayan bir yakalama bunu, on saniye sonra da neyi görmediğini söylüyor. Başlamayan bir yakalama nedenini başlatıldığı yerde, **Yeniden Dene** ile söylüyor; bitenin listesi üstünde **Yakalamayı Yeniden Başlat** var. Eşleşmesi olmayan bir arama, aradığı sözleri anıyor.
+- Denetçi'nin Ağ panelinde, açılacak istek olana dek ana düğme **Başlat**.
 - Ağ listesinde bir yolun son bölümü öne çıkıyor, `/v2/orders/81` içindeki `orders/81` gibi. Çoğu satırda aynı olan baş kısım, sorgusu gibi sakin renkte.
 - Ağ penceresinin kuralları istek listesinin yanında, bir isteğin ayrıntılarının durduğu yerde duruyor. Listenin yerini aldıkları için kural, istekler görünmeden yazılıyordu. Gövde alanı en az 160 punto yüksekliğinde, 64'tü; kuralın kaydedilmesine engel olan şey alanının yanında yazıyor ve değiştirilmiş bir form kapanmadan önce soruyor.
 - Ağ penceresindeki **Bu Yanıtı Sahtele** yanıtın başlıklarını da dolduruyor; durmuş bir yakalamanın ve açık bir HAR'ın isteğinde de çalışıyor. Yalnızca içerik türünü alıyor, yalnızca yakalama sürerken çalışıyordu.
@@ -40,6 +44,7 @@
 
 ### Düzeltilenler
 
+- Yakalama bitmeden hemen önce Ağ penceresinin aramasından silinen sözler, aramanın çarkını artık döner bırakmıyor.
 - Bir yakalamayı durdurmak, **Listeyi Temizle** ile çıkarılanları artık Ağ penceresinin listesine geri getirmiyor.
 - Önde olmayan bir Ağ penceresinde bir isteğe ilk tıklama, nereye denk gelirse gelsin onu seçiyor. İki sütunun arasında yalnızca pencereyi öne getiriyordu.
 - Ağ penceresinin listesinde seçili istekler, metin boyutu değişince seçili kalıyor. Seçimleri kalkıyor, birinin ayrıntıları hiçbir satırı seçili olmayan bir listenin yanında duruyordu.

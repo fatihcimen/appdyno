@@ -8,8 +8,6 @@
 /// How long after a person's last key the op is asked.
 static const double kSeekSeconds = 0.3;
 
-static const double kNoneWide = 420;
-
 /// Whether words only go on from others, each from its own: what held the longer held the shorter.
 static BOOL continues(NSString *words, NSString *from) {
   NSArray<NSString *> *now = [words componentsSeparatedByString:@" "], *was = [from componentsSeparatedByString:@" "];
@@ -49,6 +47,8 @@ static NSString *partNamed(NSString *part) {
                                                block:^(__unused NSTimer *timer) {
                                                  MVNetworkPane *pane = weak;
                                                  if (!pane) return;
+                                                 // ended since, its list is a file's, which is asked for words alone
+                                                 if (pane.ofFile != file) return [pane seek];
                                                  pane->_soughtKey = key;
                                                  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkFind"} mutableCopy];
                                                  if (words.length) m[@"words"] = words;
@@ -154,28 +154,10 @@ static NSString *partNamed(NSString *part) {
 
 /// In place of the list, in the middle of its room: a search's mark, why nothing stands, and what brings it back.
 - (NSView *)makeNone {
-  NSView *room = [NSView new];
-  [room setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-  _noneWords = MVText(@"", MVStyleCallout);
-  _noneWords.alignment = NSTextAlignmentCenter;
-  _noneWords.maximumNumberOfLines = 0;
-  _noneWords.lineBreakMode = NSLineBreakByWordWrapping;
-  _noneWords.preferredMaxLayoutWidth = kNoneWide;
-  NSStackView *all = [NSStackView stackViewWithViews:@[[[MVInk alloc] initWithSymbol:@"magnifyingglass" color:MVQuietColor() size:26], _noneWords, MVPlaceButton(@"Clear Filter", @"networkUnfilter", self, @selector(unfilter:))]];
-  all.orientation = NSUserInterfaceLayoutOrientationVertical;
-  all.spacing = 12;
-  all.identifier = @"networkNone";
-  all.translatesAutoresizingMaskIntoConstraints = NO;
-  all.hidden = YES;
-  _none = all;
-  [room addSubview:all];
-  [NSLayoutConstraint activateConstraints:@[
-    [all.centerXAnchor constraintEqualToAnchor:room.centerXAnchor],
-    [all.centerYAnchor constraintEqualToAnchor:room.centerYAnchor],
-    [all.widthAnchor constraintLessThanOrEqualToAnchor:room.widthAnchor],
-    [all.topAnchor constraintGreaterThanOrEqualToAnchor:room.topAnchor],
-  ]];
-  return room;
+  _unfilter = MVPlaceButton(@"Clear Search", @"networkUnfilter", self, @selector(unfilter:));
+  _none = [[MVNetworkRoomView alloc] initWithName:@"networkNone" symbol:@"magnifyingglass" acts:@[_unfilter]];
+  _none.hidden = YES;
+  return _none.room;
 }
 
 - (void)unfilter:(id)sender {
@@ -188,18 +170,17 @@ static NSString *partNamed(NSString *part) {
 - (void)sayNone:(BOOL)none {
   _none.hidden = !none;
   if (!none) return;
-  if (self.looking) {
-    _noneWords.stringValue = MVWord(_filter.looksInside ? @"Searching headers and bodies" : @"Searching the whole capture");
-    return;
-  }
-  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:MVWord(@"No matching requests.")];
-  BOOL words = _filter.words.length > 0;
-  if (words && _filter.looksInside && _insideFor.length) {
+  NSString *words = [_filter.words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  _unfilter.title = MVWord(words.length ? @"Clear Search" : @"Show All");
+  _none.waits = self.looking;
+  if (self.looking) return [_none say:MVWord(_filter.looksInside ? @"Searching headers and bodies" : @"Searching the whole capture") words:@""];
+  NSMutableArray<NSString *> *says = [NSMutableArray array];
+  if (words.length && _filter.looksInside && _insideFor.length) {
     [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
     if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
     if (_partly) [says addObject:MVFormat(@"Requests with headers or a body not saved whole: %@", @[MVCount(_partly)])];
-  } else if (words && _capturing) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
-  _noneWords.stringValue = [says componentsJoinedByString:@"\n"];
+  } else if (words.length && _capturing) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
+  [_none say:words.length ? MVFormat(@"No request has “%@”", @[words]) : MVWord(@"No matching requests") words:[says componentsJoinedByString:@"\n"]];
 }
 
 /// One that a person reads, edits or compares, whether it was among the latest or found past them, is kept beside what is

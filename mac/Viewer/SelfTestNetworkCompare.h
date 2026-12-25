@@ -14,6 +14,8 @@ void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
 /// A request sent again from this Mac, as it was and through the card's editor, `editor`, which the checks of a held one
 /// leave closed.
 void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor);
+/// Each part of the window by itself, in a window of its own: those below, one after another.
+void MVCheckNetworkParts(void);
 /// The window's regions: its toolbar, its scope bar, its list and its card, at each size it takes.
 void MVCheckNetworkLayout(void);
 /// The window's toolbar: what stands in it at each width, what each does and says, and what is kept of a person's own.
@@ -32,6 +34,10 @@ void MVCheckNetworkColumns(void);
 void MVCheckNetworkTimeline(void);
 /// What a person keeps of the requests, and the requests chosen saved.
 void MVCheckNetworkKeep(void);
+/// What stands in the window with no list in it, and a HAR file dropped on it.
+void MVCheckNetworkRoom(void);
+/// A file held over a view, on a board of its own, which `boards` keeps to be let go: a test never touches the Mac's own.
+id MVTestDropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards);
 /// A request open in the window as the sweep looks at it, at each size: beside the list, or under it in a narrow window.
 void MVSweepNetworkOpen(MVNetworkPane *pane);
 /// A view by its name under another.

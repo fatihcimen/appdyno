@@ -6,6 +6,7 @@
 
 ### Added
 
+- A HAR file or a run's report dropped on a Network window opens in it.
 - **Keep** in the Network window, on Space and in a request's menu, holds a request past the latest 200 and past **Clear List**, with a bookmark in its row; **Kept** over the list shows those alone. A request you were looking into left the list as newer ones came. A new capture asks before it lets them go.
 - **Save as HAR…** (⇧⌘S) in the Network window saves only the requests chosen, as three attempts of one payment. **Save HAR…** writes the whole capture.
 - File › **Open…** opens a HAR file with no device chosen, in a Network window of its own: the same list, search, card and comparison, with none of a capture's controls. It asked for a device first.
@@ -28,6 +29,9 @@
 
 ### Changed
 
+- The Network window starts on a title, one sentence and **Start**, in the middle of its room. What a capture sees and leaves out is under **What it captures**, and each other way to capture says in a line what it sees. It opened on a paragraph of five lines.
+- A capture with no request yet says so, and after ten seconds what it does not see. One that did not start says why where it was started, with **Try Again**, and one that ended has **Start Again** over its list. A search with no match names the words it looked for.
+- In the Inspector's Network pane **Start** is the main button until there are requests to open.
 - In the Network list a path's last part stands out, `orders/81` of `/v2/orders/81`. What leads to it, the same in most rows, is in quiet ink, as its query was.
 - The Network window's rules stand beside the list of requests, where a request's details stand. They took the list's place, so a rule was written with the requests out of sight. The field of a body is 160 points high at least and was 64, what keeps a rule from being saved is said beside its field, and a form with changes asks before it closes.
 - **Mock This Answer** in the Network window fills the answer's headers in too, and works on a request of a stopped capture and of an open HAR. It took the content type alone, and only while the capture ran.
@@ -40,6 +44,7 @@
 
 ### Fixed
 
+- Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
 - Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
 - A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.
 - The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.

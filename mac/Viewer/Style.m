@@ -109,7 +109,7 @@ static void dress(NSTextField *field, MVStyle style) {
     NSFontWeight weight;
     BOOL quiet;
   } kStyles[] = {
-      [MVStyleHero] = {22, NSFontWeightSemibold, NO},
+      [MVStyleHero] = {20, NSFontWeightSemibold, NO},
       [MVStyleTitle] = {15, NSFontWeightSemibold, NO},
       [MVStyleBody] = {13, NSFontWeightRegular, NO},
       [MVStyleStrong] = {13, NSFontWeightSemibold, NO},

@@ -4,6 +4,7 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -14,7 +15,7 @@
 @implementation MVTestDrop
 @end
 
-static MVTestDrop *dropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards) {
+id MVTestDropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards) {
   MVTestDrop *drop = [MVTestDrop new];
   drop.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
   [drop.draggingPasteboard writeObjects:@[[NSURL fileURLWithPath:path]]];
@@ -42,19 +43,19 @@ static void checkRoomDrop(NSMutableArray<NSPasteboard *> *boards) {
   id<NSDraggingDestination> root = [room valueForKey:@"_root"];
   NSMutableArray<NSString *> *taken = [NSMutableArray array];
   for (NSString *path in @[@"/tmp/builds/Shop.app", @"/tmp/builds/Shop.ipa", @"/tmp/builds/Shop.apk"]) {
-    BOOL takes = [root draggingEntered:(id<NSDraggingInfo>)dropOf(path, boards)] == NSDragOperationCopy;
+    BOOL takes = [root draggingEntered:MVTestDropOf(path, boards)] == NSDragOperationCopy;
     if (takes && ringed(room)) [taken addObject:path.pathExtension];
-    [root draggingExited:(id<NSDraggingInfo>)dropOf(path, boards)];
+    [root draggingExited:MVTestDropOf(path, boards)];
   }
   // what a drop does there is said too, a colour alone being no word: a design compares
-  [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/Shop.apk", boards)];
+  [root draggingEntered:MVTestDropOf(@"/tmp/builds/Shop.apk", boards)];
   NSString *installs = room.line.stringValue;
-  [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/designs/home.json", boards)];
+  [root draggingEntered:MVTestDropOf(@"/tmp/designs/home.json", boards)];
   NSString *compares = room.line.stringValue;
   BOOL both = ringed(room);
-  [root draggingExited:(id<NSDraggingInfo>)dropOf(@"/tmp/designs/home.json", boards)];
+  [root draggingExited:MVTestDropOf(@"/tmp/designs/home.json", boards)];
   MVCheck(@"drop: a package or a design held over the device says what letting go does, and the ring stands for both", [installs isEqual:@"Drop to install"] && [compares isEqual:@"Drop to compare"] && both && !ringed(room) && ![room.line.stringValue containsString:@"Drop"], [NSString stringWithFormat:@"%@ | %@ | %d", installs, compares, both]);
-  BOOL text = [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/notes.txt", boards)] != NSDragOperationNone || ringed(room);
+  BOOL text = [root draggingEntered:MVTestDropOf(@"/tmp/builds/notes.txt", boards)] != NSDragOperationNone || ringed(room);
   MVCheck(@"install: a device in the hub's room takes an app, an .ipa and an .apk held over it, its edge ringed, and no text file", taken.count == 3 && !text, taken.description);
   [room leave];
   [hub.room.window orderOut:nil];
@@ -70,8 +71,8 @@ void MVCheckInstall(MVWindow *window) {
   });
   [window showPane:MVPanePerf];
   id<NSDraggingDestination> root = [window valueForKey:@"_root"];
-  MVTestDrop *apk = dropOf(@"/tmp/builds/Shop.apk", boards);
-  NSDragOperation text = [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/notes.txt", boards)];
+  MVTestDrop *apk = MVTestDropOf(@"/tmp/builds/Shop.apk", boards);
+  NSDragOperation text = [root draggingEntered:MVTestDropOf(@"/tmp/builds/notes.txt", boards)];
   NSDragOperation taken = [root draggingEntered:(id<NSDraggingInfo>)apk];
   BOOL dropped = [root performDragOperation:(id<NSDraggingInfo>)apk];
   MVAppsPane *apps = window.inspector.apps;
@@ -87,7 +88,7 @@ void MVCheckInstall(MVWindow *window) {
                @"text": @"Installed Shop"}];
   MVCheck(@"install: one at a time, its progress, then what came of it, and the apps listed again", !again && [first isEqual:@"Installing Shop.apk"] && [going isEqual:@"Reading which APKs this device takes"] && [apps.answer.said isEqual:@"Installed Shop"] && [sent.lastObject[@"action"] isEqual:@"list"], [NSString stringWithFormat:@"%@ / %@ / %@", first, going, apps.answer.said]);
   ((NSButton *)[apps valueForKey:@"_fresh"]).state = NSControlStateValueOn;
-  BOOL onPane = [(id<NSDraggingDestination>)apps performDragOperation:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/Shop.ipa", boards)];
+  BOOL onPane = [(id<NSDraggingDestination>)apps performDragOperation:MVTestDropOf(@"/tmp/builds/Shop.ipa", boards)];
   install = sent.lastObject;
   MVTestTurkish(YES);
   [apps show:@{@"op": @"answer",
