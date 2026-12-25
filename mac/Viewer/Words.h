@@ -8,8 +8,17 @@ typedef struct {
 } MVWordRow;
 
 /// One table, in a file for each of the larger parts.
-extern const MVWordRow MVWordTable[], MVWordTableClients[], MVWordTableHelp[], MVWordTableConnect[], MVWordTableDevice[], MVWordTablePanes[], MVWordTableMenus[], MVWordTablePaths[], MVWordTablePool[], MVWordTableNetwork[], MVWordTableNetworkCard[], MVWordTableAccessibility[], MVWordTableActivity[], MVWordTablePerf[], MVWordTableFlow[], MVWordTableDesign[];
-extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCountConnect, MVWordCountDevice, MVWordCountPanes, MVWordCountMenus, MVWordCountPaths, MVWordCountPool, MVWordCountNetwork, MVWordCountNetworkCard, MVWordCountAccessibility, MVWordCountActivity, MVWordCountPerf, MVWordCountFlow, MVWordCountDesign;
+extern const MVWordRow MVWordTable[], MVWordTableClients[], MVWordTableHelp[], MVWordTableConnect[], MVWordTableDevice[], MVWordTablePanes[], MVWordTableMenus[], MVWordTablePaths[], MVWordTablePool[], MVWordTableNetwork[], MVWordTableAccessibility[], MVWordTableActivity[], MVWordTablePerf[], MVWordTableFlow[], MVWordTableDesign[];
+extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCountConnect, MVWordCountDevice, MVWordCountPanes, MVWordCountMenus, MVWordCountPaths, MVWordCountPool, MVWordCountNetwork, MVWordCountAccessibility, MVWordCountActivity, MVWordCountPerf, MVWordCountFlow, MVWordCountDesign;
+/// The Network window's rules, and their form.
+extern const MVWordRow MVWordTableRules[];
+extern const size_t MVWordCountRules;
+/// The Network window where no list stands.
+extern const MVWordRow MVWordTableNetworkRoom[];
+extern const size_t MVWordCountNetworkRoom;
+/// A request's card, and what differs of two.
+extern const MVWordRow MVWordTableNetworkCard[];
+extern const size_t MVWordCountNetworkCard;
 /// The Inspector's Logs, Data, Views and Apps panes: their waits, searches and what they show.
 extern const MVWordRow MVWordTableInspector[];
 extern const size_t MVWordCountInspector;

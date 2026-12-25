@@ -1,7 +1,7 @@
 import type { CallScope, Device, NetworkEntry, ViewerControl } from '@appdyno/core';
 import { captures, cleanHeaders, redactNetwork, wayOf, type Policy } from '@appdyno/ops';
 import { editWords, type HeldForm } from './window-network-hold.js';
-import { NO_REQUEST } from './window-network-tools.js';
+import { NO_REQUEST } from './window-network-shows.js';
 
 type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
 

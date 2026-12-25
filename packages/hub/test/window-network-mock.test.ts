@@ -7,7 +7,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RuleForm } from '../src/window-network-form.js';
 import { RULE_MOVED } from '../src/window-network-rules.js';
-import { NO_REQUEST } from '../src/window-network-tools.js';
+import { NO_REQUEST } from '../src/window-network-shows.js';
 import { NO_PROBE, windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
@@ -280,18 +280,22 @@ describe('a rule made of a request', () => {
     expect(p.last('lacks')).toBe('part');
   });
 
-  it('changes one value of the real answer where a person chose it', async () => {
-    const p = pane();
-    p.control({ name: 'networkMockFrom', id: 0, path: 'items[0].state', value: '"closed"' });
-    await expect
-      .poll(() => p.last('form'))
-      .toEqual({
-        method: 'GET',
-        host: 'api.test',
-        path: '/v2/orders/7',
-        does: 'change',
-        changes: [{ is: 'value', name: 'items[0].state', value: '"closed"' }],
-      });
+  it.each([
+    ['a number', 'items[1].price', '7.5'],
+    ['a text that no other value reads as', 'plan', 'free'],
+    ['a text that reads as a number, in its quotes', 'code', '"42"'],
+    ['null', 'next', 'null'],
+    ['one that is hidden, left for the person to write', 'token', ''],
+    ['one hidden with no quotes around it', 'pin', ''],
+    ['one the answer no longer has', 'gone.away', ''],
+  ])('starts a change of one value from the one that stands there: %s', async (_, path, value) => {
+    const answer =
+      '{"items":[{"price":3},{"price":7.5}],"plan":"free","code":"42","next":null,"token":"tok-0042","pin":4321}';
+    DETAILS.push(got(answer));
+    const p = pane([...ENTRIES, { method: 'GET', url: 'https://api.test/y', status: 200 }]);
+    p.control({ name: 'networkMockFrom', id: 4, path });
+    await expect.poll(() => p.last('form')?.changes).toEqual([{ is: 'value', name: path, value }]);
+    DETAILS.pop();
   });
 
   it('is made of a HAR a person opened and of a capture that stopped, and tried on what they list', async () => {

@@ -131,6 +131,45 @@ static void checkMenu(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"keep: Save as HAR… saves those chosen by their numbers, and is off where none of them has ended", offered && [sentOf(sent) isEqual:@"networkSave 5,7,10"] && some && !alone.enabled && [alone.toolTip isEqual:MVWord(@"No response yet")] && [save.keyEquivalent isEqual:@"s"] && save.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagShift), [NSString stringWithFormat:@"%d %d %d %@ %@", offered, some, alone.enabled, alone.toolTip, sentOf(sent)]);
 }
 
+/// The card's own button for it, beside the list and in a window of its own, which acts on its request alone.
+static void checkCard(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane show:told(asked(5, 10), nil, nil, 9)];
+  [list selectKey:@"6"];
+  [pane showDetail:@"6"];
+  NSView *card = [pane valueForKey:@"_detailView"];
+  NSButton *keep = (NSButton *)MVFindNamed(card, @"networkPin");
+  NSString *before = [NSString stringWithFormat:@"%@ [%@]", keep.title, keep.toolTip];
+  [sent removeAllObjects];
+  [keep performClick:nil];
+  NSString *asks = sentOf(sent);
+  [pane show:@{@"op": @"network",
+               @"pins": @[@6],
+               @"past": @[]}];
+  MVPump(0.02);
+  NSString *after = [NSString stringWithFormat:@"%@ [%@]", keep.title, keep.toolTip];
+  [list selectKey:@"7"];
+  [pane showDetail:@"7"];
+  NSString *next = keep.title;
+  NSString *offers = [NSString stringWithFormat:@"%@ [%@]", MVWord(@"Keep"), MVWord(@"Keep")], *holds = [NSString stringWithFormat:@"%@ [%@]", MVWordFor(@"Kept", @"request"), MVWord(@"Stop Keeping")];
+  MVCheck(@"keep: the card has a button that keeps its request, says when it is kept, and lets it go", MVStands(keep, pane) && [before isEqual:offers] && [asks isEqual:@"networkPin 6 on"] && [after isEqual:holds] && [next isEqual:MVWord(@"Keep")], [@[before, asks, after, next] componentsJoinedByString:@" | "]);
+  [list selectKeys:@[@"6", @"8"]];
+  [pane openRequest:@"6"];
+  id own = ((NSDictionary *)[pane valueForKey:@"_windows"])[@"6"];
+  NSButton *there = (NSButton *)MVFindNamed([own valueForKey:@"card"], @"networkPin");
+  NSString *kept = there.title;
+  [sent removeAllObjects];
+  [there performClick:nil];
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"" action:@selector(deedChosen:) keyEquivalent:@""];
+  item.identifier = @"networkPin";
+  [(id<NSMenuItemValidation>)own validateMenuItem:item];
+  MVCheck(@"keep: in a window of its own a request is kept and let go alone, whatever is chosen in the list", [kept isEqual:MVWordFor(@"Kept", @"request")] && [sentOf(sent) isEqual:@"networkPin 6 off"] && [item.title isEqual:MVWord(@"Stop Keeping")], [@[kept ?: @"no button", sentOf(sent), item.title] componentsJoinedByString:@" | "]);
+  [(NSWindow *)[own valueForKey:@"window"] close];
+  MVPump(0.02);
+  [list selectKey:nil];
+  [pane showDetail:nil];
+}
+
 /// What was kept stands past the latest the list holds, where it began, and goes as it is let go; the count of the
 /// whole is the parent's.
 static void checkPast(MVNetworkPane *pane) {
@@ -277,6 +316,7 @@ void MVCheckNetworkKeep(void) {
   MVPump(0.05);
   checkSpace(pane, sent);
   checkMenu(pane, sent);
+  checkCard(pane, sent);
   checkPast(pane);
   checkWhere(pane, sent);
   checkStart(pane, sent);

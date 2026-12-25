@@ -36,7 +36,14 @@ static NSString *const kCompare = @"networkCompare";
 }
 
 - (void)compareOn:(nullable NSString *)key {
-  if (_onRules) [self sectionChosen:0];
+  // the rules stand where the card does: they close first, a form being written asking as it does for any other way out
+  if (_onRules) {
+    __weak MVNetworkPane *weak = self;
+    return [_rules leave:^{
+      [weak closeRules];
+      [weak compareOn:key];
+    }];
+  }
   // a row's menu acts on the row it opened on, which may be none of those chosen
   if (![self chosenBeside:key] && ![_list.selected.key isEqual:key]) [_list selectKey:key];
   [_detailView openChanges];

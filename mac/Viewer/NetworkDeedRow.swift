@@ -8,7 +8,8 @@ private let high = 24.0, side = 10.0, gap = 5.0, between = 6.0
 /// The buttons, first to last: each by its deed's name, with the short word it goes by here.
 private let offered = [
   (name: "networkRepeat", words: "Repeat", symbol: "arrow.clockwise"),
-  (name: "networkMockFrom", words: "Mock", symbol: "arrow.triangle.turn.up.right.diamond")
+  (name: "networkMockFrom", words: "Mock", symbol: "arrow.triangle.turn.up.right.diamond"),
+  (name: "networkPin", words: "Keep", symbol: "bookmark")
 ]
 
 /// How a button of the row is drawn: its mark, its words where it has room for them, and what stands at its end.
@@ -131,6 +132,22 @@ final class DeedRow: NSView {
     }
   }
 
+  /// The request is kept: its button says so, and what a press does now is under the pointer.
+  var isKept = false {
+    didSet {
+      if isKept == oldValue { return }
+      for button in buttons where button.identifier?.rawValue == "networkPin" {
+        button.symbol = isKept ? "bookmark.fill" : "bookmark"
+        button.title = isKept ? MVWordFor("Kept", "request") : MVWord("Keep")
+      }
+      take()
+    }
+  }
+
+  func title(_ name: String) -> String {
+    isKept && name == "networkPin" ? MVWord("Stop Keeping") : MVNetworkDeedTitle(name, false)
+  }
+
   func take() {
     for part in all { part.needsDisplay = true }
     needsLayout = true
@@ -141,8 +158,8 @@ final class DeedRow: NSView {
     for button in buttons {
       let name = button.identifier?.rawValue ?? "", why = whyOff(name)
       button.isEnabled = why == nil
-      button.toolTip = why.map { MVWord($0) } ?? MVNetworkDeedTitle(name, false)
-      button.setAccessibilityLabel(MVNetworkDeedTitle(name, false))
+      button.toolTip = why.map { MVWord($0) } ?? title(name)
+      button.setAccessibilityLabel(title(name))
       button.setAccessibilityHelp(why.map { MVWord($0) })
     }
   }

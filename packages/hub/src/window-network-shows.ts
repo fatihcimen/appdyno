@@ -13,6 +13,8 @@ import {
 export const NOT_KEPT =
   'Compare reads their headers and bodies, which were not kept. Start a capture that keeps them';
 
+export const NO_REQUEST = 'That request is no longer in the capture';
+
 /** A request whole; one a stopped capture kept has its phases as its HAR holds them. */
 export type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined; timings?: object };
 
@@ -24,6 +26,9 @@ const shapes = (d: NetworkDetail, show: (text: string) => string) => {
     ...(got && { responseShape: shapeOf(got.value, show) }),
   };
 };
+
+/** Two requests to compare, `diff` the earlier; `card`, asked by a request's card and by no press. */
+export type Comparing = { id: number; diff: number; real?: boolean; card?: boolean };
 
 /**
  * Two requests compared as the op's `diff=` compares them, in parts for a window. The one made first is what was, by
@@ -121,10 +126,16 @@ export function networkShows(
     });
   };
 
-  /** What differs between two requests whole, or why it cannot be said. */
-  const showCompared = (id: number, diff: number, was: Whole, now: Whole, real: boolean) => {
-    if (!was.detail || !now.detail) answer({ ok: false, text: NOT_KEPT });
-    else tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
+  /** What differs between two requests whole, or why it cannot be said: on the card, where that asked by itself. */
+  const showCompared = (asked: Comparing, was?: Whole, now?: Whole) => {
+    const { id, diff, real = false, card } = asked;
+    if (was?.detail && now?.detail) {
+      tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
+      return;
+    }
+    const why = was && now ? NOT_KEPT : NO_REQUEST;
+    if (card) tell({ compare: { id, diff, why } });
+    else answer({ ok: false, text: why });
   };
 
   return { clean, as, showWhole, showCompared };

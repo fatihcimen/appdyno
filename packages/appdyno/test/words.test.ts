@@ -61,6 +61,8 @@ const rows = [
   'WordsPool.m',
   'WordsNetwork.m',
   'WordsNetworkCard.m',
+  'WordsNetworkRoom.m',
+  'WordsRules.m',
   'WordsAccessibility.m',
   'WordsActivity.m',
   'WordsPerf.m',

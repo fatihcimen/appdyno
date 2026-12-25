@@ -7,7 +7,7 @@
 ### Eklenenler
 
 - Ağ penceresine bırakılan bir HAR dosyası ya da koşu raporu orada açılıyor.
-- Ağ penceresinde **Sakla**, Boşluk tuşuyla ya da isteğin menüsünden, bir isteği listenin son 200'ünden çıksa da **Listeyi Temizle** kullanılsa da listede tutuyor, satırına bir yer imi koyuyor; listenin üstündeki **Saklanan** yalnızca onları gösteriyor. İncelediğiniz bir istek, yenileri geldikçe listeden çıkıyordu. Yeni bir yakalama onları bırakmadan önce soruyor.
+- Ağ penceresinde **Sakla**, Boşluk tuşuyla, isteğin kartından ya da menüsünden, bir isteği listenin son 200'ünden çıksa da **Listeyi Temizle** kullanılsa da listede tutuyor, satırına bir yer imi koyuyor; listenin üstündeki **Saklanan** yalnızca onları gösteriyor. İncelediğiniz bir istek, yenileri geldikçe listeden çıkıyordu. Yeni bir yakalama onları bırakmadan önce soruyor.
 - Ağ penceresinde **HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçili istekleri kaydediyor, bir ödemenin üç denemesi gibi. **HAR Kaydet…** bütün yakalamayı yazar.
 - Dosya › **Aç…**, bir HAR dosyasını cihaz seçili değilken de kendi Ağ penceresinde açıyor: aynı liste, arama, kart ve karşılaştırma var, bir yakalamanın denetimleri yok. Önce bir cihaz istiyordu.
 - Ağ listesinde **Zaman Çizelgesi**: her istek için sürdüğü kadar uzun, hepsi tek ölçekte bir çubuk. Aynı anda süren istekler birleşiyor ve başladıkları yerde duruyor; yavaş olan da onu bekleyen de sayıları karşılaştırmadan görülüyor. En az 1.080 punto geniş bir listede görünüyor.

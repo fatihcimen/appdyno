@@ -84,7 +84,8 @@ static NSArray<NSString *> *namesOf(id said) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
       if ([key isEqual:@"copy"]) [weak copyChosen];
-      if ([key isEqual:@"keep"]) [weak turnKept:nil];
+      MVNetworkPane *pane = weak;
+      if (pane && [key isEqual:@"keep"]) [pane turnKept:pane->_list.selectedKeys];
     };
     _list.rowActions = ^(MVRow *row) {
       return [weak actionsOn:row];
@@ -216,6 +217,10 @@ static NSArray<NSString *> *namesOf(id said) {
     [self foot:m];
     // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
     if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
+    if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
+    if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
+    if (m[@"ok"]) [self answered:m];
+    if (m[@"ok"]) [self startAnswered:m];
     if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
     [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way

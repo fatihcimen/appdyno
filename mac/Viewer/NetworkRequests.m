@@ -69,6 +69,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)setEntry:(NSDictionary *)entry {
   NSMutableDictionary *e = [entry mutableCopy];
   e[@"id"] = _key;
+  e[@"pinned"] = @([_pane holds:@[_key]]);
   _entry = e;
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   _window.title = url.host ? [NSString stringWithFormat:@"%@ %@", [e[@"method"] ?: @"GET" description].uppercaseString, url.path.length ? url.path : @"/"] : MVNetworkRow(e, 0).title;
@@ -131,7 +132,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   if (item.action == @selector(findChosen:)) return [_card finds:item.tag];
   if (item.action == @selector(tabStepped:)) return _card.tabs;
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
-  return MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
+  BOOL valid = MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
+  if ([item.identifier isEqual:@"networkPin"] && [_entry[@"pinned"] boolValue]) item.title = MVWord(@"Stop Keeping");
+  return valid;
 }
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {

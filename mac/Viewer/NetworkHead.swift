@@ -170,6 +170,7 @@ private final class ChipGround: NSView {
     why.font = MVPaneFont(12, .regular)
     why.stringValue = ended.why
     why.isHidden = ended.why.isEmpty
+    deeds.isKept = entry["pinned"] as? Bool ?? false
     sayDeeds()
     needsLayout = true
   }
@@ -260,7 +261,8 @@ private final class ChipGround: NSView {
 
 extension MVNetworkHead: NSMenuItemValidation {
   public func validateMenuItem(_ item: NSMenuItem) -> Bool {
-    let why = item.identifier.flatMap { whyOff?($0.rawValue) }
-    return MVNetworkDeedValid(item, why, real)
+    let why = item.identifier.flatMap { whyOff?($0.rawValue) }, isValid = MVNetworkDeedValid(item, why, real)
+    if deeds.isKept, item.identifier?.rawValue == "networkPin" { item.title = deeds.title("networkPin") }
+    return isValid
   }
 }

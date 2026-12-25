@@ -134,24 +134,23 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   NSView<MVCardPage> *page = _pages[name];
   if (page) return page;
   MVBodyView *body = nil;
+  __weak MVNetworkDetailView *weak = self;
   if ([name isEqual:kSent]) {
     MVRequestPage *sent = [MVRequestPage new];
     page = sent;
     body = sent.body;
   } else if ([name isEqual:kMessages]) {
     MVMessagesPage *messages = [MVMessagesPage new];
-    __weak MVNetworkDetailView *asks = self;
     messages.onSeek = ^{
-      [asks seek];
+      [weak seek];
     };
     page = messages;
   } else if ([name isEqual:kTiming]) page = [MVTimingPage new];
   else if ([name isEqual:kChanges]) {
     MVChangesPage *differs = [MVChangesPage new];
     differs.changes = _changes;
-    __weak MVNetworkDetailView *chooses = self;
     differs.onChoose = ^(NSString *key) {
-      [chooses compareWith:key];
+      [weak compareWith:key];
     };
     page = differs;
   } else if ([name isEqual:kHeaders]) {
@@ -160,7 +159,6 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     page = headers;
   } else page = body = [MVBodyView new];
   body.onOnly = [self only];
-  __weak MVNetworkDetailView *weak = self;
   body.onAnswer = ^(NSString *path) {
     if (weak.onValue) weak.onValue(@"networkMockFrom", path);
   };
@@ -303,8 +301,9 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   if ([parts[@"request"] isKindOfClass:NSDictionary.class]) {
     NSMutableDictionary *entry = [parts[@"request"] mutableCopy];
     entry[@"id"] = parts[@"id"];
-    // what its answer held, which the list alone heard
-    if ([[_entry[@"id"] description] isEqual:[parts[@"id"] description]]) entry[@"graphqlErrors"] = _entry[@"graphqlErrors"];
+    // what its answer held and whether it is kept, which the list alone heard
+    BOOL same = [[_entry[@"id"] description] isEqual:[parts[@"id"] description]];
+    for (NSString *own in same ? @[@"graphqlErrors", @"pinned"] : @[]) entry[own] = _entry[own];
     _entry = entry;
   }
   [self fill];

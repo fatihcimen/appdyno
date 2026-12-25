@@ -18,6 +18,7 @@ const MVWordRow MVWordTableNetworkCard[] = {
     // its head
     {"Mock", "Sahtele"},
     {"No answer", "Yanıt yok"},
+    {"Kept (request)", "Saklanıyor"},
     // its tabs, and how its time was spent
     {"The parts of the request", "İsteğin bölümleri"},
     {"More Tabs", "Diğer Sekmeler"},
@@ -57,7 +58,6 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"No earlier request like it. Choose two in the list to compare them.", "Buna benzer önceki bir istek yok. Karşılaştırmak için listede iki istek seçin."},
     // what was sent
     {"What the request asks", "İsteğin istedikleri"},
-    {"Operation", "İşlem"},
     // names and what each holds
     {"The headers", "Başlıklar"},
     {"Hidden", "Gizli"},

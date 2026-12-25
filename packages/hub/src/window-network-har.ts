@@ -11,7 +11,8 @@ import {
   type Policy,
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
-import { type Comparing, NO_REQUEST, type networkTools } from './window-network-tools.js';
+import { type Comparing, NO_REQUEST, type networkShows } from './window-network-shows.js';
+import { networkSaves, type SaveTo } from './window-network-save.js';
 
 export const HAR_OPENED = 'The HAR file is open';
 export const HAR_EMPTY = 'That HAR file holds no request';
@@ -129,7 +130,7 @@ export function paneHar(
     /** Two of its requests compared, the earlier first, as two of a capture's are. */
     async compare(asked: Comparing) {
       const [was, now] = await read([asked.diff, asked.id]);
-      if (was && now) tools.showCompared(asked, was, now);
+      if (was && now) shows.showCompared(asked, was, now);
     },
 
     /**

@@ -233,8 +233,8 @@ static void checkNothing(void) {
   [pane leaveHome];
 }
 
-/// Large chosen while the rules stood in the list's place: closed, the list stands at that size at once.
-static void checkRulesClosed(void) {
+/// The requests chosen stay so as the list takes a text size: a card stood with no row chosen beside it.
+static void checkChosenKept(void) {
   MVNetworkPane *pane = filled(50, YES);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   [list selectKeys:@[@"10007", @"10003"]];
@@ -255,17 +255,14 @@ static void checkRulesClosed(void) {
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10001"];
   [pane show:@{@"op": @"network", @"detail": whole(10001)}];
   NSView *card = [pane valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"];
-  sections.chosen = 2;
-  sections.onChoose(2);
-  CGFloat small = rowOf(pane), words = wordsOf(card);
+  CGFloat small = rowOf(pane), words = bodyOf(card);
   [pane openRules];
   MVSetPaneText(MVPaneTextLarge);
   taken();
-  CGFloat beside = rowOf(pane), kept = wordsOf(card);
+  CGFloat beside = rowOf(pane), kept = bodyOf(card);
   [pane closeRules];
-  CGFloat now = wordsOf(card);
-  MVCheck(@"network: a text size chosen while the rules stand in the card's place is the list's beside them at once, and the card's as they close", beside > small && rowOf(pane) == beside && words > 0 && kept == words && now > words && MVStands(card, pane), [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f beside the rules, %.0f closed; the card's words %.1f, %.1f kept, %.1f closed", small, beside, rowOf(pane), words, kept, now]);
+  CGFloat now = bodyOf(card);
+  MVCheck(@"network: a text size chosen while the rules stand in the card's place is the list's beside them at once, and the card's as they close", beside > small && rowOf(pane) == beside && words > 0 && kept == words && now > words && MVStands(card, pane), [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f beside the rules, %.0f closed; the card's rows %.1f, %.1f kept, %.1f closed", small, beside, rowOf(pane), words, kept, now]);
   MVSetPaneText(MVPaneTextSmall);
   taken();
   [pane leaveHome];
@@ -319,6 +316,7 @@ void MVCheckNetworkSized(void) {
     checkOpenedOn();
     checkEmptied();
     checkCardAndTree();
+    checkChosenKept();
     checkNothing();
     checkRowsLaid();
     checkRulesClosed();

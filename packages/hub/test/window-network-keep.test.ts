@@ -6,7 +6,7 @@ import { captures } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { HAR_IS_OPEN, MANY, NONE_ENDED } from '../src/window-network-save.js';
-import { NO_REQUEST } from '../src/window-network-tools.js';
+import { NO_REQUEST } from '../src/window-network-shows.js';
 import { opened, running } from './network-running.js';
 import { setup } from './window-setup.js';
 

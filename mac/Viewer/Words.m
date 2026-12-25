@@ -26,10 +26,11 @@ static NSLocale *locale(void) {
   return [NSLocale localeWithLocaleIdentifier:MVTurkish() ? @"tr_TR" : @"en_US"];
 }
 
-/// The tables whose rows with a `%@` are filled by name and never guessed from a label: Help's, and those of a request's
-/// card, whose shapes, as `%@ of %@` and `%@ before`, would take a part of any sentence that has the word.
+/// The tables whose rows with a `%@` are filled by name and never guessed from a label: Help's, the rules', whose
+/// "%@ waits %@" would take a part of another's sentence, and those of a request's card, as `%@ of %@` and `%@ before`.
 static void eachNamed(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableHelp, MVWordCountHelp);
+  take(MVWordTableRules, MVWordCountRules);
   take(MVWordTableNetworkCard, MVWordCountNetworkCard);
 }
 
@@ -69,8 +70,7 @@ static NSDictionary<NSString *, NSString *> *exact(void) {
   dispatch_once(&once, ^{
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
     void (^take)(const MVWordRow *, size_t) = ^(const MVWordRow *table, size_t count) {
-      for (size_t i = 0; i < count; i++)
-        if (!strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
+      keep(all, table, count, NO);
     };
     eachNamed(take);
     eachTable(take);
@@ -87,8 +87,7 @@ static NSDictionary<NSString *, NSString *> *forms(void) {
   dispatch_once(&once, ^{
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
     eachNamed(^(const MVWordRow *table, size_t count) {
-      for (size_t i = 0; i < count; i++)
-        if (strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
+      keep(all, table, count, YES);
     });
     words = all;
   });

@@ -8,7 +8,7 @@ import {
   type ViewerControl,
 } from '@appdyno/core';
 import { captures, cleanHeaders, redactNetwork, ruleLine, wayOf, type Policy } from '@appdyno/ops';
-import { NO_REQUEST } from './window-network-tools.js';
+import { NO_REQUEST } from './window-network-shows.js';
 
 export const NOT_HELD = 'That request is no longer paused';
 export const OWN_HOST =

@@ -114,11 +114,6 @@
   }];
 }
 
-- (void)answerRequest:(NSString *)key withValue:(NSString *)value at:(NSString *)path {
-  if ([self whyOff:@"networkMockFrom" on:key]) return;
-  MVPaneSend(self, @{@"op": @"control", @"name": @"networkMockFrom", @"id": @(key.integerValue), @"path": path, @"value": value});
-}
-
 /// The requests the rule open would take, each with a bar at its start; none, no bars.
 - (void)mark:(nullable NSSet<NSString *> *)keys {
   if (keys == _list.taken || [keys isEqual:_list.taken]) return;

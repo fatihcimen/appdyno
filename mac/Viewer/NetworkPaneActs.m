@@ -64,10 +64,9 @@ static NSString *const kBodiesKept = @"networkBodies";
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) {
     NSString *key = item.menu == _list.rowMenu ? _menuKey : _list.selected.key;
-    BOOL on = MVNetworkDeedValid(item, [self whyOff:name on:key], _real);
-    // two chosen are those compared
-    if ([name isEqual:@"networkCompare"] && [self chosenBeside:key]) item.title = MVWord(@"Compare");
-    return on;
+    BOOL valid = MVNetworkDeedValid(item, [self whyOff:name on:key], _real);
+    item.title = [self titleOf:name on:key];
+    return valid;
   }
   if ([name isEqual:@"networkRules"]) {
     item.title = MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
@@ -87,10 +86,9 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
   if (item.action == @selector(tabStepped:)) return !_detailView.hidden && _detailView.tabs;
-  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
-                                                                                    : [name isEqual:@"networkByHost"] && _list.byHost;
-  item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  return [self acts:name] || [name hasPrefix:@"networkBy"];
+  BOOL sorts = [name isEqual:[@"networkSort" stringByAppendingString:_list.sortKey.capitalizedString]];
+  item.state = sorts || [name isEqual:MVNetworkGroupingName(_list.grouping)] || (_real && [name isEqual:@"networkReal"]) ? NSControlStateValueOn : NSControlStateValueOff;
+  return [self acts:name] || [name hasPrefix:@"networkBy"] || [name hasPrefix:@"networkSort"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {
@@ -250,6 +248,11 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
   if ([name isEqual:@"networkCompare"]) return [self compareOn:key];
+  // every one chosen from the list, and from a window of its own that request alone
+  NSArray<NSString *> *all = window == _home ? [self deedKeys:key] : key ? @[key]
+                                                                         : @[];
+  if ([name isEqual:@"networkPin"]) return [self turnKept:all];
+  if ([name isEqual:@"networkSaveSome"]) return [self saveSome:all on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
     MVCopyText(url.absoluteString ?: @"", MVPlaceBoard());
     MVToast(window, MVWord(@"Copied"), nil, nil);

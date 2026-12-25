@@ -7,7 +7,7 @@
 ### Added
 
 - A HAR file or a run's report dropped on a Network window opens in it.
-- **Keep** in the Network window, on Space and in a request's menu, holds a request past the latest 200 and past **Clear List**, with a bookmark in its row; **Kept** over the list shows those alone. A request you were looking into left the list as newer ones came. A new capture asks before it lets them go.
+- **Keep** in the Network window, on Space, on a request's card and in its menu, holds a request past the latest 200 and past **Clear List**, with a bookmark in its row; **Kept** over the list shows those alone. A request you were looking into left the list as newer ones came. A new capture asks before it lets them go.
 - **Save as HAR…** (⇧⌘S) in the Network window saves only the requests chosen, as three attempts of one payment. **Save HAR…** writes the whole capture.
 - File › **Open…** opens a HAR file with no device chosen, in a Network window of its own: the same list, search, card and comparison, with none of a capture's controls. It asked for a device first.
 - **Timeline** in the Network list: a bar for each request, as long as it took, on one scale for all of them. Requests that ran at the same time are joined and stand where each began, so that a slow one, and what waited for it, is seen without comparing figures. It shows in a list at least 1,080 points wide.

@@ -139,21 +139,21 @@ private final class CardTab: MVBarButton, MVShowsWords {
 
   override open func layout() {
     super.layout()
-    let chosen = tabs.first { $0.identifier?.rawValue == chosen }
+    let open = tabs.first { $0.identifier?.rawValue == self.chosen }
     var shown = tabs
     let takes = { shown.reduce(0) { $0 + $1.intrinsicContentSize.width + between } - between }
     for tab in tabs { tab.counts = true }
     if takes() > bounds.width { for tab in tabs { tab.counts = false } }
     let marks = more.intrinsicContentSize
     if takes() > bounds.width {
-      while takes() + between + marks.width > bounds.width, let last = shown.last(where: { $0 !== chosen }) {
+      while takes() + between + marks.width > bounds.width, let last = shown.last(where: { $0 !== open }) {
         shown.removeAll { $0 === last }
       }
     }
     var left = 0.0
     for tab in tabs {
       tab.isHidden = !shown.contains(tab)
-      tab.isShown = tab === chosen
+      tab.isShown = tab === open
       tab.needsDisplay = true
       if tab.isHidden { continue }
       let size = tab.intrinsicContentSize

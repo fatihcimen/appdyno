@@ -297,11 +297,13 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// The requests a deed on one of them is of: every one chosen where it is among them, else it alone. And one of those
 /// that ended, where any did.
 - (NSArray<NSString *> *)deedKeys:(nullable NSString *)key;
+/// Whether each of them is kept.
+- (BOOL)holds:(NSArray<NSString *> *)keys;
 - (nullable NSString *)endedOf:(nullable NSString *)key;
 /// A deed's words, which for one kept say that it is let go.
 - (NSString *)titleOf:(NSString *)name on:(nullable NSString *)key;
 /// Those a deed on that request is of kept, or every one chosen with none named, or let go where each of them is kept already.
-- (void)turnKept:(nullable NSString *)key;
+- (void)turnKept:(NSArray<NSString *> *)keys;
 - (void)saveSome:(NSArray<NSString *> *)keys on:(nullable NSWindow *)window;
 /// A capture started, asked first where it lets go of what is kept: saved, as a person chose there, it starts once that is
 /// `answered` well.
@@ -325,9 +327,6 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)tellRules;
 /// The form of a rule made of a request, as the parent told it.
 - (void)fillRule:(NSDictionary *)told;
-/// "Answer With Another Value…": a rule for requests like this one that lets the server answer and puts `value` at
-/// `path` of its answer, opened in its form to be changed and saved. The path as `items[0].name`.
-- (void)answerRequest:(NSString *)key withValue:(NSString *)value at:(NSString *)path;
 @end
 
 /// A request in a window of its own, made as a person opens it, which it follows as the list is told again.
