@@ -147,6 +147,13 @@ describe('a HAR file opened in the Network pane', () => {
     await expect.poll(() => (p.told('detail').detail as { id?: number } | undefined)?.id).toBe(1);
     expect(p.told('detail').detail).toMatchObject({ responseImage: DOT, responseBodySize: 67 });
     expect(p.told('detail').detail).not.toHaveProperty('responseBody');
+    // copied from the file, whose places are not the capture's
+    p.control({ name: 'networkCurl', id: 0 });
+    await expect
+      .poll(() => p.told('copy').copy)
+      .toBe(
+        `curl -X POST 'https://api.test/login?token=•••' -H 'Authorization: •••' -H 'Accept: */*' --data-raw '{"user":"grace","n":1}'`,
+      );
     // one changed since it was opened is opened again, not read by places that moved
     writeFileSync(file, JSON.stringify({ log: { entries: HAR.log.entries.slice(1) } }));
     p.control({ name: 'networkDetail', id: 0 });

@@ -9,8 +9,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// The width a card in the pane's middle is read at: the one that starts a capture, and the iPhone's under it.
 static const double kCardWide = 560;
 
-/// What a HAR file does not take, said where a deed on one of its requests is off.
-static NSString *const kHarOnly = @"HAR files are read-only. You can copy addresses, but not mock or repeat requests.";
+/// What a HAR file does not take, said where a deed on one of its requests is off: by the capture it needs, or, for a
+/// rule made of its answer, by the window that can.
+static NSString *const kHarOnly = @"A HAR file is read-only. Repeating and pausing require an active capture.";
+static NSString *const kHarNoRule = @"To mock an answer from this file, open it in a device's Network window.";
 
 /// The iPhone over Wi-Fi card: a switch, where appdyno's proxy takes the phone on this Mac's network, the QR that pairs
 /// it with the steps a person takes on it, and whom it paired. What it asks goes to the pane's parent.

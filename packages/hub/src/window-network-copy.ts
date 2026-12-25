@@ -1,3 +1,5 @@
+import type { ViewerControl } from '@appdyno/core';
+
 /** The forms a person copies a request in, to make it again: a shell's command, a web page's, and an Apple app's. */
 export type CopyForm = 'curl' | 'fetch' | 'urlsession';
 
@@ -11,6 +13,13 @@ export type Sent = {
   headers: { name: string; value: string }[];
   body?: string;
 };
+
+/** The controls that copy a request, each by the form it asks for. */
+export const copyControls = (copy: (id: number, form: CopyForm, real?: boolean) => unknown) => ({
+  networkCurl: (m: ViewerControl<'networkCurl'>) => copy(m.id, 'curl', m.real),
+  networkFetch: (m: ViewerControl<'networkFetch'>) => copy(m.id, 'fetch', m.real),
+  networkUrlSession: (m: ViewerControl<'networkUrlSession'>) => copy(m.id, 'urlsession', m.real),
+});
 
 /** A word of a shell, whatever it holds. */
 const shell = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;

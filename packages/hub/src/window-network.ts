@@ -9,6 +9,7 @@ import type {
 import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
+import { copyControls } from './window-network-copy.js';
 import { paneHar } from './window-network-har.js';
 import { keptRequests } from './window-network-keep.js';
 import { paneList } from './window-network-list.js';
@@ -154,10 +155,7 @@ export function windowNetwork(
     networkDetail: (m: ViewerControl<'networkDetail'>) =>
       har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
     networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),
-    networkCurl: (m: ViewerControl<'networkCurl'>) => tools.copy(m.id, 'curl', m.real),
-    networkFetch: (m: ViewerControl<'networkFetch'>) => tools.copy(m.id, 'fetch', m.real),
-    networkUrlSession: (m: ViewerControl<'networkUrlSession'>) =>
-      tools.copy(m.id, 'urlsession', m.real),
+    ...copyControls((id, form, real) => (har.isOpen() ? har : tools).copy(id, form, real)),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m) : tools.compare(m),
     ...list.controls(capture),
