@@ -137,7 +137,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVPaneSend(self, @{@"op": @"control", @"name": name});
 }
 
-/// A deed of the card's Actions, or of the menu bar: the request it acts on is the one chosen.
+/// A deed of the card's head, or of the menu bar: the request it acts on is the one chosen.
 - (void)detailAct:(NSString *)name {
   if ([name isEqual:@"networkMessages"]) return [self followMessages];
   if ([name isEqual:@"networkReal"]) return [self choose:name];
@@ -202,7 +202,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 /// Why a deed on a request listed, or held in a window of its own, is off, or nil where it acts. One place decides it
-/// for the card's Actions, a row's menu, the menu bar and its keys, so that none offers what another refuses.
+/// for the card's buttons and its More, a row's menu, the menu bar and its keys, so that none offers what another refuses.
 - (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key {
   // of those chosen, what has ended is saved
   if ([name isEqual:@"networkSaveSome"]) key = [self endedOf:key];

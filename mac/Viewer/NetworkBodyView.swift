@@ -4,7 +4,7 @@
 // request, it keeps what was opened, chosen, looked for and in sight.
 import AppKit
 
-private let side = 12.0, apart = 8.0
+private let side = FieldPlaces.side, apart = 8.0
 private let keptMode = "networkBodyMode"
 
 /// How a JSON body is shown, as a person chose it last: from one request to the next, and to the next window.
@@ -321,7 +321,8 @@ extension MVBodyView {
   /// The bar: how it is shown and what it is at its start, the find field and Copy at its end. With too little room
   /// what it is goes first, then Copy while something is looked for; the field then has a row of its own.
   func layBar(_ high: CGFloat) -> CGFloat {
-    var left = side, right = bounds.width - side
+    // Copy has no ground, so that its word and not its edge stands under the one above
+    var left = side, right = bounds.width - side + apart
     for mode in BodyMode.allCases {
       guard let chip = chips[mode] else { continue }
       chip.isHidden = !reads || body == nil || (mode == .shape && shape == nil)

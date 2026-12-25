@@ -26,6 +26,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 
 @implementation MVNetworkDetailView {
   MVNetworkHead *_top;
+  NSLayoutConstraint *_topHigh;
   NSTextField *_none;
   /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
   NSString *_repeating;
@@ -45,6 +46,8 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _top = [MVNetworkHead new];
+    _topHigh = [_top.heightAnchor constraintEqualToConstant:0];
+    _topHigh.active = YES;
     __weak MVNetworkDetailView *weak = self;
     _top.onDeed = ^(NSString *name) {
       if (weak.onAct) weak.onAct(name);
@@ -81,6 +84,19 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     _live = YES;
   }
   return self;
+}
+
+/// The head as high as its words are at the width the card has now.
+- (void)layout {
+  [self fitHead];
+  [super layout];
+}
+
+- (void)fitHead {
+  CGFloat wide = NSWidth(self.bounds) - 2 * kInset;
+  // till the card is laid out, at the least the window gives it
+  CGFloat high = [_top highIn:NSMakeSize(wide > 0 ? wide : 392, NSHeight(self.bounds))];
+  if (_topHigh.constant != high) _topHigh.constant = high;
 }
 
 /// A page in the well, as large as it is under its line.
@@ -259,6 +275,8 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 /// The head of the card, and how many of what each tab holds.
 - (void)fillHead {
   [_top showEntry:_entry];
+  [self fitHead];
+  self.needsLayout = YES;
   NSUInteger headers = 0;
   for (NSString *part in @[@"requestHeaders", @"responseHeaders"]) {
     NSArray *these = _parts[part];
