@@ -36,6 +36,7 @@
 
 ### Fixed
 
+- A request opened in the Network window while it waits for its answer shows that answer when it comes. Its card said **In flight** until another request was chosen.
 - **Send Again**, **Resume** and **Fail** in a request's own window do what they say. They sent nothing there: only the card beside the list did.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.

@@ -145,11 +145,16 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   // a text size chosen while the list stood unseen is taken before its columns give the card its room: read before, a
   // Large kept gave the list the whole window and the card none
   if (opens) MVTakeTextSizesNow(self);
-  if (_keeps && key && ![key isEqual:_askedKey]) {
+  // one asked for while it waited for its answer is asked for again as that has come; till then its card says how it
+  // ended, over what is known of it
+  BOOL flies = [e[@"inFlight"] boolValue];
+  if (_keeps && key && (![key isEqual:_askedKey] || (_askedFlying && !flies))) {
     _askedKey = key;
+    _askedFlying = flies;
     [self askWhole:key];
   }
-  BOOL has = _parts && [key isEqual:_wholeKey];
+  BOOL half = !flies && [_parts[@"request"][@"inFlight"] boolValue];
+  BOOL has = _parts && [key isEqual:_wholeKey] && !half;
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
   [self dress:_detailView];

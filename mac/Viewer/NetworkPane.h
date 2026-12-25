@@ -98,6 +98,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// Nil until the device has said how it can be captured.
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
+  /// The one last asked for whole was still waiting for its answer.
+  BOOL _askedFlying;
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
