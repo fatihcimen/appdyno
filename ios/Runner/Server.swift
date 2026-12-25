@@ -1,49 +1,10 @@
 import Foundation
 import Network
-import os
 
 /// What a method answers: a JSON result and, for a screenshot, the image bytes.
 struct Reply {
     var result: [String: Any]
     var binary: Data?
-}
-
-/// The one way a request reaches the main actor, where XCUI must be asked: the network's queue hands its work here, and
-/// the test method drains it on the main thread.
-final class MainPump: Sendable {
-    typealias Work = @MainActor @Sendable () -> Void
-    private let state = OSAllocatedUnfairLock(initialState: (jobs: [Work](), stopped: false))
-
-    /// A request came (one answered off the main thread, like ping): the runner is in use.
-    func touch() { submit {} }
-
-    func submit(_ work: @escaping Work) { state.withLock { $0.jobs.append(work) } }
-
-    func stop() { state.withLock { $0.stopped = true } }
-
-    /// Runs queued work until `stop()`, or until nothing came for `idleExit` seconds (a runner whose host
-    /// is gone stops instead of lingering); between jobs the main run loop keeps turning.
-    @MainActor func run(idleExit: TimeInterval) {
-        var lastWork = Date()
-        while true {
-            let (next, done) = state.withLock { locked -> (Work?, Bool) in
-                let next = locked.jobs.isEmpty ? nil : locked.jobs.removeFirst()
-                return (next, locked.stopped && locked.jobs.isEmpty)
-            }
-            // a pool of each job's own: the test method's is drained when it returns, which is when the runner ends,
-            // and each screenshot's picture stayed until then, 14 MB of one on an iPhone 17 Pro simulator
-            if let next { lastWork = Date(); autoreleasepool { next() }; continue }
-            if done { return }
-            if Date().timeIntervalSince(lastWork) > idleExit {
-                NSLog("appdyno runner: no request for %.0f s, stopping", idleExit)
-                return
-            }
-            // false: the loop has no input source and returned at once; sleep instead of spinning
-            if !RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01)) {
-                Thread.sleep(forTimeInterval: 0.01)
-            }
-        }
-    }
 }
 
 /// TCP server, frames in, JSON-RPC requests out to the handler, replies back: on the loopback, which a cable reaches,

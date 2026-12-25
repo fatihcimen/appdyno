@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- The iOS runner rests while nothing is asked of it, and starts on a request as it comes. It looked for one every 10 ms: at rest on a simulator it took 1.1 % of a core, now 0.03 %, and a request waited up to 10 ms before it began.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
 - **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.

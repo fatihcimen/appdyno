@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- iOS runner'ı kendisinden bir şey istenmezken dinleniyor ve bir isteğe geldiği anda başlıyor. Her 10 ms'de bir istek var mı diye bakıyordu: bir simulator'da boştayken bir çekirdeğin %1,1'ini alıyordu, şimdi %0,03'ünü, ve bir istek başlamadan önce 10 ms'ye kadar bekliyordu.
 - Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.
 - **Yapay Zekâ İstemcileri**, düzenlenemeyen ayar dosyasının adını verir ve dosya düzeltilince Appdyno'nun eklenebileceğini söyler. Yalnızca dosyadaki hatayı söylüyordu; oysa her istemci dosyasını başka bir gizli klasörde tutar.
 - **Ayarlar** › **Figma** bir reddi bir kez söyler. Aynı söz altında bir de Figma'nın son yanıtı olarak duruyordu.
