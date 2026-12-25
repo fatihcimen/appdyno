@@ -6,8 +6,8 @@
 
 ### Düzeltilenler
 
-- **Yapay Zekâ İstemcileri** ve istemciler kılavuzu, `claude mcp list`'in güvenmediğiniz bir klasörde dediği `Not checked`'i ve ne yapılacağını söylüyor: orada bir kez `claude` başlatıp klasöre güvenin. Yalnızca Connected demesi gerektiğini söylüyorlardı.
-- README ve istemciler kılavuzu, MCP istemcilerinin en son hangi sürümleriyle denendiğini söylüyor: appdyno 1.6.1'e karşı Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cline CLI 3.0.77 ve MCP Inspector 2.20.0. `scripts/try-clients.mjs` onları her sürümden sonra yeniden bağlıyor ve tabloları kendisi yazıyor; yeni bir kurulumun ilk ekranını ne kadar sürede okuduğunu da ekliyor: bir simulator'da 1,5 sn, bir emulator'da 834 ms.
+- **Yapay Zekâ İstemcileri** ve istemciler kılavuzu, bir istemcinin güvenmediğiniz bir klasörde verdiği `Not checked` yanıtını ve ne yapılacağını söylüyor: istemciyi orada bir kez başlatıp klasöre güvenin. Yalnızca Connected demesi gerektiğini söylüyorlardı.
+- README ve istemciler kılavuzu, 25 Aralık'ta appdyno 1.6.1'e bağlanan MCP istemcilerinin sürümlerini ve yeni bir kurulumun ilk ekranını ne kadar sürede okuduğunu söylüyor: bir simulator'da 1,5 sn, bir emulator'da 834 ms. 1.5.1 ile denenenleri söylüyorlardı. `scripts/try-clients.mjs` bunu her sürümden sonra yineliyor ve tabloları kendisi yazıyor.
 - iOS runner'ı kendisinden bir şey istenmezken dinleniyor ve bir isteğe geldiği anda başlıyor. Her 10 ms'de bir istek var mı diye bakıyordu: bir simulator'da boştayken bir çekirdeğin %1,1'ini alıyordu, şimdi %0,03'ünü, ve bir istek başlamadan önce 10 ms'ye kadar bekliyordu.
 - Hub'ın araç çubuğundaki kapsülün sözü her genişlikte bütün okunur: Yakalama düğmeleri » arkasına geçince yerlerini söz alır, uzun söz de kesilmeden önce kısa söylenir. "Yalnızca burada", yanında boş yer varken üç noktayla bitiyordu.
 - **Yapay Zekâ İstemcileri**, düzenlenemeyen ayar dosyasının adını verir ve dosya düzeltilince Appdyno'nun eklenebileceğini söyler. Yalnızca dosyadaki hatayı söylüyordu; oysa her istemci dosyasını başka bir gizli klasörde tutar.

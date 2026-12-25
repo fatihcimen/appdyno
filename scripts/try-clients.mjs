@@ -3,7 +3,7 @@
 // an empty home of its own: the clients and appdyno from npm, signed in to nothing, no model called and every device shut
 // out. Then that install reads the screen of the two devices named, a simulator and an emulator that are up, and the
 // first read is timed. Nothing is written unless every client did what those pages say of it:
-//   node scripts/try-clients.mjs --ios <udid> --android <serial> [--appdyno <version>] [--keep]
+//   pnpm build && node scripts/try-clients.mjs --ios <udid> --android <serial> [--appdyno <version>] [--keep]
 // `--keep` leaves the home where it was made, to look into.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ import { URL } from 'node:url';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { CLIENTS } from '@appdyno/cli';
 import { keep } from './clients-tried.mjs';
 import { stopRunner } from './stop-runner.mjs';
 
@@ -44,7 +45,7 @@ const TOOLS = {
 };
 
 /** Each client's package, its command, and what its version is said with. */
-const CLIENTS = /** @type {const} */ ({
+const TRIED = /** @type {const} */ ({
   'Claude Code': ['@anthropic-ai/claude-code', 'claude'],
   'Gemini CLI': ['@google/gemini-cli', 'gemini'],
   opencode: ['opencode-ai', 'opencode'],
@@ -52,18 +53,8 @@ const CLIENTS = /** @type {const} */ ({
   'Cline CLI': ['cline', 'cline'],
   'MCP Inspector': ['@modelcontextprotocol/inspector', 'mcp-inspector'],
 });
-/** Where each client `appdyno install` knows keeps its settings, but Claude Code. */
-const FOLDERS = [
-  'Library/Application Support/Claude',
-  '.cursor',
-  'Library/Application Support/Code/User',
-  '.config/devin',
-  '.codex',
-  '.gemini/config',
-  '.config/zed',
-  '.config/opencode',
-  '.cline/data/settings',
-];
+/** Where each client `appdyno install` knows keeps its settings, but one whose file is its own to begin. */
+const FOLDERS = CLIENTS.flatMap(({ files, ownFile }) => (ownFile ? [] : [dirname(files[0] ?? '')]));
 const TOKEN = 'a-token-of-this-run-alone-0123456789';
 const CALL_MS = 120_000;
 
@@ -234,7 +225,7 @@ const asked = (url, token) =>
   );
 
 try {
-  const packages = Object.values(CLIENTS).map(([name]) => `${name}@latest`);
+  const packages = Object.values(TRIED).map(([name]) => `${name}@latest`);
   const npm = said('npm', ['install', '--prefix', prefix, `appdyno@${flags.appdyno}`, ...packages]);
   if (npm.status !== 0) throw new Error(`npm install: ${npm.text.slice(-2_000)}`);
   /** @param {string} name */
@@ -340,7 +331,7 @@ try {
   ];
 
   const clients = Object.fromEntries(
-    Object.entries(CLIENTS).map(([name, [pkg]]) => [name, versionOf(pkg)]),
+    Object.entries(TRIED).map(([name, [pkg]]) => [name, versionOf(pkg)]),
   );
   keep({ appdyno, on: new Date().toISOString().slice(0, 10), tools, clients, reads });
   console.log('the README and the guide say this run: read them, then commit them with the record');

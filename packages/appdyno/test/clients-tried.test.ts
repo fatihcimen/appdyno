@@ -9,7 +9,7 @@ type Tried = {
   clients: Record<string, string>;
   reads: First[];
 };
-type Where = { file: string; from: string; to: string; clients: string[] };
+type Where = { file: string; from: string; to: string };
 const page = (await import(join(import.meta.dirname, '../../../scripts/clients-tried.mjs'))) as {
   SAID: Where[];
   tried: () => Tried;
@@ -32,23 +32,23 @@ describe('the clients appdyno was tried with', () => {
   });
 
   it('are retold by a new run where that run is said, and an earlier one beside it stays', () => {
-    const where = { file: 'a.md', from: '## Tried', to: 'No model', clients: ['Codex CLI'] };
+    const where = { file: 'a.md', from: '## Tried', to: 'No model' };
     const was = {
       appdyno: '1.0.0',
       on: '2026-01-01',
       tools: 28,
-      clients: { 'Codex CLI': '0.1.0' },
+      clients: { 'Acme CLI': '0.1.0' },
       reads: [],
     };
     const now = {
       appdyno: '1.1.0',
       on: '2026-02-02',
       tools: 29,
-      clients: { 'Codex CLI': '0.2.0' },
+      clients: { 'Acme CLI': '0.2.0' },
       reads: [],
     };
     const text = (v: string, on: string, cli: string, n: number) =>
-      `Codex CLI 0.1.0 on 2026-01-01\n## Tried\nappdyno ${v} on ${on}: Codex CLI ${cli} listed the ${n} tools\nNo model. Codex CLI 0.1.0`;
+      `Acme CLI 0.1.0 on 2026-01-01\n## Tried\nappdyno ${v} on ${on}: Acme CLI ${cli} listed the ${n} tools\nNo model. Acme CLI 0.1.0`;
     expect(page.retold(text('1.0.0', '2026-01-01', '0.1.0', 28), where, was, now)).toBe(
       text('1.1.0', '2026-02-02', '0.2.0', 29),
     );
