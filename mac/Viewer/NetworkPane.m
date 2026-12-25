@@ -279,22 +279,27 @@ static NSArray<NSString *> *namesOf(id said) {
   else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"] || [m[@"own"] boolValue];
   if (_capturing && !capturing) _stopped = NSDate.date;
   if (!capturing && _real) self.real = NO;
-  BOOL began = capturing && !_capturing;
+  // one an agent stopped and began again between two reads is told by its time alone
+  NSNumber *since = [m[@"since"] isKindOfClass:NSNumber.class] ? m[@"since"] : nil;
+  BOOL began = capturing && (!_capturing || (since && _since && fabs(since.doubleValue / 1000 - _since.timeIntervalSince1970) > 0.001));
   // the app the requests are of, where the parent names it
   if ([m[@"app"] isKindOfClass:NSString.class]) _app = m[@"app"];
   else if (began) _app = nil;
   _capturing = capturing;
   // a capture that begins is looked in anew for what the filter holds; it numbers its requests anew, so what a window
-  // of its own showed is no request of it
+  // of its own showed is no request of it, nor is any the list has of the one before
   if (capturing) _unstarted = nil;
   if (began) {
     _listed = NO;
     _soughtKey = _insideFor = nil;
     _inside = nil;
+    _told = _found = @[];
+    _matched = nil;
+    _counts = nil;
     [self seek];
     [self closeRequests];
   }
-  _since = [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : _since;
+  _since = since ? [NSDate dateWithTimeIntervalSince1970:since.doubleValue / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _unseen = [m[@"unseen"] isKindOfClass:NSDictionary.class] ? MVNetworkUnseenLine(m[@"unseen"]) : nil;
   // what the parent found past the latest comes with them, and the whole counted
