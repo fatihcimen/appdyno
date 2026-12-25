@@ -1,0 +1,10 @@
+// What the window's Swift reads of its Objective-C.
+#import "Activity.h"
+#import "Choices.h"
+#import "DesignPane.h"
+#import "Figma.h"
+#import "Network.h"
+#import "Place.h"
+#import "Settings.h"
+#import "Window.h"
+#import "Words.h"

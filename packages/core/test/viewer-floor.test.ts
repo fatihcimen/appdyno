@@ -1,11 +1,11 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
-import { VIEWER_TEST_FILES } from '../src/index.js';
+import { viewerFiles, viewerSource } from '@appdyno/testing/viewer-sources.js';
 
 /** A Mac at the floor is one nobody here has, so what it lacks fails nowhere but on its owner's screen. */
 const root = join(import.meta.dirname, '../../..');
@@ -16,7 +16,7 @@ const floor = must(
   )?.[1],
   'MIN_MACOS in signing.mjs',
 );
-const sources = readdirSync(viewer).filter((f) => f.endsWith('.m') && !VIEWER_TEST_FILES.test(f));
+const sources = viewerFiles();
 const SYMBOLS =
   '/System/Library/PrivateFrameworks/SFSymbols.framework/Versions/A/Resources/CoreGlyphs.bundle/Contents/Resources/name_availability.plist';
 const COMPILE_MS = 300_000;
@@ -34,7 +34,8 @@ describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
           `-mmacosx-version-min=${floor}`,
           '-Wunguarded-availability',
           '-Wunguarded-availability-new',
-          ...sources,
+          // its Swift is always compiled for the floor, where a newer call with no guard is an error
+          ...sources.filter((f) => f.endsWith('.m')),
         ],
         { cwd: viewer, maxBuffer: 64 * 1024 * 1024 },
       );
@@ -52,7 +53,7 @@ describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
           maxBuffer: 64 * 1024 * 1024,
         }),
       ) as { symbols: Record<string, string>; year_to_release: Record<string, { macOS: string }> };
-      const texts = sources.map((f) => readFileSync(join(viewer, f), 'utf8'));
+      const texts = sources.map(viewerSource);
       const said = new Set(
         texts.flatMap((t) =>
           [...t.matchAll(/@"([a-z0-9]+(?:\.[a-z0-9]+)+)"/g)].map((m) => must(m[1], 'a name')),

@@ -3,16 +3,14 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
-import { STEP_IDS, VIEWER_OPS, VIEWER_TEST_FILES } from '../src/index.js';
+import { STEP_IDS, VIEWER_OPS } from '../src/index.js';
+import { viewerFiles, viewerSource } from '@appdyno/testing/viewer-sources.js';
 
 const root = join(import.meta.dirname, '../../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 /** The viewer's own sources: a self test speaks the wire as a parent does. */
-const viewer = readdirSync(join(root, 'mac/Viewer'))
-  .filter((f) => f.endsWith('.m') && !VIEWER_TEST_FILES.test(f))
-  .map((f) => read(`mac/Viewer/${f}`))
-  .join('\n');
+const viewer = viewerFiles().map(viewerSource).join('\n');
 
 const found = (text: string, name: RegExp) =>
   [...new Set([...text.matchAll(name)].map((m) => must(m[1], name.source)))].sort();

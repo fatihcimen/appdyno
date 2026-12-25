@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, needShown, notRunningLog, wordsOf, type Need } from '@appdyno/core';
@@ -42,10 +42,11 @@ import {
 } from '@appdyno/hub';
 import { TRIED } from '../src/hub-client-test.js';
 import { doctorSaid } from '../src/hub-services.js';
+import { viewerFiles, viewerSource as source } from '@appdyno/testing/viewer-sources.js';
 import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
 
-const viewer = join(import.meta.dirname, '../../../mac/Viewer');
-const source = (file: string) => readFileSync(join(viewer, file), 'utf8');
+/** What the app is written in, its tests left out. */
+const files = viewerFiles(true).filter((f) => !f.startsWith('SelfTest'));
 
 const unquote = (s: string) => s.replace(/\\(.)/g, '$1');
 const rows = [
@@ -510,7 +511,6 @@ describe('the table of words', () => {
     // what the parent sends under these keys is an app's, a device's or an op's, with names in it
     const content =
       /MVWord\(\[?\w*\[@"(label|app|url|done|reason|detail|symbolicated|file|host|client|serial|model|name|error|at|message|note|line|text|hint|why)"\]/g;
-    const files = readdirSync(viewer).filter((f) => f.endsWith('.m') && !f.startsWith('SelfTest'));
     expect(
       files.flatMap((f) => [...source(f).matchAll(content)].map((m) => `${f}: ${m[0]}`)),
     ).toEqual([]);
@@ -540,9 +540,8 @@ describe('the table of words', () => {
       /(?:buttonWithTitle|addItemWithTitle|addButtonWithTitle|labelWithString|initWithTitle):@"([^"]+)"|(?:placeholderString|toolTip|accessibilityLabel|messageText|informativeText) = @"([^"]+)"|(?:MVText|MVWrappedText|MVPaneNote|MVPaneHeading|MVParagraph|MVFormat|MVPlaceButton|MVPlacePrimary|MVWord|caption|note|heading|line|add)\(@"([^"]+)"|\badd:@"([^"]+)"/g;
     const missed: string[] = [];
     // the app's item in the menu bar says the window's words
-    const files = [...readdirSync(viewer).filter((f) => f.endsWith('.m')), '../App/Menu.m'];
-    for (const file of files) {
-      if (file.startsWith('SelfTest') || file.startsWith('Words')) continue;
+    for (const file of [...files, '../App/Menu.m']) {
+      if (file.startsWith('Words')) continue;
       for (const m of source(file).matchAll(shown)) {
         const word = must(m[1] ?? m[2] ?? m[3] ?? m[4], 'a word');
         // a dash for a figure not read yet, and a name to type: no word to put in another language

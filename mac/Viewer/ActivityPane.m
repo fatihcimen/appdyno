@@ -297,13 +297,15 @@ static const double kQuietMs = 20000;
   cell.onPress = nil;
   if ([told isKindOfClass:MVCall.class]) {
     MVCall *call = told;
-    [cell showTitle:call.title line:call.line end:nil mark:call.failed ? MVSymbol(@"xmark.octagon.fill", MVRed(), 13, NSFontWeightRegular) : nil heading:NO says:call.says];
+    [cell showTitle:call.title line:call.line end:nil mark:call.failed ? MVSymbol(@"xmark.octagon.fill", MVRed(), 13, NSFontWeightRegular) : nil heading:NO];
+    cell.says = call.says;
     return cell;
   }
   if (![told isKindOfClass:MVRun.class]) return nil;
   MVRun *run = told;
   NSString *title = MVRunClient(run), *line = MVRunLine(run), *count = MVRunCount(run);
-  [cell showTitle:title line:line end:count mark:nil heading:YES says:[@[title, count, line] componentsJoinedByString:@", "]];
+  [cell showTitle:title line:line end:count mark:nil heading:YES];
+  cell.says = [@[title, count, line] componentsJoinedByString:@", "];
   __weak MVActivityCell *drawn = cell;
   __weak NSOutlineView *outline = view;
   cell.onPress = ^{
