@@ -1,29 +1,16 @@
-// The live numbers beside the device: one glass card a measure, in one container, each with a line of its last minute
-// and its state in words and a symbol as well as a colour. What a device cannot give is a dash with the reason, never 0.
+// The live numbers beside the device: a card a measure, each as the Performance pane draws it, with a line of its last
+// minute and its state in words and a symbol as well as a colour. What a device cannot give is a dash with the reason, never 0.
+#import "Place.h"
 #import "Readings.h"
 #import "Wait.h"
 #import "Words.h"
 
-static const double kCardHeight = 92, kLineHeight = 26, kCardSide = 12;
+static const double kCardTall = 8, kCardSide = 12, kCardRound = 10;
 // a frame this long is seen as a stutter, and marked where it fell
 static const double kStutterMs = 100;
 // the share of frames that may come late: past the first `measure_performance scroll` has a finding, past the second Android vitals calls
 // a session slow
 static const double kLateWatch = 0.10, kLatePoor = 0.25;
-
-/// What each card shows, in the order it stands.
-typedef struct {
-  const char *field, *title, *unit, *symbol;
-} MVMeasureRow;
-
-static const MVMeasureRow kCards[] = {
-    {"fps", "Frame rate", "fps", "speedometer"},
-    {"jankyFrames", "Jank", "frames", "waveform.path.ecg"},
-    {"frozenFrames", "Frozen", "frames", "snowflake"},
-    {"cpuPercent", "CPU", "%", "cpu"},
-    {"memoryMb", "Memory", "MB", "memorychip"},
-    {"networkInKbps", "Network", "kbit/s", "arrow.up.arrow.down"},
-};
 
 MVLiveState MVStateOf(NSString *field, double value) {
   if ([field isEqual:@"jankyFrames"]) return value <= 0 ? MVLiveGood : value <= 3 ? MVLiveWarning
@@ -71,6 +58,7 @@ NSNumber *MVReadingOf(NSDictionary *sample, NSString *field, NSNumber *pictureRa
 
 NSString *MVReadingWords(double v, NSString *unit) {
   if ([unit isEqual:@"%"]) return MVPercent(v);
+  if ([unit isEqual:@"frames"] && v == 1) return MVWord(@"1 frame");
   // a decimal in the window's language, as a percent is: 29,6 MB in Turkish beside %1,8
   return v >= 100 || v == round(v) ? [NSString stringWithFormat:@"%.0f %@", v, unit] : [NSString stringWithFormat:@"%@ %@", MVDecimal(v), unit];
 }
@@ -83,18 +71,6 @@ NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
   rounded = [rounded fontDescriptorByAddingAttributes:@{NSFontFeatureSettingsAttribute: @[even]}];
   return [NSFont fontWithDescriptor:rounded size:size] ?: [NSFont monospacedDigitSystemFontOfSize:size weight:weight];
 }
-
-/// One measure: its name and state on a line, a large number, its last minute.
-@interface MVMeasureCard : NSObject
-@property(nonatomic) NSTextField *title, *number, *state, *why;
-@property(nonatomic) NSImageView *mark;
-@property(nonatomic) MVSpark *spark;
-@property(nonatomic, copy) NSString *field, *unit;
-@property(nonatomic) NSView *pane;
-@end
-
-@implementation MVMeasureCard
-@end
 
 static NSTextField *small(NSString *text) {
   NSTextField *field = MVText(text, MVStyleSub);
@@ -141,52 +117,29 @@ static NSTextField *small(NSString *text) {
 static MVHudCard *grounded(NSView *content) {
   MVHudCard *pane = [MVHudCard new];
   pane.wantsLayer = YES;
-  pane.layer.cornerRadius = 18;
+  pane.layer.cornerRadius = kCardRound;
   pane.layer.cornerCurve = kCACornerCurveContinuous;
   pane.layer.borderWidth = 1;
   MVPinEdges(content, pane);
   return pane;
 }
 
-static MVMeasureCard *cardOf(const MVMeasureRow *row) {
-  MVMeasureCard *card = [MVMeasureCard new];
-  card.field = @(row->field);
-  card.unit = @(row->unit);
-  NSImageView *icon = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@(row->symbol) accessibilityDescription:nil]];
-  icon.contentTintColor = MVQuietColor();
-  card.state = small(@"");
-  card.mark = [NSImageView new];
-  NSView *gap = [NSView new];
-  [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  card.title = small(@(row->title));
-  NSStackView *head = [NSStackView stackViewWithViews:@[icon, card.title, gap, card.mark, card.state]];
-  head.spacing = 4;
-  card.number = [NSTextField labelWithString:@"–"];
-  card.number.font = MVRoundedFont(24, NSFontWeightSemibold);
-  card.spark = [MVSpark new];
-  card.spark.hidden = YES;
-  card.spark.glows = YES;
-  [card.spark.heightAnchor constraintEqualToConstant:kLineHeight].active = YES;
-  card.why = small(@"");
-  card.why.lineBreakMode = NSLineBreakByTruncatingTail;
-  card.why.maximumNumberOfLines = 2;
-  card.why.cell.wraps = YES;
-  card.why.hidden = YES;
-  NSStackView *stack = [NSStackView stackViewWithViews:@[head, card.number, card.spark, card.why]];
-  stack.orientation = NSUserInterfaceLayoutOrientationVertical;
-  stack.alignment = NSLayoutAttributeLeading;
-  stack.spacing = 2;
-  stack.edgeInsets = NSEdgeInsetsMake(10, 12, 10, 12);
-  [head.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
-  [card.spark.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
-  [card.why.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-24].active = YES;
-  card.pane = grounded(stack);
-  [card.pane.heightAnchor constraintGreaterThanOrEqualToConstant:kCardHeight].active = YES;
+/// The reading of the Performance pane, on the solid ground of the window's cards. How it stands keeps its line where it
+/// is judged at all, so that no card moves as a screen comes to a stop; its minute's figures are the pane's to say.
+static MVTrend *cardOf(NSString *field) {
+  MVTrend *card = MVTrendOf(field, MVHudWidth - 2 * kCardSide);
+  card.minute.hidden = YES;
+  card.now.stringValue = @"\u2013";
+  card.line.hidden = YES;
+  NSView *inside = [NSView new];
+  MVInsetIn(inside, card.body, NSEdgeInsetsMake(kCardTall, kCardSide, kCardTall, kCardSide));
+  card.view = grounded(inside);
+  card.view.toolTip = card.about;
   return card;
 }
 
 @implementation MVHud {
-  NSMutableArray<MVMeasureCard *> *_cards;
+  NSMutableArray<MVTrend *> *_cards;
   NSTextField *_noise;
   NSNumber *_pictureRate;
   /// From its showing to its first reading, what its cards wait for, on a card over them.
@@ -210,9 +163,9 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   _waitsCard = grounded(inset);
   _waitsCard.hidden = YES;
   NSMutableArray<NSView *> *panes = [NSMutableArray arrayWithObject:_waitsCard];
-  for (size_t i = 0; i < sizeof kCards / sizeof kCards[0]; i++) {
-    [_cards addObject:cardOf(&kCards[i])];
-    [panes addObject:_cards.lastObject.pane];
+  for (NSString *field in MVTrendFields()) {
+    [_cards addObject:cardOf(field)];
+    [panes addObject:_cards.lastObject.view];
   }
   _noise = small(@"The mirror is on, and costs the device a little too.");
   _noise.lineBreakMode = NSLineBreakByWordWrapping;
@@ -283,15 +236,15 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
 
 - (NSString *)shownFor:(NSString *)field {
   [self build];
-  for (MVMeasureCard *card in _cards)
-    if ([card.field isEqual:field]) return card.number.stringValue;
+  for (MVTrend *card in _cards)
+    if ([card.field isEqual:field]) return card.now.stringValue;
   return @"";
 }
 
 - (NSString *)whyFor:(NSString *)field {
   [self build];
-  for (MVMeasureCard *card in _cards)
-    if ([card.field isEqual:field]) return card.why.hidden ? @"" : card.why.stringValue;
+  for (MVTrend *card in _cards)
+    if ([card.field isEqual:field]) return card.reason.hidden ? @"" : card.why.stringValue;
   return @"";
 }
 
@@ -301,39 +254,28 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   if (!_waitsCard.hidden) _waitsCard.hidden = YES;
   NSDictionary *sample = message[@"sample"];
   BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;
-  for (MVMeasureCard *card in _cards) {
+  for (MVTrend *card in _cards) {
     NSNumber *value = MVReadingOf(sample, card.field, _pictureRate);
     // the rate is the app's where the device counts it, else the mirror's, as the Performance pane names the two
     if ([card.field isEqual:@"fps"]) card.title.stringValue = MVWord([sample[@"fps"] isKindOfClass:NSNumber.class] || !value ? @"Frame rate" : @"Mirror frame rate");
     // what a source says of a reading, as the Performance pane says it: a tool's words for its parts are not a person's
-    NSString *why = MVReasonOf(sample, card.field);
+    card.why.stringValue = MVReasonOf(sample, card.field);
+    card.reason.hidden = !card.why.stringValue.length;
+    card.line.hidden = card.judged.hidden = !value;
     if (!value) {
-      card.number.stringValue = @"\u2013";
-      card.state.stringValue = @"";
-      card.why.stringValue = why;
-      card.why.hidden = !why.length;
-      card.pane.toolTip = why.length ? MVWord(why) : nil;
-      card.mark.image = nil;
-      card.spark.hidden = YES;
+      card.now.stringValue = @"\u2013";
       continue;
     }
-    // what a source says of a reading it does give stands beside it
-    card.why.stringValue = why;
-    card.why.hidden = !why.length;
-    card.pane.toolTip = why.length ? MVWord(why) : nil;
     // a still screen sends nothing to count, and is no fault
     BOOL still = [card.field isEqual:@"fps"] && value.doubleValue <= 0;
-    MVLiveState state = still ? MVLiveNeutral : [card.field isEqual:@"fps"] ? MVFramesState(sample)
-                                                                            : MVStateOf(card.field, value.doubleValue);
-    double v = value.doubleValue;
-    card.number.stringValue = still ? MVWord(@"Still") : MVReadingWords(v, card.unit);
-    card.state.stringValue = wordsOf(state);
-    card.mark.image = symbolOf(state) ? [NSImage imageWithSystemSymbolName:symbolOf(state) accessibilityDescription:wordsOf(state)] : nil;
-    card.mark.contentTintColor = colorOf(state);
-    card.spark.color = colorOf(state);
-    if (stutter && [card.field isEqual:@"fps"]) [card.spark mark];
-    else [card.spark pass];
-    [card.spark add:v];
+    card.now.stringValue = still ? MVWord(@"Still") : MVReadingWords(value.doubleValue, card.unit);
+    if (stutter && [card.field isEqual:@"fps"]) [card.line mark];
+    else [card.line pass];
+    [card.line add:value.doubleValue];
+    MVJudge(card, value.doubleValue, sample);
+    // memory and the network have no threshold to be judged by, and no line that says so; another keeps its line empty
+    card.state.hidden = NO;
+    card.judged.hidden = [@[@"memoryMb", @"networkInKbps"] containsObject:card.field];
   }
   // whose numbers these are, and that a stream ran beside them
   BOOL mirrored = [message[@"noise"] containsObject:@"mirrored"];
