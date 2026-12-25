@@ -272,6 +272,14 @@ NSString *MVFolded(NSString *text) {
   return [plain stringByReplacingOccurrencesOfString:@"ı" withString:@"i"];
 }
 
+BOOL MVHoldsFolded(NSString *text, NSString *folded) {
+  if (!text) return NO;
+  // by no language, as any but Turkish has it: I is i's capital, and İ is an i with a mark
+  if ([text rangeOfString:folded options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch range:NSMakeRange(0, text.length) locale:nil].location != NSNotFound) return YES;
+  // a dotless i is a letter of its own there, and an i once folded
+  return [text rangeOfString:@"ı" options:NSLiteralSearch].location != NSNotFound && [MVFolded(text) containsString:folded];
+}
+
 BOOL MVHoldsWords(NSString *text, NSString *words) {
   NSString *all = MVFolded(text);
   for (NSString *word in [MVFolded(words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet])
