@@ -20,6 +20,7 @@ import {
 } from '@appdyno/ops';
 
 import { copyAs, type CopyForm } from './window-network-copy.js';
+import { mockLine, setLine } from './window-network-mock.js';
 import { ruleFields } from './window-network-rules.js';
 
 export const NO_REQUEST = 'That request is no longer in the capture';
@@ -186,23 +187,6 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
  * shown and copied as they were sent. It reaches only this window. What an agent gets is the op's answer, which is
  * cleaned whatever a window shows; a rule made here is cleaned too, as an agent lists the rules.
  */
-/** A rule's line that answers a request, by its method and address, as the server did: its status, type and body, cleaned. */
-function mockLine({ entry, detail }: Whole, clean: (text: string) => string) {
-  const url = new URL(entry.url ?? '');
-  const type = Object.entries(detail?.responseHeaders ?? {}).find(([name]) =>
-    /^content-type$/i.test(name),
-  )?.[1];
-  return [
-    JSON.stringify(`${url.host}${url.pathname}`),
-    ...(entry.method ? [`method=${entry.method}`] : []),
-    `status=${entry.status ?? 200}`,
-    ...(type ? [`type=${JSON.stringify(type)}`] : []),
-    ...(detail?.responseBody === undefined
-      ? []
-      : [`body=${JSON.stringify(clean(detail.responseBody))}`]),
-  ].join(' ');
-}
-
 export function networkTools(
   device: Device,
   policy: Policy,
@@ -320,9 +304,16 @@ export function networkTools(
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 
-    /** A rule that answers the request's address as the server did, as its line, for the person to set or change. */
-    mockFrom: (id: number) =>
+    /**
+     * A rule that answers the request's address as the server did, as its line, for the person to set or change; with
+     * `set`, a path into its JSON, one that lets the server answer and changes that value alone.
+     */
+    mockFrom: (id: number, set?: string) =>
       withRequest(id, ({ entry, detail }) => {
+        if (set !== undefined) {
+          told(ruleLine(setLine({ entry, detail }, set, clean)));
+          return;
+        }
         const line = mockLine({ entry, detail }, clean);
         if (line.length <= MAX_RULE) {
           told(ruleLine(line));

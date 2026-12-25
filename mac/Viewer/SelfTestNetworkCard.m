@@ -1,4 +1,5 @@
 // The card of the request chosen in the Network pane, in a window kept behind.
+#import "NetworkCard.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -18,7 +19,6 @@ NSTextView *_Nullable MVFindText(NSView *view, NSString *name) {
 /// shows what arrived and says it was cut off; with nothing back, or no server reached, it says that in its place.
 static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  NSTextField *kind = [card valueForKey:@"_kind"];
   NSString * (^ended)(NSDictionary *, NSString *) = ^(NSDictionary *request, NSString *body) {
     NSMutableDictionary *failed = [parts mutableCopy];
     failed[@"request"] = request;
@@ -39,7 +39,7 @@ static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
                           @"error": @"The network connection was lost.",
                           @"code": @-1005},
                         arrived);
-  NSString *cutKind = kind.stringValue, *cutHead = card.head;
+  NSString *cutKind = ((MVBodyView *)[card valueForKey:@"_answer"]).kind, *cutHead = card.head;
   MVLook(window, @"request-cut-off");
   MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came and why it ended", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:@"200 | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
   NSString *headers = ended(@{@"id": @7,
@@ -115,7 +115,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [pane show:@{@"op": @"network", @"detail": notSet}];
   MVCheck(@"card: a rule that could not look in the body is said in the row and in the card's head, after how it ended", [MVNetworkRow(unasked, 0).detail hasSuffix:passed] && [card.head containsString:[@"OK · " stringByAppendingString:MVNetworkTook(4)]] && [card.head containsString:passed], card.head);
   [pane show:@{@"op": @"network", @"detail": parts}];
-  MVCheck(@"card: what a rule answered opens on what came back, set out to be read", card.section == 2 && [card.shown isEqual:@"{\n  \"error\": \"down\"\n}"], card.shown);
+  MVCheck(@"card: what a rule answered opens on what came back, set out to be read", card.section == 2 && [card.shown isEqual:@"error: \"down\""], card.shown);
   [window pokeClick:@"networkHeaders"];
   MVPump(0.1);
   NSString *headers = [NSString stringWithFormat:@"%@\nAuthorization\t•••\n\n%@\nContent-Type\tapplication/json\n", MVWord(@"Request"), MVWord(@"Response")];

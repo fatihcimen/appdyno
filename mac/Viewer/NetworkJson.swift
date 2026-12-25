@@ -8,7 +8,7 @@ private let deepest = 64
 
 /// One value of a body, by where it stands there. What it holds comes right after it, up to `after`.
 struct JsonValue {
-  enum Kind { case object, list, text, number, word }
+  enum Kind { case object, list, text, number, word, hidden }
   let kind: Kind
   /// Where its key is written, in its quotes: none in a list, nor for the body itself.
   let key: NSRange?
@@ -18,17 +18,20 @@ struct JsonValue {
   var written: NSRange
   var count = 0
   var after: Int
+  var isEmpty: Bool { count < 1 }
 }
 
 /// A JSON object or list whole: its values in the order they came, the body itself the first.
 struct JsonBody {
   let source: NSString
+  let units: [unichar]
   let values: [JsonValue]
 
   init?(_ text: NSString) {
     var reader = JsonReader(text)
     guard let values = reader.whole() else { return nil }
     source = text
+    units = reader.units
     self.values = values
   }
 
@@ -63,12 +66,28 @@ struct JsonBody {
     return steps.reversed().joined()
   }
 
+  /// The same as a person reads it, from the whole body, `$`, on: a key such a path cannot hold stands in its quotes.
+  func shownPath(_ at: Int) -> String {
+    var steps: [String] = [], one = at
+    while let parent = values[one].parent {
+      let key = key(one)
+      if let written = values[one].key {
+        steps.append(isPathKey(key) ? ".\(key)" : "[\(source.substring(with: written))]")
+      } else { steps.append("[\(key)]") }
+      one = parent
+    }
+    return "$" + steps.reversed().joined()
+  }
+
   /// What a person copies of a value: a string's own characters, else the value as it was sent.
   func copied(_ at: Int) -> String {
     let written = written(at)
     return values[at].kind == .text ? jsonUnquoted(written) ?? written : written
   }
 }
+
+/// What stands in the place of a value that was hidden, in quotes where it was a string.
+let jsonHidden = "•••"
 
 /// A string's own characters, its escapes read as JSON reads them: nil where they are not JSON's.
 func jsonUnquoted(_ written: String) -> String? {
@@ -107,7 +126,7 @@ enum JsonMark {
 /// One JSON text, read a unit at a time.
 private struct JsonReader {
   private let source: NSString
-  private let units: [unichar]
+  let units: [unichar]
   private var place = 0
   private var values: [JsonValue] = []
 
@@ -149,7 +168,7 @@ private struct JsonReader {
       || jsonUnquoted(source.substring(with: string)) != nil
   }
 
-  /// A number, `true`, `false` or `null`, as JSON writes one.
+  /// A number, `true`, `false` or `null`, as JSON writes one; or what stands for one that was hidden.
   private mutating func plain() -> JsonValue.Kind? {
     let from = place
     while let c = next, !JsonMark.ends(c) { place += 1 }
@@ -159,7 +178,7 @@ private struct JsonReader {
       return written.allSatisfy(JsonMark.isNumbers) ? .number : nil
     }
     let word = source.substring(with: NSRange(location: from, length: place - from))
-    return ["true", "false", "null"].contains(word) ? .word : nil
+    return word == jsonHidden ? .hidden : ["true", "false", "null"].contains(word) ? .word : nil
   }
 
   private mutating func value(key: NSRange?, parent: Int?, index: Int, depth: Int) -> Bool {
@@ -171,8 +190,8 @@ private struct JsonReader {
     case JsonMark.open: kind = .object
     case JsonMark.opens: kind = .list
     case JsonMark.quote:
-      guard string() != nil else { return false }
-      kind = .text
+      guard let string = string() else { return false }
+      kind = string.length == 5 && source.substring(with: string) == "\"\(jsonHidden)\"" ? .hidden : .text
     default:
       guard let plain = plain() else { return false }
       kind = plain
@@ -223,29 +242,30 @@ private struct JsonReader {
   JsonBody(text).map { JsonNode($0, at: 0) }
 }
 
-/// A value of a body as an outline takes it: one object to a value, as long as the body stands.
+/// A value of a body as an outline takes it: one object to a value, as long as the body stands, made as it is shown.
 final class JsonNode: NSObject, MVJsonNode {
   let body: JsonBody
   let at: Int
-  private(set) lazy var children: [any MVJsonNode]? = {
-    let kind = body.values[at].kind
-    return kind == .object || kind == .list ? body.held(by: at).map { JsonNode(body, at: $0) } : nil
-  }()
+  private(set) lazy var nodes: [JsonNode] = body.held(by: at).map { JsonNode(body, at: $0) }
 
   init(_ body: JsonBody, at: Int) {
     self.body = body
     self.at = at
   }
 
+  var own: JsonValue { body.values[at] }
+  var holds: Bool { own.kind == .object || own.kind == .list }
   var key: String { body.key(at) }
   var path: String? { body.path(at) }
   var value: String { body.copied(at) }
+  var children: [any MVJsonNode]? { holds ? nodes : nil }
 
+  /// What a value says: as it was written, or how much an object or a list holds.
   var text: String {
-    let own = body.values[at]
+    let count = MVCount(UInt(own.count)), one = own.count == 1
     switch own.kind {
-    case .object: return "{\(own.count)}"
-    case .list: return "[\(own.count)]"
+    case .object: return own.isEmpty ? "{}" : "{ " + MVFormat(one ? "%@ key" : "%@ keys", [count]) + " }"
+    case .list: return own.isEmpty ? "[]" : "[ " + MVFormat(one ? "%@ item" : "%@ items", [count]) + " ]"
     default: return body.written(at)
     }
   }

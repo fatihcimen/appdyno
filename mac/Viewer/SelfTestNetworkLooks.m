@@ -4,6 +4,7 @@
 // iPhone over Wi-Fi card once paired, and over a capture's list. A menu kept off every screen opens on
 // none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
 // it does not act now, as the menu draws them.
+#import "NetworkCard.h"
 #import "Passes.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -301,7 +302,12 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   [menu removeFromSuperview];
   [MVFindControl(card, @"networkShape") performClick:nil];
   MVSweepLook(home, @"window: network body as its shape");
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  [MVFindControl(card, @"networkText") performClick:nil];
+  MVSweepLook(home, @"window: network body as its text");
+  [MVFindControl(card, @"networkTree") performClick:nil];
+  ((MVBodyView *)[card valueForKey:@"_answer"]).words = @"e";
+  MVSweepLook(home, @"window: network body as a tree, looked in");
+  ((MVBodyView *)[card valueForKey:@"_answer"]).words = @"";
   [pane choose:@"networkRequestWindow"];
   NSWindow *own = [pane.requestWindows objectForKey:@"1"];
   own.appearance = home.appearance;

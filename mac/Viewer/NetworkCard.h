@@ -1,6 +1,7 @@
 // What a request's card in the Network pane is made of beside its text: its head, how its time was spent, row by row,
 // a JSON body as a tree, and a picture.
-#import <AppKit/AppKit.h>
+#import "Choices.h"
+#import "Network.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -21,32 +22,34 @@ NS_ASSUME_NONNULL_BEGIN
 /// A JSON object or list whole, every key in its order and every character as it came; nil where the text is not one,
 /// is cut, or nests deeper than a person reads.
 id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
-/// The ink of a value that holds no other, by how it is written: a string, a number, true, false and null each have one.
-NSColor *MVJsonInk(NSString *value);
-
-/// A JSON body as a tree beside its text, in the well that shows the text: a switch in the well's corner, and the tree
-/// in place of the text while it is on, its rows sought by a person's words.
-@interface MVJsonTree : NSView
-/// Made the first time a JSON body shows: the switch beside what the well's corner says. `onSwitch` follows a press.
-+ (instancetype)treeIn:(NSView *)well beside:(NSView *)corner onSwitch:(void (^)(void))onSwitch;
-/// The body shown, or nil where there is none of JSON: the switch then hides, and so does the tree.
-- (void)showJson:(nullable NSString *)text;
-/// A person's choice, which holds from one request to the next; and whether the tree stands in the well now.
-@property(nonatomic) BOOL on;
-@property(nonatomic, readonly) BOOL showing;
-/// The words its rows are sought by; the rows that show, each as `key: text`, a level in by two spaces; and how many match.
-@property(nonatomic, copy) NSString *words;
-- (void)seek;
-@property(nonatomic, readonly) NSArray<NSString *> *rows;
-@property(nonatomic, readonly) NSString *count;
-/// Copy Value and Copy Path for the row chosen, or the row its menu opened on.
-- (void)copyValue:(nullable NSMenuItem *)item;
-- (void)copyPath:(nullable NSMenuItem *)item;
+/// A body of a request, sent or received: a JSON one as a tree, as its text or as its shape, as a person chose last, any
+/// other as its text, a picture drawn; under a bar with what it is, what is looked for in it, and Copy.
+@interface MVBodyView : NSView <MVTakesTextSize>
+/// The body that came back, or that was sent, of these parts of the request `entry`; told again of the same request, what
+/// was opened, chosen, looked for and in sight stays.
+- (void)showParts:(NSDictionary *)parts of:(NSDictionary *)entry answer:(BOOL)answer;
+/// The words the list was searched by, which its find field begins with where the body has them; and the words in the field.
+@property(nonatomic, copy) NSString *listWords, *words;
+/// A value's requests alone are asked for, or a rule that answers with another in the place of the one at a path; and why
+/// no rule can be made now, nil where one can.
+@property(nonatomic, copy, nullable) void (^onOnly)(NSString *value);
+@property(nonatomic, copy, nullable) void (^onAnswer)(NSString *path);
+@property(nonatomic, copy, nullable) NSString *_Nullable (^whyNoRule)(void);
+/// Edit's find: the field, the next place, the one before; and whether one would do anything.
+- (void)find:(NSTextFinderAction)action;
+- (BOOL)finds:(NSTextFinderAction)action;
+/// What it shows as a person reads it; what it says the body is; which place of how many; and the path of the value chosen.
+@property(nonatomic, readonly) NSString *shown, *kind, *count, *path;
+/// The ink a piece of what it shows is drawn in, where it first stands: for its check.
+- (nullable NSColor *)inkOf:(NSString *)piece NS_SWIFT_NAME(ink(of:));
 @end
 
-/// Copy Value and Copy Path, as a tree's row menu and the Network menu have them: aimed at `target`, or with none at
+/// What is done with a value of a JSON body, as its menu and the Network menu have it: aimed at `target`, or with none at
 /// whatever has the keyboard.
 NSArray<NSMenuItem *> *MVJsonTreeItems(id _Nullable target);
+
+/// Why a part of a request has no body to show: what came back, or what was sent.
+NSString *MVNetworkBodyNone(NSDictionary *parts, NSDictionary *entry, BOOL answer);
 
 /// How a request's time was spent, a row for each phase the session measured: each where it began and as long as it
 /// took, on one scale, the wait for the server in the accent. A handshake measured within its connection stands at the
@@ -66,8 +69,6 @@ NSString *MVNetworkMeasured(NSDictionary *timings);
 
 /// A picture a request sent or got, in the well in place of its text: drawn whole, as large as it is or as the well.
 @interface MVBodyPicture : NSImageView
-/// Made as the first shows, in the well, clear of what its corner says.
-+ (instancetype)pictureIn:(NSView *)well;
 /// Draws the picture the bytes in base64 hold; NO where they hold none that draws, and it shows nothing.
 - (BOOL)showBase64:(NSString *)base64;
 /// What it is, as its kind and its size in pixels: `PNG · 120 × 80`.

@@ -136,12 +136,15 @@ static void checkShape(MVWindow *window, MVNetworkPane *pane) {
   choose(pane, @"8");
   [pane show:@{@"op": @"network", @"detail": partsOf(request(8, @"POST", @"https://b.test/pay", 500), @"{\"error\":\"down\"}", @"{error: string}")}];
   NSString *next = card.shown;
-  [window pokeClick:@"networkBody"];
+  [window pokeClick:@"networkText"];
   MVPump(0.1);
   NSString *body = card.shown;
   [pane show:@{@"op": @"network", @"detail": partsOf(request(8, @"POST", @"https://b.test/pay", 500), @"down", nil)}];
+  MVPump(0.05);
   BOOL plain = MVFindControl(card, @"networkShape").isHiddenOrHasHiddenAncestor;
-  MVCheck(@"shape: a JSON body is read as its shape where a person chose it, from one request to the next, and as it was sent again; a body with none offers none", [shown isEqual:shape] && [next isEqual:@"{error: string}"] && [body hasPrefix:@"{\n  \"error\""] && plain, [NSString stringWithFormat:@"%@ | %@ | %@", shown, next, body]);
+  // a person's choice holds: left as one has it at first
+  [MVFindControl(card, @"networkTree") performClick:nil];
+  MVCheck(@"shape: a JSON body is read as its shape where a person chose it, from one request to the next, and as its text again; a body with none offers none", [shown isEqual:shape] && [next isEqual:@"{error: string}"] && [body hasPrefix:@"{\n  \"error\""] && plain, [NSString stringWithFormat:@"%@ | %@ | %@", shown, next, body]);
 }
 
 /// A request in a window of its own: named by its method and path, asked for whole, told its parts, asked for again as
@@ -189,7 +192,7 @@ static void checkFile(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSInteger network = [bar indexOfItemWithTitle:MVWord(@"Network")], windows = [bar indexOfItemWithTitle:MVWord(@"Window")];
   NSArray *more = [[(NSMenu *)[pane valueForKey:@"_menu"] itemArray] valueForKey:@"identifier"];
   NSArray *deeds = [[bar itemAtIndex:network].submenu.itemArray valueForKey:@"identifier"];
-  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkByTime"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"];
+  BOOL twins = [deeds containsObject:@"networkClear"] && [deeds containsObject:@"networkByTime"] && [deeds containsObject:@"copyValue"] && [deeds containsObject:@"copyPath"] && [deeds containsObject:@"answerWithValue"];
   BOOL joined = [file indexOfItemWithTitle:MVWord(@"Open…")] >= 0 && [file indexOfItemWithTitle:MVWord(@"Save HAR…")] > [file indexOfItemWithTitle:MVWord(@"Open…")] && network == windows - 1 && ![more containsObject:@"networkSave"] && twins;
   MVNetworkMenuLeave(bar);
   MVCheck(@"file: Save HAR… stands in File while the window is key, out of More, the Network menu before Window with More's items and a tree's copies, and both leave with it", joined && [itemsOf([bar itemWithTitle:MVWord(@"File")].submenu) isEqual:before] && [bar indexOfItemWithTitle:MVWord(@"Network")] < 0, [file.itemArray valueForKey:@"title"]);

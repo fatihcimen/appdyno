@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Ağ penceresinde bir JSON gövdesindeki değerin menüsü vardır: **Anahtarı ve Değeri Kopyala**, **Yalnızca Bu Değeri İçeren İstekleri Göster** ve aynı yanıtı o değer değişmiş olarak veren bir kural açan **Başka Bir Değerle Yanıtla…**.
 - `inspect_app` ile `rn_reload`, `target` verildiğinde yalnız o React Native uygulamasını yeniden yükler. Hangisi adlandırılırsa adlandırılsın Metro'ya bağlı her uygulamayı yeniden yüklüyor, yanıtı da yalnızca yeniden yüklediğini söylüyordu.
 - Uygulamanın bir zamanlayıcıyla istediği, örneğin düzenli yokladığı bir durum, bir eylemin başlattığından ayrılıyor: zaman çizelgesi onu kendi satırında, **Background**, gösterir, rapor adımların üstünde bir kez adlandırır, hiçbir eylemin yanıtı da onu saymaz. Her istek yalnızca zamanla önceki eyleme bağlanıyordu; bir yoklama bu yüzden son dokunuşun işi gibi okunuyordu. Zaman çizelgesinde, adımın çağrısı bittikten sonra başlayan bir istek de `by step 3` değil `after step 3` der.
 - Performans kapısında sürümler için `--min-samples N`: bir geçiş her iki yanda N örnek ve sakin bir makine ister, bunlar olmadan `INCONCLUSIVE` olur, 3 ile çıkar. Meşgul bir Mac'te tek bir açılış, bir notla geçiyordu. `perf compare`, `perf budget`, `perf why`, `perf comment`, bunlar için yeniden ölçen `test --measure` ve `measure --gate` bunu alır; verilmezse hiçbir şey değişmez.
@@ -21,6 +22,8 @@
 
 ### Değişenler
 
+- Ağ penceresinde bir JSON gövdesi ağaç olarak açılır; **Ağaç**, **Metin** ve **Yapı** üstünde sözcük olarak durur. **Gövdede Bul** ağaçta ve metinde aynı çalışır: her yeri işaretler, kaçıncısının göründüğünü söyler ve sonrakine gider. Listenin arandığı sözcükler gövdede hemen aranır. Ağaç yalnızca eşleşen satırları bırakıyordu, metinde Mac'in kendi arama çubuğu vardı ve ikisi de listenin aramasını bilmiyordu.
+- Gövdenin altındaki satır, seçilen değeri yoluyla adlandırır; bir tıklama yolu kopyalar.
 - Ağ penceresi artık daha çok istek gösteriyor ve liste daha yukarıda başlıyor: ilk istek pencerenin tepesinden 110 punto aşağıda. Listenin üstündeki çubuk onu **Başarısız**, **Sahte yanıt** ve **Duraklatıldı** ile, yönteme, duruma, türe ve host'a göre, her birinin sayısıyla daraltıyor, bir host'u da gizliyor.
 - Ağ penceresinin araç çubuğu artık bir Mac uygulamasınınki gibi: yakalama, **Listeyi Temizle**, arama, hız, kaçının açık olduğunu söyleyen **Kurallar**, bir isteğin ayrıntılarının nerede duracağı ve **Diğer**. Görünüm › **Araç Çubuğunu Özelleştir…** onu değiştiriyor; hepsi Ağ menüsünde de var. **Kurallar**'ın yanındaki **İstekler** kalktı: **Kurallar**'a yeniden basın.
 - Ağ penceresi 760 × 480 puntoya kadar küçültülebiliyor; önceden en az 1100 punto genişti. 900 puntodan dar bir pencerede bir isteğin ayrıntıları listenin altında duruyor; **Ayrıntılar Listenin Altında** onları daha geniş bir pencerede de oraya koyuyor.

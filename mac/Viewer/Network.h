@@ -190,8 +190,6 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
-NSAttributedString *MVNetworkBodyText(NSString *text);
-NSString *MVNetworkBodyKind(NSString *text);
 /// A socket's or a stream's messages as the parent gives them: each with when, which way, what and how long, then its
 /// text; how many there are and match; why there are none to show; and the field whose words the op chooses them by.
 NSAttributedString *MVNetworkMessagesText(NSArray *messages);
@@ -215,6 +213,11 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 - (void)forget;
 /// A deed of its Actions was chosen, by its name, or its messages are asked for: `networkCurl`, `networkMessages`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
+/// What a person does with a value of a body it shows: `networkOnlyValue` with the value itself, `networkMockFrom` with
+/// its path.
+@property(nonatomic, copy, nullable) void (^onValue)(NSString *name, NSString *said);
+/// The words the list was searched by, which the find of a body begins with.
+@property(nonatomic, copy, nullable) NSString *listWords;
 /// Why a deed of its Actions does not act on the request it shows now, as the pane says; nil where it does.
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(NSString *name);
 /// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.

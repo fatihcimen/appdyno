@@ -46,6 +46,8 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableFlow, MVWordCountFlow);
   take(MVWordTableDesign, MVWordCountDesign);
   take(MVWordTableInspector, MVWordCountInspector);
+  // the card's own shapes are the most general there are: `%@ of %@`, `%@ items`
+  take(MVWordTableNetworkCard, MVWordCountNetworkCard);
 }
 
 /// What has no `%@` is found at once; what has one is a pattern, in the table's order, so a longer row may stand first.

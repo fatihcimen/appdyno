@@ -137,8 +137,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     [pane show:detail];
   });
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"], *shapes = [card valueForKey:@"_shape"];
-  NSButton *response = MVFindControl(card, @"networkResponse"), *shape = MVFindControl(card, @"networkShape");
+  MVSegments *sections = [card valueForKey:@"_sections"];
+  NSButton *response = MVFindControl(card, @"networkResponse");
   BOOL was = sections.chosen == response.tag;
   double answer = MVNetworkTimed(home, ^{
     MVClickControl(home, response, @"networkResponse");
@@ -147,15 +147,16 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   [MVFindControl(card, @"networkHeaders") performClick:nil];
   // by a key's press, the app's own work in it: AppKit's wait for the next event as it shows the press is the system's
   double pressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [response performClick:nil]; }); }, NULL, NULL, NULL);
-  was = shapes.chosen == shape.tag;
+  NSButton *shape = MVFindControl(card, @"networkShape"), *text = MVFindControl(card, @"networkText");
+  was = shape.state == NSControlStateValueOn;
   double shaped = MVNetworkTimed(home, ^{
     MVClickControl(home, shape, @"networkShape");
   });
-  BOOL shapeCame = !was && shapes.chosen == shape.tag;
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  BOOL shapeCame = !was && shape.state == NSControlStateValueOn;
+  [text performClick:nil];
   // the shape's, the longest the main thread stays awake in it
   double shapeAwake = 0, shapePressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [shape performClick:nil]; }); }, NULL, NULL, &shapeAwake);
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  [MVFindControl(card, @"networkTree") performClick:nil];
   [list selectKeys:@[@"12400", @"12500"]];
   NSDictionary *compare = MVNetworkComparison(many[2400], many[2500], 40);
   // shown as a person gets it, its sheet sliding in: each frame of the slide a pass of the main thread, the longest held

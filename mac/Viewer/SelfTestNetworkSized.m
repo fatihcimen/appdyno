@@ -7,6 +7,7 @@
 #import "Inspector.h"
 #import "List.h"
 #import "Network.h"
+#import "NetworkCard.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -147,8 +148,8 @@ static void checkEmptied(void) {
   [pane leaveHome];
 }
 
-/// Large chosen while a request's card stood closed on its JSON body, its tree not switched on: opened again, the card
-/// stands at that size at once, and the tree as it is switched on.
+/// Large chosen while a request's card stood closed on its JSON body: opened again, the card stands at that size at
+/// once, its body's text and its tree alike.
 static void checkCardAndTree(void) {
   MVNetworkPane *pane = filled(3, YES);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -158,20 +159,27 @@ static void checkCardAndTree(void) {
   MVSegments *sections = [card valueForKey:@"_sections"];
   sections.chosen = 2;
   sections.onChoose(2);
-  NSOutlineView *tree = [[card valueForKey:@"_tree"] valueForKey:@"_outline"];
-  CGFloat small = wordsOf(card), row = tree.rowHeight;
-  [list selectKey:nil];
-  MVSetPaneText(MVPaneTextLarge);
-  taken();
-  CGFloat kept = wordsOf(card), rowKept = tree.rowHeight;
-  [list selectKey:@"10001"];
-  CGFloat opened = wordsOf(card);
-  MVCheck(@"network: a request's card opened again on a text size chosen while it stood closed stands at that size at once", small > 0 && kept == small && opened > small, [NSString stringWithFormat:@"its words %.1f pt at Small, %.1f kept closed, %.1f opened", small, kept, opened]);
-  NSButton *toggle = MVFindControl(card, @"networkTree");
-  [toggle sendAction:toggle.action to:toggle.target];
-  MVCheck(@"network: a body's tree switched on, on a text size chosen while it stood hidden, stands at that size at once", tree && rowKept == row && tree.rowHeight > row, [NSString stringWithFormat:@"a row %.0f pt at Small, %.0f kept hidden, %.0f switched on", row, rowKept, tree.rowHeight]);
-  MVSetPaneText(MVPaneTextSmall);
-  taken();
+  CGFloat (^tree)(void) = ^{
+    return ((NSOutlineView *)MVViewNamed(card, @"networkTreeRows")).rowHeight;
+  };
+  CGFloat (^text)(void) = ^{
+    NSTextStorage *words = MVFindText(card, @"networkBodyText").textStorage;
+    return words.length ? [(NSFont *)[words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] pointSize] : 0;
+  };
+  for (NSString *mode in @[@"networkText", @"networkTree"]) {
+    CGFloat (^sized)(void) = [mode isEqual:@"networkTree"] ? tree : text;
+    [MVFindControl(card, mode) performClick:nil];
+    CGFloat small = sized();
+    [list selectKey:nil];
+    MVSetPaneText(MVPaneTextLarge);
+    taken();
+    CGFloat kept = sized();
+    [list selectKey:@"10001"];
+    CGFloat opened = sized();
+    MVCheck([NSString stringWithFormat:@"network: a request's card opened again on a text size chosen while it stood closed stands at that size at once, %@", mode], small > 0 && kept == small && opened > small, [NSString stringWithFormat:@"%.1f pt at Small, %.1f kept closed, %.1f opened", small, kept, opened]);
+    MVSetPaneText(MVPaneTextSmall);
+    taken();
+  }
   [pane leaveHome];
 }
 

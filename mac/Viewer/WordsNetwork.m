@@ -72,14 +72,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Sending it again from this Mac", "Bu Mac'ten yeniden gönderiliyor"},
     {"Send %@ %@ again from this Mac?", "%1$@ %2$@ bu Mac'ten yeniden gönderilsin mi?"},
     {"Its server acts on it again as it did the first time: an order, a payment or a message may go twice.", "Sunucusu onu ilk seferki gibi yeniden işler: bir sipariş, bir ödeme ya da bir mesaj iki kez gidebilir."},
-    // a JSON body as a tree
-    {"Show as Tree", "Ağaç Olarak Göster"},
-    {"Show as Text", "Metin Olarak Göster"},
-    {"Search JSON", "JSON'da Ara"},
-    {"%@ match", "%@ eşleşme"},
-    {"The body as a tree", "Ağaç olarak gövde"},
-    {"Copy Value", "Değeri Kopyala"},
-    {"Copy Path", "Yolu Kopyala"},
     // a picture in a body
     {"The picture it holds", "İçerdiği resim"},
     {"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", "%@ boyutunda bir resim, bütün olarak tutulmadı: burada gösterilmek üzere yalnızca 64 kB ya da daha küçük olanı tutulur"},
@@ -150,10 +142,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Copy as URLSession", "URLSession Olarak Kopyala"},
     {"Copy as fetch with Real Values", "Gerçek Değerlerle fetch Olarak Kopyala"},
     {"Copy as URLSession with Real Values", "Gerçek Değerlerle URLSession Olarak Kopyala"},
-    // a JSON body's shape, as an agent reads it
     {"Body (request)", "Gövde"},
-    {"Shape", "Yapı"},
-    {"Body or its shape", "Gövde ya da yapısı"},
     {"Different, but hidden", "Farklı, ama gizli"},
     {"A rule could not look in its body: over 64 KB, compressed or of no stated length", "Bir kural gövdesine bakamadı: 64 KB'tan büyük, sıkıştırılmış ya da uzunluğu belirtilmemiş"},
     {"To see both, close this, turn on Show Real Values in More and compare again", "İkisini de görmek için bunu kapatın, Diğer'de Gerçek Değerleri Göster'i açın ve yeniden karşılaştırın"},

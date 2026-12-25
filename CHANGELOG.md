@@ -6,6 +6,7 @@
 
 ### Added
 
+- A value of a JSON body has a menu in the Network window: **Copy Key and Value**, **Show Only Requests With This Value**, and **Answer With Another Value…**, which opens a rule that gives the same answer with that value changed.
 - `rn_reload` on `inspect_app` with `target` reloads that React Native app alone. It reloaded every app connected to the Metro, whichever was named, and said only that it had reloaded.
 - What an app asks on a timer, as a status it polls, is told apart from what an action began: a timeline shows it in a row of its own, **Background**, a report names it once above the steps, and no action's answer counts it. Time alone tied each request to the action before it, so a poll read as the work of whatever was tapped last. A request that began once a step's call had ended says `after step 3` in the timeline, not `by step 3`.
 - `--min-samples N` on the performance gate, for a release: a pass takes N samples on each side and a quiet machine, and is `INCONCLUSIVE` without them, exit 3. One start on a busy Mac passed with a note. `perf compare`, `perf budget`, `perf why`, `perf comment`, `test --measure`, which measures again for them, and `measure --gate` take it; without it nothing changes.
@@ -21,6 +22,8 @@
 
 ### Changed
 
+- A JSON body in the Network window opens as a tree, and **Tree**, **Text** and **Shape** stand in words over it. **Find in Body** works the same in the tree and in the text: it marks every place, says which of how many is shown, and goes to the next. Words the list was searched by are looked for in the body at once. The tree kept only the rows that matched, the text had the Mac's own find bar, and neither knew of the list's search.
+- The line under a body names the value chosen by its path; a click copies it.
 - The Network window shows more and starts higher: the first request stands 110 points under the window's top. A bar over the list narrows it by **Failed**, **Mocked** and **Paused**, by method, status, type and host, each with its count, and hides a host.
 - The Network window's toolbar is a Mac app's: capture, **Clear List**, search, speed, **Rules** with how many are on, where a request's details stand, and **More**. View › **Customize Toolbar…** changes it, and the Network menu has all of it too. **Requests** beside **Rules** is gone: press **Rules** again.
 - The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.

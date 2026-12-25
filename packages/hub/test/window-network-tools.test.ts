@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { captureFolder, writeControl } from '@appdyno/core';
-import { captures, DEFAULT_POLICY } from '@appdyno/ops';
+import { captures, DEFAULT_POLICY, ruleStep } from '@appdyno/ops';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { networkTools } from '../src/window-network-tools.js';
@@ -15,10 +15,14 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(state, { recursive: true, force: true }));
 
-/** What the window is told of the one request a proxy capture logged as `line`. */
-async function shown(line: Record<string, unknown>) {
+/** The tools of a window whose proxy capture logged the one request `line`, answered with `body`, and what they told it. */
+function toolsOn(line: Record<string, unknown>, body?: string) {
   const device = new FakeDevice(nextSerial());
   const { dir, log } = captureFolder();
+  if (body !== undefined) {
+    const kept = { requestHeaders: {}, responseHeaders: {}, responseBody: body };
+    writeFileSync(join(dir, 'bodies', '0.json'), JSON.stringify(kept));
+  }
   writeControl(dir, { bodies: true, rules: [] });
   writeFileSync(log, JSON.stringify({ at: 1_000, method: 'GET', url: 'http://a.test/y', ...line }));
   captures.write(device.serial, {
@@ -36,6 +40,12 @@ async function shown(line: Record<string, unknown>) {
     () => undefined,
     () => Promise.reject(new Error('no op is called for a request shown')),
   );
+  return { tools, told };
+}
+
+/** What the window is told of that request, chosen in its list. */
+async function shown(line: Record<string, unknown>) {
+  const { tools, told } = toolsOn(line);
   await tools.detail(0);
   return told.at(-1);
 }
@@ -53,4 +63,24 @@ it("gives with a request that failed the transport's own number, by which the wi
   expect(await shown({ status: 0, ms: 2, bytes: 0, error, code: -1009 })).toMatchObject({
     detail: { id: 0, request: { error, code: -1009 } },
   });
+});
+
+it.each([
+  ['a number', 'items[1].price', 'items[1].price=7.5'],
+  ['a text that no other value reads as', 'plan', 'plan=free'],
+  ['a text that reads as a number, in its quotes', 'code', 'code="42"'],
+  ['null', 'next', 'next=null'],
+  ['one that is hidden, left for the person to write', 'token', 'token='],
+  ['one hidden with no quotes around it', 'pin', 'pin='],
+  ['one the answer no longer has', 'gone.away', 'gone.away='],
+])("opens a rule that changes one value of the server's answer: %s", async (_, set, word) => {
+  const { tools, told } = toolsOn(
+    { status: 200, detail: '0' },
+    '{"items":[{"price":3},{"price":7.5}],"plan":"free","code":"42","next":null,"token":"tok-0042","pin":4321}',
+  );
+  await tools.mockFrom(0, set);
+  const { rule, fields } = told.at(-1) as { rule: string; fields: Record<string, string> };
+  expect(ruleStep(rule).args).toEqual({ request: 'a.test/y', method: 'GET', set: [word] });
+  expect(fields).toMatchObject({ host: 'a.test', path: '/y', method: 'GET' });
+  expect(fields.body).toBeUndefined();
 });

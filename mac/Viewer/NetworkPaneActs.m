@@ -264,6 +264,17 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVPaneSend(self, m);
 }
 
+/// A value of a body on a card: the requests that hold it alone, or a rule that answers with another in its place.
+- (void)act:(NSString *)name value:(NSString *)said on:(nullable NSString *)key {
+  if ([name isEqual:@"networkOnlyValue"]) {
+    // a search is of words: a value of several lines is found by them all
+    _filter.words = [[said componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet] componentsJoinedByString:@" "];
+    return;
+  }
+  if ([self whyOff:name on:key]) return;
+  MVPaneSend(self, @{@"op": @"control", @"name": @"networkMockFrom", @"id": @(key.integerValue), @"set": said});
+}
+
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(MVRow *)row {
   NSMutableArray<NSAccessibilityCustomAction *> *actions = [NSMutableArray array];
   __weak MVNetworkPane *weak = self;
