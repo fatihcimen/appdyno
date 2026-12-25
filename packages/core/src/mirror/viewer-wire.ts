@@ -281,6 +281,8 @@ export type ViewerOrder = Staged &
         entries?: unknown[];
         /** How many requests that ended the capture holds: `entries` are the latest of them, to the most a read lists. */
         total?: number;
+        /** The app the requests are of, by its own name; none where the capture is of the whole device. */
+        app?: string;
         /** What the op said of the capture, as it said it. */
         note?: unknown;
         ways?: NetworkVia[];
