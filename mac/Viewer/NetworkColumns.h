@@ -65,15 +65,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)bands:(NSInteger)at;
 @end
 
-/// Where a column shows before a person chose: in every list, in a wide one, or once asked for.
-typedef NS_ENUM(NSInteger, MVNetworkColumnShow) { MVNetworkColumnAlways,
-                                                  MVNetworkColumnWide,
-                                                  MVNetworkColumnAsked };
-
-/// The columns by the keys they sort by, in the order they stand at first; where each shows, how wide it starts at the
-/// pane's own text size, and whether it is one no person hides.
+/// The columns by the keys they sort by, in the order they stand at first; the list's width from which each stands in it
+/// before a person chose, 0 in every list and less than none only once asked for; how wide it starts, both at the pane's
+/// own text size; and whether it is one no person hides.
 NSArray<NSString *> *MVNetworkColumnKeys(void);
-MVNetworkColumnShow MVNetworkColumnShows(NSString *key);
+double MVNetworkColumnRoom(NSString *key);
 double MVNetworkColumnStart(NSString *key);
 BOOL MVNetworkColumnStays(NSString *key);
 /// The list's columns, each with its name in the window's language, its widths and what it sorts by.

@@ -48,7 +48,7 @@ static BOOL painted(NSTableView *table, NSRect box) {
   return NO;
 }
 
-/// A request open beside a narrow list: the path and what tells it apart have the room, and the list is as it was after.
+/// A request open under a narrow list: the path and what tells it apart have the room, and the list is as it was after.
 static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSTableView *table = list.tableView;
@@ -76,7 +76,7 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   MVPump(0.1);
   NSString *narrow = shownColumns(table);
   double path = [table tableColumnWithIdentifier:@"path"].width;
-  MVCheck(@"apart: beside a request open in a narrow window the path has the room of the number, the host, the start and the size", [wide isEqual:@"mark id status method path host at ms size"] && [narrow isEqual:@"mark status method path ms"] && path >= 180, [NSString stringWithFormat:@"%@ | %@ | path %.0f", wide, narrow, path]);
+  MVCheck(@"apart: over a request open in the narrowest window the path has the room of the number and the host", [wide isEqual:@"mark id status method path host at ms size"] && [narrow isEqual:@"mark status method path at ms size"] && path >= 300, [NSString stringWithFormat:@"%@ | %@ | path %.0f", wide, narrow, path]);
   [pane chooseRequest:@""];
   [home setContentSize:NSMakeSize(1500, 700)];
   MVPump(0.1);

@@ -25,7 +25,7 @@
 - The Network window shows more and starts higher: the first request stands 110 points under the window's top. A bar over the list narrows it by **Failed**, **Mocked** and **Paused**, by method, status, type and host, each with its count, and hides a host.
 - The Network window's toolbar is a Mac app's: capture, **Clear List**, search, speed, **Rules** with how many are on, where a request's details stand, and **More**. View › **Customize Toolbar…** changes it, and the Network menu has all of it too. **Requests** beside **Rules** is gone: press **Rules** again.
 - The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.
-- The Network list's columns can be shown, hidden, moved and fitted, and stand so in the next window. The status comes first. Each request's number and start show where the list is wide.
+- The Network list's columns can be shown, hidden, moved and fitted, and stand so in the next window. The status comes first. Each request's start shows beside a request open too, and its number where the list is wide.
 - Grouped by host, a click closes a host over its requests and opens it again.
 - The Network window's title is the app whose requests it lists, with the device and the way they are captured under it.
 

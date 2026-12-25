@@ -314,10 +314,15 @@ static void checkNames(void) {
   [pane.home setContentSize:NSMakeSize(760, 480)];
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   BOOL right = YES;
+  pane.home.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+  MVPump(0.05);
+  // by when each began, before anyone sorted it
+  double first = reads(list.tableView.headerView);
+  MVCheck(@"ink: as the list opens, the column it is sorted by is told from the others", first > 11, [NSString stringWithFormat:@"%.1f", first]);
   for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
     pane.home.appearance = [NSAppearance appearanceNamed:look];
-    // by when each began, whose column a narrow list has not
-    [list sortBy:@"at"];
+    // by the host, whose column a narrow list has not
+    [list sortBy:@"host"];
     MVPump(0.05);
     double quiet = reads(list.tableView.headerView);
     [list sortBy:@"path"];
