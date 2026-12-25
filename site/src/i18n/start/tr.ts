@@ -50,7 +50,7 @@ export const tr: StartWords = {
     brew: 'Homebrew ile:',
     dmg: 'Ya da terminal olmadan: sürümlerden .dmg dosyasını indirip Applications’a sürükleyin.',
     needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
-    then: 'Sonra menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın. Oradaki PATH’e Ekle, terminalinize appdyno komutunu verir.',
+    then: 'Sonra kenar çubuğundaki Yapay Zekâ İstemcileri’ni açın, kullandığınız istemcinin yanındaki Ekle’yi seçin ve o istemciyi yeniden başlatın. Menü çubuğundaki PATH’e Ekle, terminalinize appdyno komutunu verir.',
     download: 'Son sürümü indirin',
     link: 'Mac uygulaması, eksiksiz',
   },

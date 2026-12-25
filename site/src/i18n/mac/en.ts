@@ -11,7 +11,8 @@ export const en = {
   dmg: 'A .dmg from the latest release: drag the app to Applications.',
   download: 'Download for Mac',
   needs: 'Apple silicon, macOS 13.5 or newer. It carries its own Node.',
-  clients: 'Then choose Add to All AI Clients in its menu bar, and restart the client.',
+  clients:
+    'It works on its own. For an AI client to drive your devices too, open AI Clients in its sidebar, choose Add beside the one you use, and restart that client.',
   hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB.',
   hubSource: 'The hub as the README shows it, taken on a live simulator.',
   network: {
@@ -37,7 +38,10 @@ export const en = {
         'Performance as it happens',
         'Frame rate, CPU and memory read live, and Measure Launch, Scroll and Journey a click away.',
       ],
-      ['Your AI clients', 'Add to All AI Clients adds appdyno to every MCP client on this Mac.'],
+      [
+        'The AI clients you choose',
+        'AI Clients lists the MCP clients on this Mac: add appdyno to one or more of them, and test each.',
+      ],
     ],
   },
   docs: 'The window and the hub, in full',
