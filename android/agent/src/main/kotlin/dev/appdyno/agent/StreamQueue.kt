@@ -94,3 +94,32 @@ class StreamQueue(
         const val ASK_AGAIN_MS = 500L
     }
 }
+
+/**
+ * A keyframe asked of a running encoder. The ask marks the next frame it is given, and a screen that stands still gives
+ * it none: only a new encoder, whose first frame is a keyframe, answers then. (Pure, unit tested.)
+ */
+class KeyAsk(private val now: () -> Long) {
+    /** Of this encoder's last frame; none yet. */
+    private var cameAt: Long? = null
+    private var askedAt: Long? = null
+
+    fun asked() {
+        askedAt = now()
+    }
+
+    fun came(isKey: Boolean) {
+        cameAt = now()
+        if (isKey) askedAt = null
+    }
+
+    /** Asked, and no frame since the ask or since the last that came, for longer than a moving screen's take. */
+    fun needsNewEncoder(): Boolean {
+        val since = maxOf(askedAt ?: return false, cameAt ?: return false)
+        return now() - since >= NO_FRAME_MS
+    }
+
+    companion object {
+        const val NO_FRAME_MS = 300L
+    }
+}

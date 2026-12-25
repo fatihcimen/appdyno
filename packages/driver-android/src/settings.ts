@@ -11,6 +11,7 @@ import { isOwn, ownParts } from './own-settings.js';
 import { AndroidPower } from './power.js';
 import { AndroidRadios, OVER_ITS_NETWORK } from './radios.js';
 import { AndroidRecord } from './record-kept.js';
+import { leadAgain, leadPort, loopbackPort, unleadPort } from './reverse.js';
 import { AndroidScale } from './scale.js';
 import { AndroidShaping } from './shaping.js';
 import { AndroidSight } from './sight.js';
@@ -393,17 +394,20 @@ export class AndroidSettings implements DeviceSettings {
    */
   private async setProxy(value: string) {
     const was = await this.get('proxy');
-    const loopback = (v: string) => /^(127\.0\.0\.1|localhost):(\d+)$/.exec(v)?.[2];
     if (value !== 'none' && value !== ':0' && !/^[\w.-]+:\d+$/.test(value))
       throw new DeviceError('INVALID_ARGUMENT', `proxy: host:port or none, not ${value}`);
-    const port = loopback(value);
-    if (port) await this.adb.run(['-s', this.serial, 'reverse', `tcp:${port}`, `tcp:${port}`]);
+    const port = loopbackPort(value);
+    if (port) await leadPort(this.adb, this.serial, port);
     await this.sh(`settings put global http_proxy ${value === 'none' ? ':0' : shq(value)}`);
     if (value === 'none') await this.sh('settings delete global http_proxy');
-    const old = loopback(was);
-    if (old && old !== port)
-      await this.adb
-        .run(['-s', this.serial, 'reverse', '--remove', `tcp:${old}`])
-        .catch(() => undefined);
+    const old = loopbackPort(was);
+    if (old && old !== port) await unleadPort(this.adb, this.serial, old);
+  }
+
+  /** The way to a proxy on this Mac, made again where the connection that held it was lost. */
+  async proxyAgain(proxy: string) {
+    const port = loopbackPort(proxy);
+    if (!port || (await this.get('proxy')) !== proxy) return undefined;
+    return leadAgain(this.adb, this.serial, port);
   }
 }

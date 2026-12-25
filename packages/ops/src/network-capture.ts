@@ -11,6 +11,7 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
+import { lackingSince, noted } from './network-lost.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
@@ -36,6 +37,8 @@ const Capture = z.object({
   /** A request no rule takes fails. */
   unmatched: z.literal('fail').optional(),
   owner: Owner.optional(),
+  /** When the device's way to the proxy was last made again: what the app asked for while it was lost is in no list. */
+  lostUntil: z.number().optional(),
   /**
    * Who started it, who set its throttle, and who made each rule, by the rule's id: a client by the name it gave, a
    * flow by its file, `cli` for a command line. A label for a person, as a client names itself; never a check.
@@ -114,10 +117,14 @@ export async function readCapture(
   bare = false,
 ): Promise<NetworkAnswer | undefined> {
   if (c.via === 'proxy' && !byOwnProxy(c)) return undefined;
-  return must(wayOf(s, c), "the device's capture").read(
+  const answer = await must(wayOf(s, c), "the device's capture").read(
     must(c.handle, "the capture's handle"),
     bare,
   );
+  if (bare) return answer;
+  const again =
+    byOwnProxy(c) && c.proxy ? await s.device.settings.proxyAgain?.(c.proxy) : undefined;
+  return lackingSince(captures, s.device.serial, c, again ? noted(answer, again) : answer, again);
 }
 
 /**

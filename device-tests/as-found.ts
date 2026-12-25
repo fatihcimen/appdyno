@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect } from 'vitest';
-import { changed, putBack, readState, type State } from './found-state.js';
+import { changed, putItBack, readState, type State } from './found-state.js';
 import { devicesOfRun } from './run-devices.js';
 
 /**
@@ -54,10 +54,8 @@ if (devices.length > 0) {
         const { now, left } = await leftOf(id, was);
         if (!now) console.warn(`${id}: what this file left of it is not known, it did not answer`);
         else
-          for (const [file, args] of putBack(id, was, now))
-            await run(file, args).catch((e: unknown) => {
-              console.warn(`${id}: not put back: ${e instanceof Error ? e.message : String(e)}`);
-            });
+          for (const why of await putItBack(id, was, now, run))
+            console.warn(`${id}: not put back: ${why}`);
         return left.map((what) => `${id}: ${what}`);
       }),
     );

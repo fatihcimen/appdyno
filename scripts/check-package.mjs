@@ -163,7 +163,10 @@ async function drive(device, app, keys) {
     await call('launch_app', { app });
     const screen = textOf(await call('read_screen'));
     // Settings' rows may all be tappable, without a button among them
-    const ref = /^(@\S+) button /m.exec(screen) ?? /^(@\S+) tappable /m.exec(screen);
+    // a run of them says its role once, over them
+    const ref =
+      /^(@\S+) (?:button|tappable) /m.exec(screen) ??
+      /^(?:button|tappable) .*: ref .*\n(@\S+) /m.exec(screen);
     if (!ref) throw new Error(`nothing to tap on the screen:\n${screen}`);
     await call('tap_screen', { ref: ref[1] });
     for (const key of keys) await call('press_key', { key });

@@ -224,7 +224,9 @@ describe("a night's soak in a release's sweep", () => {
     ];
     const r = repo();
     for (const [what, o] of cases) {
-      rmSync(join(r.dir, NIGHTS), { recursive: true, force: true });
+      // the logs too: two cases within a second have one stamp, and the second found the first's files
+      for (const left of [NIGHTS, '.ci/logs'])
+        rmSync(join(r.dir, left), { recursive: true, force: true });
       night(r, 10, o);
       expect([what, taken(r)]).toEqual([what, false]);
       const add = swept(r, EMULATOR);

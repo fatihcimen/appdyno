@@ -79,7 +79,12 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
   const disabledOn = (id: string) =>
     simctl.exec(['spawn', id, 'launchctl', 'print-disabled', 'system']);
   const off = (job: string) => new RegExp(`"${job.replaceAll('.', '\\.')}" => disabled`);
-  const LISTED = ['com.apple.assistantd', 'com.apple.healthd', 'com.apple.email.maild'];
+  const LISTED = [
+    'com.apple.chronod',
+    'com.apple.PosterBoard',
+    'com.apple.healthd',
+    'com.apple.email.maild',
+  ];
   afterAll(async () => {
     for (const id of made) await gone(id);
     process.stderr.write(
@@ -102,8 +107,7 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
     made.push(id);
     const created = Date.now();
     // written before it ever booted
-    if (kind === 'lean')
-      expect(storeOf(id)).toContain('<key>com.apple.assistantd</key>\n\t<true/>');
+    if (kind === 'lean') expect(storeOf(id)).toContain('<key>com.apple.chronod</key>\n\t<true/>');
     await simulators.boot(id);
     const booted = Date.now();
     await simctl.exec(['io', id, 'screenshot', join(shots, `${kind}.png`)]);
@@ -118,7 +122,7 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
     'a full one, made beside it, boots to its first screenshot with nothing off',
     async () => {
       const id = await toFirstShot('full');
-      expect(await disabledOn(id)).not.toMatch(off('com.apple.assistantd'));
+      expect(await disabledOn(id)).not.toMatch(off('com.apple.chronod'));
       await gone(id);
       made.splice(made.indexOf(id), 1);
     },
@@ -132,9 +136,10 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
       const disabled = await disabledOn(lean);
       for (const job of LISTED) expect(disabled).toMatch(off(job));
       // kept on, as the simulator needs them
-      expect(disabled).not.toMatch(off('com.apple.suggestd'));
+      for (const job of ['suggestd', 'gamed', 'assistantd', 'ScreenTimeAgent'])
+        expect(disabled).not.toMatch(off(`com.apple.${job}`));
       const running = await simctl.exec(['spawn', lean, 'launchctl', 'list']);
-      expect(running).not.toMatch(/\tcom\.apple\.assistantd$/m);
+      expect(running).not.toMatch(/\tcom\.apple\.chronod$/m);
       const listed = await simulatorProvider().list();
       expect(listed.find((d) => d.serial === lean)?.model).toMatch(/^lean iOS simulator /);
     },
@@ -177,7 +182,11 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
         ok(await call('answer_alert', { answer: 'allow' }));
         ok(await call('press_key', { key: 'home' }));
         ok(await call('send_push', { type: 'alert', title: 'Order 42', data: { order: '42' } }));
-        ok(await call('tap_screen', { selector: { text: 'Order 42' } }));
+        // iOS puts a notification in Spotlight's index before it shows it: half a minute after a boot the first took 2 s
+        // there, more than a tap waits for its element, and 0.2 s once the simulator was up for longer
+        const banner = { selector: { text: 'Order 42' } };
+        ok(await call('check_element', { ...banner, timeoutMs: 15_000 }));
+        ok(await call('tap_screen', banner));
         ok(await call('check_element', { selector: { id: 'push_last' }, timeoutMs: 10_000 }));
         const mark = `appdyno-lean-${String(process.pid)}`;
         ok(await call('open_link', { url: `appdyno-fixture://log/${mark}` }));
@@ -199,7 +208,7 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
       const disabled = await disabledOn(lean);
       for (const job of LISTED) expect(disabled).toMatch(off(job));
       expect(await simctl.exec(['spawn', lean, 'launchctl', 'list'])).not.toMatch(
-        /\tcom\.apple\.assistantd$/m,
+        /\tcom\.apple\.chronod$/m,
       );
     },
     LONG_MS,

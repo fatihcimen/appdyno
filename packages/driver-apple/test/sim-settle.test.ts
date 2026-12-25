@@ -81,6 +81,8 @@ function booted(early: number) {
   const said: string[] = [];
   let boots = 0;
   const simctl = {
+    // a boot looks for it, to say where its memory is not shared
+    list: () => Promise.resolve([]),
     exec: (args: string[]) => {
       said.push(args.join(' '));
       return Promise.resolve(`{

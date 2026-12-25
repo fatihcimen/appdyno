@@ -36,7 +36,6 @@
 
 ### Changed
 
-- The README and the clients guide name the versions the MCP clients were last tried with: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cline CLI 3.0.77 and MCP Inspector 2.20.0, against appdyno 1.6.1. `scripts/try-clients.mjs` connects them again after each release and writes the tables itself, with how long a new install takes to read its first screen: 1.5 s on a simulator and 834 ms on an emulator.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
 - What a pane of the Inspector is for stands out from its other buttons: **Compare**, **Set**, **Install…**, **Check Now** and **Open Apps** are on a blue tint, one in a pane at most. They looked like every button beside them.
@@ -81,7 +80,6 @@
 
 ### Fixed
 
-- **AI Clients** and the clients guide say what `claude mcp list` says in a folder you have not trusted, `Not checked`, and what to do: start `claude` there once and trust it. They said only that it should say Connected.
 - A click that copies or asserts an element waits for the screen a person sees: one made as the pane opened answered "Nothing is named there", or from the screen read when the pane was last open.
 - Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
 - Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
@@ -89,6 +87,16 @@
 - The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.
 - A request opened in the Network window while it waits for its answer shows that answer when it comes. Its card said **In flight** until another request was chosen.
 - **Send Again**, **Resume** and **Fail** in a request's own window do what they say. They sent nothing there: only the card beside the list did.
+
+## 1.6.2 - 2026-12-25
+
+appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and what no one looks at costs the Mac less.
+
+### Fixed
+
+- **AI Clients** and the clients guide say what a client answers in a folder you have not told it to trust, `Not checked`, and what to do: start the client there once and trust it. They said only that it should say Connected.
+- The README and the clients guide name the versions of the MCP clients connected to appdyno 1.6.1 on 25 December, and how long a new install takes to read its first screen: 1.5 s on a simulator and 834 ms on an emulator. They named those of 1.5.1. `scripts/try-clients.mjs` does it again after each release and writes the tables itself.
+- The iOS runner rests while nothing is asked of it, and starts on a request as it comes. It looked for one every 10 ms: at rest on a simulator it took 1.1 % of a core, now 0.03 %, and a request waited up to 10 ms before it began.
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.
 - **AI Clients** names the settings file that cannot be edited and says that Appdyno can be added once it is correct. It said only what is wrong in it, and each client keeps its file in another hidden folder.
 - **Settings** › **Figma** says a refusal once. It stood a second time under itself as Figma's last answer.
@@ -99,7 +107,7 @@
 - A mock rule that asks what a request's body holds says so where it could not look: a body over 64 kB, compressed or of no stated length. The request's line, the rule's and the Network window name it. The rule passed such a request over in silence, and read as one that does not work.
 - A simulator's keyboard corrections go off again at the first typing after `set_device restore`, or the Device pane's **Restore All**, put them back. The rest of the session typed with them on, and iOS rewrote what was typed.
 - The text size an accessibility sweep found on a simulator is written down while Apple's audit runs, which can step through other sizes. A process that died in it left the size changed.
-- Two requests compared whose token differs say so: **Hidden values differ** stands under the later one, as the two read alike, and how to see them is under the pointer.
+- Two requests compared whose token differs say so: **Different, but hidden** stands under the two, which read alike as the value is hidden in both, and how to see them is under the pointer.
 - A Network pane just opened on a device says it is checking what the device can capture. It said that the device had no requests to show until the device had answered.
 - The Mac app's Turkish calls a device "cihaz", a log "log" and a pane "panel" in every window, and a network capture that ends with the app "ağ yakalaması".
 - The Network window works from the keyboard: ⌘↩ repeats a request, ⌥⌘↩ edits it first, ⇧⌘M mocks its answer, ⌘C copies its address, ⌘K clears the list and ⌥⌘L turns between the requests and the rules. ⌃⌘R, Repeat's key before, works for one release more. A row's menu stands in groups, what is used most first.
@@ -155,6 +163,17 @@
 - With macOS in Turkish, what macOS itself writes in the app is Turkish too, as Open in a file panel, and System Settings › Language & Region can give Appdyno a language of its own. It was English, as the app never told macOS that it speaks Turkish.
 - The arrow that lists the apps in Send and Tools, and Send's check box, take a click over at least 20 points. The arrow took it over 13 by 8, and a click just beside it did nothing.
 - VoiceOver says that a simulator or an emulator started or shut down. It said that it was connected or unplugged, as a phone is.
+- `open_link` opens a page of Settings on a simulator made with **Lighter** in 9 s where it took 28 s, and the iOS runner no longer fails to start meanwhile. Settings waited 22 s for Screen Time's service, which was off. `appdyno simulator lean` turns it on again on one made before.
+- A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB: its widgets, Live Activities and gallery of wallpapers are off too, and the answer says so. Six services whose absence broke starts and boots elsewhere, Game Center's among them, are on again. `appdyno simulator lean` brings one made lean before to the new list.
+- The first text typed on a new iOS 27 simulator goes in. It was refused with `Domain 'com.apple.keyboard.predictive' not found`, and so was each one after it, until something else had written that setting.
+- A double tap, a long press and a swipe on an iPhone held upright have a time limit: one XCTest gives no answer for fails 5 s after its own length. XCTest could hold one without end, though the app had been touched: the runner was ended after about 38 s, and a second try touched the app twice.
+- An Android 17 (API 37) emulator made by Android Studio can be made lean: `appdyno emulator lean` starts it with 3 GB of RAM, its settings untouched. It was refused, and ran with the 4 GB the emulator raises it to.
+- An emulator the hub makes of a model other than the Pixel 7 draws on this Mac's GPU. With no window it drew on the CPU: a moving screen took 82 to 84 s of CPU a minute, and takes 15 to 20 s now. `appdyno doctor` says what an emulator really draws by; it said “unknown” of each one appdyno started.
+- An Android phone's window that comes back in sight, or is chosen again in the hub, shows the screen as it is within about half a second also where the screen stands still. It could show the picture from before it was covered until something on the screen moved.
+- Closing a simulator's window turns the simulator's accessibility and automation switches off again if the window turned them on, and so does the end of an appdyno that was killed. They stayed on, so its apps went on answering accessibility in the measures made after.
+- The frame probe a measure puts in a simulator's app stops as the session ends, and its file goes. It went on writing a line for every frame, about 9 MB an hour, for as long as the app ran.
+- A network capture on Android goes on after the cable was pulled or the device restarted: its next `read` leads the device to appdyno's proxy again and says that requests failed meanwhile. A `check` with `absent` or `count` does not pass on that gap, unless its `after` came later. Every request of the device's apps failed until the capture was stopped, and nothing said why.
+- Booting an iOS 27 simulator says so where this Mac's macOS makes it use several times the memory, as does `appdyno doctor --serial`: macOS 27.3 or an iOS 26 simulator avoids it. Nothing said why one simulator took 12 GB.
 - A rule made of a GET's answer takes GETs alone: from a HAR file, by `capture_network` `mock` `from`, and by the Network window's **Mock This Answer** and pause. It named no method, so a POST to the same address got the GET's answer, and a replay passed on it.
 - `appdyno test --replay-network`, and `mock from=` a HAR file with `unmatched=fail`, give no answer to a body the recording does not have. It got the answer that came last at its address, so a try that was never recorded could succeed. Without `unmatched=fail` it still gets that answer, and `mock` now says so.
 - `capture_network` `check` with `has` and `absent` or `count`, and a flow's `request none` and `count=`, fail where a request could not be looked in whole: a body past 64 kB, one that is no text or was sent compressed, or a socket's messages that were not kept. They passed as if the rest held nothing.

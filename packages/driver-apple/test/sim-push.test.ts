@@ -1,7 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { must } from '@appdyno/core';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { inCall, must, type Push } from '@appdyno/core';
 import { apnsPayload } from '../src/apns-payload.js';
+import type { ApnsPush } from '../src/apns-push.js';
+import { SimulatorEvents } from '../src/sim-events.js';
+import { launchdFiles } from '../src/sim-lean.js';
 import { simulatorPush, simulatorRoutes } from '../src/sim-push.js';
 import type { Simctl } from '../src/simctl.js';
 
@@ -112,5 +117,53 @@ describe('a push to a simulator', () => {
     expect(routes.find((r) => r.type === 'alert')).toMatchObject({
       route: expect.stringMatching(/^simctl push/) as unknown,
     });
+  });
+});
+
+describe("a push to a lean simulator's Live Activity or widget", () => {
+  const LEAN = '0A000000-0000-4000-8000-0000000000A1';
+  const was = launchdFiles.folder;
+  afterEach(() => {
+    launchdFiles.folder = was;
+  });
+  /** launchd's store of it, with these jobs off, and what a push of `type` said and noted. */
+  const pushed = async (type: Push['type'], ...off: string[]) => {
+    launchdFiles.folder = mkdtempSync(join(tmpdir(), 'appdyno-push-launchd-'));
+    const store = join(launchdFiles.folder, `com.apple.CoreSimulator.SimDevice.${LEAN}`);
+    mkdirSync(store, { mode: 0o700 });
+    writeFileSync(
+      join(store, 'disabled.plist'),
+      `<plist version="1.0"><dict>${off.map((j) => `<key>com.apple.${j}</key><true/>`).join('')}</dict></plist>`,
+    );
+    const apns = {
+      ready: true,
+      push: () => Promise.resolve('APNs took it'),
+    } as unknown as ApnsPush;
+    const none = { pid: () => Promise.resolve(1), exec: () => Promise.resolve('') };
+    const events = new SimulatorEvents(
+      none as unknown as Simctl,
+      LEAN,
+      () => Promise.resolve('dev.app'),
+      apns,
+    );
+    const notes: string[] = [];
+    await inCall({ notes }, () => events.push('dev.app', { type, title: 'T' }));
+    return notes;
+  };
+
+  it('says that nothing there shows it, as its service is off, and how to turn it on', async () => {
+    const off = ['chronod', 'liveactivitiesd'];
+    expect(await pushed('live_activity', ...off)).toEqual([
+      `this simulator's Live Activities are off, so it shows none: appdyno simulator lean ${LEAN} --undo turns them on from its next boot`,
+    ]);
+    expect(await pushed('widgets', ...off)).toEqual([
+      `this simulator's widgets are off, so it shows none: appdyno simulator lean ${LEAN} --undo turns them on from its next boot`,
+    ]);
+  });
+
+  it('says nothing of another push, nor where the service runs', async () => {
+    expect(await pushed('alert', 'chronod', 'liveactivitiesd')).toEqual([]);
+    expect(await pushed('background', 'chronod', 'liveactivitiesd')).toEqual([]);
+    expect(await pushed('live_activity', 'chronod')).toEqual([]);
   });
 });

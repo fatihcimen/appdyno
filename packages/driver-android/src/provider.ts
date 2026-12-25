@@ -6,6 +6,7 @@ import { agentApk } from './agent.js';
 import { AndroidDevice } from './device.js';
 import { leanSerials } from './emulator-lean.js';
 import { PoolEmulators } from './emulator-pool.js';
+import { gpuCheck } from './emulator-gpu.js';
 import { avdDir } from './emulators.js';
 import type { InstallAnswers } from './install-consent.js';
 import { needOfState } from './mirror.js';
@@ -109,27 +110,8 @@ export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]>
     return checks;
   }
   checks.push({ name: `device ${serial}`, ok: true, detail: dev.props.model ?? 'connected' });
-  if (serial.startsWith('emulator-')) {
-    try {
-      const { stdout } = await run('ps', ['-axo', 'args'], { timeout: 10_000 });
-      const port = serial.slice('emulator-'.length);
-      const line = stdout
-        .split('\n')
-        .find((l) => l.includes('qemu-system') && l.includes(`-port ${port}`));
-      const gpu = line && /-gpu (\S+)/.exec(line)?.[1];
-      checks.push({
-        name: 'emulator gpu',
-        ok: gpu === 'host',
-        warn: gpu !== 'host',
-        detail: gpu ?? 'unknown (no -gpu flag seen)',
-        ...(gpu !== 'host' && {
-          fix: 'start the emulator with -gpu host: software rendering makes every read many times slower',
-        }),
-      });
-    } catch {
-      // no ps: nothing to say
-    }
-  }
+  const gpu = serial.startsWith('emulator-') ? await gpuCheck(serial) : undefined;
+  if (gpu) checks.push(gpu);
   checks.push(await animationsCheck(adb, serial));
   const d = new AndroidDevice(serial, adb);
   try {

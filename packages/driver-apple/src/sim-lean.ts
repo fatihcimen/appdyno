@@ -1,4 +1,5 @@
 import {
+  existsSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -131,13 +132,14 @@ export function forgetLaunchd(udid: string) {
 /** Each runtime's jobs, by its root: a runtime does not change while it is installed. */
 const labels = new Map<string, Set<string>>();
 
-/** The labels of a runtime's launchd jobs, read from its own LaunchDaemons and LaunchAgents. */
+/** The labels of a runtime's launchd jobs, read from its own folders of them; an older runtime has no LaunchAngels. */
 export function labelsOf(root: string) {
   let known = labels.get(root);
   if (known) return known;
   known = new Set(
-    ['LaunchDaemons', 'LaunchAgents'].flatMap((folder) => {
+    ['LaunchDaemons', 'LaunchAgents', 'LaunchAngels'].flatMap((folder) => {
       const dir = join(root, 'System/Library', folder);
+      if (!existsSync(dir)) return [];
       return readdirSync(dir)
         .filter((f) => f.endsWith('.plist'))
         .flatMap((f) => labelIn(readFileSync(join(dir, f))) ?? []);
@@ -183,36 +185,45 @@ export type LeanChange = {
   /** None where the runtime has no list, and nothing was done. */
   list?: LeanList;
   changed: string[];
+  /** What an earlier appdyno's list had off on it and this one keeps on, turned on again with either. */
+  back: string[];
   lacks: string[];
   /** It was running: what changed takes hold as it boots next. */
   booted: boolean;
 };
 
 /**
- * Turns the list's jobs off on one simulator, or on again (`undo`), and those alone. One shut down has its store written,
- * which launchd reads as it boots, a first boot too; a booted one is told by its own launchctl, which keeps the store.
+ * Turns the list's jobs off on one simulator, or on again (`undo`), and those alone, with what an earlier list had off:
+ * its own word that it was lean is a job of the list off already, as without one what is off is a person's choice. One
+ * shut down has its store written, which launchd reads as it boots, a first boot too; a booted one is told by its own
+ * launchctl, which keeps the store.
  */
 export async function setLean(simctl: Simctl, sim: Simulator, undo = false): Promise<LeanChange> {
   const runtime = await runtimeNamed(simctl, sim.runtime);
   const list = leanListOf(sim.runtime);
   const booted = sim.state === 'Booted';
-  const none = { runtime: runtime.name, changed: [], lacks: [], booted };
+  const none = { runtime: runtime.name, changed: [], back: [], lacks: [], booted };
   if (!list) return none;
   const here = runtime.runtimeRoot ? labelsOf(runtime.runtimeRoot) : undefined;
   const all = jobsOf(list);
   const jobs = here ? all.filter((j) => here.has(j)) : all;
   const store = readStore(sim.udid);
   const changed = jobs.filter((j) => (store[j] ?? false) === undo);
+  const wasLean = all.some((j) => store[j]);
+  const back = list.kept.flatMap((k) => (k.wasOff && wasLean && store[k.job] ? [k.job] : []));
+  const next: Store = Object.fromEntries([
+    ...changed.map((j) => [j, !undo] as const),
+    ...back.map((j) => [j, false] as const),
+  ]);
   if (booted)
-    for (const job of changed)
+    for (const [job, isOff] of Object.entries(next))
       await simctl.exec([
         'spawn',
         sim.udid,
         'launchctl',
-        undo ? 'enable' : 'disable',
+        isOff ? 'disable' : 'enable',
         `system/${job}`,
       ]);
-  else if (changed.length)
-    writeStore(sim.udid, { ...store, ...Object.fromEntries(changed.map((j) => [j, !undo])) });
-  return { ...none, list, changed, lacks: all.filter((j) => !jobs.includes(j)) };
+  else if (Object.keys(next).length) writeStore(sim.udid, { ...store, ...next });
+  return { ...none, list, changed, back, lacks: all.filter((j) => !jobs.includes(j)) };
 }

@@ -10,6 +10,7 @@ import { DirectSim } from './simdirect.js';
 import { phoneSigningFromEnv } from './signing.js';
 import { signingCheck } from './signing-check.js';
 import { isLean } from './sim-lean.js';
+import { memoryCheck } from './sim-memory.js';
 import { isWatch, Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
 import { WatchSimulatorDevice } from './sim-watch.js';
 import { queryTraceFile } from './trace.js';
@@ -130,12 +131,17 @@ export function simulatorProvider(
     doctor: async (serial) => [
       ...(await iosChecks()),
       ...(await booted().then(
-        (all) =>
-          all.map((s) => ({
+        async (all) => [
+          ...all.map((s) => ({
             name: `simulator ${s.udid}`,
             ok: true,
             detail: `${s.name}, booted`,
           })),
+          // of a named one alone, as every one of a runtime reads the same
+          ...(await Promise.all(
+            all.filter((s) => s.udid === serial).map((s) => memoryCheck(new Simctl(), s)),
+          ).then((checks) => checks.filter((c) => c !== undefined))),
+        ],
         (e: unknown) => [
           {
             name: 'simulators',

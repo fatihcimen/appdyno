@@ -178,6 +178,10 @@ export type NetworkAnswer = {
   unseen?: NetworkUnseen;
   /** Why the list may lack requests the app made since the start, as `note` says too: what it has not is no proof of none. */
   lacks?: string;
+  /** Until when, of a list that lacks only what came before then: one that asks past it lacks nothing. */
+  lacksUntil?: number;
+  /** What this very read found lost and made good, said by it alone: what the app asked for meanwhile is in no list. */
+  lost?: string;
   /** Why a stop could not read the capture's log, once it had taken all back: its list is not known, never none. */
   unread?: string;
 };

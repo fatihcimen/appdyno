@@ -24,7 +24,7 @@ class StreamEncoder(private val step: EncoderStep, w: Int, h: Int, fps: Float, q
             setInteger(MediaFormat.KEY_BIT_RATE, if (caps == null) rate else caps.bitrateRange.clamp(rate))
             setInteger(MediaFormat.KEY_FRAME_RATE, fps.toInt().coerceAtLeast(1))
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            // no frame is repeated: a still screen costs nothing, and a keyframe comes when one is asked for
+            // no frame is repeated: a still screen costs nothing, and its keyframe is a new encoder's first frame (KeyAsk)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10)
             setInteger(MediaFormat.KEY_PRIORITY, 0)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)

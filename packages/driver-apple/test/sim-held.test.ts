@@ -121,6 +121,19 @@ describe('what each launch of an app on a simulator carries', () => {
     expect(holds.holder()).toBeUndefined();
   });
 
+  it("takes the frame probe's file as it lets it go, which stops the probe in an app that runs on", () => {
+    const holds = new HeldLaunches(SIM);
+    const file = join(mkdtempSync(join(tmpdir(), 'appdyno-probe-')), 'frames.jsonl');
+    const other = `${file}.other`;
+    for (const f of [file, other]) writeFileSync(f, '');
+    holds.hold(APP, 'frames', { lib: lib('SimProbe'), env: { APPDYNO_PROBE_OUT: file } });
+    // let go by its name, its app did not start: the next start begins the file afresh
+    holds.hold(OTHER, 'frames', { lib: lib('SimProbe'), env: { APPDYNO_PROBE_OUT: other } });
+    holds.drop(OTHER, 'frames');
+    holds.letGo();
+    expect([file, other].map(existsSync)).toEqual([false, true]);
+  });
+
   it("keeps a running capture's network probe, with no holder to answer for it, where the rest is let go", () => {
     const holds = new HeldLaunches(SIM);
     const owner = { pid: 1, started: 'then', tool: 'appdyno', since: 'now' };

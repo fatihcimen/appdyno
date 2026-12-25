@@ -114,7 +114,7 @@ class Stream(private val request: StreamRequest, private val out: StreamOutput) 
         while (!stopped.get() && step != null) {
             val started = SystemClock.uptimeMillis()
             try {
-                // none: a new size or rotation, and the same step at once
+                // none: a new size or rotation, or a still screen's key frame, and the same step at once
                 val next = when (val pace = runEncoder(step, ladder.takeIf { adapting && !step.software })) {
                     is SizePace.TooSlow -> {
                         System.err.println("too slow at ${step.maxSize}: its frames took ${pace.ms} ms")
@@ -149,7 +149,7 @@ class Stream(private val request: StreamRequest, private val out: StreamOutput) 
         if (!stopped.get()) out.end("no encoder took this display: $lastFailure")
     }
 
-    /** One encoder until it fails, is stopped, or the screen changes shape; what its pace says of its size, with a ladder to ask. */
+    /** One encoder until it fails, is stopped, owes a still screen's key frame, or the screen changes shape; what its pace says of its size, with a ladder to ask. */
     private fun runEncoder(step: EncoderStep, sizes: StreamLadder?): SizePace? {
         val screen = Platform.display()
         val (w, h) = streamSize(screen.width, screen.height, step.maxSize)
@@ -168,14 +168,18 @@ class Stream(private val request: StreamRequest, private val out: StreamOutput) 
             val began = SystemClock.uptimeMillis()
             var checkedAt = began
             val pace = EncoderPace { sizes?.roomMs(SystemClock.uptimeMillis())?.let { request.roomMs ?: it } }
+            val key = KeyAsk { SystemClock.uptimeMillis() }
             behind = false
             while (!stopped.get()) {
                 if (keyWanted) {
                     keyWanted = false
                     encoder.requestKey()
+                    key.asked()
                 }
+                if (key.needsNewEncoder()) return null
                 encoder.next(POLL_US)?.let { frame ->
                     queue.offer(frame)
+                    if (!frame.isConfig) key.came(frame.isKey)
                     if (sizes != null && !frame.isKey && !frame.isConfig) {
                         val atMs = frame.sentNanos / 1_000_000
                         val slowMs = pace.tooSlow(atMs - frame.ptsUs / 1_000, atMs)

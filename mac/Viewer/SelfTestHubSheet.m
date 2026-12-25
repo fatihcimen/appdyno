@@ -85,7 +85,7 @@ void MVCheckHubSheet(void) {
   NSButton *lighter = MVFindControl(sheet, @"newLighter");
   NSTextField *note = (NSTextField *)MVViewNamed(sheet, @"newLighterNote");
   MVCheck(@"sheet: Lighter stands checked for a system with a lean list", lighter.enabled && lighter.state == NSControlStateValueOn, lighter.title);
-  MVCheck(@"sheet: Lighter explains the services it turns off, also to VoiceOver", [note.stringValue isEqual:MVWord(@"Turns off background services like Siri on this simulator.")] && [note.stringValue isEqual:lighter.accessibilityHelp] && !note.isHiddenOrHasHiddenAncestor, note.stringValue);
+  MVCheck(@"sheet: Lighter explains the services it turns off, also to VoiceOver", [note.stringValue isEqual:MVWord(@"Turns off widgets, Live Activities and services like Siri on this simulator.")] && [note.stringValue isEqual:lighter.accessibilityHelp] && !note.isHiddenOrHasHiddenAncestor, note.stringValue);
   [lighter performClick:nil];
   MVCheck(@"sheet: choosing standard changes the explanation", lighter.state == NSControlStateValueOff && [note.stringValue isEqual:MVWord(@"Keeps the standard iOS services available.")], note.stringValue);
   [lighter performClick:nil];

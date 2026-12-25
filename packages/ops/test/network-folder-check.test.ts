@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -10,9 +10,11 @@ import {
   type NetworkHandle,
 } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
-import { checkedIn } from '../src/network-check.js';
+import { checked, checkedIn } from '../src/network-check.js';
+import { captures, readCapture, type Capture } from '../src/network-capture.js';
 import { hasOf, searched } from '../src/network-has.js';
 import { ownProxy } from '../src/network-own.js';
+import type { Session } from '../src/session.js';
 
 /** Each file read, by its path, as a capture's log is read once for many requests. */
 const reads = vi.hoisted(() => [] as string[]);
@@ -273,5 +275,90 @@ describe('a check of a body kept only in part', () => {
     expect(read.note).toBe(
       '1 of the 1 looked in was kept only in part or not at all, and may have it: id 1',
     );
+  });
+});
+
+describe("a read of a capture by appdyno's own proxy", () => {
+  it('has the device find the proxy again where it lost its way there, and says it, but for a bare read', async () => {
+    const { h } = folder(2);
+    const asked: string[] = [];
+    let lost: string | undefined = 'the device lost its way';
+    const settings = {
+      proxyAgain: (proxy: string) => {
+        asked.push(proxy);
+        return Promise.resolve(lost);
+      },
+    };
+    const s = { device: { serial: 'R58M', settings } } as unknown as Session;
+    const c: Capture = {
+      via: 'proxy',
+      since: 1,
+      handle: { ...h, port: 8080 },
+      proxy: '127.0.0.1:8080',
+    };
+    const read = await readCapture(s, c);
+    expect(read?.entries).toHaveLength(2);
+    expect(read?.note).toBe('the device lost its way');
+    expect(asked).toEqual(['127.0.0.1:8080']);
+    expect((await readCapture(s, c, true))?.note).toBeUndefined();
+    expect(asked).toHaveLength(1);
+    lost = undefined;
+    expect((await readCapture(s, c))?.note).toBeUndefined();
+  });
+
+  it('passes no check for none once the way to the proxy was lost, whoever read of it first, but for one that asks past it', async () => {
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-lost-')));
+    try {
+      const { h } = folder(2);
+      let lost: string | undefined;
+      const settings = { proxyAgain: () => Promise.resolve(lost) };
+      const s = { device: { serial: 'R58M', settings } } as unknown as Session;
+      const c: Capture = {
+        via: 'proxy',
+        since: 1,
+        handle: { ...h, port: 8080 },
+        proxy: '127.0.0.1:8080',
+      };
+      captures.write('R58M', c);
+      const answers = { ...told, detailOf: () => () => Promise.resolve(undefined) };
+      const none = (after?: number) =>
+        checked(
+          s,
+          c,
+          { entries: [] },
+          { contains: '/refund', timeoutMs: 1, ...(after !== undefined && { after }) },
+          { absent: true },
+          answers as unknown as Parameters<typeof checked>[5],
+        );
+      await expect(none()).resolves.toBeDefined();
+      // the cable out and in again, which a list of the requests found first and said
+      lost = 'the device lost its way';
+      expect((await readCapture(s, c))?.note).toBe('the device lost its way');
+      lost = undefined;
+      const later = await readCapture(s, c);
+      expect(later?.lacks).toMatch(/lost its way to appdyno's proxy/);
+      expect(later?.note).toBe(later?.lacks);
+      await expect(none()).rejects.toMatchObject({
+        code: 'CHECK_FAILED',
+        message: expect.stringMatching(
+          /lost its way to appdyno's proxy .*: none cannot be told$/,
+        ) as string,
+      });
+      // a request that came through once the way stood again: past it nothing is missing
+      const at = Date.now() + 5;
+      const url = 'https://api.test/cart';
+      appendFileSync(
+        String(h.log),
+        `\n${lines({ begin: 3, at, method: 'GET', url }, { at, method: 'GET', url, status: 200, n: 3 })}`,
+      );
+      const newest = (await readCapture(s, c, true))?.entries.at(-1)?.id ?? 0;
+      await expect(none(newest)).resolves.toBeDefined();
+      await expect(none(newest - 1)).rejects.toMatchObject({ code: 'CHECK_FAILED' });
+      // a capture begun anew has lost nothing
+      captures.write('R58M', { ...c, since: 2 });
+      expect((await readCapture(s, { ...c, since: 2 }))?.lacks).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

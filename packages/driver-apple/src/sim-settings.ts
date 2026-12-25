@@ -42,6 +42,9 @@ const TRANSPARENCY = ['com.apple.Accessibility', 'EnhancedBackgroundContrastEnab
 const SIM_READER =
   "VoiceOver takes every touch now, appdyno's too: a tap selects, a double tap acts";
 
+/** How `defaults` says that a key is not set; the last is of a domain nothing wrote to yet, on iOS 27.2. */
+const NOT_SET = /does not exist|Could not find key|Domain '[^']*' not found/;
+
 const KEYBOARD = 'com.apple.keyboard.preferences';
 const PREDICTIVE = 'com.apple.keyboard.predictive';
 /**
@@ -113,15 +116,15 @@ export class SimulatorSettings implements DeviceSettings {
     (await this.simctl.exec(['ui', this.udid, ...words])).trim();
   private spawn = (...words: string[]) => this.simctl.exec(['spawn', this.udid, ...words]);
   /**
-   * What `defaults` holds for a key, undefined where it is not set. A read that failed otherwise, as on a busy Mac, is
-   * thrown: taken for not set, it was written down as the state to put back, which deletes a person's own value.
+   * What `defaults` holds for a key, undefined where it is not set, or where nothing wrote to its domain yet, as on a
+   * new simulator. A read that failed otherwise, as on a busy Mac, is thrown: taken for not set, it was written down as
+   * the state to put back, which deletes a person's own value.
    */
   private read = (...key: string[]) =>
     this.spawn('defaults', 'read', ...key).then(
       (v) => v.trim(),
       (e: unknown) => {
-        if (e instanceof Error && /Could not find key|does not exist/.test(e.message))
-          return undefined;
+        if (e instanceof Error && NOT_SET.test(e.message)) return undefined;
         throw e;
       },
     );

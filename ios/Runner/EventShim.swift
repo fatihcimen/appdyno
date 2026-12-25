@@ -87,23 +87,24 @@ import XCTest
         return try synthesize(record, within: 5, "a tap")
     }
 
-    /// One path per finger on a `gestureTimeline`, all in one record; false or TIMEOUT as for a tap.
-    static func gesture(_ fingers: [[GesturePoint]], liftAt: Double, orientation: Int) throws -> Bool {
+    /// One path per touch, all in one record; false or TIMEOUT as for a tap.
+    static func gesture(_ touches: [FingerTouch], orientation: Int) throws -> Bool {
         guard gestureAvailable, let recordType = recordClass, let pathType = pathClass else { return false }
         let rawRecord = recordType.alloc() as AnyObject
         let initRecord = imp(rawRecord, selInitRecord, InitRecord.self)
         let record = initRecord(rawRecord, selInitRecord, "gesture" as NSString, orientation)
-        for f in fingers {
+        for touch in touches {
+            guard let down = touch.path.first else { return false }
             let rawPath = pathType.alloc() as AnyObject
             let initPath = imp(rawPath, selInitPath, InitPath.self)
-            let path = initPath(rawPath, selInitPath, CGPoint(x: f[0].x, y: f[0].y), f[0].t)
-            for sample in f.dropFirst() {
+            let path = initPath(rawPath, selInitPath, CGPoint(x: down.x, y: down.y), down.t)
+            for sample in touch.path.dropFirst() {
                 imp(path, selMove, MoveTo.self)(path, selMove, CGPoint(x: sample.x, y: sample.y), sample.t)
             }
-            imp(path, selLift, Lift.self)(path, selLift, liftAt)
+            imp(path, selLift, Lift.self)(path, selLift, touch.liftAt)
             imp(record, selAdd, AddPath.self)(record, selAdd, path)
         }
-        return try synthesize(record, within: 5 + liftAt, "a gesture")
+        return try synthesize(record, within: 5 + (touches.map(\.liftAt).max() ?? 0), "a gesture")
     }
 
     /// Types `text` as key events, `perSecond` of them a second (the synthesizer spaces them itself); false or

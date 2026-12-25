@@ -129,6 +129,46 @@ describe.runIf(udid)('mirror on a simulator', () => {
   }, 60_000);
 });
 
+/** What has a simulator's apps answer accessibility, as its own preferences keep it. */
+const SWITCHES = ['ApplicationAccessibilityEnabled', 'AutomationEnabled'];
+
+describe.runIf(udid && !NO_DIRECT)('a window closed on a simulator', () => {
+  const simctl = new Simctl();
+  const inSim = (...args: string[]) => simctl.exec(['spawn', udid, ...args]).catch(() => '0');
+  const switches = async () => {
+    const read: string[] = [];
+    for (const name of SWITCHES)
+      read.push((await inSim('defaults', 'read', 'com.apple.Accessibility', name)).trim());
+    return read.join('');
+  };
+
+  it('leaves the accessibility of its apps off, as it found it', async () => {
+    // XCTest's runner reads by the same switches, and leaves them to itself
+    await simctl.exec(['terminate', udid, 'dev.appdyno.runner.xctrunner']).catch(() => undefined);
+    for (const name of SWITCHES)
+      await inSim('defaults', 'write', 'com.apple.Accessibility', name, '-bool', 'false');
+    const device = new IosSimulatorDevice(udid);
+    const binary = await viewerBinary();
+    const session = new MirrorSession({
+      mirror: device.mirror,
+      viewer: () => Promise.resolve(new ViewerProcess(binary, ['--headless'])),
+      options: { quality: 'auto' },
+      title: 'a test',
+    });
+    try {
+      await session.start();
+      await until(
+        'the switches on, as the window reads its turn',
+        async () => (await switches()) === '11',
+      );
+    } finally {
+      await session.stop('the test ended');
+      device.close();
+    }
+    await untilWithin(10_000)('the switches off', async () => (await switches()) === '00');
+  }, 120_000);
+});
+
 describe.runIf(udid && process.env.APPDYNO_MIRROR_WINDOW === '1')('the one real window', () => {
   it('shows the simulator, and a click on it goes back as a touch in the device coordinates', async () => {
     const device = new IosSimulatorDevice(udid);

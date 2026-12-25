@@ -53,6 +53,13 @@ describe('appdyno emulator lean', () => {
     ]);
   });
 
+  it('says that an API 37 AVD of 2048 MB, as Android Studio makes one, starts at the RAM measured', () => {
+    avd('Next', '37.0');
+    expect(run(['lean', 'Next']).out[0]).toBe(
+      'Next starts lean from its next start by appdyno, with -memory 3072 -lowram -no-audio -no-window',
+    );
+  });
+
   it('changes nothing where the AVD has no profile, or the words are wrong', () => {
     avd('Prior', '35');
     expect(run(['lean', 'Prior'])).toEqual({
@@ -60,9 +67,9 @@ describe('appdyno emulator lean', () => {
       out: [],
       err: ['Prior: API 35 has no lean profile yet, so nothing changed'],
     });
-    avd('Next', '37.0');
+    avd('Next', '37.0', 4096);
     expect(run(['lean', 'Next']).err).toEqual([
-      'Next: its RAM is 2048 MB, and API 37 was measured lean at 3072 MB, so nothing changed',
+      'Next: its RAM is 4096 MB, and API 37 was measured lean at 3072 MB, so nothing changed',
     ]);
     expect(existsSync(join(avds, 'Next.avd/appdyno-lean'))).toBe(false);
     expect(() => run(['lean', 'Gone'])).toThrow('no AVD Gone');

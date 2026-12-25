@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchdFiles, Simctl } from '@appdyno/driver-apple';
@@ -80,25 +80,43 @@ describe('appdyno simulator lean', () => {
   it('turns the list off on a simulator named by its name, says which by what they serve, and --undo turns them on', async () => {
     const lean = await run(['lean', 'Mine']);
     expect(lean.code).toBe(0);
-    expect(lean.out[0]).toBe('Mine (iOS 27.2): 82 jobs turned off, as it boots next:');
+    expect(lean.out[0]).toBe('Mine (iOS 27.2): 79 jobs turned off, as it boots next:');
     expect(lean.out).toContain(
-      '  watch: com.apple.nanoregistrylaunchd, com.apple.nanotimekitcompaniond, com.apple.nanobackupd',
+      '  widgets and wallpaper: com.apple.chronod, com.apple.liveactivitiesd, com.apple.PosterBoard',
     );
-    expect(store(MINE)).toContain('<key>com.apple.assistantd</key>\n\t<true/>');
+    expect(store(MINE)).toContain('<key>com.apple.chronod</key>\n\t<true/>');
     expect((await run(['lean', MINE.toLowerCase()])).out).toEqual([
       'Mine (iOS 27.2): all of the list is off already, so nothing changed',
     ]);
     const undo = await run(['lean', 'Mine', '--undo']);
-    expect(undo.out[0]).toBe('Mine (iOS 27.2): 82 jobs turned on again, as it boots next:');
+    expect(undo.out[0]).toBe('Mine (iOS 27.2): 79 jobs turned on again, as it boots next:');
     expect(store(MINE)).not.toContain('<true/>');
+  });
+
+  it("says what an earlier appdyno's list had off and this one keeps on, turned on again", async () => {
+    await run(['lean', 'Mine']);
+    const file = join(
+      launchdFiles.folder,
+      `com.apple.CoreSimulator.SimDevice.${MINE}`,
+      'disabled.plist',
+    );
+    writeFileSync(
+      file,
+      store(MINE).replace('<dict>', '<dict>\n\t<key>com.apple.gamed</key>\n\t<true/>'),
+    );
+    const { out } = await run(['lean', 'Mine']);
+    expect(out).toEqual([
+      'Mine (iOS 27.2): 1 job an earlier appdyno turned off turned on again, as it boots next: com.apple.gamed',
+    ]);
+    expect(store(MINE)).toContain('<key>com.apple.gamed</key>\n\t<false/>');
   });
 
   it("asks a booted one's own launchctl, and says it takes hold once it boots again", async () => {
     const { out, said } = await run(['lean', MINE], 'Booted');
     expect(out[0]).toBe(
-      'Mine (iOS 27.2): 82 jobs turned off, once it is shut down and booted again, as a running one keeps its services:',
+      'Mine (iOS 27.2): 79 jobs turned off, once it is shut down and booted again, as a running one keeps its services:',
     );
-    expect(said).toContain(`spawn ${MINE} launchctl disable system/com.apple.assistantd`);
+    expect(said).toContain(`spawn ${MINE} launchctl disable system/com.apple.chronod`);
   });
 
   it('changes nothing where the name is shared, the runtime has no list, or the words are wrong', async () => {

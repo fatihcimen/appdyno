@@ -104,6 +104,24 @@ const PANES: readonly Pane[] = [
   },
 ];
 
+type Part = { text: string; x: number; y: number; h: number };
+/** The Inspector's tabs, each a button of a symbol alone, and how far in from its left edge they begin. */
+const TABS = 7;
+const TABS_INSET = 10;
+/**
+ * The Inspector's left edge, by its row of tabs: its width is a person's to drag, 320 to 560 points, and a cut at one
+ * width left out what a wider one shows at its edge. Without the row there is no Inspector, and no word of it.
+ */
+const inspectorEdge = (parts: Part[]) => {
+  const rows = new Map<string, number[]>();
+  for (const p of parts.filter((one) => one.text === 'Button')) {
+    const row = `${String(p.y)} ${String(p.h)}`;
+    rows.set(row, [...(rows.get(row) ?? []), p.x]);
+  }
+  const tabs = [...rows.values()].find((row) => row.length === TABS);
+  return tabs ? Math.min(...tabs) - TABS_INSET : Infinity;
+};
+
 const until = untilWithin(60_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -121,18 +139,18 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
     expect(r.error ? r.text : '').toBe('');
     return r;
   };
-  /** The words the window shows at its Inspector's side, as its snapshot with no file says them. */
+  /** The words the window shows in its Inspector, as its snapshot with no file says them. */
   const words = async () => {
     const from = told.length;
     link.send({ op: 'snapshot', file: '' });
     await until('a snapshot', () => told.slice(from).some((m) => m.op === 'snapped'));
     const parts = (
       told.slice(from).find((m) => m.op === 'snapped') as unknown as {
-        parts: { text: string; x: number; w: number }[];
+        parts: Part[];
       }
     ).parts;
-    const right = Math.max(...parts.map((p) => p.x + p.w));
-    return parts.filter((p) => p.x >= right - 330 && p.text).map((p) => p.text);
+    const edge = inspectorEdge(parts);
+    return parts.filter((p) => p.x >= edge && p.text).map((p) => p.text);
   };
   /** From `asked` to the first look that shows its content: its time, or none where it never did. */
   const lookFor = async ({ tab: clicked, segment, ms, shows }: Pane, asked: number) => {

@@ -14,8 +14,9 @@ const RECORD = 'docs/reference/clients-tried.json';
 
 /**
  * Where a page says the run: from one phrase to the next, both its own. What stands outside, as what a client called
- * itself on an earlier day, is of its own run and stays.
- * @type {{ file: string; from: string; to: string; clients: string[]; reads?: boolean }[]}
+ * itself on an earlier day, is of its own run and stays. The README leaves out the inspector, which no person works in,
+ * and the first reads.
+ * @type {{ file: string; from: string; to: string; but?: string; reads?: boolean }[]}
  */
 export const SAID = [
   ...[
@@ -25,7 +26,7 @@ export const SAID = [
     file,
     from,
     to,
-    clients: ['Claude Code', 'Gemini CLI', 'opencode', 'Codex CLI', 'Cline CLI'],
+    but: 'MCP Inspector',
   })),
   ...[
     ['docs/guides/clients.md', '## What this was tried on', 'No model was called in any of these.'],
@@ -35,7 +36,6 @@ export const SAID = [
     from,
     to,
     reads: true,
-    clients: ['Claude Code', 'Gemini CLI', 'opencode', 'Codex CLI', 'Cline CLI', 'MCP Inspector'],
   })),
 ];
 
@@ -57,11 +57,11 @@ function part(text, { file, from, to }) {
   return { before: text.slice(0, start), said: text.slice(start, end), after: text.slice(end) };
 }
 
-/** What a page has to say of a run, each as its words stand there. @param {Tried} t @param {string[]} clients */
-const words = (t, clients) => [
+/** What a page has to say of a run, each as its words stand there. @param {Tried} t @param {{ but?: string }} where */
+const words = (t, { but }) => [
   `appdyno ${t.appdyno}`,
   t.on,
-  ...clients.map((name) => `${name} ${String(t.clients[name])}`),
+  ...Object.entries(t.clients).flatMap(([name, v]) => (name === but ? [] : [`${name} ${v}`])),
 ];
 
 /**
@@ -96,7 +96,7 @@ export const unsaid = (t = tried()) =>
   SAID.flatMap((where) => {
     const { said } = part(readFileSync(join(root, where.file), 'utf8'), where);
     const reads = where.reads ? [readsSaid(langOf(where.file), t.reads)] : [];
-    return [...words(t, where.clients), ...reads]
+    return [...words(t, where), ...reads]
       .filter((w) => !said.includes(w))
       .map((w) => `${where.file}: ${w}`);
   });
@@ -110,8 +110,8 @@ export const unsaid = (t = tried()) =>
  */
 export function retold(text, where, was, now) {
   const { before, said, after } = part(text, where);
-  const old = words(was, where.clients);
-  const next = words(now, where.clients);
+  const old = words(was, where);
+  const next = words(now, where);
   const told = old.reduce((page, w, i) => page.replaceAll(w, next[i] ?? w), said);
   const counted = told.replaceAll(
     new RegExp(`\\b${was.tools}(?= (tools|aracı))`, 'g'),
