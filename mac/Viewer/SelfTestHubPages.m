@@ -54,7 +54,7 @@ static void checkPlain(MVHub *hub) {
       if ([one isKindOfClass:tile]) [tiled addObject:title];
       if ([one isKindOfClass:box] && !holdsFormOrCode(one)) [boxed addObject:[NSString stringWithFormat:@"%@: %@", title, firstWords(one)]];
       NSTextField *field = [one isKindOfClass:NSTextField.class] ? (NSTextField *)one : nil;
-      if (field.font.pointSize == 20) [titled addObject:field.stringValue];
+      if (field && field.font.pointSize == 20) [titled addObject:field.stringValue];
     }
   }
   MVCheck(@"pages: no symbol of a page of the hub has a coloured tile behind it", tile && !tiled.count, [tiled componentsJoinedByString:@", "]);
