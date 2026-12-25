@@ -13,6 +13,8 @@
 static const double kSearchLeast = 180, kSearchMost = 420;
 /// The window's width from which its buttons say their words beside their marks.
 static const double kWordsFrom = 1080;
+/// The system gives the title a quarter of the window beside a full toolbar, less this.
+static const double kTitleGives = 26;
 static NSString *const kKept = @"toolbar.network";
 /// Why the speed and the rules are off, where a capture has none.
 static NSString *const kNoRules = @"Rules and network speed work with in-app capture and appdyno's own proxy";
@@ -39,6 +41,14 @@ static NSArray<NSString *> *labelOf(NSString *name) {
 static NSMenuItem *overflowOf(NSString *name, id target) {
   NSDictionary *deeds = @{@"networkCapture": @"networkGo", @"networkClear": @"networkClear", @"networkSpeed": @"networkThrottle", @"networkRules": @"networkRules", @"networkLayout": @"networkLayout"};
   return deeds[name] ? MVNetworkBarItem(deeds[name], target) : nil;
+}
+
+/// The first of these that stands whole in this room under a window's title, and the last where none does.
+static NSString *fitting(NSArray<NSString *> *says, double room) {
+  NSDictionary *look = @{NSFontAttributeName: [NSFont systemFontOfSize:NSFont.smallSystemFontSize]};
+  for (NSString *one in says)
+    if ([one sizeWithAttributes:look].width <= room) return one;
+  return says.lastObject;
 }
 
 @implementation MVNetworkPane (Toolbar)
@@ -218,18 +228,23 @@ static NSMenuItem *overflowOf(NSString *name, id target) {
   _go.enabled = _begin.enabled = !_answer.waiting && (_capturing || _ways.count);
 }
 
-/// What the window lists, in its title, and what of: the app, on its device, by the way it is captured; or a HAR by its
-/// file's name.
+/// What the window lists, in its title, and what of: the app, on its device, by the way it is captured, in as many words
+/// as stand there whole; or a HAR by its file's name.
 - (void)nameHome {
-  NSMutableArray<NSString *> *under = [NSMutableArray array];
-  if (_har) [under addObject:MVWord(@"HAR file")];
-  else if (_side.deviceName.length) [under addObject:_side.deviceName];
-  NSString *how = _har ? nil : _capturing ? MVNetworkWayName(_capturing)
-                                          : self.stoppedAt;
-  if (how) [under addObject:how];
+  NSString *name = _side.deviceName, *way = _capturing ? MVNetworkWayName(_capturing) : nil, *state = way ?: self.stoppedAt;
   _home.title = _har ?: _app ?
                              : MVWord(@"Network");
-  _home.subtitle = [under componentsJoinedByString:@" · "];
+  if (_har || !name.length || !state) {
+    _home.subtitle = _har ? MVWord(@"HAR file") : name.length ? name
+                                              : state         ?
+                                                              : @"";
+    return;
+  }
+  NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"%@ · %@", name, state]];
+  if ([_capturing isEqual:@"probe"]) [says addObject:[NSString stringWithFormat:@"%@ · %@", name, MVWord(@"In-App")]];
+  // a way is under the pointer on Stop as well; that the capture stopped, and when, is said here alone
+  [says addObject:way ? name : state];
+  _home.subtitle = fitting(says, NSWidth(_root.frame) / 4 - kTitleGives);
 }
 
 @end
