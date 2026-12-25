@@ -131,7 +131,11 @@ describe('what is written three times', () => {
     const keyboard = quoted(inside(device, /keyboard: \[String: XCUIKeyboardKey\] = \[/, ']'));
     // the keyboard's keys, then the device's own buttons
     const cases = read$(
-      inside(inside(device, /func press\(/, '\n    }\n'), /switch name \{/, 'default:'),
+      inside(
+        inside(device, /func press\(_ name: String\) throws/, '\n    }\n'),
+        /switch name \{/,
+        'default:',
+      ),
       /case (.+):/g,
     ).flatMap((c) => quoted(c));
     expect([...new Set([...keyboard, ...cases])].sort()).toEqual(
