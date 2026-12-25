@@ -327,7 +327,7 @@ describe('ci.sh', () => {
       '\nif [[ -n $all_on ]]; then\n  preflight $variable $all_on $$ || exit 2\nfi\n',
     );
     expect(asked).toBeGreaterThan(text.indexOf('release-evidence.mjs ready || exit 2'));
-    expect(asked).toBeLessThan(text.indexOf('\nstamp='));
+    expect(asked).toBeLessThan(text.indexOf('\nown_stamp\n'));
   });
 
   it("keeps no evidence of the Android smoke's run, which skips every gate before the devices", () => {
