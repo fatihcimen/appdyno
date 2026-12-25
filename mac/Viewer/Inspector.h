@@ -96,6 +96,8 @@ typedef NS_ENUM(NSInteger, MVAnswerTone) { MVAnswerDone,
 @property(nonatomic, readonly) BOOL waiting, caution;
 @property(nonatomic, readonly) MVAnswerTone tone;
 @property(nonatomic, readonly) NSString *said, *hint;
+/// The most its words take of a line; at first the Inspector's width.
+@property(nonatomic) CGFloat widest;
 @end
 
 /// A pane that asks the parent for what it shows.

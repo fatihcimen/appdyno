@@ -98,6 +98,20 @@ static void checkCard(MVNetworkPane *pane) {
   [pane chooseRequest:@""];
 }
 
+/// A refusal at the window's foot, by the width the window has for it: at the Inspector's it took five lines of a
+/// window 1,180 points wide.
+static void checkFoot(MVNetworkPane *pane) {
+  NSString *why = @"nothing listens on 127.0.0.1:8888: start your proxy first, or choose another way under the list of ways this device has";
+  [pane show:@{@"op": @"answer",
+               @"ok": @NO,
+               @"text": why}];
+  [pane.home layoutIfNeeded];
+  NSTextField *said = [pane.answer valueForKey:@"_words"];
+  double high = NSHeight(said.frame), line = said.font.ascender - said.font.descender + said.font.leading;
+  MVCheck(@"window: a refusal at its foot takes the width it has, not the Inspector's", [said.stringValue isEqual:why] && high < 2.5 * line && NSWidth(said.frame) > 400, [NSString stringWithFormat:@"%.0f wide, %.0f high, a line %.0f: %@", NSWidth(said.frame), high, line, said.stringValue]);
+  [pane.answer clear];
+}
+
 void MVCheckNetworkLayout(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   pane.onSend = ^(__unused NSDictionary *message) {
@@ -105,6 +119,7 @@ void MVCheckNetworkLayout(void) {
   [pane openWindow:YES];
   checkRegions(pane);
   checkCard(pane);
+  checkFoot(pane);
   [pane leaveHome];
 }
 

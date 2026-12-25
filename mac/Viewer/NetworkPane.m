@@ -12,7 +12,7 @@
 #import "Words.h"
 
 /// What the parts over and under the list have at their sides: the list and what it opens reach the window's edges.
-static const double kInset = 14, kNoteWide = 1200;
+static const double kInset = 14, kNoteWide = 1200, kAnswerWide = 640;
 static NSString *const kFresh = @"network";
 
 static NSString *const kBodiesKept = @"networkBodies";
@@ -74,6 +74,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
     _answer = [MVAnswerView new];
+    _answer.widest = kAnswerWide;
     _answer.edgeInsets = NSEdgeInsetsMake(0, kInset, kInset, kInset);
     _list = [MVNetworkTable new];
     _list.onSelect = ^(MVRow *row) {
