@@ -1,16 +1,19 @@
 // A socket's or a stream's messages on a request's card in the Network window: the words they are sought by, how many
 // there are and match, and each with when it came, which way, what it is and its text. The parent finds them, over all
-// the capture kept, once a person pauses.
+// the capture kept, once a person pauses; after the capture ended they are found here, among those the card had.
 import AppKit
 
 private let side = 14.0, apart = 8.0
 
 @objc @implementation extension MVMessagesPage {
   var listWords = ""
-  var said: [AnyHashable: Any]?
+  var said: [AnyHashable: Any]? { didSet { if words(of: said).isEmpty { whole = said } } }
   var live = true
   var onSeek: (() -> Void)?
 
+  /// The messages as they were last read with no words to seek them by, and the request they are of.
+  private final var whole: [AnyHashable: Any]?
+  private final var entry: [AnyHashable: Any] = [:]
   private final let field = NSSearchField()
   /// Beside the words they are sought by: over the messages, it would hide one.
   private final let count = MVWrappedText("", .sub)
@@ -88,6 +91,7 @@ private let side = 14.0, apart = 8.0
   }
 
   func showParts(_: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
+    self.entry = entry
     let none = MVNetworkMessagesNone(said, entry, live)
     why.stringValue = none ?? ""
     why.isHidden = none == nil
@@ -126,7 +130,25 @@ private let side = 14.0, apart = 8.0
 
   var shown: String { why.isHidden ? text?.string ?? "" : why.stringValue }
 
-  private func seek() { onSeek?() }
+  private func seek() {
+    guard !live else { onSeek?(); return }
+    said = found(words)
+    showParts([:], of: entry)
+  }
+
+  /// Those of the messages last read that hold the words: all of them for none, and nil where none were read.
+  private final func found(_ words: String) -> [AnyHashable: Any]? {
+    guard !words.isEmpty, var found = whole, let all = found["list"] as? [[AnyHashable: Any]] else { return whole }
+    let sought = MVFolded(words)
+    let list = all.filter { MVHoldsFolded($0["text"] as? String ?? "", sought) }
+    found["list"] = list
+    found["matched"] = list.count
+    found["kept"] = all.count
+    found["words"] = words
+    return found
+  }
+
+  private final func words(of said: [AnyHashable: Any]?) -> String { said?["words"] as? String ?? "" }
 }
 
 extension MVMessagesPage: NSSearchFieldDelegate {
@@ -135,5 +157,5 @@ extension MVMessagesPage: NSSearchFieldDelegate {
     perform(#selector(seekNow), with: nil, afterDelay: 0.3)
   }
 
-  @objc private func seekNow() { onSeek?() }
+  @objc private func seekNow() { seek() }
 }

@@ -73,6 +73,60 @@ static NSArray<NSDictionary *> *asked(NSMutableArray<NSDictionary *> *sent) {
   return [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'networkMessages'"]];
 }
 
+/// A socket goes on after its parts were read, which are read once: its card says what the list has heard since, as the
+/// count in its tab does.
+static void checkOpenSocket(MVNetworkPane *pane) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSMutableDictionary * (^at)(NSInteger, NSInteger) = ^(NSInteger ms, NSInteger in) {
+    NSMutableDictionary *m = [socketCapture(@"probe", NO, in, 1) mutableCopy];
+    NSMutableArray *entries = [m[@"entries"] mutableCopy];
+    NSMutableDictionary *socket = [entries[0] mutableCopy];
+    socket[@"ms"] = @(ms);
+    entries[0] = socket;
+    m[@"entries"] = entries;
+    return m;
+  };
+  NSMutableDictionary *was = [at(300, 1)[@"entries"][0] mutableCopy];
+  was[@"url"] = @"wss://live.example.test/orders?token=real";
+  [pane show:at(300, 1)];
+  [pane show:@{@"op": @"network",
+               @"detail": @{@"id": @3, @"kept": @YES, @"request": was, @"requestHeaders": @[], @"responseHeaders": @[]}}];
+  [pane show:at(6100, 5)];
+  NSString *tab = MVFindControl(card, @"networkMessages").accessibilityLabel;
+  MVCheck(@"messages: a socket still open is said to be, for as long as the list says, and its tab counts what came since", [card.head containsString:MVFormat(@"Open for %@", @[@"6.1 s"])] && [tab hasSuffix:@", 6"], [NSString stringWithFormat:@"%@ | %@", card.head, tab]);
+  MVCheck(@"messages: its address stays as its parts have it, which may be the real one", [card.head containsString:@"token=real"], card.head);
+}
+
+/// Once its capture has ended the op has none of its messages: those the card had are sought here.
+static void checkSoughtAfter(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane show:socketCapture(@"probe", NO, 2, 1)];
+  [list selectKey:@"3"];
+  list.onSelect(list.selected);
+  [pane show:messages(nil)];
+  NSSearchField *find = (NSSearchField *)MVViewNamed(card, @"networkMessagesFind");
+  NSTextField *count = (NSTextField *)MVViewNamed(card, @"networkMessagesCount");
+  void (^seek)(NSString *) = ^(NSString *words) {
+    find.stringValue = words;
+    [find sendAction:find.action to:find.target];
+  };
+  seek(@"late");
+  [pane show:messages(@"late")];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"was": @"probe",
+               @"ways": @[@"probe"]}];
+  [sent removeAllObjects];
+  seek(@"");
+  NSString *all = [NSString stringWithFormat:@"%@ | %@", count.stringValue, card.shown];
+  MVCheck(@"messages: with the words cleared after the capture ended every message is back", [card.shown containsString:@"hello"] && [count.stringValue isEqual:MVFormat(@"%@ messages", @[@"3"])], all);
+  seek(@"HELLO");
+  NSString *one = [NSString stringWithFormat:@"%@ | %@", count.stringValue, card.shown];
+  MVCheck(@"messages: and other words are found among them, with nothing asked", [card.shown containsString:@"hello"] && ![card.shown containsString:@"late"] && [count.stringValue isEqual:MVFormat(@"%@ of %@ messages match", @[@"1", @"3"])] && !asked(sent).count, one);
+  seek(@"");
+}
+
 /// A socket's card: its sections, its messages as the op gave them, the words they are sought by, and follow.
 static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
@@ -264,6 +318,8 @@ static void checkProbeCard(MVWindow *window) {
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkProbeCard(window);
   checkSocket(window, pane, sent);
+  checkOpenSocket(pane);
+  checkSoughtAfter(pane, sent);
   checkOwn(window, pane);
   checkFits();
   // a HAR file a person opens, after a capture by appdyno's proxy: it takes the list over a capture that runs

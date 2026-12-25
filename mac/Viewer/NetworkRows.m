@@ -40,7 +40,8 @@ static NSString *took(NSDictionary *e) {
 
 NSString *MVNetworkFigures(NSDictionary *e) {
   if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVWord([e[@"holding"][@"at"] isEqual:@"answer"] ? @"Response paused" : @"Request paused");
-  if ([e[@"inFlight"] boolValue]) return MVFormat(@"In flight for %@", @[took(e) ?: @""]);
+  // a socket or a stream is open, and waits for nothing
+  if ([e[@"inFlight"] boolValue]) return MVFormat([e[@"kind"] isKindOfClass:NSString.class] ? @"Open for %@" : @"In flight for %@", @[took(e) ?: @""]);
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
   BOOL here = endedHere(e);
   // one a rule or the throttle ended has no status, no time and no size of its own: only what was done to it
