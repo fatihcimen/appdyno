@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inCall, run } from '@appdyno/core';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { leanStart, madeLean, ramNormal, setAvdLean, withLean } from '../src/emulator-lean.js';
@@ -233,20 +234,20 @@ echo path=${avds}/$4.avd >"${avds}/$4.ini"
     expect(config('lean')).toMatch(/^vm\.heapSize=256M$/m);
   });
 
-  it.runIf(process.platform === 'darwin')(
-    "draws on this Mac's GPU, where the emulator's own choice with no window drew on the CPU",
-    async () => {
-      for (const [name, full] of [
-        ['lean', false],
-        ['full', true],
-      ] as const) {
-        await make(name, full);
-        expect(config(name)).toMatch(/^hw\.gpu\.enabled=yes$/m);
-        expect(config(name)).toMatch(/^hw\.gpu\.mode=host$/m);
-        expect(config(name).match(/hw\.gpu\.mode/g)).toHaveLength(1);
-      }
-    },
-  );
+  it("draws on a Mac's GPU, where the emulator's own choice with no window drew on the CPU", async () => {
+    for (const [name, full] of [
+      ['lean', false],
+      ['full', true],
+    ] as const) {
+      await onHost('darwin', () => make(name, full));
+      expect(config(name)).toMatch(/^hw\.gpu\.enabled=yes$/m);
+      expect(config(name)).toMatch(/^hw\.gpu\.mode=host$/m);
+      expect(config(name).match(/hw\.gpu\.mode/g)).toHaveLength(1);
+    }
+    // another host's keeps avdmanager's word
+    await onHost('linux', () => make('linux', false));
+    expect(config('linux')).toMatch(/^hw\.gpu\.mode=auto$/m);
+  });
 });
 
 /** An emulator that writes the flags it was started with, and is up until `emu kill`, as adb lists it. */
