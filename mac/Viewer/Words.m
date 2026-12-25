@@ -26,7 +26,14 @@ static NSLocale *locale(void) {
   return [NSLocale localeWithLocaleIdentifier:MVTurkish() ? @"tr_TR" : @"en_US"];
 }
 
-/// Each table in its order, but Help's: its rows with a `%@` are filled by name and never guessed from a label.
+/// The tables whose rows with a `%@` are filled by name and never guessed from a label: Help's, and those of a request's
+/// card, whose shapes, as `%@ of %@` and `%@ before`, would take a part of any sentence that has the word.
+static void eachNamed(void (^take)(const MVWordRow *, size_t)) {
+  take(MVWordTableHelp, MVWordCountHelp);
+  take(MVWordTableNetworkCard, MVWordCountNetworkCard);
+}
+
+/// Each other table in its order.
 static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTable, MVWordCount);
   // where the Performance pane's rows stood, in the first table: Connect's "%@ s" and Activity's "%@ ms" took its
@@ -46,8 +53,6 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableFlow, MVWordCountFlow);
   take(MVWordTableDesign, MVWordCountDesign);
   take(MVWordTableInspector, MVWordCountInspector);
-  // the card's own shapes are the most general there are: `%@ of %@`, `%@ items`
-  take(MVWordTableNetworkCard, MVWordCountNetworkCard);
 }
 
 /// What has no `%@` is found at once; what has one is a pattern, in the table's order, so a longer row may stand first.
@@ -60,21 +65,24 @@ static NSDictionary<NSString *, NSString *> *exact(void) {
       for (size_t i = 0; i < count; i++)
         if (!strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
     };
-    take(MVWordTableHelp, MVWordCountHelp);
+    eachNamed(take);
     eachTable(take);
     words = all;
   });
   return words;
 }
 
-/// Help's rows with a `%@` are filled by name and are no patterns: its "On %@" must take no line that merely begins so.
+/// The rows with a `%@` that are filled by name and are no patterns: Help's "On %@" must take no line that merely begins
+/// so.
 static NSDictionary<NSString *, NSString *> *forms(void) {
   static NSDictionary *words;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
-    for (size_t i = 0; i < MVWordCountHelp; i++)
-      if (strstr(MVWordTableHelp[i].en, "%@")) all[@(MVWordTableHelp[i].en)] = @(MVWordTableHelp[i].tr);
+    eachNamed(^(const MVWordRow *table, size_t count) {
+      for (size_t i = 0; i < count; i++)
+        if (strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
+    });
     words = all;
   });
   return words;
