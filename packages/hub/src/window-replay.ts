@@ -16,18 +16,23 @@ import { WINDOW, windowContext } from './measures.js';
 
 /**
  * How a replay stands: under way, or how it ended and in how long; `why`: why its step failed, in a person's words;
- * `detail`: all the run said of its failure.
+ * `detail`: all the run said of its failure; `at`: the step it failed at, which the pane offers to go on from.
  */
 export type Replay = {
   state: 'running' | 'passed' | 'failed' | 'stopped';
   ms?: number;
   why?: Says;
   detail?: string;
+  at?: number;
 };
 
 /** What a run says as each step begins, and the first line of its failure. */
 const BEGINS = /^step (\d+) of \d+/;
 const FAILED = /\bstep (\d+) failed: /;
+
+/** The run's word to an agent on how to go on, a command: a person has a button for it. */
+const GO_ON = 'to go on from here: ';
+const goesOn = (line: string) => line.startsWith(GO_ON);
 
 /** A run's timings, as `run_flow run` answers them. */
 type Timing = { n: number; ms: number; skipped?: string };
@@ -35,7 +40,8 @@ type Timing = { n: number; ms: number; skipped?: string };
 /**
  * A flow's file run again from the Flow pane, as `run_flow run` runs it for an agent: each step's outcome and time as it
  * goes, and the step that failed with why. A flow that begins by opening its app starts it anew first, as a person's
- * recording began with the app and not with the screen it was left on; one with a `fresh` line has its own say.
+ * recording began with the app and not with the screen it was left on; one with a `fresh` line has its own say. One that
+ * goes on `from` a later step goes on as the device stands.
  */
 export function windowReplay(
   ctx: ServerContext,
@@ -54,7 +60,7 @@ export function windowReplay(
     return { flow, lines: flow.steps.map(stepLine), rows: flowRows(flow, names()) };
   };
 
-  const run = async (file: string) => {
+  const run = async (file: string, from = 1) => {
     const { flow, lines, rows } = read(file);
     const began = Date.now();
     let at = 0;
@@ -80,13 +86,13 @@ export function windowReplay(
     stop = ending;
     show({ state: 'running' });
     try {
-      if (!flow.fresh && flow.app && flow.steps[0]?.action === 'launch')
+      if (from === 1 && !flow.fresh && flow.app && flow.steps[0]?.action === 'launch')
         await device.terminate(flow.app).catch(() => undefined);
       const op = opsFor(own).run_flow;
       if (!op) throw new Error('No replay here');
       const { data } = await inCall(
         { client: WINDOW, signal: ending.signal, progress, ask: askInApp(ctx) },
-        () => op.handler(op.input.parse({ action: 'run', file })),
+        () => op.handler(op.input.parse({ action: 'run', file, ...(from > 1 && { from }) })),
       );
       for (const t of (data as { timings?: Timing[] }).timings ?? []) {
         const row = step(t.n);
@@ -95,7 +101,8 @@ export function windowReplay(
       show({ state: 'passed', ms: Date.now() - began });
     } catch (e) {
       const lines = (e instanceof Error ? e.message : String(e)).split('\n');
-      const n = Number(FAILED.exec(lines[0] ?? '')?.[1] ?? at);
+      const failedAt = Number(FAILED.exec(lines[0] ?? '')?.[1] ?? 0);
+      const n = failedAt || at;
       for (let i = 1; i < n; i++) passed(i);
       const row = step(n);
       if (row) Object.assign(row, { ran: 'failed', ms: Date.now() - since });
@@ -107,8 +114,11 @@ export function windowReplay(
         state: ending.signal.aborted ? 'stopped' : 'failed',
         ms: Date.now() - began,
         ...(!ending.signal.aborted && why && { why }),
-        // the run's whole words, as an agent reads them: where in the file, what the screen showed, how to go on
-        ...(!ending.signal.aborted && { detail: lines.join('\n') }),
+        // the run's whole words, as an agent reads them: where in the file, what the screen showed
+        ...(!ending.signal.aborted && {
+          detail: lines.filter((l) => !goesOn(l)).join('\n'),
+          ...(failedAt > 0 && lines.some(goesOn) && { at: failedAt }),
+        }),
       });
     } finally {
       if (stop === ending) stop = undefined;
@@ -135,7 +145,9 @@ export function windowReplay(
       else if (m.name === 'replayFlow') {
         if (recording) say('Stop the recording first');
         else if (!stop)
-          void run(m.file).catch((e: unknown) => say(e instanceof Error ? e.message : String(e)));
+          void run(m.file, m.from).catch((e: unknown) =>
+            say(e instanceof Error ? e.message : String(e)),
+          );
       } else if (m.name === 'openFlow') {
         // File › Open…: its steps stand as a recording saved there stands, Replay ready, and nothing runs
         if (recording) say('Stop the recording first');

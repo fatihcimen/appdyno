@@ -177,8 +177,8 @@ export type FlowTold = {
   steps?: unknown[];
   /** Why to look at the whole recording, as its end on another screen than its start. */
   end?: string;
-  /** A replay of `file`: under way, or how it ended, in how long and why. */
-  run?: { state: string; ms?: number; why?: string[]; detail?: string };
+  /** A replay of `file`: under way, or how it ended, in how long and why; `at`: the step it failed at, which it can go on from. */
+  run?: { state: string; ms?: number; why?: string[]; detail?: string; at?: number };
 };
 
 /** A measure that ended, as the Performance pane lists it. */

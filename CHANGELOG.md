@@ -32,6 +32,7 @@
 
 ### Changed
 
+- A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
 - What a pane of the Inspector is for stands out from its other buttons: **Compare**, **Set**, **Install…**, **Check Now** and **Open Apps** are on a blue tint, one in a pane at most. They looked like every button beside them.
 - **Check With Settings…** stands at the Accessibility pane's foot. It was found only inside ⋯.
 - **Record Flow** in AI Client stands at the pane's foot, and what it does is under the pointer. A bold button and three lines of words stood over the list the pane is for.
