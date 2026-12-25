@@ -1,5 +1,5 @@
 // The Network pane's own parts, for the files it is written in: what it holds, and what one file asks of another.
-#import "Network.h"
+#import "NetworkScope.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -58,22 +58,26 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   BOOL _watching;
   MVAnswerView *_answer;
   NSStackView *_captureRow, *_cardRows;
-  MVAccentButton *_go;
+  /// Start in the card that says what a capture does: the window's one filled button.
+  MVAccentButton *_begin;
+  /// The toolbar's: Start or Stop, Clear List, the rules in the requests' place and back, where the card stands, and More.
+  MVBarAct *_go, *_clear, *_ruled, *_placed, *_more;
   /// What closes a HAR: no main button, as what the window is for while one is open is reading it.
-  NSButton *_again, *_bodies, *_shut;
-  MVInk *_dot, *_tortoise;
-  NSTextField *_state, *_note, *_cardTitle, *_cardWords;
-  NSPopUpButton *_way, *_throttle;
-  MVSegments *_sections;
-  /// The list as each began, or under a row for each host: over the list at its end, with its name, beside its note.
-  MVSegments *_group;
-  NSView *_grouping, *_listHead;
-  NSButton *_compare;
+  MVBarAct *_again, *_shut;
+  NSButton *_bodies;
+  NSTextField *_note, *_cardTitle, *_cardWords;
+  /// What the capture is doing, in words; and the app it is of, where the parent names it.
+  NSString *_stands, *_app;
+  NSPopUpButton *_way;
+  MVBarPopUp *_throttle;
+  /// The toolbar stands on its window as it was made: what changes of it after is a person's.
+  BOOL _barStands;
+  /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
+  MVNetworkScope *_scope;
+  NSView *_listHead;
   /// The rows of two compared, whose sheet is laid out and comes down in the passes after.
   NSView *_comparing;
-  NSLayoutConstraint *_captureWide, *_filterWide;
   MVFilterField *_filter;
-  MVSymbolButton *_more;
   NSMenu *_menu;
   /// Made as the rules first show, or are asked of; till then what the parent said of them, and the pane's column.
   MVNetworkRules *_rules;
@@ -97,6 +101,8 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
+  /// The card under the list, as a person chose.
+  BOOL _under;
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
   /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
   BOOL _wasProbe, _own;
@@ -148,12 +154,29 @@ static NSString *const kHarOnly = @"HAR files are read-only. You can copy addres
 - (void)showThrottle:(NSString *)value;
 - (void)throttleChosen:(nullable id)sender;
 - (void)sayState;
+/// When the capture whose requests still stand in the list ended, in words.
+@property(nonatomic, readonly, nullable) NSString *stoppedAt;
 - (void)sayCard:(nullable NSString *)via;
 - (void)foot:(NSDictionary *)m;
 @end
 
-/// What a way to capture is called here, by the op's word for it; and what the app made that no way sees, as a line.
+/// The window's toolbar: its buttons, told what each does now, and the set of them a person made.
+@interface MVNetworkPane (Toolbar)
+- (void)makeBar;
+- (NSToolbar *)newBar;
+- (void)sayBar;
+/// Its buttons with their words, or by their marks alone, as the window has the room.
+- (void)fitBar;
+/// The search in the toolbar, put back where a person took it off or hid the toolbar.
+- (void)bringFilter;
+- (void)offerGo;
+- (void)nameHome;
+@end
+
+/// What a way to capture is called here, by the op's word for it, and in the window's title, where what it does first is
+/// not said again; and what the app made that no way sees, as a line.
 NSString *MVNetworkWayTitle(NSString *via);
+NSString *MVNetworkWayName(NSString *via);
 NSString *_Nullable MVNetworkUnseenLine(NSDictionary *unseen);
 /// Whether a capture by this way lists requests as they come, as the probe, a proxy and a Flutter app's own profile do.
 BOOL MVNetworkLists(NSString *_Nullable via);
@@ -162,6 +185,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 @interface MVNetworkPane (Shows)
 - (void)showTold;
 - (void)listRows;
+/// How many stand in the list, where that is not all there are.
+- (nullable NSString *)listSays:(NSUInteger)shown;
 - (void)sifted;
 - (void)showDetail:(nullable NSString *)key;
 /// The request chosen's card, made as the first is chosen.
@@ -170,10 +195,22 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// request asked for whole, as real or not as the pane shows.
 - (void)dress:(MVNetworkDetailView *)card;
 - (void)askWhole:(NSString *)key;
-/// The list with every column at its least, in the window's language, and a scroller that stands beside its rows; and
-/// the pane with a request open beside such a list, its card at its least: what they take to scroll no way but down.
-@property(nonatomic, readonly) CGFloat listLeast, leastWide;
-- (void)keepColumns;
+@end
+
+/// Where the card of the request chosen stands, and the room it and the list have.
+@interface MVNetworkPane (Layout)
+/// The list with every column at its least, in the window's language, and a scroller that stands beside its rows.
+@property(nonatomic, readonly) CGFloat listLeast;
+/// The card is under the list: a person put it there, or the window has no room beside the list.
+@property(nonatomic, readonly) BOOL cardUnder, roomBeside;
+- (void)readLayout;
+- (void)turnLayout;
+/// An item, or a button's stand-in, that turns it set to say how it stands: whether a person may choose.
+- (BOOL)validateLayout:(NSMenuItem *)item;
+/// The card given its share as it opens; and both kept their least as the window's size changes, the card going under the
+/// list or back beside it.
+- (void)giveRoom;
+- (void)keepRoom;
 @end
 
 /// What a person does in it.
@@ -239,8 +276,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Two requests chosen, compared by the parent as an agent's `diff=` compares them, and the difference in a sheet.
 @interface MVNetworkPane (Compare)
 - (void)compareChosen;
-- (void)compareChosen:(id)sender;
-/// Compare over the list, there while two are chosen.
+/// Compare in the scope bar, there while two are chosen.
 - (void)sayCompare;
 - (void)showCompare:(NSDictionary *)compare;
 @end

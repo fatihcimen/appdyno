@@ -5,6 +5,7 @@
 // to 16 ms.
 #import "FoldButton.h"
 #import "Inspector.h"
+#import "NetworkScope.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestSweepRules.h"
@@ -200,16 +201,9 @@ static NSArray *kinds(MVPressGround *ground) {
   tab.accessibilityLabel = @"Tab";
   tab.target = ground;
   tab.action = hit;
-  MVFilterField *filter = [[MVFilterField alloc] initWithFrame:NSMakeRect(20, 200, 300, 28)];
-  filter.enabled = YES;
-  filter.failed = 3;
-  filter.onChange = ^{
-    ground.sent++;
-  };
-  [ground addSubview:filter];
   NSSegmentedControl *modes = [NSSegmentedControl segmentedControlWithLabels:@[@"Design", @"Overlay"] trackingMode:NSSegmentSwitchTrackingSelectOne target:ground action:hit];
   return @[@[@"a push button", push], @[@"a checkbox", MVCheckbox(@"Post comments", ground, hit)], @[@"a toggle", toggle],
-           @[@"each of the app's own buttons", MVPlaceButton(@"Copy", @"pressCopy", ground, hit), MVPlacePrimary(@"Start", @"pressStart", ground, hit), tab, [MVSymbolButton buttonNamed:@"pressSymbol" symbol:@"folder" size:14 label:@"Show in Finder" target:ground action:hit], MVViewNamed(filter, @"networkFailed") ?: NSNull.null, [MVFoldButton foldNamed:@"pressFold" target:ground action:hit]],
+           @[@"each of the app's own buttons", MVPlaceButton(@"Copy", @"pressCopy", ground, hit), MVPlacePrimary(@"Start", @"pressStart", ground, hit), tab, [MVSymbolButton buttonNamed:@"pressSymbol" symbol:@"folder" size:14 label:@"Show in Finder" target:ground action:hit], [MVScopeChip chipNamed:@"pressChip" words:@"Failed" tip:@"Failed" target:ground action:hit], [MVFoldButton foldNamed:@"pressFold" target:ground action:hit]],
            @[@"a segmented control", modes, @"Overlay"]];
 }
 

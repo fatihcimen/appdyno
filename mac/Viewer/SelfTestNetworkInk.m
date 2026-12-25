@@ -27,21 +27,20 @@ static double light(NSColor *color) {
   return 0.2126 * part[0] + 0.7152 * part[1] + 0.0722 * part[2];
 }
 
-/// How far the strongest of what a view draws stands from its commonest colour: its words from their ground.
-static double reads(NSView *view) {
-  NSView *root = view.window.contentView.superview;
-  [view.window displayIfNeeded];
-  NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
-  [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
-  NSRect box = [view convertRect:view.bounds toView:root];
-  double scale = rep.pixelsWide / NSWidth(root.bounds);
-  if (!root.isFlipped) box.origin.y = NSHeight(root.bounds) - NSMaxY(box);
+/// How far the strongest of what is drawn in a part of a picture stands from its commonest colour, what is see-through
+/// in it over the ground of the window: words from what they stand on.
+static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
+  __block NSColor *page = nil;
+  [window.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    page = [window.backgroundColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  }];
   NSCountedSet<NSString *> *seen = [NSCountedSet set];
   NSMutableDictionary<NSString *, NSNumber *> *lights = [NSMutableDictionary dictionary];
-  for (NSInteger y = (NSInteger)(NSMinY(box) * scale); y < (NSInteger)(NSMaxY(box) * scale); y++)
-    for (NSInteger x = (NSInteger)(NSMinX(box) * scale); x < (NSInteger)(NSMaxX(box) * scale); x++) {
+  for (NSInteger y = (NSInteger)NSMinY(box); y < (NSInteger)NSMaxY(box); y++)
+    for (NSInteger x = (NSInteger)NSMinX(box); x < (NSInteger)NSMaxX(box); x++) {
       NSColor *color = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
       if (!color) continue;
+      if (color.alphaComponent < 1) color = [page blendedColorWithFraction:color.alphaComponent ofColor:[color colorWithAlphaComponent:1]];
       NSString *key = hue(color);
       [seen addObject:key];
       if (!lights[key]) lights[key] = @(light(color));
@@ -57,6 +56,25 @@ static double reads(NSView *view) {
     most = MAX(most, (MAX(a, b) + 0.05) / (MIN(a, b) + 0.05));
   }
   return most;
+}
+
+/// How far what a view draws stands from its ground, in its window as it is drawn whole.
+static double reads(NSView *view) {
+  NSView *root = view.window.contentView.superview;
+  [view.window displayIfNeeded];
+  NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
+  [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
+  NSRect box = [view convertRect:view.bounds toView:root];
+  double scale = rep.pixelsWide / NSWidth(root.bounds);
+  if (!root.isFlipped) box.origin.y = NSHeight(root.bounds) - NSMaxY(box);
+  return strongest(rep, NSMakeRect(NSMinX(box) * scale, NSMinY(box) * scale, NSWidth(box) * scale, NSHeight(box) * scale), view.window);
+}
+
+/// The same of a control in the toolbar, from its own drawing: a picture of a whole dark window has its toolbar white.
+static double readsInBar(NSView *view) {
+  NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
+  [view cacheDisplayInRect:view.bounds toBitmapImageRep:rep];
+  return strongest(rep, NSMakeRect(0, 0, rep.pixelsWide, rep.pixelsHigh), view.window);
 }
 
 /// The stripe of each row as it is drawn, by its key: one colour from the row's top to its foot, or `cut`.
@@ -192,17 +210,30 @@ static void checkBar(void) {
     };
     [fresh openWindow:YES];
     fresh.home.appearance = [NSAppearance appearanceNamed:look];
-    MVAccentButton *go = (MVAccentButton *)MVFindControl(fresh, @"networkGo");
+    MVAccentButton *begin = (MVAccentButton *)MVFindControl(fresh, @"networkBegin");
+    MVBarAct *go = [fresh valueForKey:@"_go"];
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
                   @"ways": @[@"probe"]}];
-    BOOL starts = go && !go.quiet;
+    BOOL starts = begin && !begin.quiet && !begin.isHiddenOrHasHiddenAncestor && go.hue;
+    [fresh.home layoutIfNeeded];
+    MVPump(0.05);
+    NSMutableArray<NSNumber *> *still = [NSMutableArray array];
+    for (NSString *name in @[@"_clear", @"_throttle", @"_ruled"]) [still addObject:@(readsInBar([fresh valueForKey:name]))];
     [fresh show:with(MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/down", 503, 5)]), @{@"throttle": @"3g"})];
     [fresh.home layoutIfNeeded];
     MVPump(0.1);
-    BOOL stops = go.quiet;
-    if ([look isEqual:NSAppearanceNameAqua]) MVCheck(@"ink: Start has the gradient, and Stop, once a capture runs, is a plain button", starts && stops, [NSString stringWithFormat:@"start %d stop %d", starts, stops]);
-    double failed = reads(MVFindControl(fresh.filter, @"networkFailed")), speed = reads([fresh valueForKey:@"_throttle"]);
+    BOOL stops = begin.isHiddenOrHasHiddenAncestor && !go.hue && [go.symbol isEqual:@"stop.circle"];
+    if ([look isEqual:NSAppearanceNameAqua]) MVCheck(@"ink: Start has the gradient in the card alone, its mark in the toolbar is red, and Stop, once a capture runs, is plain", starts && stops, [NSString stringWithFormat:@"start %d stop %d", starts, stops]);
+    BOOL fainter = YES;
+    NSMutableArray<NSString *> *drawn = [NSMutableArray array];
+    for (NSString *name in @[@"_clear", @"_throttle", @"_ruled"]) {
+      double off = still[drawn.count].doubleValue, on = readsInBar([fresh valueForKey:name]);
+      fainter = fainter && off > 1.5 && off < on * 0.7;
+      [drawn addObject:[NSString stringWithFormat:@"%@ %.1f off, %.1f on", name, off, on]];
+    }
+    MVCheck([NSString stringWithFormat:@"ink: a button of the toolbar that does nothing now is drawn fainter than one that does, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], fainter, [drawn componentsJoinedByString:@", "]);
+    double failed = reads(MVFindControl(fresh, @"networkFailed")), speed = readsInBar([fresh valueForKey:@"_throttle"]);
     MVCheck([NSString stringWithFormat:@"ink: Failed and the network's speed read at 4.5:1 or more with the window behind others, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], !fresh.home.isKeyWindow && failed >= 4.5 && speed >= 4.5, [NSString stringWithFormat:@"Failed %.2f, 3G %.2f", failed, speed]);
     [fresh leaveHome];
   }
@@ -260,7 +291,35 @@ static void checkWords(void) {
   MVCheck(@"ink: in Turkish a request's body is its gövde, a push's its metin, and a capture that is off is no kayıt", [said isEqual:@"Gövde"] && [push isEqual:@"Metin"] && [off isEqual:@"Ağ yakalaması kapalı"], [NSString stringWithFormat:@"%@, %@, %@", said, push, off]);
 }
 
+/// The columns' names are quiet over the requests, and the one the list is sorted by stands out among them.
+static void checkNames(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/ok", 200, 5)])];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane.home setContentSize:NSMakeSize(760, 480)];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL right = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    pane.home.appearance = [NSAppearance appearanceNamed:look];
+    // by when each began, whose column a narrow list has not
+    [list sortBy:@"at"];
+    MVPump(0.05);
+    double quiet = reads(list.tableView.headerView);
+    [list sortBy:@"path"];
+    MVPump(0.05);
+    double sorted = reads(list.tableView.headerView);
+    right &= quiet >= 4.5 && quiet < 11 && sorted > quiet + 2;
+    [said addObject:[NSString stringWithFormat:@"%.1f, sorted %.1f", quiet, sorted]];
+  }
+  [pane leaveHome];
+  MVCheck(@"ink: the columns' names are in the quiet ink, and the one the list is sorted by in the main one, in light and dark", right, [said componentsJoinedByString:@" | "]);
+}
+
 void MVCheckNetworkInk(MVNetworkPane *pane) {
+  checkNames();
   checkStripes(pane);
   checkStatuses(pane);
   checkSplit(pane);

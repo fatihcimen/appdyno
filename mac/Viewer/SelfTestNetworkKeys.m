@@ -74,7 +74,7 @@ static void checkDeeds(MVNetworkPane *pane, NSMenu *bar, NSMutableArray<NSDictio
 
 /// ⌥⌘L between the requests and the rules, by an item that says which it goes to.
 static void checkRules(MVNetworkPane *pane, NSMenu *bar) {
-  MVSegments *sections = [pane valueForKey:@"_sections"];
+  NSButton *ruled = [pane valueForKey:@"_ruled"];
   NSMenu *network = [bar itemWithTitle:MVWord(@"Network")].submenu;
   NSMenuItem *item = nil;
   for (NSMenuItem *one in network.itemArray)
@@ -82,11 +82,11 @@ static void checkRules(MVNetworkPane *pane, NSMenu *bar) {
   [network update];
   NSString *before = item.title;
   press(pane.home, bar, 'l', kCmd | kOpt);
-  NSInteger there = sections.chosen;
+  NSInteger there = ruled.state;
   [network update];
   NSString *after = item.title;
   press(pane.home, bar, 'l', kCmd | kOpt);
-  MVCheck(@"keys: ⌥⌘L shows the rules and then the requests again, and its item says which is next", there == 1 && sections.chosen == 0 && [before isEqual:MVWord(@"Show Rules")] && [after isEqual:MVWord(@"Show Requests")], [NSString stringWithFormat:@"%ld %ld %@ %@", (long)there, (long)sections.chosen, before, after]);
+  MVCheck(@"keys: ⌥⌘L shows the rules and then the requests again, and its item says which is next", there == NSControlStateValueOn && ruled.state == NSControlStateValueOff && [before isEqual:MVWord(@"Show Rules")] && [after isEqual:MVWord(@"Show Requests")], [NSString stringWithFormat:@"%ld %ld %@ %@", (long)there, (long)ruled.state, before, after]);
 }
 
 /// ⌘C is Edit › Copy, for what has the keyboard: a list's requests by their addresses, a body's text by what is
@@ -204,7 +204,7 @@ static void checkMenu(MVNetworkPane *pane) {
     if (heads != (item.image != nil)) [odd addObject:item.identifier];
     heads = NO;
   }
-  NSArray *stands = @[@"networkCopyUrl networkCurl networkFetch networkUrlSession", @"networkOnlyHost", @"networkRepeat networkEditRepeat", @"networkMockFrom networkHoldFrom networkHoldAnswers", @"networkCompare", @"networkRequestWindow"];
+  NSArray *stands = @[@"networkCopyUrl networkCurl networkFetch networkUrlSession", @"networkOnlyHost networkHideHost", @"networkRepeat networkEditRepeat", @"networkMockFrom networkHoldFrom networkHoldAnswers", @"networkCompare", @"networkRequestWindow"];
   MVCheck(@"menu: a request's deeds stand in groups, its copies first, each group headed by a symbol", [groups isEqual:stands] && !odd.count, [NSString stringWithFormat:@"%@; symbols off: %@", [groups componentsJoinedByString:@" | "], [odd componentsJoinedByString:@" "]]);
 }
 

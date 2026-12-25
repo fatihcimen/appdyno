@@ -14,6 +14,18 @@ void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
 /// A request sent again from this Mac, as it was and through the card's editor, `editor`, which the checks of a held one
 /// leave closed.
 void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, MVNetworkHeldView *editor);
+/// The window's regions: its toolbar, its scope bar, its list and its card, at each size it takes.
+void MVCheckNetworkLayout(void);
+/// The window's toolbar: what stands in it at each width, what each does and says, and what is kept of a person's own.
+void MVCheckNetworkBar(void);
+/// The list's hosts folded: by a press, from the menu bar, and what no fold hides.
+void MVCheckNetworkFolds(void);
+/// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
+void MVCheckNetworkScope(void);
+/// The list's columns by its width and by a person's choice.
+void MVCheckNetworkColumns(void);
+/// A request open in the window as the sweep looks at it, at each size: beside the list, or under it in a narrow window.
+void MVSweepNetworkOpen(MVNetworkPane *pane);
 /// A view by its name under another.
 NSView *_Nullable MVFindNamed(NSView *view, NSString *name);
 /// Two requests as the list has them, the earlier first, whose answers differ in the prices of `count` items.

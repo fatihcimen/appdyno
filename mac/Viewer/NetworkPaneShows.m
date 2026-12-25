@@ -7,8 +7,8 @@
 #import "Place.h"
 #import "Words.h"
 
-/// The card of the request chosen takes this much of the width as it opens; the list and the card keep at least these.
-static const double kDetailShare = 0.46, kListLeast = 340, kDetailLeast = 400, kRulesWide = 760, kRulesInset = 14;
+/// The rules at the width a form reads at, and what they stand in from the window's edges.
+static const double kRulesWide = 760, kRulesInset = 14;
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
 static const NSUInteger kRowsApart = 500;
 
@@ -91,19 +91,35 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   NSArray<NSString *> *words = [[MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
   _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
-  BOOL scoped = _filter.failedOnly, narrowed = scoped || _filter.words.length;
+  BOOL narrowed = _filter.narrows;
+  MVNetworkNarrow *narrow = _filter.narrow;
+  MVNetworkTable *list = _list;
   NSMutableArray<MVRow *> *left = [NSMutableArray arrayWithCapacity:_allRows.count];
   for (MVRow *row in _allRows) {
     row.aside = MVNetworkAside(row.entry);
+    if (narrow.on && ![narrow takes:row
+                         host:^{ return [list hostOf:row]; }
+                         type:^{ return [list typeOf:row]; }]) continue;
     // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
-    if ((!scoped || row.bad) && (!words.count || [self finds:row words:words])) [left addObject:row];
+    if (!words.count || [self finds:row words:words]) [left addObject:row];
   }
-  _cutSays = [self cutSays:left.count narrowed:narrowed];
+  _cutSays = [self listSays:left.count];
+  [_scope count:_allRows total:_total failed:_filter.failed latest:_latest];
+  [_scope say:!narrowed && _latest ? MVFormat(@"Latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]) : _cutSays whole:_cutSays];
   // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each host's
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
   NSDictionary *hosts = [_counts[@"hosts"] isKindOfClass:NSDictionary.class] ? _counts[@"hosts"] : nil;
   _list.hostCounts = narrowed ? nil : hosts;
+  _list.narrowed = narrowed;
   _list.rows = left;
+}
+
+/// How many stand in the list where that is not all of them. What the scope bar narrows by but Failed is known here of
+/// the listed alone: where the capture holds more, what stands is the least there are.
+- (nullable NSString *)listSays:(NSUInteger)shown {
+  if (!_filter.narrow.apart) return [self cutSays:shown narrowed:_filter.narrows];
+  if (!shown) return nil;
+  return MVFormat(_latest ? @"At least %@ of %@ match" : @"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
 }
 
 /// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.
@@ -146,10 +162,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
       if ([header isKindOfClass:NSDictionary.class] && [[header[@"name"] description].lowercaseString isEqual:@"content-type"]) [_list setType:[header[@"value"] description] ofKey:key];
   [self followMessages];
   if (!opens) return;
-  [self layoutSubtreeIfNeeded];
-  [_split adjustSubviews];
-  CGFloat wide = NSWidth(_split.bounds);
-  [_split setPosition:MAX(wide - MAX(kDetailLeast, round(wide * kDetailShare)) - _split.dividerThickness, self.listLeast) ofDividerAtIndex:0];
+  [self giveRoom];
   // once the list has its new height, the row this belongs to comes into sight
   [self layoutSubtreeIfNeeded];
   [_list showSelected];
@@ -213,38 +226,6 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
   [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
   [_rules showScenarios:_scenariosSaid ?: @[] chosen:_scenarioSaid];
   return _rules;
-}
-
-- (CGFloat)listLeast {
-  NSTableView *table = _list.tableView;
-  CGFloat scroller = _list.scrollerStyle == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy] : 0;
-  return MAX(MVNetworkNarrowWide(table) + scroller, kListLeast);
-}
-
-- (CGFloat)leastWide {
-  return self.listLeast + _split.dividerThickness + kDetailLeast;
-}
-
-/// The list keeps every column in sight and the card its head and its buttons, however the line between them is moved.
-- (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)least ofSubviewAt:(NSInteger)divider {
-  return self.listLeast;
-}
-
-- (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)most ofSubviewAt:(NSInteger)divider {
-  return MAX(NSWidth(split.bounds) - kDetailLeast, self.listLeast);
-}
-
-/// No room kept for a card that is closed: the list takes the whole width again, its edge under Group's.
-- (BOOL)splitView:(NSSplitView *)split shouldHideDividerAtIndex:(NSInteger)divider {
-  return !_detailView || _detailView.hidden;
-}
-
-/// And as the window is made narrower: the card beside the list gives the room, which the window keeps for it.
-- (void)keepColumns {
-  if (_split.subviews.count < 2 || !_detailView || _detailView.hidden) return;
-  [self.window layoutIfNeeded];
-  CGFloat least = self.listLeast;
-  if (NSWidth(_split.subviews.firstObject.frame) < least - 0.5) [_split setPosition:least ofDividerAtIndex:0];
 }
 
 @end

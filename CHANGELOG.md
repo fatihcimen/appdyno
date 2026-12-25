@@ -19,6 +19,14 @@
 - `#12` in that search is request 12 alone. It found 120 to 129 too.
 - The npm package and the desktop extension carry the window's program built, for Apple silicon and Intel. The first window waited 20 seconds or more for a compile, and needed Xcode or its Command Line Tools. They add about 2 MB.
 
+### Changed
+
+- The Network window shows more and starts higher: the first request stands 110 points under the window's top. A bar over the list narrows it by **Failed**, **Mocked** and **Paused**, by method, status, type and host, each with its count, and hides a host.
+- The Network window's toolbar is a Mac app's: capture, **Clear List**, search, speed, **Rules** with how many are on, where a request's details stand, and **More**. View › **Customize Toolbar…** changes it, and the Network menu has all of it too. **Requests** beside **Rules** is gone: press **Rules** again.
+- The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.
+- The Network list's columns can be shown, hidden, moved and fitted, and stand so in the next window. The status comes first. Each request's number and start show where the list is wide.
+- Grouped by host, a click closes a host over its requests and opens it again.
+
 ### Fixed
 
 - What the capsule on the hub's toolbar says is whole at every width: where Capture goes behind », the words take its room, and long ones are said short before they are cut. "Yalnızca burada" ended in three dots beside an empty place.

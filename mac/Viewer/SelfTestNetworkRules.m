@@ -141,7 +141,7 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   NSArray<NSString *> *says = @[@"POST a.test/x → 503 {\"error\":\"down\"}, took 2 requests", [NSString stringWithFormat:@"a.test/y → %@, %@ · took 0 requests", MVWord(@"Offline"), MVWord(@"Off")]];
   MVCheck(@"rules: each reads as a sentence, what it takes and then what it does, with what it took and whether it is off", [rules.says isEqual:says], [rules.says componentsJoinedByString:@" | "]);
   NSButton *section = control(@"networkShowRules");
-  MVCheck(@"rules: the section says how many there are", [section.accessibilityLabel isEqual:[NSString stringWithFormat:@"%@, 2", MVWord(@"Rules")]], section.accessibilityLabel);
+  MVCheck(@"rules: its button says how many are on, one of the two", section.state == NSControlStateValueOn && [section.accessibilityLabel isEqual:[NSString stringWithFormat:@"%@, 1", MVWord(@"Rules")]], section.accessibilityLabel);
   MVLook(window, @"rules");
   NSTableView *table = [rules valueForKey:@"_table"];
   NSSwitch *off = [[table viewAtColumn:0 row:1 makeIfNecessary:YES] valueForKey:@"on"];

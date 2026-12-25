@@ -21,6 +21,9 @@ NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
 BOOL MVNetworkFailed(NSDictionary *entry);
+/// Whether a rule answered, failed, changed or sent it elsewhere, as its purple mark says; and whether one holds it now.
+BOOL MVNetworkByRule(NSDictionary *_Nullable entry);
+BOOL MVNetworkPaused(NSDictionary *_Nullable entry);
 /// The hue of a status that is more than a figure: what failed, what a rule answered, what waits for a person; none for
 /// the rest. And a method's ink, blue where it writes.
 NSColor *_Nullable MVNetworkStatusHue(NSDictionary *entry);
@@ -97,6 +100,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly, nullable) NSImage *mark;
 /// What stands after its words in quiet ink, whole while they have the room, and in no more than its part where not.
 @property(nonatomic, copy, nullable) NSString *aside;
+/// What a request asked, right after its path in quiet ink, in no more room than the path leaves it.
+@property(nonatomic, copy, nullable) NSString *query;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.
@@ -132,6 +137,9 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 @property(nonatomic, readonly) NSArray<NSString *> *selectedKeys;
 - (void)selectKeys:(NSArray<NSString *> *)keys;
 @property(nonatomic, readonly) NSTableView *tableView;
+/// The least a narrow list takes with every column of it in sight; and the menu of its columns' names.
+@property(nonatomic, readonly) double leastWide;
+@property(nonatomic, readonly) NSMenu *columnMenu;
 /// The column the rows are sorted by, by its key: `at` as each began, `host`, `status` and the rest.
 @property(nonatomic, readonly) NSString *sortKey;
 - (void)sortBy:(NSString *)key;
@@ -140,8 +148,19 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 - (void)showRow:(NSUInteger)at;
 - (NSPoint)pointOfRow:(NSUInteger)at;
 - (void)scrollToEnd;
+/// A request's host and its type, as its columns say them.
+- (NSString *)hostOf:(MVRow *)row;
+- (NSString *)typeOf:(MVRow *)row;
 /// What came back is of this content type, as its headers said once read.
 - (void)setType:(NSString *)type ofKey:(NSString *)key;
+@end
+/// Its hosts, each closed over its requests or open.
+@interface MVNetworkTable (Hosts)
+/// Whether a person's words or the scope bar narrow the list: no host is closed over what was looked for.
+@property(nonatomic) BOOL narrowed;
+@property(nonatomic, readonly) BOOL allClosed;
+- (void)closeAll:(BOOL)closed;
+- (void)turnHost:(NSString *)host;
 @end
 /// A request's kind in its usual short name: `json`, `png`, a socket; from the content type its headers told where read,
 /// and `theirs` where it is no name of the window's own but the last part of a type the server named. The window's own
@@ -161,10 +180,13 @@ BOOL MVNetworkDeedValid(NSMenuItem *item, NSString *_Nullable whyOff, BOOL real)
 /// copies; and in File, Save HAR….
 void MVNetworkMenuJoin(NSMenu *bar, id target);
 void MVNetworkMenuLeave(NSMenu *bar);
-/// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, as
-/// the Group over the list has them; each sending `menuChosen:`.
+/// The pane's More, for the whole capture: Clear List and Show Real Values; and the menu bar's By Time and By Host, and
+/// what closes every host or opens it again; each sending `menuChosen:`.
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target);
 NSArray<NSMenuItem *> *MVNetworkGroupItems(id target);
+/// What the window's toolbar has, by its name there, as an item of a menu: a deed, sending `menuChosen:`, or a menu of
+/// what may be chosen, which `target` fills as it opens.
+NSMenuItem *MVNetworkBarItem(NSString *name, id target);
 
 /// A request's headers, each group under its name, and a body as it was sent, set out to be read where it is JSON.
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
@@ -264,9 +286,6 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// Whether its summary shows in the Inspector: the pane reads the device while that or its window shows.
 @property(nonatomic) BOOL summaryShown;
 - (void)watchAgain;
-/// The toolbar's items where what they hold stands; and the window's title, by what its list is of.
-- (void)showBar;
-- (void)nameHome;
 @end
 
 /// The Network pane's place in the Inspector: how the capture stands, the latest requests, and the way to the window
