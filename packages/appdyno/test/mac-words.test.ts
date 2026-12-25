@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { viewerFiles, viewerSource } from '@appdyno/testing/viewer-sources.js';
 
 const viewer = join(import.meta.dirname, '../../../mac/Viewer');
 
@@ -104,14 +105,14 @@ function shadowed(all: Pattern[]): string[] {
  * what is found counts, by no locale.
  */
 const BY_LOCALE =
-  /\b(?:currentLocale|localized(?:Standard|CaseInsensitive)(?:ContainsString|RangeOfString))\b/;
+  /\b(?:currentLocale|Locale\.current|localized(?:Standard|CaseInsensitive)(?:Contains|Range)(?:String|OfString)?)\b/;
 
 /** Each line of the app's own source, its tests left out, that a rule finds, by its file and number. */
 const linesWith = (rule: RegExp) =>
-  readdirSync(viewer)
-    .filter((f) => f.endsWith('.m') && !f.startsWith('SelfTest'))
+  viewerFiles(true)
+    .filter((f) => !f.startsWith('SelfTest'))
     .flatMap((f) =>
-      readFileSync(join(viewer, f), 'utf8')
+      viewerSource(f)
         .split('\n')
         .flatMap((line, i) => (rule.test(line) ? [`${f}:${String(i + 1)}`] : [])),
     );
@@ -121,7 +122,13 @@ describe("the Mac app's searches", () => {
     expect(linesWith(BY_LOCALE)).toEqual([]);
     // the rule reads the source, and finds what it forbids
     expect(linesWith(/\bMVHoldsWords\(/).length).toBeGreaterThan(2);
-    expect(BY_LOCALE.test('[row.title localizedStandardContainsString:words]')).toBe(true);
+    for (const line of [
+      '[row.title localizedStandardContainsString:words]',
+      '[row.title localizedStandardRangeOfString:words]',
+      'row.title.localizedCaseInsensitiveContains(words)',
+      'title.compare(words, locale: Locale.current)',
+    ])
+      expect(BY_LOCALE.test(line), line).toBe(true);
   });
 });
 

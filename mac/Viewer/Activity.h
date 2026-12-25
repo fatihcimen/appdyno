@@ -50,7 +50,9 @@ CGFloat MVActivityRowHeight(void);
 /// at its end, drawn by itself as a cell of the Network window is, so that a screen of rows is made and drawn in a few
 /// milliseconds. A screen reader has its words whole; a heading is a button that opens or closes its run.
 @interface MVActivityCell : MVNetworkCell
-- (void)showTitle:(NSString *)title line:(NSString *)line end:(nullable NSString *)end mark:(nullable NSImage *)mark heading:(BOOL)heading says:(NSString *)says;
+- (void)showTitle:(NSString *)title line:(NSString *)line end:(nullable NSString *)end mark:(nullable NSImage *)mark heading:(BOOL)heading;
+/// The row whole, as a screen reader reads it.
+@property(nonatomic, copy) NSString *says;
 @property(nonatomic, copy, nullable) void (^onPress)(void);
 @end
 
