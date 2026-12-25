@@ -26,17 +26,11 @@ MVStepper *MVNewStepper(void);
 NSColor *MVFillFor(NSColor *color);
 /// A tinted square with a symbol, as a part of a page wears it.
 NSView *MVTile(NSString *symbol, NSColor *color, CGFloat side);
-/// The same with a letter, for what has a name and no symbol.
-NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side);
 /// A picture file as a tile, as an app's icon stands: the tile of `color` where the file reads as no picture.
 NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side);
 /// A word of how something stands, in a capsule, with its symbol.
 NSView *MVChip(NSString *symbol, NSString *words, NSColor *color);
 void MVChipSay(NSView *chip, NSString *words);
-/// The accent's own gradient, behind a picture.
-NSView *MVWash(void);
-/// What a place is, at the head of its page.
-NSView *MVPlaceHead(NSString *symbol, NSColor *color, NSString *title, NSString *sentence);
 /// A new view arrives: a fade, and a short slide for a person who has not asked for less motion.
 void MVSlideIn(NSView *view, double from);
 

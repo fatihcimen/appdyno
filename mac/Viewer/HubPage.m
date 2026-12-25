@@ -81,6 +81,12 @@ NSView *MVMarkedRow(NSView *mark, NSTextField *title, NSView *words) {
   return row;
 }
 
+NSStackView *MVPageButtons(NSArray<NSView *> *buttons) {
+  NSStackView *row = [NSStackView stackViewWithViews:buttons];
+  row.spacing = 8;
+  return row;
+}
+
 NSView *MVPairRow(NSString *word, NSString *meaning) {
   NSView *row = [NSView new];
   NSTextField *name = MVParagraph(word, MVStyleStrong), *means = MVParagraph(meaning, MVStyleBody);
