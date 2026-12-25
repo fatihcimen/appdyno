@@ -77,8 +77,8 @@ export type Control =
   | { name: 'networkCompare'; id: number; diff: number; real?: boolean; card?: boolean }
   /** The capture as a HAR, in the file a person chose, or on the Desktop where none. */
   | { name: 'networkSave'; file?: string }
-  /** A rule of its answer; with `set`, the path of a value in its JSON, one that changes that value alone. */
-  | { name: 'networkMockFrom'; id: number; set?: string }
+  /** A rule of its answer; with `path`, of a value in its JSON, one that changes that value alone. */
+  | { name: 'networkMockFrom'; id: number; path?: string }
   /** One rule, by the name the window was told it by: with none, a new one after the rest. */
   | { name: 'networkRuleSave'; id?: string; rule?: string; fields?: Record<string, string> }
   | { name: 'networkRuleRemove'; id: string }
