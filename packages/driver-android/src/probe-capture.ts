@@ -85,14 +85,16 @@ export class ProbeCapture {
     const app = assertPkg(String(h.app));
     const now = Number((await this.sh(`pidof ${shq(app)}`)).trim().split(/\s+/)[0]) || undefined;
     const pid = probed.read(this.serial)?.pid;
+    const lacks =
+      pid && now && now !== pid
+        ? `${app} runs as a process the probe is not in: its requests since are not seen`
+        : undefined;
     const lost = await leadAgain(this.adb, this.serial, Number(h.port));
     const notes = [
       ...(entries.some((e) => !e.inFlight)
         ? []
         : ['no request has finished in the app since the probe went in']),
-      ...(pid && now && now !== pid
-        ? [`${app} runs as a process the probe is not in: its requests since are not seen`]
-        : []),
+      ...(lacks ? [lacks] : []),
       ...(lost ? [lost] : []),
     ];
     return {

@@ -146,6 +146,26 @@ describe('the probe of an Android app', () => {
     await expect(net.read(handle, true)).rejects.toThrow("the capture's folder is gone");
   });
 
+  it('says that its list may lack requests where the app runs as a process the probe is not in', async () => {
+    const { adb } = fakeAdb([[/pidof 'dev\.app'/, '5151\n']]);
+    // its port leads here still
+    adb.run = () => Promise.resolve('UsbFfs tcp:40123 tcp:40123\n');
+    const net = new AndroidNetwork(adb, SERIAL);
+    const handle = { ...proxyFor(), via: 'probe', app: APP };
+    const at = { app: APP, port: 40123, ca: '/x/ca.pem', marker: '/m/appdyno-net-0a1b2c3d' };
+    probed.write(SERIAL, { ...at, pid: 5151 });
+    expect((await net.read(handle)).lacks).toBeUndefined();
+    // started again by its icon, or by the system
+    probed.write(SERIAL, { ...at, pid: 4242 });
+    const { note, lacks } = await net.read(handle);
+    expect(lacks).toBe(
+      'dev.app runs as a process the probe is not in: its requests since are not seen',
+    );
+    expect(note).toBe(
+      `no request has finished in the app since the probe went in; ${String(lacks)}`,
+    );
+  });
+
   it('leads its port to this Mac again where the connection that held it was lost, as a cable pulled loses it, and says so', async () => {
     const { adb, ran } = fakeAdb([]);
     let listed = 'UsbFfs tcp:40123 tcp:40123\n\n';
