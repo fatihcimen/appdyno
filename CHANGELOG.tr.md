@@ -32,6 +32,8 @@
 
 ### Değişenler
 
+- Denetçi'nin seçili sekmesi adını simgesinin yanında söylüyor, paneller de yaklaşık 45 punto yukarıda başlıyor. Ad, cihaz ve durumu sekmelerin altında iki satır tutuyordu; oysa son ikisi pencerenin çubuğunda zaten yazılı. **Yenile** panelin ilk satırının sonunda.
+- Denetçi'nin listeleri üstlerindeki filtreyle ve altlarındaki düğmelerle aynı hizada, kartsız duruyor. Seçili satır 10 ile 24 punto içerideydi, her panelde başka ölçüyle.
 - Bütün pencereler düz tek bir renk üzerinde duruyor, rapor sayfaları da öyle: Denetçi ve ana pencerenin sayfaları beyaz ya da siyaha yakın, gruplar ondan biraz farklı. Arkalarında cihaz ekranının rengini alan parlamalar vardı, bu yüzden başarısızlığı anlatan renk pencerenin bir köşesinden diğerine farklı okunuyordu. Pencere artık o renk için görüntüyü okumuyor.
 - Düğmeler ve bölüm şeritleri sistemin biçiminde ve yüksekliğinde, 24 punto. 28 puntoluk kapsüllerdi.
 - Ağ penceresi, ortasında bir başlık, tek cümle ve **Başlat** ile açılıyor. Yakalamanın neleri görüp neleri dışarıda bıraktığı **Neleri yakalar** altında; diğer yakalama yollarının her biri ne gördüğünü bir satırla söylüyor. Pencere beş satırlık bir paragrafla açılıyordu.

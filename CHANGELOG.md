@@ -32,6 +32,8 @@
 
 ### Changed
 
+- The Inspector's chosen tab says its name beside its symbol, and a pane begins about 45 points higher. The name, the device and its state took two lines of their own under the tabs, though the window's bar says the last two already. **Refresh** stands at the end of the pane's first line.
+- The Inspector's lists stand in line with the filter over them and the buttons under them, on no card. A chosen row stood 10 to 24 points further in, by another measure in each pane.
 - Every window stands on one flat colour, as a report's page does: the Inspector and the hub's pages on white or near black, and groups a little off it. Coloured glows stood behind them and took on the hue of the device's screen, so a colour that says failed read differently from corner to corner. The window no longer reads the picture for that hue.
 - Buttons and section bands have the system's shape and height, 24 points. They were capsules of 28.
 - The Network window starts on a title, one sentence and **Start**, in the middle of its room. What a capture sees and leaves out is under **What it captures**, and each other way to capture says in a line what it sees. It opened on a paragraph of five lines.

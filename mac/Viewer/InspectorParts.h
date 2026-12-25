@@ -1,4 +1,4 @@
-// What the Inspector's own files share: its tabs, the segments of a tab of more than one pane, and the line of its name.
+// What the Inspector's own files share: its tabs, and the segments of a tab of more than one pane.
 #import "Inspector.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -6,8 +6,10 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVInspector () {
 @package
   NSArray<NSButton *> *_tabs;
-  NSTextField *_paneName, *_paneOf;
-  NSString *_state;
+  /// Each tab's width: its symbol's, and the chosen one's with its name.
+  NSLayoutConstraint *_tabWide[MVTabs];
+  /// Under the row of tabs, over a tab's segments and panes.
+  NSView *_rule;
   /// Each tab's segments, where it holds more than one pane.
   MVSegments *_segments[MVTabs];
   /// The pane each tab shows as it is chosen: the one it showed last, in this window.
@@ -16,15 +18,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readwrite) NSInteger chosen;
 @end
 
+/// The chosen tab's ground: the accent this strong.
+extern const double MVTabAlpha;
+
 @interface MVInspector (Tabs)
 /// The row of tabs: a tab's segments are made as it is first shown.
 - (NSStackView *)makeTabs;
-/// Its tab, its segment and the line of its name say which pane is chosen, and the tab shows it again as it comes back.
+/// Its tab, by its name, and its segment say which pane is chosen, and the tab shows it again as it comes back.
 - (void)mark:(NSInteger)pane;
-/// The line under the pane's name: the device it reads, and how that one's stream stands.
-- (NSTextField *)makeOf;
-- (void)sayOf;
-/// What a pane stands under: its tab's segments, or the line of what it reads.
+/// What a pane stands under: its tab's segments, or the rule under the tabs.
 - (NSView *)headOver:(NSInteger)pane;
 @end
 

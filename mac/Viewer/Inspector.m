@@ -15,11 +15,11 @@
 #import "Window.h"
 #import "Words.h"
 
-// seven symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
+// the tabs stand a little further out than what is under them: the first one's symbol, in the middle of its own room, stands
+// in line with a pane's words
 static const double kTabsInset = 10, kInset = 16;
 
 @implementation MVInspector {
-  NSView *_paneTool;
   NSView *_panes[MVPanes];
   /// Each placed pane's right edge, no further out than the Inspector's: held by the pane shown, only wished by each one
   /// hidden. None stands short of it.
@@ -43,40 +43,24 @@ static const double kTabsInset = 10, kInset = 16;
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
     NSStackView *row = [self makeTabs];
-    NSView *rule = MVSeparator();
-    _paneName = MVText(@"", MVStyleTitle);
-    _paneOf = [self makeOf];
-    for (NSView *part in @[row, rule, _paneName, _paneOf]) {
+    _rule = MVSeparator();
+    for (NSView *part in @[row, _rule]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [self addSubview:part];
     }
-    NSView *head = _paneName;
     _counted = [MVNumbers new];
     _numbers = _counted.view;
     _target = target;
-    NSMutableArray *rules = [NSMutableArray arrayWithArray:@[
+    [NSLayoutConstraint activateConstraints:@[
       [row.topAnchor constraintEqualToAnchor:self.topAnchor
                                     constant:8],
       [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                         constant:kTabsInset],
-      [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                         constant:-kTabsInset],
-      [rule.topAnchor constraintEqualToAnchor:row.bottomAnchor
-                                     constant:8],
-      [rule.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [rule.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-      [head.topAnchor constraintEqualToAnchor:rule.bottomAnchor
-                                     constant:10],
-      [head.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                         constant:kInset],
-      [head.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                          constant:-kInset],
-      [_paneOf.topAnchor constraintEqualToAnchor:head.bottomAnchor
-                                        constant:1],
-      [_paneOf.leadingAnchor constraintEqualToAnchor:head.leadingAnchor],
-      [_paneOf.trailingAnchor constraintEqualToAnchor:head.trailingAnchor],
+      [_rule.topAnchor constraintEqualToAnchor:row.bottomAnchor
+                                      constant:8],
+      [_rule.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [_rule.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
     ]];
-    [NSLayoutConstraint activateConstraints:rules];
     // the pane stands a pass after the Inspector: a device's room is its picture and its bar first, so that neither that
     // pass nor this one holds the window for a hitch. One shown meanwhile stands in its place. Asked of the main queue, it
     // came in the same pass 3 times in 10 first opens, which held it 111 to 120 ms
@@ -236,7 +220,6 @@ static const double kTabsInset = 10, kInset = 16;
 
 - (void)setDeviceName:(nullable NSString *)deviceName {
   _deviceName = [deviceName copy];
-  [self sayOf];
   [_send retitle];
 }
 
@@ -327,20 +310,8 @@ static const double kTabsInset = 10, kInset = 16;
   if (pane < 0 || pane >= MVPanes) return;
   if (MVSendsFrom(pane)) return [self.send show:pane focus:NO];
   [self mark:pane];
-  // a pane's own control stands at the end of the line of its name, while it is the pane that shows
-  [_paneTool removeFromSuperview];
   BOOL made = _panes[pane] != nil;
   NSView *shown = [self paneAt:pane];
-  _paneTool = [self headOf:shown].refresh;
-  if (_paneTool) {
-    _paneTool.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_paneTool];
-    [NSLayoutConstraint activateConstraints:@[
-      [_paneTool.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                               constant:-kInset],
-      [_paneTool.centerYAnchor constraintEqualToAnchor:_paneName.centerYAnchor],
-    ]];
-  }
   // one made now stands in the pass after, or as soon as anything asks for it: made, laid out and drawn in one pass, the
   // Network pane's first show held a hub's main thread 27 to 50 ms. Its device gone from the room by then, it stands as
   // the device is back: in the pass after the next device's choice, the Data pane's first layout was that pass's
@@ -394,7 +365,7 @@ static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
   end.active = YES;
 }
 
-/// A pane stands in the Inspector from the first time it is shown, under its tab's segments or the line of its name: all
+/// A pane stands in the Inspector from the first time it is shown, under its tab's segments or the tabs: all
 /// ten laid out as it first opened held the window for a quarter of a second.
 - (void)place:(NSView *)pane {
   NSInteger at = 0;

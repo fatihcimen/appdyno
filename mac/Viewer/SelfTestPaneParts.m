@@ -2,6 +2,7 @@
 // of a list's, an outline's and a grid's rows, by ⌘C as Edit › Copy routes it and by a row's own menu.
 #import "DataGrid.h"
 #import "DataPane.h"
+#import "List.h"
 #import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -236,7 +237,48 @@ static void checkSections(void) {
   MVCheck(@"sections: Logs and Data offer theirs in one band, as the other panes do, each by its name and whole in either language", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
+/// The list or outline a pane holds in its column, itself: none stands on a card.
+static NSScrollView *_Nullable listIn(NSView *view) {
+  for (NSView *sub in view.subviews) {
+    if ([sub isKindOfClass:MVList.class] || [sub isKindOfClass:MVOutline.class]) return (NSScrollView *)sub;
+    NSScrollView *found = listIn(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A chosen row's ground, and so each list, is in line with what stands over and under it in every pane: one stood on a card
+/// here and bare there, its rows 10 to 24 points further in than the filter over them.
+static void checkListsInLine(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"lists",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *at in @[@(MVPanePerf), @(MVPaneNetwork), @(MVPaneData), @(MVPaneAccessibility), @(MVPaneViews), @(MVPaneApps), @(MVPaneFlow), @(MVPaneActivity)]) {
+    [window showPane:at.integerValue];
+    MVPump(0.1);
+    NSView *pane = [window.inspector madePane:at.integerValue];
+    NSScrollView *list = listIn(pane);
+    // one with nothing to list is hidden, itself or what holds it, and takes the column's width as it comes
+    NSMutableArray<NSView *> *hidden = [NSMutableArray array];
+    for (NSView *over = list; over && over != pane; over = over.superview)
+      if (over.hidden) [hidden addObject:over];
+    for (NSView *view in hidden) view.hidden = NO;
+    [window.nsWindow layoutIfNeeded];
+    NSRect ground = NSInsetRect([list convertRect:list.bounds toView:pane], MVRowInset, 0);
+    BOOL card = NO;
+    for (NSView *over = list.superview; over && over != pane; over = over.superview) card = card || [over isKindOfClass:NSClassFromString(@"MVCardView")];
+    if (!list || card || fabs(NSMinX(ground)) > 0.5 || fabs(NSMaxX(ground) - NSWidth(pane.bounds)) > 0.5) [wrong addObject:[NSString stringWithFormat:@"%@: %@ of %.0f%@", MVPaneTitle(at.integerValue), NSStringFromRect(ground), NSWidth(pane.bounds), card ? @", on a card" : @""]];
+    for (NSView *view in hidden) view.hidden = YES;
+  }
+  MVCheck(@"lists: in each pane a chosen row's ground is in line with the filter over it, edge to edge of the column, and on no card", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckPaneParts(void) {
+  checkListsInLine();
   checkReadGround();
   checkSections();
   checkFilters();

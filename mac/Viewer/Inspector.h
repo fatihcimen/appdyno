@@ -8,7 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneHead, MVRow, MVViewsPane;
 
 /// A pane that wears the one head the Inspector's panes share: a line of what it shows and how it stands, Refresh where
-/// reading again means something, which the Inspector stands on the line of the pane's name, and a band for answers.
+/// reading again means something, which stands at its first line's end, and a band for answers.
 @protocol MVHeaded <NSObject>
 @property(nonatomic, readonly) MVPaneHead *head;
 @end
@@ -414,8 +414,6 @@ NSMenu *MVInspectorMenu(SEL action);
 - (NSInteger)paneNamed:(NSString *)name;
 /// Whether a name in View › Inspector is the tab chosen, or its segment shown.
 - (BOOL)shows:(NSString *)name;
-/// How the device's stream stands, as its window's bar says it.
-- (void)sayState:(NSString *)state;
 @end
 
 /// Edit › Find: whether the pane shown has a search to type in, and the keyboard put there.

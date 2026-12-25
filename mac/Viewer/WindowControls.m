@@ -50,7 +50,6 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   [_frame setEdge:edge];
   [self showSide];
   _inspector.deviceName = _line.name;
-  [_inspector sayState:_line.state ?: @"Connecting"];
   if (_window.toolbar != _toolbar) return;
   _window.title = _line.name ?: @"";
   if (!_hosted) [self sayToPeers];
@@ -167,7 +166,7 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
     NSMenuItem *alone = [menu addItemWithTitle:MVWord(@"Open in New Window") action:@selector(control:) keyEquivalent:@""];
     alone.representedObject = @"newWindow";
   }
-  // what the Inspector does is the Inspector's: its pane's Refresh stands on the line of the pane's name
+  // what the Inspector does is the Inspector's: its pane's Refresh stands in the pane's head
   for (NSMenuItem *item in MVControlMenu(@"View", nil).itemArray)
     if (![@[@"inspector", @"refresh"] containsObject:item.representedObject]) [menu addItem:[item copy]];
   [menu addItem:NSMenuItem.separatorItem];

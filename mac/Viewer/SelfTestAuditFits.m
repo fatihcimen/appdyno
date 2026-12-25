@@ -2,6 +2,7 @@
 // shown within a frame's budget; and a contrast said in a person's figures.
 #import "Activity.h"
 #import "AuditPane.h"
+#import "PaneHead.h"
 #import "SelfTestAudit.h"
 #import "Words.h"
 
@@ -222,7 +223,7 @@ static void checkHead(void) {
   audit[@"baselineFile"] = file;
   NSMutableDictionary *noted = [audit mutableCopy], *plain = [MVAuditCounted(MVAuditOf(1), 0, 2, 8, -1) mutableCopy];
   noted[@"baselineNote"] = @"waivers run out: name (2027-03-31)";
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  NSMutableArray<NSString *> *said = [NSMutableArray array], *uneven = [NSMutableArray array];
   BOOL first = YES, whole = YES;
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
@@ -230,7 +231,12 @@ static void checkHead(void) {
     for (NSDictionary *m in @[audit, noted, plain]) {
       [pane show:m];
       [said addObject:pane.said];
-      NSTextField *counted = (NSTextField *)pane.head.arrangedSubviews.firstObject;
+      NSTextField *counted = (NSTextField *)((NSStackView *)[pane.head valueForKey:@"_words"]).arrangedSubviews.firstObject;
+      [pane layoutSubtreeIfNeeded];
+      for (NSTextField *words in @[counted, pane.head.line]) {
+        NSRect at = [words convertRect:[words alignmentRectForFrame:words.bounds] toView:pane.head], by = [pane.head.refresh convertRect:pane.head.refresh.bounds toView:pane.head];
+        if (fabs(NSMinX(at)) > 0.5 || NSMaxX(at) > NSMinX(by)) [uneven addObject:NSStringFromRect(at)];
+      }
       first = first && [pane.said hasPrefix:[counted.stringValue stringByAppendingString:@"\n"]] && counted.font.pointSize == 13 && ![counted.font isEqual:pane.head.line.font];
       whole = whole && (m == plain ? !pane.head.line.toolTip : [pane.head.line.toolTip isEqual:file] && [counted.toolTip isEqual:file]);
     }
@@ -253,6 +259,7 @@ static void checkHead(void) {
                     @"Gösterilen ekran denetleniyor"];
   MVCheck(@"audit: its head says what failed and what is to check by hand, then what was tested and that it is no conformance result, and what is new since the baseline, with no path", [said isEqual:want], [said componentsJoinedByString:@" | "]);
   MVCheck(@"audit: what failed stands first and strong, over the rest", first, nil);
+  MVCheck(@"audit: each line of its head begins where the pane does, and ends short of its Refresh", !uneven.count, [uneven componentsJoinedByString:@" "]);
   MVCheck(@"audit: the baseline file's path stands under the pointer, and nothing does with none", whole, nil);
 }
 

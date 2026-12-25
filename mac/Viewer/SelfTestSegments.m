@@ -1,8 +1,10 @@
 // A choice among a few sections: its words whole at the Inspector's least in English and Turkish, in equal shares where
-// they fit; one radio group to VoiceOver; one tab stop, the arrows moving the choice, and the focus ring on the pill.
+// they fit; one radio group to VoiceOver; one tab stop, the arrows moving the choice, and the focus ring on the pill. And
+// the Inspector's tabs over them: the one chosen says its name, and where a pane begins under them.
 #import "SelfTest.h"
 #import "Viewer.h"
 #import "Window.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 /// The sections in a window of their own, `wide` points across, or across the window less 20 a side where none.
@@ -74,7 +76,79 @@ static NSString *heard(MVSegments *segments) {
   return [said componentsJoinedByString:@", "];
 }
 
+/// What stands wrong in the row of tabs: each whole, apart and 28 points wide or more, inside the Inspector; the one chosen
+/// says its name whole beside its symbol, and the others are their symbols, named under the pointer and to VoiceOver.
+static NSArray<NSString *> *tabsWrong(MVWindow *window, NSInteger chosen) {
+  NSRect inspector = window.inspectorInWindow;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  double right = NSMinX(inspector);
+  for (NSButton *tab in [window.inspector valueForKey:@"_tabs"]) {
+    NSRect at = [tab convertRect:tab.bounds toView:nil];
+    NSString *name = MVWord(MVTabTitle(tab.tag));
+    BOOL on = tab.tag == chosen;
+    // its word and its symbol, and 6 points at each side of them
+    double needs = on ? ceil(tab.attributedTitle.size.width) + tab.image.size.width + 12 : 28;
+    if (!NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < needs) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f of %.0f", tab.identifier, at.size.width, needs]];
+    if (![tab.title isEqual:on ? name : @""] || ![tab.accessibilityLabel isEqual:name] || ![tab.toolTip isEqual:name]) [wrong addObject:[NSString stringWithFormat:@"%@ says %@", tab.identifier, tab.title]];
+    right = NSMaxX(at);
+  }
+  return wrong;
+}
+
+/// In each of its seven, at the Inspector's least width, in both languages: what a person reads there is where they are.
+static void checkNames(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVWindow *window = [MVWindow new];
+    window.behind = YES;
+    [window configure:@{@"title": @"tabs",
+                        @"look": @{@"controls": @[@"home"]}}];
+    [window.nsWindow setContentSize:NSMakeSize(1000, 700)];
+    for (NSNumber *pane in @[@(MVPanePerf), @(MVPaneNetwork), @(MVPaneLogs), @(MVPaneData), @(MVPaneViews), @(MVPaneApps), @(MVPaneActivity)]) {
+      [window showPane:pane.integerValue];
+      MVPump(0.05);
+      [window.nsWindow layoutIfNeeded];
+      [wrong addObjectsFromArray:tabsWrong(window, MVTabOf(pane.integerValue))];
+    }
+    [window.nsWindow orderOut:nil];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"inspector: the tab chosen says its name whole beside its symbol, and the other six stand as symbols, each named, whole and apart", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
+/// Where a tab's pane begins, under the window's bar.
+static double startsAt(MVWindow *window, NSInteger pane) {
+  [window showPane:pane];
+  MVPump(0.2);
+  [window.nsWindow layoutIfNeeded];
+  NSView *view = [window.inspector madePane:pane];
+  return NSMaxY([window.inspector convertRect:window.inspector.bounds toView:nil]) - NSMaxY([view convertRect:view.bounds toView:nil]);
+}
+
+/// A tab of more than one view has its segments right under the tabs, and its pane under them; one of one has its pane there.
+static void checkUnder(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"under",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
+  double alone = startsAt(window, MVPanePerf), parted = startsAt(window, MVPaneViews);
+  NSView *segment = MVFindControl(window.inspector, @"screenViews"), *pane = [window.inspector madePane:MVPaneViews];
+  NSRect over = [segment convertRect:segment.bounds toView:nil], under = [pane convertRect:pane.bounds toView:nil];
+  BOOL stands = !segment.isHiddenOrHasHiddenAncestor && NSMinY(over) >= NSMaxY(under);
+  [window showPane:MVPaneLogs];
+  MVPump(0.1);
+  // another tab's are made as it is first shown
+  NSView *device = MVFindControl(window.inspector, @"deviceApps");
+  MVCheck(@"inspector: Screen's segments stand over its pane, and Logs shows none", stands && segment.isHiddenOrHasHiddenAncestor && (!device || device.isHiddenOrHasHiddenAncestor), NSStringFromRect(over));
+  MVCheck(@"inspector: a pane begins within 56 points of the Inspector's top, one with segments within 92", alone <= 56 && parted <= 92, [NSString stringWithFormat:@"%.0f and %.0f", alone, parted]);
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckSegments(void) {
+  checkNames();
+  checkUnder();
   BOOL english = NO, turkish = NO;
   NSString *en = fitsLeast(NO, &english), *tr = fitsLeast(YES, &turkish);
   MVCheck(@"segments: at the Inspector's least the Screen tab's three keep their words whole, in equal shares where those fit, and widen nothing, in English and Turkish", english && turkish, [NSString stringWithFormat:@"en %@ | tr %@", en, tr]);

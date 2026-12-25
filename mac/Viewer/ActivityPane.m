@@ -37,7 +37,7 @@ static const double kQuietMs = 20000;
   NSUInteger _taken;
   NSSearchField *_search;
   MVOutline *_outline;
-  NSView *_none, *_card, *_slack;
+  NSView *_none, *_slack;
   NSTextField *_noMatch;
   /// Calls whose words are being made off the main thread, and a pass that lists them is due.
   NSUInteger _making;
@@ -53,6 +53,7 @@ static const double kQuietMs = 20000;
     _noMatch = MVPaneNote(@"");
     MVHoldContent(_noMatch);
     _outline = [MVOutline new];
+    _outline.inColumn = YES;
     _outline.rowHeight = MVActivityRowHeight();
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sizeChosen:) name:MVPaneFontsChanged object:nil];
     _outline.accessibilityLabel = MVWord(@"AI Client");
@@ -63,12 +64,11 @@ static const double kQuietMs = 20000;
     NSMenu *menu = [NSMenu new];
     menu.delegate = self;
     _outline.outlineView.menu = menu;
-    _card = MVCardInset(_outline, 4, 0);
-    [_card setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    // what takes the room where no call is listed, as the list's card does where one is
+    [_outline setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    // what takes the room where no call is listed, as the list does where one is
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[[self makeRecord], _search, _none, _noMatch, _card, _slack], 10);
+    MVPaneFill(self, @[[self makeRecord], _search, _none, _noMatch, _outline, _slack], 10);
     [self list];
   }
   return self;
@@ -282,8 +282,8 @@ static const double kQuietMs = 20000;
 
 - (void)showState {
   _none.hidden = _calls.count > 0;
-  _search.hidden = _card.hidden = !_none.hidden;
-  _slack.hidden = !_card.hidden;
+  _search.hidden = _outline.hidden = !_none.hidden;
+  _slack.hidden = !_outline.hidden;
   _noMatch.hidden = _outline.shown || !_calls.count;
   _noMatch.stringValue = MVFormat(@"No call matches “%@”.", @[_search.stringValue]);
 }

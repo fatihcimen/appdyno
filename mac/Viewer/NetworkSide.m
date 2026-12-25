@@ -58,7 +58,6 @@ static const NSUInteger kLatest = 6;
   MVInk *_dot;
   MVList *_latest;
   NSLayoutConstraint *_latestTall;
-  NSView *_latestCard;
   MVAccentButton *_go, *_open;
   MVAnswerView *_said;
 }
@@ -87,6 +86,7 @@ static const NSUInteger kLatest = 6;
     MVHoldContent(_words);
     _heading = MVPaneHeading(@"Latest Requests");
     _latest = [MVList new];
+    _latest.inColumn = YES;
     _latest.accessibilityLabel = MVWord(@"Latest Requests");
     [_latest useLines];
     // a row is a way into the window, on that request: none stays chosen here
@@ -102,7 +102,6 @@ static const NSUInteger kLatest = 6;
     _latest.onHeights = ^{
       [weak fitLatest];
     };
-    _latestCard = MVCardInset(_latest, 4, 0);
     _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
     _open.toolTip = MVWord(@"Opens the requests and their details in a window of their own");
     // by the name of the window's own: it does what that one does
@@ -111,7 +110,7 @@ static const NSUInteger kLatest = 6;
     _said = [MVAnswerView new];
     NSView *slack = [NSView new];
     [slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latestCard, _go, _open, _said, slack], 10);
+    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latest, _go, _open, _said, slack], 10);
     [self showPane];
   }
   return self;
@@ -186,7 +185,7 @@ static const NSUInteger kLatest = 6;
   _title.hidden = !none || !_title.stringValue.length;
   _words.hidden = !none || !_words.stringValue.length;
   NSArray<MVRow *> *latest = none ? @[] : [_pane latest:kLatest];
-  _heading.hidden = _latestCard.hidden = !latest.count;
+  _heading.hidden = _latest.hidden = !latest.count;
   _latest.rows = latest;
   [self fitLatest];
   _open.accessibilityValue = _pane.total ? MVFormat(_pane.total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_pane.total)]) : nil;

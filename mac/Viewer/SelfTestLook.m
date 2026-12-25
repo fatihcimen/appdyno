@@ -1,5 +1,6 @@
 // A window's colours as its look turns while it shows, as a Mac turns to dark at dusk: the ring around its device and
 // its Inspector's chosen tab are layers, which keep the colour they were given, so each is given it again.
+#import "InspectorParts.h"
 #import "SelfTest.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -27,7 +28,7 @@ void MVCheckLook(void) {
   NSButton *tab;
   for (NSButton *one in [window.inspector valueForKey:@"_tabs"])
     if (one.tag == MVTabOf(MVPaneLogs)) tab = one;
-  NSColor *ground = [MVAccent() colorWithAlphaComponent:0.22];
+  NSColor *ground = [MVAccent() colorWithAlphaComponent:MVTabAlpha];
   // light first, whatever look this Mac is in: the app's own look gave the colour, and a dark Mac's showed here
   BOOL ringLight = isIn(ring.strokeColor, MVAgent(), NSAppearanceNameAqua), tabLight = isIn(tab.layer.backgroundColor, ground, NSAppearanceNameAqua);
   window.nsWindow.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
