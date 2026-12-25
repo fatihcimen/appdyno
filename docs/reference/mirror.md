@@ -568,7 +568,7 @@ that is awake, and it goes when `appdyno pair` stops waiting, after two minutes;
 gone and to pair again with the phone unlocked in hand. A phone that asks no one within 8 s is said as that, with what
 to try.
 
-All of it is in the hub too. Connect a Phone has a card, Without a Cable, for a phone on a cable: Pair for Wi-Fi runs the
+All of it is in the hub too. Connect a Phone has a part, Without a Cable, for a phone on a cable: Pair for Wi-Fi runs the
 same `appdyno pair`, for an iPhone at a click and for an Android phone with the address and code it shows. Forget Pairing
 runs `appdyno pair --forget`, which takes this Mac's half of an iPhone's pairing. appdyno knows no request that asks
 the phone to drop its half. A person clears it on the phone, under Settings, Developer, Clear Trusted Computers, which

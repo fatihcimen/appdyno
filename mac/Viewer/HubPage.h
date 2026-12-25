@@ -22,6 +22,8 @@ void MVFillPageRows(NSStackView *column, NSArray<NSView *> *rows, double from);
 NSView *MVMarkedRow(NSView *_Nullable mark, NSTextField *title, NSView *words);
 /// A row's symbol, in the quiet ink of a page.
 NSView *MVPageMark(NSString *symbol);
+/// What a part of a page does, from its left edge.
+NSStackView *MVPageButtons(NSArray<NSView *> *buttons);
 /// A word, and beside it what it means.
 NSView *MVPairRow(NSString *word, NSString *meaning);
 /// A form's row: what is asked at its left, and at its right the controls that answer it, each as wide as it is.

@@ -568,7 +568,7 @@ ekranda gösterir ve soru, `appdyno pair` iki dakika sonra beklemeyi bırakınca
 ve telefonun kilidi açık, elinizdeyken yeniden eşleştirmeyi söyler. 8 sn içinde kimseye sormayan bir telefon da öyle
 söylenir, ne denenebileceğiyle.
 
-Bunların hepsi hub'da da var. Telefon Bağla'da kablodaki bir telefon için bir kart vardır, Kablosuz: Wi-Fi için Eşleştir
+Bunların hepsi hub'da da var. Telefon Bağla'da kablodaki bir telefon için bir bölüm vardır, Kablosuz: Wi-Fi için Eşleştir
 aynı `appdyno pair`'i çalıştırır; bir iPhone için tek tıkla, bir Android telefon için telefonun gösterdiği adres ve kodla. Eşleştirmeyi Unut
 `appdyno pair --forget`'i çalıştırır; bu, bir iPhone eşleştirmesinin bu Mac'teki yarısını siler. appdyno, telefondan
 kendi yarısını bırakmasını isteyen bir istek bilmez. Onu bir kişi telefonda Ayarlar, Geliştirici, Güvenilen Bilgisayarları

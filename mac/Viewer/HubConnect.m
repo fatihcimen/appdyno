@@ -1,6 +1,7 @@
-// Connect a Phone: stands where the hub has nothing to show, and later by its sidebar row. It holds the phone's current step
-// only, moved on by what the parent reads of the phone. Nothing here is a gate: where the Mac cannot see a step done, a
-// person says so by a word, and every other part of the hub stays open meanwhile.
+// Connect a Phone: stands where the hub has nothing to show, and later from the sidebar's + and its section of phones. It
+// holds the phone's current step only, moved on by what the parent reads of the phone. Nothing here is a gate: where the
+// Mac cannot see a step done, a person says so by a word, and every other part of the hub stays open meanwhile.
+#import "HubPage.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Window.h"
@@ -8,7 +9,7 @@
 
 // while this place shows; nothing looks at a phone while it does not
 static const double kLookSeconds = 3;
-static const double kPictureWide = 216, kPictureTall = 196, kWashShare = 0.46, kWashInset = 12, kSlideFrom = 14, kLookingWide = 300;
+static const double kPictureWide = 216, kPictureTall = 196, kGroundInset = 12, kGroundRound = 10, kBesides = 24, kSlideFrom = 14, kLookingWide = 300;
 
 /// What a phone of this maker calls a place, for the two steps that differ.
 static NSString *placeOn(NSString *step, NSString *maker) {
@@ -37,6 +38,20 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   return all[step] ?: @[@"Plug in your phone", @"Use a cable that carries data.", @"", @"Nothing shows on this Mac yet. A cable that only charges shows nothing, so try another one."];
 }
 
+/// What a step's picture is drawn on: flat, a little off the page's own.
+@interface MVPictureGround : NSView
+@end
+
+@implementation MVPictureGround
+- (BOOL)wantsUpdateLayer {
+  return YES;
+}
+
+- (void)updateLayer {
+  self.layer.backgroundColor = MVGroupColor().CGColor;
+}
+@end
+
 @implementation MVConnectPane {
   MVStepPicture *_picture;
   NSTextField *_count, *_title, *_say, *_where, *_more;
@@ -44,7 +59,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   MVAccentButton *_get, *_next, *_open;
   NSStackView *_body, *_termsLine;
   MVStepper *_ticks, *_started;
-  NSView *_ticksCard, *_gotCard;
+  NSView *_gotCard;
   NSTextField *_gotText;
   MVRunnerCard *_runner;
   /// While no phone is seen: a person plugs one in, and the place says it looks.
@@ -64,10 +79,12 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
     _unready = [NSMutableSet set];
     _startClients = MVPlaceButton(@"Open AI Clients", @"startClients", self, @selector(toClients:));
     _startHelp = MVPlaceButton(@"Open Help", @"startHelp", self, @selector(toHelp:));
-    NSView *head = MVPlaceHead(@"cable.connector", MVHueTile(1), @"Connect a Phone", @"Plug it in, and this window takes you through the rest.");
+    NSView *head = MVPageHead(@"Connect a Phone", @"Plug it in, and this window takes you through the rest.");
+    _ticks = MVNewStepper();
     _wifi = [MVWifiCard new];
     _runner = [MVRunnerCard new];
-    NSStackView *column = MVPlaceColumn(@[head, [self stepCard], [self ticks], _runner.view, _wifi.view, [self otherWays], [self startedCard]], 16);
+    NSStackView *column = MVPlaceColumn(@[head, [self step], _ticks, _runner.view, _wifi.view, [self otherWays], [self getStarted]], MVPageApart);
+    [column setCustomSpacing:16 afterView:head];
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -77,9 +94,13 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   return self;
 }
 
-- (NSView *)stepCard {
+/// The step a person is at: what to do, in words beside a picture of it.
+- (NSView *)step {
   _picture = [MVStepPicture new];
-  NSView *wash = MVWash();
+  NSView *ground = [MVPictureGround new];
+  ground.wantsLayer = YES;
+  ground.layer.cornerRadius = kGroundRound;
+  ground.layer.cornerCurve = kCACornerCurveContinuous;
   _count = MVText(@"", MVStyleSub);
   _title = MVParagraph(@"", MVStyleTitle);
   _say = MVParagraph(@"", MVStyleBody);
@@ -103,46 +124,41 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _body = MVPlaceColumn(@[_count, _title, _say, _where, _more, _looking, buttons, _termsLine, _gotCard], 6);
   [_body setCustomSpacing:12 afterView:_more];
   NSView *all = [NSView new];
-  for (NSView *part in @[wash, _picture, _body]) {
+  for (NSView *part in @[ground, _picture, _body]) {
     part.translatesAutoresizingMaskIntoConstraints = NO;
     [all addSubview:part];
   }
   [NSLayoutConstraint activateConstraints:@[
-    [wash.leadingAnchor constraintEqualToAnchor:all.leadingAnchor],
-    [wash.topAnchor constraintEqualToAnchor:all.topAnchor],
-    [wash.bottomAnchor constraintEqualToAnchor:all.bottomAnchor],
-    [wash.widthAnchor constraintEqualToAnchor:all.widthAnchor
-                                   multiplier:kWashShare],
-    [wash.heightAnchor constraintGreaterThanOrEqualToConstant:kPictureTall + 2 * kWashInset],
+    [ground.leadingAnchor constraintEqualToAnchor:all.leadingAnchor],
+    [ground.topAnchor constraintEqualToAnchor:all.topAnchor],
+    [ground.bottomAnchor constraintLessThanOrEqualToAnchor:all.bottomAnchor],
+    [ground.widthAnchor constraintEqualToConstant:kPictureWide + 2 * kGroundInset],
+    [ground.heightAnchor constraintEqualToConstant:kPictureTall + 2 * kGroundInset],
     [_picture.widthAnchor constraintEqualToConstant:kPictureWide],
     [_picture.heightAnchor constraintEqualToConstant:kPictureTall],
-    [_picture.centerXAnchor constraintEqualToAnchor:wash.centerXAnchor],
-    [_picture.centerYAnchor constraintEqualToAnchor:wash.centerYAnchor],
-    [_body.leadingAnchor constraintEqualToAnchor:wash.trailingAnchor
-                                        constant:16],
-    [_body.trailingAnchor constraintEqualToAnchor:all.trailingAnchor
-                                         constant:-4],
-    [_body.centerYAnchor constraintEqualToAnchor:all.centerYAnchor],
+    [_picture.centerXAnchor constraintEqualToAnchor:ground.centerXAnchor],
+    [_picture.centerYAnchor constraintEqualToAnchor:ground.centerYAnchor],
+    [_body.leadingAnchor constraintEqualToAnchor:ground.trailingAnchor
+                                        constant:kBesides],
+    [_body.trailingAnchor constraintEqualToAnchor:all.trailingAnchor],
     [_body.topAnchor constraintGreaterThanOrEqualToAnchor:all.topAnchor],
     [_body.bottomAnchor constraintLessThanOrEqualToAnchor:all.bottomAnchor],
   ]];
-  return MVCard(all, 12);
-}
-
-- (NSView *)ticks {
-  _ticks = MVNewStepper();
-  _ticksCard = MVCard(_ticks, 8);
-  return _ticksCard;
+  // beside the picture's middle, and as tall as the taller of the two
+  NSLayoutConstraint *middle = [_body.centerYAnchor constraintEqualToAnchor:ground.centerYAnchor], *tight = [all.heightAnchor constraintEqualToConstant:0];
+  middle.priority = NSLayoutPriorityDefaultHigh;
+  tight.priority = NSLayoutPriorityDefaultLow;
+  [NSLayoutConstraint activateConstraints:@[middle, tight]];
+  return all;
 }
 
 - (NSView *)otherWays {
-  NSStackView *words = MVPlaceColumn(@[MVText(@"No Phone?", MVStyleStrong), MVParagraph(@"A simulator or an emulator needs none of this.", MVStyleCallout)], 2);
-  return MVCard(MVPlaceRow(words, @[MVPlaceButton(@"New Simulator…", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"New Emulator…", @"newEmulator", self, @selector(newEmulator:))]), 12);
+  return MVPageSection(@"No Phone?", @[MVParagraph(@"A simulator or an emulator needs none of this.", MVStyleBody), MVPageButtons(@[MVPlaceButton(@"New Simulator…", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"New Emulator…", @"newEmulator", self, @selector(newEmulator:))])]);
 }
 
-- (NSView *)startedCard {
+- (NSView *)getStarted {
   _started = MVNewStepper();
-  return MVPlaceColumn(@[MVText(@"Get Started", MVStyleHeading), MVCard(_started, 8)], 6);
+  return MVPageSection(@"Get Started", @[_started]);
 }
 
 - (void)viewDidMoveToWindow {
@@ -250,7 +266,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
                                                                                                                     : @"later"}];
   }
   [_ticks showItems:items];
-  _ticksCard.hidden = steps.count == 0;
+  _ticks.hidden = steps.count == 0;
   [_runner show:_guide ?: @{}];
 }
 

@@ -1,8 +1,9 @@
-// Connect a Phone's card for an iPhone driven by its screen: appdyno's helper app, built and signed with a team of Xcode's.
+// Connect a Phone's part for an iPhone driven by its screen: appdyno's helper app, built and signed with a team of Xcode's.
 // Each team is said as Xcode says it, by its name and id; the one in use is said with a tick. A build counts its steps
 // as `appdyno ios build` takes them, each said when it is done: building for the simulators, then for iPhones, then the
 // older builds removed, then one signing for each iPhone on a cable. Each takes from a second to minutes, so a step's
 // bar moves by steps, and the time it has taken is said beside it.
+#import "HubPage.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Words.h"
@@ -37,13 +38,12 @@ static NSUInteger stepsDone(NSString *said) {
     // what the helper app's checks found, as a tool says it
     MVHoldContent(_lines);
     _build = MVPlacePrimary(@"Build Helper App", @"run:runner", self, @selector(build:));
-    NSView *head = MVPlaceRow(MVText(@"appdyno's Helper App", MVStyleStrong), @[_build]);
-    _says = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.", MVStyleCallout);
+    _says = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.", MVStyleBody);
     // where Xcode holds more than one team, the person chooses: none is guessed
     _teams = [NSPopUpButton new];
     _teams.identifier = @"teams";
     _teams.accessibilityLabel = MVWord(@"Signing Team");
-    _teamRow = MVPlaceRow(_teams, @[MVPlaceButton(@"Use This Team", @"run:team", self, @selector(useTeam:))]);
+    _teamRow = MVFormBox(@[MVFormRow(@"Signing Team", @[_teams, MVPlaceButton(@"Use This Team", @"run:team", self, @selector(useTeam:))])]);
     _noTeam = MVParagraph(@"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", MVStyleSub);
     // a team's name is a person's or their company's, said as Xcode says it
     _using = MVText(@"", MVStyleSub);
@@ -56,7 +56,7 @@ static NSUInteger stepsDone(NSString *said) {
     _wait.identifier = @"runnerWait";
     [_wait stopWith:@"Stop" name:@"runnerStop" target:self action:@selector(stop:)];
     _wait.hidden = YES;
-    _view = MVCard(MVPlaceColumn(@[head, _says, _teamRow, _usingRow, _noTeam, _wait, _lines], 6), 12);
+    _view = MVPageSection(@"appdyno's Helper App", @[_says, _teamRow, _usingRow, _noTeam, _wait, _lines, MVPageButtons(@[_build])]);
   }
   return self;
 }

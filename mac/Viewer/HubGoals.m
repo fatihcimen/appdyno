@@ -30,13 +30,6 @@ static NSArray<NSDictionary *> *goals(void) {
   ];
 }
 
-/// Buttons side by side from the leading edge, each its own width in a column that stretches what it holds.
-static NSStackView *buttons(NSArray<NSView *> *views) {
-  NSStackView *row = [NSStackView stackViewWithViews:views];
-  row.spacing = 6;
-  return row;
-}
-
 /// What a slowdown's button says: what is measured by the choice made.
 static NSString *measuresBy(NSString *measure) {
   if ([measure hasSuffix:@".flow"]) return @"Measure the Flow";
@@ -105,7 +98,7 @@ static NSString *titleOf(NSString *path) {
   _opens[path] = open;
   NSTextField *title = MVParagraph(goal[@"title"], MVStyleTitle);
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObjects:title, MVParagraph(goal[@"about"], MVStyleBody), nil];
-  if ([path isEqual:kSlowdown]) [parts addObject:buttons(@[[self measureChoice]])];
+  if ([path isEqual:kSlowdown]) [parts addObject:MVPageButtons(@[[self measureChoice]])];
   NSButton *choose = nil;
   if ([path isEqual:kSlowdown] || [path isEqual:kTest]) {
     choose = MVPlaceButton(@"Choose Flow…", [@"flow:" stringByAppendingString:path], self, @selector(flowClicked:));
@@ -117,7 +110,7 @@ static NSString *titleOf(NSString *path) {
     [parts addObject:file];
   }
   [parts addObject:[self noteFor:path]];
-  [parts addObject:buttons(choose ? @[choose, open] : @[open])];
+  [parts addObject:MVPageButtons(choose ? @[choose, open] : @[open])];
   NSStackView *words = MVPlaceColumn(parts, 8);
   [words setCustomSpacing:4 afterView:title];
   _rows[path] = MVMarkedRow(MVPageMark(goal[@"symbol"]), title, words);
@@ -141,7 +134,7 @@ static NSString *titleOf(NSString *path) {
   NSTextField *said = MVParagraph(@"", MVStyleSub);
   MVHoldContent(said);
   _others[path] = said;
-  NSView *note = MVPlaceColumn(@[said, buttons(@[MVPlaceButton(@"Close It and Open This One", [@"reopen:" stringByAppendingString:path], self, @selector(reopenClicked:))])], 6);
+  NSView *note = MVPlaceColumn(@[said, MVPageButtons(@[MVPlaceButton(@"Close It and Open This One", [@"reopen:" stringByAppendingString:path], self, @selector(reopenClicked:))])], 6);
   note.hidden = YES;
   _notes[path] = note;
   return note;

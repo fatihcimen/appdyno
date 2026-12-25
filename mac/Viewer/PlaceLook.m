@@ -6,10 +6,9 @@
 
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledAlpha = 0.66;
 static const double kButtonHigh = 24, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
-static const double kTileRound = 0.28, kTileLift = 0.14, kWashRound = 10;
+static const double kTileRound = 0.28, kTileLift = 0.14;
 static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 6, kFocusEdge = 2;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
-static const double kHeadTile = 44, kHeadGap = 14;
 static const double kSlideSeconds = 0.2, kFadeSeconds = 0.2;
 
 static double channel(double value) {
@@ -154,7 +153,7 @@ NSView *MVEmptyCard(NSString *symbol, NSString *words) {
 }
 
 @interface MVTileView : NSView
-@property(nonatomic, copy) NSString *symbol, *letter;
+@property(nonatomic, copy) NSString *symbol;
 @property(nonatomic) NSColor *color;
 @end
 
@@ -168,12 +167,6 @@ NSView *MVEmptyCard(NSString *symbol, NSString *words) {
   [[NSColor colorWithWhite:1 alpha:kRimAlpha] setStroke];
   [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds, 0.5, 0.5) xRadius:round - 0.5 yRadius:round - 0.5] stroke];
   double side = NSWidth(self.bounds) * 0.56;
-  if (self.letter) {
-    NSDictionary *look = @{NSFontAttributeName: MVRoundedFont(side, NSFontWeightBold), NSForegroundColorAttributeName: NSColor.whiteColor};
-    NSSize size = [self.letter sizeWithAttributes:look];
-    [self.letter drawAtPoint:NSMakePoint(NSMidX(self.bounds) - size.width / 2, NSMidY(self.bounds) - size.height / 2) withAttributes:look];
-    return;
-  }
   NSImage *image = MVSymbol(self.symbol, NSColor.whiteColor, side, NSFontWeightSemibold);
   NSSize size = image.size;
   [image drawInRect:NSMakeRect(NSMidX(self.bounds) - size.width / 2, NSMidY(self.bounds) - size.height / 2, size.width, size.height)];
@@ -215,12 +208,6 @@ NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side) {
   [view.widthAnchor constraintEqualToConstant:side].active = YES;
   [view.heightAnchor constraintEqualToConstant:side].active = YES;
   return view;
-}
-
-NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side) {
-  MVTileView *tile = newTile(color, side);
-  tile.letter = letter;
-  return tile;
 }
 
 @interface MVRuleView : NSView
@@ -359,29 +346,6 @@ void MVChipSay(NSView *chip, NSString *words) {
   for (NSView *part in ((NSStackView *)chip.subviews.firstObject).arrangedSubviews)
     if ([part isKindOfClass:NSTextField.class]) ((NSTextField *)part).stringValue = words;
   [chip invalidateIntrinsicContentSize];
-}
-
-@interface MVWashView : NSView
-@end
-
-@implementation MVWashView
-- (void)drawRect:(NSRect)dirty {
-  fillGradient([NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:kWashRound yRadius:kWashRound], MVFillFor(MVFillFrom()), MVFillFor(MVFillTo()), -60);
-}
-@end
-
-NSView *MVWash(void) {
-  return [MVWashView new];
-}
-
-NSView *MVPlaceHead(NSString *symbol, NSColor *color, NSString *title, NSString *sentence) {
-  NSStackView *words = [NSStackView stackViewWithViews:@[MVText(title, MVStyleHero), MVParagraph(sentence, MVStyleBody)]];
-  words.orientation = NSUserInterfaceLayoutOrientationVertical;
-  words.alignment = NSLayoutAttributeLeading;
-  words.spacing = 2;
-  NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(symbol, color, kHeadTile), words]];
-  head.spacing = kHeadGap;
-  return head;
 }
 
 void MVSlideIn(NSView *view, double from) {

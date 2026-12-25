@@ -32,6 +32,7 @@
 
 ### Değişenler
 
+- **Telefon Bağla**, adımın resmini sözlerinin yanında sade çizgilerle gösteriyor; ardından adımlar, yardımcı uygulama ve Wi-Fi kendi başlıkları altında geliyor. Bunlar altı ayrı kutuydu, resim de mor bir renk geçişinin üzerindeydi.
 - **Yapay Zekâ İstemcileri** satırlardan oluşan bir sayfa: her istemcinin durumu, adının önündeki simge; orada renkli bir karo üzerinde bir harf duruyordu. HTTP sunucusu kapalıyken tek satır ve **Sunucuyu Başlat** düğmesi. Token'ı ve tünellerle ilgili dört paragraf herkes için orada duruyordu, artık sunucu başlarken geliyor.
 - Hub'daki **Araçlar** başlıklar altında satırlardan oluşan tek bir sayfa. Henüz seçilmemiş olan, bir uygulama ya da bir cihaz, satırların üstünde bir kez söyleniyor; soluk bir düğme de neyin gerektiğini işaretçinin altında söylüyor. Bunu her satır düğmesinin yerinde söylüyordu, renkli çiplerden bir çubuk da sayfanın üstünde yüzüyordu.
 - **Araçlar**'daki pool gruplar halinde: **Cihazlar**, **Boyut** ve bir çalıştırma sürerken **Lane'ler**. Cihazlar, sayılar, bu Mac'in yükü ve Xcode ile ilgili bir not küçük yazılı tek bir bloktu.

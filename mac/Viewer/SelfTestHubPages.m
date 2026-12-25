@@ -46,7 +46,7 @@ static NSView *pageOf(MVHub *hub, NSString *title) {
 static void checkPlain(MVHub *hub) {
   NSMutableArray<NSString *> *tiled = [NSMutableArray array], *boxed = [NSMutableArray array], *titled = [NSMutableArray array];
   Class tile = NSClassFromString(@"MVTileView"), box = NSClassFromString(@"MVCardView");
-  NSArray<NSString *> *pages = @[@"Goals", @"Tools", @"AI Clients", @"Help"];
+  NSArray<NSString *> *pages = @[@"Connect a Phone", @"Goals", @"Tools", @"AI Clients", @"Help"];
   for (NSString *title in pages) {
     NSView *page = pageOf(hub, title);
     for (NSView *one in shownUnder(page)) {
@@ -158,6 +158,18 @@ void MVCheckHubPages(void) {
                      @"rows": MVTestClients()[@"rows"],
                      @"browser": @[@"Six"],
                      @"server": @{@"address": @"http://127.0.0.1:1/mcp"}}];
+  // and an iPhone at its signing, with two teams, that could go without its cable
+  [hub showClients:@{@"connect": @{@"hand": @"ios",
+                                   @"maker": @"apple",
+                                   @"serial": @"P",
+                                   @"steps": @[@{@"id": @"trust",
+                                                 @"done": @YES,
+                                                 @"sees": @YES},
+                                               @{@"id": @"signing",
+                                                 @"done": @NO,
+                                                 @"sees": @YES}],
+                                   @"teams": @[@{@"id": @"T1", @"name": @"One Team"}, @{@"id": @"T2", @"name": @"Another Team"}],
+                                   @"wifi": @{@"way": @"code", @"paired": @NO}}}];
   checkPlain(hub);
   checkServer(hub);
   checkChoice(hub);
