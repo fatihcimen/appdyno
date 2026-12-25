@@ -18,6 +18,13 @@
 - Ağ penceresindeki arama, süren bir yakalamanın başlıklarına, gövdelerine ve soket mesajlarına da bakıyor ve sözcüğü hangi parçanın tuttuğunu söylüyor. Bunlar yalnızca yakalama durunca aranabiliyordu; durdurmak kuralları da bitirdiği için bir trace ID ya da hata kodu, isteği yinelemek için geç bulunuyordu.
 - Bu aramada `#12` yalnızca 12 numaralı istektir. Önceden 120 ile 129 arasını da buluyordu.
 - npm paketi ve masaüstü eklentisi, pencerenin programını Apple silicon ve Intel için derlenmiş taşıyor. İlk pencere 20 saniye ya da daha uzun bir derlemeyi bekliyor, Xcode'u ya da Command Line Tools'u istiyordu. Pakete yaklaşık 2 MB ekliyor.
+### Değişenler
+
+- Ağ penceresi artık daha çok istek gösteriyor ve liste daha yukarıda başlıyor: ilk istek pencerenin tepesinden 110 punto aşağıda. Listenin üstündeki çubuk onu **Başarısız**, **Sahte yanıt** ve **Duraklatıldı** ile, yönteme, duruma, türe ve host'a göre, her birinin sayısıyla daraltıyor, bir host'u da gizliyor.
+- Ağ penceresinin araç çubuğu artık bir Mac uygulamasınınki gibi: yakalama, **Listeyi Temizle**, arama, hız, kaçının açık olduğunu söyleyen **Kurallar**, bir isteğin ayrıntılarının nerede duracağı ve **Diğer**. Görünüm › **Araç Çubuğunu Özelleştir…** onu değiştiriyor; hepsi Ağ menüsünde de var. **Kurallar**'ın yanındaki **İstekler** kalktı: **Kurallar**'a yeniden basın.
+- Ağ penceresi 760 × 480 puntoya kadar küçültülebiliyor; önceden en az 1100 punto genişti. 900 puntodan dar bir pencerede bir isteğin ayrıntıları listenin altında duruyor; **Ayrıntılar Listenin Altında** onları daha geniş bir pencerede de oraya koyuyor.
+- Ağ listesinin sütunları artık gösterilebiliyor, gizlenebiliyor, taşınabiliyor, sözlerine göre genişletilebiliyor ve sonraki pencerede de öyle duruyor. Durum başta geliyor. Liste genişken her isteğin numarası ve başlangıcı da görünüyor.
+- Host'a göre gruplanınca bir host'a tıklamak onu isteklerinin üstüne kapatıyor, yeniden tıklamak açıyor.
 
 ### Düzeltilenler
 
