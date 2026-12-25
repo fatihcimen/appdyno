@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mockRule, stepLine, type FlowStep } from '@appdyno/flows';
-import { ruleId, ruleStep } from '@appdyno/ops';
+import { ruleId, ruleLine, ruleStep } from '@appdyno/ops';
 import { describe, expect, it } from 'vitest';
 import { formLine, ruleForm, type RuleForm } from '../src/window-network-form.js';
 
@@ -111,7 +111,7 @@ describe("a rule as a form's fields", () => {
     for (const args of RULES) {
       const line = lineOf(args);
       const back = formLine(sent(ruleForm(line)), line);
-      expect(argsOf(back), line).toEqual(argsOf(line));
+      expect(back).toBe(ruleLine(line));
       expect(ruleId(back), line).toBe(ruleId(line));
     }
   });
