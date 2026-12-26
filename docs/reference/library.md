@@ -10,13 +10,14 @@ npm install --save-dev appdyno
 
 The types stand alone: nothing else has to be installed, zod included.
 
-| you want to                                              | use                                    |
-| -------------------------------------------------------- | -------------------------------------- |
-| call the tools an agent calls, and replay a flow         | [`connect`](#connect)                  |
-| run a folder of flows, as `appdyno test` does            | [`runTests`](#test-runs)               |
-| make flows of a folder of Maestro tests                  | [`importMaestro`](#tests-from-maestro) |
-| see which device of the pool is free                     | [`poolStatus`](#the-pools-state)       |
-| read and touch the screen yourself, with no tool between | [`appdyno/device`](library-device.md)  |
+| you want to                                              | use                                     |
+| -------------------------------------------------------- | --------------------------------------- |
+| call the tools an agent calls, and replay a flow         | [`connect`](#connect)                   |
+| run a folder of flows, as `appdyno test` does            | [`runTests`](#test-runs)                |
+| make flows of a folder of Maestro tests                  | [`importMaestro`](#tests-from-maestro)  |
+| see which device of the pool is free                     | [`poolStatus`](#the-pools-state)        |
+| read or change what a lean simulator or emulator has off | [`deviceFeatures`](#a-devices-features) |
+| read and touch the screen yourself, with no tool between | [`appdyno/device`](library-device.md)   |
 
 ## A first program
 
@@ -241,6 +242,20 @@ It answers with `flows`, each with its `text`, and with `notes`, a line for each
 ### The pool's state
 
 `poolStatus` answers what `appdyno pool status --json` prints: each device of [the pool](flow-runs.md#the-pool), running or stopped and who holds it, who waits in line, and this Mac's free memory, load and cores.
+
+### A device's features
+
+`deviceFeatures` says what a simulator or an emulator [can go without](virtual-devices.md#single-features-on-or-off) and how each feature stands on it, and `setDeviceFeatures` changes them. Name the device by its id, its serial or its name.
+
+```ts
+import { deviceFeatures, setDeviceFeatures } from 'appdyno';
+
+const { features } = await deviceFeatures('iPhone 17 Pro');
+const off = features.filter((f) => f.state === 'off').map((f) => f.id);
+await setDeviceFeatures('iPhone 17 Pro', { on: ['widgets'], off: ['siri'] });
+```
+
+`{ keep: ['widgets'] }` turns off all but those, and `{ undo: true }` turns every one on. `waits` marks a feature that a running device has the other way until its next start.
 
 ## What a release may change
 

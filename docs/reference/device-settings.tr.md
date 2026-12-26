@@ -4,6 +4,8 @@
 
 `set_device` her cihazda neyi değiştirebilir, her değişiklik nasıl geri okunur ve nasıl eski haline döner.
 
+Bir simulator'ın ya da emulator'ın hafif olmak için vazgeçtikleri, widget'lar, Siri ya da ses gibi, `set_device`'ın ayarları değildir ve kendiliğinden geri dönmez: bkz. [Özellikleri tek tek açmak ya da kapatmak](virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak).
+
 ## Ayarlamak, okumak ve geri koymak
 
 ```sh
