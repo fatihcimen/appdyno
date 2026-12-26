@@ -144,7 +144,7 @@ Hub'ın Araçlar sayfasındaki **Flow'ları Çalıştır** bir klasörü çalı�
 - **Paylaş…** klasörün ne tuttuğunu listeler; videolar, loglar ve crash raporları, ekran ağaçları için birer işaret kutusuyla. Videolar işaretsiz başlar. Bir kopya paketler ve sistemin paylaşım sayfasına verir.
 - **Yeniden Çalıştır** dosyaları listeler ve seçtiğinizi, çalıştırmanın klasörünün yanındaki `appdyno-again` içine çalıştırır.
 
-Yeniden Çalıştır, başkasından gelen bir klasörün kötüye kullanabileceği şeyleri reddeder: kendisinin yazmadığı bir komut, göreli bir yolla adlandırılmış bir dosya ya da ortam dosyası, projenin dışındaki bir ortam dosyası ve `prepare` ya da `cleanup` komutu olan bir proje. Onları bir terminalden çalıştırın. Uygulama kabuğunuzun değişkenlerini görmez, bu yüzden değerler için `--env-file` kullanın.
+Yeniden Çalıştır, başkasından gelen bir klasörün kötüye kullanabileceği şeyleri reddeder: kendisinin yazmadığı bir komut, flow'un projesinin dışındaki bir ortam dosyası ve `prepare` ya da `cleanup` komutu olan bir proje. İndirilenler'deki bir rapor gibi bu Mac'te yapılmamış bir çalıştırma, komutu bir dosyayı, build'i ya da ortam dosyasını göreli bir yolla adlandırıyorsa, klasörü ya da build'i flow'un projesinin dışındaysa ya da komutu listesinin adlandırdığından başka bir dosya ya da cihaz içinse yine reddedilir. appdyno bu Mac'in kendi çalıştırmalarını, son 500'ü için, her birinin başlatıldığı klasörle birlikte tuttuğu bir özetten tanır ve onları yine orada başlatır; 1.7.0'dan önceki ya da `run.json` dosyası değişmiş bir çalıştırma başka yerde yapılmış sayılır. Onları bir terminalden çalıştırın. Uygulama kabuğunuzun değişkenlerini görmez, bu yüzden değerler için `--env-file` kullanın.
 
 ## Yeniden denemeler
 

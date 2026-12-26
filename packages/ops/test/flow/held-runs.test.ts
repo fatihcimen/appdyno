@@ -9,6 +9,7 @@ import {
   DEFAULT_POLICY,
   hiding,
   opsFor,
+  readWhose,
   ServerContext,
   ToolError,
 } from '../../src/index.js';
@@ -83,6 +84,7 @@ describe('a flow on several held devices at once', () => {
     ]);
     expect(r.data).toMatchObject({ verdict: 'FAIL', page: join(to, 'index.html') });
     const record = RunRecord.parse(JSON.parse(readFileSync(join(to, 'run.json'), 'utf8')));
+    expect(readWhose(to).own).toBe(true);
     expect(record.cases.map((c) => [c.device, c.outcome])).toEqual([
       ['A1', 'passed'],
       ['B2', 'failed'],

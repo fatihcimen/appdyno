@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { stateDir } from '@appdyno/core';
@@ -6,6 +6,7 @@ import { TOOLSETS } from '@appdyno/ops';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { HUB_RUNS, HubRuns, againIn } from '../src/hub-run.js';
 import { COMMANDS } from '../src/usage.js';
+import { projectIn, recordIn, runIn } from './run-folders.js';
 
 type Said = { run: Record<string, unknown> };
 
@@ -14,63 +15,6 @@ const script = (body: string) => new HubRuns([process.execPath, '-e', body], pro
 /** All a run said as it went. */
 const textOf = (said: Said[]) =>
   said.map((s) => (typeof s.run.text === 'string' ? s.run.text : '')).join('');
-
-/** A run's folder whose record holds a file for each line that runs it alone, under a folder with a space in its name. */
-function runIn(...reruns: string[]) {
-  const folder = join(
-    mkdtempSync(join(tmpdir(), 'appdyno-hub-run-')),
-    'My Flows',
-    'appdyno-artifacts',
-  );
-  mkdirSync(folder, { recursive: true });
-  const none = {
-    shots: 0,
-    painted: 0,
-    videos: 0,
-    trees: 0,
-    logs: 0,
-    crashes: 0,
-    hars: 0,
-    bytes: 0,
-  };
-  const record = {
-    schema: 1,
-    id: '20261118T101500Z-0001',
-    began: '2026-11-18T10:15:00.000Z',
-    ended: '2026-11-18T10:15:42.000Z',
-    verdict: 'FAIL',
-    why: ['1 failed'],
-    command: ['appdyno', 'test', 'flows'],
-    tool: { version: '1.4.0' },
-    host: { os: 'darwin 25.6.0', arch: 'arm64', load1: 1 },
-    devices: [],
-    cases: reruns.map((rerun, i) => ({
-      device: 'S',
-      file: `/f/${String(i)}.flow`,
-      label: `${String(i)}.flow`,
-      outcome: 'failed',
-      ms: 900,
-      start: { changed: {} },
-      attempts: [{ n: 1, outcome: 'failed', ms: 900, evidence: {} }],
-      rerun,
-    })),
-    contents: { ...none, secretsListed: 0 },
-  };
-  writeFileSync(join(folder, 'run.json'), JSON.stringify(record));
-  return folder;
-}
-
-/** A project under a folder with a space in its name: a flow's file, a file of values, and what its own file says. */
-function projectIn(says?: string) {
-  const root = join(realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-hub-run-'))), 'My App');
-  mkdirSync(join(root, '.appdyno'), { recursive: true });
-  mkdirSync(join(root, 'flows'));
-  if (says !== undefined) writeFileSync(join(root, '.appdyno', 'test.json'), says);
-  const [flow, env] = [join(root, 'flows', 'a.flow'), join(root, 'ci.env')];
-  writeFileSync(flow, 'open\n');
-  writeFileSync(env, 'KEY=value\n');
-  return { root, flow, env };
-}
 
 /** Runs a named command of a stand-in, and answers with what it said. */
 const ran = (runs: HubRuns, name: string, asked = {}) =>
@@ -94,7 +38,8 @@ describe('what a person can run from the hub', () => {
       devices: 'S',
       team: 'AAAAA11111',
     };
-    const run = runIn(`appdyno test '${projectIn().flow}' --device S`);
+    const { root, flow } = projectIn();
+    const run = recordIn(root, [`appdyno test '${flow}' --device S`]);
     for (const [name, words] of Object.entries(HUB_RUNS)) {
       // a file of a run again is the run's, by its number
       const argv = words(name === 'again' ? { folder: run, case: 0 } : asked);
@@ -236,9 +181,9 @@ describe('what a person can run from the hub', () => {
   it("runs a run's file again by the line its page shows, as the run was asked, beside the run's folder", () => {
     const { again } = HUB_RUNS;
     assert(again);
-    const { flow, env } = projectIn();
+    const { root, flow, env } = projectIn();
     const line = `appdyno test '${flow}' --device S --env-file '${env}' --video on-failure`;
-    const run = runIn('appdyno test /f/a.flow --device S', line);
+    const run = recordIn(root, ['appdyno test /f/a.flow --device S', line]);
     expect(again({ folder: run, case: 1 })).toEqual([
       'test',
       flow,
@@ -254,8 +199,8 @@ describe('what a person can run from the hub', () => {
     expect(againIn(run)).toBe(join(run, '..', 'appdyno-again'));
     expect(again({ folder: run })).toBeUndefined();
     // a run that had the saved passcode off is run again with it off
-    const off = runIn('appdyno test /f/a.flow --device S', `appdyno test '${flow}' --no-passcode`);
-    expect(again({ folder: off, case: 1 })).toEqual([
+    const off = recordIn(root, [`appdyno test '${flow}' --no-passcode`]);
+    expect(again({ folder: off, case: 0 })).toEqual([
       'test',
       flow,
       '--no-passcode',
@@ -263,10 +208,17 @@ describe('what a person can run from the hub', () => {
       join(off, '..', 'appdyno-again'),
     ]);
     // a run that put its build on the device puts it there again
-    const built = runIn(`appdyno test '${flow}' --device S --install /b/shop.apk`);
+    const apk = join(root, 'shop.apk');
+    writeFileSync(apk, 'a build');
+    const built = recordIn(root, [`appdyno test '${flow}' --device S --install '${apk}'`]);
     expect(again({ folder: built, case: 0 })?.slice(2, 6)).toEqual([
-      ...['--device', 'S', '--install', '/b/shop.apk'],
+      ...['--device', 'S', '--install', apk],
     ]);
+    // a phone of a device service, which the window's list names, and a run in a scenario
+    const pixel = 'browserstack:Google Pixel 9-16.0';
+    const there = `appdyno test '${flow}' --device '${pixel}' --scenarios '${env}'`;
+    const cloud = recordIn(root, [there], { device: pixel, label: 'flows/a.flow@offline' });
+    expect(again({ folder: cloud, case: 0 })?.slice(1, 4)).toEqual([flow, '--device', pixel]);
   });
 
   it("refuses a run's file it cannot run again as its page shows it, and says why", async () => {
@@ -321,21 +273,27 @@ describe('what a person can run from the hub', () => {
     const { again } = HUB_RUNS;
     assert(again);
     for (const says of ['{"fresh": "clear"}', undefined]) {
-      const { flow } = projectIn(says);
-      const run = runIn(`appdyno test '${flow}' --device S`);
+      const { root, flow } = projectIn(says);
+      const run = recordIn(root, [`appdyno test '${flow}' --device S`]);
       expect(again({ folder: run, case: 0 })?.slice(0, 2), says).toEqual(['test', flow]);
     }
     const { root, flow } = projectIn();
     const outside = join(mkdtempSync(join(tmpdir(), 'appdyno-hub-run-')), 'keys.env');
     writeFileSync(outside, 'KEY=value\n');
-    expect(await why(`appdyno test '${flow}' --env-file '${outside}'`)).toBe(
+    const inside = async (line: string) =>
+      String(
+        (
+          await ran(script('process.exit(0)'), 'again', { folder: recordIn(root, [line]), case: 0 })
+        ).at(-1)?.run.line,
+      );
+    expect(await inside(`appdyno test '${flow}' --env-file '${outside}'`)).toBe(
       `again: ${outside} is outside the project of ${flow}: ${there}`,
     );
     // a name inside the project that leads out of it is outside
     symlinkSync(outside, join(root, 'linked.env'));
-    expect(await why(`appdyno test '${flow}' --env-file '${join(root, 'linked.env')}'`)).toContain(
-      'is outside the project of',
-    );
+    expect(
+      await inside(`appdyno test '${flow}' --env-file '${join(root, 'linked.env')}'`),
+    ).toContain('is outside the project of');
     // a folder's files may each be of a project of their own
     expect(await why(`appdyno test '${root}' --device S`)).toBe(
       `again: ${root} is no flow's file on this Mac: ${there}`,

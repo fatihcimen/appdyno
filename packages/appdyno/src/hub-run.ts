@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
-import { readRun, rerunWords } from '@appdyno/ops';
+import { readWhose, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import { COMMANDS } from './usage.js';
@@ -72,22 +72,32 @@ export const againIn = (folder: string) => join(dirname(resolve(folder)), 'appdy
 /** Said of a file Run Again leaves to a person: at a terminal, the folder and what runs there are theirs to see. */
 const THERE = 'run it again from a terminal there';
 
-/**
- * Refuses a flow's file whose run would do more on this Mac than drive a device. `appdyno test` runs the commands a
- * project's `.appdyno/test.json` names with nothing asked, as a person at a terminal chose the project; a record's
- * project is whatever folder its copy names. The root is the one a run finds: the nearest folder with `.appdyno` or
- * `.git`, or the file's own. A file of values is the project's only inside that root, by where it really is.
- */
-function refuseOwnCommands(flow: string, values: string[]) {
-  // a folder's files may each have a project of their own
-  if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
-    throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
+const within = (dir: string, path: string) => !/^\.\.(\/|$)/.test(relative(dir, path));
+
+/** Where a path leads, by both ways one is read: a `..` goes back by its words, or from where the link before it leads. */
+const leads = (path: string) => [realpathSync.native(resolve(path)), realpathSync.native(path)];
+
+/** A flow's own folder, and its project's root as a run finds it: the nearest with `.appdyno` or `.git`, or its own. */
+function rootOf(flow: string) {
   // as a run reads the path: one that goes down and back up is the file it leads to
   const own = dirname(resolve(flow));
   let root = own;
   const marked = (d: string) => existsSync(join(d, '.appdyno')) || existsSync(join(d, '.git'));
   while (!marked(root) && dirname(root) !== root) root = dirname(root);
-  if (!marked(root)) root = own;
+  return { own, root: marked(root) ? root : own };
+}
+
+/**
+ * Refuses a flow's file whose run would do more on this Mac than drive a device. `appdyno test` runs the commands a
+ * project's `.appdyno/test.json` names with nothing asked, as a person at a terminal chose the project; a record's
+ * project is whatever folder its copy names. A file of values is the project's only inside its root, by where it really
+ * is.
+ */
+function refuseOwnCommands(flow: string, values: string[]) {
+  // a folder's files may each have a project of their own
+  if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
+    throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
+  const { root } = rootOf(flow);
   const config = join(root, '.appdyno', 'test.json');
   if (existsSync(config)) {
     let said: unknown;
@@ -103,21 +113,46 @@ function refuseOwnCommands(flow: string, values: string[]) {
         `${config} may name commands of the project's own, which run on this Mac: ${THERE}`,
       );
   }
-  const outside = values.find((file) =>
-    /^\.\.(\/|$)/.test(relative(realpathSync(root), realpathSync(file))),
-  );
+  const outside = values.find((file) => !within(realpathSync(root), realpathSync(file)));
   if (outside !== undefined)
     throw new Error(`${outside} is outside the project of ${flow}: ${THERE}`);
 }
 
+/** Said of a record this Mac did not make: what it names, nobody here chose. */
+const FOREIGN = 'the run was not made on this Mac';
+
 /**
- * A run's file again, on its device, by the command its page shows for it, read back as `rerunOf` wrote it. Each flag is
- * one that line holds and each path a whole one: a record may have come in anyone's copy, and a command started here
- * stands in the hub's folder, not in the one the run stood in.
+ * Refuses what a record made elsewhere may name beyond the flow's own project: it may be of a download or a colleague's,
+ * and name any flow, build and billed phone. Its folder and each of the `files` it names lie in the project, by where
+ * they really are.
  */
-function again(a: Asked) {
+function refuseForeign(folder: string, flow: string, files: string[]) {
+  const { own, root } = rootOf(flow);
+  // a home folder kept in git is no project: what a person downloads lies in it too
+  const holdsHome = (dir: string) => within(dir, realpathSync.native(homedir()));
+  const [real, near] = [realpathSync.native(root), realpathSync.native(own)];
+  const project = holdsHome(real) ? near : real;
+  const isOutside = (path: string) => leads(path).some((to) => !within(project, to));
+  if (isOutside(flow))
+    throw new Error(`${FOREIGN}, and ${flow} leads out of its project: ${THERE}`);
+  const outside =
+    holdsHome(project) || isOutside(join(folder, 'run.json'))
+      ? `its folder ${folder}`
+      : files.find(isOutside);
+  if (outside !== undefined)
+    throw new Error(`${FOREIGN}, and ${outside} is outside the project of ${flow}: ${THERE}`);
+}
+
+/**
+ * A run's file again, on its device, by the command its page shows for it, read back as `rerunOf` wrote it, and the
+ * folder it starts in, where that is not the hub's. Each flag is one that line holds. A path that is not a whole one
+ * begins in the folder the run was started in, which this Mac noted of its own runs: a record may have come in anyone's
+ * copy, and what it says of a folder is not asked.
+ */
+function again(a: Asked): { words: string[]; from?: string } | undefined {
   if (!plain(a.folder) || typeof a.case !== 'number') return undefined;
-  const c = readRun(a.folder).cases[a.case];
+  const { record, own, from } = readWhose(a.folder);
+  const c = record.cases[a.case];
   if (!c) throw new Error(`the run in ${a.folder} has no file ${String(a.case + 1)}`);
   const [tool, command, ...rest] = rerunWords(c.rerun) ?? [];
   const { tokens } = parseArgs({
@@ -144,10 +179,30 @@ function again(a: Asked) {
     t.kind === 'option' && t.name === 'install' ? [t.value] : [],
   );
   const notWhole = [flow, ...values, ...builds].find((path) => !isAbsolute(path));
-  if (notWhole !== undefined)
+  if (notWhole !== undefined && from === undefined)
     throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
-  refuseOwnCommands(flow, values);
-  return ['test', ...rest, '--artifacts', againIn(a.folder)];
+  const words = ['test', ...rest, '--artifacts', againIn(a.folder)];
+  const stands = from !== undefined && existsSync(from);
+  if (notWhole !== undefined && !stands)
+    throw new Error(`the run was started in ${String(from)}, which is gone`);
+  // not made shorter, as a run does not: what a `..` after a link leads to is the system's to say
+  const at = (path: string) => (isAbsolute(path) ? path : `${String(from)}/${path}`);
+  if (!isAbsolute(flow) && !existsSync(at(flow)))
+    throw new Error(`the run was started in ${String(from)}, and ${flow} is not there any more`);
+  refuseOwnCommands(at(flow), values.map(at));
+  if (own) return { words, ...(stands && { from }) };
+  refuseForeign(a.folder, flow, [...values, ...builds]);
+  // the window's list names a file on a device, and no more is run than a person chose there
+  const inScenario = tokens.some((t) => t.kind === 'option' && t.name === 'scenarios');
+  const label = inScenario ? c.label.replace(/@[^@/]*$/, '') : c.label;
+  const named =
+    `/${resolve(flow)}`.endsWith(`/${label}`) &&
+    tokens.every((t) => t.kind !== 'option' || t.name !== 'device' || t.value === c.device);
+  if (!named)
+    throw new Error(
+      `${FOREIGN}, and ${c.rerun} is not the file and device its list names, ${c.label} on ${c.device}: ${THERE}`,
+    );
+  return { words };
 }
 
 /** What Wireless debugging shows, and nothing that would read as anything else. */
@@ -181,7 +236,7 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
           ...kinds('--without', a.without),
         ]
       : undefined,
-  again,
+  again: (a) => again(a)?.words,
   'pool-up': (a) => {
     const counts = [
       ...counted('--ios', a.ios, a.iosFrom),
@@ -296,8 +351,10 @@ export class HubRuns {
 
   start(name: string, asked: Asked, say: Say) {
     let words: string[] | undefined;
+    let from: string | undefined;
     try {
-      words = Object.hasOwn(HUB_RUNS, name) ? HUB_RUNS[name]?.(asked) : undefined;
+      if (name === 'again') ({ words, from } = again(asked) ?? {});
+      else words = Object.hasOwn(HUB_RUNS, name) ? HUB_RUNS[name]?.(asked) : undefined;
     } catch (e) {
       // what a run's folder holds says why its file cannot run again
       say({
@@ -312,7 +369,7 @@ export class HubRuns {
     if (this.runs.has(name)) return undefined;
     const child = spawn(must(this.self[0], 'the command'), [...this.self.slice(1), ...words], {
       env: { ...this.env, [HELD_BY_HUB]: '1' },
-      cwd: this.home,
+      cwd: from ?? this.home,
       // a group of its own: Ctrl-C at a terminal reaches all a command started, and so must Stop
       detached: true,
       // its stdin is held for as long as this process lives, for it to see this process die

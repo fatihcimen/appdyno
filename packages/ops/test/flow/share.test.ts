@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -16,6 +17,7 @@ import {
   mergeRuns,
   readRun,
   readTimings,
+  readWhose,
   shareLines,
   ToolError,
   zipRun,
@@ -62,6 +64,24 @@ describe('runs that are already there', () => {
     await flowsFor(context()).test({ files, devices: [], artifacts, shard: { i, n } });
     return artifacts;
   };
+  it('is noted as made here after each file, as one stopped midway is, and once in all', async () => {
+    const flows = ['a.flow', 'b.flow', 'c.flow'].map((f) => join(dir, f));
+    for (const f of flows) writeFileSync(f, 'app dev.app\nopen_link "app://x"\n');
+    const artifacts = join(dir, 'run');
+    const noted: string[] = [];
+    const log = (line: string) => {
+      // said of a file before the record holds it
+      const [, file] = /^ +ok +(\w)\.flow/.exec(line) ?? [];
+      if (file && existsSync(join(artifacts, 'run.json')))
+        noted.push(`${file} ${String(readWhose(artifacts).own)}`);
+    };
+    await flowsFor(context()).test({ files: flows, devices: [], artifacts, log });
+    expect(noted).toEqual(['b true', 'c true']);
+    expect(readWhose(artifacts)).toMatchObject({ own: true, from: realpathSync(process.cwd()) });
+    const state = readFileSync(join(dir, 'state', 'runs.json'), 'utf8');
+    expect(JSON.parse(state)).toHaveLength(1);
+  });
+
   const refused = (act: () => unknown) => {
     try {
       act();
@@ -120,6 +140,24 @@ describe('runs that are already there', () => {
       writeFileSync(join(dir, 'bad.json'), '{"a.flow": -1}');
       for (const file of [join(dir, 'bad.json'), join(dir, 'none.json')])
         expect(refused(() => readTimings(file)).code, file).toBe('INVALID_ARGUMENT');
+    });
+
+    it("are this Mac's own run where each part is, and a copy to send or one byte changed is not", async () => {
+      const [one, two] = [await part(1, 2), await part(2, 2)];
+      expect([one, two].map((d) => readWhose(d).own)).toEqual([true, true]);
+      const whole = join(dir, 'whole');
+      mergeRuns([one, two], whole);
+      expect(readWhose(whole).own).toBe(true);
+      const zip = zipRun(one, join(dir, 'one.zip')).file;
+      execFileSync('unzip', ['-q', zip, '-d', join(dir, 'sent')]);
+      expect(readWhose(join(dir, 'sent')).own).toBe(false);
+      // a part another machine ran: its folder came here, and no run of this Mac noted it
+      const record = join(two, 'run.json');
+      writeFileSync(record, `${readFileSync(record, 'utf8')} `);
+      expect(readWhose(two).own).toBe(false);
+      const mixed = join(dir, 'mixed');
+      mergeRuns([one, two], mixed);
+      expect(readWhose(mixed).own).toBe(false);
     });
 
     it('fail where a part of the split is not among them, and say which', async () => {

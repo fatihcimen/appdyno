@@ -16,6 +16,7 @@ import {
 import { must, onMac } from '@appdyno/core';
 import { ToolError } from '../tool.js';
 import { REPRO_FLOW, sharedFlow } from './repro-flow.js';
+import { noteRun, ownRun } from './own-runs.js';
 import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
@@ -30,11 +31,18 @@ const WRITTEN = [
 ];
 
 /** The record of the run a folder holds. */
-export function readRun(dir: string): RunRecord {
+export const readRun = (dir: string): RunRecord => readWhose(dir).record;
+
+/**
+ * The record of the run a folder holds, whether this Mac made it, and then the folder it was started in, which only this
+ * Mac's own note says: of one read, as the file may change between two.
+ */
+export function readWhose(dir: string): { record: RunRecord; own: boolean; from?: string } {
   const file = join(dir, 'run.json');
   if (!existsSync(file))
     throw new ToolError(`no run.json in ${dir}: it is not a test run's folder`, 'INVALID_ARGUMENT');
-  const read = RunRecord.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+  const text = readFileSync(file, 'utf8');
+  const read = RunRecord.safeParse(JSON.parse(text));
   if (!read.success)
     throw new ToolError(
       `${file} is not a run's record as this version writes it`,
@@ -42,7 +50,9 @@ export function readRun(dir: string): RunRecord {
     );
   // a run stopped midway leaves the video of its last file, which its record never named: they are counted as they are
   const videos = filesUnder(dir).filter((f) => kindOf(f) === 'videos').length;
-  return { ...read.data, contents: { ...read.data.contents, videos } };
+  const record = { ...read.data, contents: { ...read.data.contents, videos } };
+  const made = ownRun(text);
+  return { record, own: made !== undefined, ...(made?.from !== undefined && { from: made.from }) };
 }
 
 /**
@@ -105,14 +115,16 @@ export const linksLine = (links: number) =>
 /**
  * Several runs' folders as one, in `out`: lanes of one run or shards of one suite. Their files are copied, and one
  * record, verdict, page, JUnit and pull request text are written over them all. What cannot be one run is refused
- * before anything is written: see `mergeRecords`.
+ * before anything is written: see `mergeRecords`. It is a run of this Mac's where each of them is: a report of a CI job's,
+ * merged here, still says what another machine wrote.
  */
 export function mergeRuns(
   dirs: string[],
   out: string,
   o: RunFiles & { allowMixed?: boolean } = {},
 ) {
-  const records = dirs.map(readRun);
+  const read = dirs.map(readWhose);
+  const records = read.map((x) => x.record);
   let merged: RunRecord;
   try {
     merged = mergeRecords(records, o);
@@ -130,7 +142,11 @@ export function mergeRuns(
   };
   // for the next run's --timings, which a job finds beside the merged report
   put(join(out, 'timings.json'), `${JSON.stringify(timingsOf(record), null, 1)}\n`);
-  return { record, links, ...writeRun(out, record, o) };
+  const { text, ...files } = writeRun(out, record, o);
+  // its lines keep the paths of the runs it is made of, which begin in one folder or in none that can be said
+  const [from, ...others] = new Set(read.map((x) => x.from));
+  if (read.every((x) => x.own)) noteRun(out, text, { from: others.length > 0 ? undefined : from });
+  return { record, links, ...files };
 }
 
 /** The kinds a copy can be made without, by the kinds of file each takes away and the evidence that named them. */
