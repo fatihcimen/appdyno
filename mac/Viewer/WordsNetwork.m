@@ -82,9 +82,11 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Send %@ %@ from this Mac?", "%1$@ %2$@ bu Mac'ten gönderilsin mi?"},
     {"Its server acts on it as on a request of the app: it may place an order, take a payment or send a message.", "Sunucusu onu uygulamanın bir isteği gibi işler: bir sipariş verebilir, bir ödeme alabilir ya da bir mesaj gönderebilir."},
     {"Its server acts on it again as it did the first time: an order, a payment or a message may go twice.", "Sunucusu onu ilk seferki gibi yeniden işler: bir sipariş, bir ödeme ya da bir mesaj iki kez gidebilir."},
+    // a body kept in part, or with too long a line to set out, beside its size
+    {"first %@ shown", "ilk %@ gösteriliyor"},
     // a picture in a body
     {"The picture it holds", "İçerdiği resim"},
-    {"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", "%@ boyutunda bir resim, bütün olarak tutulmadı: burada gösterilmek üzere yalnızca 64 kB ya da daha küçük olanı tutulur"},
+    {"A picture of %@, not kept whole: one of 4 MB or less is kept to be shown here", "%@ boyutunda bir resim, bütün olarak tutulmadı: burada gösterilmek üzere yalnızca 4 MB ya da daha küçük olanı tutulur"},
     // a HAR file read in the list
     {"Reading the HAR file", "HAR dosyası okunuyor"},
     {"The HAR file is open", "HAR dosyası açık"},
@@ -120,6 +122,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"WebSockets and streams cannot be repeated or mocked", "WebSocket'ler ve akışlar yinelenemez ya da sahtelenemez"},
     {"No response yet", "Henüz yanıt yok"},
     {"Already open in this window", "Zaten bu pencerede açık"},
+    {"Only the first %@ was copied", "Yalnızca ilk %@ kopyalandı"},
     {"Copied without headers or body. They were not saved.", "Başlıklar ve gövde olmadan kopyalandı. Bunlar kaydedilmemişti."},
     {"Copied without the body. It was not saved as it was sent.", "Gövde olmadan kopyalandı. Gövde, gönderildiği haliyle kaydedilmemişti."},
     // a capture this window stopped, which it keeps whole

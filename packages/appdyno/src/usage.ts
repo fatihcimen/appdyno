@@ -25,6 +25,7 @@ const under = (flag: string, says: string) => ({ type: 'string', says, under: fl
 const on = { type: 'boolean' } as const;
 const unsaidValue = { type: 'string', unsaid: true } as const;
 const unsaidOn = { type: 'boolean', unsaid: true } as const;
+const ofApp = { device: value('S'), app: value('A') } as const;
 
 /** In the order help lists them. */
 export const COMMANDS = {
@@ -39,6 +40,7 @@ export const COMMANDS = {
       'allow-power': value('virtual|all'),
       'allow-write': values('dir'),
       'allow-build': on,
+      'allow-cloud': on,
       locked: on,
       toolsets: value(TOOLSET_NAMES.join(',')),
       'no-home': on,
@@ -65,8 +67,15 @@ export const COMMANDS = {
     what: "the MCP server over stdio; with --http, on this Mac's loopback behind a token; --toolsets lists only those groups of tools, all of them when it is left out",
   },
   install: {
-    flags: { yes: { type: 'boolean', short: 'y' }, 'dry-run': on, remove: on, moved: unsaidOn },
-    what: 'add this server to the MCP clients on this Mac, or take it out',
+    flags: {
+      yes: { type: 'boolean', short: 'y' },
+      'dry-run': on,
+      remove: on,
+      check: on,
+      serial: under('check', 'S'),
+      moved: unsaidOn,
+    },
+    what: 'add this server to the MCP clients on this Mac, or take it out; --check changes nothing: it starts what each client runs, and with --serial has that device read through it',
   },
   update: {
     flags: { check: on },
@@ -76,23 +85,21 @@ export const COMMANDS = {
     flags: { remove: on },
     what: 'from the app: put this appdyno on the PATH of every shell, or take it off',
   },
-  devices: { flags: { json: unsaidOn }, what: 'the connected devices' },
+  devices: {
+    flags: { cloud: value('words'), json: unsaidOn },
+    what: 'the connected devices; --cloud, instead, the phones BrowserStack and TestMu offer whose names hold the words, each as --device takes it',
+  },
   version: { what: 'which version this is' },
   goal: {
     takes: 'reproduce_bug|check_slowdown|make_regression_test',
-    flags: {
-      device: value('S'),
-      app: value('A'),
-      flow: value('file'),
-      measure: value('launch|scroll|file'),
-      new: on,
-    },
+    flags: { ...ofApp, flow: value('file'), measure: value('launch|scroll|file'), new: on },
     what: "a goal's steps for the device and app in use, each call filled in, as its MCP prompt gives them; it opens the goal on the device, or goes on with it; --new closes the one open there and begins this one",
   },
   test: {
     takes: '<dir or files>',
     flags: {
       device: values('S'),
+      install: values('build'),
       param: values('NAME=value'),
       'env-file': value('F'),
       tag: values('T'),
@@ -276,6 +283,11 @@ export const COMMANDS = {
     },
     what: 'every device of this Mac in one window: start, stop, make one, open its window',
   },
+  debug: {
+    takes: 'stacks|break|clear|wait|variables|evaluate|over|into|out|continue|detach [place]',
+    flags: { ...ofApp, when: value('C'), hits: value('N'), frame: value('N'), seconds: value('N') },
+    what: 'a debugger on a running app: debug stacks says what each thread does now; debug break Cart.swift:31 stops it there, and the command that meets the breakpoint, as tap-screen, prints the stack and the variables; the app stays stopped until debug continue or debug detach, or 10 minutes with no command; evaluate and --when run code in the app, and ask first (--yes says yes)',
+  },
   'perf compare|baseline|budget': {
     flags: {
       app: value('A'),
@@ -420,8 +432,8 @@ export function helpFor(command: string | undefined, words: string[]) {
     (Object.keys(COMMANDS) as Name[]).filter((n) => n === prefix || n.startsWith(`${prefix} `));
   const sub = words[0]?.startsWith('-') ? undefined : words[0];
   const exact = sub ? starting(`${command} ${sub}`) : [];
-  // `perf compare` goes on to its operation
-  const toOp = sub && command === 'perf';
+  // `perf compare` goes on to its operation, as `debug break` does
+  const toOp = sub && (command === 'perf' || command === 'debug');
   const names = exact.length > 0 || toOp ? exact : starting(command);
   if (names.length === 0) return undefined;
   return names

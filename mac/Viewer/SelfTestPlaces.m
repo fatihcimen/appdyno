@@ -76,6 +76,14 @@ static NSString *wordsOf(MVHub *hub) {
   return [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
 }
 
+/// What is said under the pointer in a place.
+static NSArray<NSString *> *tipsOf(NSView *view) {
+  NSMutableArray<NSString *> *tips = [NSMutableArray array];
+  if (view.toolTip.length) [tips addObject:view.toolTip];
+  for (NSView *sub in view.subviews) [tips addObjectsFromArray:tipsOf(sub)];
+  return tips;
+}
+
 static BOOL has(MVHub *hub, NSString *name) {
   return MVFindControl(hub.room.window.contentView, name) != nil;
 }
@@ -299,7 +307,10 @@ static void checkServer(MVHub *hub) {
   [hub showClients:MVTestClients()];
   MVTestTurkish(YES);
   [hub showClients:@{@"rows": @[@{@"name": @"Four", @"state": @"refused", @"file": @"/x/four", @"why": @"not JSON: Unexpected end of JSON input"}]}];
-  MVCheck(@"clients: why a settings file cannot be edited is said in Turkish, with what the file's reader said", [wordsOf(hub) containsString:@"JSON değil: Unexpected end of JSON input"], wordsOf(hub));
+  MVCheck(@"clients: why a settings file cannot be edited is said in Turkish, under the pointer: its reader's own words, with no act in them", [tipsOf(hub.placeShown) containsObject:@"JSON değil: Unexpected end of JSON input"] && ![wordsOf(hub) containsString:@"Unexpected end"], [tipsOf(hub.placeShown) componentsJoinedByString:@"|"]);
+  [hub pokeClick:@"show:Four"];
+  MVPump(0.1);
+  MVCheck(@"clients: Show in Finder shows that file", [MVLastOpened() isEqual:@"/x/four"], MVLastOpened());
   MVCheck(@"clients: and which file it is, with what a person does next", [wordsOf(hub) containsString:@"/x/four dosyasını düzeltin; Appdyno sonra buradan eklenebilir."], wordsOf(hub));
   MVTestTurkish(NO);
   [hub showClients:MVTestClients()];

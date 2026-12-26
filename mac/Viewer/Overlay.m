@@ -9,6 +9,9 @@
 
 // a state said to VoiceOver once it held this long: connecting and reconnecting in turn were said one over another
 static const double kCardWidth = 264, kInset = 16, kNarrowInset = 4, kLeastWords = 88, kDot = 24, kBrief = 15, kDotSeconds = 0.3, kSaySeconds = 1;
+// the round ground of a wheel alone, black over whatever the picture under it is; and when it comes, as a wait over
+// sooner shows none, and how long it takes to
+static const double kWheelInset = 12, kWheelGround = 0.55, kWheelAfter = 0.3, kWheelSeconds = 0.18;
 // connecting past this long is no flap: a first picture took 0.3 s on a quiet Mac, and 2 to 7 s where a window had to
 // wait for a device to answer first
 static const double kSlowSeconds = 8;
@@ -19,12 +22,19 @@ static double gSlowSeconds = kSlowSeconds;
 /// Its button by a symbol alone, hidden while the card has room for its words.
 @property(nonatomic, nullable) MVSymbolButton *brief;
 @property(nonatomic) NSArray<NSLayoutConstraint *> *insets;
+/// It holds a wheel and no words.
+@property(nonatomic) BOOL wheel;
 @end
 
 @implementation MVOverlayCard
 - (NSView *)hitTest:(NSPoint)point {
   NSView *hit = [super hitTest:point];
   return [hit isKindOfClass:NSButton.class] ? hit : nil;
+}
+
+- (void)updateLayer {
+  [super updateLayer];
+  if (_wheel) self.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:kWheelGround].CGColor;
 }
 
 /// Its lines wrap at the width the card has: measured at the card's own width, a narrow window's card was as tall as
@@ -70,7 +80,7 @@ static double gSlowSeconds = kSlowSeconds;
 @end
 
 static NSImageView *symbol(NSString *name, NSColor *tint) {
-  NSImage *image = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
+  NSImage *image = MVSystemSymbol(name, nil);
   NSImageView *view = [NSImageView imageViewWithImage:[image imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:24 weight:NSFontWeightRegular]]];
   view.contentTintColor = tint;
   // its name, which a check reads: a symbol's image keeps none
@@ -91,7 +101,7 @@ static NSTextField *words(NSString *text, CGFloat size, NSFontWeight weight, NSC
 }
 
 /// A solid card of the palette's, always in its dark form: it sits on a dimmed picture, and a material would sample a live one.
-static MVOverlayCard *card(NSArray<NSView *> *parts) {
+static MVOverlayCard *card(NSArray<NSView *> *parts, double inset) {
   MVOverlayCard *box = [MVOverlayCard new];
   box.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
   box.wantsLayer = YES;
@@ -109,34 +119,48 @@ static MVOverlayCard *card(NSArray<NSView *> *parts) {
     if ([part isKindOfClass:NSTextField.class]) [part.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
   box.insets = @[
     [stack.leadingAnchor constraintEqualToAnchor:box.leadingAnchor
-                                        constant:kInset],
+                                        constant:inset],
     [stack.trailingAnchor constraintEqualToAnchor:box.trailingAnchor
-                                         constant:-kInset],
+                                         constant:-inset],
   ];
   [NSLayoutConstraint activateConstraints:box.insets];
   [NSLayoutConstraint activateConstraints:@[
     [stack.topAnchor constraintEqualToAnchor:box.topAnchor
-                                    constant:kInset],
+                                    constant:inset],
     [stack.bottomAnchor constraintEqualToAnchor:box.bottomAnchor
-                                       constant:-kInset],
+                                       constant:-inset],
   ]];
   return box;
 }
 
 /// A card put in `view`, across from the middle of `over`, as wide as a card is where `view` has the room.
-static void place(NSView *box, NSView *view, NSView *over, NSLayoutConstraint *vertical) {
+static void place(MVOverlayCard *box, NSView *view, NSView *over, NSLayoutConstraint *vertical) {
   [view addSubview:box];
   NSLayoutConstraint *wide = [box.widthAnchor constraintEqualToConstant:kCardWidth];
   wide.priority = NSLayoutPriorityDefaultHigh;
+  // a wheel alone is as wide as it is
+  wide.active = !box.wheel;
   [NSLayoutConstraint activateConstraints:@[
     vertical,
-    wide,
     [box.centerXAnchor constraintEqualToAnchor:over.centerXAnchor],
     [box.leadingAnchor constraintGreaterThanOrEqualToAnchor:view.leadingAnchor
                                                    constant:12],
     [box.trailingAnchor constraintLessThanOrEqualToAnchor:view.trailingAnchor
                                                  constant:-12],
   ]];
+}
+
+/// A wheel alone, small and round, that waits for `said`: a wait that is over in a moment needs no card across the
+/// picture to say what the bar over it says already.
+static MVOverlayCard *wheelCard(NSProgressIndicator *wheel, NSString *said) {
+  // of the larger size: it is all that stands on a whole device's screen
+  wheel.controlSize = NSControlSizeRegular;
+  MVOverlayCard *box = card(@[wheel], kWheelInset);
+  box.wheel = YES;
+  box.layer.borderWidth = 0;
+  box.layer.cornerRadius = kWheelInset + wheel.intrinsicContentSize.height / 2;
+  wheel.accessibilityLabel = said;
+  return box;
 }
 
 static id _Nullable orNil(id value) {
@@ -276,6 +300,10 @@ void MVTestSlowConnect(double seconds) {
     spin.style = NSProgressIndicatorStyleSpinning;
     spin.controlSize = NSControlSizeSmall;
     [spin startAnimation:nil];
+    if (!slow && !fix.length) {
+      [self showWheel:spin for:MVWord(title ?: state) in:view];
+      return [self showSlowAfter:left];
+    }
     [parts addObject:spin];
   } else {
     [parts addObject:symbol(symbolOf(state, need), NSColor.whiteColor)];
@@ -290,11 +318,29 @@ void MVTestSlowConnect(double seconds) {
   MVSymbolButton *brief = [MVSymbolButton buttonNamed:@"tryAgainBrief" symbol:@"arrow.clockwise" size:kBrief label:@"Try Again" target:self action:@selector(tryAgain:)];
   brief.hidden = YES;
   [parts addObject:brief];
-  _stateCard = card(parts);
+  _stateCard = card(parts, kInset);
   _stateCard.brief = brief;
+  [self standIn:view];
+  if (waits && !slow) [self showSlowAfter:left];
+}
+
+- (void)standIn:(NSView *)view {
   NSView *over = self.over;
   place(_stateCard, view, over, [_stateCard.centerYAnchor constraintEqualToAnchor:over.centerYAnchor]);
-  if (waits && !slow) [self showSlowAfter:left];
+}
+
+/// A wheel in the place of the state's card, once the wait has taken longer than a first picture does on a quiet Mac; at
+/// once for a person who asked for less motion.
+- (void)showWheel:(NSProgressIndicator *)wheel for:(NSString *)said in:(NSView *)view {
+  _stateCard = wheelCard(wheel, said);
+  [self standIn:view];
+  if (!MVMoves()) return;
+  MVOverlayCard *box = _stateCard;
+  box.alphaValue = 0;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kWheelAfter * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    box.alphaValue = 1;
+    MVFade(box.layer, 0, 1, kWheelSeconds);
+  });
 }
 
 /// A change of the stream's state, said once it held `kSaySeconds`: a flap is said as it ends, and one that ends where it
@@ -333,7 +379,7 @@ void MVTestSlowConnect(double seconds) {
   _bannerId = m[@"id"];
   _bannerSaid = m;
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithArray:@[
-    symbol(@"hand.raised", MVOrange()),
+    symbol(@"hand.raised", MVMarkAmber()),
     words(m[@"title"] ?: MVWord(@"Waits for you"), 14, NSFontWeightSemibold, MVInkColor()),
     // an agent's own reason as it came; what a device waits for in the window's language
     words(m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed"), 12, NSFontWeightRegular, MVInkColor()),
@@ -343,7 +389,7 @@ void MVTestSlowConnect(double seconds) {
     done.keyEquivalent = @"\r";
     [parts addObject:done];
   }
-  _banner = card(parts);
+  _banner = card(parts, kInset);
   _banner.identifier = MVBannerName;
   // under the toolbar, over the stage, which may run under a toolbar of glass: over the device's foot it hid what a
   // person was asked to tap. A toast there makes way below it

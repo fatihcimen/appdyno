@@ -27,6 +27,7 @@ describe('tool list', () => {
         "check_element",
         "check_screen",
         "compare_performance",
+        "debug_app",
         "inspect_app",
         "launch_app",
         "list_devices",

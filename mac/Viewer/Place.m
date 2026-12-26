@@ -167,6 +167,12 @@ MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL a
   return buttonNamed(title, name, target, action);
 }
 
+MVAccentButton *MVPlaceBegin(NSString *title, NSString *name, id target, SEL action) {
+  MVAccentButton *button = MVPlacePrimary(title, name, target, action);
+  button.begins = YES;
+  return button;
+}
+
 @interface MVCardView : NSView
 @end
 

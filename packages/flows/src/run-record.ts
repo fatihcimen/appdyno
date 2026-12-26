@@ -132,6 +132,8 @@ const Device = z.object({
   pool: z.boolean().optional(),
   bootMs: z.number().optional(),
   lane: z.number().int().optional(),
+  /** A device service's session, and its own page of it, with its video and logs. */
+  session: z.object({ service: z.string(), id: z.string(), page: z.string() }).optional(),
   /** A lane's device: its own processes' resident memory in MB, at the start of its files, at the peak and at the end. */
   memMb: z.object({ start: z.number(), peak: z.number(), end: z.number() }).optional(),
   /** Read from the device once, as the run opened it. */
@@ -325,12 +327,14 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
 /** A suite per device, a case per file and those beside it. */
 export function deviceSuites(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
   const names = [...new Set(r.cases.map((c) => c.device))];
+  const sessionOf = (device: string) => r.devices.find((d) => d.serial === device)?.session;
   return names.map((device) => ({
     name: device,
     cases: r.cases
       .filter((c) => c.device === device)
       .flatMap((c): TestCase[] => {
         const busy = unmeasured(c);
+        const session = sessionOf(device);
         // what kept a busy host's file from running is no failed attempt, nor a retried one
         const failed = busy
           ? []
@@ -356,6 +360,7 @@ export function deviceSuites(r: RunRecord, pathOf: (under: string) => string): T
             ...(out && { out }),
             properties: {
               'appdyno.device': c.device,
+              ...(session && { 'appdyno.session': session.page }),
               ...(r.repo && { 'appdyno.commit': r.repo.commit }),
               ...(r.shard && { 'appdyno.shard': `${r.shard.i}/${r.shard.n}` }),
               'appdyno.rerun': c.rerun,

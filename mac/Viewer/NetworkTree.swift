@@ -153,6 +153,7 @@ final class JsonTree: NSScrollView, NSOutlineViewDataSource, NSOutlineViewDelega
   }
 
   var chosen: Int? { node(outline.selectedRow)?.at }
+  func showChosen() { if outline.selectedRow >= 0 { outline.scrollRowToVisible(outline.selectedRow) } }
 
   /// The ink a piece of a row is drawn in, in the first row that has it: for its check.
   func ink(of piece: String) -> NSColor? {

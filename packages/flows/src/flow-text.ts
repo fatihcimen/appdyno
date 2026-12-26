@@ -50,17 +50,20 @@ export function stepLine(st: FlowStep): string {
   ].join(' ');
 }
 
+/** The lines a flow's file begins with, before its steps. */
+export const headLines = (flow: Omit<Flow, 'steps'>) => [
+  ...(flow.app ? [`app ${show(flow.app)}`] : []),
+  ...(flow.tags.length > 0 ? [`tag ${flow.tags.join(' ')}`] : []),
+  ...flow.params.map((p) => `param ${p}`),
+  ...flow.secrets.map((p) => `secret ${p}`),
+  ...(flow.fresh ? [`fresh ${flow.fresh}`] : []),
+  ...(flow.setupFile ? [`setup ${show(flow.setupFile)}`] : []),
+  ...(flow.teardownFile ? [`teardown ${show(flow.teardownFile)}`] : []),
+];
+
 /** A flow as its file; `parseFlow` reads it back. */
 export const flowText = (flow: Flow) => {
-  const head = [
-    ...(flow.app ? [`app ${show(flow.app)}`] : []),
-    ...(flow.tags.length > 0 ? [`tag ${flow.tags.join(' ')}`] : []),
-    ...flow.params.map((p) => `param ${p}`),
-    ...flow.secrets.map((p) => `secret ${p}`),
-    ...(flow.fresh ? [`fresh ${flow.fresh}`] : []),
-    ...(flow.setupFile ? [`setup ${show(flow.setupFile)}`] : []),
-    ...(flow.teardownFile ? [`teardown ${show(flow.teardownFile)}`] : []),
-  ];
+  const head = headLines(flow);
   return [...head, ...(head.length > 0 ? [''] : []), ...flow.steps.map(stepLine), ''].join('\n');
 };
 

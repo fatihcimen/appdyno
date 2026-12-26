@@ -2,6 +2,7 @@
 // its Inspector's chosen tab are layers, which keep the colour they were given, so each is given it again.
 #import "InspectorParts.h"
 #import "SelfTest.h"
+#import "SelfTestFinish.h"
 #import <QuartzCore/QuartzCore.h>
 
 /// Whether a layer's colour is `color` as it is in the look named.
@@ -14,6 +15,7 @@ static BOOL isIn(CGColorRef layer, NSColor *color, NSAppearanceName look) {
 }
 
 void MVCheckLook(void) {
+  MVCheckFinish();
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"look",
@@ -25,9 +27,7 @@ void MVCheckLook(void) {
   [window showPane:MVPaneLogs];
   MVPump(0.3);
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
-  NSButton *tab;
-  for (NSButton *one in [window.inspector valueForKey:@"_tabs"])
-    if (one.tag == MVTabOf(MVPaneLogs)) tab = one;
+  NSView *tab = [window.inspector valueForKey:@"_plate"];
   NSColor *ground = [MVAccent() colorWithAlphaComponent:MVTabAlpha];
   // light first, whatever look this Mac is in: the app's own look gave the colour, and a dark Mac's showed here
   BOOL ringLight = isIn(ring.strokeColor, MVAgent(), NSAppearanceNameAqua), tabLight = isIn(tab.layer.backgroundColor, ground, NSAppearanceNameAqua);
@@ -40,6 +40,6 @@ void MVCheckLook(void) {
     return ringDark && tabDark;
   });
   NSString *said = [NSString stringWithFormat:@"ring light %@ dark %@; tab light %@ dark %@", ringLight ? @"yes" : @"no", ringDark ? @"yes" : @"no", tabLight ? @"yes" : @"no", tabDark ? @"yes" : @"no"];
-  MVCheck(@"look: a window turned from light to dark as it shows gives its device's ring and its chosen tab their dark colours", ringLight && ringDark && tabLight && tabDark, said);
+  MVCheck(@"look: a window turned from light to dark as it shows gives its device's ring and the plate under its chosen tab their dark colours", ringLight && ringDark && tabLight && tabDark, said);
   [window.nsWindow orderOut:nil];
 }

@@ -57,6 +57,7 @@ NSColor *MVRed(void);
 NSColor *MVAgent(void);
 /// What is chosen, and the one thing a person came to press.
 NSColor *MVAccent(void);
+NSColor *MVFill(void);
 NSColor *MVFillFrom(void);
 NSColor *MVFillTo(void);
 /// What stands out on the accent's own gradient, in either look.
@@ -83,6 +84,9 @@ NSColor *MVSurfaceFill(void);
 NSColor *MVRule(double alpha);
 BOOL MVIsDark(NSAppearance *look);
 
+/// The system's symbol of that name, and where this Mac's system has none yet, the older one that says the same: asked by
+/// the name alone, a tab, a menu's item and a state's card had nothing on them there.
+NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says);
 /// A symbol in its own ink: AppKit dims a template in a window behind others, and leaves this as it is.
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight);
 /// A symbol drawn by itself: in a window behind others AppKit fades every image in the bar, whatever its ink, and not this.
@@ -99,6 +103,10 @@ NSString *_Nullable MVLastAnnounced(void);
 /// One small spring for something found: nothing for a person who asked for less motion.
 /// Once, from this scale to its own, about its centre.
 void MVPulse(NSView *view, double scale);
+/// The curve of what appears, moves or turns on under a person's hand: fast at once, and long in settling.
+CAMediaTimingFunction *MVSettles(void);
+/// The last of its size as it appears, from this scale to its own about its centre, with no bounce.
+void MVComeForward(NSView *view, double scale, double seconds);
 /// A spring that comes to rest, and where the system has none, below macOS 14, the same move eased.
 CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce);
 /// Whether a person has left motion on.
@@ -116,6 +124,12 @@ void MVCrossfade(CALayer *layer, NSString *key, double seconds);
 /// A click on a window not in use is the click a person meant: without this its first click on any control only made the
 /// window the one in use, with nothing to show for it, and this window is usually not the one in use.
 @interface MVBarButton : NSButton
+/// A quiet plate comes under it as the pointer does, as the system's own have: for one drawn by the app with no ground of
+/// its own, and not while it is chosen. One that cannot be pressed has none.
+@property(nonatomic) BOOL answersPointer;
+/// Where that plate stands, all of it at first; and whether it shows now, for a test.
+@property(nonatomic, readonly) NSRect pointerPlate;
+@property(nonatomic, readonly) BOOL pointed;
 @end
 
 /// What a device is at, in the toolbar. A click on it shows the stream's numbers.

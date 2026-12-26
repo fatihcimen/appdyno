@@ -81,7 +81,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     _seen = [NSMutableSet set];
     // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line. No Refresh:
     // its views are the screen, read again as the screen changes, so a read asked for could show nothing new
-    _head = [[MVPaneHead alloc] initSaying:@"The app's views" refresh:nil target:nil action:nil];
+    _head = [[MVPaneHead alloc] initSaying:@"" refresh:nil target:nil action:nil];
     _when = MVPaneNote(@"");
     _when.hidden = YES;
     _probe = MVPlaceButton(@"Restart With In-App Capture", @"viewsProbe", self, @selector(probe:));
@@ -274,7 +274,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
   NSString *drawn = framework ? MVFormat(@"%@ views. Most are drawn by %@.", @[count, MVWord(framework)]) : MVFormat(@"%@ views drawn", @[count]);
   if (_widgets.count) drawn = [@[drawn, MVFormat(@"%@ Flutter widgets are the app's own.", @[@(_widgets.count).stringValue])] componentsJoinedByString:framework ? @" " : @". "];
-  [_head say:ok ? drawn : MVWord(@"The app's views")];
+  [_head say:ok ? drawn : @""];
   // why none were read, whole, where they would stand, over what a person can do
   _none.waits = NO;
   [_none say:MVWord(@"No views to show") words:ok ? @"" : MVCapitalized(MVSentence([m[@"text"] description] ?: @""))];

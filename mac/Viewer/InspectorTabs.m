@@ -1,12 +1,11 @@
-// The Inspector's seven tabs, a symbol each and the chosen one's name beside its own, and the segments of a tab that holds
-// more than one pane: what each is called, in the order they stand, which pane each shows, and how a person reaches each by its name in View › Inspector,
-// or a tab by ⌥⌘ and its number.
+// The Inspector's seven tabs, a symbol each in equal shares of its width, and the segments of a tab that holds more than one
+// pane: what each is called, in the order they stand, which pane each shows, and how a person reaches each by its name in
+// View › Inspector, or a tab by ⌥⌘ and its number. The name of the one chosen stands over them, so that no tab moves.
 #import "InspectorParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
-// a tab by its symbol alone, and what the chosen one has beside its word: its symbol, the room between them and at its sides
-static const double kTabHigh = 24, kTabWide = 30, kTabRound = 6, kBesideWord = 13 + 6 + 2 * 9, kWordSize = 12, kSegmentsInset = 16;
+static const double kTabHigh = 24, kTabRound = 6, kSegmentsInset = 16;
 
 const double MVTabAlpha = 0.14;
 
@@ -112,27 +111,32 @@ NSMenu *MVInspectorMenu(SEL action) {
   for (NSInteger i = 0; i < MVTabs; i++) {
     _kept[i] = kTabs[i].panes[0];
     // not by `buttonWithImage:`, which sizes each by the system's cell, seven times over as a room opens
-    NSButton *tab = [[MVBarButton alloc] initWithFrame:NSZeroRect];
-    tab.imageHugsTitle = YES;
+    MVBarButton *tab = [[MVBarButton alloc] initWithFrame:NSZeroRect];
+    tab.title = @"";
+    tab.imagePosition = NSImageOnly;
     tab.target = self;
     tab.action = @selector(tabChosen:);
     tab.bordered = NO;
-    tab.wantsLayer = YES;
-    tab.layer.cornerRadius = kTabRound;
-    tab.layer.cornerCurve = kCACornerCurveContinuous;
     tab.tag = i;
     tab.identifier = @(kTabs[i].identifier);
     tab.toolTip = MVWord(MVTabTitle(i));
     tab.accessibilityLabel = tab.toolTip;
     tab.accessibilityRole = NSAccessibilityRadioButtonRole;
     tab.accessibilitySubrole = NSAccessibilityTabButtonSubrole;
-    _tabWide[i] = [tab.widthAnchor constraintEqualToConstant:kTabWide];
-    [NSLayoutConstraint activateConstraints:@[_tabWide[i], [tab.heightAnchor constraintEqualToConstant:kTabHigh]]];
+    [tab.heightAnchor constraintEqualToConstant:kTabHigh].active = YES;
+    [tab setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [tabs addObject:tab];
   }
   _tabs = tabs;
   NSStackView *row = [NSStackView stackViewWithViews:tabs];
   row.spacing = 2;
+  row.distribution = NSStackViewDistributionFillEqually;
+  [row setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  _plate = [[MVSlidingPlate alloc]
+      initWithFill:^NSColor *(__unused BOOL dark) {
+        return [MVAccent() colorWithAlphaComponent:MVTabAlpha];
+      }
+             round:kTabRound];
   // a tab group, as an NSTabView's is to VoiceOver: "Logs, tab, 3 of 7", and one stop of the keyboard's, ← and → within it
   row.accessibilityElement = YES;
   row.accessibilityRole = NSAccessibilityTabGroupRole;
@@ -188,29 +192,40 @@ NSMenu *MVInspectorMenu(SEL action) {
   return [self segmentsOf:MVTabOf(pane)] ?: _rule;
 }
 
-/// Its tab, by its name, and its segment say which pane is chosen, and the tab shows it again as it comes back.
+- (void)roomForName:(double)room {
+  if (_rowTop.constant != MVTabsUnder + room) _rowTop.constant = MVTabsUnder + room;
+}
+
+- (void)standPlate:(BOOL)slides {
+  NSInteger chosen = MVTabOf(self.chosen);
+  if (chosen < 0) return;
+  NSRect under = [self convertRect:_tabs[(NSUInteger)chosen].bounds fromView:_tabs[(NSUInteger)chosen]];
+  if (slides) [_plate slideTo:under];
+  else _plate.frame = under;
+}
+
+/// Its tab and its segment say which pane is chosen, and the tab shows it again as it comes back.
 - (void)mark:(NSInteger)pane {
   NSInteger chosen = MVTabOf(pane);
-  for (NSButton *tab in _tabs) {
+  for (MVBarButton *tab in _tabs) {
     BOOL on = tab.tag == chosen;
-    NSString *word = on ? tab.accessibilityLabel : @"";
-    tab.attributedTitle = [[NSAttributedString alloc] initWithString:word attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:kWordSize weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVAccent()}];
-    tab.imagePosition = on ? NSImageLeading : NSImageOnly;
-    _tabWide[tab.tag].constant = on ? ceil(tab.attributedTitle.size.width) + kBesideWord : kTabWide;
-    tab.layer.backgroundColor = on ? MVColorIn(self, [MVAccent() colorWithAlphaComponent:MVTabAlpha]).CGColor : NSColor.clearColor.CGColor;
+    tab.answersPointer = !on;
     tab.image = MVSymbol(@(kTabs[tab.tag].symbol), on ? MVAccent() : MVQuietColor(), 13, on ? NSFontWeightSemibold : NSFontWeightRegular);
     tab.accessibilityValue = @(on);
     // the group is one stop of Tab's, at its tab chosen
     tab.refusesFirstResponder = !on;
   }
+  _kept[chosen] = pane;
+  self.chosen = pane;
+  self.name.stringValue = MVWord(MVTabTitle(chosen));
+  self.name.superview.needsLayout = YES;
+  [self standPlate:YES];
   [self segmentsOf:chosen];
   for (NSInteger tab = 0; tab < MVTabs; tab++) {
     _segments[tab].hidden = tab != chosen;
     for (NSInteger at = 0; tab == chosen && at < panesIn(tab); at++)
       if (kTabs[tab].panes[at] == pane) _segments[tab].chosen = at;
   }
-  _kept[chosen] = pane;
-  self.chosen = pane;
 }
 
 @end

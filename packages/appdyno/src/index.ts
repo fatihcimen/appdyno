@@ -32,3 +32,4 @@ export {
   type DeviceFeatures,
   type FeaturesAsked,
 } from './library-features.js';
+export { importMaestro, type ImportMaestroOptions, type MaestroImport } from './library-import.js';

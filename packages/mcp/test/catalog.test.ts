@@ -50,6 +50,10 @@ const SEARCHED: Record<string, string> = {
   logcat: 'read_logs',
   anr: 'read_logs',
   crash: 'read_logs',
+  debugger: 'debug_app',
+  breakpoint: 'debug_app',
+  lldb: 'debug_app',
+  hang: 'debug_app',
   'screen mirror': 'show_mirror',
   'network traffic': 'capture_network',
   mock: 'capture_network',
@@ -106,6 +110,30 @@ it('has every tool in the table of the docs, and what they say of steps as the t
   assert(limit, 'run_steps says its limit');
   expect(doc).toContain(`\`run_steps\` runs up to ${limit} steps`);
   expect(doc).toContain(`${Object.keys(ops).length} tools`);
+});
+
+it('counts the tools as they are on each page that says how many there are now', () => {
+  const said = (page: string, how: RegExp) =>
+    [...readFileSync(new URL(`../../../${page}`, import.meta.url), 'utf8').matchAll(how)].map(
+      (m) => [page, Number(m[1])],
+    );
+  // an upgrade guide and a table of clients tried say how many there were then, and `run_steps` how many it takes
+  const now = [
+    ...['README.md', 'docs/README.md', 'docs/reference/tools.md'].flatMap((p) =>
+      said(p, /(?<!to |\d)(\d+) tools\b/g),
+    ),
+    ...['README.tr.md', 'docs/README.tr.md', 'docs/reference/tools.tr.md'].flatMap((p) =>
+      said(p, /(?<!en çok |\d)(\d+) ara(?:ç|cın)/g),
+    ),
+    ...['docs/guides/clients.md', 'docs/guides/clients.tr.md'].flatMap((p) =>
+      said(p, /its server started, lists (\d+) tools/g),
+    ),
+    ...said('site/src/i18n/en.ts', /all (\d+) tools/g),
+    ...said('site/src/i18n/tr.ts', /(\d+) ara(?:ç|cın)/g),
+  ];
+  expect(new Set(now.map(([page]) => page)).size).toBe(10);
+  const count = Object.keys(opsFor(new ServerContext(DEFAULT_POLICY, []))).length;
+  expect(now.filter(([, n]) => n !== count)).toEqual([]);
 });
 
 it('names in the docs and in its instructions each action that asks the person first, and no other', () => {
@@ -310,6 +338,7 @@ const HINTS: Record<string, string> = {
   measure_performance: 'changes',
   compare_performance: 'changes, beyond',
   run_flow: 'changes, beyond',
+  debug_app: 'changes',
 };
 
 it('names every tool verb_noun, and says of each what it does, what comes back and where a neighbour is', () => {
@@ -375,14 +404,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 16_297],
+    core: [13, 16_392],
     device: [4, 5_522],
     apps: [4, 6_636],
-    evidence: [4, 7_738],
+    evidence: [5, 9_009],
     network: [1, 4_296],
     perf: [2, 6_256],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_827]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_922]);
 });
 
 /** A page of the repository, as a reader is given it. */

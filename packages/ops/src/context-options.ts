@@ -76,6 +76,11 @@ export type ContextOptions = {
   version?: string;
   /** How to run this tool again, for a window that outlives the call that opened it. */
   mirrorCommand?: string[];
+  /**
+   * A command line's way to keep a debugger past the command that puts it on an app: in a process of its own, which
+   * this returns once it has. Without it, this process holds its debuggers.
+   */
+  holdDebugger?: (serial: string, app: string) => Promise<void>;
   person?: Person;
   /**
    * Where a flow's names find a value no param and no env file gives: a person's own command line's environment. A

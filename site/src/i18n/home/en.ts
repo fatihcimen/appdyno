@@ -147,6 +147,12 @@ export const en = {
     ],
     versions: 'iOS 17 or newer, Android 8.0 (API 26) or newer.',
     linux: 'On Linux, the server, the command line and the library drive Android.',
+    cloud: {
+      title: 'A phone you do not have?',
+      text: 'With your own account, flows and the agent also run on the real phones of BrowserStack and TestMu.',
+      more: 'Phones in the cloud',
+      guide: '/docs/guides/cloud-phones/',
+    },
     limits: 'What it cannot do yet',
     limitItems: [
       'An iPhone’s live picture is experimental and rests on undocumented Apple services.',
@@ -155,9 +161,10 @@ export const en = {
     ],
   },
   trust: {
-    title: 'appdyno sends nothing of yours anywhere.',
+    title: 'appdyno sends nothing of yours anywhere by itself.',
     items: [
-      'No cloud, no account and no telemetry. What the agent reads goes to the AI app you use, as anything you show it does.',
+      'No cloud of its own, no account and no telemetry. What the agent reads goes to the AI app you use, as anything you show it does.',
+      'Only if you set it up with BrowserStack or TestMu and name one of their phones does your build go to that company.',
       'You decide which devices, apps and links it may touch.',
       'A person approves anything that loses data. No tool erases a device.',
     ],
@@ -196,12 +203,16 @@ export const en = {
         a: 'No. A flow is a file of steps: appdyno test runs it with no model, on any device, and in CI.',
       },
       {
+        q: 'We have Maestro tests. Do we start again?',
+        a: 'No. appdyno run-flow import reads a folder of Maestro YAML and writes a flow for each test. A command with no step here becomes a line at which the run fails and says what to write there, so nothing is dropped in silence.',
+      },
+      {
         q: 'Does it check accessibility?',
         a: 'Yes. It judges a screen by WCAG 2.2, says how sure each finding is and what was measured, and names the API to change. A baseline kept in the repository fails CI only on a new finding. No answer claims conformance.',
       },
       {
         q: 'Is it free, and where does my data go?',
-        a: 'appdyno is free and open source under the MIT license. It runs on your Mac and sends nothing of yours anywhere itself. What the agent reads, such as the text on the screen or a log, goes to the AI app you use, as anything you show it does.',
+        a: 'appdyno is free and open source under the MIT license. It runs on your Mac and sends nothing of yours anywhere by itself. What the agent reads, such as the text on the screen or a log, goes to the AI app you use, as anything you show it does. If you choose to run on a phone of BrowserStack or TestMu, your build goes to that company.',
       },
       {
         q: 'Can an agent erase my phone?',

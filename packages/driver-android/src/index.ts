@@ -7,7 +7,7 @@ export { parseDevices, type AdbDevice } from './adb-wire.js';
 export { AndroidDevice } from './device.js';
 export { fcmKey, keepFcmKey, type FcmKey } from './fcm-key.js';
 export { FOCUS_READ, KEYGUARD_READ } from './window-dump.js';
-export { apkNames, type ApkNames } from './apk-names.js';
+export { apkId, apkNames, type ApkNames } from './apk-names.js';
 export type { InstallAnswers } from './install-consent.js';
 export { androidScreen } from './platform-screen.js';
 export { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from './view-placing.js';

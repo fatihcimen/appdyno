@@ -108,8 +108,16 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
       [row.widthAnchor constraintEqualToAnchor:self.widthAnchor].active = YES;
     }
     [_words addArrangedSubview:line];
+    [self standLine];
   }
   return self;
+}
+
+/// The first line stands at one height in every pane, with Refresh beside it or none, and takes no room while it says
+/// nothing.
+- (void)standLine {
+  _line.hidden = !_line.stringValue.length;
+  self.edgeInsets = NSEdgeInsetsMake(_refresh || _line.hidden ? 0 : kFirstLineIn, 0, 0, 0);
 }
 
 /// Refresh at the end of the head's first line, its middle at the line's, and a column for the words, each line of which
@@ -162,6 +170,7 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
 - (void)say:(NSString *)words {
   if ([_line.stringValue isEqual:words]) return;
   _line.stringValue = words;
+  [self standLine];
 }
 
 - (NSString *)said {

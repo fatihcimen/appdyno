@@ -8,10 +8,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class MVClientsPane, MVConnectPane, MVHelpPane, MVToolsPane;
 
-/// A capsule, in a colour of its own in any window. The one a person came for has the accent's gradient; `quiet` makes it like
-/// the rest, and `hue` gives a quiet one its part's colour.
+/// A button in a colour of its own in any window. The one a person came for is filled; `begins` gives it the gradient, for
+/// the one act of an empty state, which starts what the rest of the window is for; `quiet` makes it like the rest, and
+/// `hue` gives a quiet one its part's colour. One that cannot be pressed is a plain plate, whichever it is.
 @interface MVAccentButton : MVBarButton
 @property(nonatomic) BOOL quiet;
+@property(nonatomic) BOOL begins;
 @property(nonatomic, nullable) NSColor *hue;
 @end
 
@@ -132,6 +134,8 @@ id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable 
 NSButton *MVCheckbox(NSString *title, id target, SEL action);
 /// The one button of a row or card a person came for.
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action);
+/// The one act of an empty state: what a person does there first.
+MVAccentButton *MVPlaceBegin(NSString *title, NSString *name, id target, SEL action);
 /// The button as a screen reader says it, with what it is of, where a page has several of one word.
 NSButton *MVSaidOf(NSButton *button, NSString *what);
 /// A ground a little off the page's for what belongs together, `tall` above and below what it holds.
@@ -172,6 +176,8 @@ NSTextField *MVCodeText(NSString *text);
 /// sharpest screen, at the size in points it says it is; and its own size in pixels. A phone's screen or a photo decoded
 /// whole is many times what such a view shows. Nil where it holds none.
 NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable pixels);
+/// How large a picture is in pixels as it stands, read from how its bytes begin; zero where they are no picture's.
+CGSize MVPictureSize(NSData *bytes);
 /// Where a copy goes: nowhere a person would meet it, for a window kept behind for a test.
 NSPasteboard *MVPlaceBoard(void);
 void MVPlaceBehind(BOOL behind);
@@ -268,6 +274,7 @@ NSString *MVSaid(NSDictionary *said);
 NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nullable front);
 
 /// The pool in Tools: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
+NS_SWIFT_UI_ACTOR
 @interface MVPoolPane : NSObject
 @property(nonatomic, readonly) NSView *view;
 /// What the parent says of the pool: `pool status --json`, with what this Mac can copy (`bases`) and what runs (`running`).
@@ -289,6 +296,7 @@ NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nul
 @end
 
 /// The sheet a run in lanes starts from: what it asks is given to `done`, once, if it is not cancelled.
+NS_SWIFT_UI_ACTOR
 @interface MVRunSheet : NSObject
 - (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
 @end

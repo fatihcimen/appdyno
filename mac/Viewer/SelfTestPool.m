@@ -5,6 +5,7 @@
 #import "RunPage.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "SelfTestPanesFed.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -273,6 +274,7 @@ static void checkSheet(MVHub *hub, MVToolsPane *tools) {
   [hub showClients:@{@"run": @{@"name": @"lanes", @"code": @3, @"count": @{@"passed": @1, @"failed": @1, @"all": @2}}}];
   MVPump(0.1);
   MVCheck(@"lanes: what the gate could not decide is said so, and is no failure", [wordsOf(hub) containsString:MVWord(@"Could not judge")] && ![wordsOf(hub) containsString:MVFormat(@"%@ of %@ flows passed.", @[@"1", @"2"])], wordsOf(hub));
+  MVCheckRunSheetFed(window);
 }
 
 static void checkLanes(MVHub *hub, MVToolsPane *tools) {
@@ -280,6 +282,10 @@ static void checkLanes(MVHub *hub, MVToolsPane *tools) {
   [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:NULL];
   NSString *page = [folder stringByAppendingPathComponent:@"index.html"];
   for (NSString *file in @[page, [folder stringByAppendingPathComponent:@"run.json"]]) [@"{}" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  // a lane that says something before it leases a device has a row by its number, which kept it to the run's end
+  [tools.poolPane heard:@{@"started": @YES}];
+  [tools.poolPane heard:@{@"text": @"[lane 1] waiting for a device\n[lane 1] C1:\n[C1]   starting a.flow\n"}];
+  MVCheck(@"lanes: a lane's row goes by the device it leased, also where it spoke before", [wordsOf(hub) containsString:@"|C1|starting a.flow"] && ![wordsOf(hub) containsString:@"lane 1"], wordsOf(hub));
   [hub showClients:@{@"run": @{@"name": @"lanes", @"started": @YES, @"command": @"appdyno test /My Flows --parallel --device pool:ios:2"}}];
   // lines come in pieces, a lane's split across two
   [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"[lane 1] C1:\n[C1]   starting a.flow\n[lane 2] C"}}];
@@ -359,6 +365,7 @@ static void checkFits(MVHub *hub) {
 }
 
 void MVCheckPool(void) {
+  MVCheckPoolFed();
   MVPlaceBehind(YES);
   gAsked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {

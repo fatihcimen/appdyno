@@ -217,8 +217,9 @@ static const double MVHudWidth = 188;
 - (NSString *)whyFor:(NSString *)field;
 @end
 
-/// The red of a mark in a list: the palette's own, lifted in the dark look, where that one falls under 3:1 on a card.
+/// The red and the amber of a mark, never of words: the palette's own, lifted where those fall under 3:1 or read as brown.
 NSColor *MVMarkRed(void);
+NSColor *MVMarkAmber(void);
 
 /// One line of a list.
 @interface MVRow : NSObject

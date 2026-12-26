@@ -11,18 +11,26 @@ Denetimlerin kendisi, `scripts/ci.sh` ve cihaz suite'leri, [Denetimler](ci.tr.md
 1. Sürümü yükseltin ve changelog başlığını iki dilde tarihleyin. Bunu, soak'u alınacak geceden önce commit edin.
 2. `scripts/ci.sh --quick` çalıştırın.
 3. Dalı gönderin ve GitHub'daki çalıştırmasını başlatın: `gh workflow run ci.yml --ref <branch>`.
-4. `scripts/ci.sh --release-evidence --all-on <serial>` komutunu bir simulator'da, sonra bir Android emulator'ında çalıştırın.
+4. `scripts/ci.sh --release-evidence --all-on <serial>` komutunu bir simulator'da, sonra bir Android emulator'ında çalıştırın. 1.7.0 gibi yeni bir ara sürüm için onu bir iPhone'da ve bir Android telefonda da çalıştırın.
 5. Başarısız olanı `--rerun <suite>` ile, her birini bir kez, yeniden çalıştırın.
 6. Kanıtı, `docs/reference/evidence/<version>.json` dosyasını, commit edin ve `main`'in onunla yeşil olmasını bekleyin.
-7. Tag'i, iki çalıştırmadan eskisinin ardından 7 gün içinde gönderin.
+7. Tag'i, çalıştırmaların en eskisinin ardından 7 gün içinde gönderin.
+
+Bir yama sürümü araçlara hiçbir şey eklemez ve onlardan hiçbir şey çıkarmaz, bir minor sürüm de hiçbir şey çıkarmaz.
 
 Denetim, kimsenin cihazlarda çalıştırmadığı bir tag'i ve çalıştırması başka bir kodun olan bir tag'i durdurur. Elle yazılmış bir dosyayı durdurmaz: aceleye karşı bir kapıdır.
+
+### Sürüm çıktıktan sonra
+
+`node scripts/try-clients.mjs --ios <udid> --android <serial>`, hesap istemeyen her MCP istemcisini npm'deki yeni sürüme, boş bir ev klasöründe ve bütün cihazlar dışarıda bırakılmış olarak bağlar. Ardından bu kurulumun, adı verilen simulator'da ve emulator'da ilk ekranını ne kadar sürede okuduğunu ölçer.
+
+Ancak hepsi sayfaların söylediğini yaparsa sürümleri, süreleri ve günü README'nin tablosuna, [istemciler kılavuzuna](../guides/clients.tr.md#neyle-denendi) ve `docs/reference/clients-tried.json` dosyasına yazar. Sayfaları bu dosyaya bir test bağlı tutar.
 
 ## Kanıt
 
 `scripts/ci.sh --release-evidence --all-on <serial>`, bir sürümün tutulduğu şeyi, her çalıştırmada bir cihaz olmak üzere üretir.
 
-`--all-on`'un çalıştırdığı her adımı çalıştırır, fixture'ı cihaza yeniden koyar ve bir iPhone dışında onun üzerinde 30 dakika soak, ardından 20 dakika tek bir MCP sunucusu çalıştırır, tek `soak` adımında.
+`--all-on`'un çalıştırdığı her adımı çalıştırır, fixture'ı cihaza yeniden koyar ve onun üzerinde 30 dakika soak, ardından 20 dakika tek bir MCP sunucusu çalıştırır, tek `soak` adımında; [kendi suite'leri](ci.tr.md#bir-kişinin-kendi-telefonu) olan bir telefonda ise soak yoktur.
 
 `--smoke-android` ile birlikte kullanılmaz, çünkü o cihazlardan önceki adımların hiçbirini çalıştırmaz.
 
@@ -125,8 +133,9 @@ Cihazlardan önceki adımlar, belgeler dışındaki her değişikliğe bağlı t
 
 Hiçbir şey yayımlanmadan önce `node packages/appdyno/scripts/release-evidence.mjs check` bu sürümün kanıtını ister:
 
-- bir simulator'ın ve bir Android cihazının taraması, her birinin aldığı her suite ile ve hiçbiri başarısız olmadan
-- her birinin, kendisinin ya da daha önceki, 30 dakika ya da daha uzun ve %99 ya da daha yükseğe bağlı tutulan bir soak'u
+- bir simulator'ın ve bir Android emulator'ının taraması, her birinin aldığı her suite ile ve hiçbiri başarısız olmadan
+- 1.7.0'dan başlayarak yeni bir ara sürüm için bir iPhone'un ve bir Android telefonun taraması; her biri kendi listesinin suite'leriyle, hiçbiri başarısız olmadan ve telefon bulunduğu gibi bırakılarak; bir yama sürümü onlarsız çıkar
+- simulator'ın ve emulator'ın, kendisinin ya da daha önceki, 30 dakika ya da daha uzun ve %99 ya da daha yükseğe bağlı tutulan bir soak'u
 - her birinde tek bir MCP sunucusunun, 20 dakika ya da daha uzun ve aynı %99'a bağlı tutulan bir çalışması; en az bir ölçütü değerlendirilmiş, hiçbiri aşılmamış ve geride bir şey bırakılmamış olarak
 - cihazlardan önceki adımlar, her biri geçmiş: `install`, `format`, `lint`, `lint-native`, `typecheck`, `unit`, `agent`, `build`
 
@@ -227,8 +236,14 @@ Sürüm notları, changelog'un `## <version> - YYYY-MM-DD` başlığı altındak
 
 - Depo herkese açıktır. npm, paket herkese açık olsa bile özel bir depodan provenance üretmez ve `appdyno update` provenance'ı olmayan bir sürümü reddeder.
 - `packages/appdyno/package.json` içindeki `repository` onunla, büyük-küçük harf dahil, eşleşir. npm bunu yayımlarken denetler, `update` de her sürümü o adrese bağlı tutar, bu yüzden başka yerde derlenmiş bir sürüm reddedilir.
-- npm yayımlamayı paketin güvenilir yayımcısı olarak `release.yml`'den kabul eder, başka hiçbir yoldan değil: workflow'da token yoktur. Yayımcının npmjs.com'da nasıl ayarlandığını [Katkıda bulunmak](../../CONTRIBUTING.tr.md#sürümler) anlatır. npm 11.5.1 ya da daha yenisi gerekir; yayımlama job'ı bunu Node 26'sının npm'inde denetler.
-- Tap'in yazabilen bir deploy key'i vardır; özel yarısı deponun `HOMEBREW_TAP_DEPLOY_KEY` secret'ıdır. Nasıl yapıldığını [Katkıda bulunmak](../../CONTRIBUTING.tr.md#sürümler) anlatır.
+- npm yayımlamayı paketin [güvenilir yayımcısı](#bir-kez-yapılan-ayarlar) olarak `release.yml`'den kabul eder, başka hiçbir yoldan değil: workflow'da token yoktur. npm 11.5.1 ya da daha yenisi gerekir; yayımlama job'ı bunu Node 26'sının npm'inde denetler.
+- Tap'in yazabilen bir [deploy key'i](#bir-kez-yapılan-ayarlar) vardır; özel yarısı deponun `HOMEBREW_TAP_DEPLOY_KEY` secret'ıdır.
+
+### Bir kez yapılan ayarlar
+
+**Güvenilir yayımcı.** npmjs.com'da paketi elinde tutan kişi `appdyno` paketinin Settings sayfasını açar ve Trusted Publisher altında GitHub Actions'ı seçer: kullanıcı `fatihcimen`, depo `appdyno`, workflow dosyası `release.yml`, environment boş. npm bunların hiçbirini kaydederken denetlemez, bu yüzden yanlış bir harf ancak bir sonraki yayımlamada görünür. Sürümler 1.3.0'dan beri bu yolla çıkar. Paketin yayımlama erişimi ayrıca iki adımlı doğrulama isteyecek ve token'ları reddedecek şekilde ayarlanabilir.
+
+**Tap'in anahtar çifti.** Açık yarısı, `fatihcimen/homebrew-appdyno` deposunun Settings, Deploy keys bölümündeki yazma izinli bir deploy key'idir. Tap'ten başka hiçbir yere yazamaz ve `release.yml` özel yarısını yalnızca bir tag'de tap'i checkout eden adıma verir.
 
 ## Bir sürümün dosyalarını doğrulamak
 

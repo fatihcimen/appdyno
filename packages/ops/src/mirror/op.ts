@@ -12,6 +12,7 @@ import {
   isAlive,
 } from '@appdyno/core';
 import { z } from 'zod';
+import { servicesOf } from '../cloud.js';
 import type { ServerContext } from '../context.js';
 import { MirrorOut } from '../schemas.js';
 import { ACT, defineOp, reply, ToolError } from '../tool.js';
@@ -82,6 +83,12 @@ export async function openWindow(
   wifi = false,
   withinMs = OPEN_MS,
 ) {
+  if (servicesOf(ctx.providers, serial))
+    throw new ToolError(
+      `no window opens on ${serial}: a device service sends no picture as it changes`,
+      'UNSUPPORTED',
+      "take_screenshot has its screen now, and the session's page at the service its video",
+    );
   if (!hostCan('window')) throw new ToolError(needsMac('window'), 'UNSUPPORTED');
   const command = ctx.options.mirrorCommand;
   if (!command)

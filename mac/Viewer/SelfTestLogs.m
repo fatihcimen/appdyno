@@ -15,6 +15,27 @@ static double timed(NSWindow *window, void (^step)(void)) {
   return (CACurrentMediaTime() - began) * 1000;
 }
 
+/// Two reads of a very busy app held by a pause are more than the pane keeps, and a resume shows them at once: the oldest of
+/// them went by the room of lines not yet in the text, and the window stopped.
+static void checkHeldPastKept(MVWindow *window, MVLogPane *pane) {
+  NSArray * (^lines)(int, int) = ^(int from, int count) {
+    NSMutableArray *made = [NSMutableArray array];
+    for (int i = from; i < from + count; i++) [made addObject:@{@"text": [NSString stringWithFormat:@"line %d", i], @"level": @"info"}];
+    return made;
+  };
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"app": @"Dev App"}];
+  [pane show:@{@"op": @"logs", @"lines": lines(0, 600)}];
+  [window pokeClick:@"logPause"];
+  for (int from = 600; from < 3800; from += 1600) [pane show:@{@"op": @"logs", @"lines": lines(from, 1600)}];
+  [window pokeClick:@"logPause"];
+  NSString *drawn = ((NSTextView *)[pane valueForKey:@"_text"]).string;
+  NSArray<NSString *> *kept = pane.shownLines;
+  NSArray<NSString *> *stand = [drawn componentsSeparatedByString:@"\n"];
+  MVCheck(@"logs: a resume with more lines held than the pane keeps shows the newest of them, each kept line once", kept.count >= 2000 && kept.count <= 2500 && [kept.lastObject isEqual:@"line 3799"] && stand.count == kept.count + 1 && [stand.firstObject hasSuffix:kept.firstObject], [NSString stringWithFormat:@"%lu kept, %@ to %@; %lu drawn, the first %@", (unsigned long)kept.count, kept.firstObject, kept.lastObject, (unsigned long)stand.count - 1, stand.firstObject]);
+}
+
 void MVCheckBusyLog(MVWindow *window) {
   // on the emulator, under load, the card stood blank for the 16 s its first answer took
   MVEmptyState *waits = [[MVLogPane new] valueForKey:@"_none"];
@@ -130,4 +151,5 @@ void MVCheckBusyLog(MVWindow *window) {
   NSUInteger before = pane.shownLines.count;
   [window pokeClick:@"logPause"];
   MVCheck(@"logs: paused, the head's line says so, and a resume shows what came", about.superview == pane.head && [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
+  checkHeldPastKept(window, pane);
 }

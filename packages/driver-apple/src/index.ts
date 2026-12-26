@@ -41,6 +41,7 @@ export { logShowArgs, simulatorLogs, PHONE_LOGS_NOTE } from './logs.js';
 export { parseIps, phoneCrashes, reportsIn, simulatorCrashes } from './crashes.js';
 export { isWatch, Simctl, xcodeEnv, type Simulator } from './simctl.js';
 export { HeldLaunches } from './sim-held.js';
+export { ipaId } from './ipa.js';
 export { listPhones } from './usbmux.js';
 export * from './perf.js';
 export * from './perf-parse.js';

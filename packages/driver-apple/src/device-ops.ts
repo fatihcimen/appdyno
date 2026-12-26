@@ -1,6 +1,7 @@
 import type {
   CrashesAnswer,
   CrashesQuery,
+  DebugSource,
   LogsAnswer,
   LogsQuery,
   PassiveSource,
@@ -29,6 +30,8 @@ export type IosDeviceOps = {
   crashes(q: CrashesQuery): Promise<CrashesAnswer>;
   /** What is read with nothing of this tool's on the device, where this kind of device has a way. */
   passive?: PassiveSource;
+  /** Xcode's debugger on a running app. */
+  debug?: DebugSource;
 };
 
 /**

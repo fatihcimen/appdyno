@@ -54,6 +54,18 @@ test("each device's guide is a page the docs have in both languages", () => {
     }
 });
 
+test('what is said of where your data goes names the companies whose phones a build goes to', () => {
+  for (const lang of LANGS) {
+    const { trust, faq, devices } = home[lang];
+    const free = faq.items.find((item) => item.a.includes('MIT'))?.a ?? '';
+    for (const said of [trust.items.join(' '), free, devices.cloud.text])
+      for (const company of ['BrowserStack', 'TestMu']) assert.ok(said.includes(company), said);
+    const page = /^\/docs\/(.+)\/$/.exec(devices.cloud.guide)?.[1];
+    for (const end of ['.md', '.tr.md'])
+      assert.ok(existsSync(new URL(`../../docs/${page}${end}`, import.meta.url)), `${page}${end}`);
+  }
+});
+
 test('a table is read from under its heading, with the paragraph that says what was run', () => {
   const text =
     '# A\n\n## Speed\n\nRun on a Mac:\n\n| call | ms |\n| --- | --: |\n| tap | 1 |\n| read | 2 |\n\nAfter.\n';

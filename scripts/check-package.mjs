@@ -190,6 +190,7 @@ try {
       'dist/index.js',
       'dist/index.d.ts',
       'dist/library-features.d.ts',
+      'dist/library-import.d.ts',
       'dist/replay-types.d.ts',
       'dist/device.js',
       'dist/device.d.ts',
@@ -233,7 +234,8 @@ try {
       project,
     ).trim();
     if (
-      names !== 'appdyno connect poolStatus runTests\nappdyno/device aim nameOf openDevice select'
+      names !==
+      'appdyno connect importMaestro poolStatus runTests\nappdyno/device aim nameOf openDevice select'
     )
       throw new Error(`the entry points export: ${names}`);
     return names.replaceAll('\n', '; ');

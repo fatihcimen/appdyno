@@ -38,7 +38,7 @@ export const en = {
     docs: 'Docs',
     github: 'GitHub',
     start: 'Get started',
-    tools: 'See all 28 tools',
+    tools: 'See all 29 tools',
   },
   // the command a page offers to copy, and what its button says
   install: {
@@ -70,7 +70,7 @@ export const en = {
   footer: {
     /** What a screen reader calls the site's links under a page of the docs. */
     more: 'More of the site',
-    tagline: 'Open source, MIT. Runs on your Mac, with no cloud and no telemetry.',
+    tagline: 'Open source, MIT. Runs on your Mac, with no cloud of its own and no telemetry.',
     npm: 'npm',
     github: 'GitHub',
     changelog: 'Changelog',

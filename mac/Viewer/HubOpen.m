@@ -85,6 +85,7 @@ static const double kBelowLights = 46;
   _search.delegate = self;
   _new = [MVBarButton buttonWithImage:[NSImage new] target:self action:@selector(askNew:)];
   _new.bordered = NO;
+  ((MVBarButton *)_new).answersPointer = YES;
   _new.identifier = @"new";
   _new.toolTip = MVWord(@"Add a device");
   _new.accessibilityLabel = _new.toolTip;

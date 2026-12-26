@@ -39,7 +39,7 @@ Otherwise only the host is listed.
 | gRPC over HTTP/2                                         | simulator                                |
 | a client that names its own proxy, or none               | Android                                  |
 | Flutter's `dart:io`                                      | the probe and the proxy. Use `via: dart` |
-| a request body past 4 MB, a response body past 64 kB     | everywhere. The size is still given      |
+| a body past 4 MB                                         | everywhere. The size is still given      |
 
 `read` ends with what the app made that the probe could not see: `not seen here: 1 web view, 1 background session`. The probe sends an app's requests through a session of its own, so HTTP/3 and the cache may behave otherwise than without it. Rules and the throttle do not reach a simulator's WebSocket.
 

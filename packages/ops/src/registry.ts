@@ -1,6 +1,7 @@
 import { callSignal, namingDevices, reportProgress, type DeviceQueue } from '@appdyno/core';
 import { z } from 'zod';
 import { activityFor } from './activity.js';
+import { sayingStops } from './debug/answers.js';
 import { answersFor, type Answers } from './answers.js';
 import { catalogOf, piecesOf } from './catalog.js';
 import type { ServerContext } from './context.js';
@@ -134,7 +135,7 @@ const naming = (ctx: ServerContext, op: Op): Op => ({
 });
 
 function build(ctx: ServerContext) {
-  const answers = answersFor(ctx);
+  const answers = sayingStops(answersFor(ctx));
   const recorder = flowRecorder(ctx);
   const steps = stepsFor(ctx, answers, recorder.through);
   let raw: Record<string, Op> = {};

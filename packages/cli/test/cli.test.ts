@@ -271,7 +271,9 @@ describe('commands from the operations', () => {
 
   it("begins its --help with a command's first words, and run-flow's with the flags of its command line", async () => {
     const flow = (await run('run-flow', '--help')).out.join('\n');
-    expect(flow.split('\n')[0]).toBe('appdyno run-flow record|stop|save|run|test|export [flags]');
+    expect(flow.split('\n')[0]).toBe(
+      'appdyno run-flow record|stop|save|run|test|export|import [flags]',
+    );
     expect(flow).toContain('\n  --param <NAME=value>  a param, once for each');
     expect(flow).toContain('\n  --update-baselines  with run:');
     const shot = (await run('take-screenshot', '--help')).out.join('\n');
@@ -510,6 +512,15 @@ describe('flow on the command line', () => {
       'a.flow',
       '--to',
       'a.yaml',
+    ]);
+    expect(flowWords(['import', '.maestro', '--to', 'flows', '--overwrite'])).toEqual([
+      '--action',
+      'import',
+      '--file',
+      '.maestro',
+      '--to',
+      'flows',
+      '--overwrite',
     ]);
     expect(flowWords(['--action', 'start'])).toEqual(['--action', 'start']);
     expect(

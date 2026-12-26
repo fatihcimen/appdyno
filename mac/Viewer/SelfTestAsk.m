@@ -4,6 +4,7 @@
 // notices is Settings' (SelfTestSettings.m).
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "SelfTestPanesFed.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -165,6 +166,7 @@ void MVCheckAsk(void) {
   });
   checkQuestion(window, said);
   checkTurkish(window);
+  MVCheckApprovalFed(window);
   checkNotice(window);
   MVTapEmits(nil);
   MVCheckAlerts();

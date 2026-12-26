@@ -37,6 +37,25 @@ Restart the client: most read their list only when they start. Then ask it to li
 
 You need Node 22 or newer. With no Node, use [the Mac app](mac-app.md), which carries its own and adds the clients with a click.
 
+## Check that it works
+
+```sh
+npx -y appdyno install --check              # starts what each client runs
+npx -y appdyno install --check --serial S   # and has that device read through it
+```
+
+It changes no settings. For each client that has appdyno, it runs that client's own entry as the client would, and asks it for its tools. With `--serial`, it then has that one device's screen read, by a real call:
+
+```text
+ok   Gemini CLI: its server started, lists 29 tools and read the screen of iPhone 17 Pro
+```
+
+- It exits 1 where a server did not start, or where the device you named could not be read, and says why.
+- Without `--serial` it calls no device, and names one that could be read. `appdyno devices` lists them all.
+- It does not speak for the client itself: that one still has to be restarted, and shows the server in its own list.
+
+In [the Mac app](mac-app.md), **Test** in **AI Clients** does the same, and **Read Its Screen** beside a device has it read.
+
 ## Keep appdyno current
 
 With `npx -y appdyno`, a client asks npm for the latest release at each start. To choose yourself when it changes, install appdyno once; the client then runs that install:

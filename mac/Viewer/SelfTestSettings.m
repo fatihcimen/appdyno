@@ -38,6 +38,21 @@ static NSView *_Nullable drawnItem(NSView *view, NSString *identifier) {
   return nil;
 }
 
+/// The names beside a check box that do not stand in the middle of its height, as its own words do.
+static void unevenIn(NSView *page, NSMutableArray<NSString *> *uneven) {
+  if (![page isKindOfClass:NSGridView.class]) {
+    for (NSView *part in page.subviews) unevenIn(part, uneven);
+    return;
+  }
+  NSGridView *grid = (NSGridView *)page;
+  for (NSInteger at = 0; at < grid.numberOfRows; at++) {
+    NSView *name = [grid cellAtColumnIndex:0 rowIndex:at].contentView, *box = [grid cellAtColumnIndex:1 rowIndex:at].contentView;
+    if (![name isKindOfClass:NSTextField.class] || ![box isKindOfClass:NSButton.class] || !((NSButton *)box).title.length || NSHeight(name.frame) > NSHeight(box.frame) + 4) continue;
+    double off = NSMidY(name.frame) - NSMidY(box.frame);
+    if (fabs(off) > 0.6) [uneven addObject:[NSString stringWithFormat:@"%@ %.1f", ((NSTextField *)name).stringValue, off]];
+  }
+}
+
 /// Each pane by a real click on its toolbar item: the window titled by it, as tall as it and its top where it stood, its
 /// own controls in it, and no word of it cut.
 static void checkPanes(void) {
@@ -50,7 +65,7 @@ static void checkPanes(void) {
                                                              MVSettingsWindow: @[@"Window", @"deviceFrame"],
                                                              MVSettingsText: @[@"Text", @"paneTextSize"],
                                                              MVSettingsFigma: @[@"Figma", @"figmaToken"]};
-  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array], *uneven = [NSMutableArray array];
   for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
     double top = NSMaxY(window.frame);
     NSView *drawn = drawnItem(window.contentView.superview, pane);
@@ -58,9 +73,11 @@ static void checkPanes(void) {
     MVPump(0.1);
     NSMutableArray<NSString *> *cut = [NSMutableArray array];
     MVCutWords(window.contentView, window.contentView, cut);
+    unevenIn(window.contentView, uneven);
     BOOL stands = [settings.pane isEqual:pane] && [window.title isEqual:MVWord(panes[pane][0])] && [window.toolbar.selectedItemIdentifier isEqual:pane] && MVSettingsShown(panes[pane][1]) && fabs(NSMaxY(window.frame) - top) < 1 && fabs(NSHeight(window.contentView.frame) - window.contentView.fittingSize.height) < 1;
     if (!stands || cut.count) [wrong addObject:[NSString stringWithFormat:@"%@: found %@ under %@, title %@, %.0f tall for %.0f; cut %@", pane, answer[@"found"], answer[@"under"], window.title, NSHeight(window.contentView.frame), window.contentView.fittingSize.height, [cut componentsJoinedByString:@"; "]]];
   }
+  MVCheck(@"settings: a box's name stands on the line of the box's own words", !uneven.count, [uneven componentsJoinedByString:@", "]);
   MVCheck(@"settings: each pane by a real click on its item, the window titled by it and as tall as it, its top where it stood, no word cut", !wrong.count, [wrong componentsJoinedByString:@" | "]);
   [settings showPane:MVSettingsText];
   [window close];

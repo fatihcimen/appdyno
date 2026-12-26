@@ -25,6 +25,8 @@ func codeLineHigh() -> CGFloat { ceil(18 * MVPaneTextScale()) }
 final class CodeText: NSScrollView, MVTakesTextSize {
   private(set) var lines = CodeLines("")
   private(set) var body: JsonBody?
+  /// How much of the text it shows, in bytes, where that is a part; else 0.
+  private(set) var part = 0.0
   private let storage = NSTextStorage()
   private let page: CodePage
   /// The value a person put the caret on, or whose line they chose.
@@ -56,8 +58,10 @@ final class CodeText: NSScrollView, MVTakesTextSize {
   /// A body's lines in place of those before; `keeps`, of the same request, whose place and choice stay.
   func show(_ lines: CodeLines, of body: JsonBody?, keeps: Bool) {
     let place = contentView.bounds.origin, chosen = page.selectedRange()
+    let whole = lines, lines = whole.laid, isPart = lines.units.count < whole.units.count
     self.lines = lines
     self.body = body
+    part = isPart ? Double((lines.text as String).utf8.count) : 0
     page.lines = lines
     page.body = body
     page.find = nil
@@ -66,6 +70,8 @@ final class CodeText: NSScrollView, MVTakesTextSize {
     if keeps, NSMaxRange(chosen) <= lines.units.count { page.select(chosen) }
     scroll(to: keeps ? place : .zero)
   }
+
+  func showCaret() { page.scrollRangeToVisible(page.selectedRange()) }
 
   private func fill() {
     page.layoutManager?.allowsNonContiguousLayout = lines.units.count > laidWhole
@@ -93,12 +99,12 @@ final class CodeText: NSScrollView, MVTakesTextSize {
   func mark(_ find: BodyFind?, goes: Bool) {
     page.find = find
     page.forgetPaint()
-    if goes, let current = find?.current { page.scrollRangeToVisible(current) }
+    if goes, let current = page.current { page.scrollRangeToVisible(current) }
   }
 
   /// The line a value stands on, in sight.
   func reveal(_ value: Int) {
-    if lines.firsts.indices.contains(value) {
+    if lines.firsts.indices.contains(value), lines.firsts[value] < lines.starts.count {
       page.scrollRangeToVisible(NSRange(location: lines.starts[lines.firsts[value]], length: 0))
     }
   }
@@ -148,6 +154,11 @@ private final class CodePage: NSTextView {
   func fitNumbers() {
     gutter = inset + wide(max(lines.starts.count, 10)) + numberGap
     textContainerInset = NSSize(width: (gutter + inset) / 2, height: top)
+  }
+
+  /// The place a person is at of what they look for, where it is in the text shown.
+  var current: NSRange? {
+    find?.current.flatMap { NSMaxRange($0) <= lines.units.count ? $0 : nil }
   }
 
   override var textContainerOrigin: NSPoint { NSPoint(x: gutter, y: top) }
@@ -217,14 +228,17 @@ private final class CodePage: NSTextView {
     super.drawBackground(in: rect)
     guard let manager = layoutManager, let container = textContainer, !lines.units.isEmpty else { return }
     let look = numbers, high = codeLineHigh()
-    let size = ("0" as NSString).size(withAttributes: look)
-    for line in seenLines where lines.starts[line] < lines.units.count {
+    let size = ("0" as NSString).size(withAttributes: look), first = seen.location
+    // a line that begins above what is seen shows no number. Its place is read as it is laid out: asked for as usual,
+    // all of the line is laid out for it, which for a body in one line of a megabyte is seconds
+    for line in seenLines where lines.starts[line] >= first && lines.starts[line] < lines.units.count {
       let glyph = manager.glyphIndexForCharacter(at: lines.starts[line])
-      let from = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + top
+      let place = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil, withoutAdditionalLayout: true)
+      let from = place.minY + top
       let at = NSPoint(x: gutter - numberGap - wide(line + 1), y: from + floor((high - size.height) / 2))
       ("\(line + 1)" as NSString).draw(at: at, withAttributes: look)
     }
-    guard let current = find?.current else { return }
+    guard let current else { return }
     let glyphs = manager.glyphRange(forCharacterRange: current, actualCharacterRange: nil)
     let none = NSRange(location: NSNotFound, length: 0)
     manager.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: none, in: container) { box, _ in

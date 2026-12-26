@@ -32,7 +32,7 @@ Documentation: **[appdyno.dev](https://appdyno.dev/)**. Start with the [quick st
 
 <p align="center"><sub>A real run: an MCP client makes the calls while the hub shows the phone. The strip is drawn from those calls, each with the time it took.</sub></p>
 
-appdyno is an open-source tool for testing mobile apps with an AI agent. The agent reads the screen as elements, taps, types and swipes, and each answer shows the screen that came of it. It runs on your Mac, with no cloud and no telemetry.
+appdyno is an open-source tool for testing mobile apps with an AI agent. The agent reads the screen as elements, taps, types and swipes, and each answer shows the screen that came of it. It runs on your Mac, with no cloud of its own and no telemetry.
 
 ## Quick start
 
@@ -70,7 +70,7 @@ Something in the way? `npx -y appdyno doctor` says what this Mac is missing, and
 
 It also sends push notifications, opens deep links, and sets dark mode, text size, language or a slow network, putting each back afterwards.
 
-All 28 tools are in the [tools reference](https://appdyno.dev/docs/reference/tools/). Each is also a [command](https://appdyno.dev/docs/reference/cli/) and a call in the [TypeScript library](https://appdyno.dev/docs/reference/library/).
+All 29 tools are in the [tools reference](https://appdyno.dev/docs/reference/tools/). Each is also a [command](https://appdyno.dev/docs/reference/cli/) and a call in the [TypeScript library](https://appdyno.dev/docs/reference/library/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/one-call.dark.svg">
@@ -94,6 +94,7 @@ All 28 tools are in the [tools reference](https://appdyno.dev/docs/reference/too
 | [iPhone](https://appdyno.dev/docs/guides/iphone/)                     | Xcode and Developer Mode. To measure, and on iOS 26 and earlier, also a development signing identity |
 | [Android emulator](https://appdyno.dev/docs/guides/android-emulator/) | `adb`                                                                                                |
 | [Android phone](https://appdyno.dev/docs/guides/android-phone/)       | `adb` and USB debugging. Wi-Fi once paired                                                           |
+| [A phone in the cloud](https://appdyno.dev/docs/guides/cloud-phones/) | an account at BrowserStack or TestMu. To read, touch and run flows: no measuring and no network      |
 
 An iPhone's live picture is experimental: it rests on undocumented Apple services that may change.
 

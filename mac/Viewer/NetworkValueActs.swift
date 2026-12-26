@@ -33,7 +33,7 @@ import AppKit
         let item = NSMenuItem(title: MVWord(one.words), action: one.act, keyEquivalent: "")
         item.identifier = NSUserInterfaceItemIdentifier(String(NSStringFromSelector(one.act).dropLast()))
         item.target = target
-        if at == 0 { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
+        if at == 0 { item.image = MVSystemSymbol(symbol, nil) }
         items.append(item)
       }
     }

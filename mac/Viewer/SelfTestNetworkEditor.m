@@ -112,6 +112,26 @@ static void checkFormat(void) {
           sent.description);
 }
 
+/// A long body in one line, as a server sends JSON: the layout AppKit gives a text by itself took up to seconds for a key.
+static void checkLong(void) {
+  NSWindow *window = nil;
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  NSMutableString *flat = [@"{\"items\":[" mutableCopy];
+  for (int i = 0; flat.length < 300000; i++) [flat appendFormat:@"{\"id\":%d,\"name\":\"item %d\"},", i, i];
+  [flat appendString:@"{}]}"];
+  MVRequestEditor *editor = paused(&window, @"https://a.test/x", flat, sent);
+  NSTextView *body = (NSTextView *)MVFindNamed(editor, @"networkHeldBody");
+  double most = 0;
+  body.selectedRange = NSMakeRange(2, 0);
+  for (int i = 0; i < 5; i++) {
+    double from = CACurrentMediaTime();
+    [body insertText:@"a" replacementRange:body.selectedRange];
+    [window displayIfNeeded];
+    most = MAX(most, (CACurrentMediaTime() - from) * 1000);
+  }
+  MVCheck(@"editor: a body too long for its inks is laid out as a short one is, and holds what is typed", !body.textLayoutManager && [body.string hasPrefix:@"{\"aaaaaitems"], [NSString stringWithFormat:@"%@, a key in %.0f ms", body.textLayoutManager, most]);
+}
+
 /// Its line of tabs, in the longer language on the narrowest card, with all that can stand on it.
 static void checkTabsNarrow(void) {
   MVTestTurkish(YES);
@@ -143,6 +163,7 @@ void MVCheckNetworkEditor(void) {
   checkQuery();
   checkPaste();
   checkFormat();
+  checkLong();
   checkTabsNarrow();
 }
 
@@ -262,6 +283,30 @@ static void checkOver(MVNetworkPane *pane) {
   press(writing(pane), @"networkRepeatCancel");
 }
 
+/// The first words of the editor stand at one height whatever it holds: a new request, one sent again, one or an answer
+/// held on its way.
+static void checkTitles(void) {
+  NSMutableArray<NSString *> *stood = [NSMutableArray array];
+  NSMutableSet<NSString *> *heights = [NSMutableSet set];
+  NSDictionary *held = @{@"id": @1,
+                         @"method": @"GET",
+                         @"url": @"https://api.test/v1/items"};
+  for (NSUInteger kind = 0; kind < 4; kind++) {
+    MVRequestEditor *editor = [[MVRequestEditor alloc] initWithFrame:NSMakeRect(0, 0, 560, 500)];
+    if (kind == 0) [editor showNew:@""];
+    else if (kind == 1) [editor showRepeat:held];
+    else [editor showEntry:@{@"id": @1,
+                             @"holding": @{@"at": kind == 2 ? @"request" : @"response", @"key": @"1-1"}}];
+    [editor layoutSubtreeIfNeeded];
+    NSView *title = MVViewNamed(editor, @"networkEditorTitle");
+    NSRect at = [title convertRect:title.bounds toView:editor];
+    NSString *said = [NSString stringWithFormat:@"%.0f, %.0f high", editor.isFlipped ? NSMinY(at) : NSHeight(editor.frame) - NSMaxY(at), NSHeight(at)];
+    [heights addObject:said];
+    [stood addObject:said];
+  }
+  MVCheck(@"editor: its title stands on one line whatever it holds, new, sent again or held", heights.count == 1, [stood componentsJoinedByString:@" | "]);
+}
+
 void MVCheckNetworkNew(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
@@ -273,5 +318,6 @@ void MVCheckNetworkNew(void) {
   checkSent(pane, sent);
   checkAlone(pane);
   checkOver(pane);
+  checkTitles();
   [pane leaveHome];
 }

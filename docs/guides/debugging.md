@@ -29,6 +29,26 @@ appdyno read-logs --source crashes --symbols build/Release-iphoneos
 
 An app the system ended for memory leaves no crash report. On an iPhone the answer then says `killed for memory`, where iOS wrote down why.
 
+To see the values it crashed with, put the debugger on the app and make it crash again. It stops at the line, before the app is gone:
+
+```sh
+appdyno debug break throw --app com.example.app
+```
+
+See [Stop where it goes wrong](../reference/debugger.md#stop-where-it-goes-wrong).
+
+## The app hangs
+
+Ask while it hangs. The first line of the answer names the line of your code the main thread is in:
+
+```sh
+appdyno debug stacks --app com.example.app
+```
+
+```text
+com.example.app: the main thread is in knownCost() StallScreen.swift:10, which called clock_gettime; it was there all of the 1 s looked at: it is held
+```
+
 ## Something is wrong, and nothing crashed
 
 Read what the app logged since the last action:
@@ -45,6 +65,8 @@ appdyno read-logs --level warn
 | notifications an Android app posted | `--source notifications` |
 
 A failed request often stands behind a wrong screen: [Network debugging](network.md) finds it.
+
+For a wrong value, [stop the app at a line](../reference/debugger.md#stop-where-it-goes-wrong) and read its variables.
 
 ## It happens now and then
 

@@ -72,10 +72,11 @@ export function opsOn(
   app: string,
   /** How the person is reached, where a suite watches that. */
   person?: NonNullable<ConstructorParameters<typeof ServerContext>[2]>['person'],
+  policy = SUITE_POLICY,
 ) {
   const measurements = mkdtempSync(join(tmpdir(), 'appdyno-measures-'));
   const perf = mkdtempSync(join(tmpdir(), 'appdyno-perf-'));
-  const ctx = new ServerContext(SUITE_POLICY, [provider], {
+  const ctx = new ServerContext(policy, [provider], {
     device,
     app,
     storage: { measurements, perf },
@@ -154,7 +155,7 @@ export async function noAlertLeft(provider: DeviceProvider, device: string, deny
   }
 }
 
-/** The fixture CONTRIBUTING's simulator build makes, for a suite to install on its simulator. */
+/** The fixture docs/reference/development.md's simulator build makes, for a suite to install on its simulator. */
 export const SIM_FIXTURE = join(
   import.meta.dirname,
   '../ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app',

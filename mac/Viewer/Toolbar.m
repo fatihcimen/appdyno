@@ -112,7 +112,10 @@ static NSString *groupLabel(NSString *group) {
 
 /// As the bar stands for a person who never changed it.
 - (NSArray<NSToolbarItemIdentifier> *)defaults {
-  NSMutableArray *names = [NSMutableArray arrayWithObjects:NSToolbarSidebarTrackingSeparatorItemIdentifier, @"title", NSToolbarFlexibleSpaceItemIdentifier, nil];
+  NSMutableArray *names = [NSMutableArray arrayWithObjects:@"title", NSToolbarFlexibleSpaceItemIdentifier, nil];
+  // the line at the sidebar's edge is the hub's: in a device's own window, which has none, it stood alone beside the
+  // window's buttons and held the device's name a hundred points from them
+  if ([_kind isEqual:@"hub"]) [names insertObject:NSToolbarSidebarTrackingSeparatorItemIdentifier atIndex:0];
   // with no device there is nothing to say, and an empty capsule is a pill of glass holding nothing
   if (_groups.count) [names addObjectsFromArray:@[@"status", NSToolbarFlexibleSpaceItemIdentifier]];
   for (NSString *group in barGroups())

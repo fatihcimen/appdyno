@@ -66,9 +66,94 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 }
 @end
 
-@implementation MVBarButton
+/// How much of the main ink the plate under the pointer is, in light and in dark, how round, and how soon it comes and goes.
+static const double kPointed = 0.06, kPointedDark = 0.1, kPointedRound = 6, kPointedSeconds = 0.12;
+
+@implementation MVBarButton {
+  NSTrackingArea *_over;
+  CALayer *_plate;
+}
+
 - (BOOL)acceptsFirstMouse:(NSEvent *)event {
   return YES;
+}
+
+- (void)setAnswersPointer:(BOOL)answers {
+  if (answers == _answersPointer) return;
+  _answersPointer = answers;
+  if (answers) return [self updateTrackingAreas];
+  if (_over) [self removeTrackingArea:_over];
+  _over = nil;
+  [self point:NO];
+}
+
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (!_answersPointer || _over) return;
+  _over = [[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:self userInfo:nil];
+  [self addTrackingArea:_over];
+}
+
+- (NSRect)pointerPlate {
+  return self.bounds;
+}
+
+/// Only its colour changes, so that it does for a person who asked for less motion too, at once.
+- (void)point:(BOOL)points {
+  if (points == _pointed || (points && !self.layer)) return;
+  _pointed = points;
+  if (!_plate) {
+    _plate = [CALayer layer];
+    _plate.cornerCurve = kCACornerCurveContinuous;
+    _plate.opacity = 0;
+    [self.layer insertSublayer:_plate atIndex:0];
+  }
+  if (points) [self layPlate];
+  // from where it stands now: the pointer may leave as it still comes in
+  CALayer *now = _plate.presentationLayer ?: _plate;
+  MVFade(_plate, now.opacity, points ? 1 : 0, kPointedSeconds);
+}
+
+- (void)layPlate {
+  if (!_plate) return;
+  double part = MVIsDark(self.effectiveAppearance) ? kPointedDark : kPointed;
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  _plate.frame = self.pointerPlate;
+  _plate.cornerRadius = kPointedRound - NSMinY(_plate.frame) / 2;
+  _plate.backgroundColor = MVColorIn(self, [MVInkColor() colorWithAlphaComponent:part]).CGColor;
+  [CATransaction commit];
+}
+
+- (void)mouseEntered:(NSEvent *)event {
+  [super mouseEntered:event];
+  if (_answersPointer && self.enabled) [self point:YES];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  [super mouseExited:event];
+  [self point:NO];
+}
+
+- (void)setEnabled:(BOOL)enabled {
+  super.enabled = enabled;
+  if (!enabled) [self point:NO];
+}
+
+- (void)setFrameSize:(NSSize)size {
+  [super setFrameSize:size];
+  if (_pointed) [self layPlate];
+}
+
+/// Hidden or taken away under the pointer, it hears of no exit.
+- (void)viewDidHide {
+  [super viewDidHide];
+  [self point:NO];
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  [self point:NO];
 }
 
 - (BOOL)allowsVibrancy {
@@ -157,6 +242,19 @@ NSTextField *MVWrappedText(NSString *text, MVStyle style) {
   return field;
 }
 
+NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says) {
+  // what a Mac below 14 has in place of each newer one: a tab, a tile or a menu's item with nothing on it says nothing
+  NSString *older = @{
+    @"cable.connector.slash": @"cable.connector",
+    @"gauge.with.dots.needle.33percent": @"gauge.medium",
+    @"gauge.with.dots.needle.67percent": @"speedometer",
+    @"point.topleft.down.to.point.bottomright.curvepath": @"point.topleft.down.curvedto.point.bottomright.up",
+    @"smartphone": @"candybarphone",
+  }[name];
+  NSImage *now = [NSImage imageWithSystemSymbolName:name accessibilityDescription:says];
+  return now || !older ? now : [NSImage imageWithSystemSymbolName:older accessibilityDescription:says];
+}
+
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight) {
   // the system's shape at a size is the same each time: a list's first show asked it once a row, 0.5 ms of 17
   static NSCache<NSString *, NSImage *> *shapes;
@@ -167,9 +265,7 @@ NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFont
   NSString *key = [NSString stringWithFormat:@"%@ %.2f %.2f", name, size, weight];
   NSImage *shape = [shapes objectForKey:key];
   if (!shape) {
-    NSImage *found = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
-    // what a Mac below 14 has in its place: a tile or a state with nothing on it says nothing
-    if (!found) found = [NSImage imageWithSystemSymbolName:@{@"cable.connector.slash": @"cable.connector", @"gauge.with.dots.needle.33percent": @"gauge.medium"}[name] ?: name accessibilityDescription:nil];
+    NSImage *found = MVSystemSymbol(name, nil);
     shape = [found imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:size weight:weight]];
     if (shape) [shapes setObject:shape forKey:key];
   }
@@ -252,15 +348,30 @@ CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce) {
   return eased;
 }
 
-void MVPulse(NSView *view, double scale) {
-  if (!MVMoves()) return;
+/// From this scale of itself to its own size, about its centre, by an animation of the caller's.
+static void growFrom(NSView *view, double scale, CABasicAnimation *grow) {
   view.wantsLayer = YES;
   // AppKit keeps a view's layer anchored at its corner, so the centre is carried by hand
   CGFloat x = NSMidX(view.bounds), y = NSMidY(view.bounds);
-  CABasicAnimation *pulse = MVSpring(@"transform", kPulseSeconds, kPulseBounce);
-  pulse.fromValue = [NSValue valueWithCATransform3D:CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), scale, scale, 1), -x, -y, 0)];
-  pulse.toValue = [NSValue valueWithCATransform3D:CATransform3DIdentity];
-  [view.layer addAnimation:pulse forKey:@"pulse"];
+  grow.fromValue = [NSValue valueWithCATransform3D:CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), scale, scale, 1), -x, -y, 0)];
+  grow.toValue = [NSValue valueWithCATransform3D:CATransform3DIdentity];
+  [view.layer addAnimation:grow forKey:@"pulse"];
+}
+
+void MVPulse(NSView *view, double scale) {
+  if (MVMoves()) growFrom(view, scale, MVSpring(@"transform", kPulseSeconds, kPulseBounce));
+}
+
+CAMediaTimingFunction *MVSettles(void) {
+  return [CAMediaTimingFunction functionWithControlPoints:0.2F:0:0:1];
+}
+
+void MVComeForward(NSView *view, double scale, double seconds) {
+  if (!MVMoves()) return;
+  CABasicAnimation *grow = [CABasicAnimation animationWithKeyPath:@"transform"];
+  grow.duration = seconds;
+  grow.timingFunction = MVSettles();
+  growFrom(view, scale, grow);
 }
 
 /// Unset, as the Mac asks.

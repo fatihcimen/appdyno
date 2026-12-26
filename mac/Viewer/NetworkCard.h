@@ -166,7 +166,8 @@ NSArray<NSArray<NSString *> *> *MVNetworkFacts(NSDictionary *timings);
 
 /// A picture a request sent or got, in the well in place of its text: drawn whole, as large as it is or as the well.
 @interface MVBodyPicture : NSImageView
-/// Draws the picture the bytes in base64 hold; NO where they hold none that draws, and it shows nothing.
+/// Draws the picture the bytes in base64 hold; NO where they hold none that draws, and it shows nothing. A large one is
+/// decoded off the main thread, and draws as soon as it is.
 - (BOOL)showBase64:(NSString *)base64;
 /// What it is, as its kind and its size in pixels: `PNG · 120 × 80`.
 @property(nonatomic, readonly) NSString *said;

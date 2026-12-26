@@ -1,0 +1,64 @@
+Analysis of sampling Fixture (pid 69096) every 20 milliseconds
+Process:         Fixture [69096]
+Path:            /Users/USER/Library/Developer/CoreSimulator/Devices/11111111-2222-3333-4444-555555555555/data/Containers/Bundle/Application/66666666-7777-8888-9999-000000000000/Fixture.app/Fixture
+Identifier:      dev.appdyno.fixture
+Code Type:       ARM64
+Platform:        iOS Simulator
+Analysis Tool:   /usr/bin/sample
+
+Call graph:
+    49 Thread_47461328   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 49 start  (in dyld) + 6992  [0x100b1c4e4]
+    +   49 start_sim  (in dyld_sim) + 20  [0x100c643d4]
+    +     49 __debug_main_executable_dylib_entry_point  (in Fixture.debug.dylib) + 12  [0x10122b874]  FixtureApp.swift:0
+    +       49 static FixtureApp.$main()  (in Fixture.debug.dylib) + 40  [0x10122b834]  /<compiler-generated>:0
+    +         49 static App.main()  (in SwiftUI) + 148  [0x1c9b17394]
+    +           49 runApp<A>(_:)  (in SwiftUI) + 204  [0x1c9d739c8]
+    +             49 closure #1 in KitRendererCommon(_:)  (in SwiftUI) + 164  [0x1c9d73b4c]
+    +               49 UIApplicationMain  (in UIKitCore) + 124  [0x1c543f4d4]
+    +                 49 GSEventRunModal  (in GraphicsServices) + 116  [0x21d3c19ac]
+    +                   49 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496  [0x1c01df4d4]
+    +                     49 __CFRunLoopRun  (in CoreFoundation) + 1100  [0x1c01e4674]
+    +                       49 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156  [0x1c01e54a4]
+    +                         49 mach_msg  (in libsystem_kernel.dylib) + 20  [0x10098cef0]
+    +                           49 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x100994c44]
+    +                             49 mach_msg2_internal  (in libsystem_kernel.dylib) + 72  [0x10099de84]
+    +                               49 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x10098cb70]
+    49 Thread_47462472: com.apple.UIKit.inProcessAnimationManager
+    + 49 thread_start  (in libsystem_pthread.dylib) + 8  [0x100ab5a34]
+    +   49 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x100aba63c]
+    +     49 __NSThread__start__  (in Foundation) + 716  [0x1c05e7574]
+    +       49 ???  (in AnimationKit)  load address 0x1de43a000 + 0x8313c  [0x1de4bd13c]
+    +         49 ???  (in AnimationKit)  load address 0x1de43a000 + 0x93ecc  [0x1de4cdecc]
+    +           49 ???  (in AnimationKit)  load address 0x1de43a000 + 0x8f7dc  [0x1de4c97dc]
+    +             49 _dispatch_semaphore_wait_slow  (in libdispatch.dylib) + 128  [0x1e67273bc]
+    +               49 _dispatch_sema4_wait  (in libdispatch.dylib) + 24  [0x1e6726d60]
+    +                 49 semaphore_wait_trap  (in libsystem_kernel.dylib) + 8  [0x10098caec]
+    49 Thread_47838114   DispatchQueue_16: com.apple.root.user-initiated-qos  (concurrent)
+    + 49 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x100ab5a28]
+    +   49 _pthread_wqthread  (in libsystem_pthread.dylib) + 228  [0x100ab6bec]
+    +     49 _dispatch_worker_thread2  (in libdispatch.dylib) + 252  [0x1e6738fc4]
+    +       49 _dispatch_root_queue_drain  (in libdispatch.dylib) + 880  [0x1e6738814]
+    +         49 <deduplicated_symbol>  (in libdispatch.dylib) + 24  [0x1e675c8a0]
+    +           49 _dispatch_client_callout  (in libdispatch.dylib) + 12  [0x1e673ffb8]
+    +             49 _dispatch_call_block_and_release  (in libdispatch.dylib) + 24  [0x1e67256a0]
+    +               49 thunk for @escaping @callee_guaranteed @Sendable () -> ()  (in Fixture.debug.dylib) + 48  [0x10119883c]  /<compiler-generated>:0
+    +                 49 closure #1 in markAround(_:ms:)  (in Fixture.debug.dylib) + 1504  [0x101224074]  FixtureApp.swift:20
+    +                   49 usleep  (in libsystem_c.dylib) + 64  [0x1c821bab8]
+    +                     49 nanosleep  (in libsystem_c.dylib) + 216  [0x1c821bbe4]
+    +                       49 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x10098fe5c]
+    49 Thread_47857432
+    + 49 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x100ab5a28]
+    +   49 _pthread_wqthread  (in libsystem_pthread.dylib) + 364  [0x100ab6c74]
+    +     49 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x10098e698]
+    49 Thread_47857444
+      49 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x100ab5a28]
+        49 _pthread_wqthread  (in libsystem_pthread.dylib) + 364  [0x100ab6c74]
+          49 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x10098e698]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Binary Images:
+       0x100974000 -        0x100977647 +dev.appdyno.fixture (1.0 - 1) <7484F7A4-43DA-3017-9345-E0B54F4DA484> /Users/*/Library/Developer/CoreSimulator/Devices/11111111-2222-3333-4444-555555555555/data/Containers/Bundle/Application/66666666-7777-8888-9999-000000000000/Fixture.app/Fixture
+       0x10098c000 -        0x1009c6ee7  libsystem_kernel.dylib (12377.161.15.701.48) <8FEA541A-C0CB-3E96-A6D0-19942C9B5C5D> /usr/lib/system/libsystem_kernel.dylib
+       0x101170000 -        0x10124b0d7 +Fixture.debug.dylib (0) <B392699D-C893-3A1A-99CC-9534A9FFD65F> /Users/*/Library/Developer/CoreSimulator/Devices/11111111-2222-3333-4444-555555555555/data/Containers/Bundle/Application/66666666-7777-8888-9999-000000000000/Fixture.app/Fixture.debug.dylib

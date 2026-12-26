@@ -88,12 +88,12 @@ describe("appdyno's proxy", () => {
     expect('headers' in r && r.headers['set-cookie']).toEqual(['a=1; Path=/', 'b=2; Path=/']);
   });
 
-  it('keeps 64 kB of a body, and the whole of what it passes on', async () => {
+  it('keeps the whole of a long body that it passes on', async () => {
     set([]);
     const r = await viaProxy(proxy.port, http('/big'));
     expect('body' in r && r.body.length).toBe(100_000);
     expect(await ended(dir)).toMatchObject({ bytes: 100_000 });
-    expect(String(detailOf(dir).responseBody)).toHaveLength(64 * 1024);
+    expect(String(detailOf(dir).responseBody)).toHaveLength(100_000);
     expect(detailOf(dir).responseBodySize).toBe(100_000);
   });
 

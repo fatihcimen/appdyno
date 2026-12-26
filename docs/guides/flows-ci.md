@@ -94,6 +94,8 @@ iOS simulators need a macOS runner. [`perf-gate.yml`](../examples/perf-gate.yml)
 
 It ran on `macos-latest` with Xcode 26.6 and an iPhone 17 simulator on iOS 26.5. An unchanged pull request passed and a slower one failed. The two steps that read the gate's exit code were added later and have not run on a runner yet.
 
+To run on real phones, from the Linux runner too, read [Real phones in the cloud](cloud-phones.md#in-github-actions).
+
 ## Keep the report
 
 Upload the folder whether the run passed or not:

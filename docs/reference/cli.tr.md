@@ -48,21 +48,21 @@ Veri kaybettiren bir komut önce terminalde sorar, `--yes` soruyu yanıtlar. Ter
 
 Kurulum:
 
-| komut                      | ne yapar                                                                                                                                                          |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install`                  | appdyno'yu bu Mac'teki MCP istemcilerine ekler. `--dry-run` yalnızca gösterir, `--remove` çıkarır                                                                 |
-| `update`                   | doğruladıktan sonra son sürüme geçer. `--check` yalnızca bakar: bkz. [Güncellemek](../guides/updating.tr.md)                                                      |
-| `doctor`                   | bu Mac'te ya da bir cihazda neyin eksik olduğunu ve nasıl düzeltileceğini söyler. Gereken bir şey eksikse 1 ile çıkar                                             |
-| `devices`, `version`       | bağlı cihazlar ve bunun hangi sürüm olduğu                                                                                                                        |
-| `path`                     | Mac uygulamasından: `appdyno`'yu her kabuğun PATH'ine koyar, `--remove` ile çıkarır                                                                               |
-| `ios build`                | iOS runner'larını ilk kullanımda değil şimdi hazırlar, kablodaki her iPhone için imzalar                                                                          |
-| `ios team`                 | iPhone runner'ını imzalayan Apple ekibini gösterir ya da saklar: bkz. [iPhone](../guides/iphone.tr.md#bir-ekiple-imzalamak)                                       |
-| `tools install`            | sabitlenmiş Perfetto trace processor'ı indirir                                                                                                                    |
-| `tools install adb`        | Google'ın platform-tools paketini indirir. `--accept-license` Google'ın koşullarını kabul eder                                                                    |
-| `tools install bundletool` | `.aab` ya da `.apks` kuran, Google'ın bundletool'unu indirir                                                                                                      |
-| `passcode`                 | bir cihazın parolasını kaydeder, unutur ya da parolası kayıtlı cihazları listeler: bkz. [Cihaz ayarları](device-settings.tr.md#kaydedilmiş-cihaz-parolası)        |
-| `figma`                    | bir ekran, bağlantısı verilen bir frame'le karşılaştırılabilsin diye Figma token'ı kaydeder: bkz. [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla) |
-| `push setup`               | `apns` ya da `fcm` kimlik bilgilerini saklar: bkz. [Push](push-and-links.tr.md#apple-ve-google-üzerinden-bir-telefona-ve-bir-simulatora-push)                     |
+| komut                      | ne yapar                                                                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install`                  | appdyno'yu bu Mac'teki MCP istemcilerine ekler. `--dry-run` yalnızca gösterir, `--remove` çıkarır, `--check` [dener](../guides/clients.tr.md#çalıştığını-doğrulayın) |
+| `update`                   | doğruladıktan sonra son sürüme geçer. `--check` yalnızca bakar: bkz. [Güncellemek](../guides/updating.tr.md)                                                         |
+| `doctor`                   | bu Mac'te ya da bir cihazda neyin eksik olduğunu ve nasıl düzeltileceğini söyler. Gereken bir şey eksikse 1 ile çıkar                                                |
+| `devices`, `version`       | bağlı cihazlar ve bunun hangi sürüm olduğu                                                                                                                           |
+| `path`                     | Mac uygulamasından: `appdyno`'yu her kabuğun PATH'ine koyar, `--remove` ile çıkarır                                                                                  |
+| `ios build`                | iOS runner'larını ilk kullanımda değil şimdi hazırlar, kablodaki her iPhone için imzalar                                                                             |
+| `ios team`                 | iPhone runner'ını imzalayan Apple ekibini gösterir ya da saklar: bkz. [iPhone](../guides/iphone.tr.md#bir-ekiple-imzalamak)                                          |
+| `tools install`            | sabitlenmiş Perfetto trace processor'ı indirir                                                                                                                       |
+| `tools install adb`        | Google'ın platform-tools paketini indirir. `--accept-license` Google'ın koşullarını kabul eder                                                                       |
+| `tools install bundletool` | `.aab` ya da `.apks` kuran, Google'ın bundletool'unu indirir                                                                                                         |
+| `passcode`                 | bir cihazın parolasını kaydeder, unutur ya da parolası kayıtlı cihazları listeler: bkz. [Cihaz ayarları](device-settings.tr.md#kaydedilmiş-cihaz-parolası)           |
+| `figma`                    | bir ekran, bağlantısı verilen bir frame'le karşılaştırılabilsin diye Figma token'ı kaydeder: bkz. [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla)    |
+| `push setup`               | `apns` ya da `fcm` kimlik bilgilerini saklar: bkz. [Push](push-and-links.tr.md#apple-ve-google-üzerinden-bir-telefona-ve-bir-simulatora-push)                        |
 
 Cihazlar ve pencereler:
 
@@ -85,6 +85,7 @@ Test ve ölçüm:
 | `measure`                    | kendi testleriniz çalışırken uygulamayı izler: bkz. [Elinizdeki testleri ölçmek](../guides/measure-your-tests.tr.md)               |
 | `perf`                       | performans kapısı, dashboard ve saklanan trace'ler: bkz. [Performans](perf.tr.md)                                                  |
 | `timeline`, `flight`         | video, dokunuşlar, kareler, istekler ve log tek sayfada: bkz. [Tek bir zaman çizelgesi](perf.tr.md#tek-bir-zaman-çizelgesi)        |
+| `debug`                      | çalışan uygulamada, komuttan komuta kalan bir hata ayıklayıcı: bkz. [Hata ayıklayıcı](debugger.tr.md)                              |
 | `bench`                      | bir Android cihazda okuma, dokunma ve yazma sürelerini ölçer                                                                       |
 
 - `passcode`, `figma token` ve `push setup` bir sırrı asla argüman olarak almaz. Parola ve Figma token'ı gizli bir istemden ya da standart girdinin tek bir satırından gelir.
@@ -92,20 +93,21 @@ Test ve ölçüm:
 - `ios build --no-fetch` simulator'ın runner'ını sürümden indirmek yerine burada derler.
 - `bench` her birini üç ısınmadan sonra `--n` kez çalıştırır, `--out` sayıları JSON olarak saklar. Mac'in yükü `--max-load`'u aştığında ya da başka bir ölçüm Mac'i 5 dakikadan uzun tuttuğunda 3 ile çıkar.
 - `devices` hangi listeyi neden okuyamadığını stderr'e yazar. Listelenecek başka bir şey yoksa 1 ile çıkar.
+- `devices --cloud "pixel 16"`, [BrowserStack'in ve TestMu'nun](../guides/cloud-phones.tr.md) bu sözcüklerle sunduklarını listeler, sizin cihazlarınızı değil.
 
 ## Bütün seçenekler
 
 `appdyno <command> --help` bunu yazar. `[]` verilmeyebilir, `...` yeniden verilebilir.
 
 ```text
-appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
-appdyno install [--yes] [--dry-run] [--remove]
+appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
+appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
-appdyno devices
+appdyno devices [--cloud words]
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
-appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
+appdyno test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
 appdyno test merge <dir>... --out dir [--allow-mixed] [--junit file] [--sarif file] [--pr-body file] [--inconclusive fail|pass]
 appdyno test share <dir> [--zip file] [--with video] [--without video,logs,trees]
 appdyno test comment <dir> [--out file]
@@ -131,6 +133,7 @@ appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--
 appdyno mirror close|status|stats
 appdyno pair [address code] [--device S] [--forget]
 appdyno hub [--focus] [--allow-devices RE]
+appdyno debug stacks|break|clear|wait|variables|evaluate|over|into|out|continue|detach [place] [--device S] [--app A] [--when C] [--hits N] [--frame N] [--seconds N]
 appdyno perf compare|baseline|budget [--app A] [--scenario S] [--device-class C] [--last N] [--replace] [--kind K] [--max N] [--min N] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir]
 appdyno perf why|reference [--app A] [--scenario S] [--device-class C] [--device S] [--dsym path] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir] [--share]
 appdyno perf comment --out file [--app A] [--scenario S] [--device-class C] [--min-samples N] [--measurements dir]
@@ -145,25 +148,26 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 ### `appdyno test` seçenekleri
 
-| seçenek                    | ne yapar                                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--device pool:ios`        | [pool'dan](flow-runs.tr.md#pool) boş bir cihaz alır. `pool:android` ve `pool` da olur                                                                           |
-| `--wait S`                 | kullanımdaki bir cihaz ne kadar beklensin. Söylemezseniz pool 300 s bekler, adı verilen cihaz hemen reddedilir                                                  |
-| `--retries N`              | kalan bir dosyayı yeniden çalıştırır: bkz. [Yeniden denemeler](flow-runs.tr.md#yeniden-denemeler). `--fail-on-flaky` ile, yeniden denemede geçen de 1 ile çıkar |
-| `--parallel`               | dosyaları birkaç cihazda çalıştırır: bkz. [Lane'ler](flow-runs.tr.md#lanelerde-çalıştırmak). `--each-device` her dosyayı her birinde çalıştırır                 |
-| `--shard i/n`              | bir CI işinde dosyaların bir parçasını çalıştırır. `--timings` parçaları önceki bir çalıştırmaya göre dengeler                                                  |
-| `--video on-failure`       | kalan her dosyanın [videosunu](flow-runs.tr.md#video) saklar. `always` hepsini saklar                                                                           |
-| `--sarif`, `--junit`       | [code scanning](flow-runs.tr.md#code-scanning) için raporun ve JUnit dosyasının yazılacağı yer                                                                  |
-| `--pr-body`, `--no-report` | pull request metninin yazılacağı yer ve yalnızca `run.json` ile JUnit                                                                                           |
-| `--no-annotations`         | bir GitHub Actions işinde annotation yazdırmaz                                                                                                                  |
-| `--no-setup`               | her dosyanın yalnızca kendi adımlarını, uygulama nasılsa öyle çalıştırır: hata ayıkladığınız bir dosya için                                                     |
-| `--update-baselines`       | karşılaştırmak yerine [resimleri](flow-files.tr.md#resimler) ve [erişilebilirlik baseline'larını](../guides/accessibility-baseline.tr.md) kaydeder              |
-| `--measure`                | her adımı ölçer ve değerlendirir: bkz. [Bir yolculuk](flow-runs.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk)                                               |
-| `--remeasure N`            | karar verilemeyen bir dosya kaç kez yeniden ölçülsün: söylemezseniz bir kez, en çok 3, `0` ile hiç                                                              |
-| `--record-network`         | sunucunun yanıtlarını dosyanın yanına [kayıt](flow-network.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış) olarak saklar                         |
-| `--replay-network`         | her dosyayı sunucu olmadan kendi kaydıyla çalıştırır                                                                                                            |
-| `--scenarios offline,slow` | her dosyayı her [senaryoda](flow-network.tr.md#senaryolar) bir kez çalıştırır                                                                                   |
-| `--faults`                 | her dosyayı, her uç noktası [bozularak](flow-network.tr.md#hata-taraması) yeniden çalıştırır: ilk 3'ü ya da `--fault-budget`, en çok 50                         |
+| seçenek                    | ne yapar                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--device pool:ios`        | [pool'dan](flow-runs.tr.md#pool) boş bir cihaz alır. `pool:android` ve `pool` da olur                                                                                          |
+| `--install build`          | dosyalarından önce her cihaza bir `.apk`, bir `.ipa` ya da bir `.app` kurar: her platform için bir kez verin. [Buluttaki bir telefon](../guides/cloud-phones.tr.md) bunu ister |
+| `--wait S`                 | kullanımdaki bir cihaz ne kadar beklensin. Söylemezseniz pool 300 s bekler, adı verilen cihaz hemen reddedilir                                                                 |
+| `--retries N`              | kalan bir dosyayı yeniden çalıştırır: bkz. [Yeniden denemeler](flow-runs.tr.md#yeniden-denemeler). `--fail-on-flaky` ile, yeniden denemede geçen de 1 ile çıkar                |
+| `--parallel`               | dosyaları birkaç cihazda çalıştırır: bkz. [Lane'ler](flow-runs.tr.md#lanelerde-çalıştırmak). `--each-device` her dosyayı her birinde çalıştırır                                |
+| `--shard i/n`              | bir CI işinde dosyaların bir parçasını çalıştırır. `--timings` parçaları önceki bir çalıştırmaya göre dengeler                                                                 |
+| `--video on-failure`       | kalan her dosyanın [videosunu](flow-runs.tr.md#video) saklar. `always` hepsini saklar                                                                                          |
+| `--sarif`, `--junit`       | [code scanning](flow-runs.tr.md#code-scanning) için raporun ve JUnit dosyasının yazılacağı yer                                                                                 |
+| `--pr-body`, `--no-report` | pull request metninin yazılacağı yer ve yalnızca `run.json` ile JUnit                                                                                                          |
+| `--no-annotations`         | bir GitHub Actions işinde annotation yazdırmaz                                                                                                                                 |
+| `--no-setup`               | her dosyanın yalnızca kendi adımlarını, uygulama nasılsa öyle çalıştırır: hata ayıkladığınız bir dosya için                                                                    |
+| `--update-baselines`       | karşılaştırmak yerine [resimleri](flow-files.tr.md#resimler) ve [erişilebilirlik baseline'larını](../guides/accessibility-baseline.tr.md) kaydeder                             |
+| `--measure`                | her adımı ölçer ve değerlendirir: bkz. [Bir yolculuk](flow-runs.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk)                                                              |
+| `--remeasure N`            | karar verilemeyen bir dosya kaç kez yeniden ölçülsün: söylemezseniz bir kez, en çok 3, `0` ile hiç                                                                             |
+| `--record-network`         | sunucunun yanıtlarını dosyanın yanına [kayıt](flow-network.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış) olarak saklar                                        |
+| `--replay-network`         | her dosyayı sunucu olmadan kendi kaydıyla çalıştırır                                                                                                                           |
+| `--scenarios offline,slow` | her dosyayı her [senaryoda](flow-network.tr.md#senaryolar) bir kez çalıştırır                                                                                                  |
+| `--faults`                 | her dosyayı, her uç noktası [bozularak](flow-network.tr.md#hata-taraması) yeniden çalıştırır: ilk 3'ü ya da `--fault-budget`, en çok 50                                        |
 
 - `test` bir klasörde her flow'dan önce `_setup.flow`, sonra `_teardown.flow` çalıştırır. Adı `_` ile başlayan bir dosya tek başına test sayılmaz.
 - Bir flow'un `prepare` komutlarını ve projenin `cleanup` komutunu sormadan çalıştırır, her birini önce yazdırır: bkz. [Veri hazırlamak](flow-files.tr.md#veri-hazırlamak).
@@ -192,13 +196,14 @@ Sunucu neye dokunabilir:
 
 Kişiye sorulmadan ne yapılabilir:
 
-| seçenek                     | değişken                            | ne yapar                                                                                          |
-| --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | veri kaybettiren işlemler: `virtual` ile simulator'larda ve emulator'larda, `all` ile her cihazda |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | sistemin güç, acil durum ve silme denetimleri, aynı iki değerle                                   |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run`                        |
-| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                               |
-| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                |
+| seçenek                     | değişken                            | ne yapar                                                                                                                                             |
+| --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | veri kaybettiren işlemler: `virtual` ile simulator'larda ve emulator'larda, `all` ile her cihazda                                                    |
+| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | sistemin güç, acil durum ve silme denetimleri, aynı iki değerle                                                                                      |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | bu Mac'te çalışan: sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run` ve bir simulator'ın uygulamasında `debug_app evaluate` |
+| `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | [BrowserStack'in ya da TestMu'nun](../guides/cloud-phones.tr.md) dakikayla ücretlenen bir telefonu                                                   |
+| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                                                                                  |
+| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                                                                   |
 
 CI'da `virtual` kullanın. `all` gerçek telefonları da kapsar: `--allow-power all` ile bir telefonun kapatma, acil arama ya da silme ekranındaki bir dokunuş kimseye sorulmadan yapılır. Onu yalnızca içinde ihtiyacınız olan bir şey bulunmayan bir test telefonunda verin.
 

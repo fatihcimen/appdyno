@@ -23,10 +23,12 @@ import type { LiveMetrics } from './mirror/live-metrics.js';
 import type { PlatformScreen } from './screen/port.js';
 import type { Need } from './mirror/need.js';
 import type { CrownWord, SystemView } from './system-swipes.js';
+import type { DebugSource } from './debug/types.js';
 import type { Mirror } from './mirror/port.js';
 import type { VirtualDevices } from './virtual.js';
 import type { AppManager, LaunchHolds } from './device-apps.js';
 import type { ScreenInspector, ScreenRecorder } from './device-capture.js';
+import type { CloudDevices, CloudWork } from './device-cloud.js';
 import type {
   AddedMedia,
   DeviceEvents,
@@ -182,6 +184,8 @@ export type Device = {
   readonly liveMetrics?: LiveMetrics;
   /** What can be read of an app with nothing of this tool's on the device: none where this kind of device has no way. */
   readonly passive?: PassiveSource;
+  /** A debugger on a running app: what stops it, and reads its calls and their values. */
+  readonly debug?: DebugSource;
   hardware(): Promise<DeviceHardware>;
   /** One attempt to close an open keyboard; the caller reads whether it went. */
   dismissKeyboard(): Promise<void>;
@@ -363,6 +367,8 @@ export type Device = {
    * what only the runner does is refused by name.
    */
   readonly drive?: 'bare' | 'runner';
+  /** A phone of a device service: billed while a session runs on it, which `leave` ends. */
+  readonly cloud?: CloudWork;
 };
 
 /**
@@ -415,6 +421,8 @@ export type DeviceProvider = {
   need?(device: { serial: string; state: string }): Promise<Need | undefined>;
   open(serial: string): Device;
   readonly virtual?: VirtualDevices;
+  /** The device services this driver knows. */
+  readonly cloud?: CloudDevices;
   /** What this driver needs of this machine and, with `serial`, of that device. */
   doctor?(serial?: string): Promise<Check[]>;
   /** What a person does for a phone of this kind in their hand: undefined for a phone of another kind. */

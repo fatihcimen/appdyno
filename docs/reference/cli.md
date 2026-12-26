@@ -48,21 +48,21 @@ Code 3 comes only from the commands that judge or time: `perf compare`, `perf bu
 
 Setting up:
 
-| command                    | what it does                                                                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out                                                  |
-| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                     |
-| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                   |
-| `devices`, `version`       | the connected devices, and which version this is                                                                                                 |
-| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                          |
-| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                   |
-| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                               |
-| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                      |
-| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                       |
-| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                              |
-| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)     |
-| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design) |
-| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                      |
+| command                    | what it does                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out, `--check` [tries it](../guides/clients.md#check-that-it-works) |
+| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                                    |
+| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                                  |
+| `devices`, `version`       | the connected devices, and which version this is                                                                                                                |
+| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                                         |
+| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                                  |
+| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                                              |
+| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                                     |
+| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                                      |
+| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                                             |
+| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)                    |
+| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design)                |
+| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                     |
 
 Devices and windows:
 
@@ -85,6 +85,7 @@ Testing and measuring:
 | `measure`                    | watches the app while your own tests run: see [Measure the tests you have](../guides/measure-your-tests.md)                         |
 | `perf`                       | the performance gate, the dashboard and kept traces: see [Performance](perf.md)                                                     |
 | `timeline`, `flight`         | video, touches, frames, requests and log on one page: see [One timeline](perf.md#one-timeline)                                      |
+| `debug`                      | a debugger on the running app, kept from command to command: see [The debugger](debugger.md)                                        |
 | `bench`                      | times reads, taps and typing on an Android device                                                                                   |
 
 - `passcode`, `figma token` and `push setup` never take a secret as an argument. A passcode and a Figma token come from a hidden prompt, or from one line of standard input.
@@ -92,20 +93,21 @@ Testing and measuring:
 - `ios build --no-fetch` builds the simulator's runner here, in place of fetching it from the release.
 - `bench` runs each `--n` times after three warm-ups, and `--out` keeps the numbers as JSON. It exits 3 when the Mac's load is over `--max-load`, or when another measure keeps the Mac past 5 minutes.
 - `devices` says on stderr which list it could not read, and why. If nothing else is listed, it exits 1.
+- `devices --cloud "pixel 16"` lists what [BrowserStack and TestMu](../guides/cloud-phones.md) offer by those words, and no device of yours.
 
 ## Every flag
 
 This is what `appdyno <command> --help` prints. `[]` may be left out, and `...` may be given again.
 
 ```text
-appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
-appdyno install [--yes] [--dry-run] [--remove]
+appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
+appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
-appdyno devices
+appdyno devices [--cloud words]
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
-appdyno test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
+appdyno test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
 appdyno test merge <dir>... --out dir [--allow-mixed] [--junit file] [--sarif file] [--pr-body file] [--inconclusive fail|pass]
 appdyno test share <dir> [--zip file] [--with video] [--without video,logs,trees]
 appdyno test comment <dir> [--out file]
@@ -131,6 +133,7 @@ appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--
 appdyno mirror close|status|stats
 appdyno pair [address code] [--device S] [--forget]
 appdyno hub [--focus] [--allow-devices RE]
+appdyno debug stacks|break|clear|wait|variables|evaluate|over|into|out|continue|detach [place] [--device S] [--app A] [--when C] [--hits N] [--frame N] [--seconds N]
 appdyno perf compare|baseline|budget [--app A] [--scenario S] [--device-class C] [--last N] [--replace] [--kind K] [--max N] [--min N] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir]
 appdyno perf why|reference [--app A] [--scenario S] [--device-class C] [--device S] [--dsym path] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir] [--share]
 appdyno perf comment --out file [--app A] [--scenario S] [--device-class C] [--min-samples N] [--measurements dir]
@@ -145,25 +148,26 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 ### Options of `appdyno test`
 
-| option                     | what it does                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `--device pool:ios`        | takes a free device of [the pool](flow-runs.md#the-pool). `pool:android` and `pool` work too                                          |
-| `--wait S`                 | how long to wait for a device in use. A pool waits 300 s if you do not say; a named device is refused at once                         |
-| `--retries N`              | runs a failed file again: see [Retries](flow-runs.md#retries). With `--fail-on-flaky`, a pass on a retry exits 1                      |
-| `--parallel`               | runs the files on several devices: see [Lanes](flow-runs.md#running-in-lanes). `--each-device` runs every file on each                |
-| `--shard i/n`              | runs one part of the files in a CI job. `--timings` balances the parts by an earlier run                                              |
-| `--video on-failure`       | keeps a [video](flow-runs.md#video) of each file that failed. `always` keeps all                                                      |
-| `--sarif`, `--junit`       | where to write a report for [code scanning](flow-runs.md#code-scanning), and where the JUnit file goes                                |
-| `--pr-body`, `--no-report` | where the pull request text goes, and only `run.json` and JUnit                                                                       |
-| `--no-annotations`         | prints no annotations in a GitHub Actions job                                                                                         |
-| `--no-setup`               | runs each file's own steps alone, on the app as it stands: for a file you are debugging                                               |
-| `--update-baselines`       | saves the [pictures](flow-files.md#pictures) and [accessibility baselines](../guides/accessibility-baseline.md) in place of comparing |
-| `--measure`                | measures each step, and judges it: see [A journey](flow-runs.md#a-journey-measured-and-gated)                                         |
-| `--remeasure N`            | how often an undecided file is measured again: once if you do not say, 3 at most, `0` never                                           |
-| `--record-network`         | saves the server's answers beside the file, as [a recording](flow-network.md#a-runs-network-recorded-and-replayed)                    |
-| `--replay-network`         | runs each file on its recording, with no server                                                                                       |
-| `--scenarios offline,slow` | runs each file once in each [scenario](flow-network.md#scenarios)                                                                     |
-| `--faults`                 | runs each file again with each endpoint [broken](flow-network.md#faults): the first 3, or `--fault-budget`, up to 50                  |
+| option                     | what it does                                                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--device pool:ios`        | takes a free device of [the pool](flow-runs.md#the-pool). `pool:android` and `pool` work too                                                                          |
+| `--install build`          | installs an `.apk`, an `.ipa` or a `.app` on each device before its files: give it once for each platform. [A phone in the cloud](../guides/cloud-phones.md) needs it |
+| `--wait S`                 | how long to wait for a device in use. A pool waits 300 s if you do not say; a named device is refused at once                                                         |
+| `--retries N`              | runs a failed file again: see [Retries](flow-runs.md#retries). With `--fail-on-flaky`, a pass on a retry exits 1                                                      |
+| `--parallel`               | runs the files on several devices: see [Lanes](flow-runs.md#running-in-lanes). `--each-device` runs every file on each                                                |
+| `--shard i/n`              | runs one part of the files in a CI job. `--timings` balances the parts by an earlier run                                                                              |
+| `--video on-failure`       | keeps a [video](flow-runs.md#video) of each file that failed. `always` keeps all                                                                                      |
+| `--sarif`, `--junit`       | where to write a report for [code scanning](flow-runs.md#code-scanning), and where the JUnit file goes                                                                |
+| `--pr-body`, `--no-report` | where the pull request text goes, and only `run.json` and JUnit                                                                                                       |
+| `--no-annotations`         | prints no annotations in a GitHub Actions job                                                                                                                         |
+| `--no-setup`               | runs each file's own steps alone, on the app as it stands: for a file you are debugging                                                                               |
+| `--update-baselines`       | saves the [pictures](flow-files.md#pictures) and [accessibility baselines](../guides/accessibility-baseline.md) in place of comparing                                 |
+| `--measure`                | measures each step, and judges it: see [A journey](flow-runs.md#a-journey-measured-and-gated)                                                                         |
+| `--remeasure N`            | how often an undecided file is measured again: once if you do not say, 3 at most, `0` never                                                                           |
+| `--record-network`         | saves the server's answers beside the file, as [a recording](flow-network.md#a-runs-network-recorded-and-replayed)                                                    |
+| `--replay-network`         | runs each file on its recording, with no server                                                                                                                       |
+| `--scenarios offline,slow` | runs each file once in each [scenario](flow-network.md#scenarios)                                                                                                     |
+| `--faults`                 | runs each file again with each endpoint [broken](flow-network.md#faults): the first 3, or `--fault-budget`, up to 50                                                  |
 
 - In a folder, `test` runs `_setup.flow` before each flow and `_teardown.flow` after it. A file whose name starts with `_` is not a test of its own.
 - It runs a flow's `prepare` commands and the project's `cleanup` without asking, and prints each first: see [Preparing data](flow-files.md#preparing-data).
@@ -192,13 +196,14 @@ What the server may touch:
 
 What goes ahead without asking a person:
 
-| flag                        | variable                            | what it does                                                                            |
-| --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all` |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values          |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | `manage_app build_and_run`, for a project in a folder the server may write in           |
-| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                              |
-| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                |
+| flag                        | variable                            | what it does                                                                                                                                        |
+| --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all`                                                             |
+| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values                                                                      |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | what runs on this Mac: `manage_app build_and_run`, for a project in a folder the server may write in, and `debug_app evaluate` in a simulator's app |
+| `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | a phone of [BrowserStack or TestMu](../guides/cloud-phones.md), billed by the minute                                                                |
+| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                                                                                          |
+| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                                                                            |
 
 In CI, use `virtual`. `all` covers real phones: with `--allow-power all`, a touch on a phone's power-off, emergency-call or erase screen goes ahead with nobody asked. Give it only for a test phone that holds nothing you need.
 

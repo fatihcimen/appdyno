@@ -20,6 +20,7 @@ static void hold(NSView *holder, NSArray<NSView *> *views) {
 NSView *MVPageHead(NSString *title, NSString *sentence) {
   NSView *head = [NSView new];
   NSTextField *name = MVText(title, MVStyleHero), *says = MVParagraph(sentence, MVStyleBody);
+  says.textColor = MVQuietColor();
   hold(head, @[name, says]);
   // as wide as the page, to the most a sentence reads well at: under what makes the page as wide as it is, which it held
   // to a sentence's width at the same

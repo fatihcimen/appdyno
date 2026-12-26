@@ -11,18 +11,26 @@ The checks themselves, `scripts/ci.sh` and the device suites, are in [The checks
 1. Raise the version and date its changelog heading, in both languages. Commit it, before the night whose soak the release is to take.
 2. Run `scripts/ci.sh --quick`.
 3. Push the branch and start GitHub's run of it: `gh workflow run ci.yml --ref <branch>`.
-4. Run `scripts/ci.sh --release-evidence --all-on <serial>` on a simulator, then on an Android emulator.
+4. Run `scripts/ci.sh --release-evidence --all-on <serial>` on a simulator, then on an Android emulator. For a new minor version, as 1.7.0, run it on an iPhone and on an Android phone too.
 5. Run what failed again, once each, with `--rerun <suite>`.
 6. Commit the evidence, `docs/reference/evidence/<version>.json`, and wait for `main` to be green with it.
-7. Push the tag, within 7 days of the older of the two runs.
+7. Push the tag, within 7 days of the oldest of the runs.
+
+A patch release adds nothing to the tools and takes nothing from them, and a minor one takes nothing.
 
 The check stops a tag nobody ran on devices, and one whose run was of other code. It does not stop a file written by hand: it is a gate against haste.
+
+### Once it is out
+
+`node scripts/try-clients.mjs --ios <udid> --android <serial>` connects each MCP client that needs no account to the release npm now has, on an empty home folder with every device shut out. Then it times how long that install takes to read its first screen on the simulator and the emulator named.
+
+Only if all of it does what the pages say does it write the versions, the times and the day into the README's table, the [clients guide](../guides/clients.md#what-this-was-tried-on) and `docs/reference/clients-tried.json`. A test holds the pages to that file.
 
 ## The evidence
 
 `scripts/ci.sh --release-evidence --all-on <serial>` makes what a release is held to, one device a run.
 
-It runs every step `--all-on` runs, puts the fixture on the device again and runs the soak on it for 30 minutes, then one MCP server on it for 20, in the one `soak` step, but on an iPhone.
+It runs every step `--all-on` runs, puts the fixture on the device again and runs the soak on it for 30 minutes, then one MCP server on it for 20, in the one `soak` step, but on a phone, which has [suites of its own](ci.md#a-persons-own-phone) and no soak.
 
 It goes with no `--smoke-android`, which runs none of the steps before the devices.
 
@@ -125,8 +133,9 @@ The steps before the devices are held to every change but the docs', as `lint`, 
 
 Before anything is published, `node packages/appdyno/scripts/release-evidence.mjs check` needs this version's evidence:
 
-- a sweep of a simulator and one of an Android device, with every suite each takes and none failed
-- a soak of each, its own or an earlier one's, of 30 minutes or more held to 99 % or more
+- a sweep of a simulator and one of an Android emulator, with every suite each takes and none failed
+- of a new minor version, from 1.7.0 on, a sweep of an iPhone and one of an Android phone, each with the suites of its list, none failed, and the phone left as it was found; a patch goes out without them
+- a soak of the simulator and of the emulator, its own or an earlier one's, of 30 minutes or more held to 99 % or more
 - a run of one MCP server on each, of 20 minutes or more held to the same 99 %, with a budget judged, none over and nothing left behind
 - the steps before the devices, each passed: `install`, `format`, `lint`, `lint-native`, `typecheck`, `unit`, `agent`, `build`
 
@@ -227,8 +236,14 @@ The release notes are the changelog's section under `## <version> - YYYY-MM-DD`,
 
 - The repository is public. npm generates no provenance from a private repository, even for a public package, and `appdyno update` refuses a release with none.
 - `repository` in `packages/appdyno/package.json` matches it, case included. npm checks this when it publishes, and `update` holds every release to that address, so a release built elsewhere is refused.
-- npm takes the publish from `release.yml` as the package's trusted publisher, and by nothing else: the workflow holds no token. [Contributing](../../CONTRIBUTING.md#releases) says how the publisher is set on npmjs.com. It needs npm 11.5.1 or newer, which the publish job checks of its Node 26's npm.
-- The tap has a deploy key that can write, whose private half is the repository's secret `HOMEBREW_TAP_DEPLOY_KEY`. [Contributing](../../CONTRIBUTING.md#releases) says how it is made.
+- npm takes the publish from `release.yml` as the package's [trusted publisher](#set-up-once), and by nothing else: the workflow holds no token. It needs npm 11.5.1 or newer, which the publish job checks of its Node 26's npm.
+- The tap has a [deploy key](#set-up-once) that can write, whose private half is the repository's secret `HOMEBREW_TAP_DEPLOY_KEY`.
+
+### Set up once
+
+**The trusted publisher.** Whoever holds the package on npmjs.com opens the Settings page of `appdyno` and chooses GitHub Actions under Trusted Publisher, with the user `fatihcimen`, the repository `appdyno`, the workflow file `release.yml` and no environment. npm checks none of these when they are saved, so a wrong letter shows only at the next publish. Releases go out this way since 1.3.0. The package's publishing access can also be set to require two-factor authentication and disallow tokens.
+
+**The tap's key pair.** Its public half is a deploy key of `fatihcimen/homebrew-appdyno` with write access, under that repository's Settings, Deploy keys. It can write to the tap and to nothing else, and `release.yml` gives the private half only to the step that checks the tap out on a tag.
 
 ## Verify a release's files
 

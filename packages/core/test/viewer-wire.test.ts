@@ -127,8 +127,9 @@ describe("the fields of the viewer's wire", () => {
   const takes = fieldsOf('ViewerOrder');
   const names = (pattern: RegExp) =>
     new Set([...viewer.matchAll(pattern)].map((m) => must(m[1] ?? m[2], 'a name')));
-  // what it reads it reads by key; what it writes is a key of a dictionary, or one set in it
-  const read = names(/\[@"(\w+)"\]/g);
+  // what it reads it reads by key, or in Swift by one of `Told`'s own ways of reading one; what it writes is a key of a
+  // dictionary, or one set in it
+  const read = names(/\[@"(\w+)"\]|\.(?:words|flag|number|count|tally|list|each)\(@"(\w+)"\)/g);
   const written = names(/@"(\w+)":|\[@"(\w+)"\] =/g);
 
   it('has a member for every name', () => {

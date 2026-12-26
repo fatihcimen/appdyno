@@ -49,6 +49,7 @@ Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da bir
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `launch [app] [language=] [arg=] [env=NAME=value] [probe]`                  | uygulamayı açar; `arg=` ve `env=` yeniden verilebilir                                              |
 | `stop [app] [background]`                                                   | onu durdurur; `background`, sistemin arka plandaki bir uygulamayı sonlandırdığı gibi sonlandırır   |
+| `clear [app]`                                                               | uygulamanın verisini siler; [`fresh clear`](#baştan-başlamak) bunu adımlardan önce yapar           |
 | `tap`, `long_press [durationMs=]`, `double_tap`                             | hedefe dokunur                                                                                     |
 | `type "text" [target] [replace] [submit]`                                   | yazar; `replace` önce alanı temizler                                                               |
 | `press_key back [count=]`                                                   | bir tuşa basar                                                                                     |
@@ -77,7 +78,7 @@ Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da bir
 
 `check=` verilmezse `exists` olur. Öbürleri `absent`, `text`, `enabled`, `checked`, `selected`, `focused`, `moves` ve `count`'tur.
 
-Bekleyen bir adımın, `timeoutMs=` başka bir şey demedikçe 10 saniyesi vardır.
+Bekleyen bir adımın, `timeoutMs=` başka bir şey demedikçe 10 saniyesi vardır; `wait_for` ve `assert` için en çok 600000, yani 10 dakika. Bir sayım en çok 15000 bekler.
 
 ### Saymak
 
@@ -122,7 +123,7 @@ Geri konamayan bir şey, dosyanın adımları geçmiş olsa da çalıştırmayı
 | `only ios <step>`, `only android <step>`         | tek platform için bir adım: [İki platform için tek dosya](#i̇ki-platform-için-tek-dosya)                                    |
 | `prepare seed-user [gives=NAME]`                 | projenin bir komutunu çalıştırır: [Veri hazırlamak](#veri-hazırlamak)                                                      |
 | `mock …`, `network strict`, `network throttle …` | uygulamanın istekleri: [Bir flow'un ağı](flow-network.tr.md)                                                               |
-| `unrecorded "…"`                                 | çalıştırmayı durdurur: bir kayıt onu, adımı olmayan bir çağrı için yazar                                                   |
+| `unrecorded "…"`                                 | çalıştırmayı durdurur: bir kayıt onu adımı olmayan bir çağrı, bir içe aktarma adımı olmayan bir komut için yazar           |
 
 Bir adım, `tap id=pay as=checkout.submit` gibi, bir ölçümün geçmişini tuttuğu bir ad taşıyabilir: [Ölçülen ve kapıyla denetlenen bir yolculuk](flow-runs.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
 
@@ -209,6 +210,7 @@ Başarılı olan her işlem bir adımdır. Hedefi, onu o ekranda tek başına bu
 | uygulamayı başlatan `launch_app`                                                                 | `stop`, ardından dili, argümanları ve `probe` ile `launch`                                     |
 | çalışan bir uygulama için `launch_app`                                                           | `launch !running`                                                                              |
 | `background` ile `manage_app` `stop`                                                             | `stop background`                                                                              |
+| `manage_app` `clear`                                                                             | `clear`                                                                                        |
 | `until` ile, `to` ile `swipe_screen`                                                             | `scroll_to`, `drag`                                                                            |
 | bir değerle `set_device`                                                                         | `setting`, pano için `clipboard`                                                               |
 | `transfer_files` `media`                                                                         | `setting media`                                                                                |
@@ -340,6 +342,16 @@ Orada karşılığı olmayanlar:
 - `launch language=` ve `stop background`;
 - bir setup ya da teardown.
 
-Bir `screenshot`, `takeScreenshot` olur; `fresh` de `stopApp` ya da `clearState`. Bir metnin yanındaki rol yazılmaz ve YAML'daki bir yorum bunu söyler. Oradaki bir metin etiketin tamamıyla eşleşir, bir flow'unki ise bir parçasıyla da eşleşir. İçe aktarma yoktur.
+Bir `screenshot`, `takeScreenshot` olur; `fresh` de `stopApp` ya da `clearState`. Bir metnin yanındaki rol yazılmaz ve YAML'daki bir yorum bunu söyler. Oradaki bir metin etiketin tamamıyla eşleşir, bir flow'unki ise bir parçasıyla da eşleşir.
+
+Komutların bir adım hakkında söylemediği şey, onların üstünde adımın kendi satırı olarak bir yorumda durur: `# flow: type "hi" id=name`. Maestro onu atlar, bir içe aktarma okur; böylece dışa aktarılıp yeniden içe aktarılan bir flow aynı flow'dur. Böyle bir satırın altındaki komutlar o günden beri değiştiyse içe aktarma komutlara bakar.
 
 Listelenmiş bir gizli değeri olduğu gibi tutan bir flow, örneğin `type "the-password"`, dışa aktarılmaz. Onu ilk satırlarda `secret SECRET_1` ile `${SECRET_1}` olarak yazın: YAML `${SECRET_1}`'i korur, Maestro da onu `-e SECRET_1=…` ile doldurur.
+
+## İçe aktarma
+
+`run_flow` `import`, bir Maestro `.yaml` dosyasından ve çalıştırdığı dosyalardan ya da bir klasör dolusundan flow yapar. `to` verilmezse onları gösterir, hiçbir şey yazmaz. `to`, komut satırında `--to`, yazılacak klasörü adlandırır; `overwrite` orada olanı değiştirir. Her komutun neye dönüştüğü [Maestro'dan geçmek](../guides/move-from-maestro.tr.md) sayfasındadır.
+
+- Adımı olmayan bir komut, çalıştırmanın başarısız olduğu bir `unrecorded` satırı olur. Üstündeki yorum dosyayı, satırı ve yerine ne yazılacağını söyler.
+- Yanıt her farkı bir kez, bulunduğu bütün yerlerle birlikte söyler. İçinde okunamayan bir dosya olan klasörde ötekiler yazılır, komut 1 ile çıkar.
+- Bir dosya yalnızca bir aracın okuyabildiği yerde okunur ve en çok 2 MB olabilir. Listelenmiş bir gizli değeri olduğu gibi tutacak bir flow bütün içe aktarmayı reddettirir.

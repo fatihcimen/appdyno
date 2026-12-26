@@ -160,3 +160,32 @@ describe('a launch of the app the helper names in front', () => {
     }
   });
 });
+
+describe('a launch as the app has only just crashed', () => {
+  // Xcode 27.2's words, as a crash's process had just gone from this Mac's list
+  const LATE = new DeviceError(
+    'INTERNAL',
+    `simctl launch: Application launch for '${APP}' did not return a process handle nor launch error. No such process`,
+  );
+  const after = (failures: number, why = LATE) => {
+    const exec = vi.fn(() =>
+      exec.mock.calls.length <= failures ? Promise.reject(why) : Promise.resolve(`${APP}: 42`),
+    );
+    return { exec, simctl: Object.assign(new Simctl({}), { exec }) };
+  };
+
+  it('is made once more where the simulator says it started no process', async () => {
+    const { exec, simctl } = after(1);
+    await expect(simctl.launch(UDID, APP)).resolves.toBe(`${APP}: 42`);
+    expect(exec).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails where the second says so too, and at once for any other reason', async () => {
+    const twice = after(2);
+    await expect(twice.simctl.launch(UDID, APP)).rejects.toBe(LATE);
+    expect(twice.exec).toHaveBeenCalledTimes(2);
+    const other = after(1, new DeviceError('NOT_FOUND', 'simctl launch: not found'));
+    await expect(other.simctl.launch(UDID, APP)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(other.exec).toHaveBeenCalledTimes(1);
+  });
+});

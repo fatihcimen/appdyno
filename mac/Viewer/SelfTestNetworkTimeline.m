@@ -114,7 +114,7 @@ static void checkKinds(MVNetworkPane *pane) {
   held[@"holding"] = @{@"at": @"request"};
   [pane show:MVNetworkProbing(@[ran(1, 0, 300), bad, mocked, under, ended, timeless, held])];
   [pane.home layoutIfNeeded];
-  BOOL hues = same(spanOf(list, @"1").ink, MVQuietColor()) && same(spanOf(list, @"2").ink, MVMarkRed()) && same(spanOf(list, @"3").ink, MVAgent()) && same(spanOf(list, @"4").ink, MVQuietColor()) && same(spanOf(list, @"7").ink, MVOrange());
+  BOOL hues = same(spanOf(list, @"1").ink, MVQuietColor()) && same(spanOf(list, @"2").ink, MVMarkRed()) && same(spanOf(list, @"3").ink, MVAgent()) && same(spanOf(list, @"4").ink, MVQuietColor()) && same(spanOf(list, @"7").ink, MVMarkAmber());
   MVNetworkSpanCell *none = spanOf(list, @"5"), *lost = spanOf(list, @"6");
   BOOL shapes = !spanOf(list, @"1").open && spanOf(list, @"4").open && spanOf(list, @"7").open && NSWidth(none.bar) > 0 && NSWidth(none.bar) < 5 && !lost.joined && NSWidth(lost.bar) > 60;
   MVCheck(@"timeline: a bar has its request's hue, one under way or paused has no end, and one that a rule ended no length", hues && shapes, allOf(list));

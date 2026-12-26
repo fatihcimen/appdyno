@@ -38,6 +38,7 @@ import { alertOf } from './alert.js';
 import { commentCommand } from './comment-command.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
 import { hubServices } from './hub-services.js';
+import { debugWords, holdCommand, holderBy } from './debug-command.js';
 import { hubCommand, mirrorCommand } from './mirror-args.js';
 import { figmaCommand } from './figma-command.js';
 import { pairCommand } from './pair.js';
@@ -87,7 +88,8 @@ function contextFrom(
   const env = process.env;
   // by the environment, as the runner's products are looked for far from here, and by a window's process too
   if (values['no-fetch']) env.APPDYNO_NO_FETCH = '1';
-  const policy = policyOf(values, env);
+  // a session of a device service ends with the process that began it, as a single command's does at once
+  const policy = { ...policyOf(values, env), ...(oneCall && { allowCloud: false }) };
   const device = values.device ?? env.APPDYNO_SERIAL;
   const app = values.app ?? env.APPDYNO_APP;
   const animations = values.animations ?? env.APPDYNO_ANIMATIONS;
@@ -143,6 +145,10 @@ function contextFrom(
       ...(flowEnv && { env: flowEnv }),
       ...(values['update-baselines'] && { updateBaselines: true }),
       ...(values['min-samples'] && { minSamples: Number(values['min-samples']) }),
+      // a command's process ends with it, a debugger has to stay for the next
+      ...(oneCall && {
+        holdDebugger: holderBy([process.execPath, fileURLToPath(import.meta.url)]),
+      }),
       mirrorCommand: [
         process.execPath,
         fileURLToPath(import.meta.url),
@@ -290,7 +296,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
 commands:
 ${commandList()}
 
-operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines):
+operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines; appdyno run-flow import .maestro --to flows makes flows of Maestro's):
 ${listOf(ops)}`,
     );
     return asked ? 0 : 2;
@@ -382,6 +388,9 @@ async function main(): Promise<number> {
       return emulatorCommand(rest, console.log, err);
     case 'goal':
       return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
+    case 'debug':
+      if (rest[0] === 'hold') return holdCommand(rest.slice(1), providers());
+      return operationCommand('debug-app', debugWords(rest));
     case 'bench': {
       const { values } = parseArgs({ args: rest, options: COMMANDS.bench.flags });
       const serial = values.serial;

@@ -1,5 +1,5 @@
-// A device's window before its first picture, and what it says of the stream: a card from the first, with a way out once
-// it takes long; the Inspector's name, its device and the stream's state in a line; and the rate named for the mirror's.
+// A device's window before its first picture, and what it says of the stream: a wheel from the first, and a card with a
+// way out once it takes long; the Inspector's name, its device and the stream's state in a line; and the rate named for the mirror's.
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestDesign.h"
@@ -24,7 +24,8 @@ static NSString *_Nullable cardOf(MVWindow *window) {
     if (part.hidden) continue;
     if ([part isKindOfClass:NSTextField.class]) [says addObject:((NSTextField *)part).stringValue];
     if ([part isKindOfClass:NSButton.class]) [says addObject:[NSString stringWithFormat:@"[%@]", ((NSButton *)part).title]];
-    if ([part isKindOfClass:NSProgressIndicator.class]) [says addObject:@"(spins)"];
+    // a wheel alone says to a screen reader what it waits for, as no words beside it do
+    if ([part isKindOfClass:NSProgressIndicator.class]) [says addObject:part.accessibilityLabel.length ? [NSString stringWithFormat:@"(spins: %@)", part.accessibilityLabel] : @"(spins)"];
   }
   return [says componentsJoinedByString:@"\n"];
 }
@@ -33,7 +34,9 @@ static void checkCard(void) {
   MVTestSlowConnect(0.6);
   MVWindow *window = windowOf(nil);
   NSString *first = cardOf(window);
-  MVCheck(@"connecting: a window told nothing yet says it connects over the device, and not only in its bar", [first isEqual:[@"(spins)\n" stringByAppendingString:MVWord(@"Connecting")]], first);
+  [window.nsWindow layoutIfNeeded];
+  double wide = NSWidth([[[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"] frame]);
+  MVCheck(@"connecting: a window told nothing yet turns a wheel over the device, small, that says what it waits for", [first isEqual:[NSString stringWithFormat:@"(spins: %@)", MVWord(@"Connecting")]] && wide <= 64, [NSString stringWithFormat:@"%@, %.0f wide", first, wide]);
   MVPumpUntil(3, ^BOOL {
     return [cardOf(window) containsString:@"["];
   });

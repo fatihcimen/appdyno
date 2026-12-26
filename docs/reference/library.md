@@ -10,12 +10,13 @@ npm install --save-dev appdyno
 
 The types stand alone: nothing else has to be installed, zod included.
 
-| you want to                                              | use                                   |
-| -------------------------------------------------------- | ------------------------------------- |
-| call the tools an agent calls, and replay a flow         | [`connect`](#connect)                 |
-| run a folder of flows, as `appdyno test` does            | [`runTests`](#test-runs)              |
-| see which device of the pool is free                     | [`poolStatus`](#the-pools-state)      |
-| read and touch the screen yourself, with no tool between | [`appdyno/device`](library-device.md) |
+| you want to                                              | use                                    |
+| -------------------------------------------------------- | -------------------------------------- |
+| call the tools an agent calls, and replay a flow         | [`connect`](#connect)                  |
+| run a folder of flows, as `appdyno test` does            | [`runTests`](#test-runs)               |
+| make flows of a folder of Maestro tests                  | [`importMaestro`](#tests-from-maestro) |
+| see which device of the pool is free                     | [`poolStatus`](#the-pools-state)       |
+| read and touch the screen yourself, with no tool between | [`appdyno/device`](library-device.md)  |
 
 ## A first program
 
@@ -55,20 +56,20 @@ An answer has `text`, the words an agent would read, `images`, and `data`, the s
 
 Nothing is opened until the first call.
 
-| option         | what it does                                                                       |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `device`       | a serial or a pool name. With none, the only device connected                      |
-| `devices`      | [several devices](#several-devices), each by a short name                          |
-| `app`          | the app the tools act on when a call names none                                    |
-| `waitMs`       | how long to wait for a device that another process holds                           |
-| `share`        | `true` drives a device beside the process that holds it, and holds it against none |
-| `secrets`      | texts no answer shows back                                                         |
-| `allowDevices` | the devices it may drive, a regular expression                                     |
-| `allowUrls`    | the links `open_link` opens, a regular expression                                  |
-| `allowWrite`   | more folders a tool may write a file in                                            |
-| `allowBuild`   | `true` lets it run a project's own build scripts                                   |
-| `policy`       | [the limits in one object](#the-policy-object)                                     |
-| `signing`      | [what signs an iPhone's runner](#signing-an-iphones-runner)                        |
+| option         | what it does                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `device`       | a serial or a pool name. With none, the only device connected                                                |
+| `devices`      | [several devices](#several-devices), each by a short name                                                    |
+| `app`          | the app the tools act on when a call names none                                                              |
+| `waitMs`       | how long to wait for a device that another process holds                                                     |
+| `share`        | `true` drives a device beside the process that holds it, and holds it against none                           |
+| `secrets`      | texts no answer shows back                                                                                   |
+| `allowDevices` | the devices it may drive, a regular expression                                                               |
+| `allowUrls`    | the links `open_link` opens, a regular expression                                                            |
+| `allowWrite`   | more folders a tool may write a file in                                                                      |
+| `allowBuild`   | `true` lets it run a project's own build scripts, and expressions in a simulator's app: both run on this Mac |
+| `policy`       | [the limits in one object](#the-policy-object)                                                               |
+| `signing`      | [what signs an iPhone's runner](#signing-an-iphones-runner)                                                  |
 
 ### Which device
 
@@ -76,14 +77,17 @@ Nothing is opened until the first call.
 
 A device named by its serial is not waited for unless you give `waitMs`. `APPDYNO_SHARE=1` does what `share: true` does, for a program that names no `share`.
 
+`browserstack:Google Pixel 9-16.0` names [a phone in the cloud](../guides/cloud-phones.md). It is billed from `manage_app` `install` until `close`, and a program needs no option for it.
+
 ### What it may do
 
-| what                                            | with no option                                                    | otherwise refused     |
-| ----------------------------------------------- | ----------------------------------------------------------------- | --------------------- |
-| open a link                                     | a web link, and a scheme the selected app says it opens           | `PERMISSION_REQUIRED` |
-| write a file                                    | in the folder the program runs in, and appdyno's state folder     | `POLICY_DENIED`       |
-| `manage_app build_and_run`, a flow's `prepare`  | no. `allowBuild` allows it, for a project in the folders above    | `PERMISSION_REQUIRED` |
-| lose data, or touch the system's power controls | no. A program has no person to ask, and no option allows it ahead | `PERMISSION_REQUIRED` |
+| what                                            | with no option                                                      | otherwise refused     |
+| ----------------------------------------------- | ------------------------------------------------------------------- | --------------------- |
+| open a link                                     | a web link, and a scheme the selected app says it opens             | `PERMISSION_REQUIRED` |
+| write a file                                    | in the folder the program runs in, and appdyno's state folder       | `POLICY_DENIED`       |
+| `manage_app build_and_run`, a flow's `prepare`  | no. `allowBuild` allows it, for a project in the folders above      | `PERMISSION_REQUIRED` |
+| `debug_app evaluate`, and `break` with `when`   | no. `allowBuild` allows it on a simulator, and nothing on an iPhone | `PERMISSION_REQUIRED` |
+| lose data, or touch the system's power controls | no. A program has no person to ask, and no option allows it ahead   | `PERMISSION_REQUIRED` |
 
 The folder the program runs in does not count if it is the disk's root or your home folder. `APPDYNO_ALLOW_WRITE` lists more folders, as `PATH` does.
 
@@ -210,9 +214,29 @@ It answers with a `RunRecord`: the `verdict` and `why`, and for each case its `o
 
 It takes `files`, `connect`'s options but `device`, and these, which are `appdyno test`'s [flags](cli.md#options-of-appdyno-test): `devices`, `artifacts`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` and `timings`. `log` gets each line the command would print.
 
-As the command does, it runs a flow's `prepare` commands and the project's `cleanup`, and clears an app's data for a `fresh clear`, with nothing asked.
+As the command does, it runs a flow's `prepare` commands and the project's `cleanup`, and clears an app's data for a `fresh clear` or a `clear` step, with nothing asked.
 
 [The Vitest example](../examples/vitest/README.md) runs it beside tests that open the device in a fixture.
+
+### Tests from Maestro
+
+`importMaestro` does what `appdyno run-flow import` does, with no device: [Move from Maestro](../guides/move-from-maestro.md).
+
+```ts
+import { importMaestro } from 'appdyno';
+
+/** Writes a folder's Maestro tests as flows, and says each command that has no step. */
+export function move(folder: string, to: string, log: (line: string) => void) {
+  const { flows, notes } = importMaestro({ file: folder, to });
+  for (const n of notes)
+    if (n.kind === 'none') log(`${n.file}:${n.line} ${n.command}: ${n.instead ?? n.why}`);
+  return flows.length;
+}
+```
+
+It takes `file`, a `.yaml` file or a folder, and `to`, the folder to write in. With no `to` it writes nothing. `overwrite` replaces what is there, and `secrets` are texts no flow may hold.
+
+It answers with `flows`, each with its `text`, and with `notes`, a line for each command that is not the same. `counts` has how many are the `same`, how many `differs` and how many have `none`. `refused` has the files it could not read. It throws where there is no Maestro flow, and where a file is in the way.
 
 ### The pool's state
 

@@ -169,6 +169,8 @@ private final class AgainstRow: NSView {
   private final let against = AgainstRow()
   private final let notes = MVWrappedText("", .callout)
   private final let table = ChangeTable()
+  /// Why the two are not compared, or not yet, under the one they are compared with.
+  @nonobjc private final let none = PageNone("arrow.left.arrow.right")
   private lazy final var page = CardPage([
     PagePart(view: against, side: ChangePlaces.side, above: 8) { _ in ceil(24 * MVPaneTextScale()) },
     PagePart(view: notes, side: ChangePlaces.side, above: 6) { [notes] in
@@ -196,6 +198,7 @@ private final class AgainstRow: NSView {
 
   @objc(takeTextSize) func take() {
     notes.font = MVPaneFont(11, .regular)
+    none.take()
     against.take()
     page.needsLayout = true
   }
@@ -203,6 +206,9 @@ private final class AgainstRow: NSView {
   override open func layout() {
     super.layout()
     page.frame = bounds
+    page.layoutSubtreeIfNeeded()
+    let under = max(against.convert(against.bounds, to: self).minY, 0)
+    none.stand(in: NSRect(x: 0, y: 0, width: bounds.width, height: under))
   }
 
   func showParts(_: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
@@ -214,12 +220,14 @@ private final class AgainstRow: NSView {
     shownFor = about
     seen = told
     let why = told?["why"] as? String, found = why == nil ? changes.told.map(Compared.init) : nil
-    let said = found?.notes ?? [MVWord(why ?? "Comparing")]
+    let said = found?.notes ?? []
+    none.say(found == nil ? MVWord(why ?? "Comparing") : "", waits: why == nil, on: self)
     notes.stringValue = said.joined(separator: "\n")
     notes.isHidden = said.isEmpty
     table.show(found)
     if isOther { page.contentView.scroll(to: .zero) }
     page.needsLayout = true
+    needsLayout = true
   }
 
   private final func offer(_ changes: MVCardChanges, beside shown: Listed) {
@@ -248,7 +256,7 @@ private final class AgainstRow: NSView {
   func find(_: NSTextFinder.Action) {}
   var lines: [String] { table.lines.map(\.said) }
   var shown: String {
-    let said = [against.choice.titleOfSelectedItem ?? "", notes.isHidden ? "" : notes.stringValue]
+    let said = [against.choice.titleOfSelectedItem ?? "", none.said, notes.isHidden ? "" : notes.stringValue]
     return (said + lines).filter { !$0.isEmpty }.joined(separator: "\n")
   }
 }

@@ -99,13 +99,25 @@ void MVCopyImage(NSString *file) {
   [board writeObjects:@[image]];
 }
 
+/// A picture's size as it stands: a photo taken on its side is stood up, its sides with it.
+static CGSize sizeOf(CGImageSourceRef from) {
+  NSDictionary *about = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(from, 0, NULL));
+  CGSize whole = CGSizeMake([about[(id)kCGImagePropertyPixelWidth] doubleValue], [about[(id)kCGImagePropertyPixelHeight] doubleValue]);
+  return [about[(id)kCGImagePropertyOrientation] integerValue] >= kCGImagePropertyOrientationLeftMirrored ? CGSizeMake(whole.height, whole.width) : whole;
+}
+
+CGSize MVPictureSize(NSData *bytes) {
+  CGImageSourceRef from = CGImageSourceCreateWithData((__bridge CFDataRef)bytes, NULL);
+  if (!from) return CGSizeZero;
+  CGSize whole = sizeOf(from);
+  CFRelease(from);
+  return whole;
+}
+
 NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable pixels) {
   CGImageSourceRef from = [source isKindOfClass:NSData.class] ? CGImageSourceCreateWithData((__bridge CFDataRef)source, NULL) : CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:source], NULL);
   if (!from) return nil;
-  NSDictionary *about = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(from, 0, NULL));
-  CGSize whole = CGSizeMake([about[(id)kCGImagePropertyPixelWidth] doubleValue], [about[(id)kCGImagePropertyPixelHeight] doubleValue]);
-  // a photo taken on its side is stood up, its sides with it
-  if ([about[(id)kCGImagePropertyOrientation] integerValue] >= kCGImagePropertyOrientationLeftMirrored) whole = CGSizeMake(whole.height, whole.width);
+  CGSize whole = sizeOf(from);
   CGFloat scale = 1;
   for (NSScreen *screen in NSScreen.screens) scale = MAX(scale, screen.backingScaleFactor);
   // its longest side as the view fits it in, never larger than it is

@@ -51,7 +51,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _windows = [NSMutableDictionary dictionary];
     __weak MVNetworkPane *weak = self;
     [self makeBar];
-    _begin = MVPlacePrimary(@"Start", @"networkBegin", self, @selector(go:));
+    _begin = MVPlaceBegin(@"Start", @"networkBegin", self, @selector(go:));
     _way = [NSPopUpButton new];
     _way.identifier = @"networkWay";
     _way.accessibilityLabel = MVWord(@"Way to capture");
@@ -282,7 +282,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if (capturing) _wasProbe = NO;
   else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"] || [m[@"own"] boolValue];
   BOOL ended = _capturing && !capturing;
-  if (ended) _stopped = NSDate.date;
+  if (ended) _stopped = MVNow();
   if (!capturing && _real) self.real = NO;
   // one an agent stopped and began again between two reads is told by its time alone
   NSNumber *since = [m[@"since"] isKindOfClass:NSNumber.class] ? m[@"since"] : nil;

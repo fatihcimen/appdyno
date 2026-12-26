@@ -1,0 +1,50 @@
+Analysis of sampling busy (pid 11933) every 20 milliseconds
+Process:         busy [11933]
+Path:            /private/tmp/*/busy.app/busy
+Identifier:      busy
+Code Type:       ARM64
+Platform:        macOS
+Analysis Tool:   /usr/bin/sample
+
+Call graph:
+    48 Thread_47870328   DispatchQueue_1: com.apple.main-thread  (serial)
+      48 start  (in dyld) + 6992  [0x188afd4e4]
+        48 main  (in busy) + 220  [0x102c0c9ac]  busy.swift:18
+          37 work(_:)  (in busy) + 292  [0x102c0cb64]  busy.swift:14
+          + 37 usleep  (in libsystem_c.dylib) + 68  [0x188d63bd8]
+          +   37 nanosleep  (in libsystem_c.dylib) + 220  [0x188d63cc0]
+          +     37 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x188e88308]
+          11 work(_:)  (in busy) + 212  [0x102c0cb14]  busy.swift:13
+            11 hash(_:)  (in busy) + 180  [0x102c0ccd4]  busy.swift:0
+              9 IndexingIterator.next()  (in libswiftCore.dylib) + 620  [0x19c765130]
+              ! 5 protocol witness for Collection.formIndex(after:) in conformance <> Range<A>  (in libswiftCore.dylib) + 1164  [0x19c8f5784]
+              ! : 4 specialized Collection._failEarlyRangeCheck(_:bounds:)  (in libswiftCore.dylib) + 168  [0x19ca7ee44]
+              ! : | 4 __swift_instantiateCanonicalPrespecializedGenericMetadata  (in libswiftCore.dylib) + 40  [0x19cac3c84]
+              ! : |   2 _swift_getGenericMetadata(swift::MetadataRequest, void const* const*, swift::TargetTypeContextDescriptor<swift::InProcess> const*)  (in libswiftCore.dylib) + 40  [0x19c6a2b20]
+              ! : |   + 2 getCache(swift::TargetTypeContextDescriptor<swift::InProcess> const&)  (in libswiftCore.dylib) + 664  [0x19c6a2280]
+              ! : |   +   2 swift::TargetContextDescriptor<swift::InProcess>::getGenericContext() const  (in libswiftCore.dylib) + 48,1152  [0x19c681740,0x19c681b90]
+              ! : |   2 _swift_getGenericMetadata(swift::MetadataRequest, void const* const*, swift::TargetTypeContextDescriptor<swift::InProcess> const*)  (in libswiftCore.dylib) + 264  [0x19c6a2c00]
+              ! : |     2 swift::LockingConcurrentMap<swift::GenericCacheEntry, swift::LockingConcurrentMapStorage<swift::GenericCacheEntry, (unsigned short)14>>::getOrInsert<swift::MetadataCacheKey, swift::MetadataRequest&, swift::TargetTypeContextDescriptor<swift::InProcess> const*&, void const* const*&>(swift::MetadataCacheKey, swift::MetadataRequest&, swift::TargetTypeContextDescriptor<swift::InProcess> const*&, void const* const*&)  (in libswiftCore.dylib) + 88  [0x19c6b60a0]
+              ! : |       2 swift::StableAddressConcurrentReadableHashMap<swift::GenericCacheEntry, swift::TaggedMetadataAllocator<(unsigned short)14>, swift::Mutex>::getOrInsert<swift::MetadataCacheKey, swift::MetadataWaitQueue::Worker&, swift::MetadataRequest&, swift::TargetTypeContextDescriptor<swift::InProcess> const*&, void const* const*&>(swift::MetadataCacheKey, swift::MetadataWaitQueue::Worker&, swift::MetadataRequest&, swift::TargetTypeContextDescriptor<swift::InProcess> const*&, void const* const*&)  (in libswiftCore.dylib) + 104  [0x19c6b62fc]
+              ! : |         2 swift::MetadataCacheKey::operator==(swift::MetadataCacheKey const&) const  (in libswiftCore.dylib) + 128  [0x19c6b242c]
+              ! : |           1 _platform_memcmp  (in libsystem_platform.dylib) + 88  [0x188ecff68]
+              ! : |           1 swift::MetadataCacheKey::operator==(swift::MetadataCacheKey const&) const  (in libswiftCore.dylib) + 128  [0x19c6b242c]
+              ! : 1 specialized Collection._failEarlyRangeCheck(_:bounds:)  (in libswiftCore.dylib) + 0  [0x19ca7ed9c]
+              ! 1 protocol witness for Collection.formIndex(after:) in conformance <> Range<A>  (in libswiftCore.dylib) + 916  [0x19c8f568c]
+              ! : 1 <deduplicated_symbol>  (in libswiftCore.dylib) + 0  [0x19cac5ccc]
+              ! 1 protocol witness for Collection.formIndex(after:) in conformance <> Range<A>  (in libswiftCore.dylib) + 1084  [0x19c8f5734]
+              ! : 1 _platform_memmove  (in libsystem_platform.dylib) + 428  [0x188ed250c]
+              ! 1 protocol witness for Collection.formIndex(after:) in conformance <> Range<A>  (in libswiftCore.dylib) + 1192  [0x19c8f57a0]
+              ! : 1 destroy for ClosedRange  (in libswiftCore.dylib) + 64  [0x19cac0128]
+              ! 1 protocol witness for Collection.formIndex(after:) in conformance <> Range<A>  (in libswiftCore.dylib) + 1392  [0x19c8f5868]
+              1 IndexingIterator.next()  (in libswiftCore.dylib) + 452  [0x19c765088]
+              ! 1 protocol witness for Collection.subscript.read in conformance <> Range<A>  (in libswiftCore.dylib) + 48  [0x19c8f4b90]
+              !   1 _xzm_xzone_malloc  (in libsystem_malloc.dylib) + 40  [0x188ce4978]
+              1 IndexingIterator.next()  (in libswiftCore.dylib) + 564  [0x19c7650f8]
+                1 swift::metadataimpl::ValueWitnesses<swift::metadataimpl::NativeBox<unsigned long long, 8ul, 8ul, 8ul>>::initializeWithCopy(swift::OpaqueValue*, swift::OpaqueValue*, swift::TargetMetadata<swift::InProcess> const*)  (in libswiftCore.dylib) + 4  [0x19c638e44]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Binary Images:
+       0x102c0c000 -        0x102c0d09f +busy (0) <9D7CA5C3-6993-44A3-BF2D-42E85EF7530E> /tmp/*/busy.app/busy
+       0x188e84000 -        0x188ec12f7  libsystem_kernel.dylib (12377.161.15.701.48) <ABE830C7-CBE9-3FEC-8F6D-97E5C691BD54> /usr/lib/system/libsystem_kernel.dylib

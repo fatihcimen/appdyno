@@ -154,7 +154,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   item.label = item.paletteLabel = MVWord(label[0]);
   // in the palette, what stands for it: the control itself is in one toolbar at a time
   if (!inserted) {
-    item.image = [NSImage imageWithSystemSymbolName:label[1] accessibilityDescription:item.label];
+    item.image = MVSystemSymbol(label[1], item.label);
     return item;
   }
   // in a view of its own, which the system gives the ground of its look as it does its own buttons

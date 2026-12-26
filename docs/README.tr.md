@@ -20,6 +20,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Gerçek bir iPhone](guides/iphone.tr.md)                 | imzalama dahil, bir iPhone hazırlamak                              |
 | [Gerçek bir Android telefon](guides/android-phone.tr.md) | kabloyla ya da Wi-Fi üzerinden bir telefon hazırlamak              |
 | [Linux](guides/linux.tr.md)                              | bir Android emulator'ını Linux'tan kullanmak                       |
+| [Buluttaki telefonlar](guides/cloud-phones.tr.md)        | BrowserStack'in ya da TestMu'nun gerçek telefonlarında çalıştırmak |
 | [Güncellemek](guides/updating.tr.md)                     | son sürüme geçmek                                                  |
 
 ## Bir iş yapmak
@@ -32,6 +33,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Ağı bilerek bozmak](guides/network-faults.tr.md)                 | sunucu hatasında ya da bağlantı yokken uygulamanın ne yaptığını görmek      |
 | [Elle kaydetmek](guides/record-a-flow.tr.md)                      | uygulamada gezinmek ve bunu test olarak saklamak                            |
 | [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek ve test olarak yeniden oynatmak                  |
+| [Maestro'dan geçmek](guides/move-from-maestro.tr.md)              | YAML testlerinizi flow olarak içe aktarmak                                  |
 | [GitHub Actions'ta testler](guides/flows-ci.tr.md)                | flow'ları her pull request'te çalıştırmak                                   |
 | [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek                               |
 | [CI'da performans kapısı](guides/performance-ci.tr.md)            | uygulamayı yavaşlatan bir pull request'i durdurmak                          |
@@ -47,7 +49,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 | sayfa                                                        | içindekiler                                                             |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| [Araçlar](reference/tools.tr.md)                             | tek ekranda 28 araç, sonra her biri bir örnek ve yanıtıyla              |
+| [Araçlar](reference/tools.tr.md)                             | tek ekranda 29 araç, sonra her biri bir örnek ve yanıtıyla              |
 | [Yanıtlar ve hedefler](reference/answers.tr.md)              | bir işlemin yanıtı, bir öğenin nasıl bulunduğu, ret kodları             |
 | [Ekranı okumak](reference/screen.tr.md)                      | öğeler, ref'ler, native view'lar ve ekran görüntüleri                   |
 | [Erişilebilirlik denetimi](reference/accessibility.tr.md)    | WCAG'ye göre neyin ölçüldüğü                                            |
@@ -58,8 +60,10 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Yakalama nerede görür](reference/network-sources.tr.md)     | probe, proxy ve trace                                                   |
 | [Web görünümleri](reference/web-views.tr.md)                 | uygulama içindeki bir sayfayı okumak, dokunmak ve ölçmek                |
 | [Loglar ve crash'ler](reference/logs.tr.md)                  | hangi cihazdan ne okunduğu                                              |
+| [Hata ayıklayıcı](reference/debugger.tr.md)                  | çalışan bir uygulama neden çöktü, dondu ya da yanlış değer gösteriyor   |
 | [Simulator ve emulator'lar](reference/virtual-devices.tr.md) | başlatmak, hafifletmek, indirmek ve paylaşmak                           |
 | [Kişiye sorulanlar](reference/approvals.tr.md)               | nasıl sorulduğu ve nasıl önceden izin verileceği                        |
+| [Ayrıntılarıyla güvenlik](reference/security-details.tr.md)  | her sınır neyi tutar, bir yakalama neyi görür, ne indirilir             |
 | [Komut satırı](reference/cli.tr.md)                          | her komut, sunucunun seçenekleri ve değişkenleri                        |
 | [Flow dosyaları](reference/flow-files.tr.md)                 | bir `.flow`'un her adımı, seçeneği ve denetimi                          |
 | [Bir flow'un ağı](reference/flow-network.tr.md)              | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                  |
@@ -94,6 +98,7 @@ Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../
 | sayfa                                                            | içindekiler                                                                          |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Mimari](architecture.tr.md)                                     | parçaların nasıl ve neden birleştiği                                                 |
+| [appdyno üzerinde çalışmak](reference/development.tr.md)         | linter'lar, cihaz suite'leri, boyutlar ve değişkenler                                |
 | [Denetimler](reference/ci.tr.md)                                 | hangi denetim ne zaman çalışır, cihaz suite'leri                                     |
 | [Sürüm çıkarmak](reference/release.tr.md)                        | bir sürümün adımları, kanıtı ve bir tag'in ne yaptığı                                |
 | [Araçların iç yapısı](reference/tools-internals.tr.md)           | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü                                |

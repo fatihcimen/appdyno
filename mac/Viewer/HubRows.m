@@ -14,19 +14,20 @@ static const double kPlaceSeconds = 0.18;
 
 NSString *MVDeviceSymbol(NSDictionary *device) {
   if ([device[@"model"] hasPrefix:@"iPad"]) return @"ipad";
-  return [device[@"platform"] isEqual:@"android"] ? @"candybarphone" : @"iphone";
+  return [device[@"platform"] isEqual:@"android"] ? @"smartphone" : @"iphone";
 }
 
 static BOOL matches(NSDictionary *device, NSString *words) {
   return MVHoldsWords([NSString stringWithFormat:@"%@ %@ %@", device[@"name"] ?: @"", device[@"model"] ?: @"", device[@"detail"] ?: @""], words);
 }
 
-/// A simulator's name, and the system it holds, which it carries in brackets.
+/// A simulator's or an emulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name) {
   NSRange open = [name rangeOfString:@" (" options:NSBackwardsSearch];
   if (open.location == NSNotFound || ![name hasSuffix:@")"]) return @[name, @""];
   NSString *inside = [name substringWithRange:NSMakeRange(NSMaxRange(open), name.length - NSMaxRange(open) - 1)];
-  BOOL system = [inside hasPrefix:@"iOS"] || [inside hasPrefix:@"Android"];
+  // an emulator's says the API level it was made with
+  BOOL system = [inside hasPrefix:@"iOS"] || [inside hasPrefix:@"Android"] || [inside hasPrefix:@"API"];
   return system ? @[[name substringToIndex:open.location], inside] : @[name, @""];
 }
 
@@ -100,7 +101,7 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   // in the accent while it runs, as a place's is, and quiet while there is nothing of it to see
   BOOL needs = device[@"need"] != nil, held = agentHolds(device);
   row.tint = [device[@"state"] isEqual:@"running"] && !needs ? NSColor.controlAccentColor : MVQuietColor();
-  row.dot = needs ? MVOrange() : stateColor(device);
+  row.dot = needs ? MVMarkAmber() : stateColor(device);
   row.dotShape = needs ? @"exclamationmark.triangle.fill" : held                          ? @"sparkles"
                                                         : [device[@"mirrored"] boolValue] ? @"macwindow"
                                                                                           : @"play.circle.fill";
@@ -144,7 +145,7 @@ static MVRow *goneRow(NSDictionary *device) {
   row.detail = MVWord(@"Unplugged");
   row.dot = nil;
   row.symbol = @"cable.connector.slash";
-  row.tint = MVOrange();
+  row.tint = MVMarkAmber();
   return row;
 }
 
@@ -175,7 +176,7 @@ static MVRow *noneRow(NSString *kind) {
   NSDictionary<NSString *, NSArray<NSString *> *> *words = @{
     @"phone": @[@"No phone yet", @"cable.connector", @"Connect…"],
     @"simulator": @[@"No simulator yet", @"iphone", @"New…"],
-    @"emulator": @[@"No emulator yet", @"candybarphone", @"New…"],
+    @"emulator": @[@"No emulator yet", @"smartphone", @"New…"],
   };
   MVRow *row = sayRow(kind, MVWord(words[kind][0]), @"", words[kind][1]);
   row.button = words[kind][2];

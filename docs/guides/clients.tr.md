@@ -37,6 +37,25 @@ restart a client for it to see the change
 
 Node 22 ya da üstü gerekir. Node yoksa kendi Node'unu taşıyan ve istemcileri tek tıklamayla ekleyen [Mac uygulamasını](mac-app.tr.md) kullanın.
 
+## Çalıştığını doğrulayın
+
+```sh
+npx -y appdyno install --check              # her istemcinin çalıştırdığını başlatır
+npx -y appdyno install --check --serial S   # ve o cihazı onun üzerinden okutur
+```
+
+Hiçbir ayarı değiştirmez. appdyno'nun ekli olduğu her istemci için, o istemcinin kendi girdisini istemcinin yapacağı gibi çalıştırır ve araçlarını ister. `--serial` ile ardından yalnızca o cihazın ekranını gerçek bir çağrıyla okutur:
+
+```text
+ok   Gemini CLI: its server started, lists 29 tools and read the screen of iPhone 17 Pro
+```
+
+- Bir sunucu başlamadıysa ya da adını verdiğiniz cihaz okunamadıysa 1 ile çıkar ve nedenini söyler.
+- `--serial` olmadan hiçbir cihazı çağırmaz, okunabilecek birinin adını verir. `appdyno devices` hepsini listeler.
+- İstemcinin kendisi adına konuşmaz: onu yine yeniden başlatmanız gerekir, sunucuyu kendi listesinde o gösterir.
+
+[Mac uygulamasında](mac-app.tr.md) **Yapay Zekâ İstemcileri** içindeki **Test Et** aynısını yapar, bir cihazın yanındaki **Ekranını Oku** da o cihazı okutur.
+
 ## appdyno'yu güncel tutmak
 
 `npx -y appdyno` ile bir istemci her açılışta npm'e son sürümü sorar. Ne zaman değişeceğini kendiniz seçmek için appdyno'yu bir kez kurun; istemci artık o kurulumu çalıştırır:

@@ -57,7 +57,7 @@ export function flowsTagged(
 }
 
 /** The folder all of a run's files share: a file is named by its path under it, so two smoke.flow in two folders are two. */
-const sharedBy = (files: string[]) =>
+export const sharedBy = (files: string[]) =>
   files
     .map((f) => dirname(resolve(f)))
     .reduce(

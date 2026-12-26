@@ -4,6 +4,9 @@ import type { Socket } from 'node:net';
 import type { Writable } from 'node:stream';
 import {
   BODY_CAP,
+  isImage,
+  isText,
+  LONG_CAP,
   sleep,
   type NetworkControl,
   type NetworkEntry,
@@ -139,6 +142,10 @@ async function ruled(
   }
 }
 
+/** The most that is kept of an answer: of a text or a picture all that a long one may have, where bodies are kept. */
+const capOf = (type: string | undefined, bodies: boolean) =>
+  bodies && (isText(type) || isImage(type)) ? LONG_CAP : BODY_CAP;
+
 /**
  * One request of the app, as the probe takes one: a line as it starts; its body read first where it is kept or a rule
  * asks what it holds, within the cap; the first rule that takes it, the throttle's wait and the rule's; then a failure,
@@ -253,13 +260,14 @@ export async function exchange(
       );
     }
   };
-  /** Bytes to the app at the throttle's pace down, kept to the cap. */
+  /** Bytes to the app at the throttle's pace down, kept to the most of its kind that is. */
   const pass = async (chunk: Buffer) => {
+    const cap = capOf(response.type, c.bodies);
     received += chunk.length;
     events?.push(chunk);
-    if (keptBytes < BODY_CAP) {
-      kept.push(chunk.subarray(0, BODY_CAP - keptBytes));
-      keptBytes += Math.min(chunk.length, BODY_CAP - keptBytes);
+    if (keptBytes < cap) {
+      kept.push(chunk.subarray(0, cap - keptBytes));
+      keptBytes += Math.min(chunk.length, cap - keptBytes);
     }
     await sleep(p.link.passed(DOWN, c.throttle?.down ?? 0, chunk.length) - Date.now());
     if (!res.write(chunk))
