@@ -112,7 +112,7 @@ Bu servisler bir programın ekrana dokunmasına, onu okumasına ve görüntüsü
 | -------------------------------------------------- | ----------------------------------------------------------------------------- |
 | ağı yakalamak, taklit etmek ya da bozmak           | makinenize bağlı bir simulator, emulator ya da telefon                        |
 | performans ölçmek, `--measure` dahil               | aynısı                                                                        |
-| ekranı döndürmek dışındaki cihaz ayarları          | aynısı                                                                        |
+| konum ve ekranı döndürmek dışındaki cihaz ayarları | aynısı                                                                        |
 | push'lar, aramalar, Face ID ve parmak izi          | aynısı                                                                        |
 | uygulamanın dosyaları, görünümleri ve logu         | log, oturumun sayfasında                                                      |
 | canlı pencere ve appdyno'nun kendi videosu         | video, oturumun sayfasında                                                    |

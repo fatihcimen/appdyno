@@ -108,16 +108,16 @@ A session that ended is never started again by itself: the next call is refused 
 
 These services let a program touch the screen, read it and take pictures. They give no way to the device itself, so the rest is refused with `UNSUPPORTED`, never made up:
 
-| not there                                              | instead                                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------------------- |
-| capturing, mocking or breaking the network             | a simulator, an emulator or a phone joined to your machine                |
-| measuring performance, `--measure` included            | the same                                                                  |
-| device settings but turning the screen                 | the same                                                                  |
-| pushes, calls, Face ID and fingerprints                | the same                                                                  |
-| the app's files, its views and its log                 | the log is on the session's page                                          |
-| the live window, and a video of appdyno's own          | the video is on the session's page                                        |
-| `fresh clear` and permissions given ahead on an iPhone | each install begins on a clean phone; answer the app's own prompt         |
-| a server on your machine or in a private network       | a test server the internet can reach: appdyno opens none of their tunnels |
+| not there                                               | instead                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| capturing, mocking or breaking the network              | a simulator, an emulator or a phone joined to your machine                |
+| measuring performance, `--measure` included             | the same                                                                  |
+| device settings but the location and turning the screen | the same                                                                  |
+| pushes, calls, Face ID and fingerprints                 | the same                                                                  |
+| the app's files, its views and its log                  | the log is on the session's page                                          |
+| the live window, and a video of appdyno's own           | the video is on the session's page                                        |
+| `fresh clear` and permissions given ahead on an iPhone  | each install begins on a clean phone; answer the app's own prompt         |
+| a server on your machine or in a private network        | a test server the internet can reach: appdyno opens none of their tunnels |
 
 Both services sign an iOS build again with a certificate of theirs, so a feature that needs your own, such as push, may not work there.
 
