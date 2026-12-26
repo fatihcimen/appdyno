@@ -4,9 +4,9 @@ import CoreGraphics
 /// the top of each element in it, counted from the top of its document, and its height a thousandth more: 84 pt at the
 /// end of an article of 84,000, where a tap met another link. Its left and its width are as drawn, and so is the
 /// document's top. The page itself says whole points, so its elements tell whether they were stretched.
-public struct StretchedPage: Equatable {
+struct StretchedPage: Equatable {
     /// Where the page's document begins on the screen.
-    public let top: CGFloat
+    let top: CGFloat
     static let stretch: CGFloat = 1.001
     /// How many elements of a page are looked at to know it for stretched.
     static let looked = 32
@@ -30,7 +30,7 @@ public struct StretchedPage: Equatable {
 
     /// The frame of an element read by itself, on the screen: as drawn where its height says it was stretched, else as
     /// it is told. The page may have moved since `top` was read: 1,000 pt of that are one point here.
-    public func drawn(_ frame: CGRect) -> CGRect {
+    func drawn(_ frame: CGRect) -> CGRect {
         !isWhole(frame.height, within: 0.0005) && isWhole(frame.height / StretchedPage.stretch, within: 0.0005)
             ? shrunk(frame) : frame
     }
@@ -40,7 +40,7 @@ private func isWhole(_ number: CGFloat, within: CGFloat) -> Bool { abs(number - 
 
 /// `frames`, level by level with their `parents`, those of a web page's elements as they are drawn, and the pages that
 /// were told otherwise. The page is the innermost web view's: boxes of one child each, then its document.
-public func asDrawn(_ frames: [CGRect], parents: [Int], isWebView: [Bool])
+func asDrawn(_ frames: [CGRect], parents: [Int], isWebView: [Bool])
     -> (frames: [CGRect], pages: [StretchedPage]) {
     guard isWebView.contains(true) else { return (frames, []) }
     var children = [[Int]](repeating: [], count: frames.count)

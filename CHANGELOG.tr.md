@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- **iOS: paylaşım sheet'inin içindekiler durdukları yerde okunuyor; dokunuş ve kaydırma da oraya gidiyor.** Onları başka bir süreç çizdiği için iOS satırlarını sheet'in kendi köşesinden sayarak bildiriyor: Kopyala, olduğundan 480 nokta yukarıda okunuyordu; ona dokunuş sheet'in üstündeki sayfaya gidip sheet'i kapatıyor, yanıt da `tapped` diyordu.
 - `until` ya da `exact` bir `distance` ile `swipe_screen`, açık duran ve içinde kayacak bir şey olmayan bir menünün, sheet'in ya da iletişim kutusunun dışına kaydırma göndermiyor: neyin açık olduğunu ve nasıl kapandığını söylüyor. İkinci hareket dışarıda başlıyor, uygulamanın "Emin misiniz?" sorusunu yanıtlanmadan kapatıyor, yanıt da bundan söz etmiyordu. iOS'ta bir uyarının, action sheet'in ya da kısa bir menünün üstünden geçen hareket düğmelerinden birinin üstünde bitip ona basıyordu, **Delete** olsa bile, yanıt da `found` diyordu.
 - `until` ile `swipe_screen`, kendi kaydırması içinde aradığı sheet'i kapatınca duruyor ve bunu söylüyor; sheet'in en üstünde aşağı kaydırmak onu kapatır: `swipe 1 closed the sheet that was open over the app ("Choose a plan"), and no more were sent`. Altındaki ekranda aramayı sürdürüyor, o listenin bittiğini söylüyordu.
 - iOS: `distance` ve `exact` ile `swipe_screen`, satırları içlerindeki metinle adlandırılan listelerde de çalışıyor; listelerin çoğu böyledir. Listeyi kaydırıyor, ardından ekranda ölçü alacak bir şey kalmadığını söylüyordu.
