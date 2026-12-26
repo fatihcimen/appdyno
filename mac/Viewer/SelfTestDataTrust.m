@@ -48,6 +48,20 @@ static void checkMasked(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) 
   MVCheck(@"data: a value hidden is no value to set: its field starts empty, and Set sends only what is typed in it", [whole isEqual:@"hello"] && !hidden.length && !unasked && [sent.lastObject[@"value"] isEqual:@"new"], [NSString stringWithFormat:@"%@ | %@ | %lu %@", whole, hidden, unasked, sent]);
 }
 
+/// The pane hidden with real values shown, and shown again: none of them stands, and the part shown is read again.
+static void checkForgets(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [pane choosePart:MVDataPrefs];
+  [pane show:prefsOf(@"fixture-not-a-secret")];
+  [pane choose:@"p:dev.app\ngreeting"];
+  [window showPane:MVPaneLogs];
+  [sent removeAllObjects];
+  [window showPane:MVPaneData];
+  [pane show:filesOf(@"dev.app", NO)];
+  NSString *typed = ((NSTextField *)[pane valueForKey:@"_value"]).stringValue;
+  BOOL reads = [[sent valueForKey:@"part"] containsObject:@"prefs"];
+  MVCheck(@"data: shown again, no value it showed before stands in its list, its card or its field, and the part shown is read again", !pane.rows.count && ![pane.preview containsString:@"fixture"] && !typed.length && reads, [NSString stringWithFormat:@"%lu rows | %@ | %@ | %@", pane.rows.count, pane.preview, typed, sent]);
+}
+
 /// An answer that comes late, once another row was chosen, is not shown as that row's.
 static void checkLate(MVDataPane *pane) {
   [pane show:filesOf(@"dev.app", NO)];
@@ -76,6 +90,7 @@ void MVCheckDataTrust(MVWindow *window, MVDataPane *pane) {
     [sent addObject:message];
   };
   checkMasked(pane, sent);
+  checkForgets(window, pane, sent);
   checkLate(pane);
   pane.onSend = send;
 }

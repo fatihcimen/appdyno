@@ -177,9 +177,14 @@ extension MVDataPart {
       if !watching {
         realBox.state = .off
         told = DataTold()
+        awaited = nil
+        value.stringValue = ""
+        if !isShut { sayNone(MVWord("Reading the app's data"), waits: true) }
         head.clear()
       }
       MVPaneWatch(self, "data", watching, nil)
+      // shown again, the parent reads the files alone
+      if watching, part != .files, !isShut { read() }
     }
   }
 
