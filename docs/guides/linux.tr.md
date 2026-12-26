@@ -4,7 +4,7 @@
 
 appdyno'yu Linux'ta bir Android emulator'ını kullanmak için kurun: MCP sunucusu, komut satırı ve TypeScript kütüphanesi.
 
-iOS cihazları, canlı pencere, hub ve Mac uygulaması bir Mac ister. Linux'ta her biri tek satırla reddedilir, örneğin `iOS devices need a Mac; this host is Linux`.
+iOS cihazları, canlı pencere, hub ve Mac uygulaması bir Mac ister. Linux'ta her biri tek satırla reddedilir, örneğin `iOS devices need a Mac; this host is Linux`. [Buluttaki bir iPhone](cloud-phones.tr.md) ise Mac istemez.
 
 ## Kurun
 

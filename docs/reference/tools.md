@@ -74,9 +74,9 @@ Each entry has one shape: when to use the tool, its inputs, a call's arguments w
 
 Call it first, or when a device does not answer. It touches nothing.
 
-| tool           | what it does                                                                                                                                                                                                                                    | inputs     |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `list_devices` | Connected phones, simulators and emulators: which this server may drive, who holds each, and what blocks each; with `selected`, the device in use: its model, OS version, screen, agent version and the app in front, and an iPhone's readiness | `selected` |
+| tool           | what it does                                                                                                                                                                                                                                                                                                                                                          | inputs              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `list_devices` | Connected phones, simulators and emulators: which this server may drive, who holds each, and what blocks each; with `selected`, the device in use: its model, OS version, screen, agent version and the app in front, and an iPhone's readiness; with `cloud`, words of a phone, what [BrowserStack and TestMu](../guides/cloud-phones.md) offer in place of all that | `selected`; `cloud` |
 
 ```json
 {}

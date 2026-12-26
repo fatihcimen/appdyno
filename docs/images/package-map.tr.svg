@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 734" width="960" height="734" role="img" aria-labelledby="title desc">
   <title id="title">Paket haritası</title>
-  <desc id="desc">Yayımlanan paket appdyno en üstte durur ve geri kalanını birbirine bağlar. Altında, araçlar olan ops’u içe aktaran mcp, cli ve hub vardır. ops, flows ve perf’i içe aktarır. Hepsi core ve protocol’ü içe aktarabilir. İki sürücünün, driver-android ve driver-apple’ın adını yalnızca en üstteki paket anar. Her sürücü cihazdaki native kodla konuşur, pencereyi de core başlatır.</desc>
+  <desc id="desc">Yayımlanan paket appdyno en üstte durur ve geri kalanını birbirine bağlar. Altında, araçlar olan ops’u içe aktaran mcp, cli ve hub vardır. ops, flows ve perf’i içe aktarır. Hepsi core ve protocol’ü içe aktarabilir. Üç sürücünün, driver-android, driver-apple ve driver-cloud’un adını yalnızca en üstteki paket anar. İlk ikisi cihazdaki native kodla, driver-cloud ise bir cihaz servisinin hub’ıyla konuşur; pencereyi de core başlatır.</desc>
   <style>
     svg { --ground: #EEF0FF; --card: #FFFFFF; --ink: #0A0E2E; --soft: #3D4570; --host: #2447E0; --device: #7A2EE0; --person: #A8189A; --host-band: #2447E01A; --device-band: #7A2EE01A; }
     text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: var(--ink); }
@@ -93,6 +93,11 @@
     <text class="name" x="460" y="308">driver-apple</text>
     <text class="text" x="460" y="332">simulator'lar ve iPhone’lar</text>
   </g>
+  <g data-package="driver-cloud" data-row="3">
+    <rect class="card s-d" x="444" y="384" width="188" height="72" rx="12"/>
+    <text class="name" x="460" y="414">driver-cloud</text>
+    <text class="text" x="460" y="438">bir servisin telefonları</text>
+  </g>
 
   <g data-package="core" data-row="4">
     <rect class="card s-h" x="32" y="490" width="600" height="60" rx="12"/>
@@ -117,6 +122,7 @@
   <!-- wired at the top: a driver is reached by no one else -->
   <path class="line dash s-d" marker-end="url(#ad)" d="M538 132V164"/>
   <path class="line dash s-d" marker-end="url(#ad)" d="M435 132V314H442"/>
+  <path class="line dash s-d" marker-end="url(#ad)" d="M435 314V420H442"/>
 
   <!-- what runs elsewhere -->
   <rect class="band-d" x="700" y="60" width="236" height="566" rx="20"/>

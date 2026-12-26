@@ -4,7 +4,7 @@
 
 Set up appdyno on Linux to drive an Android emulator: the MCP server, the command line and the TypeScript library.
 
-iOS devices, the live window, the hub and the Mac app need a Mac. On Linux each is refused in one line, such as `iOS devices need a Mac; this host is Linux`.
+iOS devices, the live window, the hub and the Mac app need a Mac. On Linux each is refused in one line, such as `iOS devices need a Mac; this host is Linux`. [An iPhone in the cloud](cloud-phones.md) does not.
 
 ## Set it up
 

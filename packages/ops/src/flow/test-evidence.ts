@@ -74,7 +74,7 @@ export async function keepEvidence(
 export function evidenceOf(saved: string[] = [], pathOf: (file: string) => string): Evidence {
   const named = (name: RegExp) => saved.find((f) => name.test(basename(f)));
   const kinds = {
-    shot: named(/^screen\.(jpg|png)$/),
+    shot: named(/^screen\.(jpg|(plain\.)?png)$/),
     shotMarked: named(/^screen-marked\.png$/),
     tree: named(/^tree\.json$/),
     log: named(/^log\.txt$/),

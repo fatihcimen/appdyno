@@ -133,7 +133,7 @@ Bir öğenin parola alanı olduğu ya da gizli bir değer tuttuğu yerde boyanı
 
 Geçmeyen bir teardown'ın, bir cleanup'ın ve ölçülen bir dosyanın kapısının kendi durumu vardır, `login.flow (teardown)` gibi. Çalıştırmayı bütün olarak başarısız kılan şey `run` suite'inin, eksik bir parça için `shards` suite'inin bir durumudur.
 
-CI sistemleri farklı biçimler okuduğu için her hatanın dosyaları iki biçimde adlandırılır: bir `attachment` özelliği ve `system-out` içinde bir `[[ATTACHMENT|path]]` satırı. Yol, komutun çalıştığı klasöre göredir. Her durumda ayrıca `appdyno.device`, `appdyno.commit` ve `appdyno.rerun` vardır.
+CI sistemleri farklı biçimler okuduğu için her hatanın dosyaları iki biçimde adlandırılır: bir `attachment` özelliği ve `system-out` içinde bir `[[ATTACHMENT|path]]` satırı. Yol, komutun çalıştığı klasöre göredir. Her durumda ayrıca `appdyno.device`, `appdyno.commit` ve `appdyno.rerun` vardır; [buluttaki bir telefonda](../guides/cloud-phones.tr.md) çalışan birinde de `appdyno.session`, oradaki oturumunun sayfası.
 
 `login.flow (measure)`, kapı dosyaya yavaşladı dediğinde bir `<failure>`, karar veremediğinde `<skipped message="inconclusive: ...">` olur.
 

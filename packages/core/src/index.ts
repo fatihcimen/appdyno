@@ -36,6 +36,7 @@ export * from './background-end.js';
 export * from './app-data.js';
 export * from './device-apps.js';
 export * from './device-capture.js';
+export * from './device-cloud.js';
 export * from './device-conditions.js';
 export * from './device-logs.js';
 export * from './device-network.js';

@@ -109,7 +109,7 @@ It spends model usage, and one run of a task is one observation: a model does no
 
 ## Where code belongs
 
-- **`packages/core`** holds what both drivers do. It may import `protocol` and nothing else, and `driver-android` and `driver-apple` never import each other. `boundaries.test.ts` has each package's rule. A package's tests follow the same one, except the few that test lists by name.
+- **`packages/core`** holds what both drivers do. It may import `protocol` and nothing else, and `driver-android`, `driver-apple` and `driver-cloud` never import each other. `boundaries.test.ts` has each package's rule. A package's tests follow the same one, except the few that test lists by name.
 - **`packages/ops`** is what a client calls, and `packages/hub` the hub's and a window's controller on top of it. What the hub takes from `ops` is what `ops` lets out in its `index.ts`.
 - **`ios/RunnerCore`** holds what the iOS runner decides without a device. The Android agent's is a class of its own with no framework in it, where a unit test reaches it.
 

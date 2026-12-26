@@ -20,6 +20,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [A real iPhone](guides/iphone.md)                 | get an iPhone ready, signing included                                  |
 | [A real Android phone](guides/android-phone.md)   | get a phone ready, on a cable or over Wi-Fi                            |
 | [Linux](guides/linux.md)                          | drive an Android emulator from Linux                                   |
+| [Phones in the cloud](guides/cloud-phones.md)     | run on the real phones of BrowserStack or TestMu                       |
 | [Updating](guides/updating.md)                    | move to the latest release                                             |
 
 ## Do a task

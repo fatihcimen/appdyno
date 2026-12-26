@@ -77,6 +77,8 @@ Bir yanıtta ajanın okuyacağı sözler olan `text`, `images` ve aynı bilgiyi 
 
 Seri numarasıyla adlandırılan bir cihaz, `waitMs` vermezseniz beklenmez. `APPDYNO_SHARE=1`, `share` vermeyen bir program için `share: true`'nun yaptığını yapar.
 
+`browserstack:Google Pixel 9-16.0` [buluttaki bir telefonu](../guides/cloud-phones.tr.md) adlandırır. `manage_app` `install` çağrısından `close` çağrısına kadar ücretlenir ve bir program onun için seçenek vermez.
+
 ### Neler yapabilir
 
 | ne                                                       | seçenek verilmezse                                                           | yoksa ret             |
