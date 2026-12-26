@@ -1,5 +1,5 @@
 import { fold, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
+import { bodyHas, bodyMatch, isBrokenJson, jsonOf, valueAt, valueText } from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
 import type { Detail } from './network-detail.js';
 import { cleanHeaders } from './network-har.js';
@@ -95,11 +95,18 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
     return part === 'header' ? headersHold(d, rest, clean) : everywhere(e, d);
   };
 
+  /** Why a value may stand in a body though none was read there: what was kept of it, or that it does not read as JSON. */
+  const lacks = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
+    lacking(e, d, side) ??
+    (match.path && textsOf(e, d, bodyOf(d, side)).some(isBrokenJson)
+      ? `its ${e.kind ? 'messages begin' : `${side} body begins`} as JSON and ${e.kind ? 'do' : 'does'} not read as it`
+      : undefined);
+
   /** Why a request may hold it though nothing kept of it does. */
   const mayHold = (e: NetworkEntry, d: NetworkDetail | undefined) => {
     if (part === 'header') return d ? undefined : 'its headers and bodies were not kept';
-    if (part === 'request' || part === 'response') return lacking(e, d, part);
-    return lacking(e, d, 'request') ?? lacking(e, d, 'response');
+    if (part === 'request' || part === 'response') return lacks(e, d, part);
+    return lacks(e, d, 'request') ?? lacks(e, d, 'response');
   };
 
   /** What a request that fits in all else has in place of it, for a check that found none. */
@@ -118,15 +125,15 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
         : '';
     if (part === 'header') return `${headersInstead(d, rest, clean)}${elsewhere}`;
     const side = part === 'response' ? 'response' : 'request';
-    const lacks = lacking(e, d, side);
+    const why = lacks(e, d, side);
     const text = bodyOf(d, side);
     const json = match.path ? jsonOf(text) : undefined;
     const found = json && match.path ? valueAt(json.value, match.path) : undefined;
     if (found !== undefined)
       return `its ${side} body has ${clean(keyed(match.path?.at(-1), found)).slice(0, 200)}${elsewhere}`;
     if (text === undefined)
-      return `${lacks ?? `its ${side} body was not kept, or is no text`}${elsewhere}`;
-    return `${lacks ? `${lacks}, with no ${asked}` : `its ${side} body has no ${asked}`}${elsewhere}`;
+      return `${why ?? `its ${side} body was not kept, or is no text`}${elsewhere}`;
+    return `${why ? `${why}, with no ${asked}` : `its ${side} body has no ${asked}`}${elsewhere}`;
   };
 
   /** Whether any part of it holds it, asked of or not. */

@@ -5,7 +5,7 @@ import { harMessages, messagesIn, socketIn, type HarSocket } from './network-mes
 import { ToolError } from './tool.js';
 
 type HarHeader = { name?: string; value?: string };
-type Posted = { mimeType?: string; text?: string; params?: HarHeader[] };
+type Posted = { mimeType?: string; text?: string; params?: HarHeader[]; _opened?: unknown };
 /** What a HAR file holds of a request: each part as a file may lack it. */
 export type HarEntry = {
   _id?: unknown;
@@ -255,6 +255,7 @@ export function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
     ...(sent.text !== undefined && { requestBody: sent.text }),
     ...(sent.image && { requestImage: sent.image }),
     ...(sentSize >= 0 && { requestBodySize: sentSize }),
+    ...(posted?._opened === true && { requestOpened: true }),
     ...(got.text !== undefined && { responseBody: got.text }),
     ...(got.image && { responseImage: got.image }),
     ...(gotSize >= 0 && { responseBodySize: gotSize }),
@@ -352,7 +353,12 @@ export async function harOf(
           headersSize: -1,
           bodySize: wholeSize(d?.requestBodySize, d?.requestBody, sent) ?? -1,
           ...(sent !== undefined && {
-            postData: { mimeType: typeOf(d?.requestHeaders), text: sent },
+            // sent compressed, and here as the text that opened to
+            postData: {
+              mimeType: typeOf(d?.requestHeaders),
+              text: sent,
+              ...(d?.requestOpened && { _opened: true }),
+            },
           }),
         },
         response: {

@@ -40,6 +40,7 @@
 ### Değişenler
 
 - Maestro YAML olarak dışa aktarılıp yeniden içe aktarılan bir flow aynı flow. Maestro komutlarının bir adım hakkında söylemediği şey, örneğin bir `type` adımının alanı, üstlerinde Maestro'nun atladığı bir yorumda duruyor: `# flow: …`.
+- Bir kuralın `has=`'i, akışların `request` adımı ve `check`, isteğin gövdesine 4 MB'a kadar bütün olarak bakıyor; `bodies` ile gövde onlar için bütün saklanıyor. Sıkıştırılmış gövde önce açılıyor, appdyno'nun proxy'sinden parça parça geçen gövdenin tamamı bekleniyor. Önceden 64 kB'ı aşan, sıkıştırılmış ya da parça parça gelen gövdeyi kural atlıyor, denetim de sonuç söyleyemiyordu. Uzun gövdeler için kayıt başına 20 MB yer var; bu dolunca her biri, yanıtlarda hep olduğu gibi, 64 kB'a kadar saklanıyor.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.
@@ -85,8 +86,11 @@
 
 ### Düzeltilenler
 
+- Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
+- `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.
+- Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
-- **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emülatördeki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
+- **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emulator'daki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.
 - Duraklatılmış bir yanıtın başka bir başlığı değiştirildiğinde her `Set-Cookie` ayrı bir başlık olarak kalıyor. Hepsi tek başlıkta birleşiyordu ve uygulama tek, bozuk bir çerez saklıyordu.
 - Ağ penceresinde açık olan istek, süren yakalamanın isteği. Her yakalama isteklerini 0'dan numaralar; kart, yeni isteğin satırı yanında bir önceki yakalamanın aynı numaralı isteğini göstermeyi sürdürüyor, **cURL Olarak Kopyala** ise yenisini kopyalıyordu.

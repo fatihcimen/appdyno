@@ -54,7 +54,7 @@ NSString *MVNetworkFigures(NSDictionary *e) {
   // what of a rule could not be set, and why, as an agent reads it beside `changed`
   if ([e[@"unset"] isKindOfClass:NSString.class] && [e[@"unset"] length]) [parts addObject:MVFormat(@"Not set: %@", @[MVSentence(e[@"unset"])])];
   // a rule that asks what the body holds passed it over unread, which reads as a rule that does not work
-  if ([e[@"unasked"] isKindOfClass:NSString.class]) [parts addObject:MVWord(@"A rule could not look in its body: over 64 KB, compressed or of no stated length")];
+  if ([e[@"unasked"] isKindOfClass:NSString.class]) [parts addObject:MVWord(@"A rule could not look in its body: over 4 MB, or sent in a way that cannot be read whole")];
   return [parts componentsJoinedByString:@" · "];
 }
 

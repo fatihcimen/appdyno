@@ -215,7 +215,7 @@ describe("appdyno's proxy", () => {
     ];
     set(lines);
     const small = '{"user":{"id":7}}';
-    const large = JSON.stringify({ user: { id: 7 }, pad: 'x'.repeat(70 * 1024) });
+    const large = JSON.stringify({ user: { id: 7 }, pad: 'x'.repeat(4 * 1024 * 1024) });
     const post = async (path: string, body: string, headers: Record<string, string> = {}) => {
       const r = await viaProxy(proxy.port, http(path), { method: 'POST', body, headers });
       const { how, rule, unasked } = await ended(dir);
@@ -223,13 +223,14 @@ describe("appdyno's proxy", () => {
     };
     const [, asks, other] = rulesOf(lines.map(ruleLine)).map((r) => r.id);
     expect(await post('/x', small)).toEqual({ status: 203, how: 'mocked', rule: asks });
-    // over what is kept, compressed, and of no stated length: each goes on, and its line says which rule did not look
+    // over what is kept, said to be gzip that is none, and by an encoding not opened: each goes on, and its line says
+    // which rule did not look
     expect(await post('/x', large)).toEqual({ status: 200, unasked: asks });
     expect(await post('/x', small, { 'Content-Encoding': 'gzip' })).toEqual({
       status: 200,
       unasked: asks,
     });
-    expect(await post('/x', small, { 'Transfer-Encoding': 'chunked' })).toEqual({
+    expect(await post('/x', small, { 'Content-Encoding': 'zstd' })).toEqual({
       status: 200,
       unasked: asks,
     });
@@ -241,7 +242,8 @@ describe("appdyno's proxy", () => {
       unasked: asks,
     });
     // an agent reads both, and how often the rule was passed over
-    const said = 'a body over 64 kB, compressed or of no stated length is not read';
+    const said =
+      'a body over 4 MB is not read, nor one compressed or sent in parts that could not be read whole';
     expect(howOf(await ended(dir))).toBe(
       ` [mocked] [rule ${String(asks)} did not look in its body: ${said}]`,
     );
