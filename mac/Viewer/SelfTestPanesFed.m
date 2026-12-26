@@ -209,3 +209,19 @@ void MVCheckPushFed(void) {
   NSDictionary *state = pane.state;
   MVCheck(@"push: fed types and apps with a key missing or of another type, it stays up and offers the next that are right", fed > 400 && [state[@"chosen"] isEqual:@"rich"] && [state[@"fields"] isEqual:@[@"title", @"data"]] && [state[@"cannot"] length] && [state[@"send"] boolValue], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, state]);
 }
+
+void MVCheckApprovalFed(MVWindow *window) {
+  NSDictionary *right = @{@"id": @"q9", @"doing": @"Clear the data of dev.app", @"lost": @"All it keeps there is lost for good", @"device": @"Fake Phone", @"client": @"Test Client"};
+  // a sound is a number told as one, and one fed at odds would be heard on the Mac this runs on
+  NSUInteger fed = feed(right, ^(NSDictionary *question) {
+    [window askApproval:question];
+    [window askApproval:@{}];
+  });
+  [window askApproval:right];
+  MVSheetIn(window.nsWindow, NULL);
+  NSUInteger sheets = window.nsWindow.sheets.count;
+  NSButton *deny = MVFindControl(window.nsWindow.attachedSheet.contentView, @"approvalDeny");
+  [window askApproval:@{}];
+  MVPump(0.2);
+  MVCheck(@"approval: fed questions with a key missing or of another type, the window stays up and asks the next that is right, alone", fed > 60 && sheets == 1 && deny && !window.nsWindow.attachedSheet, [NSString stringWithFormat:@"%lu fed; %lu sheets", (unsigned long)fed, (unsigned long)sheets]);
+}

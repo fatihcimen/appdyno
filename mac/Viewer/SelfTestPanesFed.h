@@ -1,5 +1,5 @@
 // Panes fed messages that are wrong: each stays up, and shows the next that is right.
-#import <Foundation/Foundation.h>
+#import "Window.h"
 
 /// The Logs pane's lines and its crash reports.
 void MVCheckLogsFed(void);
@@ -11,3 +11,5 @@ void MVCheckPathFed(void);
 void MVCheckPoolFed(void);
 /// The Push pane's types and apps.
 void MVCheckPushFed(void);
+/// The app's own question, asked in the window's sheet.
+void MVCheckApprovalFed(MVWindow *window);
