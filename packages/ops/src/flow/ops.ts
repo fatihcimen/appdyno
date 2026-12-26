@@ -26,6 +26,7 @@ import {
   stepsOf,
 } from './shared.js';
 import { inside, writeInside } from '../writes.js';
+import { imported } from './import.js';
 import { MOST_HELD } from '../holdings.js';
 import { deviceLines, heldDevices, replayHeld, runHeld } from './test-held.js';
 import { flowFiles, flowsTagged } from './test-plan.js';
@@ -155,9 +156,9 @@ const wholeRuns = <T extends Op>(op: T): T => ({
 
 /** What run_flow's inputs are, each with the actions that take it. */
 const FLOW_WORDS = {
-  action: 'save: write one stopped with no file; export: Maestro YAML',
-  file: 'the .flow; test: or a folder of them',
-  to: 'test: report folder, default appdyno-artifacts; export: a .yaml',
+  action: 'save: write one stopped with no file; export, import: Maestro YAML',
+  file: 'the .flow; test: or a folder; import: a .yaml or folder',
+  to: 'test: report folder, default appdyno-artifacts; export: a .yaml; import: a folder, none only shows',
   from: 'run: the step to begin at, from 1',
   params: 'NAME=value: recorded, the value becomes ${NAME}; run, test fill it',
   envFile: 'run, test: params as NAME=value lines',
@@ -180,7 +181,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       words: FLOW_WORDS,
       input: z
         .object({
-          action: z.enum(['record', 'stop', 'save', 'run', 'test', 'export']),
+          action: z.enum(['record', 'stop', 'save', 'run', 'test', 'export', 'import']),
           file: z.string().max(1_000).optional(),
           to: z.string().max(1_000).optional(),
           from: z.number().refine(Number.isInteger, 'a step number').optional(),
@@ -227,12 +228,13 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             `devices runs a flow on several devices at once: test and run take it, ${action} does not`,
             'INVALID_ARGUMENT',
           );
+        if (params && (action === 'export' || action === 'import'))
+          throw new ToolError(
+            `${action} takes no params: a flow holds its names, and a run takes their values`,
+            'INVALID_ARGUMENT',
+          );
+        if (action === 'import') return imported(ctx.policy, input);
         if (action === 'export') {
-          if (params)
-            throw new ToolError(
-              'export takes no params: a flow holds its names, and a run takes their values',
-              'INVALID_ARGUMENT',
-            );
           if (to !== undefined && !/\.ya?ml$/.test(to))
             throw new ToolError(`to is a .yaml file: ${to}`, 'INVALID_ARGUMENT');
           try {

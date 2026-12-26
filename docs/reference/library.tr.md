@@ -14,6 +14,7 @@ Tipler kendi başına yeter: zod dahil başka hiçbir şey kurmanız gerekmez.
 | -------------------------------------------------------- | ---------------------------------------- |
 | ajanın çağırdığı araçları çağırmak, bir flow'u oynatmak  | [`connect`](#connect)                    |
 | bir klasör dolusu flow'u `appdyno test` gibi çalıştırmak | [`runTests`](#test-çalıştırmaları)       |
+| bir klasör dolusu Maestro testinden flow yapmak          | [`importMaestro`](#maestro-testleri)     |
 | pool'da hangi cihazın boş olduğunu görmek                | [`poolStatus`](#poolun-durumu)           |
 | ekranı kendiniz okuyup dokunmak, arada bir araç olmadan  | [`appdyno/device`](library-device.tr.md) |
 
@@ -210,9 +211,29 @@ Bir `RunRecord` ile yanıt verir: `verdict` ve `why`; her vaka için de `outcome
 
 `files`'ı, `device` dışında `connect`'in seçeneklerini ve `appdyno test`'in [seçenekleri](cli.tr.md#appdyno-test-seçenekleri) olan şunları alır: `devices`, `artifacts`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` ve `timings`. `log`, komutun yazacağı her satırı alır.
 
-Komut gibi, bir flow'un `prepare` komutlarını ve projenin `cleanup` komutunu çalıştırır, `fresh clear` için uygulamanın verisini siler ve hiçbir şey sormaz.
+Komut gibi, bir flow'un `prepare` komutlarını ve projenin `cleanup` komutunu çalıştırır, `fresh clear` ya da bir `clear` adımı için uygulamanın verisini siler ve hiçbir şey sormaz.
 
 [Vitest örneği](../examples/vitest/README.tr.md) onu, cihazı bir fixture'da açan testlerin yanında çalıştırır.
+
+### Maestro testleri
+
+`importMaestro`, `appdyno run-flow import` komutunun yaptığını cihazsız yapar: [Maestro'dan geçmek](../guides/move-from-maestro.tr.md).
+
+```ts
+import { importMaestro } from 'appdyno';
+
+/** Writes a folder's Maestro tests as flows, and says each command that has no step. */
+export function move(folder: string, to: string, log: (line: string) => void) {
+  const { flows, notes } = importMaestro({ file: folder, to });
+  for (const n of notes)
+    if (n.kind === 'none') log(`${n.file}:${n.line} ${n.command}: ${n.instead ?? n.why}`);
+  return flows.length;
+}
+```
+
+`file`, yani bir `.yaml` dosyası ya da bir klasör, ve `to`, yani yazılacak klasör, alır. `to` verilmezse hiçbir şey yazmaz. `overwrite` orada olanı değiştirir, `secrets` hiçbir flow'un tutamayacağı metinlerdir.
+
+Yanıtı `flows`, her birinin `text` alanıyla, ve `notes`, aynı olmayan her komut için bir satırdır. `counts` kaçının `same`, kaçının `differs`, kaçının `none` olduğunu söyler. `refused` okuyamadığı dosyaları tutar. Maestro flow'u olmayan yerde ve bir dosya yolun üstündeyse hata fırlatır.
 
 ### Pool'un durumu
 

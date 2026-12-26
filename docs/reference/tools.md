@@ -737,9 +737,9 @@ More: [How the gate decides](../guides/performance.md#how-the-gate-decides).
 
 Use it to keep what you just did as a test. `record`, do the steps with the other tools, then `stop` with `file`. `run` replays one file; `test` runs a file or a folder to one verdict, with [a report](flow-runs.md#what-a-run-leaves). `devices` takes 2 to 4 at once.
 
-| tool       | what it does                                                                                                                         | inputs                                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `run_flow` | Records actions as a repeatable test, replays it with no model, runs a folder of them to one verdict, and exports it as Maestro YAML | **`action`**: `record`, `stop`, `save`, `run`, `test`, `export`; `file`; `to`; `from`; `params`; `envFile`; `overwrite`; `iterations`; `remeasure`; `retries`; `tags`; `scenario`; `devices`; `device` |
+| tool       | what it does                                                                                                                                      | inputs                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run_flow` | Records actions as a repeatable test, replays it with no model, runs a folder of them to one verdict, exports it as Maestro YAML and imports that | **`action`**: `record`, `stop`, `save`, `run`, `test`, `export`, `import`; `file`; `to`; `from`; `params`; `envFile`; `overwrite`; `iterations`; `remeasure`; `retries`; `tags`; `scenario`; `devices`; `device` |
 
 ```json
 { "action": "stop", "file": "flows/article.flow", "overwrite": true }
@@ -761,8 +761,9 @@ Refused:
 - the first step of a `run` that fails, with its own code and the step's number. The teardown still runs
 - `PERMISSION_REQUIRED`: a flow's `prepare` step, which runs a command on this Mac
 - `NOT_FOUND`: a device of `devices` is neither held nor connected. Nothing ran
+- `INVALID_ARGUMENT`: an `import` over a file that is there, with no `overwrite`. Nothing was written
 
-More: [Flows](../guides/flows.md), [Flow files](flow-files.md), [Running flows](flow-runs.md).
+More: [Flows](../guides/flows.md), [Move from Maestro](../guides/move-from-maestro.md), [Flow files](flow-files.md), [Running flows](flow-runs.md).
 
 ## Listing only some tools
 
@@ -772,14 +773,14 @@ A client reads the whole list of tools in every session. `--toolsets`, or `APPDY
 appdyno mcp --toolsets core,network,perf
 ```
 
-The sizes are characters of the list a client is sent; the whole list is 32,558.
+The sizes are characters of the list a client is sent; the whole list is 32,650.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 11,469 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,744  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4,715  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 5,532  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 5,624  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2,943  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,210  |
 
@@ -835,7 +836,7 @@ A passcode you save opens a locked phone, and nothing reads it back: [A saved de
 These lose what a person may want, so each waits for the person's yes. The power controls, calls and some links ask too: [What asks the person first](approvals.md).
 
 - `manage_app uninstall`: the app and all it keeps on the device
-- `manage_app clear`: all the app keeps, and so a flow's `fresh clear` under `run_flow`
+- `manage_app clear`: all the app keeps, and so a flow's `fresh clear` and its `clear` step under `run_flow`
 - `transfer_files push`: all the app keeps now, which the folder's data replaces
 - `manage_app revoke`: a permission the app was given, and `reset_permission`: one put back at the session's end
 - `manage_app grant`: on an iPhone only, where `grant` resets the permission to ask, which loses the answer the person gave. A simulator's and Android's lose nothing and ask nothing

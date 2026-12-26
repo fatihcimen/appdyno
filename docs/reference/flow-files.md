@@ -49,6 +49,7 @@ A step names its target by `id=`, `role=` and `text=`, any of them or several to
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `launch [app] [language=] [arg=] [env=NAME=value] [probe]`                  | opens the app; `arg=` and `env=` can be given again                                            |
 | `stop [app] [background]`                                                   | stops it; `background` ends it as the system ends an app in the background                     |
+| `clear [app]`                                                               | deletes the app's data, as [`fresh clear`](#a-fresh-start) does before the steps               |
 | `tap`, `long_press [durationMs=]`, `double_tap`                             | touches the target                                                                             |
 | `type "text" [target] [replace] [submit]`                                   | types; `replace` clears the field first                                                        |
 | `press_key back [count=]`                                                   | presses a key                                                                                  |
@@ -77,7 +78,7 @@ A step names its target by `id=`, `role=` and `text=`, any of them or several to
 
 `check=` is `exists` unless given. The others are `absent`, `text`, `enabled`, `checked`, `selected`, `focused`, `moves` and `count`.
 
-A step that waits has 10 s unless `timeoutMs=` says otherwise.
+A step that waits has 10 s unless `timeoutMs=` says otherwise: up to 600000, which is 10 minutes, for `wait_for` and `assert`. A count has 15000 at most.
 
 ### Counting
 
@@ -116,13 +117,13 @@ What cannot be put back fails the run, though the file's steps passed. The line 
 
 ## Other lines
 
-| line                                             | does                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `run shared/login.flow`                          | runs that file's steps in its place: [One flow running another](#one-flow-running-another) |
-| `only ios <step>`, `only android <step>`         | a step for one platform: [One file for two platforms](#one-file-for-two-platforms)         |
-| `prepare seed-user [gives=NAME]`                 | runs a command of the project's: [Preparing data](#preparing-data)                         |
-| `mock …`, `network strict`, `network throttle …` | the app's requests: [A flow's network](flow-network.md)                                    |
-| `unrecorded "…"`                                 | stops the run: a recording writes it for a call that has no step                           |
+| line                                             | does                                                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `run shared/login.flow`                          | runs that file's steps in its place: [One flow running another](#one-flow-running-another)              |
+| `only ios <step>`, `only android <step>`         | a step for one platform: [One file for two platforms](#one-file-for-two-platforms)                      |
+| `prepare seed-user [gives=NAME]`                 | runs a command of the project's: [Preparing data](#preparing-data)                                      |
+| `mock …`, `network strict`, `network throttle …` | the app's requests: [A flow's network](flow-network.md)                                                 |
+| `unrecorded "…"`                                 | stops the run: a recording writes it for a call that has no step, an import for a command that has none |
 
 A step can carry a name, `tap id=pay as=checkout.submit`, by which a measure keeps its history: [A journey, measured and gated](flow-runs.md#a-journey-measured-and-gated).
 
@@ -209,6 +210,7 @@ Each action that succeeded is one step. Its target is written by the first of th
 | `launch_app` that started the app                                                         | `stop`, then `launch` with its language, arguments and `probe`                                        |
 | `launch_app` of a running app                                                             | `launch !running`                                                                                     |
 | `manage_app` `stop` with `background`                                                     | `stop background`                                                                                     |
+| `manage_app` `clear`                                                                      | `clear`                                                                                               |
 | `swipe_screen` with `until`, with `to`                                                    | `scroll_to`, `drag`                                                                                   |
 | `set_device` with a value                                                                 | `setting`, or `clipboard` for the clipboard                                                           |
 | `transfer_files` `media`                                                                  | `setting media`                                                                                       |
@@ -340,6 +342,16 @@ These have no form there:
 - `launch language=` and `stop background`;
 - a setup or a teardown.
 
-A `screenshot` becomes `takeScreenshot`, and `fresh` becomes `stopApp` or `clearState`. A role beside a text is left out, and a comment in the YAML says so. A text there matches a whole label, where a flow's also takes a part of one. There is no import.
+A `screenshot` becomes `takeScreenshot`, and `fresh` becomes `stopApp` or `clearState`. A role beside a text is left out, and a comment in the YAML says so. A text there matches a whole label, where a flow's also takes a part of one.
+
+What the commands do not say of a step stands above them as the step's own line, in a comment: `# flow: type "hi" id=name`. Maestro passes over it, and an import reads it, so a flow exported and imported again is the same flow. Where the commands under such a line were changed since, the import goes by the commands.
 
 A flow that holds a listed secret as it is, such as `type "the-password"`, is not exported. Write it as `${SECRET_1}`, with `secret SECRET_1` among the first lines: the YAML keeps `${SECRET_1}`, which Maestro fills from `-e SECRET_1=…`.
+
+## Import
+
+`run_flow` `import` makes flows of a Maestro `.yaml` file and the files it runs, or of a folder of them. With no `to` it shows them and writes nothing. `to`, or `--to` on the command line, names the folder to write in, and `overwrite` replaces what is there. [Move from Maestro](../guides/move-from-maestro.md) lists what each command becomes.
+
+- A command that has no step becomes an `unrecorded` line, where a run fails. The comment above it gives the file, the line and what to write instead.
+- The answer names each difference once, with every place it is at. A folder in which a file could not be read exits 1, once the others are written.
+- A file is read only where a tool may read, and it may hold 2 MB. A flow that would hold a listed secret as it is refuses the whole import.

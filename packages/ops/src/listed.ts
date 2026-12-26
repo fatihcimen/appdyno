@@ -262,9 +262,9 @@ export const LISTED: Record<string, Record<string, string>> = {
     limit: '',
   },
   run_flow: {
-    action: 'save: one stopped with no file; export: Maestro YAML',
-    file: '',
-    to: 'test: report folder; export: .yaml',
+    action: 'save: one stopped with no file; export, import: Maestro YAML',
+    file: 'import: a .yaml or folder',
+    to: 'test: report folder; export: .yaml; import: folder, none only shows',
     from: 'first step, from 1',
     params: 'NAME=value, ${NAME} in the file',
     envFile: '',

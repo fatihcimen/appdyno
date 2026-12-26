@@ -28,7 +28,7 @@ Everything in TypeScript lives in `packages/`. A package may import only what li
 | `core`           | The `Device` port, reading a screen, the mirror session, state files.         |
 | `driver-android` | adb, the Android agent, Android's measures.                                   |
 | `driver-apple`   | Simulators and iPhones, the runner, the helpers, Apple's measures.            |
-| `flows`          | The `.flow` format: parse, record, replay, export.                            |
+| `flows`          | The `.flow` format: parse, record, replay, export, import.                    |
 | `perf`           | Records of a measurement, the gate, the dashboard. No device.                 |
 | `ops`            | The tools. Each one is an `Op`: a name, a schema, a handler.                  |
 | `mcp`            | The MCP server, over stdio or Streamable HTTP.                                |

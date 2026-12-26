@@ -69,6 +69,7 @@ const given =
 const SAYS: Record<Action, (st: FlowStep, target: string | undefined) => Says> = {
   launch: given('app', 'Open the app %@', 'Open the app'),
   stop: given('app', 'Close the app %@', 'Close the app'),
+  clear: given('app', 'Clear the data of %@', 'Clear the app’s data'),
   tap: at('Tap “%@”', 'Tap a point of the screen'),
   long_press: at('Touch and hold “%@”', 'Touch and hold a point of the screen'),
   double_tap: at('Double-tap “%@”', 'Double-tap a point of the screen'),
@@ -108,7 +109,13 @@ const SAYS: Record<Action, (st: FlowStep, target: string | undefined) => Says> =
   network: just('Watch the network'),
   request: just('Check a request'),
   prepare: given('name', 'Prepare “%@”', 'Prepare'),
-  unrecorded: just('A step that could not be recorded'),
+  // an import's names the file, the line and the command that has no step
+  unrecorded: (st) => {
+    const command = /\.ya?ml:\d+ (\S+): /.exec(text(st.args.what))?.[1];
+    return command
+      ? ['Maestro’s “%@” has no step here', command]
+      : ['A step that could not be recorded'];
+  },
   run: (st) => ['Run “%@”', basename(text(st.args.file))],
 };
 
@@ -151,6 +158,7 @@ export const everyStepSaid = () => {
       file: 'f.flow',
     },
     { text: '${PASS}', gone: true, expect: false },
+    { what: 'login.yaml:5 evalScript: a flow runs no JavaScript' },
     ...['up', 'down', 'left', 'right'].map((direction) => ({ direction })),
   ];
   const said = (Object.keys(SAYS) as Action[]).flatMap((action) =>

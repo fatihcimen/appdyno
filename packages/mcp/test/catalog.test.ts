@@ -209,14 +209,14 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(32_650);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(32_750);
   // what a client hands its model of it: no title and no hint, which are for the person and the client
   const read = tools.map(({ name, description, inputSchema }) => ({
     name,
     description,
     inputSchema,
   }));
-  expect(JSON.stringify(read).length).toBeLessThanOrEqual(30_470);
+  expect(JSON.stringify(read).length).toBeLessThanOrEqual(30_570);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -469,7 +469,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
     core: [13, 11_469],
     device: [4, 3_744],
     apps: [4, 4_715],
-    evidence: [4, 5_532],
+    evidence: [4, 5_624],
     network: [1, 2_943],
     perf: [2, 4_210],
   });
