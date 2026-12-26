@@ -41,13 +41,22 @@ const ASKS: Readonly<Record<string, 'read' | 'touch' | 'change' | 'end'>> = {
 
 type Own = (...args: unknown[]) => unknown;
 
+/** Whether a session may touch an app, by `--allow-apps`: of another that stands in a debugger here it is told no more. */
+export type May = (app: string) => boolean;
+
 /** Said at once, in place of a wait that ends in a time-out or a word that the app is not running. */
-function appStopped({ app, stop: { what }, by }: Standing, sent: boolean) {
-  const e = new DeviceError(
-    'APP_STOPPED',
-    `${stopLine(app, { what })}${by ? `, in the debugger of another appdyno (process ${by.pid})` : ''}: it answers nothing until it runs on`,
-    by ? 'debug_app continue or detach there lets it run on' : WAY_ON,
-  );
+function appStopped({ app, stop: { what }, by }: Standing, sent: boolean, may: May) {
+  const e = !may(app)
+    ? new DeviceError(
+        'APP_STOPPED',
+        `${app}, which is not an allowed app, stands still in a debugger: the device answers nothing until it runs on`,
+        'whoever debugs it lets it run on',
+      )
+    : new DeviceError(
+        'APP_STOPPED',
+        `${stopLine(app, { what })}${by ? `, in the debugger of another appdyno (process ${by.pid})` : ''}: it answers nothing until it runs on`,
+        by ? 'debug_app continue or detach there lets it run on' : WAY_ON,
+      );
   e.sent = sent;
   return e;
 }
@@ -74,10 +83,10 @@ function untilStopped(serial: string) {
  * Lets go of the app this is about to end, or, where which one is not known yet, of whichever is debugged: one its
  * debugger holds stopped does not end, and an install over it had not come back after 5 minutes.
  */
-async function letGoFirst(serial: string, app?: string) {
+async function letGoFirst(serial: string, may: May, app?: string) {
   const at = standing(serial);
   // in a debugger that another process alone can ask
-  if (at?.by && (app ?? at.app) === at.app) throw appStopped(at, false);
+  if (at?.by && (app ?? at.app) === at.app) throw appStopped(at, false, may);
   const now = held(serial);
   if (!now || (app !== undefined && now.app !== app)) return;
   await letGo(serial);
@@ -86,7 +95,7 @@ async function letGoFirst(serial: string, app?: string) {
 
 /** `own`, for which the device's debugged app is let go of first, by when it is known which app it ends. */
 const afterDebugger =
-  (serial: string, key: string, own: Own): Own =>
+  (serial: string, may: May, key: string, own: Own): Own =>
   async (...args) => {
     // an install says which app once it has read the files, before anything of them reaches the device
     if (key === 'install') {
@@ -94,20 +103,20 @@ const afterDebugger =
       const told = (app: string) => {
         // its refusal is thrown at once, as it was: a driver that waits for no promise hears it too
         const said = (allowed as ((app: string) => unknown) | undefined)?.(app);
-        return Promise.resolve(said).then(() => letGoFirst(serial, app));
+        return Promise.resolve(said).then(() => letGoFirst(serial, may, app));
       };
       return own(files, told, ...rest);
     }
-    await letGoFirst(serial, typeof args[0] === 'string' ? args[0] : undefined);
+    await letGoFirst(serial, may, typeof args[0] === 'string' ? args[0] : undefined);
     return own(...args);
   };
 
 /** `own`, refused at once where the app stands still, and answered as it stops where it stops amid it. */
 const whileRunning =
-  (serial: string, asks: 'read' | 'touch' | 'change', own: Own): Own =>
+  (serial: string, may: May, asks: 'read' | 'touch' | 'change', own: Own): Own =>
   async (...args) => {
     const now = standing(serial);
-    if (now) throw appStopped(now, false);
+    if (now) throw appStopped(now, false, may);
     const { stopped, end } = untilStopped(serial);
     const ends = new AbortController();
     const answer = stoppable(ends.signal, () => Promise.resolve().then(() => own(...args)));
@@ -119,7 +128,7 @@ const whileRunning =
         stopped.then((at) => {
           // left to itself it would turn to a runner that takes a minute to start, for an app that answers nobody
           ends.abort();
-          if (asks !== 'change') throw appStopped(at, asks === 'touch');
+          if (asks !== 'change') throw appStopped(at, asks === 'touch', may);
         }),
       ]);
     } finally {
@@ -128,7 +137,12 @@ const whileRunning =
   };
 
 /** Each call of `target` as the debugged app's state asks of it. */
-const guarded = <T extends object>(serial: string, target: T, also?: (key: string) => unknown): T =>
+const guarded = <T extends object>(
+  serial: string,
+  may: May,
+  target: T,
+  also?: (key: string) => unknown,
+): T =>
   new Proxy(target, {
     get(_, key) {
       const v: unknown = Reflect.get(target, key);
@@ -139,7 +153,9 @@ const guarded = <T extends object>(serial: string, target: T, also?: (key: strin
       const own = (v as Own).bind(target);
       const asks = ASKS[key];
       if (asks === undefined) return own;
-      return asks === 'end' ? afterDebugger(serial, key, own) : whileRunning(serial, asks, own);
+      return asks === 'end'
+        ? afterDebugger(serial, may, key, own)
+        : whileRunning(serial, may, asks, own);
     },
   });
 
@@ -147,7 +163,7 @@ const guarded = <T extends object>(serial: string, target: T, also?: (key: strin
  * The device, whose app may stand still in a debugger: what would ask it is refused at once, and what asked it as it
  * stopped answers then, not at its time-out. An app this tool ends is let go of first.
  */
-export const whileItRuns = (device: Device): Device =>
-  guarded(device.serial, device, (key) =>
-    key === 'apps' ? guarded(device.serial, device.apps) : undefined,
+export const whileItRuns = (device: Device, may: May): Device =>
+  guarded(device.serial, may, device, (key) =>
+    key === 'apps' ? guarded(device.serial, may, device.apps) : undefined,
   );

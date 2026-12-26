@@ -14,6 +14,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { checkApp } from '../policy.js';
 import type { Session } from '../session.js';
 import { askHolder } from './holder-socket.js';
 import { work, type Ask, type Told } from './work.js';
@@ -109,6 +110,9 @@ export function standing(serial: string): Standing | undefined {
   return { app: kept.app, stop: kept.stop, ...(!kept.socket && { by: kept.owner }) };
 }
 
+/** The app of the device's debugger, whichever process has it, though it may have ended. */
+export const debuggedOn = (serial: string) => here.get(serial)?.app ?? debugged.read(serial)?.app;
+
 /** Told of each change of this process's debugger on the device: none where it holds none. */
 export const onChange = (serial: string, heard: () => void) => here.get(serial)?.onChange(heard);
 
@@ -198,6 +202,7 @@ async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false
       'debug_app detach lets that one go; then ask again',
     );
   if (now) {
+    checkApp(ctx.policy, now.app);
     await letGo(serial);
     noteInAnswer(`the debugger let ${now.app} go first`);
   }

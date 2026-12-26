@@ -19,7 +19,7 @@ import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
 import { endSession, endSessions, leftHere, sweep, type Taken } from './leftovers.js';
 import { anotherDevice, letGo } from './replaced.js';
-import { inputGuard } from './apps-guard.js';
+import { inputGuard, mayTouch } from './apps-guard.js';
 import { checkCloud } from './cloud.js';
 import { WAIT_MS, WINDOW, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
@@ -294,6 +294,7 @@ export class ServerContext {
           noticePerson(this, s.device, 'a passcode');
           throw e;
         }),
+      mayTouch(this.policy),
     );
     if (saved) s.carryOver(saved);
     this.identities.set(serial, await s.device.identity?.().catch(() => undefined));
