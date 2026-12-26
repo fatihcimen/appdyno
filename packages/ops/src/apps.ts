@@ -145,6 +145,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         'NOT_FOUND',
         INSTALLED_APPS,
       );
+    // it may have come to the front all the same
+    if (pkg !== s.watchedApp) s.leftTheApp();
     throw e;
   };
 
@@ -396,7 +398,6 @@ function launchOp(
         unneeded && 'this device reads its views without a probe: read_screen views needs none';
       if (language) await askLanguage(policy, s, language, pkg);
       reportProgress(`launching ${pkg}`);
-      s.leftTheApp(false, pkg);
       const ran = await ctx.ranBeforeLaunch(s, pkg);
       if (!restart && !args && !env && !language && !withProbe) {
         const { was } = await changing(s, () => s.device.launch(pkg).catch(notThere(s, pkg)));
