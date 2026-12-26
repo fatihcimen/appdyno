@@ -1,5 +1,5 @@
 import type { CallScope, Device, NetworkEntry, ViewerControl } from '@appdyno/core';
-import { captures, cleanHeaders, redactNetwork, wayOf, type Policy } from '@appdyno/ops';
+import { captures, cleanHeaders, redactNetwork, sentBody, wayOf, type Policy } from '@appdyno/ops';
 import { editWords, newWords, type HeldForm } from './window-network-hold.js';
 import { NO_REQUEST } from './window-network-shows.js';
 
@@ -46,13 +46,15 @@ export function repeatControls(
     const d = e?.url ? await way.detail(c.handle, id) : undefined;
     if (!e?.url || !d) return undefined;
     const show = real ? (text: string) => text : clean;
+    // one kept in part, or sent compressed, is not a text to change: what the editor held of it would go as the whole
+    const body = sentBody(d);
     return {
       id,
       at: 'request',
       method: e.method ?? 'GET',
       url: show(e.url),
       headers: cleanHeaders(show, d.requestHeaders),
-      ...(d.requestBody !== undefined && { body: show(d.requestBody) }),
+      ...(body !== undefined && { body: show(body) }),
       size: d.requestBodySize ?? 0,
       until: 0,
       most: 0,

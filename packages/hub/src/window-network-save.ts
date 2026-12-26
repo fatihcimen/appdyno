@@ -72,8 +72,8 @@ export function networkSaves(policy: Policy, answer: (m: Record<string, unknown>
     madeAt,
     deliver,
     some,
-    /** The requests at some places of a HAR file, in another. */
-    someOf: async (from: string, places: readonly number[], to: SaveTo) => {
+    /** The requests at some places of a HAR file, in another: all that were asked for, or `asked` where some have none. */
+    someOf: async (from: string, places: readonly number[], to: SaveTo, asked = places.length) => {
       if (to.file !== undefined && sameFile(from, to.file)) {
         answer({ ok: false, text: HAR_IS_OPEN });
         return;
@@ -83,7 +83,7 @@ export function networkSaves(policy: Policy, answer: (m: Record<string, unknown>
         redactNetwork(policy, text),
       );
       saveHar(made, entries, true, left);
-      await some(to, made, places.length);
+      await some(to, made, asked);
     },
     /** Whether the op can be asked for that many by their ids; said where it cannot. */
     named: (ids: readonly number[]) => {

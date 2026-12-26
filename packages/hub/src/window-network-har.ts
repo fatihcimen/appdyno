@@ -22,6 +22,16 @@ export const HAR_CUT = 'The file is incomplete. Some requests may be missing.';
 export const HAR_LONG = 'Some requests are too long to show.';
 export const HAR_CHANGED = 'The HAR file changed since it was opened. Open it again';
 
+/** What is looked in of a capture kept past its stop: its file, the id of the request at each place there, and its list. */
+export type KeptSearch = {
+  file: string;
+  ids: unknown[];
+  /** Only what failed is looked for. */
+  failed: boolean;
+  /** The requests past the list that match, `inside` those that hold each word, by their ids; and how many do in all. */
+  found(words: string, inside: Record<string, string>[]): { found: unknown[]; matched?: number };
+};
+
 /**
  * A HAR file a person opened in the Network pane, read there in the list and the card a capture's requests have, and
  * nothing more: no rule, no request sent again, nothing made of it. The file is the person's, anywhere on this Mac, and
@@ -33,7 +43,10 @@ export function paneHar(
   policy: Policy,
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
-  shows: Pick<ReturnType<typeof networkShows>, 'showWhole' | 'showCopied' | 'showCompared'>,
+  shows: Pick<
+    ReturnType<typeof networkShows>,
+    'showWhole' | 'showMessages' | 'showCopied' | 'showCompared'
+  >,
 ) {
   let open:
     | ({ file: string; stamp: string; count: number; kept: Set<number> } & Pick<
@@ -128,30 +141,45 @@ export function paneHar(
         shows.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
     },
 
+    /** A socket's messages, as a capture's are read. */
+    async messages(id: number, words?: string) {
+      const [one] = await read([id]);
+      if (one) shows.showMessages(id, one, words);
+    },
+
     /** One of its requests as code, as one of a capture's is copied. */
     async copy(id: number, form: CopyForm, real = false) {
       const [one] = await read([id]);
       if (one) shows.showCopied(one, form, real);
     },
 
-    /** Two of its requests compared, the earlier first, as two of a capture's are. */
-    async compare(asked: Comparing) {
-      const [was, now] = await read([asked.diff, asked.id]);
-      if (was && now) shows.showCompared(asked, was, now);
+    /**
+     * Two of its requests compared, the one made first as what was: a file may list them in another order, by the times
+     * they began at, where a capture numbers them as they begin and says when each ended.
+     */
+    async compare({ id, diff, ...how }: Comparing) {
+      const [was, now] = await read([diff, id]);
+      if (!was || !now) return;
+      const madeAt = ({ entry }: typeof was) => Date.parse(entry.at ?? '');
+      if (madeAt(now) < madeAt(was)) shows.showCompared({ ...how, id: diff, diff: id }, now, was);
+      else shows.showCompared({ ...how, id, diff }, was, now);
     },
 
     /**
      * What a person looks for, in the headers and bodies no line of the list holds: which requests hold each word, and
-     * in which part, for the window to list beside those its lines find.
+     * in which part, for the window to list beside those its lines find. Of a capture kept past its stop the window has
+     * the latest alone: those that match before them are told with it.
      */
-    async find(words = '', kept?: { file: string; ids: unknown[] }) {
+    async find(words = '', kept?: KeptSearch) {
       const asked = words.trim().split(/\s+/).filter(Boolean);
-      const mine = (search = asked.length > 0 ? {} : undefined);
+      const mine = (search = asked.length > 0 || kept?.failed ? {} : undefined);
       if (!mine) return;
       const of = kept ?? unchanged();
       // null where the file could not be read, which is not that nothing in it matches
       const found =
-        of && (await harFind(of.file, asked, clean, () => search === mine).catch(() => null));
+        asked.length === 0
+          ? { inside: [], bare: 0 }
+          : of && (await harFind(of.file, asked, clean, () => search === mine).catch(() => null));
       if (search !== mine) return;
       // said as a search in a file that changed says it, and the search ends as that one does
       if (found === null) answer({ ok: false, text: HAR_UNREAD });
@@ -160,13 +188,15 @@ export function paneHar(
         const id = kept?.ids[Number(place)];
         return typeof id === 'number' ? String(id) : place;
       };
+      const inside = (found?.inside ?? []).map((held) =>
+        Object.fromEntries(Object.entries(held).map(([at, part]) => [idAt(at), part])),
+      );
       tell({
-        inside: (found?.inside ?? []).map((held) =>
-          Object.fromEntries(Object.entries(held).map(([at, part]) => [idAt(at), part])),
-        ),
+        inside,
+        ...kept?.found(words, inside),
         ...(found?.bare && { bare: found.bare }),
         ...(!found && { unread: true }),
-        sought: { words },
+        sought: { words, ...(kept?.failed && { failed: true }) },
       });
     },
 

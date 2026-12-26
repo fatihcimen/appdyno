@@ -38,7 +38,8 @@ const finding =
     capture: ReturnType<typeof paneCapture>,
   ) =>
   ({ words, failed }: ViewerControl<'networkFind'>) => {
-    const kept = har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch();
+    const kept =
+      har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch(capture.listed, failed);
     return har.isOpen() || kept ? har.find(words, kept) : capture.find(words, failed);
   };
 
@@ -154,7 +155,8 @@ export function windowNetwork(
     networkFind: finding(serial, har, tools, capture),
     networkDetail: (m: ViewerControl<'networkDetail'>) =>
       har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
-    networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),
+    networkMessages: (m: ViewerControl<'networkMessages'>) =>
+      (har.isOpen() ? har : tools).messages(m.id, m.words),
     ...copyControls((id, form, real) => (har.isOpen() ? har : tools).copy(id, form, real)),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m) : tools.compare(m),

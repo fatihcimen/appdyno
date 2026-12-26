@@ -72,24 +72,22 @@ export function running(
     ...o.more?.(id),
   }));
   const asked: number[][] = [];
+  const whole = (id: number) => {
+    const d = detailOf(id);
+    return d && { requestHeaders: {}, responseHeaders: { 'X-Trace': `trace-${id}` }, ...d };
+  };
   const source: NetworkSource = {
     paths: () => Promise.resolve([{ via: 'probe', sees: 'the requests' }]),
     start: (via) => Promise.resolve<NetworkHandle>({ via }),
     read: () => Promise.resolve({ entries: [...entries] }),
     stop: () => Promise.resolve({ entries }),
     control: () => undefined,
+    detail: (_, id) => Promise.resolve(whole(id)),
     detailMany: (_, ids) => {
       asked.push(ids);
       const kept = ids.flatMap((id) => {
-        const d = detailOf(id);
-        return d
-          ? [
-              [
-                id,
-                { requestHeaders: {}, responseHeaders: { 'X-Trace': `trace-${id}` }, ...d },
-              ] as const,
-            ]
-          : [];
+        const d = whole(id);
+        return d ? [[id, d] as const] : [];
       });
       return Promise.resolve(new Map<number, NetworkDetail>(kept));
     },

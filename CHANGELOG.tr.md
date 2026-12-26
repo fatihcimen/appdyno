@@ -80,11 +80,15 @@
 
 ### Düzeltilenler
 
+- Bir ajanın başlattığı yakalama, cihazın penceresi kapanınca sürüyor. Pencere, kendisinin başlatmadığı bir yakalamayı da bitiriyordu.
+- **Listeyi Temizle** sonrasında başlayan yakalama, isteklerini ilkinden itibaren listeliyor. Temizlenen kadarı onda gizli kalıyordu.
 - `capture_network`, bir HAR dosyasındaki WebSocket mesajlarında da arıyor ve onları gösteriyor. `absent` ile `check`, sözleri taşıyan bir soketi fark etmeden geçiyordu. HAR'ın yalnızca alanlarıyla verdiği bir form da aranıyor.
 - `capture_network` üzerinde `diff` ve Ağ penceresinde **Farklar**, sorguda neyin farklı olduğunu söylüyor; iki kez verilen bir adın her değeri de buna dahil. `?id=1` ve `?id=2` adreslerine giden iki istek arasında fark görünmüyordu. Birbirinden farklı gizli değerlerin farklı olduğu söyleniyor, değerler gizli kalıyor.
 - Gövdeleri saklamayan bir yakalamada `diff`, gövdelerin karşılaştırılmadığını söylüyor. Gövdelerin aynı olduğunu söylüyordu.
+- Aynı anda süren iki istekten önce yapılmış olanı **Farklar** içinde önceki sayılıyor. Önce biten sayılıyor, bu yüzden yeniden deneme öncekinin yerinde durabiliyordu.
 - JavaScript için fazla uzun sayılar `9007199254740993` gibi, rakamlarıyla kalıyor: yanıtın bir değerini değiştiren kural yanındaki sayıları yuvarlıyor, son rakamı farklı iki sayı da aynı sayılıyordu.
 - `capture_network` `send`, sunucunun akışı hiç bitmiyorsa 30 saniyede o ana dek gelenle yanıt veriyor. Hiç yanıt vermiyordu.
+- **Düzenle ve Yinele** ile **cURL Olarak Kopyala**, bütün olarak saklanmamış bir gövdeyi dışarıda bırakıyor ve bunu söylüyor. 64 kB üstündeki gövde kesik gönderiliyordu. Sıkıştırılmış gönderilen bir gövde, nedeni söylenerek reddediliyor; yerine başka baytlar gidiyordu.
 - Düzenleyicide aynı adı taşıyan iki başlık alanın yanında reddediliyor; yalnızca sonuncusu gönderiliyordu. Boş bırakılan bir başlık da reddediliyor; söylenmeden atlanıyordu.
 - İçinde gizli bir değer olan gövde, HAR olarak kaydedildiğinde de bütün sayılıyor. `absent` ile `check` onu kesik sanıyor ve yanıt vermiyordu.
 - Yapay Zekâ İstemcileri'nde **Test Et** sürerken kaldırılan ya da güncellenen istemcinin satırında yapılan iş ve **Geri Al** kalıyor. Testin sözleri onların yerini alıyordu.

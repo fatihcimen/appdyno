@@ -5,19 +5,13 @@ import { capturedApart } from './window-network-apart.js';
 import { endedMeanwhile } from './window-network-ended.js';
 import type { paneFind } from './window-network-find.js';
 import { withMore, type keptRequests, type Listed } from './window-network-keep.js';
+import { clearedList, pace } from './window-network-pace.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
 type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 
-/** How often a probe's or appdyno's proxy's requests are read while the pane shows: each writes them to a file on this Mac. */
-const PROBE_LOOK_MS = 3_000;
-/** And while a rule holds what it takes: a person sees a held request with most of its time left to edit it. */
-const HOLD_LOOK_MS = 1_000;
-/** Whether a capture's rules hold what they take, by their lines. */
-const holding = (c: Capture | undefined) =>
-  c?.rules?.some((l) => /(^| )hold( |=|$)/.test(l)) === true;
 /** The ways that list requests; the others count bytes. */
 const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
 export const IPHONE_NEEDS =
@@ -49,11 +43,6 @@ const PACKETS_LATER = 'Packets are counted when the capture stops';
 const TRACE_LATER = 'Requests are listed when the capture stops: the trace is read then';
 
 /**
- * Each request with where it stands since the capture began, which the next read keeps as the oldest go: a window keeps
- * the one a person chose by it, where its place in the list moves. The probe numbers its own, and a request's headers
- * and bodies are asked for by that.
- */
-/**
  * How many requests the capture holds that ended, as the op counts them for a window; else those a read lists, a socket
  * still open among them left out, and the older it left out to list those.
  */
@@ -63,6 +52,11 @@ const totalOf = (data: Record<string, unknown>) =>
     ((data.entries as { inFlight?: boolean }[] | undefined) ?? []).filter((e) => !e.inFlight)
       .length;
 
+/**
+ * Each request with where it stands since the capture began, which the next read keeps as the oldest go: a window keeps
+ * the one a person chose by it, where its place in the list moves. The probe numbers its own, and a request's headers
+ * and bodies are asked for by that.
+ */
 const numbered = (data: Record<string, unknown>) =>
   ((data.entries as Record<string, unknown>[] | undefined) ?? []).map((e, i) => ({
     ...e,
@@ -197,29 +191,21 @@ function endedAt(
   );
 }
 
-/** The capture read again and again while the pane shows, faster while a rule holds requests. */
-function pace(read: () => Promise<void>) {
-  let looking: NodeJS.Timeout | undefined;
-  let every = PROBE_LOOK_MS;
-  const paceOf = (c: Capture) => (holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS);
-  const quiet = () => {
-    clearInterval(looking);
-    looking = undefined;
-  };
-  const begin = (c: Capture) => {
-    quiet();
-    every = paceOf(c);
-    looking = setInterval(() => void read(), every);
-  };
-  return {
-    quiet,
-    begin,
-    /** A hold rule set or taken out since the pane began to look changes how often it is read. */
-    keep: (c: Capture) => {
-      if (looking && paceOf(c) !== every) begin(c);
-    },
-  };
+/** The app in front a capture begins in, or why it begins in none; `busy`: in-app capture may not restart it now. */
+async function startsIn(device: Device, via: NetworkVia, busy: boolean) {
+  if (via === 'probe' && busy) return { no: PROBE_WHILE };
+  const front = await frontApp(device).catch(() => undefined);
+  const app = front?.mine ? front.app : undefined;
+  return !app && via !== 'proxy' ? { no: NO_APP } : { front, app };
 }
+
+/** What the op is asked for a start: bodies only of a way that keeps them. */
+const startOf = (via: NetworkVia, app: string | undefined, bodies: boolean) => ({
+  action: 'start',
+  via,
+  ...(app && { app }),
+  ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
+});
 
 /** What the stop wrote and listed, told before the pane is. */
 type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
@@ -240,14 +226,16 @@ export function paneCapture(
 ) {
   const { serial } = device;
   const appOf = appNames(device);
-  let ours = false;
+  /** When the capture this window started began: one an agent began since is not this window's to stop. */
+  let mine: number | undefined;
   /** The capture the pane was last told runs: one that went meanwhile, by an agent's stop, is told as ended. */
   let shown: Capture | undefined;
   let reading = false;
   /** A read asked for while one was under way: it runs once that one ends, with what was asked meanwhile. */
   let again = false;
-  /** The last request a person cleared the list to: a read gives what came after it. */
-  let cleared: number | undefined;
+  const cleared = clearedList(keeps);
+  /** When the capture this window stopped last began. */
+  let stopped: number | undefined;
   /** Counts the starts and stops: a read begun before one says nothing once it ends, of a capture it did not read. */
   let turn = 0;
   const looks = pace(() => read());
@@ -262,6 +250,7 @@ export function paneCapture(
       if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await waysOf(device)) });
       return;
     }
+    keeps.begin(c.since);
     // a trace has nothing to read until it stops, and a read would refuse
     if (c.via === 'trace') {
       tell({
@@ -280,10 +269,11 @@ export function paneCapture(
     }
     reading = true;
     const at = turn;
+    const after = cleared.to(c.since);
     try {
       const { answer: said, data } = await op({
         action: 'read',
-        ...(cleared !== undefined && { after: cleared }),
+        ...(after !== undefined && { after }),
       });
       if (!data) {
         if (!(await endedMeanwhile(serial))) answer(said);
@@ -291,10 +281,11 @@ export function paneCapture(
       }
       const list = listOf(c, data, madeBy(c.by, o.named));
       // what this read looked for is said with what it found: the window's search is done once it hears its own
-      const lists = (id: number) => cleared === undefined || id > cleared || keeps.stays(id);
-      const found = { ...(await appOf(c)), ...(await finds.among(c, data, lists)) };
+      const found = {
+        ...(await appOf(c)),
+        ...(await finds.among(c, data, cleared.lists(c.since))),
+      };
       const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
-      keeps.begin(c.since);
       await keeps.refresh(list.entries as Listed[]);
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
@@ -330,29 +321,19 @@ export function paneCapture(
   };
 
   const start = async (via: NetworkVia, bodies = false) => {
-    if (via === 'probe' && (o.recording() || o.measuring())) {
-      answer({ ok: false, text: PROBE_WHILE });
-      return;
-    }
-    const front = await frontApp(device).catch(() => undefined);
-    const app = front?.mine ? front.app : undefined;
-    if (!app && via !== 'proxy') {
-      answer({ ok: false, text: NO_APP });
+    const { no, front, app } = await startsIn(device, via, o.recording() || o.measuring());
+    if (no) {
+      answer({ ok: false, text: no });
       return;
     }
     answer({ line: via === 'probe' ? 'Restarting the app for in-app capture' : 'Starting' });
-    const { answer: said } = await op({
-      action: 'start',
-      via,
-      ...(app && { app }),
-      ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
-    });
+    const { answer: said } = await op(startOf(via, app, bodies));
     // what the op says it sees is the pane's to say, in its own words
     answer(said.ok ? { ok: true, text: 'Capture started' } : await refused(device, said, front));
-    if (said.ok) ours = true;
+    if (said.ok) mine = captures.read(serial)?.since;
     // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
     // in for what the pane asks of it
-    cleared = undefined;
+    cleared.forget();
     finds.forget();
     held.forget();
     turn += 1;
@@ -363,14 +344,14 @@ export function paneCapture(
   const stop = async (save?: string, saved?: Saved) => {
     const was = captures.read(serial);
     // a stop lists the whole capture: what came since a person cleared the list is counted before it goes
-    const since =
-      cleared === undefined ? undefined : (await op({ action: 'read', after: cleared })).data;
+    const after = cleared.to(was?.since);
+    const since = after === undefined ? undefined : (await op({ action: 'read', after })).data;
     const { answer: said, data } = await op({
       action: 'stop',
       ...(save && { save, overwrite: true }),
     });
-    ours = false;
-    shown = undefined;
+    mine = shown = undefined;
+    stopped = was?.since;
     turn += 1;
     // a stop refused once it took all back, or one that could not read the log: the capture has ended, and the list
     // the pane holds stays as it was read, with why there is no more of it
@@ -387,7 +368,8 @@ export function paneCapture(
     const able = await waysOf(device);
     // the next capture began while this one was put away: the pane has that one, which this one's end would hide
     if (captures.read(serial)) return data;
-    const { entries: told, ...counts } = endedAt(data, since, cleared);
+    const { entries: told, ...counts } = endedAt(data, since, after);
+    keeps.begin(was?.since);
     await keeps.refresh(told);
     tell(
       keeps.joined({
@@ -404,7 +386,10 @@ export function paneCapture(
 
   /** The list emptied for a person: what the capture holds stays, and a read gives what comes after. */
   const clear = async () => {
-    cleared = (await newestOf(device, captures.read(serial))) ?? cleared;
+    const c = captures.read(serial);
+    // nothing comes after one that ended: what a person kept is all that is left of it
+    const id = c ? ((await newestOf(device, c)) ?? cleared.to(c.since)) : Infinity;
+    if (id !== undefined) cleared.at(c ? c.since : stopped, id);
     await read();
   };
 
@@ -421,7 +406,9 @@ export function paneCapture(
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */
     quiet: looks.quiet,
+    /** Whether a request of the capture this window stopped is one its list had. */
+    listed: (id: number) => cleared.lists(stopped)(id),
     /** Whether this window started the capture there is, which it stops as it closes. */
-    ours: () => ours,
+    ours: () => mine !== undefined && captures.read(serial)?.since === mine,
   };
 }

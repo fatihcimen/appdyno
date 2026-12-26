@@ -3,7 +3,9 @@ import { jsonOf } from '@appdyno/flows';
 import {
   cleanHeaders,
   detailLines,
+  messagesTold,
   redactNetwork,
+  sentBody,
   shapeOf,
   shownEntry,
   whatDiffers,
@@ -31,24 +33,20 @@ const shapes = (d: NetworkDetail, show: (text: string) => string) => {
 /** Two requests to compare, `diff` the earlier; `card`, asked by a request's card and by no press. */
 export type Comparing = { id: number; diff: number; real?: boolean; card?: boolean };
 
-/**
- * Two requests compared as the op's `diff=` compares them, in parts for a window. The one made first is what was, by
- * their times where a file lists them in another order.
- */
+/** Two requests compared as the op's `diff=` compares them, in parts for a window. */
 function compared(
   was: Whole & { id: number },
   now: Whole & { id: number },
   show: (text: string) => string,
 ): Record<string, unknown> {
-  const madeAt = ({ entry }: Whole) => Date.parse(entry.at ?? '');
-  if (madeAt(now) < madeAt(was)) return compared(now, was, show);
   const [e, f] = [shownEntry(was.entry, show), shownEntry(now.entry, show)];
   return {
     id: now.id,
     diff: was.id,
     was: e,
     now: f,
-    ...whatDiffers({ e, d: was.detail }, { e: f, d: now.detail }, show),
+    // as each was kept, so that two hidden values that are not the same are told apart
+    ...whatDiffers({ e: was.entry, d: was.detail }, { e: now.entry, d: now.detail }, show),
   };
 }
 
@@ -128,15 +126,28 @@ export function networkShows(
     });
   };
 
+  /** A socket's messages as a file holds them, in the parts a capture's come in; `words` chooses among them. */
+  const showMessages = (id: number, { detail }: Whole, words?: string) => {
+    const contains = words?.trim();
+    const { messages: list, ...counted } = messagesTold(detail, clean, {
+      contains,
+      limit: Infinity,
+    });
+    tell({ messages: { id, list, ...counted, ...(contains && { words: contains }) } });
+  };
+
   /** A request as code that makes it again, in the form asked, its parts as the window shows them. */
   const showCopied = ({ entry, detail }: Whole, form: CopyForm, real = false) => {
     const show = as(real);
+    const body = detail && sentBody(detail);
     tell({
+      // a part of its body, or what was kept of a compressed one, would make another request of it
+      ...(body === undefined && !!detail?.requestBodySize && { bodiless: true }),
       copy: copyAs(form, {
         method: entry.method ?? 'GET',
         url: show(entry.url ?? ''),
         headers: cleanHeaders(show, detail?.requestHeaders ?? {}),
-        ...(detail?.requestBody !== undefined && { body: show(detail.requestBody) }),
+        ...(body !== undefined && { body: show(body) }),
       }),
     });
   };
@@ -153,5 +164,5 @@ export function networkShows(
     else answer({ ok: false, text: why });
   };
 
-  return { clean, showWhole, showCopied, showCompared };
+  return { clean, showWhole, showMessages, showCopied, showCompared };
 }
