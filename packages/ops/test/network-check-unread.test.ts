@@ -112,6 +112,50 @@ describe('a check of a header that is hidden', () => {
   });
 });
 
+/** Protobuf is read as rows of what its bytes print to, each as long as a text is kept. */
+describe('a check of a protobuf body', () => {
+  const PROTO = 'application/x-protobuf';
+  /** A message whose first field is `text`, by its tag and its length. */
+  const field = (text: string) => {
+    const size: number[] = [];
+    for (let n = text.length; ; n >>>= 7) {
+      size.push(n > 127 ? (n & 127) | 128 : n);
+      if (n <= 127) return Buffer.concat([Buffer.from([10, ...size]), Buffer.from(text)]);
+    }
+  };
+  const answer = (body: Buffer, encoding?: string) => ({
+    headers: { 'Content-Type': PROTO, ...(encoding && { 'Content-Encoding': encoding }) },
+    type: PROTO,
+    body,
+    ...(encoding && { encoding }),
+  });
+  const long = (n: number) => Buffer.concat([field('ok'), field('x'.repeat(n)), field('declined')]);
+
+  it('cannot tell of one that came compressed and opens to more than is kept', async () => {
+    const { took, check } = capture();
+    took({}, answer(gzipSync(long(70_000)), 'gzip'));
+    expect(await check('response: declined', { absent: true })).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its response body was kept in part/,
+    );
+    expect(await check('response: ok', { count: 1 })).toMatch(/^found 1/);
+  });
+
+  it('cannot tell of one whose rows are longer than is shown', async () => {
+    const { took, check } = capture();
+    took({}, answer(long(65_515)));
+    expect(await check('response: declined', { absent: true })).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its response body was kept in part/,
+    );
+  });
+
+  it('tells of one kept whole', async () => {
+    const { took, check } = capture();
+    took({}, answer(gzipSync(long(900)), 'gzip'));
+    expect(await check('response: declined', { count: 1 })).toMatch(/^found 1/);
+    expect(await check('response: expired', { absent: true })).toMatch(/^none: /);
+  });
+});
+
 /** A number is what its digits say, and not what a program can hold of them. */
 describe('a check of a value by its path', () => {
   it('finds a number too long to be held exactly, by its digits', async () => {

@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- `capture_network` `check`, yalnızca başı gösterilen bir protobuf gövdesinden sonuç çıkarmıyor, bir parçasının saklandığını söylüyor: sıkıştırılmış gelip 64 kB'den fazlasına açılan ya da yazıya dökülünce onu aşan bir gövde böyle. `absent`, geri kalanında ne olursa olsun geçiyordu.
 - `capture_network` `check`, uzunluğu bildirilmemiş ve appdyno'nun proxy'sinin sonuna kadar okumadığı bir istek gövdesinden sonuç çıkarmıyor; bir kural isteği yanıtladığında ya da başarısız kıldığında, sunucu da hepsi gelmeden yanıt verdiğinde böyle oluyor. Gövde hiç yok ya da tam sayılıyor, `absent` geçiyordu. `again` ile `send` de böyle bir isteği boş göndermek yerine reddediyor.
 - `capture_network` `check`, cihaz bir süre appdyno'nun proxy'sine ulaşamadıysa, `after` ile ancak o aradan sonra başlamış bir isteğin ardından geçiyor. Aradan önce başlayıp sonra biten bir istek verildiğinde, uygulamanın o arada sordukları hiçbir listede olmadığı hâlde `absent` ve `count` geçiyordu.
 - `has=path=value`; bir `check`'te, bir `read`'de, bir flow'un `request` adımında ve bir kuralda, programların tam tutamayacağı kadar uzun bir sayıyı da buluyor, 19 haneli bir sipariş numarası gibi: `order.id=1234567890123456789`. Yuvarlanmış sayıyla karşılaştırılıyordu; bir denetim onu hiç bulmuyor, `absent` tam da onu taşıyan istekte geçiyor, bir kural da o isteği almıyordu.

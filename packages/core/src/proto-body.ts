@@ -118,9 +118,20 @@ export function protoDetail(kept: KeptDetail, at: string): NetworkDetail {
     const whole = { size: size ?? body.length, cut: proto.cut };
     return protoRows(typeIn(headers), body, whole, { dir, at });
   };
-  const messages = [
-    ...rows(requestProto, detail.requestHeaders, detail.requestBodySize, 'out'),
-    ...rows(responseProto, detail.responseHeaders, detail.responseBodySize, 'in'),
+  const sent = rows(requestProto, detail.requestHeaders, detail.requestBodySize, 'out');
+  const got = rows(responseProto, detail.responseHeaders, detail.responseBodySize, 'in');
+  const messages = [...sent, ...got];
+  /** Whether the rows are not all of it: its bytes were cut, or what they print to is. */
+  const part = (proto: KeptProto | undefined, of: NetworkMessage[]) =>
+    !!proto?.cut || of.some((m) => (m.text?.length ?? 0) >= TEXT_CAP);
+  const unsaid = [
+    ...(detail.unsaid ?? []),
+    ...(part(requestProto, sent) ? (['request'] as const) : []),
+    ...(part(responseProto, got) ? (['response'] as const) : []),
   ];
-  return messages.length > 0 ? { ...detail, messages } : detail;
+  return {
+    ...detail,
+    ...(messages.length > 0 && { messages }),
+    ...(unsaid.length > 0 && { unsaid }),
+  };
 }

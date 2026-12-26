@@ -92,8 +92,9 @@ export function lacking(
     side === 'request'
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]
       : [d.responseBody, d.responseBodySize, d.responseHeaders];
+  const rows = (d.messages ?? []).filter((m) => m.dir === (side === 'request' ? 'out' : 'in'));
   if (d.unsaid?.includes(side))
-    return `its ${side} body was ${text === undefined ? 'not kept' : 'kept in part'}`;
+    return `its ${side} body was ${text === undefined && rows.length === 0 ? 'not kept' : 'kept in part'}`;
   // an answer is opened as it is kept, and what an app sent is said to be where it was
   const packed = side === 'request' && !d.requestOpened ? packedBy(d) : undefined;
   if (packed && (text !== undefined || size)) return `its request body was sent as ${packed}`;
@@ -101,7 +102,6 @@ export function lacking(
   const first = (kept: number) =>
     `the first ${kept} B of its ${side} body${(size ?? 0) > kept ? `'s ${size ?? 0}` : ''} were kept`;
   if (text === undefined) {
-    const rows = (d.messages ?? []).filter((m) => m.dir === (side === 'request' ? 'out' : 'in'));
     if (rows.length > 0 && rows.every((m) => m.text !== undefined))
       return (size ?? 0) > BODY_CAP ? first(BODY_CAP) : undefined;
     return !size || WORDLESS.test(valueOf(headers, 'content-type') ?? '')
