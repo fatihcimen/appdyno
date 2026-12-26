@@ -57,7 +57,7 @@ static void chooseMore(MVAuditPane *pane, NSString *name) {
 /// The question answered by Escape where `button` is nil, a real key, else by Return's button, which must be `button`: nil
 /// once gone, else why not. A test's window, kept behind, is never key: posed so, its sheet takes Escape as a person's,
 /// but AppKit gives Return to the default button only in a window truly key: that button is read where AppKit keeps it,
-/// and clicked once the sheet stands (a hosted Mac's, posted as it slid in, came to nothing). One unanswered is ended.
+/// and clicked once the sheet stands. One unanswered is ended.
 static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
   NSWindow *sheet = window.nsWindow.attachedSheet;
   NSView *returns = sheet.defaultButtonCell.controlView;
@@ -65,8 +65,7 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
   if (!sheet) return [NSString stringWithFormat:@"no sheet stood to take %@", named];
   if (!button || [returns.identifier isEqual:button]) {
     NSEvent *escape = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:sheet.windowNumber context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53];
-    double stood = 0;
-    if (button) MVSheetIn(window.nsWindow, &stood);
+    if (button) MVSheetIn(window.nsWindow, NULL);
     MVSheetPoseKey(sheet, ^{
       if (button) MVClickControl(sheet, returns, button);
       else if (![sheet performKeyEquivalent:escape]) [sheet sendEvent:escape];
@@ -76,7 +75,7 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
           return window.nsWindow.attachedSheet != sheet;
         }))
       return nil;
-    why = [NSString stringWithFormat:@"%@ left the sheet standing%@", named, button ? MVClickAgain(sheet, returns, stood) : @""];
+    why = [NSString stringWithFormat:@"%@ left the sheet standing, %@", named, NSStringFromRect(sheet.frame)];
   }
   if (window.nsWindow.attachedSheet == sheet) [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
   MVPump(0.1);

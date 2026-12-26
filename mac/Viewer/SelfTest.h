@@ -63,8 +63,9 @@ void MVCheckFrame(void);
 void MVCheckLook(void);
 /// What a window stands on; MVCheckFrame's, in its turn.
 void MVCheckGround(void);
-/// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.
+/// A click's answer, where macOS posts it and where it does not, and a sheet posed as key; MVCheckFrame's, in turn.
 void MVCheckClickAnswer(void);
+void MVCheckSheetPose(void);
 /// The one part every wait is shown with: a spinner or a bar, its words, its time past 3 s, its Stop, and its clock.
 void MVCheckWaits(void);
 /// The one toast of a window: under its toolbar and below a banner, spoken, its action, its time, the pointer, less motion.
@@ -310,15 +311,13 @@ BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines);
 /// The same until the hub is open, its window whole and its pages made, for 5 s at most.
 void MVPumpUntilOpen(MVHub *hub);
 /// The sheet on `window` once it has slid into place, its frame the same on two passes in a row, for 5 s at most, and
-/// how long that took in `ms`: a click as it slides takes nothing. Nil where none came. It checks that no window of the
-/// app stands on a screen then.
+/// how long that took in `ms`. Nil where none came. It checks that no window of the app stands on a screen then.
 NSWindow *_Nullable MVSheetIn(NSWindow *window, double *_Nullable ms);
 /// Kept behind, no window of the app stands on a screen, where a person would see it: by its frame on one, and shown
 /// there. `after` says what came before.
 void MVCheckNoneOnScreen(NSString *after);
-/// `act` with `sheet` answering as the key window, as it is under a person's click, and as it was after. An app kept
-/// behind is never active and its sheets never key, and a sheet takes a click while it is not key for one that would make
-/// it key: a real click on its button did nothing.
+/// `act` with `sheet` answering as the key window, as it is under a person's hand, and as it was after: an app kept
+/// behind is never active and its sheets never key.
 void MVSheetPoseKey(NSWindow *sheet, void (^act)(void));
 /// A hub kept behind, made and open: its open comes in passes of the main thread, and a check reads it whole.
 MVHub *MVOpenHub(BOOL poses);
