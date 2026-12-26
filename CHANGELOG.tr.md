@@ -81,6 +81,7 @@
 
 ### Düzeltilenler
 
+- Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
 - **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emülatördeki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.
 - Duraklatılmış bir yanıtın başka bir başlığı değiştirildiğinde her `Set-Cookie` ayrı bir başlık olarak kalıyor. Hepsi tek başlıkta birleşiyordu ve uygulama tek, bozuk bir çerez saklıyordu.
