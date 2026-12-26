@@ -21,6 +21,7 @@ import {
   noteOnDevice,
 } from '@appdyno/core';
 import { IosDevice } from './device.js';
+import { phoneDebug } from './debug.js';
 import type { IosDeviceOps } from './device-ops.js';
 import { phoneRecorder } from './record.js';
 import { type RunnerTransport, IosRunnerLauncher } from './runner.js';
@@ -169,6 +170,7 @@ function phoneOps(
     crashes: (q) => phoneCrashes(ctl, q, builds.get(q.app)?.extensions),
     name: `iPhone ${udid}`,
     pid: (b) => ctl.pid(b),
+    debug: phoneDebug(ctl, udid),
   };
 }
 

@@ -67,9 +67,8 @@ const LEAVES_MS = 5_000;
 const LINK_LOOK_MS = 10_000;
 
 /**
- * An iOS device driven through the runner: every command has a timeout, commands never overlap,
- * failures are typed DeviceErrors. App lifecycle, links and location go through the device's own
- * tool (`ops`). Coordinates are points.
+ * An iOS device driven through the runner: every command has a timeout, commands never overlap, failures are typed
+ * DeviceErrors. App lifecycle, links and location go through the device's own tool (`ops`). Coordinates are points.
  */
 export abstract class IosDevice extends RpcDevice implements Device {
   readonly platform = 'ios' as const;
@@ -97,6 +96,9 @@ export abstract class IosDevice extends RpcDevice implements Device {
   crashes = (q: CrashesQuery) => this.ops.crashes(q);
   get passive() {
     return this.ops.passive;
+  }
+  get debug() {
+    return this.ops.debug;
   }
   appRunning = (app: string) => runsBy(this.ops.pid(app));
 
@@ -436,10 +438,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
     rpc?.close();
   }
 
-  /**
-   * XCTest's `measure()` in a test of its own: it needs the runner's place on the device, so the runner
-   * stops and the next command starts it again.
-   */
+  /** XCTest's `measure()` in a test of its own, in the runner's place on the device: the next command starts that again. */
   xctMetrics(bundle: string, test: 'launch' | 'hitches') {
     return this.queue.run(async () => {
       await this.stopAgent();
