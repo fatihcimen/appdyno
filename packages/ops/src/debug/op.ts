@@ -30,7 +30,8 @@ export function debugOps(ctx: ServerContext) {
     switch (ask.action) {
       case 'stacks': {
         // read beside the app where that can be done: only one that stands still is its debugger's to read
-        const seen = standing(serial) ? undefined : await s.device.debug?.stacks?.(app);
+        const still = standing(serial)?.app === app;
+        const seen = still ? undefined : await s.device.debug?.stacks?.(app);
         if (seen) return stacksText(app, seen);
         const there = held(serial)?.app === app;
         const { ask: asked } = await on(ctx, s, app, true);
