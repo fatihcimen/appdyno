@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
 import { must, SETTINGS_APP } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
-import { partsHidden } from './hidden-form.js';
+import { encodedHidden, partsHidden } from './hidden-form.js';
 import { CREDENTIAL, credentialKey, MIXED, NO_CREDENTIAL } from './hidden-json.js';
 import { shapesHidden, type Hidden, type Named } from './hidden-values.js';
 import { ToolError } from './tool.js';
@@ -303,14 +303,18 @@ export const redactLog = (policy: Policy, s: string) => hidden(LOG_SECRETS, reda
 
 /**
  * As `redactLog`, and hides all that a credential's key holds in a body that is JSON or a form sent in parts
- * (`partsHidden`), what the project's own list names and what is a secret by its shape, a card's number and an e-mail address: for a captured
- * request's address, headers and bodies alone, which hold what a person sent to a server. A log, a screen, a web page's
- * text and an app's data keep `redactLog`'s rules: an agent that typed an address in a form must read it back there.
+ * (`partsHidden`), what the project's own list names and what is a secret by its shape, a card's number and an e-mail
+ * address, and each of them in a value that is percent-encoded (`encodedHidden`): for a captured request's address,
+ * headers and bodies alone, which hold what a person sent to a server. A log, a screen, a web page's text and an app's
+ * data keep `redactLog`'s rules: an agent that typed an address in a form must read it back there.
  */
 export const redactNetwork = (policy: Policy, s: string) => {
   const { named = [] } = policy;
-  const json = partsHidden(redact(policy, s), named.key ?? KEY);
-  return shapesHidden(hidden(named, hidden(LOG_SECRETS, json)));
+  const clean = (text: string) => {
+    const held = partsHidden(redact(policy, text), named.key ?? KEY);
+    return shapesHidden(hidden(named, hidden(LOG_SECRETS, held)));
+  };
+  return clean(encodedHidden(s, clean));
 };
 
 /** Hides every secret in a text shown to the agent. */

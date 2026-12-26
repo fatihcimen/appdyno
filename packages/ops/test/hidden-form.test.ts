@@ -1,7 +1,9 @@
 import { isText, type NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { namedHidden } from '../src/hidden-values.js';
-import { detailOf, harOf } from '../src/network-har.js';
+import { diffLines } from '../src/network-diff.js';
+import { bodyKeys, queryKeys } from '../src/network-har-keys.js';
+import { cleanHeaders, detailOf, harOf } from '../src/network-har.js';
 import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
 const policy = { ...DEFAULT_POLICY, named: namedHidden(['devices', 'x-user']) };
@@ -85,5 +87,112 @@ describe('a form sent in parts', () => {
     const e: NetworkEntry = { id: 0, method: 'POST', url, status: 200 };
     const har = await harOf([e], () => Promise.resolve(d), clean);
     expect(har.log.entries[0]?.request.postData?.text).toBe(text.replace('abc', '•••'));
+  });
+});
+
+/** As most write a query's value, as iOS does, a form, one with its hex in lower case, and a browser. */
+const WRITINGS: Record<string, (text: string) => string> = {
+  whole: encodeURIComponent,
+  loose: (text) => encodeURI(text).replaceAll('[', '%5B').replaceAll(']', '%5D'),
+  form: (text) => new URLSearchParams({ a: text }).toString().slice(2),
+  'lower case': (text) => encodeURIComponent(text).replace(/%../g, (hex) => hex.toLowerCase()),
+  'a browser’s': (text) =>
+    new URL(`https://x.test/?${text.replaceAll('\n', '%0A')}`).search.slice(1),
+};
+
+describe('JSON percent-encoded in a query or a form', () => {
+  it.each([
+    ['a text', '{"token":"abc","n":1}', '{"token":"•••","n":1}'],
+    ['with a quote in it', '{"password":"ab\\"c, d}","n":1}', '{"password":"•••","n":1}'],
+    ['an object', '{"n":[1],"token":{"a":{"b":["abc"]}},"m":{}}', '{"n":[1],"token":"•••","m":{}}'],
+    ['a list a project names', '{"devices":[{"id":"abc"}],"n":1}', '{"devices":"•••","n":1}'],
+    ['a number', '{"pin":482100}', '{"pin":"•••"}'],
+    ['two of them', '{"token":"abc","n":{"jwt":"abc"}}', '{"token":"•••","n":{"jwt":"•••"}}'],
+    ['over lines', '{\n  "token": "abc",\n  "n": 1\n}', '{\n  "token": "•••",\n  "n": 1\n}'],
+    [
+      'beside other letters',
+      '{"city":"Iğdır 100%","token":"abc"}',
+      '{"city":"Iğdır 100%","token":"•••"}',
+    ],
+    ['by its shape', '{"to":"ada@example.com","n":1}', '{"to":"•••","n":1}'],
+    ['none', '{"pin":12,"token":null,"pass":true,"city":"Van"}', undefined],
+  ])('has a credential’s value hidden, and the rest as it was: %s', (_, json, hidden = json) => {
+    for (const [name, write] of Object.entries(WRITINGS)) {
+      const shown = write(hidden).replace(/%E2%80%A2/gi, '•');
+      const around = (value: string) => [
+        `https://x.test/graphql?op=in&variables=${value}&n=%7B1%7D#top`,
+        `https://x.test/graphql?${value}`,
+        `a=b+c&payload=${value}&n=1`,
+        `{"url":"https://x.test/?v=${value}","n":[1]}`,
+      ];
+      expect(around(write(json)).map(clean), name).toEqual(around(shown));
+    }
+    const { searchParams } = new URL(clean(`https://x.test/?v=${encodeURIComponent(json)}`));
+    expect(JSON.parse(searchParams.get('v') ?? '')).toEqual(JSON.parse(hidden));
+  });
+
+  it('leaves the rest saying the same where a character of it is written two ways', () => {
+    const shown = clean('v={%22token%22:%22abc%22,%22t%22:%22a%3Ab+c%20d%2Be%22}&n=a:b%3Ac');
+    expect(shown).toMatch(/^v=\{%22token%22.*%22•••%22,%22t%22.*b\+c%20d%2Be%22\}&n=a:b%3Ac$/);
+    expect(new URLSearchParams(shown).get('v')).toBe('{"token":"•••","t":"a:b c d+e"}');
+  });
+
+  it('is hidden in an address that another holds, encoded once more for each', () => {
+    let [url, shown] = ['{"token":"abc","n":1}', '{"token":"•••","n":1}'];
+    const encoded = (text: string) => encodeURIComponent(text).replaceAll('%E2%80%A2', '•');
+    for (const deep of [1, 2, 3]) {
+      url = `https://x.test/in?n=1&next=${encoded(url)}`;
+      shown = `https://x.test/in?n=1&next=${encoded(shown)}`;
+      expect(clean(url), `${deep} deep`).toBe(shown);
+    }
+  });
+
+  it('has a cut value hidden to the end', () => {
+    const whole = `n=1&v=${encodeURIComponent('{"n":1,"token":{"a":"abc"}}')}`;
+    const at = whole.indexOf('%7B%22a');
+    for (let end = at + 3; end <= whole.length - '%7D'.length; end++)
+      expect(clean(whole.slice(0, end))).toBe(`${whole.slice(0, at)}%22•••%22`);
+    expect(clean('v=%7B%22city%22%3A%22V%C4%9')).toBe('v=%7B%22city%22%3A%22V%C4%9');
+    expect(clean('v=%7B%22token%22%3A%22abc%22%2C%22c%22%3A%22%C4%9')).toBe(
+      'v=%7B%22token%22%3A%22•••%22%2C%22c%22%3A%22%C4%9',
+    );
+  });
+
+  it('is told of nowhere: a saved file, a header, two that differ, a rule', async () => {
+    const value = (token: string) => encodeURIComponent(`{"token":{"a":["${token}"]},"n":1}`);
+    const url = (token: string) => `https://x.test/in?variables=${value(token)}`;
+    const e = (token: string): NetworkEntry => ({ method: 'GET', url: url(token), status: 302 });
+    const d = { requestHeaders: {}, responseHeaders: { Location: url('abc') } };
+    expect(cleanHeaders(clean, d.responseHeaders)[0]?.value).toBe(clean(url('abc')));
+    const har = await harOf([{ ...e('abc'), id: 0 }], () => Promise.resolve(d), clean);
+    expect(JSON.stringify(har)).toContain('%22token%22%3A%22•••%22%2C%22n%22%3A1%7D');
+    expect(JSON.stringify(har)).not.toContain('abc');
+    const [was, now] = [
+      { e: e('abc'), d },
+      { e: e('abd'), d },
+    ];
+    expect(JSON.stringify(diffLines(was, now, clean))).not.toMatch(/ab[cd]/);
+    expect(queryKeys(new URL(`${url('abc')}&page=2`), clean)).toBe('page=2');
+    expect(bodyKeys(`payload=${value('abc')}&n=1`, clean)).toEqual(['n=1']);
+  });
+
+  it('is found in a long text in a moment, whatever that is made of', () => {
+    const of = (text: string) => text.repeat(Math.ceil((1024 * 1024) / text.length));
+    const deep = Array.from({ length: 1_000 }, (_, i) => `%${'25'.repeat(i)}22`).join('');
+    for (const body of [
+      `v=${of('%22token%22%3A%7B')}`,
+      `{"a":"${of('%22 ')}"}`,
+      of('a=%7B%22token%22%3A%22abc%22%7D&'),
+      `v=%7B%22a%22%3A%22${of('%5C')}`,
+      `${of('a')}%22`,
+      of('=/'),
+      `v=${deep}`,
+      `--b\r\n${of('a\r\n')}`,
+      `--b\r\n${of('\r\n--b\r\n\r\n')}`,
+    ]) {
+      const started = Date.now();
+      expect(clean(body)).not.toContain('abc');
+      expect(Date.now() - started, body.slice(0, 40)).toBeLessThan(2_000);
+    }
   });
 });
