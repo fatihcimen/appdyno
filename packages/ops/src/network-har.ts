@@ -361,6 +361,8 @@ export async function harOf(
       const t = e.timings;
       const known = (n: number | undefined) => (n !== undefined && n >= 0 ? Math.round(n) : -1);
       const [sent, got] = [d?.requestBody, d?.responseBody].map((b) => b && clean(b));
+      // none is known of an answer that was not read: 0 is an empty one's
+      const size = openedSize(d?.responseBodySize, d?.responseBody, got) ?? e.bytes ?? (d ? 0 : -1);
       return {
         startedDateTime: new Date((e.at ? Date.parse(e.at) : 0) - ms).toISOString(),
         time: ms,
@@ -395,7 +397,7 @@ export async function harOf(
           cookies: [],
           headers: cleanHeaders(clean, d?.responseHeaders ?? {}),
           content: {
-            size: openedSize(d?.responseBodySize, d?.responseBody, got) ?? e.bytes ?? 0,
+            size: size === 0 && d?.unsaid?.includes('response') ? -1 : size,
             mimeType: typeOf(d?.responseHeaders),
             ...(got !== undefined && { text: got }),
           },

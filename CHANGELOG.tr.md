@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Bir yakalamadan kaydedilen HAR dosyası, `bodies` olmadan yapılan bir yakalamada olduğu gibi okunmamış bir yanıtın boyutu için bilinmiyor diyor. Boş bir yanıt gibi 0 yazıyordu ve o dosyaya `absent` ile yapılan `check` bundan geçiyordu.
 - Bir JSON gövdesinde, kimlik bilgisi adı taşıyan bir anahtarın tuttuğu her şey gizleniyor: bir ağ yakalamasının yanıtlarında, HAR dosyalarında, Ağ penceresinde ve bir istekten yapılan kuralda. Birkaç satıra yazılmış ya da içinde başkası olan bir nesne, bir liste ve gövdedeki bir metnin içinde duran JSON görünüyordu: `"token": {"value": …}` tek satırda gizli, üç satırda açıktı. Gövde, içindeki `"•••"` ile JSON olarak kalıyor; kaydedilmiş dosya yollarıyla yine sorgulanabiliyor.
 - Kaydedilmiş bir HAR dosyasına `absent` ile yapılan `check`, dosya kaydedilirken gizlenmiş bir değere artık yok demiyor: gövdede gizli bir değer olduğunu söylüyor. Bir isteğin gönderdiği kart numarası sorulduğunda yerinde `•••` buluyor, hiçbir istekte olmadığını söylüyordu.
 - `until` ya da `exact` bir `distance` ile `swipe_screen`, açık duran ve içinde kayacak bir şey olmayan bir menünün, sheet'in ya da iletişim kutusunun dışına kaydırma göndermiyor: neyin açık olduğunu ve nasıl kapandığını söylüyor. İkinci hareket dışarıda başlıyor, uygulamanın "Emin misiniz?" sorusunu yanıtlanmadan kapatıyor, yanıt da bundan söz etmiyordu. iOS'ta bir uyarının, action sheet'in ya da kısa bir menünün üstünden geçen hareket düğmelerinden birinin üstünde bitip ona basıyordu, **Delete** olsa bile, yanıt da `found` diyordu.
