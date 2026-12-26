@@ -106,5 +106,9 @@ export function bodyHolds(
   if (!m.path) return body.includes(m.text);
   if (!json) return !BEGINS_JSON.test(body) && body.includes(m.text);
   const found = valueAt(json.value, m.path);
-  return found !== undefined && valueText(found) === m.equals;
+  if (found !== undefined && valueText(found) === m.equals) return true;
+  // read as a number, an id of 19 digits is another: its own digits are what is asked for
+  return (
+    typeof found === 'number' && valueText(valueAt(exactJsonOf(body)?.value, m.path)) === m.equals
+  );
 }

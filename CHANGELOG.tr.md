@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- `has=path=value`; bir `check`'te, bir `read`'de, bir flow'un `request` adımında ve bir kuralda, programların tam tutamayacağı kadar uzun bir sayıyı da buluyor, 19 haneli bir sipariş numarası gibi: `order.id=1234567890123456789`. Yuvarlanmış sayıyla karşılaştırılıyordu; bir denetim onu hiç bulmuyor, `absent` tam da onu taşıyan istekte geçiyor, bir kural da o isteği almıyordu.
 - Bir yakalamadan kaydedilen HAR dosyası, içindeki değerler gizlendikten sonra da bir gövdenin yalnızca bir parçasının saklandığını söylüyor. Dosya bunu yalnızca gövdenin uzunluğundan anlatıyor, bir değerin gizlenmesi de o uzunluğu değiştiriyordu; o dosyada `absent` ile yapılan bir denetim, hiç saklanmamış olanın üzerinden geçebiliyordu.
 - `capture_network` `check`, bir HAR dosyasında gövdesi ya da başlıkları yazılmamış bir istekten sonuç çıkarmıyor ve neyin eksik olduğunu söylüyor. Dosya boyut vermediğinde, başka bir programın yazdığı ya da `bodies` olmadan yapılmış bir yakalamadan kaydedilen dosyada olduğu gibi, bunlar hiç yokmuş sayılıyor, `absent` ve `count: 0` geçiyordu.
 - `capture_network` `check`, `has` ile `read` ve bir flow'un `request` adımı, olay akışı isteyen bir isteğin bütününe bakıyor: gönderildiği gövdeye ve sunucu JSON bir hata gibi akış olmayan bir yanıt verdiyse o yanıta da. Yalnızca olaylara bakıyorlardı, bu yüzden `absent` ikisinde de geçiyordu. 64 kB'yi aştığı için bir parçası saklanan olayın öyle olduğu da söyleniyor.
