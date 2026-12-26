@@ -81,13 +81,24 @@ function headersOf(n: Node | undefined, resolved: (k: Node) => Node) {
   return headers;
 }
 
-const typeOf = (headers: Record<string, string>) =>
-  Object.entries(headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1];
+const headerOf = (headers: Record<string, string>, name: string) =>
+  Object.entries(headers).find(([k]) => k.toLowerCase() === name)?.[1];
 
-/** A side of a request as the trace has it: its headers, and its body's text whole, as bytes. */
-const sideOf = (headers: Record<string, string>, body: string | undefined, type?: string): Side => {
+/**
+ * A side of a request as the trace has it: its headers, and its body's text whole, as bytes. The tool leaves a body's
+ * cell empty where it shows none of it, as where there was none: `may` says that there may have been one, whose size is
+ * then what the headers say, or is not known.
+ */
+const sideOf = (
+  headers: Record<string, string>,
+  body: string | undefined,
+  may: boolean,
+  type = headerOf(headers, 'content-type'),
+): Side => {
   const bytes = body ? Buffer.from(body) : undefined;
-  return { headers, type: type ?? typeOf(headers), body: bytes, size: bytes?.length ?? 0 };
+  const length = body === undefined && may ? headerOf(headers, 'content-length') : '0';
+  const size = bytes?.length ?? (Number(length ?? 0) || 0);
+  return { headers, type, body: bytes, size, ...(length === undefined && { part: true }) };
 };
 
 /** A request as the trace recorded it: its line in the capture's log, its time on this Mac's clock; its two sides. */
@@ -135,11 +146,17 @@ export function tracedRequests(xml: string, startedAt: number, pid?: number): Tr
         ...(ip && !cache && { ip }),
       };
       const status = numberOf(r['http-status-code']);
+      const method = textOf(r['http-method']) ?? 'GET';
+      const answers = (status ?? 0) >= 200 && status !== 204 && status !== 304 && method !== 'HEAD';
+      const sent = headersOf(r['request-headers'], resolved);
+      const sends =
+        headerOf(sent, 'content-length') !== undefined ||
+        (Object.keys(sent).length > 0 && /^(POST|PUT|PATCH)$/.test(method));
       return {
         entry: {
           // a request's time is when it ended, and one in flight's when it began, as the probe's
           at: Math.round(startedAt + (numberOf(r.start) ?? 0) / 1e6 + (reason ? ms : 0)),
-          method: textOf(r['http-method']) ?? 'GET',
+          method,
           url: textOf(r.url) ?? '',
           ...(status !== undefined && { status }),
           ms: Math.round(ms),
@@ -147,10 +164,11 @@ export function tracedRequests(xml: string, startedAt: number, pid?: number): Tr
           ...(reason && reason !== 'Success' && { error: reason.toLowerCase() }),
           ...(reason ? { timings } : { inFlight: true }),
         },
-        request: sideOf(headersOf(r['request-headers'], resolved), textOf(r['request-body'])),
+        request: sideOf(sent, textOf(r['request-body']), sends),
         response: sideOf(
           headersOf(r['response-headers'], resolved),
           response,
+          answers && !!reason,
           textOf(r['response-mime-type']),
         ),
       };

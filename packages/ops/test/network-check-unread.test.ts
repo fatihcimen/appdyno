@@ -84,6 +84,16 @@ describe('a check of absent', () => {
     );
   });
 
+  it('cannot tell of an answer, or of what was sent, that a trace shows none of', async () => {
+    const { took, check } = capture();
+    const unread = { headers: { 'Content-Type': JSON_TYPE }, type: JSON_TYPE, part: true };
+    took(unread, unread);
+    for (const side of ['request', 'response'])
+      expect(await check(`${side}: error=x`, { absent: true })).toMatch(
+        new RegExp(`could not be looked in whole.*its ${side} body was not kept`),
+      );
+  });
+
   it('looks in one whose encoding names no packing, as its bytes are the text', async () => {
     const { took, check } = capture();
     took({}, packed('utf-8', error));

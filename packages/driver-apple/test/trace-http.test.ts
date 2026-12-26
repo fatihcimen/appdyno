@@ -56,6 +56,23 @@ describe("an iPhone app's requests in a trace", () => {
     expect(get?.request.body).toBeUndefined();
   });
 
+  it('say of a body the tool shows none of that it is not known, and not that there was none', () => {
+    // a cell the tool leaves empty is written alike for both: the headers beside it tell them apart
+    const none = (cell: RegExp) => {
+      const xml = fixture('ios-http-traffic.xml');
+      expect(xml).toMatch(cell);
+      return tracedRequests(xml.replace(cell, '<sentinel/>'), BEGAN, 4242);
+    };
+    const sent = none(/<string id="99"[^>]*>[^<]*<\/string>/)[1]?.request;
+    expect(sent).toMatchObject({ body: undefined, size: 47 });
+    const answered = none(/<string id="113"[^>]*>[^<]*<\/string>/)[1]?.response;
+    expect(answered).toMatchObject({ body: undefined, size: 0, part: true });
+    // a request with none, and one that got no answer, had none
+    expect(get?.request).not.toHaveProperty('part');
+    const failed = tracedRequests(fixture('ios-http-traffic-failed.xml'), BEGAN, 4242);
+    expect(failed[0]?.response).not.toHaveProperty('part');
+  });
+
   it("say an answer from the cache, with no phases, and only the process asked for's", () => {
     expect(cached?.entry.timings).toMatchObject({
       dns: -1,
