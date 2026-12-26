@@ -53,8 +53,7 @@ export const readProbe = (file) => {
     /** @type {Record<string, unknown>} */
     const moved = {};
     for (const k of TIMES)
-      if (typeof line[k] === 'number' && /** @type {number} */ (line[k]) >= 0)
-        moved[k] = /** @type {number} */ (line[k]) + ahead;
+      if (typeof line[k] === 'number' && line[k] >= 0) moved[k] = line[k] + ahead;
     return /** @type {Line} */ ({ in: -1, cap: -1, sup: false, ...line, ...moved });
   });
 };

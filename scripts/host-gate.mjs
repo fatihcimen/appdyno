@@ -24,17 +24,15 @@ try {
     WAIT_MS,
     say,
     () =>
-      /** @type {Promise<number>} */ (
-        new Promise((resolve, reject) => {
-          // the command's own measures are this one's: a suite's measure under the gate waited for the gate to end
-          spawn(command, args, {
-            stdio: 'inherit',
-            env: { ...process.env, [MEASURE_PID]: String(process.pid) },
-          })
-            .on('error', reject)
-            .on('close', (code) => resolve(code ?? 1));
+      new Promise((resolve, reject) => {
+        // the command's own measures are this one's: a suite's measure under the gate waited for the gate to end
+        spawn(command, args, {
+          stdio: 'inherit',
+          env: { ...process.env, [MEASURE_PID]: String(process.pid) },
         })
-      ),
+          .on('error', reject)
+          .on('close', (code) => resolve(code ?? 1));
+      }),
   );
 } catch (e) {
   if (!(e instanceof HostBusy)) throw e;
