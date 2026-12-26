@@ -124,6 +124,12 @@ void MVCrossfade(CALayer *layer, NSString *key, double seconds);
 /// A click on a window not in use is the click a person meant: without this its first click on any control only made the
 /// window the one in use, with nothing to show for it, and this window is usually not the one in use.
 @interface MVBarButton : NSButton
+/// A quiet plate comes under it as the pointer does, as the system's own have: for one drawn by the app with no ground of
+/// its own, and not while it is chosen. One that cannot be pressed has none.
+@property(nonatomic) BOOL answersPointer;
+/// Where that plate stands, all of it at first; and whether it shows now, for a test.
+@property(nonatomic, readonly) NSRect pointerPlate;
+@property(nonatomic, readonly) BOOL pointed;
 @end
 
 /// What a device is at, in the toolbar. A click on it shows the stream's numbers.

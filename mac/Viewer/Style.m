@@ -63,9 +63,94 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 }
 @end
 
-@implementation MVBarButton
+/// How much of the main ink the plate under the pointer is, in light and in dark, how round, and how soon it comes and goes.
+static const double kPointed = 0.06, kPointedDark = 0.1, kPointedRound = 6, kPointedSeconds = 0.12;
+
+@implementation MVBarButton {
+  NSTrackingArea *_over;
+  CALayer *_plate;
+}
+
 - (BOOL)acceptsFirstMouse:(NSEvent *)event {
   return YES;
+}
+
+- (void)setAnswersPointer:(BOOL)answers {
+  if (answers == _answersPointer) return;
+  _answersPointer = answers;
+  if (answers) return [self updateTrackingAreas];
+  if (_over) [self removeTrackingArea:_over];
+  _over = nil;
+  [self point:NO];
+}
+
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (!_answersPointer || _over) return;
+  _over = [[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:self userInfo:nil];
+  [self addTrackingArea:_over];
+}
+
+- (NSRect)pointerPlate {
+  return self.bounds;
+}
+
+/// Only its colour changes, so that it does for a person who asked for less motion too, at once.
+- (void)point:(BOOL)points {
+  if (points == _pointed || (points && !self.layer)) return;
+  _pointed = points;
+  if (!_plate) {
+    _plate = [CALayer layer];
+    _plate.cornerCurve = kCACornerCurveContinuous;
+    _plate.opacity = 0;
+    [self.layer insertSublayer:_plate atIndex:0];
+  }
+  if (points) [self layPlate];
+  // from where it stands now: the pointer may leave as it still comes in
+  CALayer *now = _plate.presentationLayer ?: _plate;
+  MVFade(_plate, now.opacity, points ? 1 : 0, kPointedSeconds);
+}
+
+- (void)layPlate {
+  if (!_plate) return;
+  double part = MVIsDark(self.effectiveAppearance) ? kPointedDark : kPointed;
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  _plate.frame = self.pointerPlate;
+  _plate.cornerRadius = kPointedRound - NSMinY(_plate.frame) / 2;
+  _plate.backgroundColor = MVColorIn(self, [MVInkColor() colorWithAlphaComponent:part]).CGColor;
+  [CATransaction commit];
+}
+
+- (void)mouseEntered:(NSEvent *)event {
+  [super mouseEntered:event];
+  if (_answersPointer && self.enabled) [self point:YES];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  [super mouseExited:event];
+  [self point:NO];
+}
+
+- (void)setEnabled:(BOOL)enabled {
+  super.enabled = enabled;
+  if (!enabled) [self point:NO];
+}
+
+- (void)setFrameSize:(NSSize)size {
+  [super setFrameSize:size];
+  if (_pointed) [self layPlate];
+}
+
+/// Hidden or taken away under the pointer, it hears of no exit.
+- (void)viewDidHide {
+  [super viewDidHide];
+  [self point:NO];
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  [self point:NO];
 }
 
 - (BOOL)allowsVibrancy {
