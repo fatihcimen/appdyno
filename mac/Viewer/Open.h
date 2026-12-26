@@ -10,7 +10,7 @@ void MVChooseFile(NSWindow *window, NSString *message, NSArray<NSString *> *kind
 /// The one file held over a window, where it is of one of `kinds`.
 NSString *_Nullable MVFileIn(NSPasteboard *board, NSArray<NSString *> *kinds);
 
-/// The kinds Open… takes: a run's report and a HAR file anywhere, a flow where a device takes it.
+/// The kinds Open… takes: a run's report and a HAR file anywhere, a flow and a Maestro test where a device takes it.
 NSArray<NSString *> *MVOpenKinds(BOOL device);
 /// The two that need no device, and all the Network window takes.
 NSArray<NSString *> *MVHarKinds(void);
@@ -18,7 +18,7 @@ NSArray<NSString *> *MVHarKinds(void);
 NSString *MVOpenName(NSArray<NSString *> *kinds);
 
 @interface MVWindow (Open) <MVFileOpener>
-/// File › Open…: a run's report, a HAR file or a flow, chosen in one panel on the window.
+/// File › Open…: a run's report, a HAR file, a flow or a Maestro test, chosen in one panel on the window.
 - (void)openDocument:(nullable id)sender;
 /// What was chosen, by its kind: a report on the run page, a HAR file in the Network window, a flow in Flow Recording.
 - (void)openFile:(NSString *)file;

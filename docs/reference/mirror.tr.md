@@ -103,7 +103,7 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Cihazlarda Ara                                                                 | ⌥⌘F             | hub; Return ilk bulunanı seçer                                               |
 | Yeni Simulator, Yeni Emulator                                                  | ⌘N, ⌥⌘N         | hub                                                                          |
 | Yeni Pencerede Aç                                                              | ⇧⌘N             | hub: cihaza kendi penceresini açar                                           |
-| Aç…                                                                            | ⌘O              | bir çalıştırmanın raporu, bir HAR dosyası ya da bir flow                     |
+| Aç…                                                                            | ⌘O              | bir çalıştırmanın raporu, bir HAR dosyası, bir flow ya da bir Maestro testi  |
 | Ayarlar…                                                                       | ⌘,              |                                                                              |
 | cihazın ekranından çıkmak                                                      | ⌃⇥, ⌃⇧⇥         | pencerenin sonraki ya da önceki bölümüne; ⇥ tek başına cihaza gider          |
 

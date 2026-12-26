@@ -1,5 +1,6 @@
-// File › Open…, one panel for what the app opens, as a Mac app's ⌘O is: a run's report, a HAR file and a flow. Each goes
-// where it is read: a report on the run page, a HAR file in the device's Network window, a flow in its Flow Recording.
+// File › Open…, one panel for what the app opens, as a Mac app's ⌘O is: a run's report, a HAR file, a flow and a
+// Maestro test. Each goes where it is read: a report on the run page, a HAR file in the device's Network window, a flow
+// in its Flow Recording, and a Maestro test there too, as the flow the parent makes of it.
 #import "Open.h"
 #import "NetworkPane.h"
 #import "Place.h"
@@ -29,7 +30,7 @@ NSString *_Nullable MVFileIn(NSPasteboard *board, NSArray<NSString *> *kinds) {
 }
 
 NSArray<NSString *> *MVOpenKinds(BOOL device) {
-  return device ? @[@"html", @"har", @"flow"] : MVHarKinds();
+  return device ? @[@"html", @"har", @"flow", @"yaml", @"yml"] : MVHarKinds();
 }
 
 NSArray<NSString *> *MVHarKinds(void) {
@@ -46,7 +47,7 @@ NSString *MVOpenName(NSArray<NSString *> *kinds) {
 - (void)openDocument:(id)sender {
   if (MVPlaceIsBehind()) return MVOpenOutside(@"open panel");
   __weak MVWindow *weak = self;
-  MVChooseFile(_window, @"Choose a run's report, a HAR file or a flow.", MVOpenKinds(YES), ^(NSString *file) {
+  MVChooseFile(_window, @"Choose a run's report, a HAR file, a flow or a Maestro test.", MVOpenKinds(YES), ^(NSString *file) {
     [weak openFile:file];
   });
 }
@@ -64,7 +65,7 @@ NSString *MVOpenName(NSArray<NSString *> *kinds) {
     return [_inspector.network openHar:file];
   }
   // read by the parent, which shows its steps as a recording's, its Replay ready
-  if ([kind isEqual:@"flow"]) {
+  if (![MVHarKinds() containsObject:kind]) {
     [self showPane:MVPaneFlow];
     return MVEmitFrom(_view, @{@"op": @"control", @"name": @"openFlow", @"file": file});
   }

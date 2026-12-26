@@ -2,6 +2,7 @@
 // and written by the agent's own export, and the line that runs it in CI asked of the parent, in Turkish as in English.
 // And the walk that finds a pane's words cut, which the Flow and Data checks share, and what is under the pointer.
 #import "FlowPane.h"
+#import "Open.h"
 #import "Place.h"
 #import "Poke.h"
 #import "SelfTest.h"
@@ -47,6 +48,8 @@ static void checkExport(MVWindow *window) {
   MVCheck(@"flow: the file chosen is written by the agent's own export, the parent's", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"exportFlow", @"file": @"/x/a b.flow", @"to": @"/y/a b.yaml"}], [sent.lastObject description]);
   [menu.menu performActionForItemAtIndex:ci];
   MVCheck(@"flow: Copy CI Command asks the parent for the line that runs the flow in CI", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"copyFlowCI", @"file": @"/x/a b.flow"}] && [[menu.menu itemAtIndex:ci].title isEqual:MVWord(@"Copy CI Command")], [sent.lastObject description]);
+  [window openFile:@"/x/login.yaml"];
+  MVCheck(@"flow: a Maestro test opened by File › Open… is the parent's to read as a flow", [MVOpenKinds(YES) containsObject:@"yaml"] && ![MVOpenKinds(NO) containsObject:@"yaml"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"openFlow", @"file": @"/x/login.yaml"}], [sent.lastObject description]);
   MVTapEmits(nil);
 }
 

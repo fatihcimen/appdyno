@@ -109,7 +109,13 @@ const SAYS: Record<Action, (st: FlowStep, target: string | undefined) => Says> =
   network: just('Watch the network'),
   request: just('Check a request'),
   prepare: given('name', 'Prepare “%@”', 'Prepare'),
-  unrecorded: just('A step that could not be recorded'),
+  // an import's names the file, the line and the command that has no step
+  unrecorded: (st) => {
+    const command = /\.ya?ml:\d+ (\S+): /.exec(text(st.args.what))?.[1];
+    return command
+      ? ['Maestro’s “%@” has no step here', command]
+      : ['A step that could not be recorded'];
+  },
   run: (st) => ['Run “%@”', basename(text(st.args.file))],
 };
 
@@ -152,6 +158,7 @@ export const everyStepSaid = () => {
       file: 'f.flow',
     },
     { text: '${PASS}', gone: true, expect: false },
+    { what: 'login.yaml:5 evalScript: a flow runs no JavaScript' },
     ...['up', 'down', 'left', 'right'].map((direction) => ({ direction })),
   ];
   const said = (Object.keys(SAYS) as Action[]).flatMap((action) =>

@@ -50,6 +50,7 @@ const MVWordRow MVWordTableFlow[] = {
     {"Prepare “%@”", "“%@” hazırlığını yap"},
     {"Prepare", "Hazırla"},
     {"A step that could not be recorded", "Kaydedilemeyen bir adım"},
+    {"Maestro’s “%@” has no step here", "Maestro'nun “%@” komutunun burada adımı yok"},
     {"Run “%@”", "“%@” flow'unu çalıştır"},
     // why to look at a step, or at the whole recording
     {"Nothing named this spot: a replay touches the same point of the screen", "Bu noktayı adlandıran bir şey yok: yeniden oynatma ekranın aynı noktasına dokunur"},
@@ -101,6 +102,10 @@ const MVWordRow MVWordTableFlow[] = {
     {"Exports the saved flow, or copies the command that runs it in CI", "Kaydedilen flow'u dışa aktarır ya da onu CI'da çalıştıran komutu kopyalar"},
     {"Copies the command that runs this flow in CI", "Bu flow'u CI'da çalıştıran komutu kopyalar"},
     {"Exported as %@", "%@ olarak dışa aktarıldı"},
+    // a Maestro test opened, as the flow made of it
+    {"Made %@ from Maestro YAML", "Maestro YAML'dan %@ yapıldı"},
+    {"Made %@ from Maestro YAML: %@ to look at", "Maestro YAML'dan %1$@ yapıldı: bakılacak %2$@ yer"},
+    {"Opened %@, made before", "Daha önce yapılan %@ açıldı"},
     // how a replay finds what a step acts on
     {"by its words", "sözcükleriyle"},
     {"by its id %@ and its words", "%@ kimliği ve sözcükleriyle"},
