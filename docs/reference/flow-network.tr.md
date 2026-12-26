@@ -134,7 +134,9 @@ network: POST api.example.com/v1/pay 500 (id 44, before this action)
 
 ### Bozulan bir istekte başarısız olmak: `network strict`
 
-`network strict` bunu bir hataya çevirir: o satırdan sonra, bir istek 5xx aldığında ya da yolda başarısız olduğunda ve bunu bir kural yapmadıysa adım başarısız olur; böylece ekranda geçen ama arkasındaki bir çağrısı bozulan flow geçmez. 4xx yanıtları ile bir `mock` kuralının verdiği yanıtlar ve hatalar uyarı olarak kalır. `network strict off` bunu bitirir, dosyanın sonu da öyle.
+`network strict` bunu bir hataya çevirir. O satırdan sonra, bir istek 5xx aldığında ya da yolda başarısız olduğunda, bunu bir kural yapmadıysa adım başarısız olur. Böylece bir flow, arkasındaki bir çağrı bozulmuşken yalnızca ekrana bakıp geçmez.
+
+4xx yanıtları ile bir `mock` kuralının verdiği yanıtlar ve hatalar uyarı olarak kalır. `network strict off` bunu bitirir, dosyanın sonu da öyle.
 
 Çalışan bir yakalama yoksa probe'la bir yakalama başlatır ve bu, uygulamayı yeniden başlatır; bu yüzden onu `launch` satırından önce yazın. Bir isteğe, altında gerçekleştiği adım bittiğinde bakılır: daha sonra başarısız olan istek bir sonraki adımı başarısız kılar ve ondan önce geldiğini söyler.
 
@@ -146,7 +148,7 @@ network: POST api.example.com/v1/pay 500 (id 44, before this action)
 
 `has=`, gövdeleri saklayan bir yakalama ister: aynı akışın bir `mock` ya da `network strict` adımının başlattığı yakalama onları saklar, zaten çalışan bir yakalama da böyle bir adım çalıştıktan sonra saklar, `network` `start` ile başlatılan bir yakalama ise `bodies` ile saklar.
 
-Yalnızca çalıştırma başladıktan sonraki istekler sayılır; böylece ondan önceki bir istek adımı geçiremez; yakalaması çalıştırma başlarken okunamayan bir çalıştırma reddedilir, daha sonra okunamayan bir yakalamadaki adımları da öyle; `network strict` altındaki bir adım da o zaman başarısız olur.
+Yalnızca çalıştırma başladıktan sonraki istekler sayılır; böylece ondan önceki bir istek adımı geçiremez. Yakalaması başlarken okunamayan bir çalıştırma reddedilir. Yakalama daha sonra okunamazsa bu adımlar reddedilir, `network strict` altındaki bir adım da başarısız olur.
 
 Bulunamadığında, en yakın isteği ve onun neyinin farklı olduğunu söyler: `nearest: PUT api.example.com/v1/profile 409 (id 52): 409, not 2xx`.
 
@@ -156,7 +158,11 @@ Bulunamadığında, en yakın isteği ve onun neyinin farklı olduğunu söyler:
 
 `count=1` beklemenin tamamında tam o kadar istek gelirse geçer, bir uygulamanın bir kez göndermesi gereken bir olay gibi; bir fazlasında hemen, sonunda daha azında gördüklerini adlandırarak başarısız olur.
 
-Adresi ve yöntemiyle uyan ve sonunda hâlâ sürmekte olan bir istek ikisini de başarısız kılar, çünkü sayılan bir istek olarak bitebilir. `has=` ile aranan, tamamına bakılamayan bir istek de, örneğin 64 kB'ı aşan bir gövde, ikisini başarısız kılar, çünkü aranan geri kalanında olabilir. Uygulamanın probe'un içinde olmadığı bir süreç olarak çalışması gibi, bir isteğin eksik olabileceği bir yakalama da öyle.
+Sayılacak bir istek görülmeyenlerin arasında olabiliyorsa ikisi de başarısız olur:
+
+- adresi ve yöntemiyle uyan, sonunda hâlâ sürmekte olan bir istek
+- 64 kB'ı aşan bir gövde gibi, `has=` için tamamına bakılamayan bir istek
+- uygulamanın probe'un içinde olmadığı bir süreç olarak çalışması gibi, bir isteğin eksik olabileceği bir yakalama
 
 Bir kayıt, `absent` içeren bir `check`'i `none` olarak, `count`'unu da `count=` olarak yazar.
 
@@ -178,7 +184,7 @@ Bir denemenin yanıtları, deneme başladığından itibaren sayılır: biten ve
 
 Her yanıt, değeri olmadan, yolları ve türleri olarak okunur: `response.items[].price: number`; bir listenin öğeleri `[]` altında tek olarak, yanıtların bazılarında olmayan bir alanın yanında da `absent`.
 
-Bir endpoint, yakalamanın listesinin onları topladığı gibi yöntemi, host'u ve sorgusunun adlarıyla yoludur; yolun bir sayı, bir UUID ya da uzun bir onaltılık sayı olan parçası, kimliklerle anahtarlanmış bir haritanın anahtarı gibi, `{id}` diye yazılır: `GET api.example.com/v1/orders/{id}?page`. Her flow'un dosyada, projenin kökünden yoluyla, kendi endpoint'leri vardır.
+Bir endpoint; yöntem, host ve sorgusunun adlarıyla yoldur: `GET api.example.com/v1/orders/{id}?page`. Yolun bir sayı, bir UUID ya da uzun bir onaltılık sayı olan parçası `{id}` diye yazılır, kimliklerle anahtarlanmış bir haritanın anahtarı da öyle. Her flow'un dosyada, projenin kökünden yoluyla, kendi endpoint'leri vardır.
 
 ### Bir değişiklik ne söyler
 
@@ -222,7 +228,9 @@ Bir yeniden oynatma bir adrese giden istekleri birbirinden ayırır; böylece ik
 
 Kayıtta olmayan bir gövde yanıt almaz ve istek başarısız olur: `attempt` 1 `401`, 2 ise `201` aldıysa üçüncü denemeye başarı yanıtı verilmez. Bütün değerleri başka gövdelerde de bulunan bir kayıt, bu değerleri taşıyan her gövdeyi karşılar. Bir adrese giden bütün gövdeler aynı yanıtı aldıysa her gövde o yanıtı alır.
 
-Hiçbir kural her istekte değişen bir değeri sormaz: bir saat ya da tarih, bir nonce, rastgele ya da bir kez kullanılan bir sözcük, bir isteğin kendi kimliği ya da imzası; bunlar adından (`timestamp`, `nonce`, `requestId`, `_` ve benzerleri) ya da biçiminden (bir ISO saati, 1970'ten bu yana saniye ya da milisaniye) bilinir. Gizlenmiş ya da temizlemenin gizleyeceği bir değeri de sormaz, çünkü canlı istek gerçeğini taşır. Bir yolun gizlenmiş bir parçası herhangi biri (`*`) olarak alınır.
+Hiçbir kural her istekte değişen bir değeri sormaz: bir saat ya da tarih, bir nonce, rastgele ya da bir kez kullanılan bir sözcük, bir isteğin kendi kimliği ya da imzası. Böyle bir değer adından (`timestamp`, `nonce`, `requestId`, `_` ve benzerleri) ya da biçiminden (bir ISO saati, 1970'ten bu yana saniye ya da milisaniye) bilinir.
+
+Gizlenmiş ya da temizlemenin gizleyeceği bir değeri de sormaz, çünkü canlı istek gerçeğini taşır. Bir yolun gizlenmiş bir parçası herhangi biri (`*`) olarak alınır.
 
 Her yanıt, içindeki zamanlarla birlikte kaydedildiği gibi verilir: sunucunun gönderdiği bir tarihi denetleyen bir adım kaydedileni görür.
 
