@@ -134,7 +134,9 @@ network: POST api.example.com/v1/pay 500 (id 44, before this action)
 
 ### Fail on a broken request: `network strict`
 
-`network strict` makes that a failure: from that line on, a step fails when a request got a 5xx or failed on its way and no rule made it, so a flow that passes on the screen while a call behind it broke does not pass. A 4xx, and what a `mock` rule answers or fails, stay warnings. `network strict off` ends it, and so does the end of the file.
+`network strict` makes that a failure. From that line on, a step fails when a request got a 5xx or failed on its way, and no rule made it. So a flow does not pass on what the screen shows while a call behind it broke.
+
+A 4xx, and what a `mock` rule answers or fails, stay warnings. `network strict off` ends it, and so does the end of the file.
 
 It starts a capture by the probe where none runs, which restarts the app, so put it before `launch`. A request is looked at when the step it happened under ends: one that fails later fails the next step, and says it came before it.
 
@@ -146,7 +148,7 @@ The first word is a part of the address; `status=` is one status, a class of the
 
 `has=` needs a capture that keeps bodies: the one a `mock` or `network strict` step of the same flow starts keeps them, as does one that runs already once such a step has run, and a capture started by `network` `start` keeps them with `bodies`.
 
-Only requests since the run began count, so one from before it cannot pass the step, and a run whose capture cannot be read as it begins is refused, as are its steps on a capture that cannot be read later; a step under `network strict` fails then too.
+Only requests since the run began count, so one from before it cannot pass the step. A run whose capture cannot be read as it begins is refused. If the capture cannot be read later, these steps are refused, and a step under `network strict` fails.
 
 A miss names the request that came nearest and what of it differed: `nearest: PUT api.example.com/v1/profile 409 (id 52): 409, not 2xx`.
 
@@ -156,7 +158,11 @@ A miss names the request that came nearest and what of it differed: `nearest: PU
 
 `count=1` passes on exactly that many in the whole wait, as an event an app must send once, and fails at once on one more, or at the end on fewer, naming those it saw.
 
-A request that fits by its address and method and is still under way at the end fails either, as it may yet end as one that counts. So does one that `has=` could not be looked for in whole, as a body past 64 kB, since the rest may hold it, and so does a capture that may lack a request, as where the app runs as a process the probe is not in.
+Both also fail where a request that counts may be among what was not seen:
+
+- a request that fits by its address and method, and is still under way at the end
+- one that `has=` could not be looked for in whole, as a body past 64 kB
+- a capture that may lack a request, as where the app runs as a process the probe is not in
 
 A recording writes a `check` with `absent` as `none`, and its `count` as `count=`.
 
@@ -178,7 +184,7 @@ A go's answers count from when it began: each that ended as a `2xx` with a JSON 
 
 Each answer is read as its paths and their types, with no value: `response.items[].price: number`, a list's elements as one under `[]`, and `absent` beside a field some of the answers lacked.
 
-An endpoint is its method, its host and its path with its query's names, as the capture's list folds them, a part of the path that is a number, a UUID or a long hex written `{id}`, as is the key of a map keyed by ids: `GET api.example.com/v1/orders/{id}?page`. Each flow has its own endpoints in the file, by its path from the project's root.
+An endpoint is a method, a host and a path with its query's names: `GET api.example.com/v1/orders/{id}?page`. A part of the path that is a number, a UUID or a long hex is written `{id}`, and so is the key of a map keyed by ids. Each flow has its own endpoints in the file, by its path from the project's root.
 
 ### What a change says
 
@@ -222,7 +228,9 @@ A replay tells requests to one address apart, so the same call for two ids answe
 
 A body the recording does not have gets no answer, and the request fails: where `attempt` 1 got `401` and 2 got `201`, a third try is not given the success. A recorded body whose values all stand in others too takes each body that holds them. Where every body sent to an address got the same answer, any body gets it.
 
-No rule asks for a value that changes at each request: a time or a date, a nonce, a random or once-only word, a request's own id or signature, known by its name (`timestamp`, `nonce`, `requestId`, `_` and the like) or its shape (an ISO time, seconds or milliseconds since 1970); nor for a value that was hidden or that the cleaning would hide, as the live request carries the real one. A part of a path that was hidden is taken as any (`*`).
+No rule asks for a value that changes at each request: a time or a date, a nonce, a random or once-only word, a request's own id or signature. Such a value is known by its name (`timestamp`, `nonce`, `requestId`, `_` and the like) or by its shape (an ISO time, seconds or milliseconds since 1970).
+
+Nor does a rule ask for a value that was hidden, or that the cleaning would hide, as the live request carries the real one. A part of a path that was hidden is taken as any (`*`).
 
 Each answer is given as it was recorded, its times among it: a step that checks a date the server sends sees the recorded one.
 
