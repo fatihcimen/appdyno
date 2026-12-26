@@ -328,7 +328,25 @@ static void checkLongGroup(void) {
   MVTestTurkish(NO);
 }
 
+/// Two folders whose names are one accent spelt two ways, as Android's file system can hold them: each has its own file.
+static void checkAccents(void) {
+  MVDataPane *pane = [[MVDataPane alloc] initWithFrame:NSMakeRect(0, 0, 320, 600)];
+  [pane show:@{@"op": @"answer",
+               @"part": @"files",
+               @"app": @"dev.app",
+               @"entries": @[@{@"path": @"caf\u00e9",
+                               @"folder": @YES,
+                               @"files": @1},
+                             @{@"path": @"cafe\u0301",
+                               @"folder": @YES,
+                               @"files": @1},
+                             @{@"path": @"caf\u00e9/a"}, @{@"path": @"cafe\u0301/b"}]}];
+  NSArray<MVOutlineRow *> *rows = ((MVOutline *)[pane valueForKey:@"_tree"]).rows;
+  MVCheck(@"data: a folder holds its own files alone, though another's name differs but in how its accent is spelt", rows.count == 2 && rows[0].children.count == 1 && rows[1].children.count == 1, [[rows valueForKey:@"children"] description]);
+}
+
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
+  checkAccents();
   checkBigTree(window, pane);
   checkBigGrid(window, pane);
   checkCsv(window, pane);
