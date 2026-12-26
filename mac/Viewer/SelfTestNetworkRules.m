@@ -304,6 +304,17 @@ static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [sent removeAllObjects];
   press(window, @"networkRuleSave");
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
+  // a request sent again before the rule was saved is answered first
+  BOOL waits = rules.editing && !control(pane, @"networkRuleSave").enabled;
+  for (NSNumber *ok in @[@NO, @YES]) {
+    [pane show:@{@"op": @"answer",
+                 @"name": @"network",
+                 @"id": @11,
+                 @"ok": ok,
+                 @"text": @"Sent again from this Mac"}];
+    waits = waits && rules.editing && !control(pane, @"networkRuleSave").enabled;
+  }
+  MVCheck(@"rules: one being saved waits for its own answer, and not for that of a request sent again", waits, pane.answer.said);
   MVRuleAnswered(pane, YES);
   MVCheck(@"rules: and is saved by its name, wherever the list moved it, and nothing of the agent's is sent", [saved[@"id"] isEqual:@"aa1111"] && [saved[@"form"][@"status"] isEqual:@"429"] && !rules.editing, sent.description);
   turnOn(pane, 2);
