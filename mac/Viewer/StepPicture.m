@@ -4,6 +4,8 @@
 
 static const double kPhoneWide = 92, kPhoneTall = 176, kPhoneRound = 16, kLine = 2;
 static const double kRowTall = 20, kRowGap = 6, kInset = 10;
+/// The ring where a filled button is tapped, across.
+static const double kTapOn = 9;
 static const double kBeatSeconds = 1.6, kBeats = 3, kMacWide = 112, kMacBeside = 84, kMacShape = 0.64, kMacBase = 10, kSwitchOff = 0.35, kSoft = 0.55;
 
 static NSColor *ink(void) {
@@ -77,6 +79,17 @@ static void drawTap(NSPoint at) {
   }
 }
 
+/// Where a finger is on a filled button: one ring over its lower right corner, clear of what the button would say, with
+/// the page's own line around it so that it stands off the fill.
+static NSPoint drawTapOn(NSRect button) {
+  NSPoint at = NSMakePoint(NSMaxX(button) - 3, NSMinY(button) + 1);
+  NSBezierPath *ring = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(at.x - kTapOn / 2, at.y - kTapOn / 2, kTapOn, kTapOn)];
+  [MVPageColor() setFill];
+  [ring fill];
+  stroke(ring, accent(), kLine);
+  return at;
+}
+
 /// A question on the phone, with the button to press standing out.
 static NSPoint drawAsking(NSRect inside, BOOL checkbox, BOOL leftButton) {
   NSPoint pressedAt = NSZeroPoint;
@@ -93,11 +106,13 @@ static NSPoint drawAsking(NSRect inside, BOOL checkbox, BOOL leftButton) {
   double wide = (NSWidth(box) - 24) / 2;
   for (int i = 0; i < 2; i++) {
     NSRect button = NSMakeRect(NSMinX(box) + 8 + i * (wide + 8), NSMinY(box) + 8, wide, 16);
-    BOOL pressed = (i == 0) == leftButton;
-    stroke(rounded(button, 5), pressed ? accent() : soft(), kLine);
-    if (!pressed) continue;
-    pressedAt = NSMakePoint(NSMidX(button), NSMidY(button));
-    drawTap(pressedAt);
+    if ((i == 0) != leftButton) {
+      stroke(rounded(button, 5), soft(), kLine);
+      continue;
+    }
+    [accent() setFill];
+    [rounded(NSInsetRect(button, -kLine / 2, -kLine / 2), 6) fill];
+    pressedAt = drawTapOn(button);
   }
   return pressedAt;
 }
