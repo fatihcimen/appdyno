@@ -48,6 +48,10 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
   let ctx: ServerContext;
   let call: Call;
   let web: Awaited<ReturnType<typeof talkServer>>;
+  /** The request kept past Clear List, by its id. */
+  let kept: number | undefined;
+  type Listed = { pins?: number[]; entries?: { id?: number; url?: string }[] };
+  const lists = () => sent.filter((m) => m.op === 'network' && m.stage === serial) as Listed[];
 
   const ok: Call = async (name, args = {}) => {
     const r = await call(name, args);
@@ -341,8 +345,6 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
   it(
     'keeps a request past Clear List, and lists what the app asks after it from the first',
     async () => {
-      type Listed = { pins?: number[]; entries?: { id?: number; url?: string }[] };
-      const lists = () => sent.filter((m) => m.op === 'network' && m.stage === serial) as Listed[];
       const id = lists()
         .flatMap((m) => m.entries ?? [])
         .find((e) => e.url?.includes(WRITTEN))?.id;
@@ -350,6 +352,7 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       poke({ request: String(id) });
       poke({ choose: 'networkPin' });
       await until('it kept', () => lists().some((m) => m.pins?.includes(id ?? -1)));
+      kept = id;
       poke({ request: '' });
       await click('networkClear');
       const has = (p: Part[], path: string) => p.some((x) => x.text === path);
@@ -403,23 +406,24 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
     2 * LIVE_MS,
   );
 
-  // a simulator's probe goes into any app of it: only a device's own apps refuse one
-  it.runIf(android)(
-    'says why the app in front lists nothing, and keeps the list it has',
+  it(
+    "says to open an app where none of the person's is in front, and keeps the list it has",
     async () => {
       await ok('press_key', { key: 'home' });
       await click('networkGo');
-      // the request kept above goes with the list, which the window asks about first
+      // the request kept above would go with the list, which the window asks about first. Its Start Without Saving takes
+      // no click here: macOS counts none on a button that destroys in a window nobody sees, as one kept off every screen
       const asks = (p: Part[]) => p.some((x) => x.text === 'Start Without Saving');
       await within('the question about it', OPENED_MS, Date.now(), asks);
-      // a sheet takes no click while it slides in: one is sent until it has gone
-      await until('its answer', async () => {
-        poke({ clickOn: 'networkStartNow' });
-        await quiet(500);
-        return !asks(await shown());
-      });
-      await within('why, in words a person can act on', LISTED_MS * 5, Date.now(), (p) =>
-        p.some((x) => x.text.includes('requests show only from a debuggable build')),
+      await click('networkStartCancel');
+      await within('the question gone', OPENED_MS, Date.now(), (p) => !asks(p));
+      poke({ request: String(kept) });
+      poke({ choose: 'networkPin' });
+      await until('it kept no longer', () => lists().findLast((m) => m.pins)?.pins?.length === 0);
+      poke({ request: '' });
+      await click('networkGo');
+      await within('what to do, in words a person can act on', LISTED_MS, Date.now(), (p) =>
+        p.some((x) => x.text === 'Open an app of yours to capture its requests'),
       );
       const parts = await shown('refused');
       expect(parts.some((p) => p.text === DECLINED.path)).toBe(true);
