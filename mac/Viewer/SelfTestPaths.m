@@ -199,10 +199,14 @@ void MVCheckPaths(void) {
   checkPlace(hub);
   checkSteps(hub);
   MVChooseHubRowForSetUp(hub, @"Help");
-  MVPump(0.2);
+  // its prompts come a pass each after the page: on a busy Mac the second was not there yet to be clicked
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue() && MVFindControl(hub.placeShown, @"followGoal:1").window;
+  });
+  BOOL there = MVFindControl(hub.placeShown, @"followGoal:1").window != nil;
   [hub pokeClick:@"followGoal:1"];
   MVPump(0.2);
-  MVCheck(@"help: a prompt with a goal of its own leads to it", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
+  MVCheck(@"help: a prompt with a goal of its own leads to it", [hub.placeShown isKindOfClass:MVGoalsPane.class], [NSString stringWithFormat:@"its button there %d, then %@", there, hub.placeShown.class]);
   checkFits(520, @"the place", ^NSView * {
     MVGoalsPane *fresh = [MVGoalsPane new];
     [fresh fillDevice:@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"iPhone 17 Pro Max (26.5)"}];
