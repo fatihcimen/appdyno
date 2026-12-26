@@ -11,7 +11,7 @@ export const listDevices = ({
     name: 'list_devices',
     title: 'List devices',
     description:
-      "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: true: only the device in use, with OS, screen, agent version and the app in front. To pick one: use_device; one not running: manage_simulator.",
+      "List connected phones, simulators and emulators. Returns each one's serial, state, model and holder, what blocks it and the fix. To drive one: use_device; to boot one: manage_simulator.",
     words: {
       selected: 'only the device in use, in full',
     },
@@ -34,7 +34,7 @@ export const setDevice = ({
     name: 'set_device',
     title: 'Device conditions',
     description:
-      "Set or read a device condition: dark mode, landscape, GPS location, clipboard, Face ID or fingerprint, memory warning, shake, text size, locale, slow network, battery. With no value it reads, but restore, shake, unlock and memory_warning act. What it sets goes back at the session's end or by restore; the clipboard and one-time acts, as a call, do not. App permissions are manage_app's, the device to drive use_device's. Returns the value; orientation the screen too.",
+      "Set or read a device condition: dark mode, landscape, GPS location, clipboard, Face ID or fingerprint, memory warning, shake, text size, locale, slow network, battery. No value reads it. Settings go back by restore or at the session's end; the clipboard and one-time acts do not. App permissions: manage_app; the device to drive: use_device. Returns the value.",
     words: {
       name: 'restore: put all back; preset: several at once',
       title: 'sms: the sender; preset: the name to save it by',

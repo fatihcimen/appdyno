@@ -341,7 +341,7 @@ export function readOps(
     defineOp({
       name: 'take_screenshot',
       title: 'Screenshot',
-      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it, at most ${SHOT_PX} px unless width, with its scale to tap units; file saves it full size. With watchMs it returns no image but what moved: way, speed and jumps, as for an animation. An unchanged screen is refused a second image, but not a crop to ref or one with marks. Visual diffs: check_screen; video: record_session.`,
+      description: `Take an image of the screen, only to judge looks: read_screen is cheaper and gives refs. An unchanged screen is not sent again. watchMs answers what moves, in words. Against a saved image: check_screen; video: record_session. Returns it, to ${SHOT_PX} px, with its scale to tap units.`,
       words: SHOT_WORDS,
       input: ShotIn,
       output: ScreenshotOut,

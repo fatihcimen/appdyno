@@ -391,7 +391,7 @@ function simulatorOp(ctx: ServerContext) {
     name: 'manage_simulator',
     title: 'Simulators and emulators',
     description:
-      'Start, stop, create or download simulators and Android emulators, only when your person asks for it. list_devices shows what runs; after boot, use_device selects it, while create boots and selects what it makes, and no tool deletes it. shutdown first puts back what the session set; apps and data on it stay. A download is gigabytes, so it asks the person. Returns the list, or the serial of the device that is up.',
+      'Boot, shut down, create or download simulators and Android emulators, only when asked to. What runs: list_devices; to drive one: use_device. None is deleted, apps and data stay. A download is gigabytes: it asks the person. Returns the list or the serial.',
     words: {
       action:
         'systems: iOS runtimes and Android images, here and to download, with sizes; download again: progress; shutdown with no name: all this tool started',

@@ -176,7 +176,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       name: 'run_flow',
       title: 'Record and replay a flow',
       description:
-        "Record your calls as a repeatable test, a .flow file, and replay it with no model. record, do the steps by the other tools, then stop with file. run replays one file; test runs a file or a folder to one verdict, with a report. A few actions now are run_steps'; with no server, give capture_network mock from a .har first. A replay acts on the device again, ends at the first step that fails and still runs the flow's teardown. Returns the steps, times or verdict; a failed run says which step, and why.",
+        'Record your calls as a repeatable test, a .flow file, and replay it with no model. record, do the steps, stop with file. run replays one, to the first step that fails; test runs a file or folder to one verdict and report. A few actions now: run_steps; with no server: capture_network mock from a .har first. Returns steps, times or verdict, and why it failed.',
       words: FLOW_WORDS,
       input: z
         .object({

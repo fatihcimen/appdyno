@@ -169,7 +169,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
       name: 'use_device',
       title: 'Use device',
       description:
-        "Select the phone, simulator or emulator that later calls drive, and the app under test. With one device connected no call is needed. To work on a second beside it, hold that one under a name with as (4 held in all) and give the name as any tool's device. list_devices has the serials; a device's settings are set_device's. A device another process holds is refused, naming the holder, unless share. Returns the model, OS and screen of what is selected or held.",
+        "Select the device later calls drive, and the app under test; with one connected no call is needed. as names a second to hold beside it, for any tool's device. Serials: list_devices. One another process holds is refused unless share. Returns its model, OS and screen.",
       words: {
         device: 'a serial, or pool:ios or pool:android: a free pool device, waited for',
         as: 'a name to hold it by, beside the selected one: a letter first',
