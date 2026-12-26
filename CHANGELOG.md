@@ -114,6 +114,7 @@
 - **Test** in **AI Clients** shows `•••` for a key or a password of the client's settings file in what its server said before it stopped, and for each text of `APPDYNO_SECRETS`. What the server wrote was shown as it was.
 - An MCP client's settings file that is not JSON is refused by the line it breaks at: `not JSON: Unexpected token 's' in line 12`. The message of `appdyno install` and of the Mac app quoted the text around that place, about 20 characters, which could be part of a key another server has there.
 - **Open Link** and **Push** in the Mac app go to the app you pick where two have one name, as a build and its debug build. The field shows that app's id. Whichever was picked, both went to the first in the list.
+- The signing team you pick under **Connect a Phone** stays picked. The page looks at the phone every three seconds, and each look set the list back to the team in use, so that **Use This Team** sent the old one.
 - Real values in the Network window go from every card as the capture ends. A request in a window of its own, and the card beside the list, kept them on screen with **Show Real Values** off.
 - **Update Baseline…** in the Accessibility pane writes the file its question named. Another app that came to the front and was checked while the question was open had its own baseline file written.
 - **Add File…** in the Data pane asks before it replaces a file in an app with more than 2,000 files and folders too. The pane lists the first 2,000, and a file of one name past them was replaced with no question.
