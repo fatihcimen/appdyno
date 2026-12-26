@@ -561,4 +561,22 @@ describe('crashes', () => {
     device.appRunning = () => Promise.resolve(true);
     expect((await call('tap_screen', { x: 5, y: 2390 })).text).not.toContain('not checked');
   });
+
+  it('does not try again for the reports of a device too busy to give them in time', async () => {
+    const device = new FakeDevice();
+    const { call } = await connect(device);
+    await call('read_screen');
+    let asked = 0;
+    device.permissionUp = true;
+    device.appRunning = () => Promise.resolve(false);
+    device.crashes = () => {
+      asked++;
+      return Promise.reject(new DeviceError('TIMEOUT', 'the device cut its record short'));
+    };
+    const r = await call('tap_screen', { x: 5, y: 2390 });
+    expect(r.text).toContain('the app died');
+    expect(r.text).toContain('no crash report says why yet');
+    // the look for the death, and the refusal's own last one
+    expect(asked).toBe(2);
+  });
 });
