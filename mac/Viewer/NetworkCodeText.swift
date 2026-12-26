@@ -67,6 +67,8 @@ final class CodeText: NSScrollView, MVTakesTextSize {
     scroll(to: keeps ? place : .zero)
   }
 
+  func showCaret() { page.scrollRangeToVisible(page.selectedRange()) }
+
   private func fill() {
     page.layoutManager?.allowsNonContiguousLayout = lines.units.count > laidWhole
     page.fitNumbers()

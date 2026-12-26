@@ -4,6 +4,7 @@
 // on it, and Start or Stop is here too, so that a capture needs no window to begin.
 #import "List.h"
 #import "NetworkPane.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -16,8 +17,13 @@ static const NSUInteger kLatest = 6;
 }
 
 - (nullable NSString *)goTitle {
-  return _har ? _shut.title : _capturing || _ways.count ? _go.title
-                                                        : nil;
+  if (_har) return _shut.title;
+  if (!_capturing && !_ways.count) return nil;
+  return _unstarted ? _begin.title : _go.title;
+}
+
+- (BOOL)begins {
+  return !_capturing && _begin.begins;
 }
 
 - (NSString *)cardTitle {
@@ -26,6 +32,12 @@ static const NSUInteger kLatest = 6;
 
 - (NSString *)cardWords {
   return _cardWords.hidden ? @"" : _cardWords.stringValue;
+}
+
+- (void)sayIn:(MVEmptyState *)room {
+  [room say:self.cardTitle words:self.cardWords];
+  [self markRoom:room];
+  room.waits = _card.waits;
 }
 
 - (NSUInteger)total {
@@ -54,7 +66,10 @@ static const NSUInteger kLatest = 6;
 
 @implementation MVNetworkSide {
   MVNetworkPane *_pane;
-  NSTextField *_state, *_title, *_words, *_heading;
+  NSStackView *_stateRow, *_foot;
+  NSTextField *_state, *_heading;
+  MVEmptyState *_none;
+  NSView *_room;
   MVInk *_dot;
   MVList *_latest;
   NSLayoutConstraint *_latestTall;
@@ -75,15 +90,9 @@ static const NSUInteger kLatest = 6;
     _state.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
     _state.textColor = MVQuietColor();
     _state.preferredMaxLayoutWidth = MVInspectorWidth - 48;
-    NSStackView *stateRow = [NSStackView stackViewWithViews:@[_dot, _state]];
-    stateRow.spacing = 6;
-    stateRow.alignment = NSLayoutAttributeTop;
-    _title = MVText(@"", MVStyleStrong);
-    MVHoldContent(_title);
-    _words = MVWrappedText(@"", MVStyleCallout);
-    _words.textColor = MVQuietColor();
-    _words.maximumNumberOfLines = 0;
-    MVHoldContent(_words);
+    _stateRow = [NSStackView stackViewWithViews:@[_dot, _state]];
+    _stateRow.spacing = 6;
+    _stateRow.alignment = NSLayoutAttributeTop;
     _heading = MVPaneHeading(@"Latest Requests");
     _latest = [MVList new];
     _latest.inColumn = YES;
@@ -108,9 +117,13 @@ static const NSUInteger kLatest = 6;
     _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
     // what Start pressed here came to, as the window's foot says it: with the window shut, a refusal showed nowhere
     _said = [MVAnswerView new];
+    // while nothing is listed, what its window says in its room, with the same two buttons under it
+    _none = [[MVEmptyState alloc] initWithName:@"networkSide" symbol:@"network" acts:@[_go, _open] inPane:YES];
+    _room = _none.room;
+    _foot = MVPaneFoot(@[], @[]);
     NSView *slack = [NSView new];
     [slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latest, _go, _open, _said, slack], 10);
+    MVPaneFill(self, @[_stateRow, _room, _heading, _latest, _foot, _said, slack], 10);
     [self showPane];
   }
   return self;
@@ -170,6 +183,21 @@ static const NSUInteger kLatest = 6;
   _latestTall.constant = _latest.rows.count * ((NSTableView *)_latest.documentView).rowHeight;
 }
 
+/// Its two buttons under the latest requests, or under what is said in their place: one that has the keyboard keeps it,
+/// as Start does while the first request comes.
+- (void)offerUnder:(BOOL)none {
+  NSStackView *place = none ? _none : _foot;
+  if (_go.superview == place) return;
+  NSResponder *keyed = self.window.firstResponder;
+  if (none) {
+    [_none offer:@[_go, _open]];
+  } else {
+    [_foot addView:_go inGravity:NSStackViewGravityLeading];
+    [_foot addView:_open inGravity:NSStackViewGravityTrailing];
+  }
+  if (keyed == _go || keyed == _open) [self.window makeFirstResponder:keyed];
+}
+
 - (void)showPane {
   [self showState];
   NSString *go = _pane.goTitle;
@@ -177,13 +205,15 @@ static const NSUInteger kLatest = 6;
   if (go) _go.title = go;
   // while nothing is listed, what the window says in its room; then the latest requests in their place
   BOOL none = _pane.total == 0;
-  // the one filled button is what a person came for: a capture's start, and then its window
-  _go.quiet = !go || !none || _pane.capturing;
-  _open.quiet = !_go.quiet;
-  _title.stringValue = _pane.cardTitle;
-  _words.stringValue = _pane.cardWords;
-  _title.hidden = !none || !_title.stringValue.length;
-  _words.hidden = !none || !_words.stringValue.length;
+  // the one filled button is what a person came for: a capture's start, and once there are requests, their window
+  _go.quiet = !none || _pane.capturing;
+  _go.begins = _pane.begins;
+  _open.quiet = none;
+  [self offerUnder:none];
+  _room.hidden = _none.hidden = !none;
+  if (none) [_pane sayIn:_none];
+  // that the capture is off is what the words under it say, with Start
+  _stateRow.hidden = none && !_pane.capturing;
   NSArray<MVRow *> *latest = none ? @[] : [_pane latest:kLatest];
   _heading.hidden = _latest.hidden = !latest.count;
   _latest.rows = latest;

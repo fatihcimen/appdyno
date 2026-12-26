@@ -17,7 +17,7 @@ private let side = 14.0, apart = 8.0
   private final let field = NSSearchField()
   /// Beside the words they are sought by: over the messages, it would hide one.
   private final let count = MVWrappedText("", .sub)
-  private final let why = MVWrappedText("", .callout)
+  @nonobjc private final let why = PageNone("bubble.left.and.bubble.right")
   private final let scroll = NSTextView.scrollableTextView()
   private final var text: NSTextView? { scroll.documentView as? NSTextView }
 
@@ -35,12 +35,8 @@ private let side = 14.0, apart = 8.0
     field.action = #selector(seek)
     field.delegate = self
     count.identifier = NSUserInterfaceItemIdentifier("networkMessagesCount")
-    why.textColor = MVQuietColor()
-    why.alignment = .center
-    for words in [count, why] {
-      MVHoldContent(words)
-      words.maximumNumberOfLines = 0
-    }
+    MVHoldContent(count)
+    count.maximumNumberOfLines = 0
     text?.identifier = NSUserInterfaceItemIdentifier("networkMessagesText")
     text?.setAccessibilityLabel(MVWord("Messages"))
     text?.isEditable = false
@@ -49,7 +45,7 @@ private let side = 14.0, apart = 8.0
     text?.textContainerInset = NSSize(width: side - 5, height: 10)
     scroll.drawsBackground = false
     scroll.autohidesScrollers = true
-    for part in [field, count, scroll, why] { addSubview(part) }
+    for part in [field, count, scroll] { addSubview(part) }
     MVTakeTextSizes(self)
   }
 
@@ -71,15 +67,14 @@ private let side = 14.0, apart = 8.0
       forAlignmentRect: NSRect(x: side, y: apart + high + 4, width: wide, height: max(counts - 4, 0)))
     let top = apart + high + counts + 4, rest = max(bounds.height - top, 0)
     scroll.frame = NSRect(x: 0, y: top, width: bounds.width, height: rest)
-    why.preferredMaxLayoutWidth = wide
-    let tall = why.isHidden ? 0 : ceil(why.intrinsicContentSize.height)
-    why.frame = NSRect(x: side, y: top + max(floor((rest - tall) / 2), 0), width: wide, height: tall)
+    why.stand(in: scroll.frame)
   }
 
   /// The same words set again at another size, which keeping them as they were would not.
   @objc(takeTextSize) func take() {
     let shown = scroll.isHidden ? nil : MVNetworkMessagesText(said?["list"] as? [Any] ?? [])
     if let shown { text?.textStorage?.setAttributedString(shown) }
+    why.take()
     needsLayout = true
   }
 
@@ -93,8 +88,7 @@ private let side = 14.0, apart = 8.0
   func showParts(_: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
     self.entry = entry
     let none = MVNetworkMessagesNone(said, entry, live)
-    why.stringValue = none ?? ""
-    why.isHidden = none == nil
+    why.say(none ?? "", waits: said == nil && live, on: self)
     count.stringValue = said.map(MVNetworkMessagesCount) ?? ""
     needsLayout = true
     layoutSubtreeIfNeeded()
@@ -128,7 +122,7 @@ private let side = 14.0, apart = 8.0
   func finds(_ action: NSTextFinder.Action) -> Bool { action == .showFindInterface }
   func find(_: NSTextFinder.Action) { window?.makeFirstResponder(field) }
 
-  var shown: String { why.isHidden ? text?.string ?? "" : why.stringValue }
+  var shown: String { why.said.isEmpty ? text?.string ?? "" : why.said }
 
   private func seek() {
     guard !live else { onSeek?(); return }

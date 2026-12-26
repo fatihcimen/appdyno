@@ -256,12 +256,13 @@ static void checkListLaid(void) {
 static void checkNothing(void) {
   MVNetworkPane *pane = filled(3, YES);
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKey:@"10001"];
-  NSTextField *says = [[pane valueForKey:@"_detailView"] valueForKey:@"_none"];
+  MVEmptyState *none = [[pane valueForKey:@"_detailView"] valueForKey:@"_none"];
+  NSTextField *says = none.title;
   BOOL stands = !says.isHiddenOrHasHiddenAncestor;
   double small = says.font.pointSize;
   MVSetPaneText(MVPaneTextLarge);
   taken();
-  double large = says.font.pointSize, made = [(NSTextField *)[[MVNetworkDetailView new] valueForKey:@"_none"] font].pointSize;
+  double large = says.font.pointSize, made = [(MVEmptyState *)[[MVNetworkDetailView new] valueForKey:@"_none"] title].font.pointSize;
   MVSetPaneText(MVPaneTextSmall);
   taken();
   MVCheck(@"network: what a request's card says where a tab has nothing to show takes the text size chosen", stands && large == small * 2 && made == large && says.font.pointSize == small, [NSString stringWithFormat:@"%d: %.0f pt at Small, %.0f at Large, %.0f on a card made at it, %.0f again", stands, small, large, made, says.font.pointSize]);
