@@ -2,7 +2,9 @@
 
 [English](perf-details.md)
 
-Bir ölçümü ya da kapıyı değiştirecek olan için: her sayı nereden gelir, her sınır neden öyledir. Bir ölçüme bakmak için [performans başvurusunu](perf.tr.md) okuyun.
+Bir ölçümü ya da kapıyı değiştirecek olan için: her sayı nereden gelir, her sınır neden öyledir.
+
+Bir ölçüme bakmak için [performans başvurusunu](perf.tr.md) okuyun.
 
 Her ölçüm platformun kendi araçlarından okunur ve geldiği ham çıktıyla birlikte saklanır
 (`<measurements dir>/pm-<id>.json` ve `.txt`; MCP sunucusunun ve komut satırının `--measurements` klasörü, varsayılan

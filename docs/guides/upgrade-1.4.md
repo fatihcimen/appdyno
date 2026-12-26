@@ -1,8 +1,10 @@
-# Upgrading from 1.3 to 1.4
+# Upgrading from 1.3 to 1.4: the gate's exit code and new questions
 
 [Türkçe](upgrade-1.4.tr.md)
 
-1.4.0 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.3 setup may meet is the gate's exit code 3, a few calls refused or answered otherwise, a few more questions, and a bigger catalog. This page is each of them, in the order you meet it.
+Version 1.4.0 renames nothing. This page is what a 1.3 setup may meet, in the order you meet it.
+
+The 28 tools keep their names, commands and arguments, and whatever is new may be left out. What differs is the gate's exit code 3, a few calls refused or answered otherwise, a few more questions, and a bigger catalog.
 
 ## In short
 

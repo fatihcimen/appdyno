@@ -1,8 +1,14 @@
-# Upgrading from 1.4 to 1.5
+# Upgrading from 1.4 to 1.5: how accessibility findings are counted
 
 [Türkçe](upgrade-1.5.tr.md)
 
-1.5 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.4 setup may meet is in how accessibility is judged: a flow's `audit` step counts findings judged by WCAG, every one of them from 1.5.2 where 1.5.1 counted only the certain failures, and an accessibility issue's `rule` has a new id. One more is a capture through a proxy app you run, which is read from its export. This page is each of them.
+Version 1.5 renames nothing. This page is what a 1.4 setup may meet, most of it in how accessibility is judged.
+
+The 28 tools keep their names, commands and arguments, and whatever is new may be left out. Three things differ:
+
+- A flow's `audit` step counts findings judged by WCAG. 1.5.1 counted only the certain failures, and from 1.5.2 every finding counts.
+- An accessibility issue's `rule` has a new id.
+- A capture through a proxy app you run is read from its export.
 
 ## In short
 

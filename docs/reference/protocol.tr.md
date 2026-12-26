@@ -1,15 +1,17 @@
-# Host ↔ ajan protokolü (v2)
+# Mac ile cihazdaki ajan arasındaki protokol (v2)
 
 [English](protocol.md)
 
-Host kütüphanesi cihazdaki bir ajanla tek bir bayt akışı üzerinden konuşur: Android'de ajanın adb sunucusu üzerinden açılan abstract bir unix
-soketi (`localabstract:<name>`), iOS'ta bir TCP bağlantısı
-(simulator loopback'i, kablosundaki bir telefona usbmux bağlantısı ya da Wi-Fi için eşlenmiş birine bir tünel). Mesaj biçimlerinin asıl kaynağı
-`packages/protocol/src/messages.ts`'tir, ekranın ağacı `tree.ts`'te, bir denetimin bulguları `audit.ts`'tedir. Host bir isteğin parametrelerini ona göre ayrıştırır, bu yüzden oradaki bir varsayılan bağlantı üzerinden giden değerdir
-ve bir ajanın kendine ait varsayılanı yoktur: eksik bir değer `INVALID_ARGUMENT` olur. `packages/protocol/fixtures` her isteği,
-sonucu ve hatayı kanonik JSON olarak tutar; protokolün testleri bunları şemalara göre denetler, Android
-ajanının ve iOS runner'ının testleri de kendi kodlarıyla okur; `packages/protocol/test/native.test.ts` üçünün de yazdığı
-hata kodlarını, düğüm bayraklarını ve sürümü karşılaştırır.
+Host'u ya da bir ajanı değiştirecek olan için: aralarındaki baytlar, metot metot.
+
+Host kütüphanesi cihazdaki bir ajanla tek bir bayt akışı üzerinden konuşur:
+
+- Android'de ajanın adb sunucusu üzerinden açılan abstract bir unix soketi (`localabstract:<name>`)
+- iOS'ta bir TCP bağlantısı: simulator'ın loopback'i, kablosundaki bir telefona usbmux bağlantısı ya da Wi-Fi için eşleştirilmiş birine bir tünel
+
+Mesaj biçimlerinin asıl kaynağı `packages/protocol/src/messages.ts`'tir; ekranın ağacı `tree.ts`'te, bir denetimin bulguları `audit.ts`'tedir. Host bir isteğin parametrelerini ona göre ayrıştırır. Bu yüzden oradaki bir varsayılan bağlantı üzerinden giden değerdir, ajanın kendi varsayılanı yoktur: eksik bir değer `INVALID_ARGUMENT` olur.
+
+`packages/protocol/fixtures` her isteği, sonucu ve hatayı kanonik JSON olarak tutar. Protokolün testleri onu şemalara göre denetler, Android ajanının ve iOS runner'ının testleri de kendi kodlarıyla okur. `packages/protocol/test/native.test.ts` üçünün de yazdığı hata kodlarını, düğüm bayraklarını ve sürümü karşılaştırır.
 
 ## Çerçeveler
 

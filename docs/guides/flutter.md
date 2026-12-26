@@ -2,7 +2,7 @@
 
 [Türkçe](flutter.tr.md)
 
-Drive a Flutter app on iOS and Android with no change to it, see which widget and source line drew an element, and keep what you did as a test.
+Drive a Flutter app on iOS and Android with no change to it, see which widget drew an element, and keep what you did as a test.
 
 Any build can be read, tapped and tested: a Flutter app's semantics are in the platform's accessibility tree. A debug build also gives its widgets.
 

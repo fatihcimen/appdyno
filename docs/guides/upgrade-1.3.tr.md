@@ -1,8 +1,10 @@
-# 1.2'den 1.3'e geçiş
+# 1.2'den 1.3'e geçiş: araçların yeni adları
 
 [English](upgrade-1.3.md)
 
-1.3.0 araçların adlarını değiştirdi. 48 araç artık 28; her biri fiil_ad biçiminde adlandırıldı ve eski adlar takma ad bırakılmadan kalktı: eski bir adla yapılan çağrı `INVALID_ARGUMENT` ile reddedilir ve ipucu çağrılacak aracı söyler, örneğin `screen is now read_screen`. Bu sayfa, karşılaşacağınız sırayla, değiştirilecek her şeydir. `.flow` dosyalarınız hiçbir şey istemez.
+Sürüm 1.3.0 araçların adlarını değiştirdi. Değiştirmeniz gereken her şey, karşılaşacağınız sırayla burada. `.flow` dosyalarınız hiçbir şey istemez.
+
+48 araç artık 28, her birinin adı fiil_ad biçiminde. Eski adlar takma ad bırakılmadan kalktı. Eski bir adla yapılan çağrı `INVALID_ARGUMENT` ile reddedilir, ipucu çağrılacak aracı söyler: `screen is now read_screen`.
 
 ## Kısaca
 

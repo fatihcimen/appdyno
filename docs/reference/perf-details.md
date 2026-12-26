@@ -2,7 +2,9 @@
 
 [Türkçe](perf-details.tr.md)
 
-For whoever changes a measure or the gate: where each number comes from, and why each limit is what it is. To look up a measure, read the [performance reference](perf.md).
+For whoever changes a measure or the gate: where each number comes from, and why each limit is what it is.
+
+To look up a measure, read the [performance reference](perf.md).
 
 Every measurement is read from the platform's own tools and stored with the raw output it came from
 (`<measurements dir>/pm-<id>.json` and `.txt`; `--measurements` of the MCP server and of the command line, default
