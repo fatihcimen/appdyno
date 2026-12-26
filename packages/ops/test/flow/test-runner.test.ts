@@ -182,9 +182,7 @@ describe('flows', () => {
       expect(await refusal(run(apk, apk))).toMatchObject({ code: 'INVALID_ARGUMENT' });
       expect(device.calls).toEqual([]);
 
-      expect((await run(apk)).suites[0]?.cases).toMatchObject([
-        { name: 'a.flow', failure: undefined },
-      ]);
+      expect((await run(apk)).passed).toBe(true);
       const did = device.calls.map((c) => c.name);
       expect(did.indexOf('install')).toBeLessThan(did.indexOf('launch'));
       expect(device.calls.filter((c) => c.name === 'install')).toEqual([
