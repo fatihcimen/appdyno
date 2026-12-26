@@ -12,12 +12,19 @@ export type MovieEnd = { kept: boolean; what: string; why?: string; file?: strin
 /** A window's movie: one at a time, by what its source has, into the person's Movies or a file given. */
 export function windowMovie({ device, session, result, stem }: WindowParts) {
   let stopRecording: (() => Promise<MovieEnd>) | undefined;
+  /** A device's own recorder takes a moment to start: meanwhile no second one starts, and the window's end waits for it. */
+  let starting: Promise<unknown> | undefined;
 
   /**
    * A movie into `file`, by what this source has, and how to end it: once, however many ask. `ended` hears of one the
    * viewer ended itself, with its stream or its window.
    */
-  const movieTo = async (file: string, ended?: (end: MovieEnd) => void) => {
+  const movieTo = (file: string, ended?: (end: MovieEnd) => void) => {
+    const start = begun(file, ended).finally(() => (starting = undefined));
+    starting = start;
+    return start;
+  };
+  const begun = async (file: string, ended?: (end: MovieEnd) => void) => {
     const { recorder } = device;
     let finish: () => Promise<MovieEnd>;
     let ending: Promise<MovieEnd> | undefined;
@@ -72,6 +79,7 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
 
   /** The Record button: a movie into Movies, or the end of the one running. */
   const record = async () => {
+    if (starting) return;
     if (stopRecording) {
       session().tell({ op: 'recording', on: false });
       say(await stopRecording());
@@ -89,6 +97,7 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
     record,
     /** A movie still being made ends with the window, and keeps what it has. */
     async end() {
+      await starting?.catch(() => undefined);
       await stopRecording?.().catch(() => undefined);
       stopRecording = undefined;
     },
