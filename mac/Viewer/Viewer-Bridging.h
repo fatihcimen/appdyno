@@ -25,5 +25,6 @@
 #import "Settings.h"
 #import "Toast.h"
 #import "Updates.h"
+#import "Viewer.h"
 #import "Window.h"
 #import "Words.h"
