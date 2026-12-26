@@ -112,6 +112,21 @@ describe('a check of a header that is hidden', () => {
   });
 });
 
+/** A number is what its digits say, and not what a program can hold of them. */
+describe('a check of a value by its path', () => {
+  it('finds a number too long to be held exactly, by its digits', async () => {
+    const { took, check } = capture();
+    const body = Buffer.from('{"order":{"id":1234567890123456789,"total":10.0,"n":7}}');
+    took({ type: JSON_TYPE, body }, {});
+    for (const has of ['order.id=1234567890123456789', 'order.total=10.0', 'order.n=7']) {
+      expect(await check(has, { count: 1 }), has).toMatch(/^found 1/);
+      expect(await check(has, { absent: true }), has).toMatch(/^CHECK_FAILED: 1 request .* came/);
+    }
+    expect(await check('order.id=1234567890123456788', { absent: true })).toMatch(/^none: /);
+    expect(await check('order.id=5', { count: 1 })).toContain('has {"id":1234567890123456789}');
+  });
+});
+
 /** What asks for a stream of events is one from its start, though its server may answer otherwise. */
 describe('a check of what asked for a stream of events', () => {
   const STREAM = 'text/event-stream';

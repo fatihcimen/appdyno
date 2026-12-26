@@ -1,5 +1,5 @@
 import { fold, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { bodyHas, bodyMatch, isBrokenJson, jsonOf, valueAt, valueText } from '@appdyno/flows';
+import { bodyHas, bodyMatch, exactJsonOf, isBrokenJson, valueAt, valueText } from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
 import type { Detail } from './network-detail.js';
 import { cleanHeaders } from './network-har.js';
@@ -132,7 +132,7 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
     const side = part === 'response' ? 'response' : 'request';
     const why = lacks(e, d, side);
     const text = bodyOf(d, side);
-    const json = match.path ? jsonOf(text) : undefined;
+    const json = match.path ? exactJsonOf(text) : undefined;
     const found = json && match.path ? valueAt(json.value, match.path) : undefined;
     if (found !== undefined)
       return `its ${side} body has ${clean(keyed(match.path?.at(-1), found)).slice(0, 200)}${elsewhere}`;
