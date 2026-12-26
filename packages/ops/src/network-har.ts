@@ -234,11 +234,21 @@ function bodyOf(
   return { text: new TextDecoder().decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
 }
 
+/** What a form's body would read as the start of its next field, within a value. */
+const STARTS_FIELD = /[&\n][^\s&=?#/"<>{}]*=/;
+
+/**
+ * A field of a form that a HAR gives by its name and value, as a body has it: a value that holds what reads as another
+ * field has its `&` and line ends percent-encoded, so that a hidden one is hidden to its end.
+ */
+export const fieldOf = ({ name = '', value = '' }: HarHeader) =>
+  `${name.replace(/[\s&=?#/"<>{}]/g, encodeURIComponent)}=${
+    STARTS_FIELD.test(value) ? value.replace(/[&\n]/g, encodeURIComponent) : value
+  }`;
+
 /** What a request of a HAR was sent with: its text, or the fields of a form a file gives by those alone. */
 const sentIn = ({ text, params = [] }: Posted = {}) =>
-  text === undefined && params.length > 0
-    ? params.map(({ name = '', value = '' }) => `${name}=${value}`).join('&')
-    : text;
+  text === undefined && params.length > 0 ? params.map(fieldOf).join('&') : text;
 
 /** What a request of a HAR may have had, of which the file has neither a word nor that there was none. */
 function unsaidIn({ request, response }: HarEntry): NonNullable<NetworkDetail['unsaid']> {

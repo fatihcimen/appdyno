@@ -91,19 +91,23 @@ describe('a check of absent in a HAR file with fields missing', () => {
 
 /** An address whose value was hidden as the file was saved is no proof that it held another. */
 describe('a check of absent by an address with a value hidden in it', () => {
-  const file = har({ method: 'GET', url: 'https://api.test/pay?token=•••&to=•••&page=2' }, WHOLE);
+  const json = '%7B%22token%22%3A%22•••%22%7D';
+  const url = `https://api.test/pay?token=•••&to=•••&page=2&v=${json}`;
+  const file = har({ method: 'GET', url }, WHOLE);
   const by = async (asked: object) =>
     (await shop(file).network({ action: 'check', absent: true, ...asked })).text;
 
-  it.each(['token=abc123secret', 'to=ada@site.test', '4111111111111111'])(
-    'cannot tell of %s',
-    async (contains) => {
-      expect(await by({ contains })).toMatch(
-        /^CHECK_FAILED: 1 request has a value of its address hidden, and may have /,
-      );
-      expect(await by({ contains, method: 'POST' })).toMatch(/^none: /);
-    },
-  );
+  it.each([
+    'token=abc123secret',
+    'to=ada@site.test',
+    '4111111111111111',
+    '%22token%22%3A%22abc%22',
+  ])('cannot tell of %s', async (contains) => {
+    expect(await by({ contains })).toMatch(
+      /^CHECK_FAILED: 1 request has a value of its address hidden, and may have /,
+    );
+    expect(await by({ contains, method: 'POST' })).toMatch(/^none: /);
+  });
 
   it('tells of what is never hidden, and of a name that is not there', async () => {
     for (const contains of ['/refund', 'page=3', 'password=x'])
