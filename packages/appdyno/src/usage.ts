@@ -1,31 +1,17 @@
 import { TOOLSET_NAMES } from '@appdyno/ops';
-import type { ParseArgsConfig } from 'node:util';
-
-/** A flag as `parseArgs` takes it, with what usage says of it: a new flag is written here, once. */
-type Flag = NonNullable<ParseArgsConfig['options']>[string] & {
-  /** The word for its value. */
-  says?: string;
-  /** The command means nothing without it: no brackets. */
-  needed?: boolean;
-  /** Means something only beside this flag: said inside its brackets. */
-  under?: string;
-  /** Between this tool's own processes, not for people. */
-  unsaid?: boolean;
-};
-
-type Flags = Record<string, Flag>;
-
-/** A command: what it takes beside its flags, its flags, and what it is for. */
-type Command = { takes?: string; flags?: Flags; what?: string };
-
-const value = (says: string) => ({ type: 'string', says }) as const;
-const values = (says: string) => ({ type: 'string', says, multiple: true }) as const;
-const needed = (says: string) => ({ type: 'string', says, needed: true }) as const;
-const under = (flag: string, says: string) => ({ type: 'string', says, under: flag }) as const;
-const on = { type: 'boolean' } as const;
-const unsaidValue = { type: 'string', unsaid: true } as const;
-const unsaidOn = { type: 'boolean', unsaid: true } as const;
-const ofApp = { device: value('S'), app: value('A') } as const;
+import {
+  needed,
+  ofApp,
+  on,
+  under,
+  unsaidOn,
+  unsaidValue,
+  value,
+  values,
+  type Command,
+  type Flag,
+} from './usage-flags.js';
+import { LEAN_COMMANDS } from './usage-lean.js';
 
 /** In the order help lists them. */
 export const COMMANDS = {
@@ -177,26 +163,7 @@ export const COMMANDS = {
     flags: { yes: on },
     what: "the pool's devices deleted, after a yes at the terminal or --yes: only those the pool made",
   },
-  'simulator lean': {
-    takes: '<udid|name>',
-    flags: { keep: value('a,b'), undo: on },
-    what: "the services a test device does not use turned off on that simulator, a person's own too, from its next boot, as a simulator appdyno makes has them; --keep names the features that stay on, as siri,widgets; --undo turns exactly those on again; it says which jobs it changed",
-  },
-  'simulator features': {
-    takes: '[udid|name]',
-    flags: { on: value('a,b'), off: value('a,b'), json: on },
-    what: 'what a lean simulator has off, each by its name, with what stops working then; of the simulator named, whether each is on, and --on and --off change those alone, from its next boot',
-  },
-  'emulator lean': {
-    takes: '<avd>',
-    flags: { keep: value('a,b'), undo: on },
-    what: "that AVD, a person's own too, starts lean from its next start by appdyno, as an emulator appdyno makes does: the RAM it was made with, no sound, no window of its own; --keep names what it starts with all the same, as sound; --undo starts it as before; nothing on the device changes",
-  },
-  'emulator features': {
-    takes: '[avd|serial]',
-    flags: { on: value('a,b'), off: value('a,b'), json: on },
-    what: 'what a lean emulator does without, each by its name; of the AVD named, whether each is on, and --on and --off change those alone, from its next start by appdyno',
-  },
+  ...LEAN_COMMANDS,
   doctor: { flags: { serial: value('S') }, what: 'what this machine and that device lack' },
   'ios build': {
     flags: { 'no-fetch': on },
