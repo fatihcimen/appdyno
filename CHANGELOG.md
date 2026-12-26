@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- On a connection that a capture passes on unread, as the app takes no certificate of it, a server's reset ends the app's connection and no more. The proxy wrote `502 Bad Gateway` into the open stream first, which the app read as a broken answer of its server.
 - A capture of an iPhone app with `via: trace` says that a body was not kept where Instruments shows none of it, with the size its headers give. It was taken for empty, and a `check` with `absent` of the HAR file saved of it passed.
 - A HAR file saved of a capture says that an answer's size is not known where the answer was not read, as in a capture without `bodies`. It said 0, as of an empty one, and a `check` of that file with `absent` passed on it.
 - In a JSON body all that a credential's key holds is hidden, in a network capture's answers, its HAR files, the Network window and a rule made of a request. An object over several lines or with another in it, a list, and JSON that a text of the body holds were shown: `"token": {"value": …}` was hidden on one line and shown on three. The body stays JSON with `"•••"` in it, so a saved file can still be checked by its paths.

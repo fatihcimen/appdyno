@@ -165,11 +165,14 @@ async function passThrough(p: ProxyState, url: URL, client: Socket, head: Buffer
     return;
   }
   const server = p.dial(target);
+  let open = false;
   server.once('error', (e) => {
-    client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+    // once it is open all that passes is the server's own: a word of the proxy's would be read as one of it
+    if (!open) client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
     end(e.message);
   });
   server.once('connect', () => {
+    open = true;
     client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
     if (fail === 'timeout' || fail === 'stall')
       return void heldUntil(client, p.holdMs).then(() => {
