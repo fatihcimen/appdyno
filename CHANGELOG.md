@@ -123,6 +123,7 @@
 - In a device's own window its name stands by the window's buttons. A line for a sidebar that window does not have stood between them, and the device's shadow fell upward.
 - With the Network list grouped by endpoint, how long the calls took and how many there were stand under **Duration** and **Started**. Each stood under the column beside its own.
 - A rule written under the list in a low window has the room of all but four requests. Its host and path were scrolled out of sight.
+- A dialog or a sheet is named where a target is not found under it in another app than the selected one too, once `launch_app` opened that app. A check said only that the words were not on the screen, with the app's own tip open over them.
 - A program that uses the library ends after `close()`, also with a read still under way. The read's next step connected to the device's agent again, nothing closed that connection, and the program stayed for good.
 - `swipe_screen` with `until` and a `role` says when it passed the words with another role. A web page's heading asked for as a `heading` was swiped past to the page's end and told as not found, with nothing to say that it had been on the screen.
 - `measure_performance` `snapshot` on Android says when an app runs more processes than its main one, whose memory and CPU it reads: a browser read 187 MB, and its four others held as much again and more. Nothing said that they were left out.
