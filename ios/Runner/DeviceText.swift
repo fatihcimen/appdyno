@@ -85,7 +85,7 @@ extension Device {
 
     /// Taps the field there, and says so: not one that has the focus already, as each event costs about 350 ms.
     private func tapUnfocused(_ x: Double, _ y: Double, in app: XCUIApplication, job: Job) throws -> Bool {
-        guard focusedField(app)?.snap.frame.contains(CGPoint(x: x, y: y)) != true else { return false }
+        guard focusedField(app).map({ drawn($0.snap) })?.contains(CGPoint(x: x, y: y)) != true else { return false }
         _ = animationsOver(x, y)
         try job.stillWaited(before: "the field was tapped")
         try tapField(x, y)
@@ -217,7 +217,7 @@ extension Device {
     /// (`regainFocus`), its keyboard waited for after such a tap.
     private func focused(_ input: FieldInput) throws -> Bool {
         var tapped = false
-        let frame = input.snap.frame
+        let frame = drawn(input.snap)
         let held = try regainFocus(waitS: input.focusS, FocusProbe(
             holds: { self.holdsFocus(input) },
             tap: {
@@ -320,7 +320,7 @@ extension Device {
             toEnd: {
                 NSLog("appdyno runner: the deletes left text: the field is tapped at its end, for its caret")
                 // where it stands now: a search field narrows for its Cancel button, which its old end would tap
-                let frame = self.now(input)?.frame ?? input.snap.frame
+                let frame = self.drawn(self.now(input) ?? input.snap)
                 try self.tapField(frame.maxX - min(8, frame.width / 4), frame.midY)
                 guard input.over || self.holdsFocus(input) else { throw Device.lostFocus }
             }))
@@ -369,7 +369,7 @@ extension Device {
         if let (x, y) = request.into {
             let app = front().0
             let end = start.addingTimeInterval(Double(request.focusTimeoutMs) / 1000)
-            while focusedField(app)?.snap.frame.contains(CGPoint(x: x, y: y)) != true {
+            while focusedField(app).map({ drawn($0.snap) })?.contains(CGPoint(x: x, y: y)) != true {
                 guard Date() < end, !job.over else {
                     throw AgentError("NO_FOCUS", "the field there did not take the focus", hint: "tap the field first")
                 }
