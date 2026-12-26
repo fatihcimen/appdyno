@@ -95,7 +95,10 @@ static NSArray<NSDictionary *> *cards(void) {
     _open.hidden = YES;
     _openPane = -1;
     NSView *head = MVPageHead(@"Help", @"What to ask for, what each word means, and what to do when something fails.");
-    NSStackView *column = MVPlaceColumn(@[head, _open, [self about], [self prompts], [self meanings], [self keys], [self failing]], MVPageApart);
+    NSView *about = [self about];
+    NSStackView *column = MVPlaceColumn(@[head, about, _open, [self prompts], [self meanings], [self keys], [self failing]], MVPageApart);
+    // what the page is for and what the app is are one thing to read
+    [column setCustomSpacing:8 afterView:head];
     // its head, what it is and the first prompts stand in the pass that shows it, and the rest a part a pass after:
     // the whole page in that pass held it past a hitch
     MVPlaceLater(column, 4);
@@ -143,7 +146,9 @@ static NSArray<NSDictionary *> *cards(void) {
 }
 
 - (NSView *)about {
-  return MVParagraph(@"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", MVStyleBody);
+  NSTextField *about = MVParagraph(@"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", MVStyleBody);
+  about.textColor = MVQuietColor();
+  return about;
 }
 
 - (NSView *)prompts {
