@@ -1,4 +1,4 @@
-import type { NetworkDetail } from '@appdyno/core';
+import { BODY_CAP, type NetworkDetail } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { partLines } from '../src/network-body.js';
 import { diffLines, whatDiffers } from '../src/network-diff.js';
@@ -51,6 +51,41 @@ describe('what differs between two requests whose bodies were not kept whole', (
     expect(lines(whole, whole)).toEqual([
       '0 → 1: no difference in address, status, query, headers or bodies',
     ]);
+  });
+});
+
+describe('what differs between two answers one of which came compressed', () => {
+  const zip = { 'Content-Encoding': 'gzip' };
+  const bodies = (more: Partial<NetworkDetail>, other: Partial<NetworkDetail>) =>
+    lines(more, other).filter((l) => l.includes('body'));
+
+  it('is not their size on the way, where both were kept whole and read the same', () => {
+    const text = '<feed>'.padEnd(3239, 'a');
+    expect(
+      bodies(
+        { responseBody: text, responseBodySize: 519, responseHeaders: zip },
+        { responseBody: text, responseBodySize: 3239 },
+      ),
+    ).toEqual([]);
+  });
+
+  it('is not known where only the first of each was kept', () => {
+    const text = 'a'.repeat(BODY_CAP);
+    expect(
+      bodies(
+        { responseBody: text, responseBodySize: 9_000, responseHeaders: zip },
+        { responseBody: text, responseBodySize: 90_000 },
+      ),
+    ).toEqual([
+      `response body: the first ${BODY_CAP} B of its text were kept, the rest is not compared`,
+    ]);
+    // both compressed alike, two sizes are two bodies
+    expect(
+      bodies(
+        { responseBody: text, responseBodySize: 9_000, responseHeaders: zip },
+        { responseBody: text, responseBodySize: 9_500, responseHeaders: zip },
+      ),
+    ).toEqual(['response body: differs, 9000 B → 9500 B, past what was kept']);
   });
 });
 

@@ -10,6 +10,7 @@ import { fits, type Filter } from './network-answer.js';
 import { isCut, keptOf } from './network-kept.js';
 import { HAR_DIR } from './network-save.js';
 import { bodyOperation } from './network-graphql.js';
+import { isCut, partKept } from './network-kept.js';
 import {
   answersOf,
   firstOf,
@@ -113,7 +114,7 @@ export function ruleFromRequest(
   const size = d?.responseBodySize ?? 0;
   if (body !== undefined && isCut(body, size))
     throw new ToolError(
-      `request ${id} answered ${keptOf(body, size)}: half an answer makes no rule`,
+      `request ${id} answered ${partKept(body, size)}: half an answer makes no rule`,
       'UNSUPPORTED',
       'save the whole answer to a file and give a rule with body=@file',
     );

@@ -36,8 +36,17 @@ const valueOf = (headers: Record<string, string> = {}, name: string) =>
     .find(([k]) => k.toLowerCase() === name)?.[1]
     .trim();
 
-/** What an app sent its body compressed by; none where it was sent as it is. */
-export const packedBy = ({ requestHeaders }: NetworkDetail) => packedAs(requestHeaders);
+/** What a body of a request came compressed by; none where it came as it is. */
+export function packingOf(d: NetworkDetail | undefined, side: 'request' | 'response') {
+  const by = valueOf(
+    side === 'request' ? d?.requestHeaders : d?.responseHeaders,
+    'content-encoding',
+  );
+  return by && by.toLowerCase() !== 'identity' ? by : undefined;
+}
+
+/** What an app sent its body compressed by. */
+export const packedBy = (d: NetworkDetail) => packingOf(d, 'request');
 
 /**
  * The body a request was sent with, where its text can be sent again: whole, and not compressed, as what is kept of
@@ -106,13 +115,26 @@ export function isCut(text: string, size: number | undefined) {
   return (size ?? 0) > kept || full;
 }
 
-/** How much was kept of a body that `isCut`: of its size, or of what it opens to where it came compressed. */
-export function keptOf(text: string, size = 0) {
+/** How much of a body that `isCut` was kept, after what says it is so long: of a compressed one, of its text. */
+export function partKept(text: string, size = 0) {
   const kept = Buffer.byteLength(text);
   return size > kept
     ? `${size} B and its first ${kept} were kept`
-    : `${size} B compressed and the first ${kept} it opens to were kept`;
+    : `${size} B compressed, and the first ${kept} of its text were kept`;
 }
+
+/**
+ * An answer's size as a HAR has it beside `written`, its text once opened, whatever it came compressed to: of one cut,
+ * whose text's size is not known, what came.
+ */
+export const openedSize = (
+  size: number | undefined,
+  text: string | undefined,
+  written: string | undefined,
+) =>
+  size === undefined || text === undefined || written === undefined || isCut(text, size)
+    ? size
+    : Buffer.byteLength(written);
 
 /**
  * A body's size as a file has it beside `written`, its text with what must be hidden so: of a text kept whole no more

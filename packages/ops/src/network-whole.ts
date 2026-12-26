@@ -7,8 +7,7 @@ const BODY_CHARS = 4_000;
 
 /** Where the rest of a body is that an answer cuts: past what was kept there is none to read. */
 function restOf(text: string, size: number | undefined) {
-  const kept = Buffer.byteLength(text);
-  if (isCut(text, size)) return ` of the ${kept} B kept; save has those`;
+  if (isCut(text, size)) return ` of the ${Buffer.byteLength(text)} B kept; save has those`;
   return jsonOf(text) ? '; path gives a value past them, save has it all' : '; save has it all';
 }
 

@@ -1,7 +1,7 @@
 import type { NetworkDetail } from '@appdyno/core';
 import { isExact, jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
 import { bodyOf, keyed, sideOf, type Side } from './network-has.js';
-import { isCut, keptOf } from './network-kept.js';
+import { isCut, partKept } from './network-kept.js';
 import { ToolError } from './tool.js';
 
 /** A shape or a value in an answer to here: past it the body itself is what to read. */
@@ -110,7 +110,7 @@ function unread(d: NetworkDetail | undefined, side: Side) {
   const size = side === 'request' ? d?.requestBodySize : d?.responseBodySize;
   if (text === undefined) return `the ${side} body was not kept, or is no text`;
   return isCut(text, size)
-    ? `the ${side} body is ${keptOf(text, size)}: no whole JSON`
+    ? `the ${side} body is ${partKept(text, size)}: no whole JSON`
     : `the ${side} body is no JSON`;
 }
 
