@@ -146,11 +146,11 @@
 
 /// The row a person's secondary click is on, beside the device shown.
 - (void)besideClicked:(id)sender {
-  [self pairWith:[self deviceKeyed:_list.clickedKey]];
+  [self pairWith:[self deviceKeyed:_menuKey]];
 }
 
 - (void)startClicked:(id)sender {
-  [self start:[self deviceKeyed:_list.clickedKey]];
+  [self start:[self deviceKeyed:_menuKey]];
 }
 
 /// The window of the device chosen, whose bar and Inspector stand: the menu bar's items of a device go to it.
@@ -191,8 +191,12 @@
 }
 
 /// The menu bar's Device menu, read as it opens: Start or Shut Down, then what the device chosen has, with Shake said
-/// where it has none.
+/// where it has none. And a row's, which keeps the device it opens for: a list told again under it names another row.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
+  if (menu == _list.rowMenu) {
+    _menuKey = _list.clickedKey;
+    return;
+  }
   [menu removeAllItems];
   // by the names the bar's own go by, as the menu bar is read for each control a person may put on the bar
   [menu addItemWithTitle:MVWord(@"Start") action:@selector(power:) keyEquivalent:@""].representedObject = @"power";
@@ -257,7 +261,7 @@
     item.toolTip = [_shown[@"state"] isEqual:@"running"] ? nil : MVWord(@"Choose a running device first.");
     return [_shown[@"state"] isEqual:@"running"];
   }
-  NSDictionary *device = [self deviceKeyed:_list.clickedKey];
+  NSDictionary *device = [self deviceKeyed:_menuKey];
   BOOL running = [device[@"state"] isEqual:@"running"], phone = [device[@"kind"] isEqual:@"phone"];
   if (item.action == @selector(startClicked:)) return device && !phone && !running && ![_starting isEqual:device[@"id"]];
   if (item.action == @selector(lighterClicked:)) return device && !phone;
@@ -272,12 +276,14 @@
 
 /// A phone is a person's to turn off.
 - (void)shutDownClicked:(id)sender {
-  NSDictionary *device = [self deviceKeyed:_list.clickedKey];
+  NSDictionary *device = [self deviceKeyed:_menuKey];
   if (![device[@"kind"] isEqual:@"phone"] && [device[@"state"] isEqual:@"running"]) MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": device[@"id"]});
 }
 
 - (void)openClicked:(id)sender {
-  [self choose:_list.clickedKey];
+  // gone meanwhile, there is none to open, and the one shown is not it
+  if (![self deviceKeyed:_menuKey]) return;
+  [self choose:_menuKey];
   [self openWindow:sender];
 }
 
