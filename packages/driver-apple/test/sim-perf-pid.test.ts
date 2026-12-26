@@ -76,4 +76,63 @@ describe("a simulator app's process, read each second", () => {
       expect(asked).toEqual(['stat=,time=,lstart=', 'time=']);
     }
   });
+
+  it("names the processes the system runs for it beside its own memory, as a web view's, where they are asked for", async () => {
+    vi.mocked(run).mockReset();
+    vi.mocked(run).mockImplementation(((tool: string) =>
+      Promise.resolve({
+        stdout:
+          tool === 'footprint'
+            ? 'Sample [41]: 64-bit    Footprint: 63 MB (16384 bytes per page)\n'
+            : 'Ss   0:01.50 Thu Nov 19 10:00:00 2026\n',
+        stderr: '',
+      })) as never);
+    // `launchctl print pid/41` with a page open, cut down
+    const domain = `pid/41 = {
+	type = pid
+	active count = 7
+	bringup time = 31 ms
+
+	services = {
+		       0      - 	com.apple.WebKit.WebContent
+		   88540      - 	com.apple.WebKit.Networking.429D1FB4-5A7B-47C0-A61A-D8989F99DC89
+		       0      - 	com.apple.WebKit.GPU
+		   88508      - 	com.apple.WebKit.WebContent.F285F8C8-ABE5-4806-B243-122FC4798BD1
+		   88507      - 	com.apple.WebKit.GPU.AA880263-99DA-49C3-A515-65353D748024
+	}
+
+	service stubs = {
+		com.apple.springboard.SBRendererService
+	}
+
+	endpoints = {
+		       0    M   D   com.apple.WebKit.Networking
+	}
+}
+`;
+    const exec = vi.fn(() => Promise.resolve(domain));
+    const udid = '00000000-0000-0000-0000-000000000000';
+    const perf = new IosSimulatorPerf(
+      udid,
+      { pid: () => Promise.resolve(41), exec } as unknown as Simctl,
+      () => Promise.resolve(true),
+      () => Promise.reject(new Error('none here')),
+    );
+    const others = async (asked?: { others: boolean }) =>
+      (await perf.memory('com.apple.Preferences', asked)).value.others;
+    // read every few seconds by a live graph, which has no use for them
+    expect(await others()).toBeUndefined();
+    expect(exec).not.toHaveBeenCalled();
+    expect(await others({ others: true })).toEqual([
+      'com.apple.WebKit.GPU',
+      'com.apple.WebKit.Networking',
+      'com.apple.WebKit.WebContent',
+    ]);
+    expect(exec).toHaveBeenCalledWith(['spawn', udid, 'launchctl', 'print', 'pid/41']);
+    // none at work, or a simulator that does not say: the memory is told all the same
+    exec.mockResolvedValue('pid/41 = {\n\tservices = {\n\t\t 0 - \tcom.apple.WebKit.GPU\n\t}\n}\n');
+    expect(await others({ others: true })).toBeUndefined();
+    exec.mockRejectedValue(new Error('Bad request.'));
+    expect((await perf.memory('com.apple.Preferences', { others: true })).value.kb).toBe(64512);
+  });
 });

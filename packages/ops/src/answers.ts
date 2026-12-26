@@ -15,6 +15,7 @@ import {
   diedRefusal,
   endedUnder,
   launchDied,
+  pidBefore,
   pidInAnswer,
   watched,
 } from './app-death.js';
@@ -99,8 +100,8 @@ type Aftermath = {
   seen?: boolean | undefined;
 };
 
-/** Whether the selected app was in front on the last read before an action: what it ran as when the action began. */
-const inFront = (s: Session) => !!s.appId && s.fresh?.foreground === s.appId;
+/** Whether the app watched was in front on the last read before an action: what it ran as when the action began. */
+const inFront = (s: Session) => !!s.watchedApp && s.fresh?.foreground === s.watchedApp;
 
 /**
  * The screen a refusal left, as its answer says it: what differs from the one shown last where `read` is diff and the
@@ -201,7 +202,8 @@ async function act(
   const before = s.shown;
   const prior = s.fresh?.tree.nodes;
   // the app's process after the action comes with the answer where the device can tell it
-  const pidOf = read !== 'none' && s.device.appPid ? s.appId : undefined;
+  const watching = read === 'none' ? undefined : s.watchedApp;
+  const pidOf = s.device.appPid && watching;
   const opts: ActOptions =
     read === 'none'
       ? { settle: false, read: 'none' }
@@ -212,17 +214,13 @@ async function act(
           ...(pidOf && { pidOf }),
         };
   // before the action, where not known: one read beside it took the process a crash had already restarted as the app's
-  const pid =
-    s.appPid ??
-    (read !== 'none' && s.appId
-      ? await s.device.appPid?.(s.appId).catch(() => undefined)
-      : undefined);
+  const pid = watching && (await pidBefore(s, watching));
   // a crash under the action is said once its process goes, where the device's answer could wait for long; the device's
   // own read after the touch can fail first, as the app it reads has just died (an iOS runner's lost connection to it)
   const action = () =>
     run(opts).catch(async (e: unknown) => {
-      const app = s.appId;
-      if (app && read !== 'none' && e instanceof DeviceError && e.code === 'APP_NOT_RUNNING') {
+      const app = watching;
+      if (app && e instanceof DeviceError && e.code === 'APP_NOT_RUNNING') {
         const died = await endedUnder(s, app, pid, started, clean);
         if (died)
           throw await diedRefusal(s, app, typeof done === 'string' ? done : '', died, {
@@ -235,9 +233,9 @@ async function act(
       return refusedAction(e);
     });
   const { result: r, aimedAt } = await s.aiming((): Promise<ActResult> =>
-    read !== 'none' && s.appId && (pid || inFront(s))
+    watching && (pid || inFront(s))
       ? watched(s, action, {
-          app: s.appId,
+          app: watching,
           wasPid: pid,
           since: started,
           done: typeof done === 'string' ? done : '',
@@ -324,7 +322,7 @@ async function changing<T>(s: Session, change: () => Promise<T>) {
   const prior = s.fresh?.tree.nodes;
   const since = Date.now();
   const { result, aimedAt } = await s.aiming(change);
-  const ran = !!s.appId && aimedAt?.foreground === s.appId;
+  const ran = !!s.watchedApp && aimedAt?.foreground === s.watchedApp;
   return {
     result,
     was: { before, base: aimedAt?.list ?? before, ran, since, prior } satisfies Was,
@@ -342,8 +340,8 @@ async function afterChange(
   ready?: Ready,
   maxMs: number = SETTLE.maxMs,
 ) {
-  // the app a launch started is the one whose death is looked for, whichever is selected
-  const app = launched ?? s.appId;
+  // the app a launch started is the one whose death is looked for, whichever is selected, and from then on
+  const app = launched ?? s.watchedApp;
   const ran = wasInFront || !!launched;
   const started = Date.now();
   s.acted();

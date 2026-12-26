@@ -21,6 +21,7 @@ import { appInFront } from './apps-guard.js';
 import { lookedUnder, screenFor } from './covered-look.js';
 import { unlocked } from './past-lock.js';
 import { whileItRuns } from './debug/still.js';
+import { InputsSent } from './inputs-sent.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
@@ -37,12 +38,6 @@ const WORDS_COME_MS = 400;
 
 /** A read, as of this session's actions (`at`) and of the inputs other sessions had sent its device (`others`). */
 type Latest = { screen: Screen; at: number; taken: number; others: number };
-
-/**
- * The inputs this process has sent each device, from any of its sessions: two clients of one server each have one, and
- * a read one took is not the screen once the other's input went.
- */
-const inputsTo = new Map<string, number>();
 
 /**
  * One device the server drives and what its agent was shown: the screen the diffs are against, the
@@ -229,34 +224,20 @@ export class Session {
     readonly unlock?: () => Promise<boolean>,
   ) {
     this.app = appId;
+    this.inputs = new InputsSent(device.serial);
     // what its launches hold from now is this session's to let go, as a condition it set is
     if (device.holds) device.holds.owner = owner;
     if (device.addedMedia) device.addedMedia.owner = owner;
     if (guard)
       this.device = guardInputs(
         whileItRuns(device),
-        (input) => guard(this, input).then(() => this.sending()),
+        (input) => guard(this, input).then(() => this.inputs.sending()),
         () => this.acted(),
-        () => this.sending(),
+        () => this.inputs.sending(),
       );
   }
 
-  /** The inputs this session sent its device: what the device had besides came from another session. */
-  private ownInputs = 0;
-
-  /**
-   * An input of this session leaves for its device, and is counted again once it is back: a read another session took
-   * while it went may hold the screen before it, and is no longer that session's newest.
-   */
-  private sending() {
-    this.ownInputs++;
-    inputsTo.set(this.device.serial, (inputsTo.get(this.device.serial) ?? 0) + 1);
-  }
-
-  /** The inputs other sessions of this process have sent this device so far. */
-  private othersInputs() {
-    return (inputsTo.get(this.device.serial) ?? 0) - this.ownInputs;
-  }
+  private readonly inputs: InputsSent;
 
   screenOf(tree: Tree): Screen {
     return screenFor(this, tree);
@@ -310,7 +291,7 @@ export class Session {
   /** A fresh read of the device, remembered as the newest. */
   async read(): Promise<Screen> {
     // another session's input that went while this one read may not be in it
-    const others = this.othersInputs();
+    const others = this.inputs.others();
     // a read that fails has seen nothing: what was read before it says nothing of a screen that now refuses
     const tree = await this.device.tree().catch(async (e: unknown) => {
       this.keep(undefined);
@@ -334,7 +315,7 @@ export class Session {
   /** The app last seen in front on a read, a prompt over it aside: what a prompt that stands alone in front is over. */
   shownApp: string | undefined;
 
-  remember(screen: Screen, others = this.othersInputs()) {
+  remember(screen: Screen, others = this.inputs.others()) {
     this.keep({ screen, at: this.version, taken: Date.now(), others });
     this.shownApp = appInFront(screen.tree, this.device.platformScreen) ?? this.shownApp;
   }
@@ -390,11 +371,12 @@ export class Session {
   /** The newest read when it is still the device's screen (no action since, of this session or another), else undefined. */
   get fresh(): Screen | undefined {
     const l = this.latest;
-    return l?.at === this.version && l.others === this.othersInputs() ? l.screen : undefined;
+    return l?.at === this.version && l.others === this.inputs.others() ? l.screen : undefined;
   }
 
   // what tells a death from a leave: written only by what knows which it was
   private app: string | undefined;
+  private started: string | undefined;
   private left = false;
   private pid: string | undefined;
 
@@ -405,7 +387,21 @@ export class Session {
 
   /** Selects the app this session drives, or none. */
   select(app: string | undefined) {
+    // one a launch started over it is in front on purpose
+    if (this.started && this.started !== app) this.left = true;
+    this.watch(app);
+  }
+
+  /** The app whose end is looked for: the one a launch started last, until it is left on purpose, else the selected. */
+  get watchedApp() {
+    return this.started ?? this.app;
+  }
+
+  private watch(app: string | undefined, started?: string) {
+    const was = this.watchedApp;
     this.app = app;
+    this.started = started;
+    if (this.watchedApp !== was) this.pid = undefined;
   }
 
   /** The app was left on purpose (a key, Settings, another app, a stop): out of the front, it did not crash. */
@@ -413,23 +409,25 @@ export class Session {
     return this.left;
   }
 
-  /** The app was left on purpose, or, with `false`, is in front again. */
-  leftTheApp(left = true) {
+  /** The app was left on purpose, or, with `false`, is in front again; `started`: the app a launch starts. */
+  leftTheApp(left = true, started?: string) {
     this.left = left;
+    this.watch(this.app, started);
   }
 
-  /** The selected app's process when last looked: another one means it went down and came back. */
+  /** The watched app's process when last looked: another one means it went down and came back. */
   get appPid() {
     return this.pid;
   }
 
-  /** The process `app` was found with, kept where it is the selected one. */
+  /** The process `app` was found with, kept where it is the one watched. */
   sawProcess(app: string, pid: string | undefined) {
-    if (app === this.app) this.pid = pid;
+    if (app === this.watchedApp) this.pid = pid;
   }
 
-  /** A launch, a link or a measure may start the app anew: the next action asks for its process again. */
-  forgetProcess() {
+  /** The next action asks for the app's process again: it may start anew. `ended`: the app an action of ours ended. */
+  forgetProcess(ended?: string) {
+    if (ended !== undefined && ended === this.watchedApp) this.leftTheApp();
     this.pid = undefined;
   }
 

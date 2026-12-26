@@ -56,7 +56,8 @@ export type MeasureSource = {
   /** The condition reading energy changes for its time, where it changes one. */
   readonly energyHolds?: SettingName;
   cpu(app: string, windowMs?: number): Promise<Measured<CpuReading>>;
-  memory(app: string): Promise<Measured<MemoryReading>>;
+  /** `others`: the app's other processes at work are named too, where naming them costs a call of its own. */
+  memory(app: string, asked?: { others?: boolean }): Promise<Measured<MemoryReading>>;
   anonMemory(app: string): Promise<Measured<AnonMemory>>;
   /**
    * The frames since the last reset, then a reset, so that the next read starts a window of its own; `reset: false` leaves

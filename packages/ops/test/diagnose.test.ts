@@ -406,6 +406,35 @@ describe('crashes', () => {
     );
   });
 
+  it('says an app a launch started died under a touch, with another app selected', async () => {
+    const d = new FakeDevice();
+    d.crashReports = [{ at: 'now', reason: 'fatal: no such row', file: '/tmp/report.txt' }];
+    let front = 'dev.app';
+    const shown = d.current.bind(d);
+    d.current = () => {
+      const t = shown();
+      for (const w of t.windows) w.pkg = front;
+      return t;
+    };
+    d.launch = (pkg) => ((front = pkg), Promise.resolve());
+    const { call } = await connect(d);
+    await call('read_screen');
+    await call('launch_app', { app: 'dev.other' });
+    const act = d.act.bind(d);
+    d.act = (a, o) => {
+      front = 'launcher';
+      d.running = false;
+      return act(a, o);
+    };
+    const r = await call('tap_screen', { selector: { text: 'Form' } });
+    expect([r.isError, r.text.split('\n')[0]]).toEqual([
+      true,
+      expect.stringMatching(
+        /^APP_NOT_RUNNING: tapped \S+ "Form"; the app died: fatal: no such row/,
+      ),
+    ]);
+  });
+
   it("asks for the app's own report, and says none will come where the system keeps no more", async () => {
     const device = new FakeDevice();
     const { call } = await connect(device);

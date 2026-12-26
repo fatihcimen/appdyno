@@ -25,8 +25,8 @@ export function firstWords(screen: Screen, clean: Clean, area?: Rect): string | 
 
 /** What the app in front shows over the rest of its screen; none where nothing does. */
 const overlayOf = (s: Session, screen: Screen) =>
-  // an app that came over it by itself is said as the app not in front; one the session opened is the one looked at
-  s.appId && screen.foreground !== s.appId && !s.leftApp
+  // another app's window over it is that app's, said as the app not in front
+  s.watchedApp && screen.foreground !== s.watchedApp
     ? undefined
     : s.device.platformScreen.overlay?.(screen.tree, screen.elements);
 

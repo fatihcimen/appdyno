@@ -3,7 +3,7 @@ import type { Rect, UiElement } from '../screen/elements.js';
 import { contrastKind, hintShown, textShown, type Words } from './contrast.js';
 import { judgeNonTextContrast, judgeTextContrast } from './contrast-judge.js';
 import type { Judged } from './judged.js';
-import { judgeTarget, TARGET_MIN, type SizeUnit } from './targets.js';
+import { judgeTarget, ofSentence, TARGET_MIN, type SizeUnit } from './targets.js';
 
 /** What a rule is given of one observation. */
 export type RuleInput = {
@@ -14,6 +14,8 @@ export type RuleInput = {
   unit: SizeUnit;
   /** The other targets on the screen, in pt or dp: not this one, nor what holds it or what it holds. */
   others: () => Rect[];
+  /** Whether the tree shows it to be a link in a sentence. */
+  inSentence: () => boolean;
   /** How far a size given may be from the true one, as a frame in whole points is. */
   slack: number;
 };
@@ -79,7 +81,13 @@ const target = (o: RuleInput, reported: boolean) => {
     : size && Math.min(size.width, size.height) >= TARGET_MIN && { x: 0, y: 0, ...size };
   if (!rect)
     return { outcome: 'cantTell', confidence: 'needs-human', message: o.issue.message } as const;
-  return judgeTarget(rect, { unit: o.unit, others: o.others(), slack: m ? 0 : o.slack, reported });
+  const out = judgeTarget(rect, {
+    unit: o.unit,
+    others: o.others(),
+    slack: m ? 0 : o.slack,
+    reported,
+  });
+  return out !== 'passed' && o.inSentence() ? ofSentence(out) : out;
 };
 
 /** Apple's audit says of an element: a person decides, as its engine says no more. */

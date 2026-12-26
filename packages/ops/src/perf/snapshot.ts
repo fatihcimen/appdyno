@@ -38,7 +38,7 @@ export function perfSnapshotOp(ctx: ServerContext) {
       const readMemory = measure(s, 'memory');
       const cpu = await readCpu(pkg, cpuWindowMs);
       const behind = cpu.value.behind;
-      const mem = await readMemory(pkg);
+      const mem = await readMemory(pkg, { others: true });
       const source = s.device.measure;
       const frames = await unlessUnsupported(source.frames(pkg));
       const vitals = await unlessUnsupported(source.vitals());

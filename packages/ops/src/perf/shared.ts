@@ -183,6 +183,8 @@ export function perfTools(ctx: ServerContext) {
     s.forgetProcess();
     const pkg = checkLaunch(ctx.policy, checkApp(ctx.policy, app ?? s.appId ?? ''));
     if (!pkg) throw noApp();
+    // one that is not watched may come to the front by its measure
+    if (pkg !== s.watchedApp) s.leftTheApp();
     return pkg;
   };
   const virtualNote = (s: Session) =>

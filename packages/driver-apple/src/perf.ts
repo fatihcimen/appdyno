@@ -41,6 +41,7 @@ import { recordTrace, traceTable } from './trace.js';
 import {
   type IosMemory,
   parseFootprint,
+  parseServices,
   type IosCpu,
   parseCpuTime,
   type IosLaunch,
@@ -117,15 +118,29 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
     return { pid, cpuMs: now?.cpuMs };
   }
 
-  async memory(bundle: string): Promise<Measured<IosMemory & MemoryReading>> {
+  /** With `others`, what the system runs for the app beside it: 0.2 s of a simctl, so a live graph asks for none. */
+  async memory(
+    bundle: string,
+    asked: { others?: boolean } = {},
+  ): Promise<Measured<IosMemory & MemoryReading>> {
     const pid = await this.pid(bundle);
+    const services = asked.others
+      ? await this.simctl
+          .exec(['spawn', this.udid, 'launchctl', 'print', `pid/${pid}`])
+          .then(parseServices, () => [])
+      : [];
     const { stdout } = await run('footprint', [String(pid)], {
       timeout: 30_000,
     }).catch(() => run('vmmap', ['--summary', String(pid)], { timeout: 60_000 }));
     const value = parseFootprint(stdout);
     if (!value) throw new DeviceError('UNSUPPORTED', `no memory reading for ${bundle}`);
     return {
-      value: { ...value, kb: value.footprintKb, kind: 'footprint' },
+      value: {
+        ...value,
+        kb: value.footprintKb,
+        kind: 'footprint',
+        ...(services.length > 0 && { others: services }),
+      },
       raw: stdout,
       at: at(),
     };

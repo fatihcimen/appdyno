@@ -7,8 +7,9 @@ export const TARGET_MIN = 24;
 export const TARGET_ENHANCED = 44;
 /** The platform's own guidance: Apple's 44 pt, Android's 48 dp. */
 const PLATFORM = { pt: 44, dp: 48 } as const;
+const INLINE = 'inline';
 /** What 2.5.8 leaves to a person, and what the tool cannot see. */
-const OPEN = ['equivalent control', 'inline', 'size set by the platform', 'essential'];
+const OPEN = ['equivalent control', INLINE, 'size set by the platform', 'essential'];
 
 export type SizeUnit = 'pt' | 'dp';
 type Point = { x: number; y: number };
@@ -106,5 +107,20 @@ export function judgeTarget(
     criteria: [],
     guidance: 'hit area other than the frame',
     message: `${measured}, and the platform's audit says its hit area is too small`,
+  };
+}
+
+/** A small target that the tree shows to be a link in a sentence, whose line sets its size: a person's, no failure. */
+export function ofSentence(out: Judged): Judged {
+  const what = 'a link in a sentence';
+  return {
+    ...out,
+    outcome: 'cantTell',
+    confidence: 'needs-human',
+    message: `${out.message}, ${what}`,
+    exceptions: {
+      checked: [...(out.exceptions?.checked ?? []), `${INLINE}: ${what}`],
+      open: (out.exceptions?.open ?? OPEN).filter((x) => x !== INLINE),
+    },
   };
 }
