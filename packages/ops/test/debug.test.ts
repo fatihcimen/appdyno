@@ -131,6 +131,61 @@ describe('where the app is now', () => {
   });
 });
 
+describe("another app than the debugger's", () => {
+  const other = { action: 'stacks', app: 'dev.other' };
+
+  it('has its stacks read beside the debugger, whose app stays at its breakpoint', async () => {
+    const { call, device, debuggers, lldb, stopped } = await open();
+    const threads = [{ id: 1, name: 'main', main: true, frames: [] }];
+    Object.assign(device.debug, { stacks: () => Promise.resolve({ threads }) });
+    await stopped();
+    const r = await call('debug_app', other);
+    expect(r.done).toContain('dev.other: ');
+    expect(debuggers).toHaveLength(1);
+    expect(lldb().closed).toBe(0);
+    expect(debugged.read(device.serial)).toMatchObject({ app: APP, stop: {} });
+  });
+
+  it('takes no debugger away to be read, where only one reads it', async () => {
+    const { call, debuggers, lldb, stopped } = await open();
+    await stopped();
+    const r = await call('debug_app', other);
+    expect(r.data).toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(r.text).toContain(`the debugger is on ${APP}`);
+    expect(debuggers).toHaveLength(1);
+    expect(lldb().closed).toBe(0);
+  });
+
+  it('is read in its turn, so that no debugger is left on either', async () => {
+    const { call, device, debuggers } = await open();
+    const read = await Promise.all([
+      call('debug_app', { action: 'stacks' }),
+      call('debug_app', other),
+    ]);
+    expect(read.map((r) => r.error)).toEqual([false, false]);
+    expect(debuggers.map((d) => d.closed)).toEqual([1, 1]);
+    expect(debugged.read(device.serial)).toBeUndefined();
+  });
+
+  it('leaves a breakpoint set beside a read where it is', async () => {
+    const { call, debuggers, lldb } = await open();
+    await Promise.all([
+      call('debug_app', { action: 'break', at: 'total' }),
+      call('debug_app', { action: 'stacks' }),
+    ]);
+    expect(debuggers.filter((d) => d.closed === 0)).toEqual([lldb()]);
+    expect((await call('debug_app', { action: 'clear', at: 'total' })).error).toBe(false);
+  });
+
+  it('takes the debugger for a breakpoint of its own, and says from which', async () => {
+    const { call, stopped } = await open();
+    await stopped();
+    const r = await call('debug_app', { action: 'break', at: 'total', app: 'dev.other' });
+    expect(r.error).toBe(false);
+    expect(r.text).toContain(`the debugger let ${APP} go first`);
+  });
+});
+
 describe('a breakpoint met by a tap', () => {
   it('ends the tap at once, with the stack and the values where it stopped', async () => {
     const { call, device, lldb } = await open();

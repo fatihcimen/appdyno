@@ -176,6 +176,17 @@ export async function endSession(ctx: ServerContext, s: Session, handedOff = fal
   return taken;
 }
 
+/** Each session's end, one after another, and those that are billed all at once beside them: none waits for a device here. */
+export async function endSessions(ctx: ServerContext, sessions: Session[], handedOff: string[]) {
+  const end = async (s: Session) =>
+    (await endSession(ctx, s, handedOff.includes(s.device.serial))).failed;
+  const billed = Promise.all(sessions.filter((s) => s.device.cloud).map(end));
+  billed.catch(() => undefined); // heard below
+  const failed: string[] = [];
+  for (const s of sessions) if (!s.device.cloud) failed.push(...(await end(s)));
+  return [...failed, ...(await billed).flat()];
+}
+
 /**
  * Whether this process left on the device what outlives it: a session's start puts that back once it has gone. A phone's
  * agent is that too, as a client may kill its server before the server's end has taken the agent off.

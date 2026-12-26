@@ -80,6 +80,21 @@ describe('a breakpoint', () => {
     expect(debug.breakpoints.map((b) => b.at)).toEqual(['Cart.swift:31', 'total']);
   });
 
+  it('is met as another is set: the app stays there', async () => {
+    const { lldb, debug } = await attached();
+    await debug.breakAt({ at: 'Cart.swift:31' });
+    const { frames } = lldb;
+    // a first stack reads symbols, which takes the debugger longer than setting a breakpoint does
+    lldb.answers.stackTrace = async () => {
+      await new Promise((r) => setTimeout(r, 40));
+      return { stackFrames: frames };
+    };
+    lldb.stop(HIT, frames);
+    await debug.breakAt({ at: 'total' });
+    expect(await debug.waitStop(1_000)).toMatchObject({ why: 'breakpoint' });
+    expect(lldb.running).toBe(false);
+  });
+
   it('is refused where there is no code, and is not kept', async () => {
     const { lldb, debug } = await attached();
     await expect(debug.breakAt({ at: 'Cart.swift:999' })).rejects.toMatchObject({
@@ -303,6 +318,33 @@ describe('letting go', () => {
     const { lldb, debug } = await stopped({ holdMs: 60 });
     await expect.poll(() => debug.over).toMatch(/nobody asked/);
     expect(lldb.closed).toBe(1);
+  });
+
+  it.each([
+    ['next', (d: Debugger) => d.step('over')],
+    ['continue', (d: Debugger) => d.go()],
+  ])(
+    'still stands where its debugger refused %s, and as long as a stop may',
+    async (command, on) => {
+      const { lldb, debug } = await stopped({ holdMs: 60 });
+      const { answers } = lldb;
+      lldb.answers = { [command]: () => Promise.reject(new Error('no such thread')) };
+      await expect(on(debug)).rejects.toThrow('no such thread');
+      lldb.answers = answers;
+      expect(debug.stop).toMatchObject({ why: 'breakpoint' });
+      await new Promise((r) => setTimeout(r, 150));
+      expect(debug.over).toContain('nobody asked about the stop');
+      expect(lldb.running).toBe(true);
+    },
+  );
+
+  it('keeps its breakpoints on an app that was let run on, however long that runs', async () => {
+    const { lldb, debug } = await stopped({ holdMs: 60 });
+    await debug.go();
+    await new Promise((r) => setTimeout(r, 150));
+    expect(debug.over).toBeUndefined();
+    lldb.stop(HIT);
+    expect(await debug.waitStop(1_000)).toMatchObject({ why: 'breakpoint' });
   });
 
   it('finds the line of a call that never returns, as a crash is, by the instructions before it', async () => {

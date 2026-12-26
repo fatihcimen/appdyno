@@ -15,10 +15,10 @@ afterEach(() => fake.stop());
 const PIXEL = { platform: 'android', model: 'Google Pixel 9', version: '16.0' } as const;
 const session = (
   name: 'browserstack' | 'testmu' = 'browserstack',
-  o: { keys?: CloudKeys; idleMs?: number } = {},
+  o: { keys?: CloudKeys; idleMs?: number; madeMs?: number } = {},
 ) => {
   const http = new CloudHttp(servicesAt(fake.url)[name], o.keys ?? CLOUD_KEYS);
-  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs);
+  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs, o.madeMs);
 };
 const refused = async (p: Promise<unknown>) => {
   const e = (await p.then(
@@ -128,11 +128,45 @@ describe('a session that does not start', () => {
   it('is ended where the end comes while it is being made', async () => {
     fake.trouble.startMs = 200;
     const s = session();
-    const start = s.start('bs://app0');
+    const start = refused(s.start('bs://app0'));
     await new Promise((r) => setTimeout(r, 50));
     await s.end('was let go');
-    await start.catch(() => undefined);
+    expect(await start).toMatch(/^DEVICE_GONE: .* was let go/);
     expect(fake.open).toEqual([]);
+    expect(s.running).toBeUndefined();
+  });
+
+  it('begins none where the client stopped waiting while the plan was asked for its room', async () => {
+    fake.trouble.roomMs = 200;
+    const s = session();
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 50);
+    const said = await refused(inCall({ signal: stop.signal }, () => s.start('bs://app0')));
+    expect(said).toMatch(/^CANCELLED/);
+    expect(fake.requests.filter((r) => r.startsWith('POST'))).toEqual([]);
+  });
+
+  it('begins none where the end comes while the plan is asked for its room', async () => {
+    fake.trouble.roomMs = 200;
+    const s = session();
+    const start = refused(s.start('bs://app0'));
+    await new Promise((r) => setTimeout(r, 50));
+    await s.end('was let go');
+    expect(await start).toMatch(/^DEVICE_GONE: .* was let go/);
+    expect(fake.sessions.size).toBe(0);
+  });
+
+  it('is ended as it comes where it comes late, and no end before says that nothing runs', async () => {
+    fake.trouble.startMs = 300;
+    const s = session('browserstack', { madeMs: 50 });
+    const start = refused(s.start('bs://app0'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await s.end('was let go')).toContain('a session was still being made');
+    // as the session's own end asks again, once the call that waited has given up
+    expect(await s.end('was let go')).toContain('a session was still being made');
+    await start;
+    await expect.poll(() => fake.sessions.get('s1')?.ended).toBe('deleted');
+    await expect.poll(() => s.end('was let go')).toBeUndefined();
     expect(s.running).toBeUndefined();
   });
 

@@ -49,6 +49,8 @@ export class Debugger {
   private unread = '';
   /** The app stands still, at a stop of its own or one asked for. */
   private still = false;
+  /** Its last stop being read, which says only at its end whether the app stays there. */
+  private meeting: Promise<void> = Promise.resolve();
   private last: Promise<unknown> = Promise.resolve();
   private hold: NodeJS.Timeout | undefined;
   /** Set while the app stands still from the attach: nobody may be left to ask, as the command that wanted it ended. */
@@ -212,9 +214,9 @@ export class Debugger {
   step(how: DebugStep): Promise<DebugStop | undefined> {
     return this.asked(async () => {
       const { thread } = this.stopped();
-      this.runsOn();
+      const moved = this.moves(STEPS[how], thread);
       const next = this.waitStop(this.limits.stepMs);
-      await this.request(STEPS[how], { threadId: thread });
+      await moved;
       return next;
     });
   }
@@ -302,6 +304,7 @@ export class Debugger {
 
   /** `ask` with the app standing still, and running after where it ran before. */
   private async stood<T>(ask: () => Promise<T>): Promise<T> {
+    await this.meeting;
     if (!this.still) {
       const still = this.nextStop();
       await this.request('pause', { threadId: 1 });
@@ -322,18 +325,36 @@ export class Debugger {
   private runsOn() {
     clearTimeout(this.first);
     this.first = undefined;
+    // the time a stop may last is over with the stop, and no reason to let a running app go
+    clearTimeout(this.hold);
     this.still = false;
     this.stop = undefined;
   }
 
-  private async runOn(threadId: number) {
+  private runOn(threadId: number) {
+    return this.moves('continue', threadId);
+  }
+
+  /** Lets the app go from where it stands, where it still does if the debugger refuses that. */
+  private async moves(command: string, threadId: number) {
+    const { still, stop } = this;
     this.runsOn();
-    await this.request('continue', { threadId });
+    try {
+      await this.request(command, { threadId });
+    } catch (e) {
+      if (!this.over && !this.still) {
+        this.still = still;
+        this.stop = stop;
+        this.touch();
+        this.changed();
+      }
+      throw e;
+    }
   }
 
   private told({ event, body }: DebugEvent) {
     if (event === 'module') this.loaded(body as { module?: Record<string, string> });
-    else if (event === 'stopped') void this.met(body as StopBody).catch(() => undefined);
+    else if (event === 'stopped') this.meeting = this.met(body as StopBody).catch(() => undefined);
     else if (event === 'output') this.unread = unreadBy(this.unread, body as { output?: string });
     else if (event === 'exited' || event === 'terminated') void this.end('the app ended');
   }

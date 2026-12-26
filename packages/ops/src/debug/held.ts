@@ -1,8 +1,10 @@
 import {
   Debugger,
+  DeviceQueue,
   deviceState,
   isAlive,
   isThisProcess,
+  noteInAnswer,
   Owner,
   reportProgress,
   thisOwner,
@@ -155,15 +157,50 @@ function checkFree(serial: string) {
   );
 }
 
+/** One debugger is put on at a time on a device: of two at once each would be kept as the only one. */
+const turns = new Map<string, DeviceQueue>();
+function inTurn<T>(serial: string, run: () => Promise<T>) {
+  const queue = turns.get(serial) ?? new DeviceQueue();
+  turns.set(serial, queue);
+  return queue.run(run);
+}
+
 /**
  * The debugger there is on this app, else one put on it: kept by this process until it is let go, or, for a command line
- * whose process ends with its command, by one of its own. `forNow`: for this call alone, whoever asks.
+ * whose process ends with its command, by one of its own.
  */
-export async function on(ctx: ServerContext, s: Session, app: string, forNow = false) {
+export const on = (ctx: ServerContext, s: Session, app: string) =>
+  inTurn(s.device.serial, () => putOn(ctx, s, app));
+
+/** The same for one ask: one put on for it goes with it, and the app is as it was. */
+export const once = (ctx: ServerContext, s: Session, app: string, ask: Ask) =>
+  inTurn(s.device.serial, async () => {
+    const { serial } = s.device;
+    const there = held(serial)?.app === app;
+    const debug = await putOn(ctx, s, app, true);
+    try {
+      return await debug.ask(ask);
+    } finally {
+      if (!there) await letGo(serial);
+    }
+  });
+
+/** `forNow`: for one ask, and so by this process, whoever asks. */
+async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false) {
   const { serial } = s.device;
   const now = held(serial);
   if (now?.app === app) return now;
-  if (now) await letGo(serial);
+  // a read of one app takes no other's breakpoints away
+  if (now && forNow)
+    throw new DeviceError(
+      'INVALID_ARGUMENT',
+      `the debugger is on ${now.app}, and only one app of a device is in it at a time`,
+      'debug_app detach lets that one go; then ask again',
+    );
+  if (now) {
+    await letGo(serial);
+    noteInAnswer(`the debugger let ${now.app} go first`);
+  }
   checkFree(serial);
   here.delete(serial);
   const { holdDebugger } = ctx.options;

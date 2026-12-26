@@ -116,6 +116,19 @@ describe('install --check', () => {
     expect(await checked()).toMatchObject([{ ok: false, detail: 'no /nowhere/appdyno to run' }]);
   });
 
+  it("hides the entry's own secrets in what its server said, and no path in it", async () => {
+    const env = {
+      SHOP_API_KEY: 'sk-live-0123456789',
+      APPDYNO_SECRETS: 'hunter2,sk-live-0123456789-more',
+      ANDROID_HOME: '/no/sdk',
+    };
+    const says =
+      'const e = process.env; throw new Error([e.SHOP_API_KEY, e.APPDYNO_SECRETS, e.ANDROID_HOME].join())';
+    added(terminal, { command: process.execPath, args: ['-e', says], env });
+    const [ended] = await checked();
+    expect(ended?.detail).toContain('Error: •••,•••,•••,/no/sdk');
+  });
+
   it('does not try a bare command for a client of the Dock, which cannot find it', async () => {
     added(dock, { command: 'npx', args: ['-y', 'appdyno', 'mcp'] });
     expect(await checked()).toEqual([

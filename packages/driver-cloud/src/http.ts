@@ -7,8 +7,7 @@ export type Answer = { status: number; body: unknown };
 type Ask = {
   body?: unknown;
   ms: number;
-  /** Ends the request beside its time and the client's cancel; `own`: the client's cancel does not reach it. */
-  signal?: AbortSignal;
+  /** The client's cancel does not reach it. */
   own?: boolean;
 };
 
@@ -35,7 +34,7 @@ export class CloudHttp {
     );
   }
 
-  async send(method: string, url: string, { body, ms, signal, own }: Ask): Promise<Answer> {
+  async send(method: string, url: string, { body, ms, own }: Ask): Promise<Answer> {
     const { name } = this.service;
     const over = AbortSignal.timeout(ms);
     const client = own ? undefined : callSignal();
@@ -49,7 +48,7 @@ export class CloudHttp {
           ...(body !== undefined && !form && { 'content-type': 'application/json; charset=utf-8' }),
         },
         ...(body !== undefined && { body: form ? body : JSON.stringify(body) }),
-        signal: AbortSignal.any([over, ...[client, signal].filter((s) => s !== undefined)]),
+        signal: AbortSignal.any([over, ...(client ? [client] : [])]),
       });
       const text = await res.text();
       if (res.status === 401) throw this.wrongKeys();

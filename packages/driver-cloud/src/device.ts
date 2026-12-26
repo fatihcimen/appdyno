@@ -274,10 +274,7 @@ export class CloudDevice extends DeviceActions implements Device {
   }
 
   private async fill(field: string, text: string, replace: boolean) {
-    if (replace && !this.ios) {
-      await this.session.execute('mobile: replaceElementValue', { elementId: field, text });
-      return;
-    }
+    // `mobile: replaceElementValue` would be one request less, but a script's argument is masked in no log of a service
     if (replace) await this.session.send('POST', `element/${field}/clear`, {});
     if (text) await this.write(field, text);
   }
