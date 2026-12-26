@@ -153,15 +153,11 @@ async function keptRequest(
         : `request ${id}'s body was not kept whole (${size} B, not text or over 64 kB): give it with body=`,
       'INVALID_ARGUMENT',
     );
-  // a body given in its place goes as it is, under no header that says it is compressed
-  const headers = Object.entries(d.requestHeaders).filter(
-    ([k]) => !packed || !/^content-encoding$/i.test(k),
-  );
   const made = edited(
     {
       method: e.method ?? 'GET',
       url: e.url,
-      headers: Object.fromEntries(headers),
+      headers: d.requestHeaders,
       ...(body !== undefined && { body }),
       size,
     },

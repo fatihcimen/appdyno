@@ -1,4 +1,5 @@
 import { rmSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import {
@@ -9,12 +10,12 @@ import {
   must,
   probeEntries,
   sleep,
-  type HeldGo,
   type NetworkHeld,
 } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY } from '../../src/policy.js';
-import { edited, editsOf } from '../../src/network-edit.js';
+import { editsOf } from '../../src/network-edit.js';
+import { goWith } from '../../src/network-hold.js';
 import { ruleHits, ruleLine, rulesOf } from '../../src/network-rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
 import { folder, log, origin, proxyFor, tell, viaProxy, type Answer } from './proxy-net.js';
@@ -32,21 +33,10 @@ async function heldNow(dir: string): Promise<NetworkHeld> {
 }
 
 /** How a held request goes on, as the server makes it of an agent's edits. */
-const goOf = (h: NetworkHeld, words: string[], said = 'let go'): HeldGo => {
-  const answer = h.phase === 'answer';
-  const side = answer ? must(h.answer, 'its answer') : { ...h.request };
-  const e = editsOf(DEFAULT_POLICY, words);
-  const made = edited(side, e, answer);
-  return {
-    ...(e.method && { method: made.method }),
-    ...(made.url !== undefined && made.url !== h.request.url && { url: made.url }),
-    ...(e.status !== undefined && { status: e.status }),
-    ...(Object.keys(e.headers).length > 0 && { headers: made.headers }),
-    ...((e.body !== undefined || e.fields.length > 0) && { body: made.body }),
-    ...(e.fail && { fail: e.fail }),
-    said,
-  };
-};
+const goOf = (h: NetworkHeld, words: string[], said = 'let go') => ({
+  ...goWith(h, editsOf(DEFAULT_POLICY, words)),
+  said,
+});
 
 const body = (a: Answer) => {
   if (!('body' in a)) throw new Error(a.error);
@@ -62,6 +52,7 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     'api.test/zipped hold',
     'api.test/echo* method=POST hold',
     'api.test/answer* hold=answer',
+    'api.test/cookies hold=answer',
     'api.test/events hold=answer',
     'api.test/late* hold holdMs=1000',
   ];
@@ -146,6 +137,43 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
       'content-length': String(Buffer.byteLength(got.body)),
     });
     expect(JSON.parse(got.body)).toEqual({ path: '/changed' });
+  });
+
+  it('gives no text of a body sent compressed, and sends the one given in its place as it is', async () => {
+    const packed = gzipSync('{"user":"ada"}');
+    const ask = () =>
+      viaProxy(proxy.port, http('/zipped'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+        body: packed,
+      });
+    const asked = async (sent: ReturnType<typeof ask>) =>
+      (JSON.parse(body(await sent).body) as { asked: Record<string, string> }).asked;
+    const [first, h] = [ask(), await heldNow(dir)];
+    expect(h.request).toMatchObject({ size: packed.length });
+    expect(h.request.body).toBeUndefined();
+    await letGo(dir, h.key, goOf(h, ['body={"user":"eve"}']));
+    const plain = await asked(first);
+    expect(plain).toMatchObject({ 'content-length': '14', 'content-type': 'application/json' });
+    expect(plain['content-encoding']).toBeUndefined();
+    // let go as it was, or with another part of it changed, it goes with its own bytes under its own header
+    const [second, k] = [ask(), await heldNow(dir)];
+    await letGo(dir, k.key, goOf(k, ['X-Mine: 1']));
+    expect(await asked(second)).toMatchObject({
+      'content-encoding': 'gzip',
+      'content-length': String(packed.length),
+      'x-mine': '1',
+    });
+  });
+
+  it('gives the app each cookie of a held answer on a line of its own, though another header changed', async () => {
+    const [sent, h] = [viaProxy(proxy.port, http('/cookies')), await heldNow(dir)];
+    await letGo(dir, h.key, goOf(h, ['X-Mine: 1']));
+    const got = body(await sent);
+    expect(got.headers).toMatchObject({
+      'set-cookie': ['a=1; Path=/', 'b=2; Path=/'],
+      'x-mine': '1',
+    });
   });
 
   it('fails a held request as it is told, before it goes', async () => {

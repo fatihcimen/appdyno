@@ -80,12 +80,13 @@
 
 ### Fixed
 
+- A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.
+- A paused response keeps each `Set-Cookie` as a header of its own when another of its headers is changed. They were joined into one, and the app kept one bad cookie.
 - The request open in the Network window is of the capture that runs. Each capture numbers its requests from 0, and the card went on showing the last capture's request beside the new one's row, while **Copy as cURL** acted on the new one.
 - A capture an agent began goes on when a device's window is closed. The window ended whatever capture ran, also one it had not started.
 - After **Clear List**, the next capture lists its requests from the first. As many as were cleared stayed hidden in it.
 - `capture_network` finds what a WebSocket of a HAR file said, and shows its messages. `check` with `absent` passed over a socket that held the words. A form a HAR gives by its fields alone is looked in as well.
 - `diff` on `capture_network` and **Changes** in the Network window say what differs in the query, each value of a name given twice among it. Two requests to `?id=1` and `?id=2` had no difference. Hidden values that differ are said to differ, and stay hidden.
-- `diff` in a capture that keeps no bodies says that they are not compared. It said that the bodies were the same.
 - Of two requests that ran at the same time, the one made first is the earlier one in **Changes**. The one that ended first was, so a retry could stand as what came before.
 - Numbers too long for JavaScript keep their digits, as `9007199254740993`: a rule that changes one value of an answer rounded the ones beside it, and two that differ in the last digit were compared as the same.
 - `capture_network` `send` answers in 30 seconds where the server streams and never ends, with what came by then. It never answered.

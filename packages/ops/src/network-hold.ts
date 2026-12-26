@@ -1,6 +1,13 @@
-import { heldOf, letGo, must, type HeldGo, type NetworkEntry } from '@appdyno/core';
+import {
+  heldOf,
+  letGo,
+  must,
+  type HeldGo,
+  type NetworkEntry,
+  type NetworkHeld,
+} from '@appdyno/core';
 import { readCapture, takesRules, type Capture } from './network-capture.js';
-import { editNames, edited, editsOf } from './network-edit.js';
+import { editNames, edited, editsOf, type Edits } from './network-edit.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
@@ -39,6 +46,31 @@ export const heldData = (entries: NetworkEntry[], now = Date.now()) =>
       : [],
   );
 
+/** How a held request goes on with the edits made: each part that changed, whole, and what its line says of it. */
+export function goWith(held: NetworkHeld, edits: Edits): HeldGo {
+  const answer = held.phase === 'answer';
+  const side = answer ? must(held.answer, 'its answer') : held.request;
+  const made = edited(side, edits, answer);
+  const names = editNames(edits);
+  return {
+    ...(made.method !== undefined && edits.method && { method: made.method }),
+    ...(made.url !== undefined && made.url !== held.request.url && { url: made.url }),
+    ...(edits.status !== undefined && { status: edits.status }),
+    // those an edit names, and one that a body given anew takes with it
+    ...(JSON.stringify(made.headers) !== JSON.stringify(side.headers) && { headers: made.headers }),
+    ...(made.body !== undefined &&
+      (edits.body !== undefined || edits.fields.length > 0) && {
+        body: made.body,
+      }),
+    ...(edits.fail && { fail: edits.fail }),
+    said: edits.fail
+      ? `failed as it was let go: ${edits.fail}`
+      : names.length > 0
+        ? `let go with ${names.join(', ')} changed`
+        : 'let go as it was',
+  };
+}
+
 /**
  * Lets the held request of that id go, its request or its answer changed by `words`, or failed by `fail=`: from the held
  * file, which holds its real values, so that an agent's edit never needs one. What it answers is cleaned.
@@ -68,27 +100,7 @@ export async function release(
       'NOT_FOUND',
       HELD_HINT,
     );
-  const edits = editsOf(policy, words);
-  const answer = held.phase === 'answer';
-  const side = answer ? must(held.answer, 'its answer') : held.request;
-  const made = edited(answer ? side : { ...side, url: held.request.url }, edits, answer);
-  const names = editNames(edits);
-  const go: HeldGo = {
-    ...(made.method !== undefined && edits.method && { method: made.method }),
-    ...(made.url !== undefined && made.url !== held.request.url && { url: made.url }),
-    ...(edits.status !== undefined && { status: edits.status }),
-    ...(Object.keys(edits.headers).length > 0 && { headers: made.headers }),
-    ...(made.body !== undefined &&
-      (edits.body !== undefined || edits.fields.length > 0) && {
-        body: made.body,
-      }),
-    ...(edits.fail && { fail: edits.fail }),
-    said: edits.fail
-      ? `failed as it was let go: ${edits.fail}`
-      : names.length > 0
-        ? `let go with ${names.join(', ')} changed`
-        : 'let go as it was',
-  };
+  const go = goWith(held, editsOf(policy, words));
   const taken = await letGo(dir, held.key, go);
   if (taken !== 'taken')
     throw new ToolError(
