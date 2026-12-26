@@ -307,6 +307,23 @@ describe('letting go', () => {
     expect(debug.over).toMatch(/did not answer/);
   });
 
+  it('ends one that says it paused the app and tells of no stop', async () => {
+    const { lldb, debug } = await attached({ answerMs: 30 });
+    await debug.breakAt({ at: 'total' });
+    lldb.answers.pause = () => undefined;
+    await expect(debug.stacks()).rejects.toMatchObject({ code: 'TIMEOUT' });
+    expect(debug.over).toMatch(/did not answer pause/);
+    expect(lldb.closed).toBe(1);
+  }, 2_000);
+
+  it('ends one that attached and tells of no stop', async () => {
+    const lldb = new FakeDebugger();
+    lldb.answers.attach = () => undefined;
+    const attaching = Debugger.attach(fakeTarget(lldb), { answerMs: 30 });
+    await expect(attaching).rejects.toMatchObject({ code: 'TIMEOUT' });
+    expect(lldb.closed).toBe(1);
+  }, 2_000);
+
   it('lets go of a debugger that stops answering as it is let go', async () => {
     const { lldb, debug } = await stopped({ answerMs: 30 });
     lldb.answers.continue = () => new Promise(() => undefined);
