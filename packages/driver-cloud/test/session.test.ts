@@ -15,10 +15,10 @@ afterEach(() => fake.stop());
 const PIXEL = { platform: 'android', model: 'Google Pixel 9', version: '16.0' } as const;
 const session = (
   name: 'browserstack' | 'testmu' = 'browserstack',
-  o: { keys?: CloudKeys; idleMs?: number; madeMs?: number } = {},
+  o: { keys?: CloudKeys; idleMs?: number; madeMs?: number; startMs?: number } = {},
 ) => {
   const http = new CloudHttp(servicesAt(fake.url)[name], o.keys ?? CLOUD_KEYS);
-  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs, o.madeMs);
+  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs, o.madeMs, o.startMs);
 };
 const refused = async (p: Promise<unknown>) => {
   const e = (await p.then(
@@ -170,11 +170,34 @@ describe('a session that does not start', () => {
     expect(s.running).toBeUndefined();
   });
 
+  const AT = 'end it at https://app-automate.browserstack.com';
+  it.each([
+    ['no answer came in its time', { startMs: 250 }, /^TIMEOUT: BrowserStack did not answer/],
+    ['the connection dropped', { unheard: 'dropped' }, /^OFFLINE: BrowserStack cannot be reached/],
+    ['a gateway gave up on it', { unheard: 'gateway' }, /^\w+: BrowserStack refused: 504/],
+  ] as const)('may run on there where %s, which is said', async (_, trouble, why) => {
+    fake.trouble = trouble;
+    const said = await refused(session('browserstack', { startMs: 100 }).start('bs://app0'));
+    expect(said).toMatch(why);
+    expect(said).toContain('a session may run there');
+    expect(said).toContain(AT);
+    await expect.poll(() => fake.open.length).toBe(1);
+  });
+
+  it('may run on there where its end was asked for before, which that end says', async () => {
+    fake.trouble = { startMs: 150, unheard: 'dropped' };
+    const s = session();
+    const start = refused(s.start('bs://app0'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await s.end('was let go')).toContain(AT);
+    await start;
+  });
+
   it('says a service that cannot be reached, as a network that is down', async () => {
     const s = session();
     await fake.stop();
     expect(await refused(s.start('bs://app0'))).toMatch(
-      /^OFFLINE: BrowserStack cannot be reached: .*ECONNREFUSED/,
+      /^OFFLINE: BrowserStack cannot be reached: [^:]*ECONNREFUSED [\d.:]+$/,
     );
     fake = await FakeCloud.start();
   });
