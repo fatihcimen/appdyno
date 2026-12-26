@@ -158,11 +158,14 @@ import AppKit
 
   @objc(queried) final func queried() { if !query.stringValue.isEmpty { query(query.stringValue) } }
 
-  func setChosen(_ value: String?) {
-    guard case let .key(name, file) = DataRow(chosen) else { return }
-    var message = ["op": "control", "name": "dataSet", "app": app ?? "", "file": file, "key": name]
-    message["value"] = value
-    MVPaneSend(self, message)
+  func setChosen(_ value: String?) { setter()?(value) }
+
+  /// Sets or removes the key chosen now, of the app shown now, whatever is chosen once it is called: a question stands
+  /// while the parts are read again.
+  private final func setter() -> ((String?) -> Void)? {
+    guard case let .key(name, file) = DataRow(chosen) else { return nil }
+    let message = ["op": "control", "name": "dataSet", "app": app ?? "", "file": file, "key": name]
+    return { [self] value in MVPaneSend(self, message.merging(value.map { ["value": $0] } ?? [:]) { $1 }) }
   }
 
   /// A key whose value is hidden or cut starts with nothing to set: Set asks for one, and empties no value unasked.
@@ -191,11 +194,11 @@ import AppKit
   }
 
   func remove(_: Any?) {
-    guard case let .key(name, _) = DataRow(chosen) else { return }
+    guard case let .key(name, _) = DataRow(chosen), let set = setter() else { return }
     ask(
       MVFormat("Remove %@?", [name]), about: "The app's value for it is lost, and appdyno does not put it back.",
       yes: "Remove", named: "dataRemove"
-    ) { [self] in setChosen(nil) }
+    ) { set(nil) }
   }
 
   /// The path of the file or folder chosen.
@@ -230,9 +233,10 @@ import AppKit
     MVPaneSend(self, message)
   }
 
-  func pushFile(_ file: String) {
-    MVPaneSend(
-      self, ["op": "control", "name": "dataPush", "app": app ?? "", "file": file, "folder": chosenFolder])
+  func pushFile(_ file: String) { push(file, to: chosenFolder, of: app) }
+
+  private final func push(_ file: String, to folder: String, of app: String?) {
+    MVPaneSend(self, ["op": "control", "name": "dataPush", "app": app ?? "", "file": file, "folder": folder])
   }
 
   /// A file a person picks, asked first where it would take the place of one the app has.
@@ -241,20 +245,24 @@ import AppKit
     let panel = NSOpenPanel()
     panel.canChooseDirectories = false
     panel.allowsMultipleSelection = false
+    // where the button says it goes, though the files are read again while the panel stands
+    let folder = chosenFolder, app = app
     panel.beginSheetModal(for: window) { [self] answer in
-      if answer == .OK, let file = panel.url?.path { pushPicked(file) }
+      if answer == .OK, let file = panel.url?.path { pushPicked(file, to: folder, of: app) }
     }
   }
 
-  func pushPicked(_ file: String) {
-    let to = (chosenFolder as NSString).appendingPathComponent((file as NSString).lastPathComponent)
+  func pushPicked(_ file: String) { pushPicked(file, to: chosenFolder, of: app) }
+
+  private final func pushPicked(_ file: String, to folder: String, of app: String?) {
+    let to = (folder as NSString).appendingPathComponent((file as NSString).lastPathComponent)
     if told.files?.has(to) != true {
-      pushFile(file)
+      push(file, to: folder, of: app)
       return
     }
     ask(
       MVFormat("Replace %@?", [to]), about: "The app's own file of that name is lost for good.", yes: "Replace",
       named: "dataReplace"
-    ) { [self] in pushFile(file) }
+    ) { [self] in push(file, to: folder, of: app) }
   }
 }
