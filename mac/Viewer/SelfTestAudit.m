@@ -76,7 +76,7 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
           return window.nsWindow.attachedSheet != sheet;
         }))
       return nil;
-    why = [NSString stringWithFormat:@"%@ left the sheet standing%@", named, clicked ? [NSString stringWithFormat:@", its click on %@", clicked[@"under"]] : @""];
+    why = [NSString stringWithFormat:@"%@ left the sheet standing%@", named, clicked ? [NSString stringWithFormat:@", its click on %@: %@, the sheet is window %ld", clicked[@"under"], MVClickCame(), (long)sheet.windowNumber] : @""];
   }
   [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
   MVPump(0.1);
