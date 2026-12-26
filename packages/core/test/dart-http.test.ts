@@ -1,3 +1,4 @@
+import { brotliCompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HTTP_ANSWERS, servedVm, type Answer } from '@appdyno/testing/dart-vm.js';
 import { DartHttp, type DartVmReach } from '../src/index.js';
@@ -217,6 +218,18 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     const got = await answered({ contentLength: -1, headers }, Buffer.from('held'));
     expect(got).toMatchObject({ responseBodySize: 4 });
     expect(got).not.toHaveProperty('responseBody');
+  });
+
+  it('give no text of a body left in an encoding, whose bytes are none', async () => {
+    const headers = { 'content-type': ['application/json'], 'content-encoding': ['br'] };
+    const packed = brotliCompressSync('{"name":"Ada"}');
+    const got = await answered({ contentLength: packed.length, headers }, packed);
+    expect(got).toMatchObject({ responseBodySize: packed.length });
+    expect(got).not.toHaveProperty('responseBody');
+    const said = { 'content-type': ['application/json'], 'content-encoding': ['utf-8'] };
+    expect(await answered({ headers: said }, Buffer.from('{}'))).toMatchObject({
+      responseBody: '{}',
+    });
   });
 
   it('stop with its profiling put back off where it was off, and on where it was on', async () => {
