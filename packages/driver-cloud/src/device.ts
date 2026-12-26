@@ -423,8 +423,7 @@ export class CloudDevice extends DeviceActions implements Device {
   }
 }
 
-/** Reads that take in a keyboard and a system alert, and wait little for an app that never rests. */
-/** What lies deeper than `snapshotMaxDepth` is left out with no word of it: at 70 and 50, unless asked for more. */
+/** Reads that take in a keyboard and an alert, wait little for a restless app, and see deeper than 70 views and 50. */
 const SETTINGS: Record<Platform, Record<string, unknown>> = {
   // https://github.com/appium/appium-uiautomator2-driver/tree/master/docs/reference (settings)
   android: { enableMultiWindows: true, waitForIdleTimeout: 500, snapshotMaxDepth: 128 },
