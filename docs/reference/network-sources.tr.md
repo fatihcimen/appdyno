@@ -39,7 +39,7 @@ Değilse yalnızca host listelenir.
 | HTTP/2 üzerinden gRPC                                         | simulator                            |
 | kendi proxy'sini adlandıran ya da hiç kullanmayan bir istemci | Android                              |
 | Flutter'ın `dart:io`'su                                       | probe ve proxy. `via: dart` kullanın |
-| istek gövdelerinin 64 kB'tan sonrası                          | her yerde. Boyutu yine verilir       |
+| istek gövdesinin 4 MB'tan, yanıt gövdesinin 64 kB'tan sonrası | her yerde. Boyutu yine verilir       |
 
 `read`, uygulamanın yapıp da probe'un göremediğiyle biter: `not seen here: 1 web view, 1 background session`. Probe bir uygulamanın isteklerini kendi oturumundan geçirir; bu yüzden HTTP/3 ve önbellek onsuz olduğundan farklı davranabilir. Kurallar ve throttle bir simulator'ın WebSocket'ine ulaşmaz.
 
