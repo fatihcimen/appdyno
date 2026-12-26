@@ -40,7 +40,8 @@ const EVENTS = /^(?:data|event|id|retry)?:/;
 const EVENT_END = /(\r?\n\r?\n|\r\r)/;
 
 const BARE = /[^\s,\]}\\"]*/y;
-const ORDINARY = new RegExp(`^(?:${NO_CREDENTIAL})$`);
+/** What a credential's key may hold that is none, and no more. */
+export const ORDINARY = new RegExp(`^(?:${NO_CREDENTIAL})$`);
 const [QUOTE, BACKSLASH, U] = [34, 92, 117];
 const [OPENS, CLOSES] = [new Set([91, 123]), new Set([93, 125])];
 
