@@ -33,8 +33,10 @@ export type DebugBreakpoint = DebugAt & { file?: string; line?: number };
 
 export type DebugStop = {
   why: 'breakpoint' | 'throw' | 'fatal' | 'step';
-  /** In words: which breakpoint, what was thrown, or the crash's own message. */
+  /** In words: which breakpoint, or which kind of throw or crash. */
   what: string;
+  /** The app's own words of a throw or a crash, which may hold what it keeps secret. */
+  said?: string;
   thread: number;
   frames: DebugFrame[];
   /** When, in ms since the epoch. */
