@@ -149,6 +149,17 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane setChosen:@"hi"];
   [pane setChosen:nil];
   MVCheck(@"data: a key set to a value, and removed with none, as the person's own, for the app it shows", sent.count == 2 && [sent.firstObject isEqual:(@{@"op": @"control", @"name": @"dataSet", @"app": @"dev.app", @"file": @"dev.app", @"key": @"greeting", @"value": @"hi"})] && sent.lastObject[@"value"] == nil && [sent.lastObject[@"key"] isEqual:@"greeting"], sent.description);
+  // its key's last line was taken for the key: another of that name was set, or removed
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"prefs",
+               @"app": @"dev.app",
+               @"files": @[@{@"name": @"dev.app",
+                             @"prefs": @[@{@"key": @"sent to\ngreeting", @"type": @"string", @"value": @"both"}, @{@"key": @"greeting", @"type": @"string", @"value": @"hello"}]}]}];
+  [pane choose:@"p:dev.app\nsent to\ngreeting"];
+  [sent removeAllObjects];
+  [pane setChosen:nil];
+  MVCheck(@"data: a key of two lines is shown and removed whole, and not another of its last line's name", [pane.preview hasSuffix:@"both"] && [sent.lastObject[@"file"] isEqual:@"dev.app"] && [sent.lastObject[@"key"] isEqual:@"sent to\ngreeting"], [NSString stringWithFormat:@"%@ | %@", pane.preview, sent]);
   // a file of no keys stood as its name alone, as if they were still to come
   [pane show:@{@"op": @"answer",
                @"name": @"data",
