@@ -410,6 +410,17 @@ describe('device conditions', () => {
     expect((await call('set_device', { name: 'restore' })).text).toContain('nothing was changed');
   });
 
+  it('counts a restore as the change it is: a picture taken before it no longer holds', async () => {
+    const d = Object.assign(new FakeDevice(), { settings: new Settings() });
+    const { call } = await connect(d);
+    await call('set_device', { name: 'dark_mode', value: 'on' });
+    await call('read_screen');
+    expect((await call('take_screenshot')).text).toMatch(/^image /);
+    expect((await call('take_screenshot')).text).toContain('not changed since the last image');
+    await call('set_device', { name: 'restore' });
+    expect((await call('take_screenshot')).text).toMatch(/^image /);
+  });
+
   it('passes on a refusal, posts a push, and says biometrics are not here', async () => {
     const settings = new Settings();
     const d = Object.assign(new FakeDevice(), { settings, events: settings });

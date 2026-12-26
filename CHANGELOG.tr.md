@@ -83,6 +83,7 @@
 
 - Bir okuma, web sayfası ilk ekranının ötesine kaydırıldıktan sonra da sözcüklerini listeliyor. `height: 100%` gibi gövdesi bir ekran boyunda olan bir sayfada, Android'de kendi motoruyla gelen bir tarayıcı yalnızca sayfanın adını veriyor, `until` ile `swipe_screen` de listenin kaymadığını söylüyordu.
 - Uygulamanın kapalı tuttuğu bir düğmeye dokunmak `which is not enabled` diyor. Yanıt değişiklik görülmediğini söylüyor ve yavaş bir tepki bekleniyorsa beklemeyi öneriyordu.
+- `set_device` ile `restore`, geri aldığı koşul gibi ekranda bir değişiklik sayılıyor. Ardından gelen `take_screenshot` ekran değişmedi diye reddediliyordu ve hemen sonraki bir dokunuş önceki okumaya göre yapılabiliyordu.
 - Uygulama kendiliğinden kapanıp yerine başka bir uygulama öne geldiğinde, `read: none` ile yapılan dokunuş bunu bildiriyor. Sözcükleriyle aranan öğe o başka uygulamada bulunup ona dokunuluyor, yanıt yalnızca `tapped` diyordu.
 - Android'de bir dokunuş, bir düğme çubuğunun altına uzanan bir satırda olduğu gibi, ortasının üstüne başka bir denetim çizilmişse bunu söylüyor: `whose middle is … which may take the touch`. Dokunuşu düğme alıyor, yanıt yalnızca satırı adlandırıyordu.
 - Bir listenin tek satırına sözcükleriyle dokunmak o satırı açıyor. Tek sonuçlu bir aramadaki gibi, listenin çerçevesi de dokunuş alıyorsa dokunuş çerçevenin boş ortasına gidiyordu.
