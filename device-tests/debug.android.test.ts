@@ -45,7 +45,8 @@ describe.skipIf(!serial)("a debugger on an Android device's app", () => {
     expect(text).toContain('it is held');
     await tap;
     await pause(12_000);
-    expect(said(await call('read_screen'))).toContain('Freeze');
+    // its buttons are drawn in capitals, and read so
+    expect(said(await call('read_screen'))).toContain('"FREEZE"');
   }, 90_000);
 
   it('refuses a breakpoint in words that say what there is', async () => {
