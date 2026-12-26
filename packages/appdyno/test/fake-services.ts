@@ -18,11 +18,13 @@ export const CLOUD_ENV = {
   LT_ACCESS_KEY: CLOUD_KEYS.key,
 };
 
+const shop = () => Promise.resolve('com.example.shop');
+
 /** The driver as the product has it, its services' hosts the fake's at `url`. */
 export const fakeServices = (url: string, env: Record<string, string | undefined> = CLOUD_ENV) =>
   cloudProvider({
     screens: { android: androidScreen, ios: iosScreen },
-    idOf: () => Promise.resolve('com.example.shop'),
+    idOf: { android: shop, ios: shop },
     env,
     services: [
       browserstack({ hub: `${url}/wd/hub`, api: `${url}/app-automate` }),

@@ -180,7 +180,7 @@ export class CloudSession {
         /the session of (.*) has no session/,
         '$1 has no session',
       ),
-      'manage_app install with the build, or appdyno test --install, starts one on a clean device: its minutes are billed',
+      'installing the build, as `appdyno test --install` does, starts one on a clean device: its minutes are billed',
       { retryable: false },
     );
     e.unsent = true;

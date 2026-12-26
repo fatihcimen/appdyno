@@ -22,10 +22,12 @@ const KEYS = {
   LT_USERNAME: CLOUD_KEYS.user,
   LT_ACCESS_KEY: CLOUD_KEYS.key,
 };
+const idOf = (path: string) =>
+  Promise.resolve(path.includes('broken') ? undefined : 'com.example.shop');
 const provider = (env: Record<string, string> = KEYS) =>
   cloudProvider({
     screens: { android: androidScreen, ios: iosScreen },
-    idOf: (path) => Promise.resolve(path.includes('broken') ? undefined : 'com.example.shop'),
+    idOf: { android: idOf, ios: idOf },
     env,
     services: Object.values(servicesAt(fake.url)),
   });
@@ -197,6 +199,11 @@ describe('driving a phone of a service', () => {
     expect(device.network).toBeUndefined();
   });
 
+  it('takes of the builds found on this machine an APK alone, as an .app goes on no phone there', () => {
+    expect(provider().open(PIXEL).apps.installs).toEqual(['apk']);
+    expect(provider().open(IPHONE).apps.installs).toEqual([]);
+  });
+
   it('refuses each call with no session, sending nothing and starting none', async () => {
     const device = provider().open(PIXEL);
     await device.open();
@@ -204,7 +211,7 @@ describe('driving a phone of a service', () => {
     await device.clearLocation();
     const e = await failure(device.tap({ x: 1, y: 1 }));
     expect(e).toMatchObject({ code: 'DEVICE_GONE', retryable: false, unsent: true });
-    expect(e.hint).toContain('manage_app install');
+    expect(e.hint).toContain('installing the build');
     expect(fake.requests).toEqual([]);
   });
 
