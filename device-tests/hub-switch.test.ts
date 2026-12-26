@@ -123,7 +123,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
         ...sent.filter((m) => m.at >= begun && m.op !== 'hub').map((m) => line('hub→', m)),
         ...told
           .filter((m) => m.at >= begun && m.op !== 'stats')
-          .map((m) => line('←win', m as unknown as Record<string, unknown> & { at: number })),
+          .map((m) => line('←win', m)),
       ]
         .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]))
         .join('\n');

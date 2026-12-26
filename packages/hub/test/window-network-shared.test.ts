@@ -84,7 +84,7 @@ function pane(entries: NetworkEntry[] = [], via: 'probe' | 'dart' = 'probe') {
 /** An agent's call on the same device, by the op it calls, as a client that named itself. */
 const agentCall = (p: ReturnType<typeof pane>, args: Record<string, unknown>) =>
   inCall({ client: 'acme-agent' }, () =>
-    must(opsFor(p.t.ctx).capture_network, 'the op').handler(args as never),
+    must(opsFor(p.t.ctx).capture_network, 'the op').handler(args),
   );
 
 describe('the Network pane and an agent on one capture', () => {
