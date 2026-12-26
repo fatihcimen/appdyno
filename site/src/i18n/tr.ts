@@ -104,7 +104,7 @@ export const tr: Words = {
     guides: 'Rehberler',
     reference: 'Başvuru',
     examples: 'Örnekler',
-    architecture: 'Nasıl çalışır',
     upgrading: 'Sürüm yükseltme',
+    maintainers: 'Geliştirenler için',
   },
 };
