@@ -15,7 +15,7 @@ const t = words[lang];
 const m = mac[lang];
 const { files, parts } = RECORDINGS.hub;
 // where each part of the window stands, for the light the tour puts on it
-const places = parts.map(([x, y, w, h], i) => `--x${i}:${x};--y${i}:${y};--w${i}:${w};--h${i}:${h}`).join(';');
+const places = parts.map(([x, y, w, h], i) => `--x${i + 1}:${x};--y${i + 1}:${y};--w${i + 1}:${w};--h${i + 1}:${h}`).join(';');
 const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
 ---
 
@@ -41,8 +41,22 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
       </div>
     </div>
 
-    {/* the window itself, and a light a visitor moves over its parts: radio buttons, so it needs no script */}
+    {/* the parts of the window by name, what the chosen one is, and the window with a light on it: radio buttons, so it needs no script */}
     <div class="wrap tour" style={places}>
+      <fieldset>
+        <legend class="said">{m.tour.ask}</legend>
+        {
+          [m.tour.whole, ...m.tour.parts].map(([name], i) => (
+            <label>
+              <input type="radio" name="part" value={i} checked={i === 0} aria-describedby={`part-${i}`} />
+              {name}
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="told">
+        {[m.tour.whole, ...m.tour.parts].map(([, text], i) => <p id={`part-${i}`}>{text}</p>)}
+      </div>
       <figure>
         <div class="window">
           <div class="zoom">
@@ -50,7 +64,7 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
               src={files[lang]}
               alt={m.hub}
               widths={[828, 1240]}
-              sizes="(max-width: 900px) 180vw, 1200px"
+              sizes="(max-width: 640px) 180vw, (max-width: 1280px) calc(100vw - 32px), 932px"
               loading="eager"
               fetchpriority="high"
             />
@@ -58,20 +72,6 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
           </div>
         </div>
       </figure>
-      <fieldset>
-        <legend>{m.tour.ask}</legend>
-        {
-          m.tour.parts.map(([name, text], i) => (
-            <label>
-              <input type="radio" name="part" value={i} />
-              <span>
-                <b>{name}</b>
-                {text}
-              </span>
-            </label>
-          ))
-        }
-      </fieldset>
       <p class="provenance">{m.hubSource}</p>
     </div>
   </section>
@@ -82,7 +82,14 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
         <h2 id="network">{m.network.title}</h2>
         <p>{m.network.text}</p>
       </div>
-      <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240, 1860, 2480]} sizes={whole} />
+      <div class="near">
+        <Image
+          src={PICTURES.request.files[lang]}
+          alt={m.network.shot}
+          widths={[640, 1240, 1860, 2480]}
+          sizes={`(max-width: 640px) 210vw, ${whole}`}
+        />
+      </div>
     </div>
   </section>
 
@@ -159,13 +166,10 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     --cx: calc((var(--x) + var(--w) / 2) * 1%);
     --cy: calc((var(--y) + var(--h) / 2) * 1%);
     display: grid;
-    gap: var(--s-5);
+    gap: var(--s-3);
   }
-  .tour:has(input[value='0']:checked) {
-    --x: var(--x0);
-    --y: var(--y0);
-    --w: var(--w0);
-    --h: var(--h0);
+  .tour figure {
+    margin-top: var(--s-2);
   }
   .tour:has(input[value='1']:checked) {
     --x: var(--x1);
@@ -184,6 +188,12 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     --y: var(--y3);
     --w: var(--w3);
     --h: var(--h3);
+  }
+  .tour:has(input[value='4']:checked) {
+    --x: var(--x4);
+    --y: var(--y4);
+    --w: var(--w4);
+    --h: var(--h4);
   }
   .window {
     overflow: hidden;
@@ -218,7 +228,7 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
       height var(--d-3) var(--ease),
       opacity var(--d-2) var(--ease);
   }
-  .tour:has(input:checked) .light {
+  .tour:not(:has(input[value='0']:checked)) .light {
     left: calc(var(--x) * 1%);
     top: calc(var(--y) * 1%);
     width: calc(var(--w) * 1%);
@@ -229,56 +239,60 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     margin: 0;
     padding: 0;
     border: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--s-3);
-  }
-  legend {
-    padding: 0 0 var(--s-3);
-    font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
   }
   label {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--s-3);
-    align-content: start;
-    padding: var(--s-4);
-    border-radius: var(--r-2);
-    color: var(--shop-ink-2);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border-radius: var(--r-1);
+    font-weight: 700;
     font-size: var(--t-small);
-    line-height: 1.5;
     cursor: pointer;
   }
   label:hover {
-    background: color-mix(in srgb, var(--shop-ink) 8%, transparent);
+    background: color-mix(in srgb, var(--shop-ink) 10%, transparent);
   }
   label:has(:checked) {
     background: var(--slip);
-    color: var(--slip-ink-2);
+    color: var(--slip-ink);
   }
   label:has(:focus-visible) {
     outline: 2px solid var(--shop-link);
     outline-offset: 2px;
   }
+  /* the label is the button: the radio in it is there for the keys and a screen reader */
   input {
-    width: 18px;
-    height: 18px;
-    margin: 2px 0 0;
-    accent-color: var(--slip-link);
-    outline: none;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
   }
-  label b {
-    display: block;
-    color: var(--shop-ink);
-    font-size: var(--t-body);
+  .told {
+    display: grid;
+    color: var(--shop-ink-2);
   }
-  label:has(:checked) b {
-    color: var(--slip-ink);
+  /* all of them in one place, so that nothing under them moves from one to the next */
+  .told p {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .tour:has(input[value='0']:checked) .told p:nth-child(1),
+  .tour:has(input[value='1']:checked) .told p:nth-child(2),
+  .tour:has(input[value='2']:checked) .told p:nth-child(3),
+  .tour:has(input[value='3']:checked) .told p:nth-child(4),
+  .tour:has(input[value='4']:checked) .told p:nth-child(5) {
+    visibility: visible;
   }
 
   .night {
     padding-block: var(--section);
-    background: #12163a;
+    background: var(--night);
     color: #eef0fc;
   }
   .head {
@@ -316,26 +330,58 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
   figcaption {
     margin-top: var(--s-3);
   }
+  /* beside the window where there is room, so that a part and its name are seen together */
+  @media (min-width: 1000px) {
+    .tour {
+      grid-template-columns: minmax(0, 1fr) 236px;
+      grid-template-areas: 'window names' 'window told' 'source told';
+      grid-template-rows: auto 1fr;
+      column-gap: var(--s-6);
+    }
+    .tour figure {
+      grid-area: window;
+      margin: 0;
+    }
+    .tour fieldset {
+      grid-area: names;
+      flex-direction: column;
+    }
+    .tour .told {
+      grid-area: told;
+      align-content: start;
+      padding-inline: var(--s-4);
+    }
+    .tour .provenance {
+      grid-area: source;
+    }
+  }
   @media (max-width: 900px) {
     .top,
     .head,
     .pair {
       grid-template-columns: minmax(0, 1fr);
     }
-    fieldset {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
   /* on a phone the window is too small to read, so the chosen part comes near */
   @media (max-width: 640px) {
-    fieldset {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
+    label {
+      padding-inline: var(--s-3);
     }
-    .tour:has(input:checked) {
+    /* and of the requests, the one that is open */
+    .near {
+      aspect-ratio: 645 / 462;
+      overflow: hidden;
+      border-radius: 0 var(--r-2) var(--r-2) 0;
+    }
+    .night .near :global(img) {
+      width: 217%;
+      max-width: none;
+      translate: -53.9% -19%;
+    }
+    .tour:not(:has(input[value='0']:checked)) {
       --z: 2;
     }
-    .tour:has(input:checked) .zoom {
+    .tour:not(:has(input[value='0']:checked)) .zoom {
       transform: translate(
           clamp(100% * (1 - var(--z)), 50% - var(--cx) * var(--z), 0%),
           clamp(100% * (1 - var(--z)), 50% - var(--cy) * var(--z), 0%)

@@ -7,17 +7,19 @@ export const tr: MacWords = {
   description:
     'Her simulator, emulator ve telefon tek pencerede canlı, performansı ve ağı yanında; bir yapay zekâ ajanı kullanırken. Homebrew ya da .dmg ile kurulur.',
   heading: 'Her simulator ve telefon tek Mac penceresinde',
-  sub: 'Bir ajan cihazı kullanırken siz de dokunun. Uygulamanızın çalışırken neye mal olduğunu ve yaptığı her isteği görün.',
+  sub: 'Bir ajan cihazı kullanırken siz de dokunun. Uygulamanızın çalışırken ne kadar kaynak harcadığını ve yaptığı her isteği görün.',
   get: 'Edinin',
   brew: 'Ya da Homebrew ile:',
   dmg: 'Uygulamayı Applications’a sürükleyin, menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın.',
   download: 'Mac için indirin',
-  needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
+  needs:
+    'Apple silicon, macOS 13.5 ya da daha yenisi. Node uygulamayla birlikte gelir, onun için başka bir şey kurmazsınız.',
   hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor.',
-  hubSource: 'README’nin gösterdiği hub, canlı bir simulator’da alındı.',
+  hubSource: 'appdyno 1.6.0 ile, canlı bir simulator’da, 2026-12-19’da alındı.',
   tour: {
     title: 'Pencerede neler var',
     ask: 'Yakından bakmak için bir bölüm seçin',
+    whole: ['Pencerenin tamamı', 'Solda cihazlar, ortada seçtiğiniz cihaz, sağda ne yaptığı.'],
     parts: [
       [
         'Bu Mac’teki her cihaz',
@@ -45,6 +47,6 @@ export const tr: MacWords = {
     shot: 'Ağ penceresinin Kuralları: pay.example.test’e bir POST’u 503 ile yanıtlayan, bir ajanın kurduğu kural düzenleyicisinde açık; bir feed isteğini çevrimdışı bırakan kural kapalı.',
   },
   selfTest:
-    'Uygulamanın kendi öz testinden; example.test sunucularına yapılmış örnek isteklerle çizildi: gerçek trafik yok.',
-  docs: 'Pencere ve hub, eksiksiz',
+    'Uygulamanın kendi testinde, example.test sunucularına yapılmış örnek istekler: gerçek trafik yok.',
+  docs: 'Pencerenin tüm ayrıntıları',
 };

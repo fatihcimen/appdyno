@@ -10,12 +10,16 @@ export const en = {
   brew: 'Or by Homebrew:',
   dmg: 'Drag the app to Applications, then choose Add to All AI Clients in its menu bar and restart the client.',
   download: 'Download for Mac',
-  needs: 'Apple silicon, macOS 13.5 or newer. It carries its own Node.',
+  needs: 'Apple silicon, macOS 13.5 or newer. Nothing else to install for it: Node is in it.',
   hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB.',
-  hubSource: 'The hub as the README shows it, taken on a live simulator.',
+  hubSource: 'Taken on a live simulator, with appdyno 1.6.0, on 2026-12-19.',
   tour: {
     title: 'What is in the window',
     ask: 'Pick a part to look at it closely',
+    whole: [
+      'The whole window',
+      'Devices on the left, the one you chose in the middle, what it is doing on the right.',
+    ],
     parts: [
       [
         'Every device on this Mac',
@@ -42,9 +46,8 @@ export const en = {
     text: 'Answer with a 500, drop the connection, slow it to 3G, or hold a request and edit it by hand. An agent sets the same rules, and you see them here.',
     shot: 'The Network window’s Rules: a POST to pay.example.test answered 503 by a rule an agent made, open in its editor, and a rule that takes a feed request offline, turned off.',
   },
-  selfTest:
-    'From the app’s own self-test, drawn with fixture requests to example.test hosts: no real traffic.',
-  docs: 'The window and the hub, in full',
+  selfTest: 'Example requests to example.test hosts, in the app’s own test: no real traffic.',
+  docs: 'Everything the window does',
 };
 
 export type MacWords = typeof en;
