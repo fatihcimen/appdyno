@@ -89,6 +89,55 @@ describe('a check of absent in a HAR file with fields missing', () => {
   });
 });
 
+/** An address whose value was hidden as the file was saved is no proof that it held another. */
+describe('a check of absent by an address with a value hidden in it', () => {
+  const file = har({ method: 'GET', url: 'https://api.test/pay?token=•••&to=•••&page=2' }, WHOLE);
+  const by = async (asked: object) =>
+    (await shop(file).network({ action: 'check', absent: true, ...asked })).text;
+
+  it.each(['token=abc123secret', 'to=ada@site.test', '4111111111111111'])(
+    'cannot tell of %s',
+    async (contains) => {
+      expect(await by({ contains })).toMatch(
+        /^CHECK_FAILED: 1 request has a value of its address hidden, and may have /,
+      );
+      expect(await by({ contains, method: 'POST' })).toMatch(/^none: /);
+    },
+  );
+
+  it('tells of what is never hidden, and of a name that is not there', async () => {
+    for (const contains of ['/refund', 'page=3', 'password=x'])
+      expect(await by({ contains })).toMatch(/^none: /);
+  });
+});
+
+/** What a capture knows it did not read, it says in the file it saves too. */
+describe('an answer that was not read, saved to a HAR file', () => {
+  const e = { id: 0, method: 'POST', url: 'https://api.test/pay', status: 200, ms: 10 };
+  const headers = { 'Content-Type': JSON_TYPE };
+  const d = { requestHeaders: headers, responseHeaders: headers, requestBodySize: 0 };
+  const saved = async (detail: NetworkDetail | undefined) =>
+    JSON.stringify(await harOf([e], () => Promise.resolve(detail), String));
+
+  it.each<[string, NetworkDetail | undefined]>([
+    ['said not to be known', { ...d, unsaid: ['response'] }],
+    [
+      'said not to be known, with no byte seen',
+      { ...d, responseBodySize: 0, unsaid: ['response'] },
+    ],
+    ['of a capture that kept none, and saw no size', undefined],
+  ])('is no empty one: %s', async (_, detail) => {
+    expect(await absent(await saved(detail), 'response: error=x')).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole/,
+    );
+  });
+
+  it('is an empty one where its size is known', async () => {
+    const file = await saved({ ...d, responseBodySize: 0 });
+    expect(await absent(file, 'response: error=x')).toMatch(/^none: /);
+  });
+});
+
 /** What is hidden in a body changes its length, and a body cut at the most a capture keeps is told by its length. */
 describe('a body kept in part and saved to a HAR file', () => {
   const clean = (t: string) => redactNetwork(DEFAULT_POLICY, t);

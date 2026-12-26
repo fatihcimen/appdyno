@@ -42,7 +42,7 @@ const details: Record<number, NetworkDetail> = {
 };
 
 /** A window's Network pane on a probe that keeps bodies, what it was told, and an agent's call to the same op. */
-async function pane() {
+async function pane(kept = details) {
   const device = new FakeDevice();
   device.apps = {
     listApps: () => Promise.resolve([{ id: 'dev.app', name: 'Dev App' }]),
@@ -53,7 +53,7 @@ async function pane() {
     read: () => Promise.resolve({ entries }),
     stop: () => Promise.resolve({ entries }),
     control: () => undefined,
-    detail: (_, id) => Promise.resolve(details[id]),
+    detail: (_, id) => Promise.resolve(kept[id]),
   };
   Object.assign(device, { network: source });
   const told: Record<string, unknown>[] = [];
@@ -208,6 +208,17 @@ describe('two requests compared in the Network pane', () => {
       shape: true,
     });
     expect(data?.detail).toContain(`response body shape: ${String(detail.responseShape)}`);
+    await p.network.end();
+  });
+
+  it('shows none of what a token holds on more lines than one, on its card and in a copy', async () => {
+    const requestBody = '{\n "user": "grace",\n "token": {\n  "value": ["abc123"]\n }\n}';
+    const p = await pane({ 0: { requestHeaders: {}, responseHeaders: {}, requestBody } });
+    p.control({ name: 'networkDetail', id: 0 });
+    await expect.poll(() => p.last('detail')).toBeTruthy();
+    const shown = '{\n "user": "grace",\n "token": "•••"\n}';
+    expect(p.last('detail')).toMatchObject({ requestBody: shown });
+    expect(await copied(p, { name: 'networkCurl', id: 0 })).toContain(`--data-raw '${shown}'`);
     await p.network.end();
   });
 

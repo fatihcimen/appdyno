@@ -49,7 +49,15 @@ describe("a WebSocket's frames read as they pass", () => {
   it('stops reading at what is no frame, and never throws on any bytes', () => {
     // a message begun inside another: out of step from there
     const broken = Buffer.concat([frame(1, 'a', { fin: false }), frame(1, 'b'), frame(1, 'c')]);
-    expect(framesOf(broken).said).toEqual([]);
+    const left = (bytes: Buffer, size?: number) =>
+      framesOf(bytes, size).said.map((m) => [m.type, m.bytes, m.payload.length]);
+    // what follows is said once as what was not read, so that no look in the messages takes them for all there were
+    expect(left(broken)).toEqual([['binary', 6, 0]]);
+    expect(left(broken, 3)).toEqual([['binary', 3, 0]]);
+    expect(left(Buffer.concat([frame(1, 'ok'), broken]))).toEqual([
+      ['text', 2, 2],
+      ['binary', 6, 0],
+    ]);
     expect(framesOf(Buffer.from('HTTP/1.1 400 Bad Request\r\n\r\n')).said).toEqual([]);
     for (let i = 0; i < 2_000; i++) {
       const noise = randomBytes(1 + (i % 64));

@@ -82,7 +82,7 @@ Yakalamada olmayan bir id `NOT_FOUND` ile reddedilir.
 
 Her yanıt, kaydettiği her HAR ve Mac uygulamasının Ağ paneli şunları gizler:
 
-- adıyla: `Authorization`, `Cookie` ve `Set-Cookie`, ayrıca adı bir kimlik bilgisi sözcüğüyle biten bir başlık ya da alan, `access_token`, `X-Api-Key` ya da `client_secret` gibi
+- adıyla: `Authorization`, `Cookie` ve `Set-Cookie`, ayrıca adı bir kimlik bilgisi sözcüğüyle biten bir başlık ya da alan, `access_token`, `X-Api-Key` ya da `client_secret` gibi. Bir JSON gövdesinde böyle bir alanın tuttuğu her şey gizlenir, bir nesne ya da liste de, gövdedeki bir metnin içinde duran JSON'da da
 - değeriyle, adı ne olursa olsun: bir `Bearer` token'ı, bir JWT, bir ödeme kartının numarası ve bir e-posta adresi
 
 Bir sipariş numarası, bir zaman damgası ve bir telefon numarası kalır. Değere göre kurallar yalnızca bir ağ yakalaması içindir: `read_logs` ve `read_screen` bir e-posta adresini yine gösterir.

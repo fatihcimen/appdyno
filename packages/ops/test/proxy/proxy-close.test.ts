@@ -14,9 +14,12 @@ const MB = 1024 * 1024;
 /** A server that says all it has and closes at once: what it said last reaches the app too, however slowly that reads. */
 describe('a connection its server closes', () => {
   let size = 0;
+  let breaks = false;
   const talks = createServer((s) => {
     s.on('error', () => undefined);
-    s.end(Buffer.alloc(size));
+    if (!breaks) return void s.end(Buffer.alloc(size));
+    s.write(Buffer.alloc(size));
+    setTimeout(() => s.resetAndDestroy(), 100);
   });
   const upgrades = createServer((s) => {
     s.on('error', () => undefined);
@@ -57,6 +60,7 @@ describe('a connection its server closes', () => {
   /** How many bytes an app reads of a connection until its end, one that waits a while before each part of it. */
   const read = async (socket: Socket, head: Buffer, waits: number) => {
     let got = head.length;
+    socket.on('error', () => undefined);
     socket.on('data', (c: Buffer) => {
       got += c.length;
       if (waits === 0) return;
@@ -101,6 +105,17 @@ describe('a connection its server closes', () => {
     expect(await passedOn(waits)).toBe(bytes);
     for (let i = 0; i < 50 && probeEntries(log(dir)).some((e) => e.inFlight); i++) await sleep(20);
     expect(must(probeEntries(log(dir)).at(-1), 'an entry')).toMatchObject({ bytes, how: 'passed' });
+  });
+
+  it('gives the app no word of its own in one that its server resets', async () => {
+    [size, breaks] = [300, true];
+    expect(await passedOn(0)).toBe(300);
+    breaks = false;
+    for (let i = 0; i < 50 && probeEntries(log(dir)).some((e) => e.inFlight); i++) await sleep(20);
+    expect(must(probeEntries(log(dir)).at(-1), 'an entry')).toMatchObject({
+      bytes: 300,
+      error: 'read ECONNRESET',
+    });
   });
 
   it.each([

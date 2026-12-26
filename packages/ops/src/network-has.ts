@@ -4,8 +4,10 @@ import {
   bodyMatch,
   exactJsonOf,
   isBrokenJson,
+  jsonOf,
   valueAt,
   valueText,
+  type BodyMatch,
   type PathKey,
 } from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
@@ -47,7 +49,7 @@ export function hidesUnder(key: PathKey | undefined, value: unknown, clean: Clea
   const name = `${list ? '[' : '{'}${key}`;
   const was = known.get(name);
   if (was !== undefined) return was;
-  const hides = clean(JSON.stringify({ [key]: list ? ['a'] : { a: 'a' } })).endsWith(':•••}');
+  const hides = clean(JSON.stringify({ [key]: list ? ['a'] : { a: 'a' } })).endsWith(':"•••"}');
   known.set(name, hides);
   return hides;
 }
@@ -55,6 +57,20 @@ export function hidesUnder(key: PathKey | undefined, value: unknown, clean: Clea
 /** Whether any key on the way to a value hides what is under it. */
 export const hiddenAt = (json: unknown, path: PathKey[], clean: Clean) =>
   path.some((key, i) => hidesUnder(key, valueAt(json, path.slice(0, i + 1)), clean));
+
+/**
+ * Whether a value that is hidden in a body itself, as in a saved file, may be the one asked for: where the path leads to
+ * it or through it, or anywhere in a body that is looked in for a text.
+ */
+function mayHide(body: string, { path }: BodyMatch) {
+  if (!body.includes('•••')) return false;
+  const json = path && jsonOf(body);
+  if (!json) return true;
+  return path.some((_, i) => {
+    const on = valueAt(json.value, path.slice(0, i + 1));
+    return typeof on === 'string' && on.includes('•••');
+  });
+}
 
 /** The part of a request that holds some words, as an answer names it. */
 const PART: Record<HeldIn, string> = {
@@ -125,12 +141,22 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
     return part === 'header' ? headersHold(d, rest, clean) : everywhere(e, d);
   };
 
-  /** Why a value may stand in a body though none was read there: what was kept of it, or that it does not read as JSON. */
-  const lacks = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
-    lacking(e, d, side) ??
-    (match.path && textsOf(e, d, side).some(isBrokenJson)
-      ? `its ${e.kind ? 'messages begin' : `${side} body begins`} as JSON and ${e.kind ? 'do' : 'does'} not read as it`
-      : undefined);
+  /**
+   * Why a value may stand in a body though none was read there: what was kept of it, that a value of it is hidden, or
+   * that it does not read as JSON.
+   */
+  const lacks = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) => {
+    const texts = textsOf(e, d, side);
+    const [its, s] = e.kind ? ['its messages', ''] : [`its ${side} body`, 's'];
+    return (
+      lacking(e, d, side) ??
+      (match.path && texts.some(isBrokenJson)
+        ? `${its} begin${s} as JSON and ${s ? 'does' : 'do'} not read as it`
+        : texts.some((t) => mayHide(t, match))
+          ? `${its} ${s ? 'has' : 'have'} a value hidden (•••)`
+          : undefined)
+    );
+  };
 
   /** Why a request may hold it though nothing kept of it does. */
   const mayHold = (e: NetworkEntry, d: NetworkDetail | undefined) => {

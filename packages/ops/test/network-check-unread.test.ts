@@ -84,6 +84,16 @@ describe('a check of absent', () => {
     );
   });
 
+  it('cannot tell of an answer, or of what was sent, that a trace shows none of', async () => {
+    const { took, check } = capture();
+    const unread = { headers: { 'Content-Type': JSON_TYPE }, type: JSON_TYPE, part: true };
+    took(unread, unread);
+    for (const side of ['request', 'response'])
+      expect(await check(`${side}: error=x`, { absent: true })).toMatch(
+        new RegExp(`could not be looked in whole.*its ${side} body was not kept`),
+      );
+  });
+
   it('looks in one whose encoding names no packing, as its bytes are the text', async () => {
     const { took, check } = capture();
     took({}, packed('utf-8', error));
@@ -109,6 +119,35 @@ describe('a check of a header that is hidden', () => {
     expect(await check('header: X-Trace-Id=tr-2', { absent: true })).toMatch(/^none: /);
     expect(await check('header: Cookie=a', { absent: true })).toMatch(/^none: /);
     expect(await check('header: X-Trace-Id=tr-1', { count: 1 })).toMatch(/^found 1/);
+  });
+});
+
+/** A saved file has `•••` where a value was hidden: what stood there is not known, and is no proof of none. */
+describe('a check of a body that has a value hidden', () => {
+  const at = (text: string) => ({
+    headers: { 'Content-Type': JSON_TYPE },
+    type: JSON_TYPE,
+    body: Buffer.from(text),
+  });
+  const { took, check } = capture();
+  took(at('{"user":"Ada","token":"•••","to":["•••"]}'), at('token=•••&n=1'));
+  const why = /could not be looked in whole.*its (request|response) body has a value hidden/;
+
+  it.each(['token=abc', 'token.value=abc', 'to[0]=a@b.test', '4111111111111111', '"token":"abc"'])(
+    'cannot tell of %s in JSON',
+    async (asked) => {
+      expect(await check(asked, { absent: true })).toMatch(why);
+    },
+  );
+
+  it('cannot tell of a field in a form', async () => {
+    expect(await check('response: token=abc', { absent: true })).toMatch(why);
+  });
+
+  it('tells of a value that is not hidden, and of a place that is not there', async () => {
+    expect(await check('user=Grace', { absent: true })).toMatch(/^none: /);
+    expect(await check('to[1]=a@b.test', { absent: true })).toMatch(/^none: /);
+    expect(await check('user=Ada', { count: 1 })).toMatch(/^found 1/);
   });
 });
 

@@ -16,6 +16,7 @@ import {
   captureFolder,
   folderDetail,
   probeEntries,
+  sleep,
   writeControl,
   type NetworkHandle,
   type NetworkSource,
@@ -82,7 +83,7 @@ describe('a request sent from this Mac', () => {
           body: Buffer.concat(parts).toString(),
         });
         res.setHeader('Content-Type', 'application/json');
-        res.end('{"ok":true}');
+        res.end(req.url?.startsWith('/who') ? JSON.stringify({ who: req.url }) : '{"ok":true}');
       });
     });
     await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
@@ -146,6 +147,29 @@ describe('a request sent from this Mac', () => {
     const whole = await call('capture_network', { action: 'read', id: 1 });
     expect(whole.text).toContain('{"ok":true}');
     expect(whole.text).not.toContain('real-token');
+  });
+
+  it('says of each of several sent at once its own row and its own answer', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET');
+    // a device is read in its own time, in which the others' rows come
+    const { read } = at.probe;
+    at.probe.read = (h) => sleep(50).then(() => read(h));
+    // and all of them in one millisecond
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    const names = ['a', 'b', 'c', 'd'];
+    const sent = await Promise.all(
+      names.map((n) =>
+        call('capture_network', { action: 'send', id: 0, edit: [`path=/who?n=${n}`] }),
+      ),
+    );
+    for (const [i, n] of names.entries()) {
+      expect(sent[i]?.text).toContain(`/who?n=${n} 200`);
+      const [row] = sent[i]?.data.entries ?? [];
+      const whole = await call('capture_network', { action: 'read', id: must(row?.id, 'its id') });
+      expect(whole.text).toContain(`{"who":"/who?n=${n}"}`);
+    }
   });
 
   it('asks the person first for a method that may change what its server holds, and goes with a yes', async () => {

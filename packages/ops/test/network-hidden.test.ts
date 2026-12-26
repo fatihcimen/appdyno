@@ -24,8 +24,8 @@ describe('a value under a key that hides', () => {
   const [was, now] = [of('abc'), of('xyz')];
 
   it('is hidden in the body itself', () => {
-    expect(clean(JSON.stringify({ token: { value: 'abc' } }))).toBe('{"token":•••}');
-    expect(clean(JSON.stringify({ devices: ['abc'] }))).toBe('{"devices":•••}');
+    expect(clean(JSON.stringify({ token: { value: 'abc' } }))).toBe('{"token":"•••"}');
+    expect(clean(JSON.stringify({ devices: ['abc'] }))).toBe('{"devices":"•••"}');
   });
 
   it.each(['token', 'token.value', 'devices', 'devices[0]', 'devices[1].id'])(
