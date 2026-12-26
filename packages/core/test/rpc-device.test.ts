@@ -9,7 +9,7 @@ import {
   type Tree,
 } from '@appdyno/protocol';
 import { agentLeft } from '../src/agent-hosts.js';
-import { namingDevices, noting } from '../src/call.js';
+import { namingDevices, noting, stoppable } from '../src/call.js';
 import { deviceStateFile, readStateFile, writeStateFile } from '../src/state.js';
 import { pastPasscode, typingPasscode } from '../src/passcode-span.js';
 import { assertLatLon, RpcDevice } from '../src/rpc-device.js';
@@ -82,6 +82,17 @@ describe('a start that failed', () => {
     const d = new Failing([]);
     await expect(d.tree()).rejects.toMatchObject({ message: 'it did not start' });
     expect(d.connects).toBe(1);
+  });
+});
+
+describe('a call that was ended', () => {
+  it('starts no agent for an answer nobody waits for', async () => {
+    const d = new TestDevice([{ 'tree.get': tree }]);
+    await expect(stoppable(AbortSignal.abort(), () => d.tree())).rejects.toMatchObject({
+      code: 'CANCELLED',
+    });
+    expect(d.connects).toBe(0);
+    await expect(d.tree()).resolves.toBeDefined();
   });
 });
 
