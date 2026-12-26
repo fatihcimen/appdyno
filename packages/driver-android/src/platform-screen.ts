@@ -42,8 +42,10 @@ const CLOSES = 'close it (back, or a tap outside) or act in it';
 const LAUNCHER = /launcher|^com\.miui\.home$/i;
 
 /**
- * A window that stands clear of the screen's sides and below the status bar, as a dialog's does: an activity's reaches
- * a side, in split screen and in landscape beside the navigation bar too. A modal one is all a read lists of the app.
+ * A window below the status bar that stands clear of the screen's sides, as a dialog's does, or of one, as a menu's under
+ * its field, where it is the one app window listed, as a modal one is: in split screen another app's lies beside it, and
+ * under one that takes only the touches on it the app's own is listed too. An activity's reaches both sides, or begins
+ * where the bar ends.
  */
 function floating(tree: Tree, w: Tree['windows'][number]) {
   const right = Math.max(...tree.windows.map((x) => x.b[2]));
@@ -51,7 +53,9 @@ function floating(tree: Tree, w: Tree['windows'][number]) {
     0,
     ...tree.windows.flatMap((x) => (x.type === SYSTEM_WINDOW && x.b[1] === 0 ? [x.b[3]] : [])),
   );
-  return w.b[0] > 0 && w.b[2] < right && w.b[1] > bar;
+  const clear = [w.b[0] > 0, w.b[2] < right].filter(Boolean).length;
+  const alone = !tree.windows.some((x) => x !== w && x.type === APP_WINDOW);
+  return w.b[1] > bar && (clear === 2 || (clear === 1 && alone));
 }
 
 export const androidScreen: PlatformScreen = {

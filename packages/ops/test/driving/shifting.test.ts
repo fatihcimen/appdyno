@@ -136,6 +136,81 @@ describe('what covers the app', () => {
   });
 });
 
+describe('what a read leaves unlisted', () => {
+  const HELD = 'what is under it is not listed until it closes';
+  const read = async (name: string, change: (t: Tree) => Tree = (t) => t, app?: string) => {
+    const d = new FakeDevice();
+    d.fixture = change(recorded(name));
+    const { call } = await connect(d, app ? { defaults: { app } } : FIXTURE_APP);
+    return { d, call, r: await call('read_screen') };
+  };
+
+  it('is what lies under a dialog or a sheet, said in one line with its words', async () => {
+    const dialog = await read('android-fixture-dialog');
+    expect(dialog.r.text.split('\n').at(-1)).toBe(
+      `a dialog is open over the app: "Emin misiniz?"; ${HELD}`,
+    );
+    expect(dialog.r.data.warnings).toBeUndefined();
+    const sheet = await read('android-fixture-sheet');
+    expect(sheet.r.text).toContain(
+      `\na bottom sheet is open over the app: "Choose a plan"; ${HELD}`,
+    );
+    // after an action too, whose screen may be told by what differs alone
+    const tap = await sheet.call('tap_screen', { selector: { text: 'Choose a plan' } });
+    expect(tap.text).toContain(`\na bottom sheet is open over the app: "Choose a plan"; ${HELD}\n`);
+  });
+
+  it('is not said of a window of all the screen, a keyboard, a system prompt or a share sheet', async () => {
+    for (const [name, app] of [
+      ['android-fixture-keyboard', 'dev.appdyno.fixture'],
+      ['android-share-over-fixture', 'dev.appdyno.fixture'],
+      ['android-fixture-permission', 'dev.appdyno.fixture'],
+      ['android-settings', 'com.android.settings'],
+    ] as const)
+      expect((await read(name, undefined, app)).r.text, name).not.toContain('not listed');
+    // a sheet pulled up over all the app has, between the bars
+    const { r } = await read('android-fixture-sheet', (t) => ({
+      ...t,
+      nodes: t.nodes.map((n) =>
+        n.id?.endsWith(':id/design_bottom_sheet') ? { ...n, b: [0, 142, 1080, 2361] } : n,
+      ),
+    }));
+    expect(r.text).not.toContain('not listed');
+  });
+
+  it('is not said of a dialog of an app that came to the front by itself, which is said as that', async () => {
+    const { r } = await read('android-fixture-dialog', undefined, 'dev.example.first');
+    expect(r.text).toContain('the app is not in the foreground');
+    expect(r.text).not.toContain('not listed');
+  });
+
+  it('is what a limit cut off, with how much where the agent told it, and no part that could not be read', async () => {
+    const cut = (more: Partial<Tree>) => read('android-settings', (t) => ({ ...t, ...more }));
+    const n = recorded('android-settings').nodes.length;
+    const said = (what: string, at = n) =>
+      `\nthe read stopped at its limit, after ${at} elements: ${what} left out, so one not listed here may still be there`;
+    const known = await cut({ truncated: true, left: 1234 });
+    expect(known.r.text).toContain(said('at least 1234 more were'));
+    // an iOS runner says that it was cut, and not by how much: known for the limit by its size
+    const many = await read('android-settings', (t) => ({
+      ...t,
+      truncated: true,
+      nodes: [
+        ...t.nodes,
+        ...Array.from({ length: 5_000 - n }, () => ({
+          p: 0,
+          w: 0,
+          c: 'android.view.View',
+          b: [0, 0, 0, 0] as [number, number, number, number],
+          f: 0,
+        })),
+      ],
+    }));
+    expect(many.r.text).toContain(said('the rest was', 5_000));
+    expect((await cut({ truncated: true })).r.text).not.toContain('left out');
+  });
+});
+
 describe('a wait for an element to show', () => {
   it('passes once the element holds through the quiet window, with one read more', async () => {
     const d = new FakeDevice();

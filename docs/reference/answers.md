@@ -119,9 +119,11 @@ Several matches are refused with `AMBIGUOUS`, and listed with their refs. Narrow
 
 No match waits a moment, then refuses with `NOT_FOUND` and the nearest labels. If something else is in front, the refusal says so first: another app, or a system alert, which `answer_alert` answers.
 
-A sheet or a dialog hides the app under it from a read. A refusal then says so first, and how to close it: `a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it`.
+A sheet or a dialog hides the app under it from a read, which says so in a line: `a bottom sheet is open over the app: "Choose a plan"; what is under it is not listed until it closes`. A refusal then says so first, and how to close it: `a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it`.
 
 An element that another view covers is left out of a read, as the results behind a video player are. Naming it is refused, with what covers it: `text="Result 9" names @a1b2 "Result 9" is covered by @c3d4 "Now playing Pause", drawn over it: a touch there lands on that`.
+
+A read takes at most 5,000 elements, those on the screen first. Past that it says what it left out: `the read stopped at its limit, after 5000 elements: at least 1234 more were left out, so one not listed here may still be there`.
 
 Content scrolled under a navigation bar or a tab bar still counts as shown.
 

@@ -213,7 +213,8 @@ sayfasının h1'den h6'ya başlıkları ve bir tablonun başlık hücresi gibi, 
 `z`'yi de ekler: düğümün ebeveyninin çiziminde 1'den başlayan yeri (`getDrawingOrder`, elevation sayılarak); daha yüksek
 olanı olan bir kardeş onun üstüne çizilir, eşit olanlar bir şey söylemez. 0 olduğu yerde gönderilmez: bir pencerenin kökü, bir web view'in düğümleri ve 0'dan sayan bir Compose düğümünün ilk çocuğu.
 
-`truncated`, bir sınır (derinlik, düğüm, 8 s) ya da okunamayan bir düğüm dolaşmayı yarıda kestiğinde true'dur;
+`truncated`, bir sınır (derinlik, düğüm, 8 s) ya da okunamayan bir düğüm dolaşmayı yarıda kestiğinde true'dur; `left` (Android),
+yalnızca bir sınır kestiğinde, bilinen ama okunmayan düğümlerin sayısıdır; her birinin altında başkaları olabilir, bu yüzden daha fazlası olabilir;
 `elapsedMs` ajanın kendi süresidir; `hash` yerleşim özetidir (uygulamanın ve sistem iletişim kutularının pencerelerindeki görünür
 düğümlerin sınıfı, id'si ve sınırları; metin hariç, düz bir metin düğümü yalnızca dikey olarak).
 

@@ -119,9 +119,11 @@ Birden çok eşleşme `AMBIGUOUS` ile reddedilir ve ref'leriyle listelenir. Seç
 
 Eşleşme yoksa bir an beklenir, sonra `NOT_FOUND` ve en yakın etiketlerle reddedilir. Önde başka bir şey varsa ret önce onu söyler: başka bir uygulama ya da `answer_alert`'in yanıtladığı bir sistem uyarısı.
 
-Bir sheet ya da iletişim kutusu, altındaki uygulamayı okumadan gizler. Ret o zaman önce bunu ve nasıl kapanacağını söyler: `a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it`.
+Bir sheet ya da iletişim kutusu, altındaki uygulamayı okumadan gizler; okuma bunu bir satırla söyler: `a bottom sheet is open over the app: "Choose a plan"; what is under it is not listed until it closes`. Ret o zaman önce bunu ve nasıl kapanacağını söyler: `a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it`.
 
 Başka bir görünümün örttüğü öğe, bir video oynatıcının ardındaki sonuçlar gibi, okumaya girmez. Onu adlandırmak, neyin örttüğü söylenerek reddedilir: `text="Result 9" names @a1b2 "Result 9" is covered by @c3d4 "Now playing Pause", drawn over it: a touch there lands on that`.
+
+Bir okuma, önce ekrandakiler olmak üzere en çok 5.000 öğe alır. Daha fazlası varsa neyi dışarıda bıraktığını söyler: `the read stopped at its limit, after 5000 elements: at least 1234 more were left out, so one not listed here may still be there`.
 
 Bir gezinme çubuğunun ya da sekme çubuğunun altına kaymış içerik yine görünür sayılır.
 

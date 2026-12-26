@@ -21,6 +21,7 @@ import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { redact } from '../policy.js';
 import { moved } from '../scroll.js';
+import { scrollablesAt } from '../scrollables.js';
 import { Coord, NAME_AN_ELEMENT, Selector } from '../step-schemas.js';
 import { aim, wordsOf } from '../targets.js';
 import { Remeasure, ScrollOut } from './schemas.js';
@@ -212,36 +213,21 @@ function surfaceLines(surfaced: OnSurface[]) {
   ];
 }
 
-/** The scrollables a refusal names, of many. */
-const LISTS_SHOWN = 4;
-
 /**
  * Swipes that moved nothing: where they went, where the screen has a scrollable elsewhere, as an iPad's split view
  * has its list beside a pane the middle of the screen falls in, which a point on the list names.
  */
 function unmoved(screen: Screen, from: Point, clean: (t: string) => string) {
   const said = 'the swipes moved nothing on this screen, so no scroll was measured';
-  const lists = screen.elements.flatMap((e) =>
-    e.scrollable && e.rect && e.visible !== false && e.rect.width > 0 && e.rect.height > 0
-      ? [{ e, r: e.rect }]
-      : [],
-  );
-  type List = (typeof lists)[number];
-  const under = ({ r }: List) =>
-    from.x >= r.x && from.x <= r.x + r.width && from.y >= r.y && from.y <= r.y + r.height;
-  const named = ({ e, r }: List) =>
-    `${e.type.split('.').at(-1) ?? e.type}${e.label ? ` ${JSON.stringify(clean(e.label))}` : ''} at ${Math.round(r.x + r.width / 2)},${Math.round(r.y + r.height / 2)}`;
-  const elsewhere = lists.filter((x) => !under(x));
-  if (!elsewhere.length)
+  const { under, elsewhere } = scrollablesAt(screen, from, clean);
+  if (!elsewhere)
     return new ToolError(
       `${said}: a popup or a sheet over the list takes them, or there is no list`,
       'NOT_FOUND',
       'read the screen, close what covers the list or open the one to measure, and call again',
     );
-  // the innermost under the finger: what it pressed on
-  const [hit] = lists.filter(under).sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height);
   return new ToolError(
-    `${said}: they went at ${from.x},${from.y}, on ${hit ? named(hit) : 'no scrollable'}, and this screen has ${elsewhere.length === 1 ? 'a scrollable' : `${elsewhere.length} scrollables`} elsewhere: ${elsewhere.slice(0, LISTS_SHOWN).map(named).join('; ')}`,
+    `${said}: they went at ${from.x},${from.y}, on ${under[0] ?? 'no scrollable'}, and this screen has ${elsewhere.count} elsewhere: ${elsewhere.named}`,
     'NOT_FOUND',
     'give x and y or a selector on the list to measure, or close what covers it, and call again',
   );

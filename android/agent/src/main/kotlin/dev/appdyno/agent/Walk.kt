@@ -23,6 +23,9 @@ private class Waiting<T>(private val kids: (T) -> Int) {
         if (later.isEmpty()) byDepth.remove(depth) else byDepth[depth] = later.toMutableList()
         return depth to now.map { it.first }
     }
+
+    /** How many children are still to be read. */
+    fun unread() = byDepth.values.sumOf { held -> held.sumOf { (n, _) -> kids(n) } }
 }
 
 /**
@@ -31,25 +34,26 @@ private class Waiting<T>(private val kids: (T) -> Int) {
  * unread below them. What does not show is walked all the same, as a page's dialog may hang under a box of no height, and
  * with what shows while the walk is far from its limit: each round of children waits for the app, whose reads of one round go
  * side by side, so more rounds of fewer take longer. `kids`: how many children a node has. `take` keeps a node and says
- * whether it shows; `children` reads those of the nodes given, in their order. Whether a limit left a part unread.
+ * whether it shows; `children` reads those of the nodes given, in their order. How many nodes a limit left unread, of
+ * those whose parent was read: what they hold is not known, so there may be more. 0 where none did.
  */
-fun <T> walk(roots: List<T>, limits: WalkLimits, kids: (T) -> Int, take: (T) -> Boolean, children: (List<T>) -> List<T>): Boolean {
+fun <T> walk(roots: List<T>, limits: WalkLimits, kids: (T) -> Int, take: (T) -> Boolean, children: (List<T>) -> List<T>): Int {
     val waiting = Waiting(kids)
     var level = roots
     var depth = 0
     var taken = 0
-    var cut = false
+    var tooDeep = 0
     while (true) {
-        for (n in level) {
-            if (taken++ >= limits.maxNodes) return true
+        for ((i, n) in level.withIndex()) {
+            if (taken++ >= limits.maxNodes) return tooDeep + waiting.unread() + level.drop(i).sumOf { 1 + kids(it) }
             val shows = take(n)
             if (kids(n) > 0) waiting.add(depth, n, shows)
         }
-        val (at, next) = waiting.next(limits.maxNodes / 2 - taken) ?: return cut
-        if (limits.late()) return true
+        val (at, next) = waiting.next(limits.maxNodes / 2 - taken) ?: return tooDeep
+        if (limits.late()) return tooDeep + waiting.unread() + next.sumOf(kids)
         depth = at + 1
         // what is less deep elsewhere is still read
-        cut = cut || depth >= limits.maxDepth
+        if (depth >= limits.maxDepth) tooDeep += next.sumOf(kids)
         level = if (depth >= limits.maxDepth) emptyList() else children(next)
     }
 }

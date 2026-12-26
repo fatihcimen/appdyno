@@ -14,6 +14,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
+import { unlisted } from './between.js';
 import { selectorOf } from './checks.js';
 import type { ServerContext } from './context.js';
 import { picturesHideNothing, redact, type Policy } from './policy.js';
@@ -247,11 +248,12 @@ export function readOps(
         const screen = await s.read();
         s.show(screen.list);
         const fg = await noticed(s, screen);
+        const rest = unlisted(s, screen, clean);
         const web = await webLines(s, screen, clean);
-        return reply(`${header(screen)}${web ? `\n${web}` : ''}${fg}`, {
+        return reply([`${header(screen)}${web ? `\n${web}` : ''}${fg}`, ...rest].join('\n'), {
           elements: screen.list.length,
           ...(screen.foreground && { foreground: screen.foreground }),
-          warnings: fg ? [fg.trim()] : [],
+          warnings: [...(fg ? [fg.trim()] : []), ...rest],
           ...(raw && { nodes: screen.elements.map((e) => rawNode(e, clean)) }),
         });
       },
