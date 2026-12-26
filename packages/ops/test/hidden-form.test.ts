@@ -90,6 +90,55 @@ describe('a form sent in parts', () => {
   });
 });
 
+/** A field's name in brackets, as a form's nested values are written. */
+describe('a field named in brackets', () => {
+  const bare = (name: string) => name.replaceAll('[', '%5B').replaceAll(']', '%5D');
+  const written = (name: string) => [name, bare(name), bare(name).toLowerCase()];
+
+  it.each([
+    ['user[password]', "a)b'c,d"],
+    ['user[token][value]', 'abc'],
+    ['access_token[]', 'abc'],
+    ['otp[0]', '4'],
+    ['order[X-User]', 'Ada'],
+    ['devices[0][id]', '7'],
+    ['user[0][client-secret]', 'abc'],
+  ])('has its value hidden: %s', (name, value) => {
+    for (const one of written(name)) {
+      const around = (v: string) => [
+        `${one}=${v}`,
+        `n=1&${one}=${v}&m=Van`,
+        `https://x.test/in?${one}=${v}&m=2`,
+        `GET https://x.test/in?n=1&${one}=${v} 200`,
+        `{"url":"https://x.test/?${one}=${v}","n":[1]}`,
+        `{"b":"{\\"url\\":\\"/in?${one}=${v}\\",\\"n\\":1}"}`,
+        `v=${encodeURIComponent(`{"url":"/in?${one}=`)}${v}${encodeURIComponent('","n":1}')}`,
+      ];
+      expect(around(value).map(clean)).toEqual(around('•••'));
+    }
+    expect(clean(form([[field(name), value]]))).toBe(form([[field(name), '•••']]));
+  });
+
+  it.each(['items[][count]=2', 'tokens[]=a', 'user[city]=Van', 'user[pin]=12', 'user[token]=null'])(
+    'stays where it is no credential’s: %s',
+    (pair) => {
+      const [name = '', value = ''] = pair.split('=');
+      for (const one of written(name).map((n) => `${n}=${value}`))
+        for (const text of [one, `a=1&${one}&b=2`, `https://x.test/?${one}`, `x ${one} y`])
+          expect(clean(text)).toBe(text);
+    },
+  );
+
+  it('is asked by no rule and told of by no diff', () => {
+    const url = (v: string) => `https://x.test/in?user%5Bpassword%5D=${v}&page=2`;
+    expect(queryKeys(new URL(url('abc')), clean)).toBe('page=2');
+    expect(bodyKeys('user[password]=abc&n=1', clean)).toEqual([]);
+    const d = { requestHeaders: {}, responseHeaders: {} };
+    const of = (v: string) => ({ e: { method: 'GET', url: url(v) }, d });
+    expect(JSON.stringify(diffLines(of('abc'), of('abd'), clean))).not.toMatch(/ab[cd]/);
+  });
+});
+
 /** As most write a query's value, as iOS does, a form, one with its hex in lower case, and a browser. */
 const WRITINGS: Record<string, (text: string) => string> = {
   whole: encodeURIComponent,
