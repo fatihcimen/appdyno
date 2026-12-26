@@ -125,11 +125,11 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
   });
 
   // a fact of the layout, not of the numbers: a phone's tall picture opens the window at its least width, 780 pt, where
-  // an Android device's bar holds four device buttons and, once its capsule says the picture's rate, folds Show
-  // Performance into its » overflow, where no click on the bar reaches it. The capsule says a rate only once the
-  // picture has moved three seconds running, as the window counts its seconds of stats: the ticker's does.
+  // an Android device's bar holds four device buttons, and what its capsule says of the picture's rate may fold none of
+  // the rest into its » overflow, where no click on the bar reaches it. The capsule says a rate only once the picture has
+  // moved three seconds running, as the window counts its seconds of stats: the ticker's does.
   it.runIf(!udid)(
-    "folds Show Performance into the bar's overflow on an Android phone's shape",
+    "keeps Show Performance on the bar beside the picture's rate, on an Android phone's shape",
     async (t) => {
       const first = heard.find((m) => m.op === 'first');
       // an open foldable's picture is near square: its window opens wider, and holds the whole bar
@@ -141,14 +141,18 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
         return last.length === 3 && last.every((m) => Number(m.shown) > 0);
       });
       await new Promise((r) => setTimeout(r, 1_500));
+      session.tell({ op: 'snapshot', file: '' });
+      await until('the words of the bar', () => heard.some((m) => m.op === 'snapped'));
+      const said = heard.findLast((m) => m.op === 'snapped') as unknown as {
+        parts: { text: string }[];
+      };
       session.tell({ op: 'poke', clickOn: 'hud' });
       await until('the answer to the click', () => heard.some((m) => m.op === 'clicked'));
       const clicked = heard.find((m) => m.op === 'clicked');
       // one that landed turned the numbers on, which the next case must find off
       if (clicked?.found && !clicked.refused) control('hud');
-      const rates = heard.flatMap((m) => (m.op === 'stats' ? [String(m.shown)] : [])).join(' ');
-      console.log(`the capsule's rates before the click: ${rates}`);
-      expect(clicked, `at the rates ${rates}`).toMatchObject({ name: 'hud', found: false });
+      expect(said.parts.map((p) => p.text).join(' | ')).toMatch(/Mirror \d+ fps/);
+      expect(clicked).toMatchObject({ name: 'hud', found: true });
     },
   );
 
