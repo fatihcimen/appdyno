@@ -1,6 +1,7 @@
 import { bodyHolds, bodyMatch, jsonOf } from '@appdyno/flows';
 import { bodyOperation } from './network-graphql.js';
 import { turnsOf, type Turn } from './network-har-turns.js';
+import { hidesUnder } from './network-has.js';
 import { isCut } from './network-kept.js';
 
 /** What a HAR file holds of each request and its answer, as far as a rule is made of it. */
@@ -84,16 +85,23 @@ const keeps = (name: string, value: string, clean: (text: string) => string) =>
   clean(`${name}=${value}`) === `${name}=${value}` &&
   !onceOnly(name, value);
 
-/** Each value of a JSON body by its path, as `has=` names one: a text, a whole number or a truth. */
+/**
+ * Each value of a JSON body by its path, as `has=` names one: a text, a whole number or a truth. None that is under a
+ * key that hides all it holds, whose own name says nothing of it.
+ */
 function leavesOf(
   value: unknown,
   path: string,
   name: string,
+  clean: (text: string) => string,
 ): [path: string, name: string, value: string][] {
-  if (Array.isArray(value)) return value.flatMap((v, i) => leavesOf(v, `${path}[${i}]`, name));
+  if (Array.isArray(value))
+    return value.flatMap((v, i) => leavesOf(v, `${path}[${i}]`, name, clean));
   if (value !== null && typeof value === 'object')
     return Object.entries(value).flatMap(([k, v]) =>
-      KEY.test(k) ? leavesOf(v, path ? `${path}.${k}` : k, k) : [],
+      KEY.test(k) && !hidesUnder(k, v, clean)
+        ? leavesOf(v, path ? `${path}.${k}` : k, k, clean)
+        : [],
     );
   const text =
     typeof value === 'string' || typeof value === 'boolean' || Number.isInteger(value)
@@ -113,7 +121,7 @@ export function bodyKeys(body: string | undefined, clean: (text: string) => stri
   if (!body) return [];
   const json = jsonOf(body);
   const leaves = json
-    ? leavesOf(json.value, '', '')
+    ? leavesOf(json.value, '', '', clean)
     : FORM.test(body.trim())
       ? body
           .trim()

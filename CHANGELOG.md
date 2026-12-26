@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- In a JSON body all that a credential's key holds is hidden, in a network capture's answers, its HAR files, the Network window and a rule made of a request. An object over several lines or with another in it, a list, and JSON that a text of the body holds were shown: `"token": {"value": …}` was hidden on one line and shown on three. The body stays JSON with `"•••"` in it, so a saved file can still be checked by its paths.
 - A `check` of a saved HAR file with `absent` no longer passes on a value that was hidden as the file was saved: it says that the body has one hidden. Asked for a card's number that a request had sent, it found `•••` in its place and said that no request has it.
 - `swipe_screen` with `until` or an `exact` `distance` sends no swipe past a menu, a sheet or a dialog that is open and has nothing to scroll: it says what is open and how it closes. Its second stroke began outside, which closed the app's question, "Are you sure?", unanswered, and the answer said nothing of it. On iOS a stroke over an alert, an action sheet or a short menu ended on one of its buttons and pressed it, a **Delete** too, and the answer said `found`.
 - `swipe_screen` with `until` stops where its own swipe closed the sheet it searched, as one down at the sheet's top does, and says so: `swipe 1 closed the sheet that was open over the app ("Choose a plan"), and no more were sent`. It went on through the screen under it and said that list had ended.

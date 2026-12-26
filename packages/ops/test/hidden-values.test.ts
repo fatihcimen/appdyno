@@ -123,8 +123,8 @@ describe("a project's list of names", () => {
     const hidden = {
       '{"device_id": "A1 B2", "n": 1}': '{"device_id": "•••", "n": 1}',
       'device_id=abc123&x=1': 'device_id=•••&x=1',
-      '{"DEVICE_ID": [1, 2], "ok": true}': '{"DEVICE_ID": •••, "ok": true}',
-      '{"a.b": 5, "aXb": 6}': '{"a.b": •••, "aXb": 6}',
+      '{"DEVICE_ID": [1, 2], "ok": true}': '{"DEVICE_ID": "•••", "ok": true}',
+      '{"a.b": 5, "aXb": 6}': '{"a.b": "•••", "aXb": 6}',
     };
     for (const [line, shown] of Object.entries(hidden)) expect(listed(line), line).toBe(shown);
   });

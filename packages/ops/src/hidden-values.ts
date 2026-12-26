@@ -1,5 +1,9 @@
+import { credentialKey } from './hidden-json.js';
+
 /** What hides a text's parts by a pattern, each with what it leaves in their place. */
 export type Hidden = [RegExp, string][];
+/** What hides what a project lists, and its names among a credential's own as a body that is JSON has them. */
+export type Named = Hidden & { key?: RegExp };
 
 /**
  * The first digits a payment card's number has at each length, as the schemes hold their ranges. Without them one run
@@ -85,12 +89,12 @@ const MAX_NAMES = 100;
  * and a bare one to the next space or separator; its value is on its own line, as the next line is another's. A line
  * of the list that is no name names nothing.
  */
-export function namedHidden(names: string[]): Hidden {
+export function namedHidden(names: string[]): Named {
   const listed = [...new Set(names.filter((n) => NAME.test(n)).map((n) => n.toLowerCase()))];
   if (listed.length === 0) return [];
   const escaped = listed.slice(0, MAX_NAMES).map((n) => n.replaceAll('.', '\\.'));
   const any = escaped.join('|');
-  return [
+  const rules: Hidden = [
     [new RegExp(`^([ \\t]*(?:${any})[ \\t]*:[ \\t]*)[^\\r\\n]+`, 'gim'), '$1•••'],
     [
       new RegExp(
@@ -100,4 +104,5 @@ export function namedHidden(names: string[]): Hidden {
       '$1$2•••$2',
     ],
   ];
+  return Object.assign(rules, { key: credentialKey(any) });
 }

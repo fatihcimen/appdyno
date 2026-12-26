@@ -122,6 +122,9 @@ describe('what tells one recorded request from another', () => {
     expect(JSON.stringify(answers)).not.toMatch(/t-1111|t-2222|•••|password|user=/);
     expect(bodyKeys('{"a":{"password":"•••"},"b":"x","c":"one ••• two"}', plain)).toEqual(['b=x']);
     expect(bodyKeys('{"token":"t-1"}', hiding)).toEqual([]);
+    // nor what an object or a list under such a key holds, whose own path hides nothing
+    const under = '{"token":{"value":"t-1","of":["t-2"]},"cookie":["t-3"],"b":"x"}';
+    expect(bodyKeys(under, (t) => redactNetwork(DEFAULT_POLICY, t))).toEqual(['b=x']);
   });
 
   it('is never a time, a once-only word or an id of the request, by its name or its shape', () => {
