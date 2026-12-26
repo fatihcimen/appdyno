@@ -74,15 +74,15 @@ const CLOSE_ENOUGH = 2;
  * Undefined: they share nothing to measure by.
  */
 function shift(was: ScreenElement[], now: ScreenElement[], box: Box, vertical: boolean) {
-  const inside = ({ rect: r }: ScreenElement) =>
-    r.x >= box.x &&
-    r.y >= box.y &&
-    r.x + r.width <= box.x + box.width &&
-    r.y + r.height <= box.y + box.height;
+  const inside = ({ rect: r }: ScreenElement, b: Box) =>
+    r.x >= b.x && r.y >= b.y && r.x + r.width <= b.x + b.width && r.y + r.height <= b.y + b.height;
+  // a row, and what is in it by the same words, as iOS lists a cell and its text, is one
   const once = (list: ScreenElement[]) => {
-    const seen = new Map<string, number>();
-    for (const e of list) seen.set(e.label, (seen.get(e.label) ?? 0) + 1);
-    return list.filter((e) => e.label && seen.get(e.label) === 1 && inside(e));
+    const said = new Map<string, ScreenElement[]>();
+    for (const e of list) said.set(e.label, [...(said.get(e.label) ?? []), e]);
+    return [...said].flatMap(([label, [e, ...more]]) =>
+      label && e && inside(e, box) && more.every((o) => inside(o, e.rect)) ? [e] : [],
+    );
   };
   const before = new Map(once(was).map((e) => [e.label, e.rect]));
   const moves = once(now).flatMap((e) => {
