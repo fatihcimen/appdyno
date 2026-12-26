@@ -109,7 +109,75 @@ static void checkLines(void) {
   MVCheck(@"lists: a line says its method whole at each text size, the longest there is", !cut.count, [cut componentsJoinedByString:@", "]);
 }
 
+static MVOffscreenWindow *windowOf(NSView *view) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 120) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  window.contentView.wantsLayer = YES;
+  [window.contentView addSubview:view];
+  [window layoutIfNeeded];
+  // a view has its layer once it is drawn
+  [window displayIfNeeded];
+  return window;
+}
+
+static NSEvent *crosses(NSView *view, NSEventType type) {
+  return [NSEvent enterExitEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:view.window.windowNumber context:nil eventNumber:0 trackingNumber:0 userData:NULL];
+}
+
+/// A button that is a symbol alone answers the pointer as the system's own do, and lets go of it as it leaves, or as the
+/// button can no longer be pressed or seen.
+static void checkPointer(void) {
+  MVSymbolButton *button = [MVSymbolButton buttonNamed:@"finishCopy" symbol:@"doc.on.doc" size:14 label:@"Copy" target:NSApp action:@selector(terminate:)];
+  button.frame = NSMakeRect(20, 20, 24, 24);
+  MVOffscreenWindow *window = windowOf(button);
+  NSEvent *comes = crosses(button, NSEventTypeMouseEntered), *goes = crosses(button, NSEventTypeMouseExited);
+  NSMutableString *seen = [NSMutableString string];
+  void (^see)(void) = ^{
+    [seen appendString:button.pointed ? @"1" : @"0"];
+  };
+  see();
+  [button mouseEntered:comes];
+  see();
+  [button mouseExited:goes];
+  see();
+  [button mouseEntered:comes];
+  button.enabled = NO;
+  see();
+  [button mouseEntered:comes];
+  see();
+  button.enabled = YES;
+  [button mouseEntered:comes];
+  button.hidden = YES;
+  see();
+  MVCheck(@"pointer: a symbol's plate comes under the pointer and goes with it, and none is left on one turned off or hidden", [seen isEqual:@"010000"] && button.trackingAreas.count, seen);
+  [window close];
+}
+
+/// The plate under the section chosen goes to the next one; for a person who asked for less motion it is there at once.
+static void checkPlate(void) {
+  MVSegments *segments = [[MVSegments alloc] initWithNames:@[@"finishOne", @"finishTwo", @"finishThree"] titles:@[@"Headers", @"Request", @"Response"]];
+  segments.frame = NSMakeRect(20, 20, 300, 24);
+  MVOffscreenWindow *window = windowOf(segments);
+  NSView *plate = [segments valueForKey:@"_plate"];
+  NSArray<NSButton *> *sections = [segments valueForKey:@"_buttons"];
+  BOOL (^under)(NSUInteger) = ^BOOL(NSUInteger at) {
+    return NSContainsRect(NSInsetRect([segments convertRect:sections[at].bounds fromView:sections[at]], -0.5, -0.5), plate.frame) && NSWidth(plate.frame) > 20;
+  };
+  BOOL first = under(0);
+  segments.chosen = 2;
+  BOOL slides = under(2) && [plate.layer animationForKey:@"position"] != nil;
+  [plate.layer removeAllAnimations];
+  MVHoldStill(YES);
+  segments.chosen = 1;
+  BOOL still = under(1) && !plate.layer.animationKeys.count;
+  MVHoldStill(NO);
+  MVCheck(@"segments: the plate under the one chosen slides to the next, and stands there at once with less motion asked for", first && slides && still, [NSString stringWithFormat:@"first %d, slides %d, still %d, %@", first, slides, still, NSStringFromRect(plate.frame)]);
+  [window close];
+}
+
 void MVCheckFinish(void) {
+  checkPointer();
+  checkPlate();
   checkOwnBar();
   checkShadows();
   checkDisabled();

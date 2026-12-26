@@ -1,10 +1,11 @@
 // A choice of one section among a few, as the Inspector's and the Network pane's heads offer it: each section found by
 // its name as a real click finds it, saying to VoiceOver how many it holds, and its words whole in the room it is given.
 #import "Place.h"
+#import "SlidingPlate.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kBand = 24, kTrack = 0.09, kRound = 6;
+static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2;
 
 /// One section of a choice: its name, and how many it holds where that is known.
 @interface MVSegmentButton : MVBarButton
@@ -24,6 +25,7 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
 
 - (void)setChosen:(BOOL)chosen {
   _chosen = chosen;
+  self.answersPointer = !chosen;
   [self tellCell];
   self.needsDisplay = YES;
 }
@@ -41,16 +43,11 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
   return words;
 }
 
-- (NSBezierPath *)pill {
-  NSRect pill = NSInsetRect(self.bounds, 2, 2);
-  return [NSBezierPath bezierPathWithRoundedRect:pill xRadius:kRound - 1 yRadius:kRound - 1];
+- (NSRect)pointerPlate {
+  return NSInsetRect(self.bounds, kPlateIn, kPlateIn);
 }
 
 - (void)drawRect:(NSRect)dirty {
-  if (_chosen) {
-    [[NSColor colorWithWhite:1 alpha:MVIsDark(self.effectiveAppearance) ? 0.16 : 0.8] setFill];
-    [self.pill fill];
-  }
   NSAttributedString *words = [self wordsBold:_chosen];
   NSSize size = words.size;
   [words drawAtPoint:NSMakePoint(round(NSMidX(self.bounds) - size.width / 2), round(NSMidY(self.bounds) - size.height / 2))];
@@ -63,7 +60,7 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
 
 /// The keyboard's focus rings the pill the section chosen stands in.
 - (void)drawFocusRingMask {
-  [self.pill fill];
+  [[NSBezierPath bezierPathWithRoundedRect:self.pointerPlate xRadius:kRound - 1 yRadius:kRound - 1] fill];
 }
 
 - (NSRect)focusRingMaskBounds {
@@ -92,6 +89,7 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
 @implementation MVSegments {
   NSArray<MVSegmentButton *> *_buttons;
   NSStackView *_row;
+  MVSlidingPlate *_plate;
 }
 
 - (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles {
@@ -117,6 +115,12 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
       [button setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow - 1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     }
     row.translatesAutoresizingMaskIntoConstraints = NO;
+    _plate = [[MVSlidingPlate alloc]
+        initWithFill:^NSColor *(BOOL dark) {
+          return [NSColor colorWithWhite:1 alpha:dark ? 0.16 : 0.8];
+        }
+               round:kRound - 1];
+    [self addSubview:_plate];
     [self addSubview:row];
     self.wantsLayer = YES;
     self.layer.cornerRadius = kRound;
@@ -156,6 +160,15 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
   NSStackViewDistribution way = NSWidth(self.bounds) >= widest * shown - 0.5 ? NSStackViewDistributionFillEqually : NSStackViewDistributionFillProportionally;
   if (_row.distribution != way) _row.distribution = way;
   [super layout];
+  // the row's own pass, which places its buttons, comes after this one
+  [_row layoutSubtreeIfNeeded];
+  _plate.frame = self.chosenPlace;
+}
+
+- (NSRect)chosenPlace {
+  for (MVSegmentButton *button in _buttons)
+    if (button.chosen && !button.hidden) return [self convertRect:button.pointerPlate fromView:button];
+  return NSZeroRect;
 }
 
 /// The arrows move the choice to the section offered beside it, and the keyboard's focus with it, as a radio group's.
@@ -176,6 +189,7 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6;
 - (void)setChosen:(NSInteger)chosen {
   _chosen = chosen;
   for (MVSegmentButton *button in _buttons) button.chosen = button.tag == chosen;
+  [_plate slideTo:self.chosenPlace];
 }
 
 - (void)setCount:(nullable NSString *)count at:(NSInteger)at {

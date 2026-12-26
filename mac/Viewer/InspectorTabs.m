@@ -112,7 +112,7 @@ NSMenu *MVInspectorMenu(SEL action) {
   for (NSInteger i = 0; i < MVTabs; i++) {
     _kept[i] = kTabs[i].panes[0];
     // not by `buttonWithImage:`, which sizes each by the system's cell, seven times over as a room opens
-    NSButton *tab = [[MVBarButton alloc] initWithFrame:NSZeroRect];
+    MVBarButton *tab = [[MVBarButton alloc] initWithFrame:NSZeroRect];
     tab.imageHugsTitle = YES;
     tab.target = self;
     tab.action = @selector(tabChosen:);
@@ -191,8 +191,9 @@ NSMenu *MVInspectorMenu(SEL action) {
 /// Its tab, by its name, and its segment say which pane is chosen, and the tab shows it again as it comes back.
 - (void)mark:(NSInteger)pane {
   NSInteger chosen = MVTabOf(pane);
-  for (NSButton *tab in _tabs) {
+  for (MVBarButton *tab in _tabs) {
     BOOL on = tab.tag == chosen;
+    tab.answersPointer = !on;
     NSString *word = on ? tab.accessibilityLabel : @"";
     tab.attributedTitle = [[NSAttributedString alloc] initWithString:word attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:kWordSize weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVAccent()}];
     tab.imagePosition = on ? NSImageLeading : NSImageOnly;
