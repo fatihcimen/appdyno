@@ -25,6 +25,8 @@ import XCTest
     var alertFrame: CGRect?
     /// The app's frame in the last read: wider than tall where its interface stands turned.
     var appFrame: CGRect?
+    /// The web pages of the last read whose elements XCTest told lower than they are drawn.
+    var pages: [StretchedPage] = []
     let settler = Settler(clock: { Int(Date().timeIntervalSince1970 * 1000) },
                           sleep: { Thread.sleep(forTimeInterval: Double($0) / 1000) })
     /// The longest a touch waits for the app's animations (UIKit's sheet comes up in about 0.5 s; an

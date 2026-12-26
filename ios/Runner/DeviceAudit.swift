@@ -31,7 +31,7 @@ extension Device {
                 // runner does not name (a newer Xcode's) is left out
                 if issues.count >= request.maxIssues || job.over {
                     truncated = true
-                } else if let found = Device.auditIssue(issue) {
+                } else if let found = self.auditIssue(issue) {
                     issues.append(found)
                 }
                 return true
@@ -43,15 +43,15 @@ extension Device {
         return ["issues": issues, "truncated": truncated, "elapsedMs": Int(Date().timeIntervalSince(start) * 1000)]
     }
 
-    static func auditIssue(_ issue: XCUIAccessibilityAuditIssue) -> [String: Any]? {
-        guard let name = auditTypes.first(where: { $0.type == issue.auditType })?.name else { return nil }
+    private func auditIssue(_ issue: XCUIAccessibilityAuditIssue) -> [String: Any]? {
+        guard let name = Device.auditTypes.first(where: { $0.type == issue.auditType })?.name else { return nil }
         guard let snap = try? issue.element?.snapshot() else {
             return auditIssueWire(type: name, message: issue.compactDescription, box: nil, element: nil)
         }
-        var element: [String: Any] = ["c": typeName(snap.elementType)]
+        var element: [String: Any] = ["c": Device.typeName(snap.elementType)]
         if !snap.identifier.isEmpty { element["id"] = snap.identifier }
         if !snap.label.isEmpty { element["d"] = snap.label }
         if let value = snap.value as? String, !value.isEmpty { element["t"] = value }
-        return auditIssueWire(type: name, message: issue.compactDescription, box: box(snap.frame), element: element)
+        return auditIssueWire(type: name, message: issue.compactDescription, box: box(drawn(snap)), element: element)
     }
 }
