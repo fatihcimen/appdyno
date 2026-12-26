@@ -1,7 +1,8 @@
 // The head of a request's card in the Network window: how it ended, in a chip where that is worth one, with its method,
-// how long it took and its size; its address; the reason whole where it failed; and what is done with it most, a button
-// each, over More, which has every deed by name and key as the menu bar and a row's menu have them. In a low card the
-// buttons stand at the end of the first line, and in a narrow one they are their marks alone.
+// how long it took and its size; its address; the reason whole where it failed; what was done on the device right
+// before it; and what is done with it most, a button each, over More, which has every deed by name and key as the
+// menu bar and a row's menu have them. In a low card the buttons stand at the end of the first line, and in a narrow
+// one they are their marks alone.
 import AppKit
 
 private let apart = 6.0, chipSide = 6.0, chipHigh = 20.0, wordsFrom = 480.0, lowCard = 360.0
@@ -107,14 +108,16 @@ final class ChipGround: NSView {
   private final let facts = MVContentText("", .sub)
   private final let address = MVContentText("", .sub)
   private final let why = MVContentText("", .callout)
+  /// What was done on the device right before it.
+  private final let came = MVContentText("", .sub)
   private lazy final var deeds = DeedRow(target: self, deed: #selector(deedPressed), chosen: #selector(deedChosen))
   private final var entry: [AnyHashable: Any] = [:]
   private final var isLow = false
 
   override init(frame: NSRect) {
     super.init(frame: frame)
-    let names = ["networkStatus", "networkFacts", "networkAddress", "networkWhy"]
-    for (field, name) in zip([status, facts, address, why], names) {
+    let names = ["networkStatus", "networkFacts", "networkAddress", "networkWhy", "networkCame"]
+    for (field, name) in zip([status, facts, address, why, came], names) {
       field.identifier = NSUserInterfaceItemIdentifier(name)
       field.isSelectable = true
       field.cell?.wraps = true
@@ -128,7 +131,7 @@ final class ChipGround: NSView {
     address.allowsEditingTextAttributes = true
     mark.setAccessibilityElement(false)
     ground.identifier = NSUserInterfaceItemIdentifier("networkChip")
-    for part in [ground, mark, status, facts, address, why, deeds] { addSubview(part) }
+    for part in [ground, mark, status, facts, address, why, came, deeds] { addSubview(part) }
     MVTakeTextSizes(self)
   }
 
@@ -170,6 +173,12 @@ final class ChipGround: NSView {
     why.font = MVPaneFont(12, .regular)
     why.stringValue = ended.why
     why.isHidden = ended.why.isEmpty
+    let after = entry["came"] as? String ?? ""
+    came.font = MVPaneDigits(11, .regular)
+    came.stringValue = after
+    came.isHidden = after.isEmpty
+    came.toolTip = entry["act"] == nil
+      ? nil : MVWord("The last thing done on the device before this request began. Only the time ties the two.")
     deeds.isKept = entry["pinned"] as? Bool ?? false
     sayDeeds()
     needsLayout = true
@@ -231,7 +240,7 @@ final class ChipGround: NSView {
       down += 2 + size.height
     }
     if isLow { parts.append((deeds, NSRect(x: wide - does.width, y: 0, width: does.width, height: does.height))) }
-    for field in [address, why] where !field.isHidden {
+    for field in [address, why, came] where !field.isHidden {
       parts.append((field, NSRect(x: 0, y: down + apart, width: wide, height: fit(field, in: wide).height)))
       down += apart + fit(field, in: wide).height
     }
@@ -255,7 +264,7 @@ final class ChipGround: NSView {
   }
 
   var said: String {
-    [status, facts, address, why].map(\.stringValue).filter { !$0.isEmpty }.joined(separator: " | ")
+    [status, facts, address, why, came].map(\.stringValue).filter { !$0.isEmpty }.joined(separator: " | ")
   }
 }
 

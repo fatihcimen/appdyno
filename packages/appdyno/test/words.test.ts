@@ -31,6 +31,7 @@ import {
   logNoteSaid,
   PERSON_HINTS,
   PERSON_REASONS,
+  OWN_WORDS,
   REFUSAL_WORDS,
   UNDECIDED,
   SWEEP_SAY,
@@ -167,7 +168,7 @@ describe('the table of words', () => {
   });
 
   it('has what the Activity pane says a call did and why one failed, as the parent names each', () => {
-    const said = [...Object.values(CALL_WORDS), ...Object.values(REFUSAL_WORDS)];
+    const said = [CALL_WORDS, OWN_WORDS, REFUSAL_WORDS].flatMap((words) => Object.values(words));
     expect(said.filter((w) => !known(w))).toEqual([]);
     // what a tool says it did, once the parent has made it a person's line
     const done = [

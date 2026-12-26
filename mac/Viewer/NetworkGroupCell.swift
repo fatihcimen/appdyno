@@ -88,14 +88,15 @@ private struct GroupLooks {
   func show(_ row: MVRow) {
     group = row.title
     shown = GroupWords(row)
-    // an endpoint's may be cut in its middle
-    if toolTip != row.method.map({ _ in row.title }) { toolTip = row.method == nil ? nil : row.title }
+    // an endpoint's may be cut in its middle, and an action's too
+    let whole = row.method == nil ? row.line : row.title
+    if toolTip != whole { toolTip = whole }
     // drawn again also where it says the same: the text size may have changed since
     needsDisplay = true
   }
 
   var words: String {
-    let endpoint = shown.method.isEmpty ? [] : [shown.aside, shown.took]
+    let endpoint = shown.method.isEmpty ? [shown.aside].filter { !$0.isEmpty } : [shown.aside, shown.took]
     let name = [shown.method, shown.name].filter { !$0.isEmpty }.joined(separator: " ")
     return ([name, shown.failed, shown.count] + endpoint).joined(separator: "|")
   }

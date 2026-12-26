@@ -116,6 +116,7 @@ export { bodyOperation, graphqlParts, heardOperations, queryOperation } from './
 export { harFind, type HeldIn } from './network-har-find.js';
 export { captureDetail, type Detail } from './network-detail.js';
 export { captureFind } from './network-live-find.js';
+export { cameAfter, moved } from './network-acts.js';
 export { shapeOf } from './network-body.js';
 export { endpointKey } from './network-list.js';
 export { whatDiffers } from './network-diff.js';

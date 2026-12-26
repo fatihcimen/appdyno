@@ -85,7 +85,7 @@ static void joinFind(NSMenu *edit, id target) {
 
 /// How the list may be grouped, with all its groups closed or opened under a line; and what it may be sorted by.
 static NSArray<NSMenuItem *> *groupItems(id target) {
-  NSArray<NSMenuItem *> *kinds = itemsOf(@[@[@"networkByNone", @"None", @"", @""], @[@"networkByHost", @"Host", @"", @""], @[@"networkByEndpoint", @"Endpoint", @"", @"The same method and path, whatever the ids in it"]], target);
+  NSArray<NSMenuItem *> *kinds = itemsOf(@[@[@"networkByNone", @"None", @"", @""], @[@"networkByHost", @"Host", @"", @""], @[@"networkByEndpoint", @"Endpoint", @"", @"The same method and path, whatever the ids in it"], @[@"networkByAct", @"Action", @"", @"What was done on the device right before"]], target);
   return [kinds arrayByAddingObjectsFromArray:[@[NSMenuItem.separatorItem] arrayByAddingObjectsFromArray:itemsOf(@[@[@"networkFold", @"Collapse All", @"", @""]], target)]];
 }
 
@@ -94,7 +94,7 @@ static NSArray<NSMenuItem *> *sortItems(id target) {
 }
 
 NSString *MVNetworkGroupingName(MVNetworkGrouping grouping) {
-  return @[@"networkByNone", @"networkByHost", @"networkByEndpoint"][(NSUInteger)grouping];
+  return @[@"networkByNone", @"networkByHost", @"networkByEndpoint", @"networkByAct"][(NSUInteger)grouping];
 }
 
 void MVNetworkArrange(NSMenu *menu, id target) {

@@ -3,6 +3,7 @@
 // values show or hide; what the parent tells of it comes to it by the request's id; its deeds are the pane's, on it. It
 // closes as the list becomes another's: a HAR opened or closed, a capture begun again, the device gone.
 #import "Choices.h"
+#import "NetworkColumns.h"
 #import "NetworkEditor.h"
 #import "NetworkPane.h"
 #import "Place.h"
@@ -170,7 +171,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   MVNetworkRequestWindow *open = _windows[key];
   NSDictionary *e = [self entryOf:key];
   if (!open && e) {
-    open = [[MVNetworkRequestWindow alloc] initWithPane:self key:key entry:e];
+    NSMutableDictionary *first = [e mutableCopy];
+    first[@"came"] = MVNetworkCame(e, _acts);
+    open = [[MVNetworkRequestWindow alloc] initWithPane:self key:key entry:first];
     _windows[key] = open;
     [self dress:open.card];
     // on the tab it was read at beside the list
@@ -236,6 +239,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     NSMutableDictionary *next = [e mutableCopy];
     // what the list hides of its address, its parts gave
     if (_real) next[@"url"] = open.entry[@"url"] ?: e[@"url"];
+    next[@"came"] = MVNetworkCame(e, _acts);
     open.entry = next;
     [self setOut:open.card key:open.key entry:open.entry];
     [open.card showEntry:open.entry reading:NO];

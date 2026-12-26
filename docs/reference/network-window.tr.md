@@ -36,6 +36,7 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz; işiniz bitince telefon
 - **Yöntem**, **Durum**, **Tür** ve **Host** listeyi içindekilere göre daraltır.
 - Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `failed` ve `#12` de çalışır.
 - **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, başarısızlarını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
+- **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Zamanlayıcıyla** uygulamanın kendiliğinden tekrar tekrar sorduklarını, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.
 - Bir satırın menüsündeki **Bu Host'u Gizle**, kalabalık eden bir host'u listeden çıkarır.
 
 Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sakla** (Boşluk) bir isteği bu 200'ün ve **Listeyi Temizle**'nin ötesinde listede tutar.
@@ -60,6 +61,8 @@ Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penc
 **Gövdede Bul** (⇧⌘F) her eşleşmeyi işaretler. JSON gövdede bir değer seçince altındaki satır yolunu gösterir, örneğin `$.data.items[0].price`; tıklamak onu kopyalar. Değerin menüsü listede onu arayabilir ya da başka bir değerle yanıt verebilir.
 
 Pencere, yakalamanın bir gövdeden sakladığının tamamını, en çok 4 MB'ı gösterir, arar ve kopyalar; resimde de sınır 4 MB'tır. Daha uzun bir gövdenin yalnızca metnini gösterir ve ne kadarını gösterdiğini söyler: “ilk 4,2 MB gösteriliyor”.
+
+Adresin altında kart, istekten hemen önce cihazda ne yapıldığını söyler, örneğin “Place order öğesine dokunuldu, 120 ms önce”. İkisini yalnızca zaman bağlar; bu yüzden bir eylem bittikten 10 saniyeden daha sonra başlayan istek hiçbirine bağlanmaz. Cihazın kendisine yapılan dokunuş burada bilinmez, yalnızca bu penceredeki bilinir.
 
 Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değerleri Göster** onları size gösterir, ajana asla.
 
