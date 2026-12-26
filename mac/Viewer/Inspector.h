@@ -341,6 +341,8 @@ NSMenu *MVInspectorMenu(SEL action);
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 /// The device's own views, which name its stage: in the hub the Inspector stands apart from them, in the room's slot.
 @property(nonatomic, weak, nullable) id<MVStaged> of;
+/// The name of the tab chosen, which the slot it stands in places: in the window's bar, or over the tabs.
+@property(nonatomic, readonly) NSTextField *name;
 /// The device's name as its window says it, for a window of a pane's own.
 @property(nonatomic, copy, nullable) NSString *deviceName;
 /// The Network pane's own window, where it was made: it is made as it is first opened.

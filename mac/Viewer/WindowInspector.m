@@ -2,6 +2,7 @@
 // of its own opens with it closed; the hub's stands open, with a word in it while no device does. A person widens it by
 // its edge, and the width stays for that window's device.
 #import "Defaults.h"
+#import "InspectorName.h"
 #import "Place.h"
 #import "WindowParts.h"
 
@@ -37,7 +38,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 - (instancetype)init {
   if ((self = [super init])) {
     _holder = [NSViewController new];
-    _holder.view = [MVPageGround new];
+    _holder.view = [MVSlotGround new];
     _leaving = [NSMapTable weakToStrongObjectsMapTable];
     _item = [NSSplitViewItem inspectorWithViewController:_holder];
     _item.minimumThickness = MVInspectorWidth;
@@ -168,6 +169,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
       [pane.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
     ]];
   }
+  ((MVSlotGround *)_holder.view).named = [pane isKindOfClass:MVInspector.class] ? (MVInspector *)pane : nil;
   if ([pane isKindOfClass:MVInspector.class]) [(MVInspector *)pane placeChosen];
   if (before) before();
   if (onMove) onMove();
