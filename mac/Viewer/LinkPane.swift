@@ -104,10 +104,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     let ask = NSStackView(views: [MVFieldPlate(field, nil), opens])
     ask.spacing = 8
     let any = MVPaneNote("Any scheme: a web link, a universal link or App Link, or the app's own.")
-    let form = NSStackView(views: [ask, plate, MVPaneOwnWidth(fresh), any, answer, reason, none])
-    form.orientation = .vertical
-    form.alignment = .width
-    form.spacing = 6
+    let form = MVPaneStack([ask, plate, MVPaneOwnWidth(fresh), any, answer, reason, none], 6)
     form.setCustomSpacing(between, after: answer)
     for part in [form, list] {
       part.translatesAutoresizingMaskIntoConstraints = false
