@@ -1,0 +1,137 @@
+# Ağ penceresi: uygulamanın isteklerini elle okuyun, karşılaştırın, sahteleyin
+
+[English](network-window.md)
+
+Öndeki uygulamanın isteklerini izleyin, birini bütünüyle açın, bir tıklamayla yineleyin ya da kurala çevirin.
+
+Kısa rehber [Ağ hatalarını ayıklamak](../guides/network.tr.md) sayfasıdır. Bu sayfada pencerenin her parçası var.
+
+Pencere, `capture_network`'ün tuttuğu yakalamayı gösterir. Bir ajanın başlattığı burada görünür, sizin başlattığınızı da ajan görür; ikisinde de aynı değerler gizlidir.
+
+## Yakalamayı başlatmak
+
+Denetçi'nin Ağ sekmesini (⌥⌘2) açıp **Başlat**'a basın ya da pencerenin tamamı için **Ağ Penceresini Aç**'ı seçin. Ne sunulduğu cihaza bağlıdır:
+
+| cihaz                                       | ne yakalar                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| simulator                                   | uygulamanın isteklerini, içinden. Uygulama yeniden başlar                                       |
+| Android 14 ve üstü, bir debug build         | uygulamanın isteklerini, içinden. Uygulamanın sertifikasını sabitlediği bir host başarısız olur |
+| Android, herhangi bir uygulama              | **Veri Toplamları**: adres olmadan, yalnızca bayt sayıları                                      |
+| iPhone, geliştirme için imzalı bir uygulama | bir iz. İstekleri yakalama durunca listelenir                                                   |
+| iPhone, herhangi bir uygulama               | [**Wi-Fi üzerinden iPhone**](#wi-fi-üzerinden-iphone), appdyno'nun kendi proxy'siyle            |
+
+Her yolun neyi gördüğü ve ne istediği [Yakalama yolları](network-sources.tr.md) sayfasındadır. Penceredeki **Neleri yakalar** bunu bu cihaz için söyler.
+
+İstekler 3 s'de bir gelir. Burada başlattığınız yakalama, cihazın penceresini kapatınca biter. On saniye sonra hâlâ bir şey yoksa pencere, bu yolun neyi görmediğini söyler.
+
+### Wi-Fi üzerinden iPhone
+
+Başlat'ın altındaki **Wi-Fi üzerinden iPhone**'u açın ve QR'ı telefonla okutun. [Telefondaki adımlar](network-sources.tr.md#wi-fi-üzerinden-bir-iphone) bir kez yapılır ve birkaç dakika sürer. **Eşleşmeyi Kaldır** onu bitirir.
+
+Yakalama yokken telefonun bu Mac üzerinden ağı olmaz; işiniz bitince telefonun proxy'sini Kapalı'ya alın. Bu yol telefonun yerine geçen bir Mac'le denendi: QR'ı henüz hiçbir iPhone okutmadı.
+
+## Bir isteği bulmak
+
+- Listenin üstünde **Tümü** ve **Başarısız** durur; varsa **Sahte yanıt**, **Duraklatıldı** ve **Saklanan** da. ⌘ ile tıklamak birini ötekine ekler.
+- **Yöntem**, **Durum**, **Tür** ve **Host** listeyi içindekilere göre daraltır.
+- Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `failed` ve `#12` de çalışır.
+- **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, başarısızlarını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
+- Bir satırın menüsündeki **Bu Host'u Gizle**, kalabalık eden bir host'u listeden çıkarır.
+
+Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sakla** (Boşluk) bir isteği bu 200'ün ve **Listeyi Temizle**'nin ötesinde listede tutar.
+
+**Zaman Çizelgesi** sütunu her isteği sürdüğü kadar uzun çizer. **Başlangıç**'a göre sıralıyken aynı anda çalışanlar bir çizgiyle birleşir.
+
+Renkler: kırmızı başarısız, kehribar bekliyor ya da yavaşlatıldı, mor bir kuraldan geldi, mavi yazan bir yöntem. Yolunda gidenin rengi yoktur.
+
+## Bir isteği okumak
+
+Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penceresinde açar.
+
+| sekme     | içinde ne var                                                                          |
+| --------- | -------------------------------------------------------------------------------------- |
+| Yanıt     | gelen gövde: **Ağaç** olarak, **Metin** olarak ya da değerleri olmadan **Yapı** olarak |
+| İstek     | sorgu, varsa GraphQL işlemi ve gönderilen gövde                                        |
+| Başlıklar | iki tarafınkiler                                                                       |
+| Zamanlama | DNS, Bağlantı, TLS, Bekleme ve Alma, her biri bir çubuk                                |
+| Farklar   | benzeri olan daha önceki bir istekten farkı                                            |
+| Mesajlar  | bir WebSocket'in ya da olay akışının son 50 mesajı, iki yönde                          |
+
+**Gövdede Bul** (⇧⌘F) her eşleşmeyi işaretler. JSON gövdede bir değer seçince altındaki satır yolunu gösterir, örneğin `$.data.items[0].price`; tıklamak onu kopyalar. Değerin menüsü listede onu arayabilir ya da başka bir değerle yanıt verebilir.
+
+Bir yakalama gövdenin 64 kB'ını tutar. Daha uzununun yalnızca metni vardır, daha büyük bir resim gösterilmez.
+
+Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değerleri Göster** onları size gösterir, ajana asla.
+
+## İki isteği karşılaştırmak
+
+**Farklar** sekmesi bir isteği, yöntemi, host'u ve yolu aynı olan son istekle karşılaştırır; açılır menüsü 30 başkasını daha sunar. İkisini de siz seçecekseniz iki satır seçip ⇧⌘D'ye basın.
+
+Her satır adres, durum, sorgu, başlık ve gövde için **Eklendi**, **Kaldırıldı** ya da **Değişti** der. `Date` gibi her seferinde değişen başlıklar tek satırda katlıdır.
+
+## Yeniden göndermek ya da yenisini yazmak
+
+- **Yinele** (⌘↩) isteği olduğu gibi yeniden gönderir ve ilkinin yanında **Farklar**'da açılır.
+- **Düzenle ve Yinele** (⌥⌘↩) önce değiştirmenizi sağlar.
+- **Yeni İstek** (⌥⌘C) baştan bir istek yazar. Yalnızca uygulamanın bu yakalamada aradığı bir adrese gider.
+
+Üçü de uygulamadan değil, Mac'inizden gönderilir. Yeni bir istek uygulamanın oturumu ve çerezleri olmadan gider. GET, HEAD ya da OPTIONS dışındaki bir yöntem önce sorar.
+
+## Kurallar: sahtele, değiştir, başarısız kıl
+
+**Bu Yanıtı Sahtele** (⇧⌘M), isteğin ve yanıtının değerleriyle dolu bir kural açar. İstediğinizi değiştirip **Kaydet**'e (⌘↩) basın.
+
+**Kurallar** (⌥⌘L) her kuralı anahtarı ve kaç istek aldığıyla listeler. İlk uyan kullanılır. Kuralda **İstek şöyleyse** hangi istekleri alacağını, **O zaman** ne olacağını söyler:
+
+- **Yanıtla**: bir durum, başlıklar ve gövdeyle
+- **Değiştir**: gerçek yanıttaki bir değeri
+- **Başarısız Kıl**: yedi yoldan biriyle
+- **Başka Bir Host'a Gönder**
+- **Duraklat**: yoldayken düzenlemek için
+- **Yalnızca Bekle**
+
+Hepsi önce bekleyebilir ve yalnızca ilk birkaç sefer için geçerli olabilir. Kural açıkken, listede alacağı her isteğin başında mor bir çubuk durur.
+
+Kuralların altındaki **Senaryo**, projenizin `appdyno-network` klasöründeki bir dosyanın kurallarını koyar. Ağın hızı araç çubuğunda bir menüdür: Kayıplı ve Kesintili istek kaybettirir; imleç üzerindeyken her ad ne yaptığını söyler.
+
+Ajan da aynı kuralları görür ve değiştirir. Başkasının koyduğu bir kural kimin koyduğunu söyler. **Metin Olarak** ile görünen metin biçimi [Mock kuralları](network.tr.md#mock-kuralları) bölümündedir.
+
+## Bir isteği yoldayken düzenlemek
+
+Bir isteğin menüsündeki **Bunun Gibi İstekleri Duraklat** ve **Bunun Gibi Yanıtları Duraklat**, sonraki benzerlerini durdurur. Duraklatılan isteğin bir duraklatma simgesi ve geri sayımı vardır:
+
+1. Satırını seçin. Düzenleyici kartın yerine gelir.
+2. Yöntemi, adresi, başlıkları ya da gövdeyi değiştirin. Yanıtta durumu, başlıkları ya da gövdeyi değiştirin.
+3. **Gönder** düzenlediğinizi, **Değiştirmeden Gönder** aslını iletir, **Başarısız Kıl** başarısız eder.
+
+Geri sayım önce biterse aslı gider. **30 sn Ekle** süreyi uzatır, toplamı en çok 10 dakikadır; siz yazarken sayım durur. Host değiştirilemez, gizli bir değeri düzenlemek için de önce göstermek gerekir.
+
+## Kaydetmek ya da kayıtlı bir dosyayı açmak
+
+**Durdur**, kuralları, yavaşlatılmış bir ağı ya da başkasının başlattığı bir yakalamayı bitirecekse önce sorar ve **Kaydet…**'i sunar. Durdurduğunuz yakalama, yenisi başlayana kadar pencerede kalır; Dosya menüsündeki HAR Kaydet… onu saklar.
+
+**HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçtiğiniz istekleri yazar.
+
+Dosya › **Aç…** (⌘O), cihaz gerekmeden bir HAR dosyası açar: CI'dan geleni ya da bir iş arkadaşınızın gönderdiğini. İsteklerini arayabilir, karşılaştırabilir, kopyalayabilir ve kurala çevirebilirsiniz; ondan hiçbir şey gönderilmez.
+
+cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **Diğer**'in altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır.
+
+## Kısayollar
+
+Ağ penceresi öndeyken çalışırlar.
+
+| işlem                                        | tuşlar       |
+| -------------------------------------------- | ------------ |
+| Yinele, Düzenle ve Yinele, Bu Yanıtı Sahtele | ⌘↩, ⌥⌘↩, ⇧⌘M |
+| Yeni İstek                                   | ⌥⌘C          |
+| Öncekiyle Karşılaştır ya da seçili ikisi     | ⇧⌘D          |
+| Pencerede Aç                                 | ⌥⌘O          |
+| adresleri kopyala, cURL Olarak Kopyala       | ⌘C, ⌥⇧⌘C     |
+| Gövdede Bul, Sonrakini Bul, Öncekini Bul     | ⇧⌘F, ⌘G, ⇧⌘G |
+| kartın sonraki, önceki sekmesi               | ⇧⌘], ⇧⌘[     |
+| Sakla, HAR Olarak Kaydet…                    | Boşluk, ⇧⌘S  |
+| Listeyi Temizle, Kuralları Göster            | ⌘K, ⌥⌘L      |
+
+⌘↩, taslakta ya da duraklatılmış istekte yazdığınızı gönderir, kuralda kaydeder.
+
+Görünüm › Araç Çubuğunu Özelleştir… pencerenin araç çubuğunu değiştirir; sütun adlarına sağ tıklamak sütunları seçer. Ayrıntılar Listenin Altında kartı alta alır.

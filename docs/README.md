@@ -30,6 +30,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Debugging a failure](guides/debugging.md)                 | find out why the app crashed, froze or went wrong          |
 | [Network debugging](guides/network.md)                     | catch a failed request, compare two, mock an answer        |
 | [Breaking the network](guides/network-faults.md)           | see what the app does with a server error or no connection |
+| [Recording by hand](guides/record-a-flow.md)               | click through your app and keep it as a test               |
 | [Flows](guides/flows.md)                                   | record what an agent did, and replay it as a test          |
 | [Tests in GitHub Actions](guides/flows-ci.md)              | run flows on every pull request                            |
 | [Measuring performance](guides/performance.md)             | find out whether the app got slower                        |
@@ -60,7 +61,9 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [A flow's network](reference/flow-network.md)                 | mock rules, recordings, scenarios and faults                         |
 | [appdyno test](reference/flow-runs.md)                        | reports, exit codes, retries, shards, lanes and the pool             |
 | [Library](reference/library.md)                               | driving a device from TypeScript                                     |
-| [The window and the hub](reference/mirror.md)                 | every control and pane of the live window                            |
+| [The window and the hub](reference/mirror.md)                 | start it, shortcuts, two devices, Wi-Fi                              |
+| [The Inspector](reference/inspector.md)                       | performance, logs, data, accessibility and settings beside a device  |
+| [The Network window](reference/network-window.md)             | requests one by one: find, compare, repeat, mock                     |
 | [Performance](reference/perf.md)                              | what each measure reads, and how the gate decides                    |
 
 ## Examples
@@ -83,13 +86,14 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 Only for someone who changes appdyno itself. Start with [CONTRIBUTING](../CONTRIBUTING.md); [SECURITY](../SECURITY.md) says what appdyno can reach and how to report a problem.
 
-| page                                                          | what it holds                                        |
-| ------------------------------------------------------------- | ---------------------------------------------------- |
-| [Architecture](architecture.md)                               | how the parts fit, and why                           |
-| [CI and releases](reference/ci.md)                            | the checks, the device suites, how a release is made |
-| [Tools internals](reference/tools-internals.md)               | how the tools wait, read and measure inside          |
-| [How the tools were tested](reference/tools-tested.md)        | what each tool was run on, and what the runs showed  |
-| [How the measures were validated](reference/perf-evidence.md) | each measure against a known cost                    |
-| [How the window works](reference/mirror-internals.md)         | how the picture and the input travel                 |
-| [Protocol](reference/protocol.md)                             | the bytes between the host and a device's agent      |
-| [The strict lint](reference/lint.md)                          | how the code meets the type-checked rules            |
+| page                                                          | what it holds                                             |
+| ------------------------------------------------------------- | --------------------------------------------------------- |
+| [Architecture](architecture.md)                               | how the parts fit, and why                                |
+| [CI and releases](reference/ci.md)                            | the checks, the device suites, how a release is made      |
+| [Tools internals](reference/tools-internals.md)               | how the tools wait, read and measure inside               |
+| [How the tools were tested](reference/tools-tested.md)        | what each tool was run on, and what the runs showed       |
+| [How the measures were validated](reference/perf-evidence.md) | each measure against a known cost                         |
+| [The Mac app in detail](reference/mirror-details.md)          | what each control of the window and the hub does, and why |
+| [How the window works](reference/mirror-internals.md)         | how the picture and the input travel                      |
+| [Protocol](reference/protocol.md)                             | the bytes between the host and a device's agent           |
+| [The strict lint](reference/lint.md)                          | how the code meets the type-checked rules                 |

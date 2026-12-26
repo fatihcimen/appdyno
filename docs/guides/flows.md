@@ -20,6 +20,8 @@ appdyno run-flow stop flows/login.flow
 
 `stop` prints the flow and names each step you should look at.
 
+You can also [record by hand](record-a-flow.md), by clicking through the app in its window.
+
 Two habits make a recording last:
 
 - Begin on the app's first screen.

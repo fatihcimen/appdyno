@@ -149,7 +149,7 @@ request "/v1/checkout" method=POST status=2xx
 
 ## Mac uygulamasında
 
-Cihazın yanındaki Ağ panelini açın ve Başlat'ı seçin. İstekleri geldikçe listeler, seçtiğiniz ikisini karşılaştırır ve herhangi birinden bir kural yapar. ⌘O, hiç cihaz olmadan bir HAR dosyası açar. Gerisi [Ağ paneli](../reference/mirror.tr.md#ağ) bölümünde.
+Cihazın yanındaki Ağ panelini açın ve Başlat'ı seçin. İstekleri geldikçe listeler, seçtiğiniz ikisini karşılaştırır ve herhangi birinden bir kural yapar. ⌘O, hiç cihaz olmadan bir HAR dosyası açar. Gerisi [Ağ penceresi](../reference/network-window.tr.md) sayfasında.
 
 ## Neyi görmez
 

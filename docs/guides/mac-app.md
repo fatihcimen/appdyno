@@ -85,6 +85,7 @@ macOS asks once.
 
 ## Next
 
-- [The window and the hub](../reference/mirror.md) has every control and pane.
+- [The window and the hub](../reference/mirror.md) has every shortcut and gesture, and [the Inspector](../reference/inspector.md) every pane.
+- [Record a flow by hand](record-a-flow.md): click through your app and keep it as a test.
 - [Catch a failing request](network.md) in the hub's Network pane.
 - Help in the sidebar, or command-?, has prompts for your agent, filled in with the device and app you last had in front.
