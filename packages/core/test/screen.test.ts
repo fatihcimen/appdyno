@@ -588,6 +588,20 @@ describe('wire tree to screen', () => {
     expect(listed.filter((l) => l.includes('Lighthouses'))).toEqual([]);
   });
 
+  it('lists what runs out of a page element that was scrolled off the screen, and nothing of a page off it', () => {
+    // a body one screen tall, as `height: 100%` makes it: the article it holds goes on below its box
+    const page = (top: number) =>
+      wireTree([
+        { c: 'android.webkit.WebView', b: [0, top, 1080, top + 2000] },
+        { p: 1, c: 'android.view.View', b: [0, -7900, 1080, -5900], f: 16 },
+        { p: 2, t: 'Climate', b: [40, 900, 600, 960] },
+      ]);
+    const names = (top: number) =>
+      buildScreen(page(top), { port: plainScreen }).list.map((e) => e.label);
+    expect(names(100)).toContain('Climate');
+    expect(names(2500)).not.toContain('Climate');
+  });
+
   it('says placeholders drawn while their words load as how many, and counts no lone symbol or icon font among them', () => {
     // a SwiftUI list loading on iOS 27.2: each word a run of one private-use glyph, U+100BB7
     const run = (n: number) => '\u{100BB7}'.repeat(n);
