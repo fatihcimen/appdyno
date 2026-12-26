@@ -26,7 +26,7 @@ Bir simulator'da yakalama, uygulamanın içindeki bir probe'la çalışır; `sta
 
 `start` cihazınızın yolunu seçer. Birden çok varsa adlarıyla reddedilir ve birini `via` ile verirsiniz. Bir cihazı kimsenin istemediği bir proxy'ye hiçbir zaman yöneltmez.
 
-`bodies: true` başlıkları ve metin gövdelerini, her birinden en çok 64 kB, yakalama başına 20 MB olmak üzere saklar. Yalnızca sizin kullanıcınızın okuyabildiği bir klasörde kalır ve `stop` ile silinirler. O olmadan adresi, durumu, süreyi ve boyutu alırsınız. Bir ajan bir resmin türünü ve boyutunu alır, piksellerini asla.
+`bodies: true` başlıkları ve metin gövdelerini saklar: isteğinkini 4 MB'a, yanıtınkini 64 kB'a kadar, her tür için yakalama başına 20 MB. Yalnızca sizin kullanıcınızın okuyabildiği bir klasörde kalır ve `stop` ile silinirler. O olmadan adresi, durumu, süreyi ve boyutu alırsınız. Bir ajan bir resmin türünü ve boyutunu alır, piksellerini asla.
 
 ### İstekleri okumak
 

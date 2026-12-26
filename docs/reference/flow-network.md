@@ -39,7 +39,7 @@ All that is given must hold.
 
 So one GraphQL address can answer each operation apart: `mock api.example.com/graphql op=Cart body=@cart.json`.
 
-A body over 64 kB, compressed or of no stated length is not read for `has=`. The request's line then says which rule passed it over.
+A body is looked in whole, to 4 MB, opened first where it was sent compressed. The request's line says which rule passed over one that could not be read so.
 
 ### What a rule does
 
@@ -161,7 +161,7 @@ A miss names the request that came nearest and what of it differed: `nearest: PU
 Both also fail where a request that counts may be among what was not seen:
 
 - a request that fits by its address and method, and is still under way at the end
-- one that `has=` could not be looked for in whole, as a body past 64 kB
+- one that `has=` could not be looked for in whole, as a body past 4 MB
 - a capture that may lack a request, as where the app runs as a process the probe is not in
 
 A recording writes a `check` with `absent` as `none`, and its `count` as `count=`.

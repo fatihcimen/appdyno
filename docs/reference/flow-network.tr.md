@@ -39,7 +39,7 @@ Verilenlerin hepsi tutmalıdır.
 
 Böylece tek bir GraphQL adresi her işlemi ayrı yanıtlayabilir: `mock api.example.com/graphql op=Cart body=@cart.json`.
 
-64 kB'ı aşan, sıkıştırılmış ya da uzunluğu belirtilmemiş bir gövde `has=` için okunmaz. İsteğin satırı o zaman hangi kuralın onu atladığını söyler.
+Gövdeye 4 MB'a kadar bütün olarak bakılır; sıkıştırılmış gönderildiyse önce açılır. Böyle okunamayan bir gövdeyi hangi kuralın atladığını isteğin satırı söyler.
 
 ### Bir kural ne yapar
 
@@ -161,7 +161,7 @@ Bulunamadığında, en yakın isteği ve onun neyinin farklı olduğunu söyler:
 Sayılacak bir istek görülmeyenlerin arasında olabiliyorsa ikisi de başarısız olur:
 
 - adresi ve yöntemiyle uyan, sonunda hâlâ sürmekte olan bir istek
-- 64 kB'ı aşan bir gövde gibi, `has=` için tamamına bakılamayan bir istek
+- 4 MB'ı aşan bir gövde gibi, `has=` için tamamına bakılamayan bir istek
 - uygulamanın probe'un içinde olmadığı bir süreç olarak çalışması gibi, bir isteğin eksik olabileceği bir yakalama
 
 Bir kayıt, `absent` içeren bir `check`'i `none` olarak, `count`'unu da `count=` olarak yazar.

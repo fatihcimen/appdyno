@@ -59,7 +59,7 @@ Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penc
 
 **Gövdede Bul** (⇧⌘F) her eşleşmeyi işaretler. JSON gövdede bir değer seçince altındaki satır yolunu gösterir, örneğin `$.data.items[0].price`; tıklamak onu kopyalar. Değerin menüsü listede onu arayabilir ya da başka bir değerle yanıt verebilir.
 
-Bir yakalama gövdenin 64 kB'ını tutar. Daha uzununun yalnızca metni vardır, daha büyük bir resim gösterilmez.
+Pencere gövdenin 64 kB'ını gösterir. Daha uzununun yalnızca metni vardır, daha büyük bir resim gösterilmez. İsteğin gövdesi arama, kopyalama ve yeniden gönderme için 4 MB'a kadar saklanır.
 
 Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değerleri Göster** onları size gösterir, ajana asla.
 
