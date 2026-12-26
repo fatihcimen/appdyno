@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { listAll } from '@appdyno/core';
 import { calledOn, holder, markClaim, release } from './claims.js';
+import { servicesOf } from './cloud.js';
 import type { ServerContext } from './context.js';
 import { deviceNamed } from './device-names.js';
 import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
@@ -150,7 +151,8 @@ export class Holdings {
     const serial = this.heldSerial(said);
     if (serial) return serial;
     const { listed, unread } = await listAll(this.ctx.providers).catch(refused);
-    if (listed.some((d) => d.serial === said)) return said;
+    // a phone of a device service is listed by nothing until it is in use
+    if (listed.some((d) => d.serial === said) || servicesOf(this.ctx.providers, said)) return said;
     const why = unread(said);
     if (why) return refused(why);
     throw this.notHeld(said);

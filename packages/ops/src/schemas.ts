@@ -1,5 +1,6 @@
 import { FRAMEWORKS } from '@appdyno/core';
 import { Contents } from '@appdyno/flows';
+import { PLATFORMS } from '@appdyno/protocol';
 import { z } from 'zod';
 
 /**
@@ -186,6 +187,10 @@ export const DevicesOut = z.object({
       blocked: z.object({ need: z.string(), title: z.string(), fix: z.string() }).optional(),
     }),
   ),
+  /** Asked with `cloud`: what the device services offer. */
+  offered: z
+    .array(z.object({ id: z.string(), platform: z.enum(PLATFORMS), busy: z.boolean().optional() }))
+    .optional(),
 });
 
 export const DeviceOut = z.object({
