@@ -116,8 +116,8 @@ jobs:
       # uvx runs dmgbuild, which writes the disk image's window: uv as .mise.toml pins it, by its digest
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.7
-          checksum: 81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731
+          version: 0.14.0
+          checksum: 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1
           enable-cache: false
       - run: pnpm install --frozen-lockfile
       - name: Android agent and network probe
