@@ -1,5 +1,6 @@
-// Which commits a run answers for: its own, each later one that changed nothing that ships or that a suite runs, and one
-// of the same content in another history, for the check of a tag, the next sweep, a run of the gates and a rerun alike.
+// Which commits a run answers for: its own, each later one that changed nothing that ships or that a suite runs, and,
+// as its own, one of the same content in another history, for the check of a tag, the next sweep, a run of the gates and
+// a rerun alike.
 // No git is read here: the caller says what changed, as release-evidence-git.mjs asks it.
 
 /**
@@ -8,7 +9,7 @@
  */
 /**
  * What changed from a commit to the one at hand, by git: none where it is neither that commit, nor one before it, nor
- * one of the same content. `tree` is the hash of its content as the run recorded it, where it did.
+ * of the content of one of them. `tree` is the hash of its content as the run recorded it, where it did.
  * @typedef {(commit: string, tree?: string) => string[] | undefined} Since
  */
 

@@ -111,6 +111,31 @@ describe('evidence of a commit replayed with the same content', () => {
     }
   });
 
+  it('stands with what no device runs changed on top, as evidence of one before it does', () => {
+    const r = repoOf({ adb: ADB });
+    const { was, head } = replay(r);
+    const at = was.slice(0, 12);
+    r.write('packages/appdyno/test/release-evidence-more.test.ts', '\n');
+    const judged = r.commit('a test of what judges it');
+    // the devices' runs stand, and the steps before them, which run that test, are asked for anew
+    const refused = r.run('check').stderr;
+    expect(refused).not.toContain(`it ran on ${at}`);
+    expect(refused).toContain(`since its gates ran on ${at}, 1 files changed`);
+    const steps = GATES.map((s) => step(s));
+    record(r, 1, steps, { head: judged, clean: true });
+    expect(r.run('regate').stderr).toBe('');
+    r.commit('the evidence');
+    expect(r.run('check').stderr).toBe('');
+    forget(r, was);
+    expect(r.run('check').stderr).toBe('');
+    expect(kept(r).runs.map((run) => run.commit)).toEqual([was, was]);
+    // a source changed on the commit of the same content changed since the run
+    r.git('checkout', '-q', '-B', 'source', head);
+    r.write(MAIN, 'export const fixed = 2;\n');
+    r.commit('a source');
+    expect(r.run('check').stderr).toContain(`since it ran on ${at}, 1 files changed`);
+  });
+
   it('is held to what git says of the old commit where git has it, and not to what the file says of itself', () => {
     const r = repoOf({ adb: ADB });
     const { was } = replay(r);

@@ -40,19 +40,27 @@ export function contentOf(commit, left = AFTER_RUN) {
   return createHash('sha256').update(files.join('\0')).digest('hex');
 }
 
+/** How many commits back one of the same content is looked for: more than a release has, and some seconds of git's. */
+const BACK = 500;
+
 /**
- * What changed from a commit to `to`, none where it is neither `to`, nor one before it, nor one of the same content: a
- * history replayed without its merges holds each file as it was, in commits of its own. The content is as git says it
- * of that commit, and as the run recorded it only where git has the commit no longer, as GitHub never had it. A file
- * moved into the docs is one taken from the code: both of its paths.
+ * What changed from a commit to `to`, none where it is neither `to`, nor one before it, nor of the content of one of
+ * them: a history replayed without its merges holds each file as it was, in commits of its own, and what came after the
+ * run is what came after the commit of its content. The content is as git says it of that commit, and as the run
+ * recorded it only where git has the commit no longer, as GitHub never had it. A file moved into the docs is one taken
+ * from the code: both of its paths.
  * @param {string} to
  * @returns {Since}
  */
 export const sinceTo = (to) => (from, tree) => {
   if (!/^[0-9a-f]{40}$/.test(from)) return undefined;
   if (from === to) return [];
-  if (holds('merge-base', '--is-ancestor', from, to))
-    return git('diff', '--name-only', '--no-renames', from, to).split('\n').filter(Boolean);
+  const changed = (/** @type {string} */ since) =>
+    git('diff', '--name-only', '--no-renames', since, to).split('\n').filter(Boolean);
+  if (holds('merge-base', '--is-ancestor', from, to)) return changed(from);
   const held = contentOf(from) ?? tree;
-  return held && held === contentOf(to) ? [] : undefined;
+  if (!held) return undefined;
+  const line = git('rev-list', `--max-count=${String(BACK)}`, to).split('\n');
+  const same = line.find((commit) => contentOf(commit) === held);
+  return same ? changed(same) : undefined;
 };
