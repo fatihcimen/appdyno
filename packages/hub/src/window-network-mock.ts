@@ -8,7 +8,7 @@ import {
   type ViewerControl,
   type ViewerTold,
 } from '@appdyno/core';
-import { jsonOf, pathKeys, valueAt } from '@appdyno/flows';
+import { exactJsonOf, jsonOf, pathKeys, valueAt } from '@appdyno/flows';
 import {
   bodyOperation,
   captureDetail,
@@ -111,7 +111,7 @@ const readable = (body: string) => body.replace(/([:[,]\s*)•••/g, `$1"${HI
  * it is hidden or not there.
  */
 function valueWord({ detail }: Whole, path: string, clean: (text: string) => string) {
-  const body = jsonOf(readable(clean(detail?.responseBody ?? '')));
+  const body = exactJsonOf(readable(clean(detail?.responseBody ?? '')));
   const value = body && valueAt(body.value, pathKeys(path) ?? []);
   const text = JSON.stringify(value) as string | undefined;
   // a text goes in with no quotes, but for one that would read as another value without them
