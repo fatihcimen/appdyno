@@ -55,7 +55,8 @@
           "z": 1
         }
       ],
-      "truncated": false,
+      "truncated": true,
+      "left": 1234,
       "elapsedMs": 12,
       "hash": "e8388bafeaebbb77",
       "moving": true

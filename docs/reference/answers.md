@@ -123,6 +123,8 @@ A sheet or a dialog hides the app under it from a read, which says so in a line:
 
 An element that another view covers is left out of a read, as the results behind a video player are. Naming it is refused, with what covers it: `text="Result 9" names @a1b2 "Result 9" is covered by @c3d4 "Now playing Pause", drawn over it: a touch there lands on that`.
 
+A read takes at most 5,000 elements, those on the screen first. Past that it says what it left out: `the read stopped at its limit, after 5000 elements: at least 1234 more were left out, so one not listed here may still be there`.
+
 Content scrolled under a navigation bar or a tab bar still counts as shown.
 
 A touch refused as `NOT_FOUND` or `STALE` also shows the screen as it is now, so the next try needs no read. How much it shows follows `read`: what differs, all of it with `full`, nothing with `none`.

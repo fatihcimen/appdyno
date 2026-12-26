@@ -213,7 +213,8 @@ and a table's header cell, Android 9+) and 32768 (a node Compose made, by the ex
 its parent's drawing (`getDrawingOrder`, elevation counted): a sibling with a higher one is drawn over it, and equal ones
 say nothing. Where it is 0 none is sent: a window's root, a web view's nodes, and the first child of a Compose node, which counts from 0.
 
-`truncated` is true when a limit (depth, nodes, 8 s) or an unreadable node cut the walk short;
+`truncated` is true when a limit (depth, nodes, 8 s) or an unreadable node cut the walk short; `left` (Android), only where a
+limit did, is how many nodes were known and not read, each with what it may hold, so there may be more;
 `elapsedMs` is the agent's own time; `hash` is the layout digest (class, id and bounds of the visible
 nodes of the app's and the system dialogs' windows; text left out, a plain text node vertically only).
 

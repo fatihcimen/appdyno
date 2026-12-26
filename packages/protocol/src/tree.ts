@@ -74,6 +74,8 @@ export const Tree = z.object({
   nodes: z.array(WireNode),
   /** A limit (depth, nodes, time) cut the walk short. */
   truncated: z.boolean(),
+  /** Of a walk a limit cut short, how many nodes are known to be left out, each with what it may hold; absent where unknown. */
+  left: z.number().int().optional(),
   elapsedMs: z.number(),
   /** Layout digest (class, id, bounds; no text): equal digests are the same settled layout. */
   hash: z.string(),
