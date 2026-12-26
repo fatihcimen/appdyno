@@ -294,15 +294,14 @@ static void checkHub(void) {
   double p95 = percentileOf(steps, 0.95), most = percentileOf(steps, 1);
   MVJudgeTime(@"speed: thirty devices scroll a frame a step", steps.count > 10 && p95 < kFrameMs && most < kStallMs, [NSString stringWithFormat:@"%lu steps, p95 %.1f ms, longest %.1f ms", (unsigned long)steps.count, p95, most]);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
-  NSArray<NSString *> *titles = @[@"Tools", @"AI Clients", @"Help", @"Goals", @"No phone yet", @"iPhone 17 Pro 7"];
+  NSArray<NSString *> *titles = @[@"Tools", @"AI Clients", @"Help", @"Goals", @"Connect a Phone", @"iPhone 17 Pro 7"];
   Twice places = twice(titles, said, ^double(NSString *title) {
-    MVRow *row = nil;
-    for (MVRow *one in list.rows)
-      if (!row && ([one.title isEqual:MVWord(title)] || [one.title isEqual:title])) row = one;
-    if (!row) return INFINITY;
-    return longestPass(window, NULL, ^{
-      list.onSelect(row);
-    });
+    // the page for a phone is opened by + and by a group's heading, and stands in no row where phones are listed
+    if ([title isEqual:titles[4]]) return longestPass(window, NULL, ^{ [hub connectPhone:nil]; });
+    NSUInteger at = [list.rows indexOfObjectPassingTest:^BOOL(MVRow *one, __unused NSUInteger i, __unused BOOL *stop) {
+      return [one.title isEqual:MVWord(title)] || [one.title isEqual:title];
+    }];
+    return at == NSNotFound ? INFINITY : longestPass(window, NULL, ^{ list.onSelect(list.rows[at]); });
   });
   double others = 0;
   for (NSString *title in [titles subarrayWithRange:NSMakeRange(1, titles.count - 1)]) others = MAX(others, firstOf(said, title));
