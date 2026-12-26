@@ -123,6 +123,22 @@ static void checkUnread(void) {
   [window orderOut:nil];
 }
 
+/// A measure's row reads as something to press: it answers the pointer inside its card, and an arrow ends it.
+static void checkMeasureRows(void) {
+  MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSZeroRect target:NSNull.null];
+  NSWindow *window = windowOf(pane, NSMakeSize(288, 900));
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *name in @[@"measureLaunch", @"measureScroll", @"journey"]) {
+    MVBarButton *row = (MVBarButton *)MVFindControl(pane, name);
+    NSArray<MVInk *> *marks = [row isKindOfClass:MVBarButton.class] ? all(MVInk.class, row) : @[];
+    NSRect last = marks.count ? placeIn(marks.lastObject, row) : NSZeroRect;
+    BOOL ends = marks.count == 2 && fabs(NSWidth(row.bounds) - NSMaxX(last) - 10) < 1.5 && !marks.lastObject.accessibilityElement;
+    if (!ends || !row.answersPointer || !NSContainsRect(NSInsetRect(row.bounds, 1, 1), row.pointerPlate)) [wrong addObject:[NSString stringWithFormat:@"%@: %lu marks, the last at %@", name, (unsigned long)marks.count, NSStringFromRect(last)]];
+  }
+  MVCheck(@"performance: a measure's row answers the pointer, and ends in an arrow", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  [window orderOut:nil];
+}
+
 /// A mark that asks for care is amber, not the brown that words of it need.
 static void checkAmberMarks(void) {
   MVAuditPane *audit = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
@@ -139,5 +155,6 @@ void MVCheckFinishPanes(void) {
   checkGridGround();
   checkLinksFoot();
   checkUnread();
+  checkMeasureRows();
   checkAmberMarks();
 }
