@@ -36,16 +36,11 @@ const valueOf = (headers: Record<string, string> = {}, name: string) =>
     .find(([k]) => k.toLowerCase() === name)?.[1]
     .trim();
 
-/** What a body of a request came compressed by; none where it came as it is. */
-export function packingOf(d: NetworkDetail | undefined, side: 'request' | 'response') {
-  const by = valueOf(
-    side === 'request' ? d?.requestHeaders : d?.responseHeaders,
-    'content-encoding',
-  );
-  return by && by.toLowerCase() !== 'identity' ? by : undefined;
-}
+/** What a request's or an answer's body came compressed by; none where it came as it is. */
+export const packingOf = (d: NetworkDetail | undefined, side: 'request' | 'response') =>
+  packedAs((side === 'request' ? d?.requestHeaders : d?.responseHeaders) ?? {});
 
-/** What an app sent its body compressed by. */
+/** What an app sent its body compressed by; none where it was sent as it is. */
 export const packedBy = (d: NetworkDetail) => packingOf(d, 'request');
 
 /**
@@ -115,12 +110,12 @@ export function isCut(text: string, size: number | undefined) {
   return (size ?? 0) > kept || full;
 }
 
-/** How much of a body that `isCut` was kept, after what says it is so long: of a compressed one, of its text. */
-export function partKept(text: string, size = 0) {
+/** How much was kept of a body that `isCut`: of its size, or of what it opens to where it came compressed. */
+export function keptOf(text: string, size = 0) {
   const kept = Buffer.byteLength(text);
   return size > kept
     ? `${size} B and its first ${kept} were kept`
-    : `${size} B compressed, and the first ${kept} of its text were kept`;
+    : `${size} B compressed and the first ${kept} it opens to were kept`;
 }
 
 /**

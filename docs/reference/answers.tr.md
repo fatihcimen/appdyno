@@ -33,7 +33,7 @@ Bir işlem, kimsenin görmediği bir ekrana dokunmadan önce onu okur ve kilitli
 
 ### Önde başka bir uygulama varsa
 
-Uygulama kendi kendine önden gittiyse yanıt uyarır ve şimdi önde olan uygulamayı adlandırır. Bir tuştan, bir Ayarlar sayfasından, başka bir uygulamanın açılışından ya da bir durdurmadan sonra uyarmaz, çünkü bunlar uygulamadan bilerek ayrılır. Safari'de açılan bir bağlantı gibi, başka bir uygulamayı öne getiren eylem hangisini getirdiğini söyler.
+Uygulama kendi kendine önden gittiyse yanıt uyarır ve şimdi önde olan uygulamayı adlandırır. Bir tuştan, bir Ayarlar sayfasından, başka bir uygulamanın açılışından ya da bir durdurmadan sonra uyarmaz, çünkü bunlar uygulamadan bilerek ayrılır. `read: none` ile, sözcüklerle ya da bir ref ile yapılan bir dokunuş da böyle uyarır. Safari'de açılan bir bağlantı gibi, başka bir uygulamayı öne getiren eylem hangisini getirdiğini söyler.
 
 ### Başarısız bir eylem bir şeye dokundu mu
 

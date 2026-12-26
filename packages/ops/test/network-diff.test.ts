@@ -77,7 +77,7 @@ describe('what differs between two answers one of which came compressed', () => 
         { responseBody: text, responseBodySize: 90_000 },
       ),
     ).toEqual([
-      `response body: the first ${BODY_CAP} B of its text were kept, the rest is not compared`,
+      `response body: the first ${BODY_CAP} B were kept of what 9000 B compressed open to, the rest is not compared`,
     ]);
     // both compressed alike, two sizes are two bodies
     expect(

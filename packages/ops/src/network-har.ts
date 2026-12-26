@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { BODY_CAP, isImage, isText, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { isImage, isText, LONG_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { openedSize, wholeSize } from './network-kept.js';
 import { harMessages, messagesIn, socketIn, type HarSocket } from './network-messages.js';
 import { ToolError } from './tool.js';
