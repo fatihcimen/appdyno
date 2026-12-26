@@ -10,7 +10,7 @@ import type {
   SystemSwipe,
   WindowControl,
 } from '@appdyno/core';
-import { checkApp, type ActivityLine, type Policy } from '@appdyno/ops';
+import { checkApp, WINDOW, type ActivityLine, type Policy } from '@appdyno/ops';
 import type { WindowMeasures } from './measures.js';
 import { windowMovie } from './window-movie.js';
 import { windowPerf } from './window-perf.js';
@@ -324,9 +324,9 @@ export function windowControls(
     },
 
     /** An agent's call on this device: one that installed or removed an app lists the apps again, for the Apps pane. */
-    heard: ({ tool, ok, args }: ActivityLine) => {
+    heard: ({ tool, ok, args, client }: ActivityLine) => {
       const { action } = (args ?? {}) as { action?: unknown };
-      if (ok && tool === 'manage_app' && APPS_CHANGE.has(String(action)))
+      if (ok && client !== WINDOW && tool === 'manage_app' && APPS_CHANGE.has(String(action)))
         trying(() => apps.listApps());
     },
 

@@ -21,6 +21,11 @@ const MVWordRow MVWordTableActivity[] = {
     {"Started %@", "%@ başlatıldı"},
     {"Restarted %@", "%@ yeniden başlatıldı"},
     {"Brought %@ to the front", "%@ öne getirildi"},
+    // what a person did in the window themselves
+    {"You tapped", "Dokundunuz"},
+    {"You swiped", "Kaydırdınız"},
+    {"You typed", "Yazdınız"},
+    {"You pressed a key", "Bir tuşa bastınız"},
     // a tool, where what it did has no words of its own
     {"Choose the device", "Cihazı seç"},
     {"Manage a simulator", "Bir simulator'ı yönet"},

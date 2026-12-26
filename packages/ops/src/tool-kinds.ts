@@ -14,6 +14,17 @@ const NOT_STEP_NAMES = [
 ] as const;
 const NOT_ACTION_NAMES = [...NOT_STEP_NAMES, 'use_device', 'run_flow'] as const;
 const BY_STEP_NAMES = ['tap_screen', 'type_text', 'run_steps'] as const;
+const MOVES_THE_APP_NAMES = [
+  ...BY_STEP_NAMES,
+  'swipe_screen',
+  'press_key',
+  'answer_alert',
+  'launch_app',
+  'open_link',
+  'send_push',
+  'set_device',
+  'run_flow',
+] as const;
 const NO_DEVICE_NAMES = ['use_device', 'list_devices', 'manage_simulator'] as const;
 
 /** Every name of the lists here, for registry.ts to hold to the tools there are. */
@@ -22,6 +33,7 @@ export const KIND_NAMES = [
   ...NOT_ACTIVITY_NAMES,
   ...NOT_ACTION_NAMES,
   ...BY_STEP_NAMES,
+  ...MOVES_THE_APP_NAMES,
   ...NO_DEVICE_NAMES,
 ] as const;
 
@@ -30,6 +42,9 @@ export const NOT_A_STEP: ReadonlySet<string> = new Set(NOT_A_STEP_NAMES);
 
 /** Calls that are not an agent acting on the device: no line of the activity a person watches. */
 export const NOT_ACTIVITY: ReadonlySet<string> = new Set(NOT_ACTIVITY_NAMES);
+
+/** Calls after which an app may ask its server for something: the others look, or change what no app is told of. */
+export const MOVES_THE_APP: ReadonlySet<string> = new Set(MOVES_THE_APP_NAMES);
 
 const NOT_STEPS: ReadonlySet<string> = new Set(NOT_STEP_NAMES);
 

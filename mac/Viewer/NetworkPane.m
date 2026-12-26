@@ -6,6 +6,7 @@
 #import "NetworkPane.h"
 #import "Choices.h"
 #import "Defaults.h"
+#import "NetworkColumns.h"
 #import "Place.h"
 #import "Present.h"
 #import "Toast.h"
@@ -187,10 +188,10 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (void)choose:(NSString *)name {
-  // the groups are this window's, kept while it is open: none, or each host's or endpoint's under its row, all sorted as
-  // the list is
+  // the groups are this window's, kept while it is open: none, or each host's, endpoint's or action's under its row, all
+  // sorted as the list is
   if ([name hasPrefix:@"networkSort"]) return [_list sortBy:[name substringFromIndex:@"networkSort".length].lowercaseString];
-  for (MVNetworkGrouping by = MVNetworkGroupingNone; by <= MVNetworkGroupingEndpoint; by++)
+  for (MVNetworkGrouping by = MVNetworkGroupingNone; by <= MVNetworkGroupingAct; by++)
     if ([name isEqual:MVNetworkGroupingName(by)]) {
       _scope.grouping = _list.grouping = by;
       return;
@@ -308,6 +309,7 @@ static NSArray<NSString *> *namesOf(id said) {
   // what the parent found past the latest comes with them, and the whole counted
   if ([m[@"entries"] isKindOfClass:NSArray.class]) {
     _told = m[@"entries"];
+    _acts = MVNetworkActsWith(_acts, m[@"acts"]);
     // one that ended is told without a search: what the last found stands till what was kept of it is looked in
     if (!ended || m[@"found"]) [self takeFound:m];
     _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;

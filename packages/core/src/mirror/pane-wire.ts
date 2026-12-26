@@ -107,8 +107,26 @@ export type NetworkCompared = {
 /** Two that cannot be compared, and why, for the card that asked. */
 export type NetworkUncompared = { id: number; diff: number; why: string };
 
+/**
+ * Something done on the device while its requests are captured, by the number the requests that came after it name: what
+ * it was, as the Activity pane says it, and who did it, a client by its name or the person in this window.
+ */
+export type NetworkAct = {
+  id: number;
+  at: number;
+  said: string;
+  on?: string;
+  client?: string;
+  you?: boolean;
+};
+
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
+  /**
+   * What the requests listed came after. Each request has in `act` the number of the newest act begun before it, and in
+   * `actMs` how long before; one the app asks on a timer has in `everyMs` its beat; and one that came after none, neither.
+   */
+  acts?: NetworkAct[];
   /** The capture is appdyno's own proxy's, which takes rules, a throttle and bodies as the probe's does. */
   own?: boolean;
   /** With the ways it has: the device's platform, as a way such as the probe sees otherwise on each. */

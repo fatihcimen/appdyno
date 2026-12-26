@@ -89,11 +89,18 @@ static void showRequests(MVNetworkPane *pane) {
   NSMutableDictionary *third = [cutOff() mutableCopy];
   third[@"id"] = @3;
   third[@"at"] = after(14.052);
+  third[@"everyMs"] = @30000;
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
                @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
                @"bodies": @YES,
+               @"acts": @[@{@"id": @4,
+                            @"at": @(floor([began dateByAddingTimeInterval:6].timeIntervalSince1970 * 1000)),
+                            @"said": @"Tapped Show more recommendations",
+                            @"client": @"Test Client"}],
                @"entries": @[@{@"id": @1,
+                               @"act": @4,
+                               @"actMs": @120,
                                @"at": after(6.204),
                                @"method": @"GET",
                                @"url": @"https://api.example.test/v1/feed?page=2",
@@ -101,6 +108,8 @@ static void showRequests(MVNetworkPane *pane) {
                                @"ms": @84,
                                @"bytes": @18420},
                              @{@"id": @2,
+                               @"act": @4,
+                               @"actMs": @3227,
                                @"at": after(9.318),
                                @"method": @"GET",
                                @"url": @"https://api.example.test/v1/feed?page=3",
@@ -130,12 +139,15 @@ static NSDictionary *feed(NSNumber *id, NSString *page) {
            @"responseShape": @"{page: number, items: [1 × {id: number, name: string, price: number}], next: string}"};
 }
 
-/// The list by host, a search of the whole capture under way, a request paused in its editor, the project's scenarios
-/// beside New Rule and a rule that pauses, and the iPhone card folded once paired, under Start and over a capture's list.
+/// The list by host and by action, a search of the whole capture under way, a request paused in its editor, the
+/// project's scenarios beside New Rule and a rule that pauses, and the iPhone card folded once paired, under Start and
+/// over a capture's list.
 static void sweepMore(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   [pane choose:@"networkByHost"];
   MVSweepLook(home, @"window: network requests by host");
+  [pane choose:@"networkByAct"];
+  MVSweepLook(home, @"window: network requests by action");
   [pane choose:@"networkByNone"];
   pane.filter.words = @"banner";
   pane.filter.searching = YES;

@@ -7,6 +7,7 @@ import type {
   WindowControl,
 } from '@appdyno/core';
 import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdyno/ops';
+import { actsBeside } from './window-network-acts.js';
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
 import { copyControls } from './window-network-copy.js';
@@ -65,7 +66,8 @@ export function windowNetwork(
 ) {
   const { serial } = device;
   let wanted = false;
-  const tell = (m: ViewerTold<'network'>) => session().tell({ op: 'network', ...m });
+  const acts = actsBeside(serial);
+  const tell = (m: ViewerTold<'network'>) => session().tell({ op: 'network', ...acts.beside(m) });
   const answer = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'network', ...m });
   const broke = (e: unknown) => answer({ ok: false, text: (e as Error).message });
@@ -92,6 +94,7 @@ export function windowNetwork(
   const finds = paneFind(device, clean);
   const capture = paneCapture(device, held, finds, keeps, list.live, answer, op, {
     wanted: () => wanted,
+    heard: acts.mark,
     recording: () => o.recording(),
     measuring: () => o.measuring(),
     ...(o.named && { named: o.named }),
@@ -198,6 +201,10 @@ export function windowNetwork(
   };
 
   return {
+    /** A person's input on the device, and a call on it: what the requests after it came after. */
+    input: acts.input,
+    heard: acts.heard,
+
     /** The pane shows or hides, or a person pressed one of its buttons; false: the message is another's. */
     onWindow(m: WindowControl): boolean {
       if (m.op === 'control') {

@@ -46,7 +46,7 @@ export const answerOf = (serial: string) => (id: string, allow?: boolean) =>
 
 /**
  * Tells a window what other processes do on its device: calls, a request for a person, and the app's own question. No
- * socket. `heard` has each call an agent made.
+ * socket. `heard` has each call made on it: an agent's, and one a pane of this window made for its person.
  */
 export function followDevice(
   serial: string,
@@ -70,8 +70,10 @@ export function followDevice(
     const now = Date.now();
     if (past?.length) session.tell({ op: 'activity', calls: past.map(callOf) });
     past = undefined;
+    const all = lines();
+    for (const line of all) heard?.(line);
     // what a person sent from this window is no agent driving
-    const calls = lines().filter((l) => l.client !== WINDOW);
+    const calls = all.filter((l) => l.client !== WINDOW);
     for (const line of calls) {
       lastCall = now;
       driving = true;
@@ -82,7 +84,6 @@ export function followDevice(
         ...(line.client && { client: line.client }),
       });
       if (line.touched) session.tell({ op: 'touchAt', ...line.touched, agent: true });
-      heard?.(line);
     }
     // the calls of a turn in one telling: a pane lists them in one pass
     if (calls.length) session.tell({ op: 'activity', calls: calls.map(callOf) });

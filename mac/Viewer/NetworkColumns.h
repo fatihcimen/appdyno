@@ -33,6 +33,9 @@ static const CGFloat MVNetworkFigureEnd = 4;
 @property(nonatomic) BOOL narrowed;
 @property(nonatomic, readonly) BOOL anyClosed, allClosed;
 - (void)turn:(NSString *)name;
+/// What was done on the device, by its number, for the rows of a list grouped by that; none where nothing is known of it,
+/// as of a HAR's, whose requests then stand under no row.
+@property(nonatomic, copy, nullable) NSDictionary *acts;
 /// Whether it was closed.
 - (BOOL)open:(NSString *)name;
 - (void)closeAll:(BOOL)closed;
@@ -115,6 +118,11 @@ double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, NSString 
 NSString *MVNetworkHostOf(MVRow *row);
 /// The endpoint a request is of, as the parent names it: `GET api.test/orders/{id}`. None for what has no address.
 NSString *MVNetworkEndpointOf(MVRow *row);
+/// What was done on the device as told before, by its number, with what a list tells of it now; the group a request is of
+/// by that; and what its card says it came after, none where it came of its own.
+NSDictionary *MVNetworkActsWith(NSDictionary *_Nullable before, id _Nullable told);
+NSString *MVNetworkActKey(NSDictionary *_Nullable entry);
+NSString *_Nullable MVNetworkCame(NSDictionary *entry, NSDictionary *_Nullable acts);
 /// How long a request took, in milliseconds, and less than none while it is under way or where a rule ended it.
 double MVNetworkOwnMs(MVRow *row);
 /// What a request's type is kept by: its key and its address, as a new capture or a HAR numbers its own from 1.

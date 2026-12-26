@@ -1,3 +1,4 @@
+import { afterLine } from './network-acts.js';
 import { detailLines, fits, line, type Asked, type networkAnswers } from './network-answer.js';
 import { partLines } from './network-body.js';
 import type { ServerContext } from './context.js';
@@ -91,7 +92,10 @@ export async function readOne(
   const { save, overwrite } = asked;
   const saved = () => answers.exportHar(s, now, [one], { save, overwrite });
   // a socket's messages by their text, as many as asked
-  if (!cutsIn(cuts)) return answers.whole(e, d, asked, now, await saved());
+  if (!cutsIn(cuts)) {
+    const after = afterLine(s.device.serial, now.since, entries, id);
+    return answers.whole(e, d, asked, { ...now, after }, await saved());
+  }
   if (!now.bodies && (cuts.path !== undefined || cuts.shape))
     throw new ToolError(
       'path and shape read a body, and this capture keeps none: start with bodies: true',

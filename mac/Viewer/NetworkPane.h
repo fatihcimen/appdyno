@@ -143,7 +143,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSUInteger _latest;
   /// How many match of the whole where the parent knows all a person's words, and the whole counted, each host's too.
   NSNumber *_matched;
-  NSDictionary *_counts;
+  NSDictionary *_counts, *_acts;
   /// Who started the capture and who set its speed, where not this window; whether a rule is another's.
   NSString *_capturedBy, *_throttleBy;
   BOOL _othersRules;
