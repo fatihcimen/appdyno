@@ -116,6 +116,22 @@ describe('a session that ends by itself', () => {
   });
 });
 
+it("is over by the hub's own words, and its end is then no failure", async () => {
+  const s = session();
+  await s.start('bs://app0');
+  const words = 'Session not started or terminated';
+  fake.trouble.command = { error: words, message: words };
+  expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE/);
+  expect(await s.end('was let go')).toBeUndefined();
+
+  // one that was over at the service before: what is asked of it to be sure is refused, and that is no failure either
+  await s.start('bs://app0');
+  fake.end(must(fake.open.at(-1), 'it'), 'lost');
+  expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE/);
+  expect(await s.end('was let go')).toBeUndefined();
+  expect(fake.requests.filter((r) => r.startsWith('DELETE'))).toHaveLength(2);
+});
+
 describe('a refusal while the session runs on', () => {
   it.each([
     ['unexpected alert open', 'Modal dialog present with text: Your session has timed out'],
