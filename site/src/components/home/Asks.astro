@@ -25,7 +25,12 @@ const { asks } = h;
       {
         asks.items.map((item, i) => (
           <details name="ask" open={i === 0}>
-            <summary>{item.ask}</summary>
+            <summary>
+              <span>{item.ask}</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              </svg>
+            </summary>
             <div class="answer">
               <p>{item.answer}</p>
               <p class="by">
@@ -34,8 +39,8 @@ const { asks } = h;
                 ))}
               </p>
               <p class="go">
-                <button type="button" class="btn quiet" data-copy={item.ask} data-copied={t.install.copied} aria-label={`${asks.copy}: ${item.ask}`}>
-                  {asks.copy}
+                <button type="button" class="btn quiet" data-copy={item.ask} data-copied={t.install.copied} aria-label={`${t.install.copyAsk}: ${item.ask}`}>
+                  {t.install.copyAsk}
                 </button>
                 <a href={pathIn(lang, item.link[1] ?? '/docs/')}>{item.link[0]}</a>
               </p>
@@ -64,14 +69,27 @@ const { asks } = h;
     color: var(--ink);
   }
   summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-4);
     padding-block: var(--s-3);
     font: 800 clamp(1.375rem, 1.1rem + 1.3vw, 2.125rem) / 1.18 var(--f-display);
     letter-spacing: -0.02em;
-    color: var(--ink-3);
+    color: var(--ink-2);
     cursor: pointer;
     list-style: none;
     text-wrap: balance;
     transition: color var(--d-1) var(--ease);
+  }
+  summary svg {
+    flex: none;
+    width: 24px;
+    color: var(--link);
+    transition: rotate var(--d-2) var(--ease);
+  }
+  details[open] summary svg {
+    rotate: 45deg;
   }
   summary::-webkit-details-marker {
     display: none;

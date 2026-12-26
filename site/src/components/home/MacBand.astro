@@ -10,7 +10,7 @@ interface Props {
 }
 const { lang, h } = Astro.props;
 const { mac } = h;
-// the hub was pictured in each language, as the README shows it
+// the hub was pictured in each language
 const hub = RECORDINGS.hub.files[lang];
 ---
 
@@ -44,7 +44,8 @@ const hub = RECORDINGS.hub.files[lang];
 <style>
   .mac {
     padding-block: var(--section);
-    background: #12163a;
+    --focus: var(--term-call);
+    background: var(--night);
     color: #eef0fc;
   }
   .top {

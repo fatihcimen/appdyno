@@ -1,10 +1,10 @@
 import { BROKE, FIX, HOP } from '../mascot/signals.ts';
 import { priceIn } from './price.ts';
-import { countOf, opened, tap, type Shop, type Tap, type Till } from './till.ts';
+import { countOf, dueOf, opened, tap, type Shop, type Tap, type Till } from './till.ts';
 
 /**
  * The shop example in a visitor's hands: each tap goes to the till, and the phone, the bags on the counter and the slip
- * beside it are drawn from what it says. The dragon hops when an order is placed, and coughs when the app dies.
+ * the till beside it prints are drawn from what it says. The dragon hops when an order is placed, and coughs when the app dies.
  */
 
 type Slips = Record<'start' | 'cart' | 'ready' | 'placed' | 'dead' | 'fixed', [string, string]>;
@@ -86,6 +86,12 @@ for (const play of document.querySelectorAll<HTMLElement>('[data-play]')) {
       place.hidden = !placed.hidden;
       placed.textContent = `Order placed: ${priceIn(till.placed ?? 0)}`;
     }
+    const due = dueOf(shop, till);
+    const shown = $<HTMLElement>('[data-due]');
+    if (shown) {
+      shown.textContent = due === undefined ? '$--.--' : priceIn(due);
+      shown.toggleAttribute('data-lost', due === undefined);
+    }
     // the counter has room for three
     if (till.screen !== 'dead') {
       play.removeAttribute('data-fell');
@@ -104,8 +110,11 @@ for (const play of document.querySelectorAll<HTMLElement>('[data-play]')) {
     if (till.screen !== before.screen)
       $(`[data-is="${till.screen}"]`)?.focus({ preventScroll: true });
     if (till.screen === 'dead') document.dispatchEvent(new CustomEvent(BROKE));
-    else if (till.placed !== undefined && before.placed === undefined)
+    else if (till.placed !== undefined && before.placed === undefined) {
+      // Place order gave its place to what it came to, which is said next
+      $('[data-placed]')?.focus({ preventScroll: true });
       document.dispatchEvent(new CustomEvent(HOP));
+    }
   };
 
   play.addEventListener('click', (event) => {

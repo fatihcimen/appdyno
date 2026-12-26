@@ -4,7 +4,7 @@ import type { HomeWords } from './en.ts';
 export const tr: HomeWords = {
   hero: {
     title: 'Yapay zekâ ajanınıza bir telefon verin.',
-    sub: 'Uygulamanızı denemesini isteyin. Simulator’da ya da gerçek telefonda adım adım gezer, neyin neden bozulduğunu gösterir, geriye bir test bırakır.',
+    sub: 'iOS ya da Android uygulamanızı denemesini isteyin. Simulator’da ya da gerçek telefonda adım adım gezer, neyin neden bozulduğunu gösterir, geriye bir test bırakır.',
     route: '{names} kullanıyorsanız bunu terminale yapıştırın:',
     mac: 'Mac uygulamasını indirin',
     macNeeds:
@@ -35,7 +35,7 @@ export const tr: HomeWords = {
     notes: {
       ask: [
         'Kendi cümlenizle söyleyin',
-        'Script yok, selector yok. Ajan ekranı okur, nereye dokunacağını kendisi bulur.',
+        'Yazacağınız bir script yok. Ajan ekranı okur, nereye dokunacağını kendisi bulur.',
       ],
       act: [
         'Dokunur, sonra bakar',
@@ -71,7 +71,6 @@ export const tr: HomeWords = {
   asks: {
     title: 'Siz olsanız ne sorardınız?',
     sub: 'Hepsi bugün çalışıyor. Birini kopyalayıp kendi uygulamanızda deneyin.',
-    copy: 'Soruyu kopyala',
     items: [
       {
         ask: 'Neden çöktü?',
@@ -158,9 +157,9 @@ export const tr: HomeWords = {
     ],
   },
   trust: {
-    title: 'Her şey Mac’inizde kalır.',
+    title: 'appdyno verilerinizi hiçbir yere göndermez.',
     items: [
-      'Bulut yok, hesap yok, telemetri yok.',
+      'Bulut yok, hesap yok, telemetri yok. Ajanın okudukları, ona gösterdiğiniz her şey gibi, kullandığınız yapay zekâ uygulamasına gider.',
       'Hangi cihaza, uygulamaya ve bağlantıya dokunabileceğine siz karar verirsiniz.',
       'Veri kaybettiren her işi bir kişi onaylar. Hiçbir araç bir cihazı silmez.',
     ],
@@ -188,7 +187,7 @@ export const tr: HomeWords = {
       },
       {
         q: 'Çalıştırmak için ne gerekir?',
-        a: 'Bir Mac ya da, yalnızca Android için, Linux; ve Node 22 ya da daha yenisi. Mac uygulaması kendi Node’unu taşır; Apple silicon üzerinde macOS 13.5 ya da daha yenisiyle çalışır. iOS için Xcode, Android için adb gerekir.',
+        a: 'Bir Mac ya da, yalnızca Android için, Linux; ve Node 22 ya da daha yenisi. Mac uygulamasıyla Node birlikte gelir; uygulama Apple silicon üzerinde macOS 13.5 ya da daha yenisiyle çalışır. iOS için Xcode, Android için adb gerekir.',
       },
       {
         q: 'Uygulamamı değiştirmem gerekir mi?',
@@ -200,11 +199,11 @@ export const tr: HomeWords = {
       },
       {
         q: 'Erişilebilirliği denetler mi?',
-        a: 'Evet. Bir ekranı WCAG 2.2’ye göre değerlendirir, her bulgunun ne kadar emin olduğunu ve neyin ölçüldüğünü söyler, değiştirilecek API’yi adlandırır. Depoda tutulan bir baseline, CI’ı yalnızca yeni bir bulguda başarısız kılar. Hiçbir yanıt uygunluk iddia etmez.',
+        a: 'Evet. Bir ekranı WCAG 2.2’ye göre değerlendirir, her bulgunun ne kadar kesin olduğunu ve neyin ölçüldüğünü söyler, değiştirilecek API’yi adlandırır. Depoda tutulan bir baseline, CI’ı yalnızca yeni bir bulguda başarısız kılar. Hiçbir yanıt uygunluk iddia etmez.',
       },
       {
         q: 'Ücretsiz mi, verilerim nereye gidiyor?',
-        a: 'appdyno ücretsizdir ve MIT lisansıyla açık kaynaktır. Mac’inizde çalışır, kendisi hiçbir yere veri göndermez. Ajanın okudukları, örneğin ekrandaki yazılar ya da bir log, ona gösterdiğiniz her şey gibi kullandığınız yapay zekâ uygulamasına gider.',
+        a: 'appdyno ücretsizdir ve MIT lisansıyla açık kaynaktır. Mac’inizde çalışır, verilerinizi kendisi hiçbir yere göndermez. Ajanın okudukları, örneğin ekrandaki yazılar ya da bir log, ona gösterdiğiniz her şey gibi kullandığınız yapay zekâ uygulamasına gider.',
       },
       {
         q: 'Bir ajan telefonumu silebilir mi?',

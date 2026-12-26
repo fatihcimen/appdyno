@@ -49,6 +49,13 @@ export const totalOf = ({ goods, discounts }: Shop, cart: Cart, fixed: boolean) 
   return sum;
 };
 
+/**
+ * What the till on the counter shows, in cents: what is in the cart, or what was just paid. Nothing where it cannot be
+ * added up, which is seen from the third bag on, before Place order dies of it.
+ */
+export const dueOf = (shop: Shop, till: Till) =>
+  till.placed ?? totalOf(shop, till.cart, till.fixed);
+
 const to = (till: Till, screen: Screen): Till => ({
   ...till,
   screen,

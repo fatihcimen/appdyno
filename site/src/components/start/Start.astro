@@ -5,6 +5,7 @@ import { words } from '../../i18n/index.ts';
 import { start } from '../../i18n/start/index.ts';
 import Page from '../../layouts/Page.astro';
 import { INSTALL, MAC_APP, pathIn, type Lang } from '../../site.ts';
+import Ask from '../site/Ask.astro';
 import Code from '../site/Code.astro';
 import Install from '../site/Install.astro';
 
@@ -42,12 +43,13 @@ const LIBRARY = [
         <li>
           <p>{s.client.steps[0]}</p>
           <Install t={t} command={INSTALL} />
-          <p class="small">{s.client.dry} <code>npx -y appdyno install --dry-run</code></p>
+          <p class="small">{s.client.dry} <code>npx -y appdyno install <span class="flag">--dry-run</span></code></p>
         </li>
         <li><p>{s.client.steps[1]}</p></li>
         <li>
           <p>{s.client.steps[2]}</p>
-          <p class="ask">“{s.client.ask}”</p>
+          <Ask t={t} text={s.client.ask} />
+          <p class="small"><a href="#device">{s.client.first}</a></p>
         </li>
       </ol>
     </div>
@@ -185,6 +187,9 @@ const LIBRARY = [
   .front .works {
     color: var(--shop-ink-2);
   }
+  .flag {
+    white-space: nowrap;
+  }
   /* a sheet of paper on the counter, its steps numbered in the shop's own face */
   .sheet {
     margin: 0;
@@ -217,9 +222,6 @@ const LIBRARY = [
     width: 40px;
     font: 800 2.5rem / 1 var(--f-display);
     color: var(--link);
-  }
-  .ask {
-    font: 800 var(--t-h3) / 1.3 var(--f-display);
   }
   .grid {
     display: grid;

@@ -45,6 +45,7 @@ export const en = {
     copy: 'Copy',
     copied: 'Copied',
     copyLabel: 'Copy the command',
+    copyAsk: 'Copy the question',
     needs:
       'On a Mac with Node 22 or newer. It asks which of your AI apps to connect. They talk to it over MCP, the open standard for giving agents tools.',
   },
@@ -93,7 +94,7 @@ export const en = {
   },
   notFound: {
     title: 'Page not found',
-    text: 'There is no page at this address.',
+    text: 'There is no page at this address. The dragon says it didn’t do it.',
     home: 'Home',
     docs: 'Docs',
   },

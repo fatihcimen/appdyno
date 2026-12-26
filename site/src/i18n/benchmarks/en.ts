@@ -5,7 +5,7 @@ export const en = {
   description:
     'How long each call takes on four kinds of device, open-source apps measured as their repositories build them, and long sessions, each with its date.',
   heading: 'Benchmarks',
-  sub: 'What was run, on what, and when. The figures are the README’s own, read again each time this site is built.',
+  sub: 'Every figure says what was run, on what, and when.',
   speed: { title: 'How long a call takes' },
   apps: { title: 'Real apps, measured', link: 'Measuring performance' },
   run: {
@@ -14,6 +14,7 @@ export const en = {
     device: 'Device',
   },
   method: 'How it was run',
+  table: 'The same times as a table',
 };
 
 export type BenchWords = typeof en;

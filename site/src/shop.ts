@@ -43,9 +43,6 @@ export const FLOW = shop('flows/checkout.flow').trimEnd().split('\n');
 /** The command the README gives to replay it. */
 export const REPLAY = /^npx -y appdyno test .+$/m.exec(shop('README.md'))?.[0] ?? '';
 
-/** A time as the recording writes it: 1,378 ms. */
-export const msOf = (ms: number) => `${ms.toLocaleString('en-US')} ms`;
-
 const app = shop('Shop/ShopApp.swift');
 
 /** The app's catalog, as its source lists it: each product's name and price in cents. */
@@ -63,4 +60,4 @@ export const DELIVER = [
   ...(/Section\("Deliver to"\) \{([^}]+)\}/.exec(app)?.[1] ?? '').matchAll(/Text\("([^"]+)"\)/g),
 ].map(([, line = '']) => line);
 
-export { priceIn as priceOf } from './components/shop/price.ts';
+export { msIn as msOf, priceIn as priceOf } from './components/shop/price.ts';

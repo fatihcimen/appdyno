@@ -2,7 +2,7 @@
 export const en = {
   hero: {
     title: 'Give your AI agent a phone.',
-    sub: 'Ask it to try your app. It taps through on a simulator or a real phone, shows you what broke and why, and leaves a test behind.',
+    sub: 'Ask it to try your iOS or Android app. It taps through on a simulator or a real phone, shows you what broke and why, and leaves a test behind.',
     route: 'Using {names}? Paste this in a terminal:',
     mac: 'Download the Mac app',
     macNeeds: 'Free and open source. The Mac app needs Apple silicon and macOS 13.5 or newer.',
@@ -39,7 +39,7 @@ export const en = {
     notes: {
       ask: [
         'Say it your way',
-        'No script and no selectors. The agent reads the screen and works out the taps.',
+        'No script to write. The agent reads the screen and works out the taps.',
       ],
       act: [
         'It taps, then looks',
@@ -74,7 +74,6 @@ export const en = {
   asks: {
     title: 'What would you ask it?',
     sub: 'These all work today. Copy one and try it on your own app.',
-    copy: 'Copy the question',
     items: [
       {
         ask: 'Why did it crash?',
@@ -152,9 +151,9 @@ export const en = {
     ],
   },
   trust: {
-    title: 'It stays on your Mac.',
+    title: 'appdyno sends nothing of yours anywhere.',
     items: [
-      'No cloud, no account and no telemetry.',
+      'No cloud, no account and no telemetry. What the agent reads goes to the AI app you use, as anything you show it does.',
       'You decide which devices, apps and links it may touch.',
       'A person approves anything that loses data. No tool erases a device.',
     ],
@@ -182,7 +181,7 @@ export const en = {
       },
       {
         q: 'What do I need to run it?',
-        a: 'A Mac, or Linux for Android alone, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
+        a: 'A Mac, or Linux for Android alone, and Node 22 or newer. The Mac app has Node in it, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
       },
       {
         q: 'Do I have to change my app?',
@@ -198,7 +197,7 @@ export const en = {
       },
       {
         q: 'Is it free, and where does my data go?',
-        a: 'appdyno is free and open source under the MIT license. It runs on your Mac and sends nothing anywhere itself. What the agent reads, such as the text on the screen or a log, goes to the AI app you use, as anything you show it does.',
+        a: 'appdyno is free and open source under the MIT license. It runs on your Mac and sends nothing of yours anywhere itself. What the agent reads, such as the text on the screen or a log, goes to the AI app you use, as anything you show it does.',
       },
       {
         q: 'Can an agent erase my phone?',

@@ -5,7 +5,7 @@ export const en = {
   description:
     'Add appdyno to {names}, or use it from the command line, TypeScript or the Mac app, then get a device ready.',
   heading: 'Get started',
-  sub: 'Three steps, a couple of minutes. You need a Mac, or Linux for Android alone, and a device to drive.',
+  sub: 'Three steps, a couple of minutes. You need Node 22 or newer on a Mac, or on Linux for Android alone, and a device to drive.',
   other: 'Without an AI client',
   otherSub: 'The same tools, from a terminal, from TypeScript or from a window.',
   ways: {
@@ -19,20 +19,21 @@ export const en = {
       'Restart the client.',
       'Start a simulator or an emulator, or connect a phone, and ask:',
     ],
+    first: 'First time with this device? Get it ready',
     dry: 'The change, shown first and written nowhere:',
     ask: 'List the devices, then open my app and tell me what is on the screen.',
     each: 'Or set your client up by hand',
-    works: 'Tested with {every}. Any client that speaks MCP works the same way.',
+    works: 'Tested with {every}. {untried} and others should work and were not tried.',
     any: 'Any other client: add this to its server list.',
     guide: 'Every client, step by step',
   },
   cli: {
     text: 'Every tool as a command, and flows that run in CI with no model.',
-    link: 'The command line, in full',
+    link: 'Everything the command line does',
   },
   library: {
     text: 'Typed calls to every tool, for your own scripts and tests.',
-    link: 'The library, in full',
+    link: 'Everything the library does',
   },
   mac: {
     text: 'Every device in one window, no terminal needed. It connects your AI clients from its menu bar.',

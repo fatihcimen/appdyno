@@ -8,30 +8,57 @@ interface Props {
 }
 const { lang, h } = Astro.props;
 const { devices: d } = h;
+/** A device as drawn on the shelf, in its order: where its body stands, its corners, and its window on the Mac. */
+const KINDS = [
+  { x: 43, y: 40, w: 64, h: 128, r: 13, island: true, window: true },
+  { x: 37, y: 16, w: 78, h: 160, r: 16, island: true, window: false },
+  { x: 43, y: 40, w: 64, h: 128, r: 9, island: false, window: true },
+  { x: 36, y: 12, w: 80, h: 164, r: 11, island: false, window: false },
+] as const;
+/** The rows of the app each has open. */
+const ROWS = 5;
 ---
 
-{/* Where it runs: each kind of device with what it needs and its guide, and the limits in the same place. */}
+{/* Where it runs: the four kinds of device on one shelf, each with the same app on it, what it needs and its guide, and the limits in the same place. */}
 <section class="section devices" id="devices">
   <div class="wrap">
     <div class="head">
       <h2 data-perch>{d.title}</h2>
       <p>{d.sub}</p>
     </div>
-    <ul class="kinds">
+    <ul class="shelf">
       {
-        d.kinds.map(([name, needs, guide], i) => (
-          <li>
-            <a href={pathIn(lang, guide ?? '/docs/')}>
-              <svg viewBox="0 0 64 104" aria-hidden="true" class:list={{ real: i % 2 }}>
-                <rect x="3" y="3" width="58" height="98" rx={i < 2 ? 14 : 9} />
-                {i < 2 ? <path d="M24 12h16" /> : <circle cx="32" cy="12" r="2" />}
-                {i % 2 ? <path d="M22 60l7 7 14-15" /> : <path d="M20 44h24v16H20zM27 67h10M32 60v7" />}
-              </svg>
-              <b>{name}</b>
-            </a>
-            <span>{needs}</span>
-          </li>
-        ))
+        d.kinds.map(([name, needs, guide], i) => {
+          const { x, y, w, h, r, island, window } = KINDS[i % KINDS.length] ?? KINDS[0];
+          return (
+            <li>
+              <a href={pathIn(lang, guide ?? '/docs/')}>
+                <svg viewBox="0 0 150 176" aria-hidden="true">
+                  {window && (
+                    <>
+                      <rect x="3" y="14" width="144" height="162" rx="10" class="window" />
+                      <path d="M3 32V24a10 10 0 0 1 10-10h124a10 10 0 0 1 10 10v8z" class="title" />
+                      {[13, 22, 31].map((cx) => <circle cx={cx} cy="23" r="2.6" class="light" />)}
+                    </>
+                  )}
+                  <rect x={x} y={y} width={w} height={h} rx={r} class="body outer" />
+                  <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx={r - 4} class="glass" />
+                  {island ? <rect x={x + w / 2 - 9} y={y + 8} width="18" height="5" rx="2.5" class="body" /> : <circle cx={x + w / 2} cy={y + 11} r="2.6" class="body" />}
+                  <rect x={x + 11} y={y + 22} width={w * 0.36} height="6" rx="3" class="ink" />
+                  <rect x={x + 9} y={y + 34} width={w - 18} height={ROWS * 13} rx="5" class="card" />
+                  {Array.from({ length: ROWS }, (_, row) => (
+                    <>
+                      <rect x={x + 14} y={y + 39 + row * 13} width={w * (0.3 - (row % 3) * 0.05)} height="3.4" rx="1.7" class="line" />
+                      <rect x={x + w - 24} y={y + 39 + row * 13} width="9" height="3.4" rx="1.7" class="price" />
+                    </>
+                  ))}
+                </svg>
+                <b>{name}</b>
+              </a>
+              <span>{needs}</span>
+            </li>
+          );
+        })
       }
     </ul>
     <div class="foot">
@@ -45,43 +72,99 @@ const { devices: d } = h;
 </section>
 
 <style>
-  .kinds {
+  /* one plank, a piece of it under each device, and each one's name stuck to its front */
+  .shelf {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--s-6);
+    row-gap: var(--s-6);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .kinds li {
+  .shelf li {
     display: grid;
     align-content: start;
-    gap: var(--s-2);
+    gap: var(--s-3);
     color: var(--ink-2);
   }
-  .kinds a {
-    display: grid;
-    gap: var(--s-4);
-    color: var(--ink);
-    font-size: 1.125rem;
-    text-decoration-color: var(--line-strong);
+  .shelf li > span {
+    padding-right: var(--s-6);
   }
-  .kinds svg {
-    width: 64px;
-    fill: var(--surface);
-    stroke: var(--ink);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .shelf a {
+    --device: min(200px, 82%);
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--device);
+    justify-items: center;
+    color: var(--slip-ink);
+  }
+  .shelf svg {
+    width: 100%;
+    transform-origin: 50% 100%;
     transition: translate var(--d-2) var(--ease), rotate var(--d-2) var(--ease);
   }
-  .kinds svg.real {
-    fill: var(--shop);
-    stroke: var(--shop-ink);
+  .shelf a::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 34px;
+    background: light-dark(var(--night), #2c3263);
   }
-  .kinds a:hover svg {
-    translate: 0 -6px;
-    rotate: -4deg;
+  .shelf li:first-child a::before {
+    border-radius: 5px 0 0 5px;
+  }
+  .shelf li:last-child a::before {
+    border-radius: 0 5px 5px 0;
+  }
+  .shelf b {
+    position: relative;
+    margin: 5px 0;
+    padding: 0 var(--s-3);
+    background: var(--slip);
+    border-radius: 3px;
+    line-height: 24px;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .shelf a:hover svg {
+    translate: 0 -8px;
+    rotate: -2.5deg;
+  }
+  .shelf a:hover b {
+    text-decoration-color: currentColor;
+  }
+  .window {
+    fill: light-dark(#ffffff, #1f2444);
+    stroke: light-dark(#c3c9e6, #3a4070);
+    stroke-width: 1.5;
+  }
+  .title {
+    fill: light-dark(#dfe3f3, #2c3263);
+  }
+  .light {
+    fill: light-dark(#a9b0d6, #6a72a8);
+  }
+  .body {
+    fill: light-dark(#12142b, #05060f);
+  }
+  .outer {
+    stroke: light-dark(transparent, #565d92);
+    stroke-width: 2;
+  }
+  .glass {
+    fill: var(--app);
+  }
+  .card {
+    fill: var(--app-card);
+  }
+  .ink {
+    fill: var(--app-ink);
+  }
+  .line {
+    fill: #8d8d98;
+  }
+  .price {
+    fill: var(--app-tint);
   }
   .foot {
     display: grid;
@@ -104,23 +187,27 @@ const { devices: d } = h;
     padding-left: 1.1em;
   }
   @media (max-width: 900px) {
-    .kinds {
+    .shelf {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .shelf li:nth-child(odd) a::before {
+      border-radius: 5px 0 0 5px;
+    }
+    .shelf li:nth-child(even) a::before {
+      border-radius: 0 5px 5px 0;
     }
     .foot {
       grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 480px) {
-    .kinds {
-      grid-template-columns: minmax(0, 1fr);
+    .shelf li > span {
+      padding-right: var(--s-3);
+      font-size: var(--t-small);
     }
-    .kinds a {
-      grid-template-columns: 44px 1fr;
-      align-items: center;
-    }
-    .kinds svg {
-      width: 40px;
+    .shelf b {
+      padding-inline: var(--s-2);
+      font-size: var(--t-small);
     }
   }
 </style>

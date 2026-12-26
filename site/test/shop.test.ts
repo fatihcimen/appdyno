@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { opened, tap, totalOf, type Tap, type Till } from '../src/components/shop/till.ts';
-import { CATALOG, DISCOUNTS, FLOW, priceOf } from '../src/shop.ts';
+import { dueOf, opened, tap, totalOf, type Tap, type Till } from '../src/components/shop/till.ts';
+import { CATALOG, DISCOUNTS, FLOW, msOf, priceOf } from '../src/shop.ts';
 
 const shop = { goods: CATALOG, discounts: DISCOUNTS };
 const play = (taps: Tap[], from: Till = opened()) =>
@@ -45,6 +45,24 @@ test('one product three times breaks, three products once each do not', () => {
   ]);
   const till = play([...each, { on: 'cart' }, { on: 'checkout' }, { on: 'place' }]);
   assert.equal(till.placed, 1450 + 4900 + 2200);
+});
+
+test('the till on the counter shows what is due, then what was paid, and nothing it cannot add up', () => {
+  const due = (taps: Tap[], from?: Till) => dueOf(shop, play(taps, from));
+  assert.equal(due([]), 0);
+  assert.equal(due(order(2).slice(0, 3)), 2755);
+  assert.equal(due(order(2)), 2755);
+  // the third bag is where the discounts end, before the app has died of it, and after
+  assert.equal(due(order(3).slice(0, 4)), undefined);
+  assert.equal(due(order(3)), undefined);
+  assert.equal(due(order(3), opened(true)), 4133);
+  assert.equal(due([...order(3), { on: 'open' }]), 0);
+});
+
+test("a call's time is written as its reader writes a number", () => {
+  assert.equal(msOf(13596, 'en'), '13,596 ms');
+  assert.equal(msOf(13596, 'tr'), '13.596 ms');
+  assert.equal(msOf(161, 'tr'), '161 ms');
 });
 
 test('with the fix in, three bags are placed at the price the flow asserts', () => {

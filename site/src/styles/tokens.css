@@ -61,6 +61,8 @@
   --shop-link: light-dark(#1f37b8, #ffcc3f);
   --counter: light-dark(#12163a, #0a0c1a);
   --counter-ink: #d6daf5;
+  /* a band of the page that is dark in either look, as the Mac app's */
+  --night: #12163a;
   /* paper: a slip, a receipt, a page of a test */
   --paper: light-dark(#ffffff, #20264f);
   /* the slip on the counter is lit at night too, so its words are the same navy in either look */

@@ -35,7 +35,10 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
         <p set:html={inline(speed.before)} />
       </div>
       <div class="body">
-        <Table table={speed} caption={b.speed.title} numeric={columns(speed.head.length, 1)} />
+        <details>
+          <summary>{b.table}</summary>
+          <Table table={speed} caption={b.speed.title} numeric={columns(speed.head.length, 1)} />
+        </details>
         {speed.after.map((paragraph) => <p set:html={linked(paragraph)} />)}
       </div>
     </div>
@@ -103,6 +106,14 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
     gap: var(--s-4);
     align-content: start;
     min-width: 0;
+  }
+  summary {
+    width: fit-content;
+    min-height: 44px;
+    align-content: center;
+    color: var(--link);
+    font-weight: 600;
+    cursor: pointer;
   }
   .body > p {
     color: var(--ink-2);
