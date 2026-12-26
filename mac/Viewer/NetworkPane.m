@@ -83,7 +83,8 @@ static NSArray<NSString *> *namesOf(id said) {
       [weak sayCompare];
     };
     _list.onSize = ^{
-      [weak keepRoom];
+      // before its rows are laid out anew: after, they were laid out twice in the pass
+      [weak keepLine];
       [weak fitBar];
     };
     _list.onKey = ^(NSString *key) {

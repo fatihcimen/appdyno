@@ -39,8 +39,18 @@ final class CardPage: NSScrollView {
     for (at, part) in parts.enumerated() { part.view.isHidden = at < first }
   }
 
+  /// Its parts are placed as it comes in sight, where they were asked for while another tab was shown.
+  override func viewDidUnhide() {
+    super.viewDidUnhide()
+    if isOwed { needsLayout = true }
+  }
+
+  private var isOwed = false
+
   override func layout() {
     super.layout()
+    isOwed = isHiddenOrHasHiddenAncestor
+    if isOwed { return }
     let wide = contentView.bounds.width, seen = contentView.bounds.height
     let highs = parts.map { $0.view.isHidden ? 0 : $0.high(max(wide - 2 * $0.side, 1)) }
     let above = parts.map { $0.view.isHidden ? 0 : $0.above }

@@ -66,6 +66,10 @@ private let takenWide = 3.0
     didSet { if taken != oldValue { needsDisplay = true } }
   }
 
+  var offers: (() -> [NSAccessibilityCustomAction])?
+
+  override open func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? { offers?() }
+
   /// Over the row's ground and its selection, under its cells, which begin past it.
   override open func draw(_ dirty: NSRect) {
     super.draw(dirty)
@@ -127,13 +131,21 @@ private let takenWide = 3.0
   func showWords(_ words: String, ink: NSColor, font: NSFont, mark: NSImage?) {
     let now = Shown(words: words, font: font, ink: ink, mark: mark)
     if now == shown { return }
+    if now.words != shown.words || now.font != shown.font { measured = nil }
     shown = now
     needsDisplay = true
   }
 
   var shownWords: String { words }
 
-  var needs: CGFloat { words.isEmpty ? 0 : wide(words) }
+  /// Its words' width once it was asked for, which each drawing of a path asks for and no drawing changes.
+  @nonobjc private var measured: CGFloat?
+  var needs: CGFloat {
+    if let measured { return measured }
+    let needs = words.isEmpty ? 0 : wide(words)
+    measured = needs
+    return needs
+  }
 
   private final func wide(_ said: String) -> CGFloat {
     ceil((said as NSString).size(withAttributes: [.font: font]).width)
