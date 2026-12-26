@@ -3,8 +3,11 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
   freeAt,
+  keptAsMade,
+  leanTurns,
   noteInAnswer,
   run,
+  type LeanAsk,
   type NewDevice,
   type Startable,
   type VirtualCatalog,
@@ -13,8 +16,15 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { IosRunnerLauncher } from './runner.js';
 import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './runtimes.js';
-import { LEAN_LISTS } from './lean-list.js';
-import { copyStore, forgetLaunchd, isLean, leanListOf, setLean } from './sim-lean.js';
+import { LEAN_FEATURES, LEAN_LISTS } from './lean-list.js';
+import {
+  copyStore,
+  forgetLaunchd,
+  isLean,
+  leanListOf,
+  setLean,
+  simulatorFeatures,
+} from './sim-lean.js';
 import { listedApps } from './sim-data.js';
 import { memoryNote } from './sim-memory.js';
 import { appsElsewhere, forgetApps } from './sim-settle.js';
@@ -168,6 +178,7 @@ export class Simulators implements VirtualDevices {
     return {
       models: types.map((t) => ({ id: t.identifier, name: t.name })),
       systems: [...toGet, ...systems],
+      features: LEAN_FEATURES,
       ...(offers && { free: await freeAt(homedir()) }),
       ...(offers?.unread && { unread: `Apple's list of simulator runtimes: ${offers.unread}` }),
     };
@@ -190,7 +201,11 @@ export class Simulators implements VirtualDevices {
   }
 
   /** A runtime not here, by an offer's build, is downloaded first where the person said yes to it (`fetch`). */
-  async create({ name, model, system, fetch, full }: NewDevice) {
+  async create({ name, model, system, fetch, full, keep }: NewDevice) {
+    const asFull = full ?? process.env.APPDYNO_FULL_SIMULATORS === '1';
+    const kept = asFull ? [] : keptAsMade('simulator', keep);
+    // a name it does not have is refused before anything is downloaded or made
+    leanTurns('simulator', { keep: kept });
     const offeredBuild = system && !system.startsWith('com.apple.');
     if (offeredBuild && !fetch)
       throw new DeviceError(
@@ -203,8 +218,8 @@ export class Simulators implements VirtualDevices {
       : system || (await this.simctl.runtimeFor(model));
     const made = name || typeName(model);
     const id = (await this.simctl.exec(['create', made, model, runtime])).trim();
-    if (!(full ?? process.env.APPDYNO_FULL_SIMULATORS === '1'))
-      noteInAnswer(await this.madeLean({ udid: id, name: made, state: 'Shutdown', runtime }));
+    if (!asFull)
+      noteInAnswer(await this.madeLean({ udid: id, name: made, state: 'Shutdown', runtime }, kept));
     return id;
   }
 
@@ -212,13 +227,15 @@ export class Simulators implements VirtualDevices {
    * One just made, lean before its first boot: launchd reads the jobs its store turns off as it boots, the first time
    * too, so it costs no boot of its own. One that could not be made lean says so, and stands, full.
    */
-  private async madeLean(sim: Simulator) {
+  private async madeLean(sim: Simulator, keep: readonly string[]) {
     const how = `appdyno simulator lean ${sim.udid} --undo turns them on`;
     try {
-      const { list, changed, runtime } = await setLean(this.simctl, sim);
-      return list
-        ? `made lean: ${String(changed.length)} services a test device does not use are off, its widgets and Live Activities with them (${how})`
-        : `made full: ${runtime} has no lean list here`;
+      const { list, off, runtime } = await setLean(this.simctl, sim, { keep });
+      if (!list) return `made full: ${runtime} has no lean list here`;
+      if (!off.length) return 'made full: every feature is kept on';
+      const but = keep.length ? ` but for ${keep.join(', ')}` : '';
+      const widgets = keep.includes('widgets') ? '' : ', its widgets and Live Activities with them';
+      return `made lean${but}: ${String(off.length)} services a test device does not use are off${widgets} (${how})`;
     } catch (e) {
       return `made full: ${e instanceof Error ? e.message : String(e)}`;
     }
@@ -261,6 +278,21 @@ export class Simulators implements VirtualDevices {
     await this.boot(udid);
     await appsElsewhere(list, udid, true);
     return true;
+  }
+
+  private async simulator(id: string) {
+    const found = (await this.simctl.listNow()).find((s) => s.udid === id);
+    if (!found) throw new DeviceError('NOT_FOUND', `no simulator ${id} on this Mac`);
+    return found;
+  }
+
+  async features(id: string) {
+    return simulatorFeatures(this.simctl, await this.simulator(id));
+  }
+
+  async setFeatures(id: string, ask: LeanAsk) {
+    await setLean(this.simctl, await this.simulator(id), ask);
+    return this.features(id);
   }
 
   async remove(id: string) {
