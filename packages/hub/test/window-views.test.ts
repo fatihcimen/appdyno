@@ -132,6 +132,19 @@ describe("a window's Views pane", () => {
     });
   });
 
+  it('keeps its button where the app would not start again, to be pressed once more', async () => {
+    const { pane, last, device } = paneOn(placing);
+    fronting(device, 'dev.app');
+    Object.assign(device.apps, {
+      appState: () => Promise.resolve('stopped'),
+      launchWith: () => Promise.reject(new Error('the app did not come to the front')),
+    });
+    pane.onWindow({ op: 'control', name: 'viewsProbe' });
+    const answer = await last();
+    expect(answer).toMatchObject({ ok: false, views: [], probe: true });
+    expect(answer?.text).toContain('the app did not come to the front');
+  });
+
   it("offers no probe for an app that is not the person's own, as the system's, and says what reads views", async () => {
     const { pane, last, device } = paneOn(() =>
       Promise.reject(new NoViewProbe('com.apple.Preferences runs without the view probe')),
