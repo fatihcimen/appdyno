@@ -85,6 +85,7 @@ Test ve ölçüm:
 | `measure`                    | kendi testleriniz çalışırken uygulamayı izler: bkz. [Elinizdeki testleri ölçmek](../guides/measure-your-tests.tr.md)               |
 | `perf`                       | performans kapısı, dashboard ve saklanan trace'ler: bkz. [Performans](perf.tr.md)                                                  |
 | `timeline`, `flight`         | video, dokunuşlar, kareler, istekler ve log tek sayfada: bkz. [Tek bir zaman çizelgesi](perf.tr.md#tek-bir-zaman-çizelgesi)        |
+| `debug`                      | çalışan uygulamada, komuttan komuta kalan bir hata ayıklayıcı: bkz. [Hata ayıklayıcı](debugger.tr.md)                              |
 | `bench`                      | bir Android cihazda okuma, dokunma ve yazma sürelerini ölçer                                                                       |
 
 - `passcode`, `figma token` ve `push setup` bir sırrı asla argüman olarak almaz. Parola ve Figma token'ı gizli bir istemden ya da standart girdinin tek bir satırından gelir.
@@ -129,6 +130,7 @@ appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--
 appdyno mirror close|status|stats
 appdyno pair [address code] [--device S] [--forget]
 appdyno hub [--focus] [--allow-devices RE]
+appdyno debug stacks|break|clear|wait|variables|evaluate|over|into|out|continue|detach [place] [--device S] [--app A] [--when C] [--hits N] [--frame N] [--seconds N]
 appdyno perf compare|baseline|budget [--app A] [--scenario S] [--device-class C] [--last N] [--replace] [--kind K] [--max N] [--min N] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir]
 appdyno perf why|reference [--app A] [--scenario S] [--device-class C] [--device S] [--dsym path] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir] [--share]
 appdyno perf comment --out file [--app A] [--scenario S] [--device-class C] [--min-samples N] [--measurements dir]

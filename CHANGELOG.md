@@ -6,6 +6,7 @@
 
 ### Added
 
+- A debugger, `debug_app` and `appdyno debug`, with no Xcode open. `stacks` says what each thread of the running app does, by function, file and line, and for a hang the line the main thread is held in. `break Cart.swift:31`, a function's name or `throw` stops the app there, and the tap that meets it answers with the stack and the variables; a crash is caught at its line. Then `variables`, `evaluate`, `over`, `into`, `out` and `continue`. While the app stands still other calls are refused at once with `APP_STOPPED`, and it always runs on: after `detach`, at the session's end, or when the server is killed. On a simulator and an iPhone's development builds; on Android the stacks of Kotlin and Java code. A crash was read from its report, with no values, and a hang was seen only from outside.
 - `appdyno install --check` starts what each MCP client on the machine runs, as that client would, and says whether it answered; with `--serial S` it then has that device's screen read through it, by a real call. Only the Mac app could try a client, and from the command line a wrong entry showed once the client was restarted and had no tools.
 - **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
 - With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
@@ -85,6 +86,7 @@
 
 ### Fixed
 
+- `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
 - What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
 - `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.

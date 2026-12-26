@@ -47,7 +47,7 @@ npx -y appdyno install --check --serial S   # and has that device read through i
 It changes no settings. For each client that has appdyno, it runs that client's own entry as the client would, and asks it for its tools. With `--serial`, it then has that one device's screen read, by a real call:
 
 ```text
-ok   Gemini CLI: its server started, lists 28 tools and read the screen of iPhone 17 Pro
+ok   Gemini CLI: its server started, lists 29 tools and read the screen of iPhone 17 Pro
 ```
 
 - It exits 1 where a server did not start, or where the device you named could not be read, and says why.

@@ -38,7 +38,7 @@ export const en = {
     docs: 'Docs',
     github: 'GitHub',
     start: 'Get started',
-    tools: 'See all 28 tools',
+    tools: 'See all 29 tools',
   },
   // the command a page offers to copy, and what its button says
   install: {

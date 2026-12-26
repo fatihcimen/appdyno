@@ -85,6 +85,7 @@ Testing and measuring:
 | `measure`                    | watches the app while your own tests run: see [Measure the tests you have](../guides/measure-your-tests.md)                         |
 | `perf`                       | the performance gate, the dashboard and kept traces: see [Performance](perf.md)                                                     |
 | `timeline`, `flight`         | video, touches, frames, requests and log on one page: see [One timeline](perf.md#one-timeline)                                      |
+| `debug`                      | a debugger on the running app, kept from command to command: see [The debugger](debugger.md)                                        |
 | `bench`                      | times reads, taps and typing on an Android device                                                                                   |
 
 - `passcode`, `figma token` and `push setup` never take a secret as an argument. A passcode and a Figma token come from a hidden prompt, or from one line of standard input.
@@ -129,6 +130,7 @@ appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--
 appdyno mirror close|status|stats
 appdyno pair [address code] [--device S] [--forget]
 appdyno hub [--focus] [--allow-devices RE]
+appdyno debug stacks|break|clear|wait|variables|evaluate|over|into|out|continue|detach [place] [--device S] [--app A] [--when C] [--hits N] [--frame N] [--seconds N]
 appdyno perf compare|baseline|budget [--app A] [--scenario S] [--device-class C] [--last N] [--replace] [--kind K] [--max N] [--min N] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir]
 appdyno perf why|reference [--app A] [--scenario S] [--device-class C] [--device S] [--dsym path] [--format text|json|junit] [--inconclusive fail|pass] [--min-samples N] [--measurements dir] [--share]
 appdyno perf comment --out file [--app A] [--scenario S] [--device-class C] [--min-samples N] [--measurements dir]

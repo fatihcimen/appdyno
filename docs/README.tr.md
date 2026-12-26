@@ -47,7 +47,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 | sayfa                                                        | içindekiler                                                             |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| [Araçlar](reference/tools.tr.md)                             | tek ekranda 28 araç, sonra her biri bir örnek ve yanıtıyla              |
+| [Araçlar](reference/tools.tr.md)                             | tek ekranda 29 araç, sonra her biri bir örnek ve yanıtıyla              |
 | [Yanıtlar ve hedefler](reference/answers.tr.md)              | bir işlemin yanıtı, bir öğenin nasıl bulunduğu, ret kodları             |
 | [Ekranı okumak](reference/screen.tr.md)                      | öğeler, ref'ler, native view'lar ve ekran görüntüleri                   |
 | [Erişilebilirlik denetimi](reference/accessibility.tr.md)    | WCAG'ye göre neyin ölçüldüğü                                            |
@@ -58,6 +58,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Yakalama nerede görür](reference/network-sources.tr.md)     | probe, proxy ve trace                                                   |
 | [Web görünümleri](reference/web-views.tr.md)                 | uygulama içindeki bir sayfayı okumak, dokunmak ve ölçmek                |
 | [Loglar ve crash'ler](reference/logs.tr.md)                  | hangi cihazdan ne okunduğu                                              |
+| [Hata ayıklayıcı](reference/debugger.tr.md)                  | çalışan bir uygulama neden çöktü, dondu ya da yanlış değer gösteriyor   |
 | [Simulator ve emulator'lar](reference/virtual-devices.tr.md) | başlatmak, hafifletmek, indirmek ve paylaşmak                           |
 | [Kişiye sorulanlar](reference/approvals.tr.md)               | nasıl sorulduğu ve nasıl önceden izin verileceği                        |
 | [Ayrıntılarıyla güvenlik](reference/security-details.tr.md)  | her sınır neyi tutar, bir yakalama neyi görür, ne indirilir             |

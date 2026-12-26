@@ -70,7 +70,7 @@ Bir engel mi var? `npx -y appdyno doctor` bu Mac'te neyin eksik olduğunu, [Soru
 
 Push bildirimi de gönderir, deep link açar; karanlık modu, yazı boyutunu, dili ya da yavaş bir ağı ayarlar ve ardından her birini geri koyar.
 
-28 aracın hepsi [araç başvurusunda](https://appdyno.dev/tr/docs/reference/tools/). Her biri aynı zamanda bir [komut](https://appdyno.dev/tr/docs/reference/cli/) ve [TypeScript kütüphanesinde](https://appdyno.dev/tr/docs/reference/library/) bir çağrıdır.
+29 aracın hepsi [araç başvurusunda](https://appdyno.dev/tr/docs/reference/tools/). Her biri aynı zamanda bir [komut](https://appdyno.dev/tr/docs/reference/cli/) ve [TypeScript kütüphanesinde](https://appdyno.dev/tr/docs/reference/library/) bir çağrıdır.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/one-call.tr.dark.svg">

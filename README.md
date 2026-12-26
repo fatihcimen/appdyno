@@ -70,7 +70,7 @@ Something in the way? `npx -y appdyno doctor` says what this Mac is missing, and
 
 It also sends push notifications, opens deep links, and sets dark mode, text size, language or a slow network, putting each back afterwards.
 
-All 28 tools are in the [tools reference](https://appdyno.dev/docs/reference/tools/). Each is also a [command](https://appdyno.dev/docs/reference/cli/) and a call in the [TypeScript library](https://appdyno.dev/docs/reference/library/).
+All 29 tools are in the [tools reference](https://appdyno.dev/docs/reference/tools/). Each is also a [command](https://appdyno.dev/docs/reference/cli/) and a call in the [TypeScript library](https://appdyno.dev/docs/reference/library/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/one-call.dark.svg">

@@ -47,7 +47,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 | page                                                          | what it holds                                                        |
 | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [Tools](reference/tools.md)                                   | the 28 tools on one screen, then each with an example and its answer |
+| [Tools](reference/tools.md)                                   | the 29 tools on one screen, then each with an example and its answer |
 | [Answers and targets](reference/answers.md)                   | what an action answers, how an element is found, refusal codes       |
 | [Reading the screen](reference/screen.md)                     | elements, refs, native views and screenshots                         |
 | [The accessibility audit](reference/accessibility.md)         | what is measured against WCAG                                        |
@@ -58,6 +58,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Where a capture sees requests](reference/network-sources.md) | the probe, the proxy and the trace                                   |
 | [Web views](reference/web-views.md)                           | read, tap, measure and script a page inside an app                   |
 | [Logs and crashes](reference/logs.md)                         | what is read from which device                                       |
+| [The debugger](reference/debugger.md)                         | why a running app crashed, hangs or shows a wrong value              |
 | [Simulators and emulators](reference/virtual-devices.md)      | start, slim down, download and share                                 |
 | [What asks the person](reference/approvals.md)                | how it asks, and how to allow it ahead                               |
 | [Security in detail](reference/security-details.md)           | what each limit holds, what a capture can see, what is fetched       |

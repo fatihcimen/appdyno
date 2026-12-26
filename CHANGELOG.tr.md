@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Xcode açmadan bir hata ayıklayıcı: `debug_app` ve `appdyno debug`. `stacks`, çalışan uygulamanın her thread'inin ne yaptığını fonksiyonu, dosyası ve satırıyla, bir donmada da ana thread'in takılı kaldığı satırı söyler. `break Cart.swift:31`, bir fonksiyonun adı ya da `throw` uygulamayı orada durdurur, oraya varan dokunuş çağrı yığını ve değişkenlerle yanıt verir; bir crash kendi satırında yakalanır. Ardından `variables`, `evaluate`, `over`, `into`, `out` ve `continue` gelir. Uygulama dururken öteki çağrılar hemen `APP_STOPPED` ile reddedilir ve uygulama her durumda çalışmayı sürdürür: `detach` sonrasında, oturum bitince ya da sunucu öldürülünce. Bir simulator'da ve bir iPhone'daki geliştirme build'lerinde çalışır; Android'de Kotlin ve Java kodunun çağrı yığınlarını okur. Bir crash değerleri olmadan, raporundan okunuyor, bir donma yalnızca dışarıdan görülüyordu.
 - `appdyno install --check`, makinedeki her MCP istemcisinin çalıştırdığını o istemcinin yapacağı gibi başlatır ve yanıt verip vermediğini söyler; `--serial S` ile ardından o cihazın ekranını gerçek bir çağrıyla onun üzerinden okutur. Bir istemciyi yalnızca Mac uygulaması deneyebiliyordu; komut satırında yanlış bir kayıt, istemci yeniden başlatılıp araçsız kalınca anlaşılıyordu.
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
@@ -85,6 +86,7 @@
 
 ### Düzeltilenler
 
+- Bir simulator'da uygulama çöktükten hemen sonra `launch_app` onu başlatıyor. Simulator eski süreci henüz temizlerken ara sıra `INTERNAL`, "did not return a process handle" ile başarısız oluyordu; artık bir saniye sonra bir kez daha deniyor.
 - Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
 - `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.

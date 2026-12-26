@@ -77,6 +77,7 @@ It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all giv
 - Everything on [the list of what asks first](docs/reference/tools.md#what-asks-the-person-first) is refused, and nobody is asked.
 - Nothing of a project's own runs on this Mac: no `manage_app build_and_run`, no `prepare` command of a flow, no `cleanup` command.
 - No script of the caller's runs in a web view (`inspect_app` `web_eval`). Reading a page and clicking by a selector go on.
+- No expression and no condition of the caller's runs in an app (`debug_app` `evaluate`, and `break` with `when`). Its stacks, breakpoints and values go on.
 - No CA goes on a device (`set_device` `certificate`), and no saved passcode is used.
 - An input on a power, emergency or erase control still asks, and is refused where nobody can be asked.
 
