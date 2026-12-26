@@ -144,7 +144,7 @@ Hub'ın Araçlar sayfasındaki **Flow'ları Çalıştır** bir klasörü çalı�
 - **Paylaş…** klasörün ne tuttuğunu listeler; videolar, loglar ve crash raporları, ekran ağaçları için birer işaret kutusuyla. Videolar işaretsiz başlar. Bir kopya paketler ve sistemin paylaşım sayfasına verir.
 - **Yeniden Çalıştır** dosyaları listeler ve seçtiğinizi, çalıştırmanın klasörünün yanındaki `appdyno-again` içine çalıştırır.
 
-Yeniden Çalıştır, başkasından gelen bir klasörün kötüye kullanabileceği şeyleri reddeder: kendisinin yazmadığı bir komut, göreli bir yolla adlandırılmış bir dosya ya da ortam dosyası, projenin dışındaki bir ortam dosyası ve `prepare` ya da `cleanup` komutu olan bir proje. Onları bir terminalden çalıştırın. Uygulama kabuğunuzun değişkenlerini görmez, bu yüzden değerler için `--env-file` kullanın.
+Yeniden Çalıştır, başkasından gelen bir klasörün kötüye kullanabileceği şeyleri reddeder: kendisinin yazmadığı bir komut, göreli bir yolla adlandırılmış bir dosya, build ya da ortam dosyası, İndirilenler'deki bir rapor gibi flow'un projesinin dışında duran bir çalıştırma klasörü, build ya da ortam dosyası, listesinin adlandırdığından başka bir dosya ya da cihaz ve `prepare` ya da `cleanup` komutu olan bir proje. Onları bir terminalden çalıştırın. Uygulama kabuğunuzun değişkenlerini görmez, bu yüzden değerler için `--env-file` kullanın.
 
 ## Yeniden denemeler
 

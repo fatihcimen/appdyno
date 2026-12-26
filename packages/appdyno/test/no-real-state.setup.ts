@@ -81,7 +81,7 @@ const isReal = (p: unknown): p is string | URL | Buffer => {
 const watch = (on: Record<string, unknown>, name: string, promised = false) => {
   const real = on[name];
   if (typeof real !== 'function') return;
-  on[name] = function (this: unknown, ...args: unknown[]) {
+  const watched = function (this: unknown, ...args: unknown[]) {
     const hit = args.slice(0, 2).find(isReal);
     if (hit === undefined) return real.apply(this, args) as unknown;
     if (!provoked.now) note(breachFile, `${name} ${String(hit)}\n`);
@@ -89,6 +89,9 @@ const watch = (on: Record<string, unknown>, name: string, promised = false) => {
     if (promised) return Promise.reject(refused);
     throw refused;
   };
+  // `realpathSync.native` is a call of its own, watched as the one it hangs on
+  on[name] = Object.assign(watched, real);
+  watch(on[name] as Record<string, unknown>, 'native');
 };
 
 for (const call of CALLS) {
