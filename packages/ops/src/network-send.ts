@@ -8,7 +8,7 @@ import { wayOf, type Capture } from './network-capture.js';
 import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
 import { packedBy, sentBody } from './network-kept.js';
 import type { Policy } from './policy.js';
-import { guardedLookup, isLoopback, serverName } from './proxy/reach.js';
+import { fromMac, guardedLookup, isLoopback, serverName } from './proxy/reach.js';
 import { HOP } from './proxy/wire.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
@@ -67,22 +67,29 @@ const answerOf = (res: IncomingMessage, by: Promise<void>) =>
 /**
  * A request sent from this Mac: no redirect followed, a server's certificate checked against this Mac's CAs whatever
  * the environment says, and a name that leads to this Mac's own loopback refused where the device's own loopback is not
- * this Mac's.
+ * this Mac's. An emulator's app reaches a server of this Mac at an address that is none here: it is dialled where it
+ * stands, and named in the request as the app names it.
  */
 function sendFrom(
   url: URL,
-  o: { method: string; headers: Record<string, string>; body?: Buffer | undefined; mine: boolean },
+  o: {
+    method: string;
+    headers: Record<string, string>;
+    body?: Buffer | undefined;
+    mine: boolean;
+    emulator: boolean;
+  },
 ) {
   const https = url.protocol === 'https:';
   let timer: NodeJS.Timeout | undefined;
   return new Promise<Answer>((resolve, reject) => {
     const host = url.hostname.replace(/^\[(.*)\]$/, '$1');
     const r = (https ? httpsRequest : httpRequest)({
-      host,
+      host: fromMac(host, o.emulator),
       port: url.port || (https ? 443 : 80),
       path: `${url.pathname}${url.search}`,
       method: o.method,
-      headers: o.headers,
+      headers: { Host: url.host, ...o.headers },
       ...(!o.mine && { lookup: guardedLookup() }),
       ...(https && { servername: serverName(host), rejectUnauthorized: true }),
     });
@@ -258,7 +265,8 @@ export async function sendAgain(
   const body = made.body === undefined ? undefined : Buffer.from(made.body);
   const headers = sentHeaders(made.headers, body);
   const started = Date.now();
-  const sent = await sendFrom(url, { method, headers, body, mine }).catch(
+  const emulator = s.device.virtual && !mine;
+  const sent = await sendFrom(url, { method, headers, body, mine, emulator }).catch(
     (x: unknown) => x as Error,
   );
   const ms = Date.now() - started;

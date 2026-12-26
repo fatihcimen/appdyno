@@ -39,6 +39,10 @@ export const serverName = (host: string) => (isIP(host) ? '' : host);
 /** The emulator's own name for the Mac's loopback, which an app on it reaches with no proxy too. */
 export const EMULATOR_HOST = '10.0.2.2';
 
+/** Where a request of a device's app is dialled from this Mac: an emulator's name for the Mac's loopback is none here. */
+export const fromMac = (host: string, emulator: boolean) =>
+  emulator && host === EMULATOR_HOST ? '127.0.0.1' : host;
+
 /**
  * Names looked up as the system does, but one that leads to this Mac's own loopback is not found: a device's app
  * means its own, and the proxy would hand it the Mac's local services.
