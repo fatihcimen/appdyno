@@ -139,6 +139,34 @@ static void checkMeasureRows(void) {
   [window orderOut:nil];
 }
 
+/// A finding's own words are the strongest of its row: what it fails is one quiet line under them, and how many say the
+/// same stands at the row's end.
+static void checkFindings(void) {
+  MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSZeroRect];
+  NSWindow *window = windowOf(pane, NSMakeSize(288, 700));
+  [pane show:MVAuditOf(3)];
+  [window layoutIfNeeded];
+  MVRow *row = pane.rows.count > 1 ? pane.rows[1] : nil;
+  MVCheck(@"audit: how many say the same is at a finding's end, not among its words", [row.ends isEqual:@"×2"] && ![row.detail containsString:@"×"], [NSString stringWithFormat:@"%@ | %@", row.detail, row.ends]);
+  NSTableView *table = [[pane valueForKey:@"_list"] valueForKey:@"_table"];
+  NSView *cell = [table viewAtColumn:0 row:1 makeIfNecessary:YES];
+  // the title's cap, on the line it shares with the count at the row's end
+  NSBitmapImageRep *rep = [cell bitmapImageRepForCachingDisplayInRect:cell.bounds];
+  [cell cacheDisplayInRect:cell.bounds toBitmapImageRep:rep];
+  double scale = rep.pixelsWide / NSWidth(cell.bounds);
+  NSRect under = [[cell valueForKey:@"beneathRect"] rectValue];
+  NSInteger inked = 0, filled = 0;
+  for (NSInteger x = (NSInteger)((NSWidth(cell.bounds) - 24) * scale); x < rep.pixelsWide; x++)
+    for (NSInteger y = 0; y < (NSInteger)(NSMinY(under) * scale); y++)
+      if ([rep colorAtX:x y:y].alphaComponent > 0.3) inked++;
+  for (NSInteger y = (NSInteger)(NSMinY(under) * scale); y < (NSInteger)(NSMaxY(under) * scale); y++) {
+    double alpha = [rep colorAtX:(NSInteger)((NSMinX(under) + 1) * scale) y:y].alphaComponent;
+    if (alpha > 0.03 && alpha < 0.12) filled++;
+  }
+  MVCheck(@"audit: its line under stands on no plates of its own, and the count is drawn at its end", inked > 4 && filled < 4, [NSString stringWithFormat:@"%ld inked at the end, %ld on a plate", (long)inked, (long)filled]);
+  [window orderOut:nil];
+}
+
 /// A mark that asks for care is amber, not the brown that words of it need.
 static void checkAmberMarks(void) {
   MVAuditPane *audit = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
@@ -157,4 +185,5 @@ void MVCheckFinishPanes(void) {
   checkUnread();
   checkMeasureRows();
   checkAmberMarks();
+  checkFindings();
 }

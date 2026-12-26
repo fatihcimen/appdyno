@@ -1,7 +1,7 @@
 // The Inspector's Apps, Logs, Data and Accessibility panes in the states a person meets past the first one each shows:
 // the apps awaited, one chosen with what is done to it, and a filter that finds none; the app's first line awaited and a
 // search that counts; a search of the app's data that finds nothing, a key that a write would quit the app for, and a
-// table's rows under their columns; the log and the data at Large text; findings with their chips, a check with settings
+// table's rows under their columns; the log and the data at Large text; findings, a check with settings
 // under way with its Stop, and what Check With Settings… and Update Baseline… ask first. Each is looked at as the sweep
 // looks at a surface, in a window of its own, so that the sweep's own pictures of the panes stand as they were.
 #import "AppsPane.h"
@@ -104,7 +104,7 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
   audit[@"baselineFile"] = file;
   audit[@"at"] = @1790000000000;
   [pane show:audit];
-  MVSweepLook(window.nsWindow, @"window: accessibility, findings and their chips");
+  MVSweepLook(window.nsWindow, @"window: accessibility, findings");
   [pane show:@{@"op": @"audit",
                @"state": @"moving",
                @"standard": @"wcag22-aa",
