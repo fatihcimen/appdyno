@@ -1,9 +1,8 @@
-import { must } from '@appdyno/core';
-import { FlowError, type Flow, type FlowSelector, type FlowStep } from './format.js';
+import type { FlowSelector, FlowStep } from './format.js';
 
-type Yaml = string | number | boolean | { [k: string]: Yaml | undefined };
+export type Yaml = string | number | boolean | { [k: string]: Yaml | undefined };
 
-const MAESTRO_KEYS: Record<string, string> = {
+export const MAESTRO_KEYS: Record<string, string> = {
   enter: 'Enter',
   home: 'Home',
   delete: 'Backspace',
@@ -15,10 +14,10 @@ const MAESTRO_KEYS: Record<string, string> = {
 };
 
 /** Maestro names the way the view scrolls; ours, like a swipe, the way the finger goes. */
-const SCROLL = { up: 'DOWN', down: 'UP', left: 'RIGHT', right: 'LEFT' } as const;
+export const SCROLL = { up: 'DOWN', down: 'UP', left: 'RIGHT', right: 'LEFT' } as const;
 const REGEX_CHAR = /[.*+?^${}()|[\]\\]/g;
 
-const unsupported = (why: string): never => {
+export const unsupported = (why: string): never => {
   throw new Error(why);
 };
 
@@ -55,7 +54,8 @@ const none = (st: FlowStep, ...args: string[]) => {
     if (st.args[a] !== undefined) unsupported(`Maestro YAML has no ${a} for ${st.action}`);
 };
 
-function commands(st: FlowStep): Yaml[] {
+/** A step as Maestro's commands, or a refusal that says what has no form there. */
+export function commandsOf(st: FlowStep): Yaml[] {
   // a list is a launch's alone, and refused there
   const a = st.args as Record<string, string | number | boolean>;
   switch (st.action) {
@@ -190,54 +190,4 @@ function commands(st: FlowStep): Yaml[] {
     case 'run':
       return unsupported(`${String(a.file)} was not read in`);
   }
-}
-
-const scalar = (v: string | number | boolean) =>
-  typeof v === 'string' ? JSON.stringify(v) : String(v);
-
-/** One command at this indent; a map's values below it. JSON's strings are YAML's double-quoted ones. */
-function write(value: Yaml, indent: string): string[] {
-  if (typeof value !== 'object') return [`${indent}${scalar(value)}`];
-  return Object.entries(value).flatMap(([k, v]) => {
-    if (v === undefined) return [];
-    return typeof v === 'object'
-      ? [`${indent}${k}:`, ...write(v, `${indent}  `)]
-      : [`${indent}${k}: ${scalar(v)}`];
-  });
-}
-
-/**
- * The flow as Maestro YAML, or a refusal naming every step it has no form for: an export that quietly
- * dropped a step would pass where the flow fails. Maestro's text is a whole-text match where ours also
- * takes a part of a label.
- */
-export function toMaestro(flow: Flow): string {
-  if (!flow.app) throw new FlowError('Maestro YAML needs an app: add app to the flow', 0);
-  // left out, the YAML would pass on a start the flow never had
-  const broken = flow.setup || flow.teardown ? ['its setup and teardown have no form there'] : [];
-  const lines = [
-    `appId: ${JSON.stringify(flow.app)}`,
-    ...(flow.tags.length > 0 ? ['tags:', ...flow.tags.map((t) => `  - ${t}`)] : []),
-    '---',
-    ...(flow.fresh === 'stop' ? ['- stopApp'] : flow.fresh === 'clear' ? ['- clearState'] : []),
-  ];
-  for (const [i, st] of flow.steps.entries()) {
-    try {
-      if (st.only) unsupported(`a step for ${st.only} alone has no checked form in Maestro YAML`);
-      if (st.selector?.role && (st.selector.id || st.selector.text))
-        lines.push(`# step ${i + 1}: role=${st.selector.role} left out, Maestro YAML has no role`);
-      for (const c of commands(st)) {
-        if (typeof c === 'string') lines.push(`- ${c}`);
-        else {
-          const [first, ...rest] = write(c, '  ');
-          lines.push(`- ${must(first, 'a command').trimStart()}`, ...rest);
-        }
-      }
-    } catch (e) {
-      broken.push(`step ${i + 1} (line ${st.line}, ${st.action}): ${(e as Error).message}`);
-    }
-  }
-  if (broken.length > 0)
-    throw new FlowError(`cannot export to Maestro YAML:\n${broken.join('\n')}`, 0);
-  return `${lines.join('\n')}\n`;
 }
