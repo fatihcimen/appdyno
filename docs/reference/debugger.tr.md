@@ -2,7 +2,7 @@
 
 [English](debugger.md)
 
-`debug_app` çalışan bir uygulamadan ne söyler, onu bir satırda nasıl durdurur ve uygulama nasıl bırakılır. Xcode penceresi gerekmez: arkasında Xcode'un kendi hata ayıklayıcısı LLDB çalışır.
+`debug_app` çalışan bir uygulamadan ne söyler, onu bir satırda nasıl durdurur ve nasıl bırakır. Arkasında Xcode'un LLDB'si çalışır: Xcode penceresi gerekmez.
 
 Bir ajan `debug_app` çağırır. Komut satırında bu `appdyno debug` olur.
 
@@ -88,15 +88,17 @@ Uygulama hiçbir zaman durmuş bırakılmaz. Şunlardan biri olur olmaz, içinde
 - 10 dakika boyunca duruşu kimse sormaz
 - komut satırında, 30 dakika boyunca hiçbir komut hata ayıklayıcıyı kullanmaz
 
-`manage_app` `stop` önce uygulamayı bırakır. Bir crash'te `continue`, crash'in gerçekleşmesine izin verir.
+Uygulamayı sonlandıran her şey önce onu bırakır: `manage_app` `stop`, `install`, `uninstall` ve `clear`. Bir crash'te `continue`, crash'in gerçekleşmesine izin verir.
+
+`run_steps` ve bir flow, uygulamanın durduğu yerde biter ve onu bakmanız için orada bırakır.
 
 ## Nerede çalışır
 
-| cihaz         | çağrı yığınları                                                 | breakpoint'ler, değerler, adımlar |
-| ------------- | --------------------------------------------------------------- | --------------------------------- |
-| iOS simulator | evet, uygulama çalışırken                                       | evet                              |
-| iPhone        | geliştirme için imzalı bir uygulama, saniyelerce durdurulur     | aynı uygulama                     |
-| Android       | hata ayıklanabilir bir uygulama: Kotlin ve Java, native kod yok | hayır. Android Studio kullanın    |
+| cihaz         | çağrı yığınları                                                                                    | breakpoint'ler, değerler, adımlar                  |
+| ------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| iOS simulator | evet, uygulama çalışırken                                                                          | evet                                               |
+| iPhone        | geliştirme için imzalı bir uygulama, saniyelerce durdurulur (henüz bir telefonda çalıştırılmadı)   | aynı uygulama (henüz bir telefonda çalıştırılmadı) |
+| Android       | hata ayıklanabilir bir uygulama: Kotlin ve Java, native kod yok (henüz bir cihazda çalıştırılmadı) | hayır. Android Studio kullanın                     |
 
 - Adlar ve satırlar bir debug build'den gelir. Bu Mac'teki bir release build için dSYM'i yeter. Hiçbiri yoksa yanıt hangi kütüphane için olduğunu söyler.
 - İlk breakpoint 5 ile 13 saniye sürer, çünkü LLDB uygulamanın sembollerini okur. Sonrakiler 2 saniyeden az sürer.
