@@ -108,6 +108,7 @@
 ### Fixed
 
 - `appdyno simulator lean`, its `--undo` and **Lighter** change nothing of a simulator that is starting or shutting down, and say so. What they wrote there could be lost, with an answer that said it was done.
+- A credential in a form's body is hidden to its field's end, whatever it holds: a `password` with a `)` or a `,`, and one with spaces where a HAR gives a form by its fields (`postData.params`). What followed was shown, and written into a saved HAR.
 - A credential's field in brackets, as `user[password]=abc`, `user%5Bpassword%5D=abc` or `user[token][value]=abc`, is hidden in a form's body, in an address and in a form sent in parts. Only a name that ended in the word itself was, and the password was shown.
 - A credential's value in JSON that a query or a form's field holds percent-encoded, as `variables=%7B%22token%22%3A%22abc%22%7D`, is hidden in each answer, in the Network window and in a saved HAR, and no rule made from a HAR asks for it. It was shown there, in an address too.
 - A `password` in a form sent in parts (`multipart/form-data`), and any other field there whose name is a credential's or is in `.appdyno/redact`, is hidden, all of its value. Where a HAR file held such a body it was shown as it is, and written so into a HAR saved from it; a capture of appdyno's own keeps no text of such a body.

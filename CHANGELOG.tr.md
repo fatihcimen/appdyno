@@ -108,6 +108,7 @@
 ### Düzeltilenler
 
 - `appdyno simulator lean`, `--undo`'su ve **Daha hafif**, açılmakta ya da kapanmakta olan bir simulator'da hiçbir şeyi değiştirmiyor ve bunu söylüyor. Orada yazdıkları, yapıldığını söyleyen bir yanıtla birlikte kaybolabiliyordu.
+- Form gövdesindeki bir kimlik bilgisi, ne içerirse içersin, alanının sonuna kadar gizleniyor: içinde `)` ya da `,` olan bir `password`, bir HAR'ın formu alanlarıyla verdiği yerde de (`postData.params`) boşluklu olanı. Ardından gelen kısım görünüyor, kaydedilen HAR'a da yazılıyordu.
 - Köşeli parantezle yazılan bir kimlik bilgisi alanı, `user[password]=abc`, `user%5Bpassword%5D=abc` ya da `user[token][value]=abc` gibi, form gövdesinde, adreste ve parçalı gönderilen formda gizleniyor. Yalnızca sözcüğün kendisiyle biten adlar gizleniyor, parola görünüyordu.
 - Bir sorgunun ya da form alanının yüzde kodlamasıyla taşıdığı JSON'daki kimlik bilgisi değeri, `variables=%7B%22token%22%3A%22abc%22%7D` gibi, her yanıtta, Ağ penceresinde ve kaydedilen HAR'da gizleniyor; HAR'dan yapılan hiçbir kural da onu sormuyor. Buralarda, adresin içinde bile, görünüyordu.
 - Parçalı gönderilen bir formdaki (`multipart/form-data`) `password` alanı ve adı bir kimlik bilgisinin olan ya da `.appdyno/redact` içinde geçen her alan, değerinin tamamıyla gizleniyor. Bir HAR dosyasında böyle bir gövde varsa olduğu gibi gösteriliyor, ondan kaydedilen HAR'a da öyle yazılıyordu; appdyno'nun kendi yakalaması böyle bir gövdenin metnini tutmuyor.

@@ -70,6 +70,8 @@ describe('a HAR file saved as another', () => {
           params: [
             { name: 'password', value: 's3cr3t' },
             { name: 'city', value: 'Iğdır' },
+            { name: 'user[password]', value: 'my s3cr3t\nphrase&a=b' },
+            { name: 'note', value: 'a & b\nc=d' },
           ],
         },
       },
@@ -96,6 +98,8 @@ describe('a HAR file saved as another', () => {
             params: [
               { name: 'password', value: '•••' },
               { name: 'city', value: 'Iğdır' },
+              { name: 'user[password]', value: '•••' },
+              { name: 'note', value: 'a & b\nc=d' },
             ],
           },
         },
