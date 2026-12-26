@@ -98,7 +98,8 @@ export const addSteps = (r: Recording, step: FlowStep | FlowStep[] | undefined) 
   for (const st of steps) {
     const last = r.state.steps.at(-1);
     // a stop of an app just stopped changes nothing, as a launch that starts it writes one after manage_app stop's
-    if (st.action === 'stop' && last?.action === 'stop' && app(last) === app(st)) continue;
+    const ended = last?.action === 'stop' || last?.action === 'clear';
+    if (st.action === 'stop' && ended && app(last) === app(st)) continue;
     r.add(st);
   }
   if (steps.length) keepRecording(r);

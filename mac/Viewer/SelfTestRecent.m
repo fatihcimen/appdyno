@@ -69,8 +69,8 @@ static void checkList(NSUserDefaults *store) {
 }
 
 static void checkOpens(NSUserDefaults *store) {
-  NSString *folder = folderOf(@[@"a.har", @"b.flow"]);
-  NSString *har = [folder stringByAppendingPathComponent:@"a.har"], *flow = [folder stringByAppendingPathComponent:@"b.flow"];
+  NSString *folder = folderOf(@[@"a.har", @"b.flow", @"c.yaml"]);
+  NSString *har = [folder stringByAppendingPathComponent:@"a.har"], *flow = [folder stringByAppendingPathComponent:@"b.flow"], *maestro = [folder stringByAppendingPathComponent:@"c.yaml"];
   MVRecentFiles *recent = [[MVRecentFiles alloc] initWithStore:store];
   [recent clearRecent:nil];
   NSMenu *menu = [NSMenu new];
@@ -78,15 +78,16 @@ static void checkOpens(NSUserDefaults *store) {
   MVCheck(@"recent: with none, Clear Menu stands alone and dimmed", menu.numberOfItems == 1 && ![recent validateMenuItem:menu.itemArray[0]], [titlesOf(recent) componentsJoinedByString:@" | "]);
 
   [recent note:har];
+  [recent note:maestro];
   [recent note:flow];
   MVHearsFiles *hub = [MVHearsFiles new];
   recent.opener = hub;
   [recent menuNeedsUpdate:menu];
-  NSMenuItem *flows = menu.itemArray[0], *hars = menu.itemArray[1];
-  BOOL dimmed = ![recent validateMenuItem:flows] && [flows.toolTip isEqual:MVWord(@"Choose a running device first.")] && [recent validateMenuItem:hars];
+  NSMenuItem *flows = menu.itemArray[0], *tests = menu.itemArray[1], *hars = menu.itemArray[2];
+  BOOL dimmed = ![recent validateMenuItem:flows] && [flows.toolTip isEqual:MVWord(@"Choose a running device first.")] && ![recent validateMenuItem:tests] && [recent validateMenuItem:hars];
   hub.opensFlows = YES;
-  MVCheck(@"recent: a flow waits for a device and says so, a HAR file does not", dimmed && [recent validateMenuItem:flows] && [flows.toolTip hasSuffix:@"b.flow"], flows.toolTip);
-  [menu performActionForItemAtIndex:1];
+  MVCheck(@"recent: a flow and a Maestro test wait for a device and say so, a HAR file does not", dimmed && [recent validateMenuItem:flows] && [recent validateMenuItem:tests] && [flows.toolTip hasSuffix:@"b.flow"], flows.toolTip);
+  [menu performActionForItemAtIndex:2];
   MVCheck(@"recent: an item opens its file", [hub.heard isEqual:har], hub.heard);
   [recent clearRecent:nil];
   MVCheck(@"recent: Clear Menu forgets them all", !recent.files.count, nil);

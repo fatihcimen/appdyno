@@ -290,7 +290,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
 commands:
 ${commandList()}
 
-operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines):
+operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines; appdyno run-flow import .maestro --to flows makes flows of Maestro's):
 ${listOf(ops)}`,
     );
     return asked ? 0 : 2;

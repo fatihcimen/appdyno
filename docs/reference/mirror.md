@@ -103,7 +103,7 @@ What you type goes to the device alone: no log, session record or list of calls 
 | Search Devices                                                      | ⌥⌘F             | the hub; Return chooses the first one found                        |
 | New Simulator, New Emulator                                         | ⌘N, ⌥⌘N         | the hub                                                            |
 | Open in New Window                                                  | ⇧⌘N             | the hub: a window of its own for the device                        |
-| Open…                                                               | ⌘O              | a run's report, a HAR file or a flow                               |
+| Open…                                                               | ⌘O              | a run's report, a HAR file, a flow or a Maestro test               |
 | Settings…                                                           | ⌘,              |                                                                    |
 | leave the device's screen                                           | ⌃⇥, ⌃⇧⇥         | to the window's next or previous part; ⇥ alone goes to the device  |
 

@@ -1,13 +1,17 @@
-import { basename } from 'node:path';
+import { existsSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { inCall, type Device, type ViewerOrder, type WindowControl } from '@appdyno/core';
 import { stepLine } from '@appdyno/flows';
 import {
   askInApp,
   ciLineOf,
+  importFlows,
   opsFor,
   ownReach,
   readFlow,
   ToolError,
+  writeNew,
+  type Policy,
   type ServerContext,
 } from '@appdyno/ops';
 import { toastOf } from './controls.js';
@@ -36,6 +40,26 @@ const goesOn = (line: string) => line.startsWith(GO_ON);
 
 /** A run's timings, as `run_flow run` answers them. */
 type Timing = { n: number; ms: number; skipped?: string };
+
+const MAESTRO = /\.ya?ml$/i;
+
+/**
+ * A Maestro test as a flow with a file of its own, which a Replay runs: made beside it, with the files it runs, by the
+ * writer of `run_flow import`. One that stands there stays, as a person may have written in it since.
+ */
+function fromMaestro(policy: Policy, file: string) {
+  const { flows, notes } = importFlows(policy, { file });
+  const own = flows.find((f) => f.from === resolve(file))?.to;
+  if (own === undefined) throw new Error(`${file}: not a Maestro flow`);
+  const before = existsSync(own);
+  for (const f of flows) if (!existsSync(f.to)) writeNew(f.to, f.text, false);
+  const look = notes.length > 0 ? `: ${notes.length} to look at` : '';
+  const name = basename(own);
+  return {
+    file: own,
+    said: before ? `Opened ${name}, made before` : `Made ${name} from Maestro YAML${look}`,
+  };
+}
 
 /**
  * A flow's file run again from the Flow pane, as `run_flow run` runs it for an agent: each step's outcome and time as it
@@ -154,16 +178,11 @@ export function windowReplay(
         else if (stop) say('Wait for the replay to end, or stop it');
         else
           try {
-            const { lines, rows } = read(m.file);
-            tell({
-              op: 'flow',
-              on: false,
-              starting: false,
-              look: [],
-              file: m.file,
-              lines,
-              steps: rows,
-            });
+            const made = MAESTRO.test(m.file) ? fromMaestro(policy, m.file) : undefined;
+            const file = made?.file ?? m.file;
+            const { lines, rows } = read(file);
+            tell({ op: 'flow', on: false, starting: false, look: [], file, lines, steps: rows });
+            if (made) tell(toastOf(made.said, file));
           } catch (e) {
             say(e instanceof Error ? e.message : String(e));
           }

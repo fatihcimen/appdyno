@@ -59,7 +59,7 @@ import AppKit
     guard let file = item.representedObject as? String else { return !files.isEmpty }
     // a window still connecting opens nothing yet
     guard let opener else { return false }
-    let opens = opener.opensFlows || !file.hasSuffix(".flow")
+    let opens = opener.opensFlows || MVHarKinds().contains((file as NSString).pathExtension.lowercased())
     item.toolTip = opens ? Self.short(file) : MVWord("Choose a running device first.")
     return opens
   }
