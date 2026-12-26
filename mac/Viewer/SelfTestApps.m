@@ -88,6 +88,7 @@ static void checkAppActs(MVAppsPane *pane) {
   }];
   NSPoint at = [list pointOfRow:settings];
   NSMenu *menu = [table menuForEvent:[NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:at modifierFlags:0 timestamp:0 windowNumber:pane.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]];
+  if ([menu.delegate respondsToSelector:@selector(menuNeedsUpdate:)]) [menu.delegate menuNeedsUpdate:menu];
   NSArray *titles = [menu.itemArray valueForKey:@"title"];
   MVCheck(@"apps: a row's menu launches it, quits it, removes it and copies it", [titles isEqual:@[MVWord(@"Launch"), MVWord(@"Quit"), @"", MVWord(@"Remove…"), MVWord(@"Copy")]] && menu.itemArray[2].separatorItem, [titles componentsJoinedByString:@"|"]);
   if (menu.numberOfItems == 5) {
@@ -109,6 +110,35 @@ static void checkAppActs(MVAppsPane *pane) {
     doubleClick(list, settings);
   });
   MVCheck(@"apps: Return launches the app chosen, and a double click the one it is on", [keyed isEqual:@"launch dev.appdyno.fixture"] && [doubled isEqual:@"launch com.apple.Preferences"], [NSString stringWithFormat:@"%@ | %@", keyed, doubled]);
+}
+
+/// An app that comes above the row a menu stands open on, as an install's does, changes nothing of which app it is for:
+/// Quit quit the one above. And one that went meanwhile is not acted on.
+static void checkAppMenuHolds(MVAppsPane *pane, NSArray<NSDictionary *> *apps) {
+  MVList *list = [pane valueForKey:@"_apps"];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSNumber *stays in @[@YES, @NO]) {
+    [pane showApps:@{@"apps": apps}];
+    NSUInteger settings = [[list.rows valueForKey:@"key"] indexOfObject:@"com.apple.Preferences"];
+    NSMenu *menu = [list.documentView menuForEvent:[NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:[list pointOfRow:settings] modifierFlags:0 timestamp:0 windowNumber:pane.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]];
+    if ([menu.delegate respondsToSelector:@selector(menuNeedsUpdate:)]) [menu.delegate menuNeedsUpdate:menu];
+    NSArray *others = [apps filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"id != %@", @"com.apple.Preferences"]];
+    NSArray *come = @[@{@"id": @"dev.come",
+                        @"name": @"Aardvark",
+                        @"own": @YES},
+                      @{@"id": @"dev.come.two",
+                        @"name": @"Aardwolf",
+                        @"own": @YES}];
+    [pane showApps:@{@"apps": [stays.boolValue ? apps : others arrayByAddingObjectsFromArray:come]}];
+    NSMenuItem *quit = [menu itemWithTitle:MVWord(@"Quit")];
+    [said addObject:sentBy(^{
+            if (quit.target && [quit.target validateMenuItem:quit]) [NSApp sendAction:quit.action to:quit.target from:quit];
+          })];
+    [NSNotificationCenter.defaultCenter postNotificationName:NSMenuDidEndTrackingNotification object:menu];
+    MVPump(0.05);
+  }
+  [pane showApps:@{@"apps": apps}];
+  MVCheck(@"apps: a row's menu acts on the app it was opened for, whatever comes above it meanwhile, and on none once that has gone", [said isEqual:@[@"quit com.apple.Preferences", @""]], [said componentsJoinedByString:@" | "]);
 }
 
 /// What was done to an app is said where an install's outcome is, in its look: a quiet line over the buttons said it, and
@@ -153,6 +183,7 @@ void MVCheckAppsRead(MVWindow *window) {
   NSRect box = [fresh convertRect:fresh.bounds toView:window.inspector.apps], under = [install convertRect:install.bounds toView:window.inspector.apps];
   MVCheck(@"apps: Fresh install stands under Install, at the column's edge, as wide as its words", fabs(NSMinX(box) - NSMinX(under)) < 2 && NSWidth(box) < NSWidth(window.inspector.apps.bounds) - 20, [NSString stringWithFormat:@"%@ under %@", NSStringFromRect(box), NSStringFromRect(under)]);
   checkAppActs(window.inspector.apps);
+  checkAppMenuHolds(window.inspector.apps, apps);
   checkAppsAnswer(window, apps);
   // Find, from the menu or its key: the keyboard in the filter, as a key typed anywhere else is the device's
   NSSearchField *filter = [window.inspector.apps valueForKey:@"_filter"];
