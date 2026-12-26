@@ -89,6 +89,7 @@ type NetworkPlace = {
 /**
  * Two requests compared, the earlier as `was`: the places an agent's `diff=` names, how many more there are, the bodies
  * that are not both JSON by their sizes, those kept in part, and the headers, which an agent's lines leave out.
+ * `bodiless`: of a capture that keeps no bodies, which are then not compared.
  */
 export type NetworkCompared = {
   id: number;
@@ -99,6 +100,7 @@ export type NetworkCompared = {
   more?: number;
   unlike: { in: string; was?: number; now?: number }[];
   unsure: string[];
+  bodiless?: true;
   headers: NetworkPlace[];
 };
 

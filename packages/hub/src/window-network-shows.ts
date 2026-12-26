@@ -32,12 +32,15 @@ const shapes = (d: NetworkDetail, show: (text: string) => string) => {
 
 /** Two requests to compare, `diff` the earlier; `card`, asked by a request's card and by no press. */
 export type Comparing = { id: number; diff: number; real?: boolean; card?: boolean };
+/** The same, and whether what they are from keeps bodies: a HAR does. */
+type Compared = Comparing & { bodies?: boolean };
 
 /** Two requests compared as the op's `diff=` compares them, in parts for a window. */
 function compared(
   was: Whole & { id: number },
   now: Whole & { id: number },
   show: (text: string) => string,
+  bodies: boolean,
 ): Record<string, unknown> {
   const [e, f] = [shownEntry(was.entry, show), shownEntry(now.entry, show)];
   return {
@@ -46,7 +49,7 @@ function compared(
     was: e,
     now: f,
     // as each was kept, so that two hidden values that are not the same are told apart
-    ...whatDiffers({ e: was.entry, d: was.detail }, { e: now.entry, d: now.detail }, show),
+    ...whatDiffers({ e: was.entry, d: was.detail }, { e: now.entry, d: now.detail }, show, bodies),
   };
 }
 
@@ -153,10 +156,10 @@ export function networkShows(
   };
 
   /** What differs between two requests whole, or why it cannot be said: on the card, where that asked by itself. */
-  const showCompared = (asked: Comparing, was?: Whole, now?: Whole) => {
-    const { id, diff, real = false, card } = asked;
+  const showCompared = (asked: Compared, was?: Whole, now?: Whole) => {
+    const { id, diff, real = false, card, bodies = true } = asked;
     if (was?.detail && now?.detail) {
-      tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real)) });
+      tell({ compare: compared({ id: diff, ...was }, { id, ...now }, as(real), bodies) });
       return;
     }
     const why = was && now ? NOT_KEPT : NO_REQUEST;

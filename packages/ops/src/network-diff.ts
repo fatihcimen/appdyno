@@ -256,9 +256,10 @@ export function diffLines(was: Whole, now: Whole, clean: Clean, bodies = true) {
 
 /**
  * The same comparison in its parts, for a window to set out and name in its own language: a place that one of the two
- * lacks has no value there, which a JSON null is not.
+ * lacks has no value there, which a JSON null is not. `kept`: whether what they are from keeps bodies; where it keeps
+ * none, that they read alike says nothing of them.
  */
-export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
+export function whatDiffers(was: Whole, now: Whole, clean: Clean, kept = true) {
   const { places, bodies } = compared(was, now, clean);
   const value = (x: Differs, v: unknown) => shown(x.key, v, clean, LISTED_CHARS);
   const types = (x: Differs) => {
@@ -283,7 +284,8 @@ export function whatDiffers(was: Whole, now: Whole, clean: Clean) {
         was: bytes(b.was, b.sizes[0]),
         now: bytes(b.now, b.sizes[1]),
       })),
-    unsure: bodies.filter((b) => !b.unlike).map((b) => b.side),
+    unsure: kept ? bodies.filter((b) => !b.unlike).map((b) => b.side) : [],
+    ...(!kept && { bodiless: true as const }),
     headers: SIDES.flatMap((side) => headersDiffer(was, now, side, clean, LISTED_CHARS)),
   };
 }

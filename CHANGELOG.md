@@ -87,6 +87,7 @@
 - After **Clear List**, the next capture lists its requests from the first. As many as were cleared stayed hidden in it.
 - `capture_network` finds what a WebSocket of a HAR file said, and shows its messages. `check` with `absent` passed over a socket that held the words. A form a HAR gives by its fields alone is looked in as well.
 - `diff` on `capture_network` and **Changes** in the Network window say what differs in the query, each value of a name given twice among it. Two requests to `?id=1` and `?id=2` had no difference. Hidden values that differ are said to differ, and stay hidden.
+- `diff` and **Changes** in a capture that keeps no bodies say that they are not compared. They said that the bodies were the same.
 - Of two requests that ran at the same time, the one made first is the earlier one in **Changes**. The one that ended first was, so a retry could stand as what came before.
 - Numbers too long for JavaScript keep their digits, as `9007199254740993`: a rule that changes one value of an answer rounded the ones beside it, and two that differ in the last digit were compared as the same.
 - `capture_network` `send` answers in 30 seconds where the server streams and never ends, with what came by then. It never answered.
