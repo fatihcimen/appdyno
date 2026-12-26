@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- While appdyno's proxy captures, an app that takes no certificate of the capture gets the end of an answer whose server closes the connection right after it. Its last part, up to 64 kB, was dropped, and a short answer whole, so that the app saw the connection fail; a WebSocket's last messages could go the same way to a slow app.
 - A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
 - A swipe that looks for an element where nothing scrolls says so, `2 swipes moved nothing, and nothing on this screen says it scrolls`, with the dialog that is open over the app or what scrolls elsewhere. It said `the list did not move after 2 swipes, so this is its end`, of a screen with no list.
 - A read cut off at 5,000 elements says so, and on Android how many more there were at least. A long web page's read ended with no word, and what was past it seemed not to be on the page.
