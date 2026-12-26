@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Bir yakalamadan kaydedilen HAR dosyası, içindeki değerler gizlendikten sonra da bir gövdenin yalnızca bir parçasının saklandığını söylüyor. Dosya bunu yalnızca gövdenin uzunluğundan anlatıyor, bir değerin gizlenmesi de o uzunluğu değiştiriyordu; o dosyada `absent` ile yapılan bir denetim, hiç saklanmamış olanın üzerinden geçebiliyordu.
 - `capture_network` `check`, bir HAR dosyasında gövdesi ya da başlıkları yazılmamış bir istekten sonuç çıkarmıyor ve neyin eksik olduğunu söylüyor. Dosya boyut vermediğinde, başka bir programın yazdığı ya da `bodies` olmadan yapılmış bir yakalamadan kaydedilen dosyada olduğu gibi, bunlar hiç yokmuş sayılıyor, `absent` ve `count: 0` geçiyordu.
 - `capture_network` `check`, `has` ile `read` ve bir flow'un `request` adımı, olay akışı isteyen bir isteğin bütününe bakıyor: gönderildiği gövdeye ve sunucu JSON bir hata gibi akış olmayan bir yanıt verdiyse o yanıta da. Yalnızca olaylara bakıyorlardı, bu yüzden `absent` ikisinde de geçiyordu. 64 kB'yi aştığı için bir parçası saklanan olayın öyle olduğu da söyleniyor.
 - `capture_network` `check` ve bir flow'un `request` adımı, zstd gibi appdyno'nun açmadığı bir yolla sıkıştırılmış yanıttan sonuç çıkarmıyor, gövdesinin okunamadığını söylüyor. Baytları metin sayılıyor, `absent` ve `count` yanıtta ne olursa olsun geçiyor, istek kartı da bu baytları gösteriyordu.

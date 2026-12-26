@@ -128,6 +128,10 @@ export function keptOf(text: string, size = 0) {
     : `${size} B compressed and the first ${kept} it opens to were kept`;
 }
 
+/** The size a file has beside `written`, a part of a body: one above it where its own would not say that it was cut. */
+const partSize = (size: number, written: string) =>
+  isCut(written, size) ? size : Buffer.byteLength(written) + 1;
+
 /**
  * An answer's size as a HAR has it beside `written`, its text once opened, whatever it came compressed to: of one cut,
  * whose text's size is not known, what came.
@@ -137,9 +141,11 @@ export const openedSize = (
   text: string | undefined,
   written: string | undefined,
 ) =>
-  size === undefined || text === undefined || written === undefined || isCut(text, size)
+  size === undefined || text === undefined || written === undefined
     ? size
-    : Buffer.byteLength(written);
+    : isCut(text, size)
+      ? partSize(size, written)
+      : Buffer.byteLength(written);
 
 /**
  * A body's size as a file has it beside `written`, its text with what must be hidden so: of a text kept whole no more
@@ -150,7 +156,7 @@ export function wholeSize(
   text: string | undefined,
   written: string | undefined,
 ) {
-  if (size === undefined || text === undefined || written === undefined || isCut(text, size))
-    return size;
+  if (size === undefined || text === undefined || written === undefined) return size;
+  if (isCut(text, size)) return partSize(size, written);
   return Math.min(size, Buffer.byteLength(written));
 }
