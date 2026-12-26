@@ -5,3 +5,5 @@
 void MVCheckLogsFed(void);
 /// The Links pane's links and apps.
 void MVCheckLinksFed(void);
+/// A goal's steps.
+void MVCheckPathFed(void);
