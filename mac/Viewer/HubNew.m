@@ -56,6 +56,8 @@ static const NSUInteger kSystemsAtOnce = 8, kSystemsAPass = 8;
   NSPopUpButton *_model, *_os;
   NSProgressIndicator *_spin, *_bar;
   NSButton *_create, *_again, *_lighter;
+  /// Lighter's single features, for a person who wants some of them on.
+  MVLighterList *_features;
   NSArray<NSDictionary *> *_models, *_systems;
   NSString *_kind;
   /// Lighter as the person left it: a system with no lean list shows it off, and one chosen after shows it so again.
@@ -113,7 +115,15 @@ static NSPopUpButton *popUp(NSString *name) {
   _lighterNote.preferredMaxLayoutWidth = 260;
   NSStackView *note = [NSStackView stackViewWithViews:@[_lighterNote]];
   note.edgeInsets = NSEdgeInsetsMake(0, 20, 0, 0);
-  NSStackView *mode = [NSStackView stackViewWithViews:@[_lighter, note]];
+  _features = [[MVLighterList alloc] initFolded:YES];
+  _features.hidden = YES;
+  __weak MVNewDevice *weak = self;
+  _features.onChange = ^{
+    [weak featuresChosen];
+  };
+  NSStackView *features = [NSStackView stackViewWithViews:@[_features]];
+  features.edgeInsets = note.edgeInsets;
+  NSStackView *mode = [NSStackView stackViewWithViews:@[_lighter, note, features]];
   mode.orientation = NSUserInterfaceLayoutOrientationVertical;
   mode.alignment = NSLayoutAttributeLeading;
   mode.spacing = 3;
@@ -182,6 +192,7 @@ static NSPopUpButton *popUp(NSString *name) {
   // Create stood against the sheet's edge, cut where an answer came as the sheet still opened
   [_stack.trailingAnchor constraintGreaterThanOrEqualToAnchor:grid.trailingAnchor constant:20].active = YES;
   [_name.widthAnchor constraintGreaterThanOrEqualToConstant:260].active = YES;
+  [_features.widthAnchor constraintEqualToAnchor:_name.widthAnchor constant:-20].active = YES;
   _fitLater = YES;
   [self askAgain:nil];
   // its parts are laid out a pass after they are made, its window is made a pass after that, and the sheet comes a pass
@@ -304,6 +315,7 @@ NSString *MVProblemWords(NSDictionary *problem) {
   _why.hidden = !_refused;
   // each part says what it is, and the sheet takes their size once: each fit laid the sheet out and sized it again
   _fitLater = YES;
+  [_features show:[mine[@"features"] isKindOfClass:NSArray.class] ? mine[@"features"] : nil];
   _models = [mine[@"models"] isKindOfClass:NSArray.class] ? mine[@"models"] : @[];
   _systems = [mine[@"systems"] isKindOfClass:NSArray.class] ? mine[@"systems"] : @[];
   // the newest stand at once, chosen, and those before them come above, a few a pass, the menu as wide as all of them
@@ -362,9 +374,17 @@ NSString *MVProblemWords(NSDictionary *problem) {
     if ([_kind isEqual:@"simulator"]) note = _lighterWanted ? MVWord(@"Turns off widgets, Live Activities and services like Siri on this simulator.") : MVWord(@"Keeps the standard iOS services available.");
     else note = _lighterWanted ? MVWord(@"Uses less memory. Runs without sound in the appdyno window.") : MVWord(@"Uses the standard emulator settings for memory, sound and display.");
   }
+  if (lean && system && _lighterWanted && _features.kept.count) note = MVWord(@"Turns off what is not checked below.");
+  _features.hidden = !open || !system || !lean || !_lighterWanted;
   _lighterNote.stringValue = note;
   _lighterNote.superview.hidden = !note.length;
   _lighter.accessibilityHelp = note;
+}
+
+/// Its note says what is off by now, and the sheet is as tall as the list opened or closed.
+- (void)featuresChosen {
+  [self sayLighter:_os.enabled];
+  [self fit];
 }
 
 - (void)lighterChosen:(id)sender {
@@ -404,7 +424,9 @@ NSString *MVProblemWords(NSDictionary *problem) {
   // the person read what it downloads and whose terms, and pressed the button that says so
   NSDictionary *fetch = [self fetchChosen];
   if (fetch) ask[@"fetch"] = @YES;
-  ask[@"full"] = @(_lighter.state != NSControlStateValueOn);
+  BOOL full = _lighter.state != NSControlStateValueOn;
+  ask[@"full"] = @(full);
+  if (!full && _features.kept.count) ask[@"keep"] = _features.kept;
   // a download takes minutes, which a sheet held the hub's window for: its row stands first, and the sheet goes
   if (fetch && _onDownload) {
     NSString *title = _name.stringValue.length ? _name.stringValue : _model.selectedItem.title;

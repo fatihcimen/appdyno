@@ -4,7 +4,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVWindow;
+@class MVHub, MVWindow;
 
 /// Every control under a view that shows and that a person who hears the window would hear nothing of.
 void MVSweepUnheard(NSView *view, NSMutableOrderedSet<NSString *> *found);
@@ -26,5 +26,7 @@ NSDictionary *MVTestSteps(NSString *screen);
 
 /// The numbers beside a device in a window of its own, awaited and then read.
 void MVSweepNumbers(MVWindow *window);
+/// SelfTestLighter.m's: a light device's features, open in the sheet that makes one, and in the sheet of one that exists.
+void MVSweepLighter(MVHub *hub, NSWindow *window);
 
 NS_ASSUME_NONNULL_END
