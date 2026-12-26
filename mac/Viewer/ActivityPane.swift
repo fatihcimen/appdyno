@@ -91,7 +91,8 @@ private enum ActivityItem {
       return
     }
     making += 1
-    saying.async {
+    // held by neither block: a pane let go of meanwhile must not go on the queue's thread
+    saying.async { [weak self] in
       let calls = told.calls
       DispatchQueue.main.async { [weak self] in
         guard let self else { return }
