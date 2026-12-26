@@ -15,6 +15,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
+import { notInCloud } from '../runner-only.js';
 import type { Session } from '../session.js';
 import { askHolder } from './holder-socket.js';
 import { work, type Ask, type Told } from './work.js';
@@ -198,6 +199,8 @@ const onAnother = (app: string) =>
 
 /** `forNow`: for one ask, and so by this process, whoever asks. */
 async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false) {
+  const none = notInCloud(s, 'debug_app is not for this phone');
+  if (none) throw none;
   const { serial } = s.device;
   const now = held(serial);
   if (now?.app === app) return now;
