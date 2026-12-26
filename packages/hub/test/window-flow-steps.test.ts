@@ -229,6 +229,21 @@ describe("a window's flow, in a person's words", () => {
       expect(t.notes().at(-1)).toMatch(/compose\.yml: not a Maestro flow/);
     });
 
+    it('opens the test itself of a Maestro file that cleans up after it, not its teardown', () => {
+      const t = setup();
+      const at = join(home, 'Documents', 'cleans');
+      mkdirSync(at, { recursive: true });
+      const file = join(at, 'pay.yaml');
+      writeFileSync(
+        file,
+        'appId: dev.app\nonFlowComplete:\n  - stopApp\n  - back\n---\n- tapOn: Form\n',
+      );
+      t.flow.onWindow({ op: 'control', name: 'openFlow', file });
+      expect(shown(t).file).toBe(join(at, 'pay.flow'));
+      expect(shown(t).steps.map((s) => s.says)).toEqual([['Tap “%@”', 'Form']]);
+      expect(readdirSync(at)).toContain('_pay.teardown.flow');
+    });
+
     it('records nothing while it runs, and runs nothing while a recording does', async () => {
       const t = setup();
       await t.toggle();
