@@ -1,0 +1,20 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { Font } from 'astro:assets';
+import { langOf } from '../../site.ts';
+
+// the headings of the docs are the site's own, and the letters Turkish adds are fetched ahead only where it is read
+const turkish = langOf(Astro.url.pathname) === 'tr';
+---
+
+<Default />
+<link rel="icon" href="/favicon.ico" sizes="32x32 48x48" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<Font
+  cssVariable="--f-display"
+  preload={[{ weight: 800, subset: 'latin' }, ...(turkish ? [{ weight: 800, subset: 'latin-ext' }] : [])]}
+/>
+<script>
+  import '../site/scrolls.client.ts';
+  import './named.client.ts';
+</script>

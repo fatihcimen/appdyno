@@ -14,4 +14,14 @@ describe("the library's entry point", () => {
       [],
     );
   });
+
+  it('publishes the types of each file it exports from', () => {
+    const bundle = readFileSync(new URL('../scripts/bundle.mjs', import.meta.url), 'utf8');
+    const kept = /const PUBLIC = \[([^\]]*)\]/.exec(bundle)?.[1];
+    const from = [...source('index.ts').matchAll(/from '\.\/([\w-]+)\.js'/g)].map(
+      (m) => `'${String(m[1])}.d.ts'`,
+    );
+    expect(from.length).toBeGreaterThan(1);
+    expect(from.filter((f) => !kept?.includes(f))).toEqual([]);
+  });
 });

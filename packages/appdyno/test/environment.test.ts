@@ -20,14 +20,17 @@ const named = namesIn(
     /^packages\/[^/]+\/src\/.+\.ts$|^mac\/(App|Viewer)\/(?!SelfTest)[^/]+\.(m|h|swift)$/.test(f),
   ),
 );
+const MAINTAINERS = 'docs/reference/development.md';
 /** What a person may set: what a page of theirs names. */
 const documented = namesIn(
-  tracked.filter((f) => /^(README|SECURITY)\.md$|^docs\/.+(?<!\.tr)\.md$/.test(f)),
+  tracked.filter(
+    (f) => f !== MAINTAINERS && /^(README|SECURITY)\.md$|^docs\/.+(?<!\.tr)\.md$/.test(f),
+  ),
 );
-/** What is appdyno's own: the table CONTRIBUTING keeps of them. */
+/** What is appdyno's own: the table the maintainers' page keeps of them. */
 const table = must(
-  /^## Internal variables\n([^]*?)\n## /m.exec(read('CONTRIBUTING.md'))?.[1],
-  "CONTRIBUTING's table of variables",
+  /^## Internal variables\n([^]*?)\n## /m.exec(read(MAINTAINERS))?.[1],
+  "the maintainers' table of variables",
 );
 const own = new Set(
   [...table.matchAll(/^\| `(APPDYNO_[A-Z0-9_]+)`/gm)].map((m) => must(m[1], 'a name')),

@@ -59,7 +59,7 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
   func show(_ form: RuleForm) {
     status.stringValue = form.status ?? ""
     headers.entries = form.headers
-    body.string = form.body ?? ""
+    body.string = setOut(form.body ?? "")
     isEmptied = form.body?.isEmpty == true
     file = form.file
     lacking = ""
@@ -115,8 +115,9 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
       fileSays.stringValue = MVFormat("From %@", [(file as NSString).lastPathComponent])
       fileSays.toolTip = file
     }
-    let lines = Double(body.string.reduce(1) { $1.isNewline ? $0 + 1 : $0 })
-    high?.constant = min(max(bodyLeast, lines * bodyLine + bodyInset), bodyMost)
+    // no more of its lines are counted than the field grows by, at each key
+    let lines = body.string.utf16.lazy.filter { $0 == 10 }.prefix(Int(bodyMost / bodyLine)).count + 1
+    high?.constant = min(max(bodyLeast, Double(lines) * bodyLine + bodyInset), bodyMost)
   }
 
   @objc private func chooseFile() {
@@ -142,7 +143,7 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
       return
     }
     self.file = nil
-    body.string = text
+    body.string = setOut(text)
     edited()
     window?.makeFirstResponder(body)
   }
@@ -155,6 +156,13 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
     isEmptied = false
     edited()
   }
+}
+
+/// A long JSON in one line, as a server sends it, a value to a line, each written as it was: in one line no one finds a
+/// value in it, and each key waits for the layout of all of it. What a rule holds in its own line is never as long.
+private func setOut(_ text: String) -> String {
+  guard text.utf16.count > 10_000, !text.contains("\n"), let read = JsonBody(text as NSString) else { return text }
+  return CodeLines(read).text as String
 }
 
 /// What a status says in words; nothing for what is none.

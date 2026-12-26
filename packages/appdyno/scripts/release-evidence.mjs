@@ -35,7 +35,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { suitesOf } from '../../../scripts/device-suites.mjs';
+import { nameOf, suitesOf } from '../../../scripts/device-suites.mjs';
 import { jobsOn } from './hosted-run.mjs';
 import { drifted } from './release-evidence-commits.mjs';
 import { factsOf, read, repo } from './release-evidence-facts.mjs';
@@ -46,10 +46,11 @@ import { page } from './release-evidence-page.mjs';
 import {
   FOLDER,
   gateOf,
+  gateProblems,
   gateRun,
+  KINDS,
   lastGates,
   merged,
-  NEEDED,
   problems,
   rerunRefusal,
   runOf,
@@ -65,14 +66,14 @@ export {
   FOLDER,
   gateOf,
   gateRun,
-  MAY_RUN_NOTHING,
   merged,
-  NEEDED,
+  needed,
   problems,
   rerunRefusal,
   runOf,
   withRerun,
 } from './release-evidence-rules.mjs';
+export { MAY_RUN_NOTHING } from './release-evidence-suites.mjs';
 
 /**
  * @typedef {import('./release-evidence-rules.mjs').Evidence} Evidence
@@ -128,17 +129,38 @@ const withHosted = async (r) =>
 /** @param {string} file */
 const recordOf = (file) => withHosted(/** @type {RunRecord} */ (read(file)));
 
-/**
- * The record that answers for a commit's gates, among those ci.sh left here.
- * @param {string} commit
- */
-async function gateHere(commit) {
+/** The record of the last run here that ran any of the gates, as ci.sh left it, with GitHub asked of what it left there. */
+async function lastHere() {
   const dir = join(repo, RUNS);
   const records = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => f.endsWith('.json'))
     .map((f) => /** @type {RunRecord} */ (read(join(dir, f))));
   const last = lastGates(records);
-  return last && gateRun([await withHosted(last)], commit, Date.now(), sinceTo(commit));
+  return last && withHosted(last);
+}
+
+/**
+ * The record that answers for a commit's gates, among those ci.sh left here.
+ * @param {string} commit
+ */
+async function gateHere(commit) {
+  const last = await lastHere();
+  return last && gateRun([last], commit, Date.now(), sinceTo(commit));
+}
+
+/**
+ * Whether nothing of a run is written, and why, said: its record is of another commit, or of a tree changed on the way.
+ * @param {string} file
+ * @param {string} commit
+ */
+function refused(file, commit) {
+  const { head = '', clean } = /** @type {RunRecord} */ (read(file));
+  const why =
+    head !== commit
+      ? `is of ${head.slice(0, 12) || 'no commit it names'}, not of this commit`
+      : clean !== true && 'ran on a tree with a change not committed';
+  if (why) console.error(`release evidence: ${file} ${why}: nothing written`);
+  return Boolean(why);
 }
 
 /**
@@ -159,14 +181,8 @@ async function ranOn(recordFile, serial) {
   );
 }
 
-/**
- * The suites a release needs of a kind of device, by the names a sweep's steps give them: an iPhone's are not held.
- * @param {string} kind
- */
-const expectedOf = (kind) =>
-  NEEDED.includes(kind)
-    ? suitesOf(kind).map((f) => f.replace(/^device-tests\/|\.test\.ts$/g, ''))
-    : [];
+/** The suites a release needs of a kind of device, by the names a sweep's steps give them. @param {string} kind */
+const expectedOf = (kind) => suitesOf(kind).map(nameOf);
 
 /** The hash of a commit's content, to be named beside it: git has the commit now, and may not where a tag is checked. */
 const treeOf = (/** @type {string} */ commit) => {
@@ -184,7 +200,7 @@ const gateHeld = (/** @type {RunRecord} */ record) => {
 const gateIn = async (gateFile) => (gateFile ? gateHeld(await recordOf(gateFile)) : undefined);
 
 /** How long after a sweep began its tag may still be checked: a night too old by then would cost the sweep its soak. */
-const SWEEP_AHEAD = 12 * 3_600_000;
+const SWEEP_AHEAD = 24 * 3_600_000;
 
 /**
  * This run's sweep and soak, into this version's evidence, with the run whose gates it took where it ran none, and what
@@ -199,9 +215,10 @@ async function add(recordFile, serial, commit, gateFile) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
+  if (refused(recordFile, commit)) return 2;
   const gate = await gateIn(gateFile);
   const ran = await ranOn(recordFile, serial);
-  // a sweep that left its soak to the night's names it, asked for again now: a later one may have been red
+  // a sweep that left its soak to an earlier one names it, asked for again now: a later one may have been red
   const night = soaked(ran) ? undefined : nightFor(ran, commit, Date.now());
   const run = { ...ran, commit, ...treeOf(commit), ...(night && { night }), ...(gate && { gate }) };
   const version = versionHere();
@@ -233,6 +250,7 @@ async function rerun(of, serial, commit, recordFile, gateFile) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
+  if (recordFile && refused(recordFile, commit)) return 2;
   const version = versionHere();
   const e = evidenceOf(version);
   const run = recordFile ? await ranOn(recordFile, serial) : undefined;
@@ -241,19 +259,45 @@ async function rerun(of, serial, commit, recordFile, gateFile) {
     ...longOf(r, Date.now(), productOf(commit)),
     ...redSince(r, nightHere(r, commit)),
   ];
-  const refusal = rerunRefusal(e, version, commit, facts, of, sinceTo(commit), long);
+  const refusal = rerunRefusal(
+    e,
+    version,
+    commit,
+    facts,
+    of,
+    sinceTo(commit),
+    long,
+    expectedOf(facts.kind),
+  );
   if (!e || refusal) {
     console.error(`release evidence: ${String(refusal)}`);
     return 2;
   }
   if (!run) return 0;
   const suite = run.suites.find((s) => s.file === of);
-  const { at, steps, soak, mcp } = run;
+  const { at, soak, mcp } = run;
+  const gate = await gateIn(gateFile);
+  // the gates of a commit that had none are its own, and are named as those
+  const steps = run.steps.filter((s) => !gate?.steps.some((g) => g.step === s.step));
   const again = of === 'soak' && { ...(soak && { soak }), ...(mcp && { mcp }) };
   const x = { of, at, commit, ...treeOf(commit), steps, ...(suite && { suite }), ...again };
-  written(withRerun(e, facts, x, await gateIn(gateFile)));
+  written(withRerun(e, facts, x, gate));
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${of} run again`);
   return 0;
+}
+
+/**
+ * What the last run's gates lack where that is GitHub's part of them alone: nothing is run again here for it.
+ * @param {string} commit
+ */
+async function waitsFor(commit) {
+  const last = await lastHere();
+  if (typeof last?.hosted !== 'object' || !last.hosted) return undefined;
+  const lacks = (/** @type {Hosted} */ h) =>
+    gateProblems(gateOf({ ...last, hosted: h }), sinceTo(commit), Date.now());
+  return lacks({ ...last.hosted, passed: HOSTED_JOBS }).length
+    ? undefined
+    : `${RUNS}/${last.stamp}.json does not answer for this commit's gates: ${lacks(last.hosted).join('; ')}`;
 }
 
 /** The gates HEAD passed in a run of their own, in place of each run's: no gate is run again with a device. */
@@ -267,8 +311,9 @@ async function regate() {
   }
   const record = await gateHere(head);
   if (!record) {
+    const waits = await waitsFor(head);
     console.error(
-      `release evidence: no run in ${RUNS} passed this commit's gates, the tree as committed: scripts/ci.sh first`,
+      `release evidence: ${waits ?? `no run in ${RUNS} passed this commit's gates, the tree as committed: scripts/ci.sh first`}`,
     );
     return 2;
   }
@@ -327,7 +372,7 @@ function check(version) {
     version,
     now: Date.now(),
     since: sinceTo(head),
-    expected: Object.fromEntries(NEEDED.map((kind) => [kind, expectedOf(kind)])),
+    expected: Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, expectedOf(kind)])),
     same: productOf(head),
   });
   // said on the Mac that keeps the nights: GitHub has none of them
@@ -367,7 +412,7 @@ async function main([command, ...args]) {
   if (command === 'soaked' && (args.length === 3 || args.length === 4)) {
     const clean = d !== undefined && /** @type {RunRecord} */ (read(d)).clean === true;
     console.log(
-      `the night's soak: ${keepNight(a, b, c, d ? await ranOn(d, a) : undefined, clean)}`,
+      `the soak, kept for a later sweep of this product: ${keepNight(a, b, c, d ? await ranOn(d, a) : undefined, clean)}`,
     );
     return 0;
   }

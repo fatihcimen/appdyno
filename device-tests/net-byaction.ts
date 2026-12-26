@@ -14,6 +14,12 @@ export function idsOf(line: string) {
   });
 }
 
+/** What a timeline's page was drawn from, out of the page itself. */
+export function timelineIn(file: string) {
+  const json = /id="timeline">([\s\S]*?)<\/script>/.exec(readFileSync(file, 'utf8'));
+  return JSON.parse(json?.[1] ?? '{}') as Timeline;
+}
+
 /**
  * The fixture's Burst pressed for `url` while a capture by the probe runs, under a timeline: it sends a GET of it twice
  * and a POST once, and logs a line as it sends each. The tap's answer names the three by their ids and the GET as made
@@ -41,8 +47,7 @@ export async function burstTold(call: Call, url: string, out: (line: string) => 
   expect(ids).toHaveLength(3);
 
   assert(done.data.timeline, done.text);
-  const json = /id="timeline">([\s\S]*?)<\/script>/.exec(readFileSync(done.data.timeline, 'utf8'));
-  const page = JSON.parse(json?.[1] ?? '{}') as Timeline;
+  const page = timelineIn(done.data.timeline);
   const marks = page.network.marks.filter((m) => m.id !== undefined && ids.includes(m.id));
   out(`BURST marks: ${JSON.stringify(marks)}`);
   expect(marks.map((m) => m.id).sort()).toEqual(ids.toSorted());

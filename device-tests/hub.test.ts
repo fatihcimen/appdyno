@@ -90,7 +90,7 @@ describe.runIf(udid)('the hub', () => {
 
   afterAll(
     async () => {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       link?.kill();
       await done;
       // it outlives the hub by design: one a failed test left open mirrored the simulator under the suites after it

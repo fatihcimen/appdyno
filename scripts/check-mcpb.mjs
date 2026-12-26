@@ -19,6 +19,17 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** The official packer, validator and signer. */
 export const MCPB = join(repo, 'node_modules/.bin/mcpb');
 
+/**
+ * What this reads of a manifest, and of the server's command the packer makes of one: the packer's own types are zod 3's,
+ * and it runs by zod 4 here (pnpm-workspace.yaml).
+ * @typedef {{ command: string; args?: string[]; env?: Record<string, string> }} Served
+ * @typedef {{ icon?: string; tools?: unknown; server: { mcp_config: Served } }} Manifest
+ * @typedef {{ manifest: Manifest; extensionPath: string; systemDirs: Record<string, string>; userConfig: Record<string, string>; pathSeparator: string }} Asked
+ */
+const commandOf = /** @type {(asked: Asked) => Promise<Served | undefined>} */ (
+  /** @type {unknown} */ (getMcpConfigForManifest)
+);
+
 /** @param {string} text */
 export const parsed = (text) => /** @type {unknown} */ (JSON.parse(text));
 /** @param {string} file */
@@ -89,9 +100,7 @@ async function main() {
   try {
     const unpacked = join(temp, 'extension');
     run(MCPB, ['unpack', bundle, unpacked]);
-    const manifest = /** @type {import('@anthropic-ai/mcpb').McpbManifestAny} */ (
-      json(join(unpacked, 'manifest.json'))
-    );
+    const manifest = /** @type {Manifest} */ (json(join(unpacked, 'manifest.json')));
     // the packer leaves out what it takes for a developer's: of this package, only the library's types
     const have = new Set(filesIn(unpacked));
     const packed = /** @type {{ files: { path: string }[] }[]} */ (
@@ -119,7 +128,7 @@ async function main() {
      */
     const filled = async (userConfig) =>
       must(
-        await getMcpConfigForManifest({
+        await commandOf({
           manifest,
           extensionPath: unpacked,
           systemDirs: { HOME: env.HOME },
@@ -128,7 +137,7 @@ async function main() {
         }),
         "the server's command",
       );
-    /** @param {{ command: string; args?: string[]; env?: Record<string, string> }} config */
+    /** @param {Served} config */
     const served = (config) =>
       toolsOf(config.command, config.args ?? [], { ...env, ...config.env });
     const forms = {

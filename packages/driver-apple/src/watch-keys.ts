@@ -86,7 +86,7 @@ export async function typeOnWatch(
   opts: { at?: Point; replace?: boolean },
   k: WatchKeyboard,
 ): Promise<TextResult> {
-  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+  // oxlint-disable-next-line typescript/no-misused-spread -- a key types one code point
   const stray = [...text].find((c) => !TYPED.test(c));
   if (stray !== undefined) throw noKey(stray);
   const start = Date.now();
@@ -111,7 +111,7 @@ export async function typeOnWatch(
     if (typed(keyboard) !== held) left--;
   }
   const was = typed(keyboard);
-  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+  // oxlint-disable-next-line typescript/no-misused-spread -- a key types one code point
   for (const c of [...text]) {
     // a plane's switch or a shift comes before the letter: at most two, then the letter itself
     for (let tries = 0; ; tries++) {

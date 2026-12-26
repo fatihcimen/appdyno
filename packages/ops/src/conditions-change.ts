@@ -303,6 +303,8 @@ export function restoreConditions(s: Session, whose: Whose, gone = false) {
     const left: string[] = [];
     /** What each condition put back reads now, as its read-back found it. */
     const now: Record<string, string> = {};
+    // a phone of a device service was wiped as its session ended: the next one has nothing of this to put back
+    if (s.device.cloud && !s.device.agentUp) await keep(s, () => undefined);
     const changes = Object.entries(conditions.read(s.device.serial) ?? {}).reverse();
     // the newest first: two names can hold one thing (Android's animations and reduce_motion), and the older holds the
     // user's value. The keyboards last, as a language put back may bring its keyboard again

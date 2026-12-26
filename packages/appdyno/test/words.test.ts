@@ -477,6 +477,10 @@ describe('the table of words', () => {
       'Nothing was recorded',
       // the Flow pane's Export menu, as the toast under the toolbar says what it did
       'Exported as a b.yaml',
+      // and a Maestro test opened by File › Open…
+      'Made a b.flow from Maestro YAML',
+      'Made a b.flow from Maestro YAML: 12 to look at',
+      'Opened a b.flow, made before',
       'Copied',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
@@ -530,9 +534,11 @@ describe('the table of words', () => {
       'HubConnect.m',
       'HubTools.m',
       'HubGoals.m',
-      'PathPane.m',
-      'PoolPane.m',
-      'RunSheet.m',
+      'PathPane.swift',
+      'PoolLanes.swift',
+      'PoolPane.swift',
+      'PoolTold.swift',
+      'RunSheet.swift',
     ].flatMap((file) =>
       [...source(file).matchAll(/@"([A-Z][^"]* [^"]*)"/g)]
         .map((m) => must(m[1], 'a sentence'))

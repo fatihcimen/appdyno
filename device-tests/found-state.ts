@@ -134,7 +134,9 @@ export async function readState(
     return run('adb', ['-s', id, 'shell', ASK_ANDROID]).then(androidState, () => undefined);
   const one = async (name: string, ...words: string[]) => {
     try {
-      return [name, (await run('xcrun', ['simctl', ...words])).trim()] as const;
+      const said = (await run('xcrun', ['simctl', ...words])).trim();
+      // what a simulator says of its settings while it still boots
+      return [name, said === 'unknown' ? UNREAD : said] as const;
     } catch {
       return [name, UNREAD] as const;
     }

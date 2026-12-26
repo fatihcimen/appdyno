@@ -23,17 +23,29 @@ import {
   installTools,
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
+import { checkLine, offeredBy, offeredLines } from '@appdyno/ops';
+import { checkClients } from './client-check.js';
 import { COMMANDS, usage } from './usage.js';
 
 const out = (line: string) => console.log(line);
 
-/** `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved. */
+/** `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved, `--check` only tries. */
 export async function installCommand(
   args: string[],
   root: string,
   err: (line: string) => void,
 ): Promise<number> {
   const { values } = parseArgs({ args, options: COMMANDS.install.flags });
+  if (values.check) {
+    const { serial } = values;
+    const checks = await checkClients({
+      home: homedir(),
+      env: process.env,
+      ...(serial && { serial }),
+    });
+    for (const c of checks) out(checkLine(c));
+    return checks.every((c) => c.ok) ? 0 : 1;
+  }
   const server = serverOf(root, manifestOf(root).name);
   // a copy that is not the app has no entry to follow, and must not write the npm package's over one
   if (values.moved && !server) return 0;
@@ -104,7 +116,8 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
 
 /**
  * `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. A driver that
- * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1.
+ * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1. With `--cloud`,
+ * what the device services offer by those words instead.
  */
 export async function devicesCommand(
   args: string[],
@@ -112,6 +125,12 @@ export async function devicesCommand(
   err: (line: string) => void,
 ) {
   const { values } = parseArgs({ args, options: COMMANDS.devices.flags });
+  if (values.cloud !== undefined) {
+    const found = await offeredBy(providers, values.cloud);
+    // a terminal scrolls, and its search is a person's own: every one is said
+    for (const line of offeredLines(found, values.cloud, Infinity)) out(line);
+    return 0;
+  }
   const { listed: found, failed } = await listAll(providers);
   for (const { message, hint } of failed) {
     err(message);

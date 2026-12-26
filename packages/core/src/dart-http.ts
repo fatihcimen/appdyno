@@ -8,7 +8,7 @@ import type {
   NetworkMessage,
   NetworkPath,
 } from './device-network.js';
-import { BODY_CAP, isText } from './network-folder-write.js';
+import { BODY_CAP, isText, LONG_CAP } from './network-folder-write.js';
 import { isProto, protoRows } from './proto-body.js';
 
 /** What the way sees, as `capture_network paths` says it. */
@@ -107,7 +107,7 @@ function bodyOf(
 ): { size?: number; text?: string } {
   if (!bytes?.length) return {};
   const text = isText(type)
-    ? new TextDecoder().decode(Uint8Array.from(bytes.slice(0, BODY_CAP))).replace(/�+$/, '')
+    ? new TextDecoder().decode(Uint8Array.from(bytes.slice(0, LONG_CAP))).replace(/�+$/, '')
     : undefined;
   return { size: bytes.length, ...(text !== undefined && { text }) };
 }

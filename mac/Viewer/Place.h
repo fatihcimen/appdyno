@@ -172,6 +172,8 @@ NSTextField *MVCodeText(NSString *text);
 /// sharpest screen, at the size in points it says it is; and its own size in pixels. A phone's screen or a photo decoded
 /// whole is many times what such a view shows. Nil where it holds none.
 NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable pixels);
+/// How large a picture is in pixels as it stands, read from how its bytes begin; zero where they are no picture's.
+CGSize MVPictureSize(NSData *bytes);
 /// Where a copy goes: nowhere a person would meet it, for a window kept behind for a test.
 NSPasteboard *MVPlaceBoard(void);
 void MVPlaceBehind(BOOL behind);
@@ -268,6 +270,7 @@ NSString *MVSaid(NSDictionary *said);
 NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nullable front);
 
 /// The pool in Tools: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
+NS_SWIFT_UI_ACTOR
 @interface MVPoolPane : NSObject
 @property(nonatomic, readonly) NSView *view;
 /// What the parent says of the pool: `pool status --json`, with what this Mac can copy (`bases`) and what runs (`running`).
@@ -289,6 +292,7 @@ NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nul
 @end
 
 /// The sheet a run in lanes starts from: what it asks is given to `done`, once, if it is not cancelled.
+NS_SWIFT_UI_ACTOR
 @interface MVRunSheet : NSObject
 - (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
 @end

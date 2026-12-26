@@ -133,6 +133,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...(named.length > 0 && { named }),
     ...(loss && { allowDataLoss: loss }),
     ...(power && { allowPower: power }),
+    ...((values['allow-cloud'] || env.APPDYNO_ALLOW_CLOUD === '1') && { allowCloud: true }),
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
     ...(proxyAddress && { proxyAddress, proxyClient }),
     ...(poolMax && { poolMax }),
@@ -171,13 +172,14 @@ function locked(policy: Policy): Policy {
       '--allow-data-loss': policy.allowDataLoss,
       '--allow-power': policy.allowPower,
       '--allow-build': policy.allowBuild,
+      '--allow-cloud': policy.allowCloud,
       '--allow-write': policy.writeDirs?.[0],
     },
     true,
   );
   if (given.length > 0)
     throw new Error(
-      `--locked refuses ${given.join(', ')} (or its variable): a locked server loses no data, builds nothing, asks before a power control and writes only in its own folders`,
+      `--locked refuses ${given.join(', ')} (or its variable): a locked server loses no data, builds nothing, takes no billed phone, asks before a power control and writes only in its own folders`,
     );
   return { ...policy, locked: true };
 }

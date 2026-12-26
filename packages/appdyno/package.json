@@ -39,7 +39,7 @@
     "cline"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/fatihcimen/appdyno#readme",
+  "homepage": "https://appdyno.dev",
   "bugs": {
     "url": "https://github.com/fatihcimen/appdyno/issues"
   },
@@ -85,16 +85,17 @@
     "@appdyno/core": "workspace:*",
     "@appdyno/driver-android": "workspace:*",
     "@appdyno/driver-apple": "workspace:*",
+    "@appdyno/driver-cloud": "workspace:*",
     "@appdyno/hub": "workspace:*",
     "@appdyno/mcp": "workspace:*",
     "@appdyno/ops": "workspace:*",
     "@appdyno/perf": "workspace:*",
     "@appdyno/protocol": "workspace:*",
     "@appdyno/testing": "workspace:*",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "esbuild": "^0.28.2",
-    "prettier": "^3.10.1",
-    "typescript": "~6.0.3",
+    "prettier": "^3.10.3",
+    "typescript": "~7.1.2",
     "zod": "^4.6.7"
   }
 }
