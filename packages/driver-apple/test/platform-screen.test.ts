@@ -229,6 +229,9 @@ describe('what a tester sees of a tree', () => {
       seen([
         el('TabBar', 'Tab Bar', 800),
         el('Toolbar', 'Toolbar', 100, { identifier: 'Toolbar' }),
+        // the same two of an app in Turkish
+        el('TabBar', 'Sekme Çubuğu', 750),
+        el('Toolbar', 'Araç Çubuğu', 150, { identifier: 'Toolbar' }),
         el('Other', 'separator', 300, { rect: { x: 16, y: 300, width: 370, height: 2 } }),
         el('Toolbar', 'Editing tools', 200),
         el('StaticText', 'separator', 400),

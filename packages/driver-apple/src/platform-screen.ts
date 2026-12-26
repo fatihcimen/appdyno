@@ -330,7 +330,9 @@ export const iosScreen: PlatformScreen = {
   kindWords: (el) => {
     const type = bare(el.type);
     const words = (el.label || el.text || '').replace(/\s+/g, '').toLowerCase();
-    return words === type || (type === 'other' && words === 'separator');
+    // in the app's language, as "Sekme Çubuğu": a tab bar, and SwiftUI's toolbar by the id it gives it
+    const itsBar = type === 'tabbar' || (type === 'toolbar' && el.identifier === 'Toolbar');
+    return itsBar || words === type || (type === 'other' && words === 'separator');
   },
 
   /** WebKit gives a heading as an untyped element named by its words, with its level, 1 to 6, as its value. */
