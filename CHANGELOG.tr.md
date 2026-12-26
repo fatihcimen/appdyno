@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Parçalı gönderilen bir formdaki (`multipart/form-data`) `password` alanı ve adı bir kimlik bilgisinin olan ya da `.appdyno/redact` içinde geçen her alan, değerinin tamamıyla gizleniyor. Bir HAR dosyasında böyle bir gövde varsa olduğu gibi gösteriliyor, ondan kaydedilen HAR'a da öyle yazılıyordu; appdyno'nun kendi yakalaması böyle bir gövdenin metnini tutmuyor.
 - Kaydedilmiş bir HAR dosyasına `absent` ya da `count` ile yapılan `check`, `contains` bir adreste gizlenmiş bir değeri sorduğunda, `?token=•••` için `token=abc` gibi, bunun bilinemeyeceğini söylüyor. Hiçbir istekte olmadığını söylüyordu.
 - `appdyno test --record-network`, kaydedilen yanıtlardan kaçının metin olmadığını ya da tutulmadığını söylüyor; yeniden oynatma bunları gövdesiz veriyor. Yalnızca 4 MB'ta kesilenleri sayıyordu, bir resim de yeniden oynatmada hiçbir şey söylenmeden boş geliyordu.
 - Birkaç istek aynı anda gönderildiğinde `capture_network` `send` ve Ağ penceresindeki **Yinele** kendi gönderdikleri istekle yanıt veriyor, her biri kendi yanıtını saklıyor. Birine ötekinin satırı ve durumu söylenebiliyor, aynı milisaniyede başlayan ikisi tek bir gövde saklıyordu.
