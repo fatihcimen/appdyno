@@ -1,3 +1,4 @@
+import { PLATFORMS, type Only } from './format.js';
 import { WithLines } from './maestro-body.js';
 import { step, wrong, type Options, type Steps } from './maestro-options.js';
 import { flowString, NoForm, wordsOf } from './maestro-words.js';
@@ -9,13 +10,20 @@ export function appOf(o: Options): string | undefined {
   return app === o.cx.app ? undefined : app;
 }
 
-/** A launch's arguments, as Maestro hands them to an app of each platform. */
-function launchArguments(o: Options): { ios: string[]; android: string[] } | undefined {
+type Argument = { name: string; value: string; flag: boolean };
+
+/** A launch's argument, as Maestro hands it to an app of each platform. */
+const ARGUMENT: Record<Only, (a: Argument) => string[]> = {
+  ios: ({ name, value, flag }) => [flag || name.startsWith('-') ? name : `-${name}`, value],
+  android: ({ name, value }) => [`${name}=${value}`],
+};
+
+function launchArguments(o: Options): Argument[] | undefined {
   const given = o.at('arguments');
   if (!given) return undefined;
   if (given.kind !== 'map') throw wrong('arguments are names with values');
   if (given.entries.size === 0) return undefined;
-  const all = [...given.entries].map(([name, y]) => {
+  return [...given.entries].map(([name, y]) => {
     if (y.kind !== 'word') throw wrong(`the argument ${name} is one value`);
     if (typeof y.value !== 'string')
       o.cx.say(
@@ -23,13 +31,6 @@ function launchArguments(o: Options): { ios: string[]; android: string[] } | und
       );
     return { name, value: flowString(wordsOf(y.text, o.cx)), flag: typeof y.value === 'boolean' };
   });
-  return {
-    ios: all.flatMap(({ name, value, flag }) => [
-      flag || name.startsWith('-') ? name : `-${name}`,
-      value,
-    ]),
-    android: all.map(({ name, value }) => `${name}=${value}`),
-  };
 }
 
 /** Whether a launch denies the app a permission: one granted or unset is the app's to ask for here. */
@@ -52,8 +53,10 @@ export function launch(o: Options): Steps {
   if (args && !stops) o.cx.say('a launch with arguments starts the app anew here');
   if (args)
     steps.push(
-      { ...step('launch', { app, arg: args.ios }), only: 'ios' },
-      { ...step('launch', { app, arg: args.android }), only: 'android' },
+      ...PLATFORMS.map((only) => ({
+        ...step('launch', { app, arg: args.flatMap(ARGUMENT[only]) }),
+        only,
+      })),
     );
   else steps.push(step('launch', { app }));
   if (!denied) return steps;
