@@ -4,7 +4,7 @@ import type { ServerContext } from '../context.js';
 import { checkApp, checkLocked, noApp, redactLog } from '../policy.js';
 import type { Session } from '../session.js';
 import { defineOp, DESTRUCTIVE, reply } from '../tool.js';
-import { held, heldOn, letGo, on, standing, trust } from './held.js';
+import { held, heldOn, letGo, on, standing } from './held.js';
 import { stacksText } from './words.js';
 import { Ask, checkAsk, Told } from './work.js';
 
@@ -44,7 +44,7 @@ export function debugOps(ctx: ServerContext) {
       case 'break': {
         if (ask.when) await approved(s, app);
         const debug = await on(ctx, s, app);
-        if (ask.when) trust(serial);
+        if (ask.when) debug.trust();
         return debug.ask(ask);
       }
       case 'wait':
@@ -52,7 +52,7 @@ export function debugOps(ctx: ServerContext) {
       case 'evaluate': {
         const debug = heldOn(serial, app);
         await approved(s, app);
-        trust(serial);
+        debug.trust();
         return debug.ask(ask);
       }
       case 'detach': {

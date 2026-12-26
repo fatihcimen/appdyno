@@ -75,6 +75,7 @@ export const simulatorDebug = (
   udid: string,
   options: Options = {},
 ): DebugSource => ({
+  onThisMac: true,
   async open(app): Promise<DebugTarget> {
     const pid = await simctl.pid(udid, app);
     const own = inApp(await simctl.appContainer(udid, app));

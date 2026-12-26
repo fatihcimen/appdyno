@@ -17,13 +17,20 @@ const STACK = [
   libFrame('__CFRunLoopRun'),
 ];
 
+type On = {
+  policy?: Partial<Policy>;
+  answer?: (question: string) => 'accept' | 'decline';
+  /** Of a simulator, whose apps are processes of this Mac. */
+  simulator?: boolean;
+};
+
 /** A device whose app a debugger can be put on: each attach is a debugger of its own. */
-async function onDevice(
-  o: { policy?: Partial<Policy>; answer?: (question: string) => 'accept' | 'decline' } = {},
-) {
+async function onDevice(o: On = {}) {
   const debuggers: FakeDebugger[] = [];
   const device = Object.assign(new FakeDevice(), {
+    virtual: o.simulator === true,
     debug: {
+      ...(o.simulator && { onThisMac: true }),
       open: (app: string): Promise<DebugTarget> => {
         const lldb = new FakeDebugger();
         lldb.variables = [
@@ -53,7 +60,7 @@ async function onDevice(
 }
 
 let sessions: Awaited<ReturnType<typeof onDevice>>[] = [];
-const open = async (o?: Parameters<typeof onDevice>[0]) => {
+const open = async (o?: On) => {
   const s = await onDevice(o);
   sessions.push(s);
   return s;
@@ -229,7 +236,7 @@ describe('looking and stepping', () => {
   });
 
   it('reads a frame, evaluates, steps', async () => {
-    const { call, lldb, stopped } = await open({ policy: { allowDataLoss: 'virtual' } });
+    const { call, lldb, stopped } = await open({ policy: { allowDataLoss: 'all' } });
     await stopped();
     expect((await call('debug_app', { action: 'variables' })).text).toContain(
       'note: String? = "tea"',
@@ -324,6 +331,55 @@ describe('what runs code in the app', () => {
     await call('debug_app', { action: 'detach' });
     await call('debug_app', { action: 'break', at: 'total', when: 'n > 2' });
     expect(asked).toHaveLength(2);
+  });
+
+  // read and written by an expression, on iOS 27.2: a file of this Mac outside the app's container
+  it.each([
+    [true, { allowBuild: true }, true],
+    [true, { allowDataLoss: 'all', allowPower: 'all' }, false],
+    [false, { allowDataLoss: 'all' }, true],
+    [false, { allowBuild: true, allowDataLoss: 'virtual' }, false],
+  ] as const)(
+    'is allowed ahead by what it may reach: on a simulator (%s) by %j is %s',
+    async (simulator, policy, allowed) => {
+      const { call, lldb, stopped } = await open({ simulator, policy });
+      await stopped();
+      lldb().answers.evaluate = () => ({ result: '3', type: 'Int', variablesReference: 0 });
+      for (const args of [
+        { action: 'evaluate', expression: 'n' },
+        { action: 'break', at: 'total', when: 'n > 2' },
+      ]) {
+        const r = await call('debug_app', args);
+        expect(r.error, r.text).toBe(!allowed);
+        if (allowed) continue;
+        expect(r.data).toMatchObject({ code: 'PERMISSION_REQUIRED' });
+        expect(r.text).toContain(simulator ? '--allow-build' : '--allow-data-loss');
+        expect(r.text).not.toContain(simulator ? '--allow-data-loss' : '--allow-build');
+      }
+      expect(lldb().commands.includes('evaluate')).toBe(allowed);
+    },
+  );
+
+  it.each([true, false])("says whose files it reaches (a simulator's: %s)", async (simulator) => {
+    const asked: string[] = [];
+    const { call, stopped } = await open({ simulator, answer: (q) => (asked.push(q), 'decline') });
+    await stopped();
+    await call('debug_app', { action: 'evaluate', expression: 'n' });
+    expect(asked[0]?.includes('files of this Mac')).toBe(simulator);
+  });
+
+  it('keeps a yes to the debugger it was said of, and none put on meanwhile', async () => {
+    const { call, device, stopped } = await open({
+      answer: () => {
+        // the person thought, and another command moved the debugger to another app
+        debugged.update(device.serial, (now) => now && { ...now, app: 'dev.other', pid: 9 });
+        return 'accept';
+      },
+    });
+    await stopped();
+    await call('debug_app', { action: 'evaluate', expression: 'n' });
+    expect(debugged.read(device.serial)).toMatchObject({ app: 'dev.other', pid: 9 });
+    expect(debugged.read(device.serial)?.trusted).toBeUndefined();
   });
 
   it('does nothing on a no', async () => {
