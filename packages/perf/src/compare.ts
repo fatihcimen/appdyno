@@ -337,11 +337,15 @@ export const mostSamples = (b: Baseline | undefined) => {
 /**
  * What every run of a baseline measured and this one did not, as a judgement that never happened: a screen that stops
  * drawing keeps no frames, and a gate that looked only at what a run holds would call that clear. A kind some of its
- * runs lack comes and goes by itself, and says nothing here.
+ * runs lack comes and goes by itself, and says nothing here, nor does a baseline of fewer runs than `least`.
  */
-export function unmeasured(baseline: Baseline | undefined, held: string[]): Comparison[] {
+export function unmeasured(
+  baseline: Baseline | undefined,
+  held: string[],
+  least = MIN_BASELINE_RUNS,
+): Comparison[] {
   const runs = runsIn(baseline);
-  if (!baseline || runs < MIN_BASELINE_RUNS) return [];
+  if (!baseline || runs < least) return [];
   return Object.entries(baseline.metrics).flatMap(([kind, { unit, runs: of }]) => {
     if (of.length < runs || held.includes(kind)) return [];
     const samples = of.flatMap((r) => r.samples);

@@ -79,6 +79,8 @@ export function reportKey(
       ...unmeasured(
         baseline,
         pooled.map((r) => r.kind),
+        // a release's pass has samples on both sides of every number the baseline holds, be it of one run
+        minSamples === undefined ? undefined : 1,
       ),
     ],
     baseline,
