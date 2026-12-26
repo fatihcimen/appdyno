@@ -95,22 +95,42 @@ export function buildDmgBackground(dir) {
   render(dmgBackground(2, dragon), join(dir, 'background@2x.png'));
 }
 
+/** The accent's name in its catalog: what the system's own controls wear beside the app's, the same blue. */
+export const ACCENT = 'AccentColor';
+const accent = [join(repo, 'mac/App/Accent.xcassets'), '--accent-color', ACCENT];
+
 /**
- * The glass icon for macOS 26 and later, compiled by the tool Xcode uses into an Assets.car. actool writes an
- * .icns beside it, scaled from the large drawing: `buildIcns` after it puts the drawn one in its place.
+ * The glass icon for macOS 26 and later and the accent, compiled by the tool Xcode uses into an Assets.car. actool
+ * writes an .icns beside it, scaled from the large drawing: `buildIcns` after it puts the drawn one in its place.
  * @param {string} dir
  * @param {string} minimum
  */
 export function buildGlassIcon(dir, minimum) {
-  const made = mkdtempSync(join(tmpdir(), 'appdyno-glass-'));
+  compile(dir, minimum, [join(repo, 'mac/App/appdyno.icon'), '--app-icon', 'appdyno', ...accent]);
+}
+
+/**
+ * The accent alone, for the window's app, whose icon is an .icns.
+ * @param {string} dir
+ * @param {string} minimum
+ */
+export function buildAccent(dir, minimum) {
+  compile(dir, minimum, accent);
+}
+
+/**
+ * @param {string} dir
+ * @param {string} minimum
+ * @param {string[]} what
+ */
+function compile(dir, minimum, what) {
+  const made = mkdtempSync(join(tmpdir(), 'appdyno-assets-'));
   const said = sh(
     'xcrun',
     'actool',
-    join(repo, 'mac/App/appdyno.icon'),
+    ...what,
     '--compile',
     dir,
-    '--app-icon',
-    'appdyno',
     '--platform',
     'macosx',
     '--minimum-deployment-target',
@@ -122,7 +142,7 @@ export function buildGlassIcon(dir, minimum) {
   );
   rmSync(made, { recursive: true, force: true });
   if (!existsSync(join(dir, 'Assets.car')) || /error:|warning:/i.test(said))
-    throw new Error(`actool refused the icon: ${said}`);
+    throw new Error(`actool refused the catalog: ${said}`);
 }
 
 function main() {
@@ -144,6 +164,7 @@ function main() {
   rmSync(dirname(shot), { recursive: true, force: true });
   const proof = mkdtempSync(join(tmpdir(), 'appdyno-proof-'));
   buildGlassIcon(proof, '14.0');
+  buildAccent(proof, '14.0');
   rmSync(proof, { recursive: true, force: true });
 }
 
