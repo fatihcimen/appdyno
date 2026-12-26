@@ -284,3 +284,20 @@ describe('a body that was not kept as it was sent', () => {
     expect(await formOf({ requestBody: '{}', requestBodySize: 2 })).toHaveProperty('body', '{}');
   });
 });
+
+describe('a long body an app sent', () => {
+  it('is drawn to 64 kB beside its size, and copied and sent again whole', async () => {
+    const long = JSON.stringify({ pad: '€'.repeat(100_000), attempt: 2 });
+    const size = Buffer.byteLength(long);
+    const p = running(1, () => ({ requestBody: long, requestBodySize: size }));
+    const told = (name: string) => p.after(() => p.control({ name, id: 0 }));
+    const { detail } = (await told('networkDetail')) as { detail?: Record<string, unknown> };
+    expect(detail).toMatchObject({ requestBody: long.slice(0, 64 * 1024), requestBodySize: size });
+    expect(detail?.requestShape).toContain('attempt');
+    const { copy } = (await told('networkCurl')) as { copy?: string };
+    expect(copy).toContain('"attempt":2}');
+    const { repeat } = (await told('networkRepeatForm')) as { repeat?: { body?: string } };
+    expect(repeat?.body).toBe(long);
+    await p.network.end();
+  });
+});
