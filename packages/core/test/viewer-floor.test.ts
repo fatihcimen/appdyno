@@ -74,14 +74,16 @@ describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
       };
       const style = readFileSync(join(viewer, 'Style.m'), 'utf8');
       const older = new Map(
-        [...style.matchAll(/@"([a-z0-9.]+)": @"([a-z0-9.]+)"/g)].map((m) => [m[1], m[2]]),
+        [...style.matchAll(/@"([a-z0-9.]+)": @"([a-z0-9.]+)"/g)].map(
+          ([, name = '', stands = '']) => [name, stands],
+        ),
       );
       expect(
         [...said].filter((name) => newer(name) && !NOT_SYMBOLS.has(name) && !older.has(name)),
       ).toEqual([]);
       expect(
         [...older].filter(
-          ([name, stands]) => newer(name) && (!table.symbols[must(stands, name)] || newer(stands)),
+          ([name, stands]) => newer(name) && (!table.symbols[stands] || newer(stands)),
         ),
       ).toEqual([]);
     },
