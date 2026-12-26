@@ -801,4 +801,4 @@ With Developer options › "Install via USB" off, a Xiaomi, Redmi or POCO asks n
 
 Play Protect's prompt to send the app to Google is always answered no: a private build is not sent to Google. A Play Protect warning is left alone, quoted, unless the server runs with `--accept-install-warnings`. See [A phone's install prompts](protocol.md#a-phones-install-prompts) for what was seen on which phone.
 
-A Samsung with One UI has no prompt of its own, and Play Protect's come only with "Verify apps over USB" on. What else differs between the two is in [One UI against HyperOS](perf.md#one-ui-against-hyperos).
+A Samsung with One UI has no prompt of its own, and Play Protect's come only with "Verify apps over USB" on. What else differs between the two is in [One UI against HyperOS](perf-details.md#one-ui-against-hyperos).

@@ -801,4 +801,4 @@ Developer options › "Install via USB" kapalıyken bir Xiaomi, Redmi ya da POCO
 
 Play Protect'in uygulamayı Google'a gönderme sorusu her zaman hayırla yanıtlanır: özel bir build Google'a gönderilmez. Sunucu `--accept-install-warnings` ile çalışmıyorsa bir Play Protect uyarısına dokunulmaz, metni aktarılır. Hangi telefonda neyin görüldüğü için bkz. [Bir telefonun kurulum soruları](protocol.tr.md#bir-telefonun-kurulum-soruları).
 
-One UI'lı bir Samsung'un kendine ait bir sorusu yoktur, Play Protect'inkiler de yalnızca "Verify apps over USB" açıkken gelir. İkisi arasındaki öteki farklar [One UI ile HyperOS karşılaştırması](perf.tr.md#one-ui-ile-hyperos-karşılaştırması) bölümündedir.
+One UI'lı bir Samsung'un kendine ait bir sorusu yoktur, Play Protect'inkiler de yalnızca "Verify apps over USB" açıkken gelir. İkisi arasındaki öteki farklar [One UI ile HyperOS karşılaştırması](perf-details.tr.md#one-ui-ile-hyperos-karşılaştırması) bölümündedir.

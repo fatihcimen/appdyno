@@ -34,6 +34,8 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek ve test olarak yeniden oynatmak                  |
 | [GitHub Actions'ta testler](guides/flows-ci.tr.md)                | flow'ları her pull request'te çalıştırmak                                   |
 | [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek                               |
+| [CI'da performans kapısı](guides/performance-ci.tr.md)            | uygulamayı yavaşlatan bir pull request'i durdurmak                          |
+| [Kendi testlerinizi ölçmek](guides/measure-your-tests.tr.md)      | Espresso ya da XCUITest çalışırken uygulamanın ne yaptığını görmek          |
 | [Erişilebilirlik baseline'ı](guides/accessibility-baseline.tr.md) | CI'ı yalnızca yeni erişilebilirlik bulgularında düşürmek                    |
 | [Kanıt](guides/evidence.tr.md)                                    | geride bir video, bir rapor ya da görsel bir fark bırakmak                  |
 | [Hedefler](guides/goals.tr.md)                                    | bütün bir işin çağrılarını appdyno'ya sıralatmak                            |
@@ -42,29 +44,29 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 ## Bakmak için
 
-| sayfa                                                        | içindekiler                                                            |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| [Araçlar](reference/tools.tr.md)                             | tek ekranda 28 araç, sonra her biri bir örnek ve yanıtıyla             |
-| [Yanıtlar ve hedefler](reference/answers.tr.md)              | bir işlemin yanıtı, bir öğenin nasıl bulunduğu, ret kodları            |
-| [Ekranı okumak](reference/screen.tr.md)                      | öğeler, ref'ler, native view'lar ve ekran görüntüleri                  |
-| [Erişilebilirlik denetimi](reference/accessibility.tr.md)    | WCAG'ye göre neyin ölçüldüğü                                           |
-| [Uygulamalar](reference/apps.tr.md)                          | başlatmak, kurmak, veri, izinler ve fotoğraflar                        |
-| [Push, bağlantı ve uyarılar](reference/push-and-links.tr.md) | bir push'un neye ulaştığı ve bir bağlantıyı hangi uygulamanın açtığı   |
-| [Cihaz ayarları](reference/device-settings.tr.md)            | karanlık mod, dil, ağ, pil ve ötekiler                                 |
-| [Ağ yakalama](reference/network.tr.md)                       | istekleri okumak, mock'lamak, tutmak ve yeniden göndermek              |
-| [Yakalama nerede görür](reference/network-sources.tr.md)     | probe, proxy ve trace                                                  |
-| [Loglar ve crash'ler](reference/logs.tr.md)                  | hangi cihazdan ne okunduğu                                             |
-| [Simulator ve emulator'lar](reference/virtual-devices.tr.md) | başlatmak, hafifletmek, indirmek ve paylaşmak                          |
-| [Kişiye sorulanlar](reference/approvals.tr.md)               | nasıl sorulduğu ve nasıl önceden izin verileceği                       |
-| [Komut satırı](reference/cli.tr.md)                          | her komut, sunucunun seçenekleri ve değişkenleri                       |
-| [Flow dosyaları](reference/flow-files.tr.md)                 | bir `.flow`'un her adımı, seçeneği ve denetimi                         |
-| [Bir flow'un ağı](reference/flow-network.tr.md)              | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                 |
-| [appdyno test](reference/flow-runs.tr.md)                    | raporlar, çıkış kodları, yeniden denemeler, parçalar, lane'ler ve pool |
-| [Kütüphane](reference/library.tr.md)                         | bir cihazı TypeScript'ten kullanmak                                    |
-| [Pencere ve hub](reference/mirror.tr.md)                     | başlatmak, kısayollar, iki cihaz, Wi-Fi                                |
-| [Denetçi](reference/inspector.tr.md)                         | cihazın yanında performans, loglar, veri, erişilebilirlik ve ayarlar   |
-| [Ağ penceresi](reference/network-window.tr.md)               | istekler tek tek: bulmak, karşılaştırmak, yinelemek, sahtelemek        |
-| [Performans](reference/perf.tr.md)                           | her ölçümün neyi okuduğu ve kapının nasıl karar verdiği                |
+| sayfa                                                        | içindekiler                                                             |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [Araçlar](reference/tools.tr.md)                             | tek ekranda 28 araç, sonra her biri bir örnek ve yanıtıyla              |
+| [Yanıtlar ve hedefler](reference/answers.tr.md)              | bir işlemin yanıtı, bir öğenin nasıl bulunduğu, ret kodları             |
+| [Ekranı okumak](reference/screen.tr.md)                      | öğeler, ref'ler, native view'lar ve ekran görüntüleri                   |
+| [Erişilebilirlik denetimi](reference/accessibility.tr.md)    | WCAG'ye göre neyin ölçüldüğü                                            |
+| [Uygulamalar](reference/apps.tr.md)                          | başlatmak, kurmak, veri, izinler ve fotoğraflar                         |
+| [Push, bağlantı ve uyarılar](reference/push-and-links.tr.md) | bir push'un neye ulaştığı ve bir bağlantıyı hangi uygulamanın açtığı    |
+| [Cihaz ayarları](reference/device-settings.tr.md)            | karanlık mod, dil, ağ, pil ve ötekiler                                  |
+| [Ağ yakalama](reference/network.tr.md)                       | istekleri okumak, mock'lamak, tutmak ve yeniden göndermek               |
+| [Yakalama nerede görür](reference/network-sources.tr.md)     | probe, proxy ve trace                                                   |
+| [Loglar ve crash'ler](reference/logs.tr.md)                  | hangi cihazdan ne okunduğu                                              |
+| [Simulator ve emulator'lar](reference/virtual-devices.tr.md) | başlatmak, hafifletmek, indirmek ve paylaşmak                           |
+| [Kişiye sorulanlar](reference/approvals.tr.md)               | nasıl sorulduğu ve nasıl önceden izin verileceği                        |
+| [Komut satırı](reference/cli.tr.md)                          | her komut, sunucunun seçenekleri ve değişkenleri                        |
+| [Flow dosyaları](reference/flow-files.tr.md)                 | bir `.flow`'un her adımı, seçeneği ve denetimi                          |
+| [Bir flow'un ağı](reference/flow-network.tr.md)              | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                  |
+| [appdyno test](reference/flow-runs.tr.md)                    | raporlar, çıkış kodları, yeniden denemeler, parçalar, lane'ler ve pool  |
+| [Kütüphane](reference/library.tr.md)                         | bir cihazı TypeScript'ten kullanmak                                     |
+| [Pencere ve hub](reference/mirror.tr.md)                     | başlatmak, kısayollar, iki cihaz, Wi-Fi                                 |
+| [Denetçi](reference/inspector.tr.md)                         | cihazın yanında performans, loglar, veri, erişilebilirlik ve ayarlar    |
+| [Ağ penceresi](reference/network-window.tr.md)               | istekler tek tek: bulmak, karşılaştırmak, yinelemek, sahtelemek         |
+| [Performans](reference/perf.tr.md)                           | her ölçümün neyi okuduğu, kapının nasıl karar verdiği, appdyno'nun hızı |
 
 ## Örnekler
 
@@ -92,6 +94,7 @@ Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../
 | [CI ve sürümler](reference/ci.tr.md)                             | denetimler, cihaz suite'leri, bir sürümün nasıl yapıldığı |
 | [Araçların iç yapısı](reference/tools-internals.tr.md)           | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü     |
 | [Araçlar nasıl test edildi](reference/tools-tested.tr.md)        | her aracın neyin üzerinde çalıştırıldığı ve ne gösterdiği |
+| [Performans nasıl ölçülür](reference/perf-details.tr.md)         | ölçümlerin ve kapının her kaynağı, kuralı ve sabiti       |
 | [Ölçümler nasıl doğrulandı](reference/perf-evidence.tr.md)       | her ölçümün bilinen bir maliyete karşı sınanması          |
 | [Mac uygulaması, ayrıntılarıyla](reference/mirror-details.tr.md) | pencerenin ve hub'ın her denetimi ne yapar, neden         |
 | [Pencere nasıl çalışır](reference/mirror-internals.tr.md)        | görüntünün ve girdinin nasıl ilerlediği                   |
