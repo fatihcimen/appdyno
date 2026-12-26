@@ -7,7 +7,6 @@ import {
   imageSize,
   must,
   safeName,
-  screenStructure,
   selectIn,
   shownLabel,
   UNCHANGED,
@@ -383,26 +382,24 @@ export function readOps(
           );
         }
         if (file) return saveShot(ctx.policy, s, file, { overwrite, inline, width, points });
-        const layout = s.fresh
-          ? `${String(!!points)} ${String(width)} ${screenStructure(s.fresh.list)}`
-          : undefined;
-        if (s.shot?.at === s.version && layout !== undefined && s.shot.hash === layout)
-          throw new ToolError(
-            'the screen has not changed since the last image: that image still holds',
-            'INVALID_ARGUMENT',
-            'act first, or read_screen for what is there; file, ref and marks give an image all the same',
-          );
         const size = await s.standing();
         const { meta, data } = await s.device.screenshot({
           format: 'jpeg',
           quality: SHOT_QUALITY,
           maxPx: maxPxOf(size, width, points) ?? SHOT_PX,
         });
+        // by the picture, as an app changes it with no action of ours and no element of another name: a player's time
+        if (s.shot?.at === s.version && s.shot.data.equals(data))
+          throw new ToolError(
+            'the screen has not changed since the last image: that image still holds',
+            'INVALID_ARGUMENT',
+            'act first, or read_screen for what is there; file, ref and marks give an image all the same',
+          );
         const look = await s.current().catch(() => undefined);
         // a sheet over the app is in the picture: no look past the app on a phone, which took 4.5 s of an iPhone's after
         // typing. A simulator's is quick, and its reads by the helper have no sheet in them: a Face ID sheet went unsaid
         const fg = look ? await noticed(s, look, s.device.virtual) : '';
-        s.pictured(layout ?? '');
+        s.pictured(data);
         const at = placed(size, meta.w, meta.h);
         return reply(
           `image ${meta.w}x${meta.h} px; ${at.said}${fg}${picturesHideNothing(ctx.policy)}`,
