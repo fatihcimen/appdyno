@@ -246,7 +246,15 @@ static void checkPaused(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   asks = asked(sent, @"networkHeld").count;
   edits = ready();
   MVCheck(@"next: and so has one opened in a window as it is paused", asks == 1 && edits, [NSString stringWithFormat:@"asked %lu, ready %d", asks, edits]);
+  // a window keeps its field as it closes, and its request was held a second longer for each that went by
+  NSView *open = pane.requestWindows[@"3"].contentView;
+  [open.window makeFirstResponder:MVFindNamed(open, @"networkHeldUrl")];
+  MVPump(0.1);
+  [sent removeAllObjects];
   [pane closeRequests];
+  MVPump(2.4);
+  NSUInteger longer = asked(sent, @"networkHoldLonger").count;
+  MVCheck(@"next: closed while a person typed in it, the window holds the request no longer", longer <= 1, [NSString stringWithFormat:@"asked %lu times", longer]);
 }
 
 /// Real values shown: the address stays whole on the card and in a window of its own as the list is told again, and is
