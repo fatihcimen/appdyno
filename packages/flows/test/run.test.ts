@@ -152,6 +152,7 @@ stop`),
     id: "submit"
 - tapOn:
     text: "Sent \\\\(1\\\\) \\\\$5"
+# flow: type "hi" id=name_input
 - tapOn:
     id: "name_input"
 - inputText: "hi"
@@ -159,6 +160,7 @@ stop`),
 - pressKey: "Enter"
 - swipe:
     direction: "UP"
+# flow: scroll_to text="Row" direction=up
 - scrollUntilVisible:
     element:
       text: "Row"
@@ -202,9 +204,11 @@ stop`),
   it('presses a key as many times as the flow does', () => {
     expect(yaml('press_key back count=3\npress_key enter count=2')).toBe(`appId: "dev.x"
 ---
+# flow: press_key back count=3
 - back
 - back
 - back
+# flow: press_key enter count=2
 - pressKey: "Enter"
 - pressKey: "Enter"
 `);
