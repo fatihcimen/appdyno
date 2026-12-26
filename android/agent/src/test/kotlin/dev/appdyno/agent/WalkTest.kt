@@ -12,18 +12,25 @@ class WalkTest {
 
     private fun hidden(name: String, vararg kids: N) = N(name, false, *kids)
 
+    /** How often the last walk asked for children: each is a wait for the app, which answers those of one ask side by side. */
+    private var asks = 0
+
     /** The names a walk of `root` took, in their order, and whether it was cut. */
     private fun walked(root: N, maxNodes: Int = 5_000, maxDepth: Int = 128, late: () -> Boolean = { false }): Pair<List<String>, Boolean> {
         val names = mutableListOf<String>()
+        asks = 0
         val cut = walk(
             listOf(root),
             WalkLimits(maxDepth, maxNodes, late),
-            { it.kids.isNotEmpty() },
+            { it.kids.size },
             {
                 names += it.name
                 it.shows
             },
-            { level -> level.flatMap { it.kids.toList() } },
+            { level ->
+                asks++
+                level.flatMap { it.kids.toList() }
+            },
         )
         return names to cut
     }
@@ -49,6 +56,23 @@ class WalkTest {
         assertEquals(1 + 3 * 4 + 4, names.toSet().size)
         assertEquals(names.size, names.toSet().size)
         assertEquals(listOf("page", "s0", "s1", "s2", "section"), names.take(5))
+    }
+
+    @Test
+    fun `a tree far from the limit is asked for once a level, what shows and what does not together`() {
+        val (names, cut) = walked(article(3))
+        assertFalse(cut)
+        assertEquals(4, asks)
+        assertEquals(listOf("page", "s0", "s1", "s2", "section", "p0", "p1", "p2", "figure"), names.take(9))
+    }
+
+    /** Sections few enough for half the limit, whose paragraphs are not. */
+    @Test
+    fun `a level that would take more than half the limit is not read with what shows`() {
+        val past = Array(20) { i -> hidden("s$i", *Array(20) { k -> hidden("p$i.$k") }) }
+        val (names, cut) = walked(shown("page", *past, shown("section", shown("figure", shown("caption")))), maxNodes = 300)
+        assertTrue(cut)
+        assertTrue(names.containsAll(listOf("figure", "caption")))
     }
 
     /** A page's dialog may hang under a box of no height, which does not show, and a fixed bar under a header scrolled away. */
