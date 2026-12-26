@@ -29,6 +29,8 @@ Every answer's `structuredContent` holds its whole text as `text`, beside the su
 
 A failed call is an `isError` answer whose text starts with its `code` and ends with its `hint`, both in `structuredContent` too, and a failed action says whether its touch went out (`dispatched`).
 
+A plain `capture_network` `read` tells of every request in a few lines. Its `entries` hold the latest of them whole, as many as `limit` asks: 50 where it is not given, 200 at most.
+
 An action reads a screen nobody has seen before it touches it, and on a locked phone it is refused with `DEVICE_LOCKED`. Cancelling a request reaches the device, and long operations report progress.
 
 ### When another app is in front

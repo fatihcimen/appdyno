@@ -29,6 +29,8 @@ Her yanıtın `structuredContent`'i, özetin yanında metninin tamamını `text`
 
 Başarısız bir çağrı, metni `code` ile başlayıp `hint` ile biten bir `isError` yanıtıdır, ikisi `structuredContent`'te de vardır; başarısız bir işlem de dokunuşunun gidip gitmediğini söyler (`dispatched`).
 
+Süzgeçsiz bir `capture_network` `read` bütün istekleri birkaç satırda anlatır. `entries` bunların en yenilerini tam olarak, `limit`'in istediği kadar tutar: verilmediğinde 50, en çok 200.
+
 Bir işlem, kimsenin görmediği bir ekrana dokunmadan önce onu okur ve kilitli bir telefonda `DEVICE_LOCKED` ile reddedilir. Bir isteğin iptali cihaza ulaşır ve uzun işlemler ilerleme bildirir.
 
 ### Önde başka bir uygulama varsa

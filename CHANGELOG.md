@@ -36,6 +36,7 @@
 
 ### Changed
 
+- A plain `capture_network` `read` gives an MCP client the latest 50 requests as data, or as many as `limit` asks. It gave 200, about 11,700 tokens beside a text of 380 that tells of them all. `limit: 200` gives them as before.
 - The line `screen changed` of an action's answer no longer repeats how an element is written. The whole screen it differs from says it.
 - A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB, as an answer always is.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.

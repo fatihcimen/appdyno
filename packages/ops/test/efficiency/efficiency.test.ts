@@ -1,8 +1,12 @@
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
 import { INSTRUCTIONS } from '@appdyno/mcp';
+import { linkedClient } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DEFAULT_POLICY, ServerContext } from '../../src/index.js';
 import { clientOf, recorded, simulator, type Call } from './kit.js';
 import { logLines, TASKS } from './tasks.js';
 
@@ -88,4 +92,61 @@ it('keeps each task within its calls', { timeout: 120_000 }, async () => {
     'a stale ref, then the row': 3,
     'a selector with no match, then the row': 3,
   });
+});
+
+/** A HAR of so many requests to a few addresses of one server, one in fifty refused, as an app's own session leaves. */
+const session = (requests: number) => {
+  const paths = ['/v1/items', '/v1/cart', '/v1/me', '/v2/config'];
+  const entries = Array.from({ length: requests }, (_, i) => ({
+    startedDateTime: new Date(1_795_000_000_000 + i * 300).toISOString(),
+    time: 60 + (i % 90),
+    request: {
+      method: 'GET',
+      url: `https://api.shop.test${String(paths[i % 4])}?page=${i}`,
+      headers: [],
+    },
+    response: {
+      status: i % 50 === 49 ? 500 : 200,
+      headers: [],
+      content: { size: 900, mimeType: 'application/json', text: '{}' },
+    },
+  }));
+  return JSON.stringify({
+    log: { version: '1.2', creator: { name: 'test', version: '1' }, entries },
+  });
+};
+
+/** A client that reads the requests of a file, as it would a capture's, and what it is given: its text and its data. */
+async function requestsRead(requests: number) {
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-efficiency-'));
+  const har = join(dir, 'a.har');
+  writeFileSync(har, session(requests));
+  const client = await linkedClient(
+    new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [], {}),
+  );
+  return async (args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({
+      name: 'capture_network',
+      arguments: { action: 'read', har, ...args },
+    });
+    const data = r.structuredContent as {
+      text: string;
+      entries: { id: number }[];
+      dropped: number;
+    };
+    return { data, size: JSON.stringify(data).length };
+  };
+}
+
+it('gives a client no more requests as data than it asked for, where its text folds them all', async () => {
+  const read = await requestsRead(200);
+  const { data } = await read();
+  // each one is told in the text, a line for those alike; the data has the latest of them, whole
+  expect(data.text).toMatch(/^200 of 200 from /);
+  expect(data.text).toContain('\nbodies: 200 of 200 in the file; ');
+  expect(data.entries.map((e) => e.id)).toEqual(Array.from({ length: 50 }, (_, i) => 150 + i));
+  expect(data.dropped).toBe(150);
+  const all = await read({ limit: 200 });
+  expect(all.data.entries).toHaveLength(200);
+  expect(all.data.dropped).toBe(0);
 });

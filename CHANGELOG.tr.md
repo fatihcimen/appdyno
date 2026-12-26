@@ -36,6 +36,7 @@
 
 ### Değişenler
 
+- Süzgeçsiz bir `capture_network` `read`, bir MCP istemcisine veri olarak en yeni 50 isteği ya da `limit`'in istediği kadarını veriyor. 200 istek veriyordu; bu, hepsini anlatan 380 token'lık metnin yanında yaklaşık 11.700 token demekti. `limit: 200` onları eskisi gibi veriyor.
 - Bir işlemin yanıtındaki `screen changed` satırı, bir öğenin nasıl yazıldığını artık yinelemiyor. Bunu, farkın alındığı bütün ekran söylüyor.
 - Bir kuralın `has=`'i, akışların `request` adımı ve `check`, isteğin gövdesine 4 MB'a kadar bütün olarak bakıyor; `bodies` ile gövde onlar için bütün saklanıyor. Sıkıştırılmış gövde önce açılıyor, appdyno'nun proxy'sinden parça parça geçen gövdenin tamamı bekleniyor. Önceden 64 kB'ı aşan, sıkıştırılmış ya da parça parça gelen gövdeyi kural atlıyor, denetim de sonuç söyleyemiyordu. Uzun gövdeler için kayıt başına 20 MB yer var; bu dolunca her biri, yanıtlarda hep olduğu gibi, 64 kB'a kadar saklanıyor.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
