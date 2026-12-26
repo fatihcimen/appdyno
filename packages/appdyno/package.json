@@ -91,7 +91,7 @@
     "@appdyno/perf": "workspace:*",
     "@appdyno/protocol": "workspace:*",
     "@appdyno/testing": "workspace:*",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
