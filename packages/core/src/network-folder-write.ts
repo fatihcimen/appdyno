@@ -4,14 +4,17 @@ import { brotliDecompressSync, constants, gunzipSync, inflateSync } from 'node:z
 import type { NetworkControl, NetworkMessage } from './device-network.js';
 import { isProto, type KeptProto } from './proto-body.js';
 
-/** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps, which every writer keeps. */
+const MB = 1024 * 1024;
+/** A body this long or shorter is kept while those of a capture come to less than there: the probe's own caps too. */
 export const BODY_CAP = 64 * 1024;
-const CAPTURE_CAP = 20 * 1024 * 1024;
+const CAPTURE_CAP = 20 * MB;
 /**
- * The text an app sends is kept to here, as a check or a rule asks for a value anywhere in it: the long ones have
- * `CAPTURE_CAP` of their own, past which each is kept to `BODY_CAP` as an answer is.
+ * A longer one is kept to here, as a person reads it whole and a check or a rule asks for a value anywhere in it. The
+ * long ones have room of their own, so that a few of them leave the short ones theirs: past it a text is kept to
+ * `BODY_CAP`, and a picture not at all.
  */
-export const SENT_CAP = 4 * 1024 * 1024;
+export const LONG_CAP = 4 * MB;
+const LONG_ROOM = { request: 20 * MB, response: 40 * MB, picture: 40 * MB };
 
 /** A type whose body is kept as text: the probe's own list. */
 export const isText = (type: string | undefined) =>
@@ -34,10 +37,8 @@ export function openedSent(body: Buffer, by: string | undefined) {
   return /^(gzip|deflate|br)$/i.test(by) ? opened(body, by) : undefined;
 }
 
-/** A body as it came, read as the app reads it: what a server compressed, opened, as far as the part kept goes. */
-export function opened(body: Buffer, encoding: string | undefined) {
-  // shortcut: a body that opens past 4 MB is not kept as text; read it by a stream to the cap where that matters
-  const most = 4 * 1024 * 1024;
+/** What a body was compressed by, opened, of a part of it as far as that goes: none past `most`, or where it is not that. */
+function opened(body: Buffer, encoding: string | undefined, most = LONG_CAP) {
   const partial = { finishFlush: constants.Z_SYNC_FLUSH, maxOutputLength: most };
   try {
     switch (encoding?.trim().toLowerCase()) {
@@ -55,6 +56,21 @@ export function opened(body: Buffer, encoding: string | undefined) {
     }
   } catch {
     return undefined;
+  }
+}
+
+/** The most a part of an answer may open to: past it none of its text is kept, as none that small says so much. */
+const OPENS_TO = 64 * MB;
+
+/**
+ * An answer as the app reads it, or as much of a long one as is kept: opened from its first bytes, and from more of
+ * them only where those are not enough.
+ */
+function openedAnswer(body: Buffer, encoding: string | undefined) {
+  if (packedAs({ 'content-encoding': encoding }) === undefined) return body;
+  for (let some = BODY_CAP; ; some *= 4) {
+    const text = opened(body.subarray(0, some), encoding, OPENS_TO);
+    if (!text || text.length >= LONG_CAP || some >= body.length) return text;
   }
 }
 
@@ -81,7 +97,7 @@ export class Folder {
   private told: NetworkControl | undefined;
   private kept = 0;
   private pictured = 0;
-  private long = 0;
+  private readonly long = { request: 0, response: 0, picture: 0 };
   private details = 0;
 
   /** `by` names what it keeps, as `<by>-<n>`: the process's id, unless two writers in one process share the folder. */
@@ -150,12 +166,12 @@ export class Folder {
     this.line({ msg: n, at, dir: m.dir, type: m.type, ...(kept && { said: name }) });
   }
 
-  /** The most of an app's own body that is kept: all of a long one while those have room, else as much as of an answer. */
-  private roomFor(body: Buffer) {
-    const long = Math.min(body.length, SENT_CAP);
-    if (long <= BODY_CAP || this.long + long > CAPTURE_CAP) return BODY_CAP;
-    this.long += long;
-    return SENT_CAP;
+  /** The most of a body that is kept: all of a long one while those of its kind have room, else as much as of a short one. */
+  private roomFor(kind: keyof typeof LONG_ROOM, body: Buffer) {
+    const long = Math.min(body.length, LONG_CAP);
+    if (long <= BODY_CAP || this.long[kind] + long > LONG_ROOM[kind]) return BODY_CAP;
+    this.long[kind] += long;
+    return LONG_CAP;
   }
 
   /** A request's headers and bodies kept, within the caps; the name its last line gives them by. */
@@ -164,25 +180,22 @@ export class Folder {
       requestHeaders: request.headers,
       responseHeaders: response.headers,
     };
-    const body = (key: string, side: Side, body: Buffer | undefined) => {
+    const body = (key: 'request' | 'response', side: Side, body: Buffer | undefined) => {
       detail[`${key}BodySize`] = side.size;
-      // a picture whole, or none: what was cut at the cap would not draw. Pictures have 20 MB of their own, so that an
+      // a picture whole, or none: what was cut at the cap would not draw. Pictures have room of their own, so that an
       // app's many leave its text bodies, which an agent reads, as they were; past it one is left with no note
-      if (
-        body?.length &&
-        isImage(side.type) &&
-        side.body?.length === side.size &&
-        body.length <= BODY_CAP
-      ) {
-        if (this.pictured + body.length > CAPTURE_CAP) return;
-        this.pictured += body.length;
+      if (body?.length && isImage(side.type)) {
+        if (side.body?.length !== side.size || body.length > this.roomFor('picture', body)) return;
+        const short = body.length <= BODY_CAP ? body.length : 0;
+        if (this.pictured + short > CAPTURE_CAP) return;
+        this.pictured += short;
         detail[`${key}Image`] = body.toString('base64');
         return;
       }
       const proto = isProto(side.type);
       if (!body?.length || !(proto || isText(side.type))) return;
-      const cap = key === 'request' && !proto ? this.roomFor(body) : BODY_CAP;
-      const counted = cap === SENT_CAP ? 0 : Math.min(body.length, cap);
+      const cap = proto ? BODY_CAP : this.roomFor(key, body);
+      const counted = cap === LONG_CAP ? 0 : Math.min(body.length, cap);
       if (this.kept + counted > CAPTURE_CAP) {
         detail.note = "over the capture's 20 MB of bodies: not kept";
         return;
@@ -208,7 +221,7 @@ export class Folder {
     const all = text?.toString('utf8') === detail.requestBody;
     if (packed && text?.length && request.body?.length === request.size && all)
       detail.requestOpened = true;
-    body('response', response, response.body && opened(response.body, response.encoding));
+    body('response', response, response.body && openedAnswer(response.body, response.encoding));
     const name = `${this.by}-${++this.details}`;
     try {
       writeFileSync(join(this.dir, 'bodies', `${name}.json`), JSON.stringify(detail), {

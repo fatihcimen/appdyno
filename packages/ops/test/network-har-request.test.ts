@@ -89,8 +89,8 @@ describe('one request of a HAR file', () => {
     expect(await harRequest(har, 2)).toBeUndefined();
   });
 
-  it('keeps of a body what a capture keeps: text to 64 kB, a picture whole within it, other bytes by their size', async () => {
-    const long = 'x'.repeat(70 * 1024);
+  it('keeps of a body what a capture keeps: text to 4 MB, a picture whole within it, other bytes by their size', async () => {
+    const long = 'x'.repeat(4 * 1024 * 1024 + 9);
     const har = file([
       {
         request: { url: 'https://a.test/text' },
@@ -106,16 +106,16 @@ describe('one request of a HAR file', () => {
         request: { url: 'https://a.test/big.png' },
         response: {
           content: {
-            size: 70 * 1024,
+            size: 5 * 1024 * 1024,
             mimeType: 'image/png',
-            text: Buffer.alloc(70 * 1024).toString('base64'),
+            text: Buffer.alloc(5 * 1024 * 1024).toString('base64'),
             encoding: 'base64',
           },
         },
       },
     ]);
     const [text, zip, big] = await Promise.all([0, 1, 2].map((id) => harRequest(har, id)));
-    expect(text?.detail.responseBody?.length).toBe(64 * 1024);
+    expect(text?.detail.responseBody?.length).toBe(4 * 1024 * 1024);
     expect(zip?.detail).toEqual({ requestHeaders: {}, responseHeaders: {}, responseBodySize: 3 });
     expect(big?.detail).not.toHaveProperty('responseImage');
     expect(text?.timings).toBeUndefined();

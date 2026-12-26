@@ -1,4 +1,4 @@
-import { BODY_CAP, packedAs, SENT_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { BODY_CAP, packedAs, LONG_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { NOT_TRUSTED } from './proxy/tunnel.js';
 
 /**
@@ -81,8 +81,9 @@ export function lacking(
   // an answer is opened as it is kept, and what an app sent is said to be where it was
   const packed = side === 'request' && !d.requestOpened ? packedBy(d) : undefined;
   if (packed && (text !== undefined || size)) return `its request body was sent as ${packed}`;
+  // beside a text of more, the size is that of what came compressed, and is no whole to say a part of
   const first = (kept: number) =>
-    `the first ${kept} B of its ${side} body${size === undefined ? '' : `'s ${size}`} were kept`;
+    `the first ${kept} B of its ${side} body${(size ?? 0) > kept ? `'s ${size ?? 0}` : ''} were kept`;
   if (text === undefined) {
     const rows = (d.messages ?? []).filter((m) => m.dir === (side === 'request' ? 'out' : 'in'));
     if (rows.length > 0 && rows.every((m) => m.text !== undefined))
@@ -98,11 +99,19 @@ export function lacking(
  * Whether a body's text is a part of what came: its size is what came, which of a compressed answer is less than its
  * text, so that one as long as the most kept is cut too.
  */
-function isCut(text: string, size: number | undefined) {
+export function isCut(text: string, size: number | undefined) {
   const kept = Buffer.byteLength(text);
   const at = (cap: number) => kept > cap - 4 && kept <= cap;
-  const full = (at(BODY_CAP) || at(SENT_CAP)) && size !== undefined && size !== kept;
+  const full = (at(BODY_CAP) || at(LONG_CAP)) && size !== undefined && size !== kept;
   return (size ?? 0) > kept || full;
+}
+
+/** How much was kept of a body that `isCut`: of its size, or of what it opens to where it came compressed. */
+export function keptOf(text: string, size = 0) {
+  const kept = Buffer.byteLength(text);
+  return size > kept
+    ? `${size} B and its first ${kept} were kept`
+    : `${size} B compressed and the first ${kept} it opens to were kept`;
 }
 
 /**

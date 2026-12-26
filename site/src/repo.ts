@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pagesIn } from './docs/loader.ts';
-import { linkOf } from './docs/transform.ts';
+import { keysOf, linkOf } from './docs/transform.ts';
 import { pathIn, type Lang } from './site.ts';
 
 /**
@@ -134,7 +134,7 @@ export const curly = (md: string) =>
  * Everything else is escaped.
  */
 export const inline = (md: string, link = (words: string, _to: string) => words) =>
-  curly(md)
+  keysOf(curly(md))
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

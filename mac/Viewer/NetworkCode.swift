@@ -24,6 +24,32 @@ struct CodeLines {
     firsts = []
   }
 
+  /// The lines of another as far as `end`, which is on its line `last`.
+  private init(_ whole: CodeLines, to end: Int, on last: Int) {
+    text = whole.text.substring(to: end) as NSString
+    units = Array(whole.units[..<end])
+    starts = Array(whole.starts[...last])
+    values = whole.isJson ? Array(whole.values[...last]) : []
+    firsts = whole.firsts
+  }
+
+  /// A line is laid out whole or not at all, which of too long a one a person waits for: it ends here, and what comes
+  /// after is left out. One with letters the font has none of, each looked for in another, takes many times as long.
+  static let longest = 512 * 1024, longestMixed = 64 * 1024
+
+  /// These as far as a line too long to be laid out in time goes; all of them where there is none.
+  var laid: CodeLines {
+    for line in starts.indices where end(of: line) - starts[line] > Self.longestMixed {
+      let from = starts[line], length = end(of: line) - from
+      let mixed = units[from..<from + min(length, Self.longest)].contains { $0 >= 0x250 }
+      let most = mixed ? Self.longestMixed : Self.longest
+      if length <= most { continue }
+      let to = from + most
+      return CodeLines(self, to: UTF16.isTrailSurrogate(units[to]) ? to - 1 : to, on: line)
+    }
+    return self
+  }
+
   init(_ body: JsonBody) {
     var out = CodeWriter(body)
     out.write()

@@ -59,7 +59,7 @@ Choose a row and its card opens. Return or a double click opens it in a window o
 
 **Find in Body** (⇧⌘F) marks each match. Choose a value in a JSON body and the line under it shows its path, such as `$.data.items[0].price`: a click copies it. The value's menu can search the list for it, or answer with another value.
 
-The window shows 64 kB of a body. A longer one has its text alone, and a longer picture is not shown. A request's body is kept to 4 MB for search, copying and sending again.
+The window shows, searches and copies all that the capture kept of a body, up to 4 MB, and a picture up to 4 MB. Of a longer body it shows the text alone, and says how much: “first 4.2 MB shown”.
 
 Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values** shows them to you, never to an agent.
 

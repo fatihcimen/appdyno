@@ -8,12 +8,17 @@
 #include <unistd.h>
 
 static NSString *const kHandled = @"dev.appdyno.netprobe.handled";
-/// A text body is kept to here, and all the bodies of a capture to there.
+/// A body this long or shorter is kept while those of a capture come to less than there.
 static const NSUInteger kBodyCap = 64 * 1024;
-/// The text an app sends is kept to here, as a check or a rule asks for a value anywhere in it. The long ones have as
-/// much room of their own as all the bodies have, past which each is kept to the cap of an answer.
-static const NSUInteger kSentCap = 4 * 1024 * 1024;
 static const int64_t kCaptureCap = 20 * 1024 * 1024;
+/// A longer one is kept to here, as a person reads it whole and a check or a rule asks for a value anywhere in it. The
+/// long ones have room of their own, by whether the app sent it, got it or it is a picture: past it a text is kept to
+/// `kBodyCap`, and a picture not at all. As much as appdyno's proxy keeps of each.
+static const NSUInteger kLongCap = 4 * 1024 * 1024;
+enum { kLongSent,
+       kLongGot,
+       kLongPicture };
+static const int64_t kLongRoom[] = {20 * 1024 * 1024, 40 * 1024 * 1024, 40 * 1024 * 1024};
 /// A stalled request is held to here at the most, where the app never gives up: as long as appdyno's proxy holds one.
 static const double kHoldSeconds = 600;
 
@@ -40,7 +45,7 @@ static NSArray<NSDictionary *> *rules;
 static BOOL rulesReadBody;
 /// When the link is next free, down and up: requests in parallel share it.
 static CFAbsoluteTime linkFree[2];
-static int64_t bodiesKept, picturesKept, longKept;
+static int64_t bodiesKept, picturesKept, longKept[3];
 static int detailCount;
 static int requestCount;
 static dispatch_queue_t paced;

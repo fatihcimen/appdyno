@@ -103,10 +103,10 @@ export {
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { hiddenRules, takenBy } from './network-look.js';
-export { detailLines, shownEntry, wentWrong, windowCounts } from './network-answer.js';
+export { shownEntry, wentWrong, windowCounts } from './network-answer.js';
 export { HAR_DIR, saveHar } from './network-save.js';
 export { harAgain } from './network-har-again.js';
-export { sentBody } from './network-kept.js';
+export { isCut, sentBody } from './network-kept.js';
 export { messagesTold } from './network-messages.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
