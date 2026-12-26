@@ -40,6 +40,7 @@
 - Yalnızca simge olan düğmeler, Denetçi'nin sekmeleri ve bir panelin bölümleri imlece yanıt veriyor; bir bölümün altındaki zemin de seçilene kayıyor. Hareketi Azalt açıkken hemen orada duruyor.
 - Bağlanması biraz süren bir cihazda yalnızca dönen bir gösterge var. Cihazın üstünde, dar olanlardan daha geniş bir kart "Bağlanıyor" diyordu; pencerenin çubuğu da aynısını söylüyordu.
 - **Hedefler**'de her işlem satırının sonunda duruyor, **Araçlar**'da bir formun alanları aynı genişlikte.
+- **Yapay Zekâ İstemcileri**'nde düzenlenemeyen bir ayar dosyasının **Finder'da Göster** düğmesi var. Dosyayı okuyanın söylediği, "Unexpected end of JSON input" gibi, imlecin altında.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.
