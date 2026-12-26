@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Writable } from 'node:stream';
-import { BODY_CAP, isText, openedSent, packedAs, SENT_CAP } from '@appdyno/core';
+import { BODY_CAP, isText, openedSent, packedAs, LONG_CAP } from '@appdyno/core';
 import { streamOf } from './wire.js';
 
 /** How long a body of no stated length is waited for: an app that sends more only once it is answered is not kept waiting. */
@@ -59,9 +59,9 @@ export async function readSent(
 ): Promise<Sent | undefined> {
   const length = lengthOf(req);
   const parts = comesInParts(req, res);
-  if (length > 0 && length <= (asked ? SENT_CAP : keeps ? BODY_CAP : 0))
-    return readTo(req, SENT_CAP, false);
-  return parts && asked && isText(typeOf(req)) ? readTo(req, SENT_CAP, true) : undefined;
+  if (length > 0 && length <= (asked ? LONG_CAP : keeps ? BODY_CAP : 0))
+    return readTo(req, LONG_CAP, false);
+  return parts && asked && isText(typeOf(req)) ? readTo(req, LONG_CAP, true) : undefined;
 }
 
 /**
@@ -101,7 +101,7 @@ export function forward(
   head: Buffer | undefined,
   { passed, sized }: { passed?: Buffer[] | undefined; sized: (bytes: number) => void },
 ) {
-  const cap = isText(typeOf(req)) ? SENT_CAP : BODY_CAP;
+  const cap = isText(typeOf(req)) ? LONG_CAP : BODY_CAP;
   let size = 0;
   const pass = (chunk: Buffer) => {
     if (size < cap) passed?.push(chunk.subarray(0, cap - size));

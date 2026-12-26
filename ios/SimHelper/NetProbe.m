@@ -99,7 +99,7 @@
   NSUInteger length = (NSUInteger)MAX(0, [[inner valueForHTTPHeaderField:@"Content-Length"] integerValue]);
   // an upload by a stream is read, to be kept or for a rule that asks what it holds, only where it says it is no longer
   // than what is kept: a longer one, or one of no stated length, goes on as it came, untouched, only its size known
-  if ((self.keeps || rulesReadBody) && inner.HTTPBodyStream && length > 0 && length <= kSentCap) inner.HTTPBody = drained(inner.HTTPBodyStream);
+  if ((self.keeps || rulesReadBody) && inner.HTTPBodyStream && length > 0 && length <= kLongCap) inner.HTTPBody = drained(inner.HTTPBodyStream);
   self.sent = inner.HTTPBody;
   NSString *unasked = nil;
   BOOL unread = NO;
@@ -273,7 +273,7 @@
       writeMessage(self.number, @"in", @"event", bytes, text, event, self.keeps);
     });
   }
-  if (self.kept.length < kBodyCap) [self.kept appendData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, kBodyCap - self.kept.length))]];
+  if (self.kept.length < kLongCap) [self.kept appendData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, kLongCap - self.kept.length))]];
   [self pace:data.length
         then:^{
           [self.client URLProtocol:self didLoadData:data];
@@ -317,7 +317,7 @@
     detail[@"requestHeaders"] = sent.allHTTPHeaderFields ?: @{};
     detail[@"responseHeaders"] = self.answer.allHeaderFields ?: @{};
     keepSent(detail, self.sent, self.sentSize, self.request);
-    keepBody(detail, @"response", self.kept, self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"], &bodiesKept);
+    keepBody(detail, @"response", self.kept, self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"]);
     entry[@"detail"] = keepDetail(detail);
   }
   writeEntry(entry);

@@ -42,10 +42,11 @@
 
 ### Changed
 
+- An answer's body, and a picture, is kept to 4 MB with `bodies`, and the Network window shows, searches and copies all of it. Past 64 kB an answer was cut and a picture left out, and nothing in the window said so. Of a longer one it says how much it shows. A capture has 40 MB for long answers and 40 MB for large pictures.
 - The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
 - A capture's log is read only for what is new in it. With 5,000 requests the Network list takes a third of the work it did, and an answer that names an action's requests no longer reads them all again.
 - A flow exported to Maestro YAML and imported again is the same flow. What Maestro's commands do not say of a step, as that a `type` names its field, stands above them in a comment, `# flow: …`, which Maestro passes over.
-- A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB, as an answer always is.
+- A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
@@ -91,6 +92,7 @@
 
 ### Fixed
 
+- An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
 - What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
 - `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.

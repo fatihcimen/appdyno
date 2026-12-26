@@ -183,7 +183,7 @@ A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` a
 - **Where it listens.** On `127.0.0.1`, at a free port. On another address only where the person who starts the server gives `--proxy-address`, and then only for the one device in `--proxy-client`, without which the first is refused. It asks for no password.
 - **What it sees.** Every request of every app that keeps the system's proxy. Plain HTTP whole. HTTPS by its host, time and size, and whole only where the app trusts the capture's CA.
 - **The capture's CA.** Made for one capture with `/usr/bin/openssl`, named `appdyno session <8 hex>`, valid for 7 days. Its key stays in the capture's folder, readable by your user alone, and is deleted with it. appdyno installs it on no device by itself: see [A CA on a device](#a-ca-on-a-device).
-- **What it keeps.** Each request's line. With `bodies` also its headers, its text bodies and a socket's messages: a request's body to 4 MB, anything else to 64 kB, and 20 MB a capture for each kind. All is deleted at `stop` and at the session's end.
+- **What it keeps.** Each request's line. With `bodies` also its headers, its text bodies and a socket's messages: a body to 4 MB, a message to 64 kB, and at most 140 MB a capture. All is deleted at `stop` and at the session's end.
 - **Where it sends.** Only to the host a request names, or to the one a rule names, which is on this Mac or its network unless `--allow-urls` names it. Every server's certificate is checked. A server sees this Mac's address.
 - **The loopback.** A phone's request for its own loopback is refused, as on the Mac it would reach this Mac's own services. An emulator reaches them by itself at `10.0.2.2`, so its request goes there.
 - **When it ends.** At `stop`, at the session's end, or when the capture's folder is gone. If the server dies, the device has no network until a session starts on it and puts its proxy back.
@@ -219,7 +219,7 @@ The Mac app's card listens on one address and one port, only while a person has 
 `capture_network` `start` `via: trace` records one app with Instruments. iOS allows that only for an app signed for development.
 
 - **What it sees.** That app's URLSession requests, decrypted, credentials included. Never another app's.
-- **What it keeps.** The trace, in the capture's folder, until `stop` reads and deletes it. With `bodies`, headers and text bodies, to 64 kB each. An answer and a HAR are cleaned of credentials.
+- **What it keeps.** The trace, in the capture's folder, until `stop` reads and deletes it. With `bodies`, headers and text bodies, to 4 MB each. An answer and a HAR are cleaned of credentials.
 - **When it ends.** At `stop`, or at the session's end. If the server dies, the recording ends by itself after 11 minutes, and the next session's start on the phone deletes its folder.
 
 ## A phone in the cloud

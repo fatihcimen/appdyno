@@ -24,7 +24,7 @@ static NSData *inflated(NSData *body, NSString *by) {
 static NSData *readable(NSURLRequest *request, NSData *body, BOOL *unread) {
   NSString *by = [request valueForHTTPHeaderField:@"Content-Encoding"].lowercaseString;
   NSData *text = body && by.length && ![by isEqual:@"identity"] ? inflated(body, by) : body;
-  *unread = body ? !text || MAX(body.length, text.length) > kSentCap : request.HTTPBodyStream != nil;
+  *unread = body ? !text || MAX(body.length, text.length) > kLongCap : request.HTTPBodyStream != nil;
   return text;
 }
 
@@ -64,22 +64,38 @@ static NSString *keepDetail(NSDictionary *detail) {
   return name;
 }
 
-/// A body as the detail keeps it: its text to the cap where its type is one, a picture's bytes where they came whole
-/// within it, and its size always. Pictures have 20 MB of their own, so that an app's many leave the text bodies an
-/// agent reads as they were; one past it is left with no note, which an agent would read. A text is counted in `room`.
-static void keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, int64_t size, NSString *type, int64_t *room) {
-  detail[[key stringByAppendingString:@"BodySize"]] = @(size);
-  BOOL image = isImage(type) && (int64_t)body.length == size;
-  if (!body.length || !(image || isText(type))) return;
-  int64_t *kept = image ? &picturesKept : room;
+/// The most of a body that is kept: all of a long one while those of its `kind` have room, else as much as of a short one.
+static NSUInteger roomFor(int kind, NSUInteger length) {
+  int64_t most = MIN(length, kLongCap);
   @synchronized(lock) {
-    if (*kept + (int64_t)body.length > kCaptureCap) {
-      if (!image) detail[@"note"] = @"over the capture's 20 MB of bodies: not kept";
-      return;
-    }
-    *kept += body.length;
+    if (most <= (int64_t)kBodyCap || longKept[kind] + most > kLongRoom[kind]) return kBodyCap;
+    longKept[kind] += most;
   }
-  detail[[key stringByAppendingString:image ? @"Image" : @"Body"]] = image ? [body base64EncodedStringWithOptions:0] : textOf(body);
+  return kLongCap;
+}
+
+/// A body as the detail keeps it: its text to the cap where its type is one, a picture's bytes where they came whole
+/// within it, and its size always. Pictures have room of their own, so that an app's many leave the text bodies an agent
+/// reads as they were; one past it is left with no note, which an agent would read. YES where all of a text is kept.
+static BOOL keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, int64_t size, NSString *type) {
+  detail[[key stringByAppendingString:@"BodySize"]] = @(size);
+  BOOL image = isImage(type);
+  if (!body.length || !(image ? (int64_t)body.length == size : isText(type))) return NO;
+  NSUInteger cap = roomFor(image ? kLongPicture : [key isEqual:@"request"] ? kLongSent
+                                                                           : kLongGot,
+                           body.length);
+  if (image && body.length > cap) return NO;
+  NSData *part = body.length > cap ? [body subdataWithRange:NSMakeRange(0, cap)] : body;
+  int64_t *kept = image ? &picturesKept : &bodiesKept, counted = cap == kLongCap ? 0 : (int64_t)part.length;
+  @synchronized(lock) {
+    if (*kept + counted > kCaptureCap) {
+      if (!image) detail[@"note"] = @"over the capture's 20 MB of bodies: not kept";
+      return NO;
+    }
+    *kept += counted;
+  }
+  detail[[key stringByAppendingString:image ? @"Image" : @"Body"]] = image ? [part base64EncodedStringWithOptions:0] : textOf(part);
+  return !image && part == body;
 }
 
 /**
@@ -153,14 +169,7 @@ static void keepSent(NSMutableDictionary *detail, NSData *sent, int64_t size, NS
   BOOL unread = NO;
   NSString *type = [request valueForHTTPHeaderField:@"Content-Type"];
   NSData *text = readable(request, sent, &unread);
-  NSUInteger most = MIN(text.length, kSentCap);
-  BOOL whole = NO;
-  @synchronized(lock) {
-    whole = isText(type) && most > kBodyCap && longKept + (int64_t)most <= kCaptureCap;
-  }
-  NSUInteger cap = whole ? kSentCap : kBodyCap;
-  keepBody(detail, @"request", text.length > cap ? [text subdataWithRange:NSMakeRange(0, cap)] : text, size, type, whole ? &longKept : &bodiesKept);
-  if (text != sent && text.length <= cap && detail[@"requestBody"]) detail[@"requestOpened"] = @YES;
+  if (keepBody(detail, @"request", text, size, type) && text != sent) detail[@"requestOpened"] = @YES;
 }
 
 /// All an upload's stream holds.

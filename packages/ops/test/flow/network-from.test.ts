@@ -59,6 +59,13 @@ describe('a rule made of an answer', () => {
     );
     const half = await refusal(call('capture_network', { action: 'mock', from: '2' }));
     expect(half.message).toMatch(/answered 90000 B and its first 34 were kept: half an answer/);
+    // one that came compressed is less than its text, and is known for a part by where a capture stops
+    const cut = JSON.stringify({ pad: 'x'.repeat(90_000) }).slice(0, 64 * 1024);
+    at.probe.details[2] = { ...ANSWER, responseBody: cut, responseBodySize: 900 };
+    const packed = await refusal(call('capture_network', { action: 'mock', from: '2' }));
+    expect(packed.message).toMatch(
+      /answered 900 B compressed and the first 65536 it opens to were kept: half an answer/,
+    );
     expect((await refusal(call('capture_network', { action: 'mock', from: '9' }))).code).toBe(
       'NOT_FOUND',
     );
