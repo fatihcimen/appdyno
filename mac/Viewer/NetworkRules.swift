@@ -146,7 +146,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
   }
 
   func showTrying(_ trying: [AnyHashable: Any]) { editor.tried(trying as NSDictionary) }
-  func answered(_ isSet: Bool) { editor.answered(isSet) }
+  func answered(_ isSet: Bool, turn: Int) { editor.answered(isSet, turn: turn) }
 
   func list(_ keys: [String], hosts: [String]) {
     editor.listed = keys

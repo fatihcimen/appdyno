@@ -15,7 +15,7 @@ import { paneHar } from './window-network-har.js';
 import { keptRequests } from './window-network-keep.js';
 import { paneList } from './window-network-list.js';
 import { stampNow } from './window-network-save.js';
-import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
+import { heldBy, RULE_MOVED, ruleControls, turnOf, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
 import { listedOf, mockControls } from './window-network-mock.js';
@@ -70,7 +70,8 @@ export function windowNetwork(
   const tell = (m: ViewerTold<'network'>) => session().tell({ op: 'network', ...acts.beside(m) });
   const answer = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'network', ...m });
-  const broke = (e: unknown) => answer({ ok: false, text: (e as Error).message });
+  const broke = (e: unknown, of: { turn?: number } = {}) =>
+    answer({ ok: false, text: (e as Error).message, ...of });
   const read = (args: Record<string, unknown>, picked = false) =>
     call('network', 'capture_network', { ...args, limit: MOST }, undefined, false, picked);
   // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing,
@@ -106,26 +107,34 @@ export function windowNetwork(
   const holds = (id: unknown) =>
     captures.read(serial)?.rules?.some((line) => ruleId(line) === id) === true;
   /** The rule a person changed is no longer in the list: nothing is set, and the list as it stands is told again. */
-  const moved = async () => {
-    answer({ ok: false, text: RULE_MOVED });
+  const moved = async (of: { turn?: number } = {}) => {
+    answer({ ok: false, text: RULE_MOVED, ...of });
     await capture.read();
   };
-  /** A change of the rules or throttle of the probe or appdyno's proxy, by the op an agent makes it with; then what holds now. */
-  const change = async (args: Record<string, unknown>, done: string, picked?: boolean) => {
+  /**
+   * A change of the rules or throttle of the probe or appdyno's proxy, by the op an agent makes it with; then what holds
+   * now. Its answer carries `of`, the turn of the Save it is for.
+   */
+  const change = async (
+    args: Record<string, unknown>,
+    done: string,
+    picked?: boolean,
+    of: { turn?: number } = {},
+  ) => {
     // no capture: the op would start one, and restart the app under a person who asked for a rule
     if (!takesRules(captures.read(serial))) {
-      answer({ ok: false, text: NO_PROBE });
+      answer({ ok: false, text: NO_PROBE, ...of });
       return;
     }
     const set = await held.changing(async () => {
       const { answer: said, code } = await op(args, picked);
       // the rule named went a moment before: nothing was set. What else is not found, a rule's file, is said as it is
       if (code === 'NOT_FOUND' && args.rule !== undefined && !holds(args.rule)) return false;
-      answer(said.ok ? { ok: true, text: done } : said);
+      answer({ ...(said.ok ? { ok: true, text: done } : said), ...of });
       await capture.read();
       return true;
     });
-    if (!set) await moved();
+    if (!set) await moved(of);
   };
   const controls = {
     networkStart: (m: ViewerControl<'networkStart'>) => capture.start(m.via, m.bodies),
@@ -213,7 +222,7 @@ export function windowNetwork(
           controls as Record<string, (m: ViewerSaid<'control'>) => Promise<unknown>>
         )[m.name];
         if (!pressed) return false;
-        void pressed(m).catch(broke);
+        void pressed(m).catch((e: unknown) => broke(e, turnOf(m)));
         return true;
       }
       if (m.op !== 'paneWatch' || m.pane !== 'network') return false;
