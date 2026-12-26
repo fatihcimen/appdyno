@@ -112,6 +112,30 @@ it('has every tool in the table of the docs, and what they say of steps as the t
   expect(doc).toContain(`${Object.keys(ops).length} tools`);
 });
 
+it('counts the tools as they are on each page that says how many there are now', () => {
+  const said = (page: string, how: RegExp) =>
+    [...readFileSync(new URL(`../../../${page}`, import.meta.url), 'utf8').matchAll(how)].map(
+      (m) => [page, Number(m[1])],
+    );
+  // an upgrade guide and a table of clients tried say how many there were then, and `run_steps` how many it takes
+  const now = [
+    ...['README.md', 'docs/README.md', 'docs/reference/tools.md'].flatMap((p) =>
+      said(p, /(?<!to |\d)(\d+) tools\b/g),
+    ),
+    ...['README.tr.md', 'docs/README.tr.md', 'docs/reference/tools.tr.md'].flatMap((p) =>
+      said(p, /(?<!en çok |\d)(\d+) ara(?:ç|cın)/g),
+    ),
+    ...['docs/guides/clients.md', 'docs/guides/clients.tr.md'].flatMap((p) =>
+      said(p, /its server started, lists (\d+) tools/g),
+    ),
+    ...said('site/src/i18n/en.ts', /all (\d+) tools/g),
+    ...said('site/src/i18n/tr.ts', /(\d+) ara(?:ç|cın)/g),
+  ];
+  expect(new Set(now.map(([page]) => page)).size).toBe(10);
+  const count = Object.keys(opsFor(new ServerContext(DEFAULT_POLICY, []))).length;
+  expect(now.filter(([, n]) => n !== count)).toEqual([]);
+});
+
 it('names in the docs and in its instructions each action that asks the person first, and no other', () => {
   const doc = readFileSync(new URL('../../../docs/reference/tools.md', import.meta.url), 'utf8');
   const start = doc.indexOf('## What asks the person first');

@@ -169,7 +169,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Copy as fetch with Real Values", "Gerçek Değerlerle fetch Olarak Kopyala"},
     {"Copy as URLSession with Real Values", "Gerçek Değerlerle URLSession Olarak Kopyala"},
     {"Body (request)", "Gövde"},
-    {"A rule could not look in its body: over 64 KB, compressed or of no stated length", "Bir kural gövdesine bakamadı: 64 KB'tan büyük, sıkıştırılmış ya da uzunluğu belirtilmemiş"},
+    {"A rule could not look in its body: over 4 MB, or sent in a way that cannot be read whole", "Bir kural gövdesine bakamadı: 4 MB'tan büyük ya da bütünüyle okunamayacak biçimde gönderilmiş"},
     // two requests compared
     {"Shows what differs between the two chosen requests", "Seçilen iki istek arasındaki farkları gösterir"},
     {"Earlier Request", "Önceki İstek"},

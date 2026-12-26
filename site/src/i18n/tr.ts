@@ -3,31 +3,27 @@ import type { Words } from './en.ts';
 /** The words every page of the site shares, in Turkish, key for key with `en.ts`. */
 export const tr: Words = {
   meta: {
-    title: 'appdyno: yapay zekâ ajanınıza bir iOS ya da Android cihazı verin',
+    title: 'appdyno: iOS ve Android için mobil MCP sunucusu',
     description:
-      'Açık kaynak MCP sunucusu, komut satırı, TypeScript kütüphanesi ve Mac uygulaması. Kodlama ajanınız iOS ve Android uygulamalarını simulator’da, emulator’da ve gerçek telefonda kullanır, çökmeleri yeniden üretir, performansı ölçer ve hataları gerileme testlerine dönüştürür.',
+      'Yapay zekâ ile mobil uygulama testi: ajanınız iOS ve Android uygulamalarını simulator’da, emulator’da ve gerçek telefonda kullanır, sınar, ölçer.',
     locale: 'tr_TR',
     other: 'English',
   },
   share: {
     landing: {
-      kind: '',
-      lines: [
-        'Bir yapay zekâ ajanı iOS ve',
-        'Android uygulamanızı kullansın,',
-        'test etsin, ölçsün.',
-      ],
-      alt: 'appdyno ejderhası ve adı, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      title: 'Yapay zekâ ajanınıza bir telefon verin.',
+      said: 'iOS ya da Android uygulamanızı adım adım gezsin, neyin neden bozulduğunu göstersin.',
+      alt: 'Sarı duvarın önünde bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde duruyor; yanındaki yazarkasanın fişinde “Hadi, bozun” yazıyor',
     },
     guides: {
-      kind: 'Rehberler',
-      lines: ['İstemci bağlayın, cihazı kullanın,', 'flow çalıştırın, CI’da denetleyin.'],
-      alt: 'appdyno ejderhası ve adı, altında Rehberler sözü, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      title: 'Rehberler',
+      said: 'İstemciyi bağlayın, cihazı hazırlayın, flow kaydedip CI’da çalıştırın.',
+      alt: 'Rehberler sözü, yanında bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde, bir yazarkasanın yanında duruyor',
     },
     reference: {
-      kind: 'Başvuru',
-      lines: ['Her araç, komut ve çağrı;', 'her cihazın neler yapabildiği.'],
-      alt: 'appdyno ejderhası ve adı, altında Başvuru sözü, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      title: 'Başvuru',
+      said: 'Her araç, komut ve çağrı; her cihazın neler yapabildiği.',
+      alt: 'Başvuru sözü, yanında bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde, bir yazarkasanın yanında duruyor',
     },
   },
   nav: {
@@ -48,8 +44,9 @@ export const tr: Words = {
     copy: 'Kopyala',
     copied: 'Kopyalandı',
     copyLabel: 'Komutu kopyala',
+    copyAsk: 'Soruyu kopyala',
     needs:
-      'Node 22 ya da daha yenisi kurulu bir Mac’te. appdyno’yu hangi MCP istemcilerinize ekleyeceğini sorar.',
+      'Node 22 ya da üzeri kurulu bir Mac’te. Hangi yapay zekâ uygulamanıza bağlanacağını sorar. Bağlantı MCP ile kurulur: yapay zekâ uygulamalarına araç bağlamanın açık standardı.',
   },
   verdict: {
     label: 'Sonuç',
@@ -57,7 +54,7 @@ export const tr: Words = {
     running: 'Çalışıyor',
     passed: 'Geçti',
     crash: 'Çökme yeniden üretildi',
-    expected: 'Beklendiği gibi başarısız',
+    expected: 'Beklenen başarısızlık',
     regression: 'Gerileme bulundu',
     inconclusive: 'Karar verilemedi',
     unsupported: 'Desteklenmiyor',
@@ -69,6 +66,8 @@ export const tr: Words = {
     wake: 'Ejderhayı uyandır',
   },
   footer: {
+    /** What a screen reader calls the site's links under a page of the docs. */
+    more: 'Sitenin geri kalanı',
     tagline: 'Açık kaynak, MIT. Mac’inizde çalışır; bulut yok, telemetri yok.',
     npm: 'npm',
     github: 'GitHub',
@@ -95,7 +94,7 @@ export const tr: Words = {
   },
   notFound: {
     title: 'Sayfa bulunamadı',
-    text: 'Bu adreste bir sayfa yok.',
+    text: 'Bu adreste bir sayfa yok. Ejderha, ben yapmadım diyor.',
     home: 'Ana sayfa',
     docs: 'Belgeler',
   },
@@ -105,7 +104,7 @@ export const tr: Words = {
     guides: 'Rehberler',
     reference: 'Başvuru',
     examples: 'Örnekler',
-    architecture: 'Nasıl çalışır',
     upgrading: 'Sürüm yükseltme',
+    maintainers: 'Geliştirenler için',
   },
 };

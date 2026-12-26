@@ -1,6 +1,7 @@
 ---
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { pathIn, type Lang } from '../../site.ts';
+import Device from '../shop/Device.astro';
 
 interface Props {
   lang: Lang;
@@ -8,109 +9,144 @@ interface Props {
 }
 const { lang, h } = Astro.props;
 const { devices: d } = h;
+/** The drawing of each kind, in the shelf's order. */
+const KINDS = [0, 1, 2, 3] as const;
 ---
 
-{/* Where it runs: each kind of device with what it needs and its guide, and the limits in the same place. */}
+{/* Where it runs: the four kinds of device on one shelf, each with the same app on it, what it needs and its guide, and the limits in the same place. */}
 <section class="section devices" id="devices">
-  <div class="wrap grid">
+  <div class="wrap">
     <div class="head">
       <h2 data-perch>{d.title}</h2>
       <p>{d.sub}</p>
     </div>
-    <div>
-      <dl>
-        {
-          d.kinds.map(([name, needs, guide]) => (
-            <div>
-              <dt>
-                <a href={pathIn(lang, guide ?? '/docs/')}>{name}</a>
-              </dt>
-              <dd>{needs}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      <p class="note">{d.versions} {d.linux}</p>
+    <ul class="shelf">
+      {
+        d.kinds.map(([name, needs, guide], i) => (
+          <li>
+            <a href={pathIn(lang, guide ?? '/docs/')}>
+              <Device kind={KINDS[i % KINDS.length] ?? 0} />
+              <b>{name}</b>
+            </a>
+            <span>{needs}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="foot">
+      <p>{d.versions} {d.linux}</p>
+      <div>
+        <h3>{d.limits}</h3>
+        <ul>{d.limitItems.map((item) => <li>{item}</li>)}</ul>
+      </div>
     </div>
-    <aside class="limits">
-      <h3>{d.limits}</h3>
-      <ul>{d.limitItems.map((item) => <li>{item}</li>)}</ul>
-    </aside>
   </div>
 </section>
 
 <style>
-  .grid {
+  /* one plank, a piece of it under each device, and each one's name stuck to its front */
+  .shelf {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-    gap: 0 var(--s-8);
-  }
-  .head {
-    margin-bottom: var(--s-5);
-  }
-  dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: var(--s-6);
     margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  dl div {
+  .shelf li {
     display: grid;
-    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
-    gap: var(--s-1) var(--s-5);
-    padding-block: var(--s-4);
-    border-top: 1px solid var(--line);
-  }
-  dl div:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-  dt {
-    font-weight: 700;
-  }
-  dt a {
-    color: var(--ink);
-    text-decoration-color: var(--line-strong);
-  }
-  dd {
-    margin: 0;
+    align-content: start;
+    gap: var(--s-3);
     color: var(--ink-2);
   }
-  .note {
-    margin-top: var(--s-4);
-    color: var(--ink-3);
+  .shelf li > span {
+    padding-right: var(--s-6);
+  }
+  .shelf a {
+    --device: min(200px, 82%);
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--device);
+    justify-items: center;
+    color: var(--slip-ink);
+  }
+  .shelf :global(svg) {
+    width: 100%;
+    transform-origin: 50% 100%;
+    transition: translate var(--d-2) var(--ease), rotate var(--d-2) var(--ease);
+  }
+  .shelf a::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 34px;
+    background: light-dark(var(--night), #2c3263);
+  }
+  .shelf li:first-child a::before {
+    border-radius: 5px 0 0 5px;
+  }
+  .shelf li:last-child a::before {
+    border-radius: 0 5px 5px 0;
+  }
+  .shelf b {
+    position: relative;
+    margin: 5px 0;
+    padding: 0 var(--s-3);
+    background: var(--slip);
+    border-radius: 3px;
+    line-height: 24px;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .shelf a:hover :global(svg) {
+    translate: 0 -8px;
+    rotate: -2.5deg;
+  }
+  .shelf a:hover b {
+    text-decoration-color: currentColor;
+  }
+  .foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    gap: var(--s-5) var(--s-8);
+    margin-top: var(--s-7);
+    color: var(--ink-2);
     font-size: var(--t-small);
   }
-  .limits {
-    grid-column: 2;
-    margin-top: var(--s-6);
-    padding: var(--s-5);
-    border: 1px solid var(--line);
-    border-radius: var(--r-2);
-    background: var(--surface);
-  }
-  .limits h3 {
-    font-size: var(--t-body);
-    font-family: var(--f-ui);
-    font-weight: 700;
-    letter-spacing: 0;
+  .foot h3 {
     margin-bottom: var(--s-2);
+    font: 700 var(--t-body) / 1.4 var(--f-ui);
+    letter-spacing: 0;
+    color: var(--ink);
   }
-  .limits ul {
-    margin: 0;
-    padding-left: 1.1em;
+  .foot ul {
     display: grid;
     gap: var(--s-2);
-    color: var(--ink-2);
-    font-size: var(--t-small);
+    margin: 0;
+    padding-left: 1.1em;
   }
   @media (max-width: 900px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
+    .shelf {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .limits {
-      grid-column: 1;
+    .shelf li:nth-child(odd) a::before {
+      border-radius: 5px 0 0 5px;
+    }
+    .shelf li:nth-child(even) a::before {
+      border-radius: 0 5px 5px 0;
+    }
+    .foot {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  @media (max-width: 560px) {
-    dl div {
-      grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 480px) {
+    .shelf li > span {
+      padding-right: var(--s-3);
+      font-size: var(--t-small);
+    }
+    .shelf b {
+      padding-inline: var(--s-2);
+      font-size: var(--t-small);
     }
   }
 </style>

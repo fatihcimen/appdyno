@@ -41,6 +41,7 @@ export * from './device-logs.js';
 export * from './device-network.js';
 export * from './network-throttle.js';
 export * from './network-folder.js';
+export { endFolder, probeEntries, probeUnseen, readCaptured, unreadLog } from './network-log.js';
 export * from './network-folder-write.js';
 export * from './protobuf.js';
 export * from './proto-body.js';

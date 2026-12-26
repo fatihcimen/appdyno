@@ -6,6 +6,7 @@
 
 ### Added
 
+- `appdyno install --check` starts what each MCP client on the machine runs, as that client would, and says whether it answered; with `--serial S` it then has that device's screen read through it, by a real call. Only the Mac app could try a client, and from the command line a wrong entry showed once the client was restarted and had no tools.
 - **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
 - With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
 - File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.
@@ -36,6 +37,9 @@
 
 ### Changed
 
+- The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
+- A capture's log is read only for what is new in it. With 5,000 requests the Network list takes a third of the work it did, and an answer that names an action's requests no longer reads them all again.
+- A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB, as an answer always is.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
@@ -81,6 +85,10 @@
 
 ### Fixed
 
+- What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
+- An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
+- `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.
+- A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
 - A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.
@@ -118,7 +126,7 @@
 
 ## 1.6.2 - 2026-12-26
 
-appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and what no one looks at costs the Mac less.
+appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and a covered or minimised window loads the Mac less.
 
 ### Fixed
 

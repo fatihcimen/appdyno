@@ -1,0 +1,45 @@
+---
+import type { Words } from '../../i18n/index.ts';
+
+interface Props {
+  t: Words;
+  /** What to ask the agent, copied without its quotes. */
+  text: string;
+}
+const { t, text } = Astro.props;
+---
+
+{/* words to give an agent, with a button that copies them */}
+<div class="ask">
+  <p>“<code>{text}</code>”</p>
+  <button
+    type="button"
+    class="btn quiet"
+    data-copy={text}
+    data-copied={t.install.copied}
+    aria-label={`${t.install.copyAsk}: ${text}`}>{t.install.copy}</button
+  >
+  <span class="said" role="status" data-said></span>
+</div>
+
+<style>
+  .ask {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+  }
+  p {
+    flex: 1 1 16rem;
+    font: 800 1.375rem / 1.25 var(--f-display);
+    letter-spacing: -0.02em;
+  }
+  code {
+    font: inherit;
+  }
+  .btn {
+    min-width: 6.5rem;
+    font-size: var(--t-small);
+  }
+</style>

@@ -5,8 +5,7 @@ import { join } from 'node:path';
 import {
   captureFolder,
   folderDetail,
-  probeEntries,
-  readLog,
+  readCaptured,
   startOf,
   unreadLog,
   writeControl,
@@ -29,7 +28,7 @@ import { origin, viaProxy } from './proxy-net.js';
 function probeOnProxy(fail?: Error, stopFails?: Error) {
   const started: (NetworkHandle | undefined)[] = [];
   const stopped: NetworkHandle[] = [];
-  const read = async (h: NetworkHandle) => ({ entries: probeEntries(await readLog(h)) });
+  const read = (h: NetworkHandle) => readCaptured(h);
   const network: NetworkSource = {
     probesThroughProxy: true,
     paths: () => Promise.resolve([{ via: 'probe', sees: 'the app in its process' }]),

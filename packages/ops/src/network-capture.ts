@@ -11,7 +11,7 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
-import { lackingSince, noted } from './network-lost.js';
+import { lackingSince, noted, standing, stands, withStanding } from './network-lost.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
@@ -119,14 +119,15 @@ export async function readCapture(
   bare = false,
 ): Promise<NetworkAnswer | undefined> {
   if (c.via === 'proxy' && !byOwnProxy(c)) return undefined;
-  const answer = await must(wayOf(s, c), "the device's capture").read(
-    must(c.handle, "the capture's handle"),
-    bare,
-  );
+  const { serial, settings } = s.device;
+  const was = bare ? undefined : standing(serial, c);
+  const way = must(wayOf(s, c), "the device's capture");
+  const answer = await way.read(must(c.handle, "the capture's handle"), bare || !!was);
   if (bare) return answer;
-  const again =
-    byOwnProxy(c) && c.proxy ? await s.device.settings.proxyAgain?.(c.proxy) : undefined;
-  return lackingSince(captures, s.device.serial, c, again ? noted(answer, again) : answer, again);
+  if (was) return lackingSince(captures, serial, c, withStanding(answer, was));
+  stands(serial, c, answer);
+  const again = byOwnProxy(c) && c.proxy ? await settings.proxyAgain?.(c.proxy) : undefined;
+  return lackingSince(captures, serial, c, again ? noted(answer, again) : answer, again);
 }
 
 /**

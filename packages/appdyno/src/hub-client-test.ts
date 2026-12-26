@@ -1,15 +1,13 @@
 import { ago } from '@appdyno/core';
-import { clientRows, DOCK_PATH, entryCommand, type Client, type ClientRow } from '@appdyno/cli';
+import { clientRows, entryCommand, entryEnv, type Client, type ClientRow } from '@appdyno/cli';
 import {
+  lastWords,
   probeCommand,
   probeHttp,
   type Probe,
   type ProbeStep,
   type ScreenProbe,
 } from '@appdyno/mcp';
-
-/** The end of what a server said, which is where the reason is: all of it is for the client's own log. */
-const TAIL_SHOWN = 300;
 
 /** Each in English, as the hub's table has it, with what to do next: `words.test.ts` holds them to that table. */
 export const TRIED = {
@@ -113,7 +111,7 @@ function serverWords(
     return { ok: false, said, next };
   }
   const [said, next] = TRIED[probe.why];
-  const tail = probe.tail?.slice(-TAIL_SHOWN);
+  const tail = lastWords(probe.tail ?? '');
   return { ok: false, said, next, ...(tail && { tail }) };
 }
 
@@ -128,7 +126,7 @@ function screenWords(screen: ScreenProbe): { step: Step; failed?: Found } {
   const slow = state === 'slow';
   const key = device ? (slow ? 'slowRead' : 'refused') : slow ? 'slowList' : 'noList';
   const failed = step('screen', 'failed', key, device);
-  const tail = screen.state === 'refused' ? screen.tail.slice(-TAIL_SHOWN) : '';
+  const tail = screen.state === 'refused' ? lastWords(screen.tail) : '';
   return {
     step: failed,
     failed: { ok: false, said: failed.said, next: TRIED[key][1], ...(tail && { tail }) },
@@ -180,11 +178,7 @@ export async function tryEntry(
   }
   const row = o.rows.find((r) => r.name === client.name);
   const [own, call] = [step('entry', 'ok', 'entry'), callStep(row)];
-  const env = {
-    ...(o.env as Record<string, string>),
-    ...(client.dock && { PATH: DOCK_PATH }),
-    ...entry.env,
-  };
+  const env = entryEnv(client, entry, o.env);
   const going = (server: Step, screen?: Step) => {
     tell({
       ok: true,
@@ -199,7 +193,7 @@ export async function tryEntry(
     steps: [own, { what: 'server', state: 'failed', said: found.said }, call],
   });
   // the Dock's PATH holds no command of a person's: said as that, with what fixes it, and not tried
-  if (client.dock && !entry.command.includes('/') && !entry.env?.PATH) {
+  if (!env) {
     const [said, next] = TRIED.byName;
     return failed({ ok: false, said: said.replace('%@', entry.command), next, fix: true });
   }

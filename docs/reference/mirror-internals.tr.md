@@ -1,8 +1,10 @@
-# Pencere nasıl çalışır
+# Pencere nasıl çalışır: görüntü, girdi ve içerideki hat
 
 [English](mirror-internals.md)
 
-[Pencere ve hub](mirror.tr.md) sayfasının dışarıda bıraktıkları: görüntünün ve girdinin nasıl ilerlediği, bir pencereyle üst süreci arasındaki iletişim protokolü ve her iddiayı desteklemek için hangi cihazda, hangi yükte neyin çalıştırıldığı. Yük, Mac'in 1 dakikalık yük ortalamasıdır. Burada adı geçen telefonlar bir Samsung Galaxy A52 (SM-A525F, Android 14), bir Xiaomi (25078RA3EY, Android 16) ve bir iPhone 13 Pro Max'tir (iOS 27.2).
+Pencereyi değiştirecek olan için: cihazın görüntüsü ve sizin girdiniz nasıl taşınır, neler ölçüldü.
+
+[Pencere ve hub](mirror.tr.md) ile [Mac uygulaması, ayrıntılarıyla](mirror-details.tr.md) sayfalarının dışarıda bıraktıkları burada: görüntünün ve girdinin nasıl ilerlediği, bir pencereyle üst süreci arasındaki iletişim protokolü ve her iddiayı desteklemek için hangi cihazda, hangi yükte neyin çalıştırıldığı. Yük, Mac'in 1 dakikalık yük ortalamasıdır. Burada adı geçen telefonlar bir Samsung Galaxy A52 (SM-A525F, Android 14), bir Xiaomi (25078RA3EY, Android 16) ve bir iPhone 13 Pro Max'tir (iOS 27.2).
 
 ## Görüntü nereden gelir
 

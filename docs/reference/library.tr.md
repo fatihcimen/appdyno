@@ -1,12 +1,23 @@
-# Kütüphane
+# TypeScript kütüphanesi: bir cihazı ve flow'ları koddan kullanmak
 
 [English](library.md)
 
-`appdyno` üç fonksiyon dışa aktarır: `connect`, `runTests` ve `poolStatus`; ikinci bir giriş noktası olan `appdyno/device` ise cihazın kendisini verir ve bu sayfanın sonunda anlatılır. `connect` fonksiyonunun verdiği nesne her aracı adıyla çağırır, argümanları ve yanıtı aracın kendi şemasından tiplenir; flow'ları da yeniden oynatır. Reddedilen bir çağrı `code`, `hint` ve `dispatched` ile birlikte hata fırlatır. Tipler kendi başına yeter: bir projenin zod dahil başka hiçbir şey kurması gerekmez.
+Her aracı çağırın, flow'ları yeniden oynatın ve cihaz testlerini TypeScript ile yazın.
 
-`connect` şunları alır: `device` (seri numarası ya da bir pool adı; verilmezse bağlı tek cihaz), `app` (bir çağrı uygulama belirtmediğinde araçların kullandığı uygulama), `allowDevices` (kullanabileceği cihazları belirleyen bir düzenli ifade), `allowBuild`, `allowUrls`, `allowWrite`, `secrets` ve `share`. `allowBuild: true`, `manage_app build_and_run`'ın, yazdığı klasörlerin içindeki bir projenin kendi derleme betiklerini bu Mac'te çalıştırmasına, `replay`'in de bir flow'un `prepare` komutlarını çalıştırmasına izin verir; verilmezse ikisi de `PERMISSION_REQUIRED` ile reddedilir. `allowUrls`, bir sunucu için `--allow-urls` gibi, `open_link`'in açtığı bağlantıları belirleyen bir düzenli ifadedir: verilmezse bir web bağlantısını ve seçili uygulamanın açtığını söylediği bir şemayı açar, başka her bağlantıyı `PERMISSION_REQUIRED` ile reddeder. `secrets`, bir sunucu için `APPDYNO_SECRETS`'ın yaptığı gibi, hiçbir yanıtın geri göstermediği metinleri sayar; `connect` o değişkeni ve `APPDYNO_SECRETS_FILE`'ı da okur. Bunlar metinde gizlenir, bir ekran görüntüsünde ya da videoda değil. Bir araç, `take_screenshot` `file` ya da `record_session` `dir` gibi bir çağrının söylediği yere yalnızca programın çalıştığı klasörün (diskin kökü ya da ev klasörü değilse), appdyno'nun durum dizininin ya da `allowWrite`'ın saydığı bir klasörün içinde dosya yazar (`APPDYNO_ALLOW_WRITE`, `PATH` gibi, başka klasörler de sayar); başka bir yerdeki yol `POLICY_DENIED` ile reddedilir. Başka bir sürecin tuttuğu bir cihaz `DEVICE_CLAIMED` ile reddedilir; `share: true` ile program onu o sürecin yanında kullanır ve kimseye karşı tutmaz, tıpkı bir sunucu için `use_device`'ın `share: true` ile yaptığı gibi; `APPDYNO_SHARE=1` de `share` vermeyen bir program için aynısını ister. Bir pool adı, `pool:ios`, `pool:android` ya da `pool`, [`use_device`](tools.tr.md#bir-cihazı-paylaşmak) gibi appdyno'nun pool'undan boş bir cihaz kiralar: hepsi tutuluyorsa sırada bekler, `waitMs` ms olarak başkasını söylemedikçe 5 dakika, sonra `DEVICE_CLAIMED` ile reddedilir. Seri numarasıyla adlandırılan bir cihaz da, verildiyse `waitMs` kadar bekler. `replay`; `from` (başlanacak adım), `params`, `onStep` ve bir hatanın ekran görüntüsüyle ağacının yazılacağı klasör olan `evidence` alır. `dispatched`, reddedilen çağrının dokunuşunun cihaza gidip gitmediğini söyler. Bir reddin `code` değeri, iki giriş noktasının da dışa verdiği `ErrorCode` türündendir: her birinin ne anlama geldiğini [Ret kodları](tools.tr.md#ret-kodları) söyler. Veri kaybettiren ya da sistemin güç denetimlerine dokunacak bir araç `PERMISSION_REQUIRED` ile reddedilir: bir programın soracağı bir kişi yoktur ve `connect` buna önceden izin veren bir seçenek almaz.
+```sh
+npm install --save-dev appdyno
+```
 
-`connect` ayrıca `policy` ve `signing` alır; `openDevice` de aynı ikisini alır. `policy`; `secrets`, `apps`, `urls`, `write` ve `passcode` alanları olan tek bir nesnedir. `connect` içinde `secrets` alanı `secrets` seçeneğine, `write` alanı `allowWrite` seçeneğine eklenir, `urls` alanı `allowUrls` yerine geçer, `apps` alanı da, bir sunucu için `--allow-apps` gibi, araçların başlatıp durdurabileceği uygulamaların tamamını sayar. `passcode: false` verilirse hiçbir cihaz parolası kaydedilmez ve kayıtlı bir parolayla hiçbir cihaz açılmaz, bir sunucu için `--no-passcode` gibi. `signing`, bir iPhone için runner'ı neyin imzalayacağını yalnız bu cihaz için belirtir: `profile`, bir geliştirme provisioning profilinin yoludur; kimliği kendi anahtar zincirindeyse `keychain` ve `keychainPassword` da verilir. `APPDYNO_IOS_PROFILE`, `APPDYNO_IOS_KEYCHAIN` ve `APPDYNO_IOS_KEYCHAIN_PASSWORD` değişkenlerinin yerine geçer; böylece her biri ayrı profilli telefonlardan oluşan bir havuz, her süreç için ayrı bir ortam gerektirmez. Parola ne yazdırılır ne saklanır: onu kaynak koddan değil, sırların tutulduğu yerden okuyun. Ya da `signing` yalnızca `{ team }`'dir: Xcode hesaplarındaki bir ekibin 10 karakterlik kimliği, `APPDYNO_IOS_TEAM` yerine. Xcode runner'ın profilini o ekiple yapar ve bir oturum telefonu bir günden az süre kalmışken açtığında yeniden yapar.
+Tipler kendi başına yeter: zod dahil başka hiçbir şey kurmanız gerekmez.
+
+| yapmak istediğiniz                                       | kullanacağınız                           |
+| -------------------------------------------------------- | ---------------------------------------- |
+| ajanın çağırdığı araçları çağırmak, bir flow'u oynatmak  | [`connect`](#connect)                    |
+| bir klasör dolusu flow'u `appdyno test` gibi çalıştırmak | [`runTests`](#test-çalıştırmaları)       |
+| pool'da hangi cihazın boş olduğunu görmek                | [`poolStatus`](#poolun-durumu)           |
+| ekranı kendiniz okuyup dokunmak, arada bir araç olmadan  | [`appdyno/device`](library-device.tr.md) |
+
+## İlk program
 
 ```ts
 import { connect, type Refusal } from 'appdyno';
@@ -36,21 +47,152 @@ export async function drive(flow: string, log: (line: string) => void) {
 }
 ```
 
-`close`, araçların cihazda değiştirdiklerini bir oturumun sonunun yaptığı gibi eski haline getirir ve cihazı bırakır. `{ cleanup }` ile yanıt verir: geri koyamadıkları, her biri bir satır, hepsi geri konduysa boş; her satır stderr'e de yazılır. Bunlar için reddetmez, bu yüzden kapatan bir `finally` olduğu gibi kalır.
+`tool` bir aracın adını ve bir ajandan aldığı argümanları alır. Argümanlar da yanıt da aracın kendi şemasından tiplenir. Hepsi [Araçlar](tools.tr.md) sayfasında.
 
-`replay`; `passed`, `steps` ve onları bitiren `failure` ile yanıt verir. [Setup'ı ya da teardown'u](../guides/flows.tr.md#setup-ve-teardown) olan bir flow'da `setup` ve `teardown` da bulunur; ikincisi teardown'un `steps` adımlarını ve `failed` olan her adımını taşır. Teardown başarısız olduğunda, flow'un her adımı geçmiş olsa bile `passed` `false` olur, çünkü `appdyno test` bunun için 1 ile çıkar: o zaman `teardownFailed` `true` olur ve `failure` yoktur; bu yüzden `passed` değerine bakın, ikisini ayırt etmek için de `teardownFailed` değerini okuyun. Bir adımda `n`, `step` (satırı, asla bir değer değil), `ms`, `settledMs` ve öteki platformunsa `skipped` bulunur; bir hatada `n`, `step`, `message`, `code`, `hint` ve flow'un kendisinin değilse `setup` ya da `teardown` olan `phase` bulunur. Flow'un adımlarının eklediği mock kuralları onlardan sonra çıkarılamadığında da `passed` `false` olur: o zaman nedenini `cleanup` söyler.
+Bir yanıtta ajanın okuyacağı sözler olan `text`, `images` ve aynı bilgiyi alanlar halinde veren `data` bulunur.
 
-Bir `AbortSignal` bir çağrıyı durdurur: `tool` üçüncü argümanı olarak `CallOptions` tipinde `{ signal }` alır, `replay` de seçenekleri arasında `signal` alır. `signal`, bir çağrının bir `AbortSignal`'dan istediği kadarı olan `StopSignal` tipindedir; böylece tipler, onu tanımlayan bir kütüphane gerektirmez. Bir sunucunun, istemcisi bir çağrıyı iptal ettiğinde yaptığı şey burada da olur; cihazın kendi beklemesine kadar iner. Durdurulan çağrı `CANCELLED` koduyla reddedilir. Çağrı başlamadan ya da kendinden önceki eylemi beklerken durdurulduysa `dispatched` değeri `false` olur, yani cihaza hiçbir şey ulaşmamıştır; eylemi cihaza doğru yola çıktıysa `'unknown'` olur, çünkü cihaz dokunuşu yapmış olabilir: yeniden denemeden önce ekranı okuyun. Durdurulan bir `replay` de aynı şekilde reddedilir; bir adım, setup'ınki de, tamamlandıysa `dispatched` değeri `true`, bir adım başlamış ama bitmemişse `'unknown'` olur.
+## connect
 
-Bir modelin okuduğu katlanmış liste yerine ağacın kendisine ihtiyaç duyan bir program `read_screen`'i `raw: true` ile çağırır: cevabının `data.nodes` alanı ağacın her öğesini, her biri bir `ScreenNode` olarak, `type`, sözleri, `rect`, `flags` ve `parent` öğesinin index'iyle tutar. Bir eylemden sonra ikinci bir çağrı gerekmez: üçüncü argümanı `{ raw: true }` olan `tool`, cevaba `nodes` ekler; bu, eylemin bıraktığı ekran için aynı listedir, cevabın yaptığı okumadan alınır ve aynı şekilde temizlenir. `read: 'none'` ile yapılan bir eylem gibi hiçbir şey okumayan bir çağrıdan sonra bir okumaya mal olur. Ekranın gösterdiği her öğenin bir `ref`'i vardır ve `tap_screen` onu alır ve liste bir nokta adlandırmıyorsa öğenin ortasına dokunur. Bir öğenin ref'i yoksa ya uygulamanın değildir (klavye ve sistemin çubukları gibi), ya görünmez olarak işaretlenmiştir, ya boyutu yoktur, ya yarısından azı ekrandadır, ya iOS'te durum çubuğunun ya da üstteki bir gezinme çubuğunun altındadır, ya da bir listenin henüz yerleştirmediği, tek bir noktaya yığılmış satırlarındandır.
+İlk çağrıya kadar hiçbir şey açılmaz.
 
-`devices` ile `connect`, programın verdiği kısa bir adla her biri tutulan birkaç cihaz tutar: `connect({ devices: { ios: '<udid>', android: 'emulator-5554' } })`. Her biri bir seri numarası ya da bir pool adıdır ve ilk çağrıda tutulur, tıpkı [`use_device`](tools.tr.md#bir-çağrı-nasıl-çalışır)'ın `as` ile bir sunucu için tuttuğu gibi. `device` hiçbir cihaz vermezse ilki varsayılandır ve hiçbir cihaz adı vermeyen bir çağrı, önceki gibi onda çalışır. `other('android')` o cihazın kendi `tool` ve `replay`'ini verir; bir aracın `device`'ı da tutulan bir cihazı adlandırır: `device.tool('tap_screen', { selector: { text: 'Send' }, device: 'android' })`. Bunların her biri ve `replay`'in `devices`'ı, bağlı bir cihazı seri numarasıyla da alır; o cihaz, bir sunucunun aracının tuttuğu gibi ilk kullanımından başlayarak tutulur. `devices` ile `replay`, bir flow'u her birinde aynı anda çalıştırır: `devices` alanı, verilen adla her birinin çalıştırmasını tutar; `passed` hepsininkidir, `failure` da başarısız olan ilkininkidir, iletisi cihazının adıyla başlar. Ne tutulan ne de bağlı olan bir cihaz, tutulanlar sayılarak `NOT_FOUND` ile reddedilir. `close`, programın her birinde değiştirdiğini geri koyar ve her birini bırakır.
+| seçenek        | ne yapar                                                                  |
+| -------------- | ------------------------------------------------------------------------- |
+| `device`       | bir seri numarası ya da pool adı. Verilmezse bağlı tek cihaz              |
+| `devices`      | her biri kısa bir adla [birkaç cihaz](#birkaç-cihaz)                      |
+| `app`          | bir çağrı uygulama belirtmediğinde araçların kullandığı uygulama          |
+| `waitMs`       | başka bir sürecin tuttuğu cihazın ne kadar bekleneceği                    |
+| `share`        | `true`, cihazı onu tutan sürecin yanında kullanır ve kimseye karşı tutmaz |
+| `secrets`      | hiçbir yanıtın geri göstermediği metinler                                 |
+| `allowDevices` | kullanabileceği cihazlar, bir düzenli ifade                               |
+| `allowUrls`    | `open_link`'in açtığı bağlantılar, bir düzenli ifade                      |
+| `allowWrite`   | bir aracın dosya yazabileceği başka klasörler                             |
+| `allowBuild`   | `true`, bir projenin kendi derleme betiklerini çalıştırmasına izin verir  |
+| `policy`       | [sınırlar tek bir nesnede](#policy-nesnesi)                               |
+| `signing`      | [bir iPhone'un runner'ını neyin imzaladığı](#iphone-runnerını-imzalamak)  |
 
-Bir araç burada MCP üzerinden ve komut satırında aldığı argümanların aynısını alır: `device.tool('manage_app', { action: 'install', files: ['app.apk', 'app.dm'] })` bir Android uygulamasının APK'sını `.dm` dosyaları ya da split APK'larıyla birlikte kurar ve telefonun sorularını tek bir dosyada olduğu gibi yanıtlar.
+### Hangi cihaz
+
+`pool:ios`, `pool:android` ve `pool`, [pool'dan](flow-runs.tr.md#pool) boş bir cihaz kiralar. Hepsi tutuluyorsa çağrı 5 dakika ya da `waitMs` kadar bekler, sonra `DEVICE_CLAIMED` ile reddedilir.
+
+Seri numarasıyla adlandırılan bir cihaz, `waitMs` vermezseniz beklenmez. `APPDYNO_SHARE=1`, `share` vermeyen bir program için `share: true`'nun yaptığını yapar.
+
+### Neler yapabilir
+
+| ne                                                       | seçenek verilmezse                                                           | yoksa ret             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------- |
+| bir bağlantı açmak                                       | bir web bağlantısı ve seçili uygulamanın açtığını söylediği bir şema         | `PERMISSION_REQUIRED` |
+| dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne                   | `POLICY_DENIED`       |
+| `manage_app build_and_run`, bir flow'un `prepare` komutu | hayır. Yukarıdaki klasörlerdeki bir proje için `allowBuild` izin verir       | `PERMISSION_REQUIRED` |
+| veri kaybettirmek, sistemin güç denetimlerine dokunmak   | hayır. Programın soracağı bir kişi yoktur, önceden izin veren seçenek de yok | `PERMISSION_REQUIRED` |
+
+Programın çalıştığı klasör diskin kökü ya da ev klasörünüzse sayılmaz. `APPDYNO_ALLOW_WRITE`, `PATH` gibi, başka klasörler sayar.
+
+`APPDYNO_SECRETS` ve `APPDYNO_SECRETS_FILE`'ın gösterdiği dosya `secrets`'a eklenir. Bunlar metinde gizlenir, bir ekran görüntüsünde ya da videoda değil.
+
+### policy nesnesi
+
+`policy` aynı sınırları tek bir nesnede tutar; [`openDevice`](library-device.tr.md#opendevice) da onu alır:
+
+| alan       | `connect` içinde ne yapar                                                       |
+| ---------- | ------------------------------------------------------------------------------- |
+| `secrets`  | `secrets`'a eklenir                                                             |
+| `write`    | `allowWrite`'a eklenir                                                          |
+| `urls`     | `allowUrls`'ün yerine geçer                                                     |
+| `apps`     | araçların başlatıp durdurabileceği uygulamaların tamamı                         |
+| `passcode` | `false`, hiçbir cihaz parolasını kaydetmez ve kayıtlı bir parolayla cihaz açmaz |
+
+### iPhone runner'ını imzalamak
+
+`signing` yalnız bu cihaz içindir; böylece her biri ayrı profilli telefonlar, her süreç için ayrı bir ortam gerektirmez. İkisinden birini verin:
+
+- `{ profile, keychain, keychainPassword }`: bir geliştirme provisioning profilinin yolu ve kimliği ayrı bir anahtar zincirindeyse o anahtar zinciri. `APPDYNO_IOS_PROFILE`, `APPDYNO_IOS_KEYCHAIN` ve `APPDYNO_IOS_KEYCHAIN_PASSWORD` yerine geçer.
+- `{ team }`: `APPDYNO_IOS_TEAM` yerine, Xcode hesaplarındaki bir ekibin 10 karakterlik kimliği. Profili Xcode yapar ve bir günden az süresi kaldığında yeniden yapar.
+
+Parola ne yazdırılır ne saklanır. Onu kaynak koddan değil, sırlarınızı tuttuğunuz yerden okuyun.
+
+## Reddedilen bir çağrı
+
+Bir `Refusal` fırlatır; bu, üç alanı daha olan bir `Error`'dır:
+
+| alan         | ne söyler                                                                |
+| ------------ | ------------------------------------------------------------------------ |
+| `code`       | `ErrorCode` tipinden bir değer: [Ret kodları](answers.tr.md#ret-kodları) |
+| `hint`       | ne yapılacağı                                                            |
+| `dispatched` | dokunuşunun yola çıkıp çıkmadığı: `true`, `false` ya da `'unknown'`      |
+
+`'unknown'`'dan sonra, yeniden denemeden önce ekranı okuyun.
+
+## Bir çağrıyı durdurmak
+
+Bir `AbortSignal` çağrıyı, cihazın kendi beklemesine kadar inerek durdurur: `device.tool(name, args, { signal })`. `replay`, `signal`'ı seçenekleri arasında alır. Çağrı `CANCELLED` koduyla reddedilir.
+
+| `dispatched` | bir çağrı                                                     | bir `replay`                                 |
+| ------------ | ------------------------------------------------------------- | -------------------------------------------- |
+| `false`      | başlamadan ya da kendinden önceki eylemi beklerken durduruldu | ilk adımından önce durduruldu                |
+| `true`       | hiçbir zaman                                                  | bir adım, setup'ınki de olabilir, tamamlandı |
+| `'unknown'`  | eylemi cihaza doğru yola çıkmıştı                             | bir adım başlamıştı                          |
+
+Tipler `CallOptions` ve `StopSignal`'dır. `AbortSignal`'ı tanımlayan bir kütüphane gerektirmezler.
+
+## Bir flow'u oynatmak
+
+`device.replay(file, options)` şunları alır:
+
+| seçenek    | ne yapar                                                    |
+| ---------- | ----------------------------------------------------------- |
+| `params`   | flow'un parametrelerinin değerleri                          |
+| `from`     | başlanacak adım                                             |
+| `onStep`   | her adımdan önce ve sonra çağrılır                          |
+| `evidence` | bir hatanın ekran görüntüsüyle ağacının yazılacağı klasör   |
+| `devices`  | flow'u aynı anda [birkaç cihazda](#birkaç-cihaz) çalıştırır |
+| `signal`   | [onu durdurur](#bir-çağrıyı-durdurmak)                      |
+
+Yanıtı:
+
+| alan                | ne tutar                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `passed`            | teardown dahil hepsinin geçip geçmediği                                                                             |
+| `steps`             | yapılan her adım: `n`, `step`, `ms`, `settledMs` ve öbür platformunki için `skipped`                                |
+| `failure`           | onu bitiren adım: `n`, `step`, `message`, `code`, `hint` ve `phase`                                                 |
+| `setup`, `teardown` | flow'da [varsa](flow-files.tr.md#setup-ve-teardown) onların adımları. Başarısız olanları `teardown.failed` listeler |
+| `teardownFailed`    | teardown başarısızsa `true`. Bütün adımlar geçtiyse o zaman `failure` yoktur                                        |
+| `cleanup`           | flow'un eklediği mock kurallarının neden çıkarılamadığı. O zaman `passed` `false` olur                              |
+
+İyi gidip gitmediğini anlamak için `failure`'a değil `passed`'a bakın. Bir adımın `step`'i dosyadaki satırıdır, hiçbir zaman bir değer değildir. Hata flow'un kendisinin değilse `phase`, `setup` ya da `teardown` olur.
+
+## Birkaç cihaz
+
+```ts
+const device = connect({ devices: { ios: '<udid>', android: 'emulator-5554' } });
+await device.tool('tap_screen', { selector: { text: 'Send' }, device: 'android' });
+await device.other('android').replay('answer.flow');
+const both = await device.replay('login.flow', { devices: ['ios', 'android'] });
+```
+
+Her biri bir seri numarası ya da pool adıdır ve ilk çağrıda tutulur. Cihaz belirtmeyen bir çağrı için varsayılan, ilkidir. Listede olmayan bağlı bir cihaz seri numarasıyla adlandırılabilir ve o andan sonra tutulur. Başka her ad, tutulanların adlarıyla birlikte `NOT_FOUND` ile reddedilir.
+
+`devices` ile `replay`, flow'u hepsinde aynı anda çalıştırır. Yanıtında `devices` her birinin çalıştırmasını adıyla verir, hepsi geçtiyse `passed` doğrudur, `failure` ise ilk başarısız olanınkidir ve cihazının adıyla başlar.
+
+## Ekranın her öğesi
+
+`read_screen`, ajanın okuduğu katlanmış listeyle yanıt verir. Ağacın tamamı için `raw: true` ile sorun: o zaman `data.nodes` her öğeyi, her biri `type`, sözleri, `rect`, `flags` ve `parent`'ının sırasıyla bir `ScreenNode` olarak tutar.
+
+Bir eylemden sonra `device.tool(name, args, { raw: true })` aynı listeyi yanıta `nodes` olarak, fazladan bir okuma yapmadan ekler. Yalnızca `read: 'none'` ile yapılan bir çağrıdan sonra bir okumaya mal olur.
+
+Dokunulabilen bir öğenin `ref`'i vardır ve `tap_screen` onu alır. Şunlarda yoktur:
+
+- klavye ve sistemin çubukları
+- görünmez diye işaretlenen, boyutu olmayan ya da yarısından azı ekranda olan öğeler
+- iOS'ta durum çubuğunun ya da üstteki bir gezinme çubuğunun altında kalanlar
+- bir listenin henüz yerleştirmediği, tek bir noktaya yığılmış satırlar
+
+## Kapatmak
+
+`close`, araçların cihazda değiştirdiklerini geri koyar ve cihazı bırakır. `{ cleanup }` ile yanıt verir: geri koyamadığı her şey için bir satır; aynı satırlar stderr'e de yazılır. Bunlar için reddetmez, bu yüzden bir `finally` içinde güvenle kullanılır.
 
 ## Test çalıştırmaları
 
-`runTests`, flow dosyalarını cihazlarda `appdyno test` gibi çalıştırır ve aynı klasörü bırakır; `artifacts` başka birini adlandırmadıkça bu `appdyno-artifacts` klasörüdür: `run.json`, `verdict.txt`, `index.html`, `junit.xml`, `pr.md` ve her hatanın bıraktıkları, [Bir çalıştırmanın raporu](../guides/flows.tr.md#bir-çalıştırmanın-raporu) bölümünün söylediği gibi. Kaydı, `RunRecord` tipinde yanıt olarak verir: `verdict` ve `why`, her vaka için de `outcome`, her hatanın adımı ve dosyalarıyla `attempts` ve o dosyayı tek başına çalıştıran komut olan `rerun`. Başarısız olan bir çalıştırma, `verdict` değeri `FAIL` olan bir kayıtla yanıt verir; yalnızca başlayamadığında hata fırlatır, örneğin hiç flow tutmayan bir klasör için. Bir flow'un `prepare` komutlarını ve projenin `cleanup` komutunu hiçbir şey sormadan çalıştırır ve bir `fresh clear` için uygulamanın verisini siler, `appdyno test` gibi; çünkü onu çağıran program kişinin kendisinindir. `device` dışında `connect` seçeneklerini, bir de `appdyno test` komutunun `--device`, `--tag` ve öteki seçenekleri aldığı gibi `devices`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` ve `timings` alır; `log`, komutun yazacağı her satırı alır. [Vitest örneği](../examples/vitest/README.tr.md) onu, cihazı bir fixture'da açan testlerin yanında çalıştırır.
+`runTests` flow dosyalarını cihazlarda çalıştırır ve `appdyno test`'in bıraktığı klasörü bırakır: [Bir çalıştırmanın raporu](flow-runs.tr.md#bir-çalıştırma-ne-bırakır).
 
 ```ts
 import { runTests, type RunRecord } from 'appdyno';
@@ -64,56 +206,33 @@ export async function check(folder: string, artifacts: string, log: (line: strin
 }
 ```
 
-`poolStatus`, `appdyno pool status --json` komutunun yazdığını yanıt olarak verir: [pool'un](../guides/flows.tr.md#pool) her cihazını, çalışıyor ya da kapalı olduğunu ve kimin tuttuğunu, sırada onu kimin beklediğini, bu Mac'in boş belleğini, yükünü ve çekirdeklerini.
+Bir `RunRecord` ile yanıt verir: `verdict` ve `why`; her vaka için de `outcome`, her hatanın adımı ve dosyalarıyla `attempts` ve o dosyayı tek başına çalıştıran komut olan `rerun`. Başarısız bir çalıştırma, `verdict`'i `FAIL` olan bir kayıttır. Yalnızca başlayamadığında, örneğin içinde flow olmayan bir klasör için hata fırlatır.
 
-## Cihazın kendisi
+`files`'ı, `device` dışında `connect`'in seçeneklerini ve `appdyno test`'in [seçenekleri](cli.tr.md#appdyno-test-seçenekleri) olan şunları alır: `devices`, `artifacts`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` ve `timings`. `log`, komutun yazacağı her satırı alır.
 
-`appdyno/device` ikinci bir giriş noktasıdır; bir aracın yanıtını değil cihazın kendisini isteyen program içindir: ekranı öğeler olarak okur, bir seçiciyle ya da bir ref ile nişan alır ve bir noktaya dokunur. `openDevice`, `select`, `aim` ve `nameOf` fonksiyonlarını, bunların aldığı ve verdiği şeylerin tipleriyle birlikte dışa aktarır; tipler ana girişinkiler gibi kendi başına yeter.
+Komut gibi, bir flow'un `prepare` komutlarını ve projenin `cleanup` komutunu çalıştırır, `fresh clear` için uygulamanın verisini siler ve hiçbir şey sormaz.
 
-`openDevice` bir seri numarası ya da `connect` gibi bir pool adı alır ve cihazı onu üstlenen sürücüyle açar; bir pool adıyla `serial`, kiraladığı cihazdır. `allowDevices` aynı listedir: listenin dışındaki bir seri numarası `POLICY_DENIED` ile reddedilir. Cihaz `close` çağrılana kadar bu süreç için tutulur; bu yüzden başka bir sürecin tuttuğu cihaz `DEVICE_CLAIMED` ile reddedilir ya da `connect`'in `waitMs` ile beklediği gibi beklenir. `share` verilirse cihaz yine de kullanılır ve kimseden alıkonmaz. Onu tutan her nesne kendisi için tutar: bir program bir cihazı iki kez açtığında ya da açtığı bir cihazda `runTests` çalıştırdığında, ilk `close` cihazı sonuncusuna kadar tutulu bırakır. `app`, ekranın hangi uygulama için okunduğunu ve `logs` çağrısının hangi uygulamayı okuduğunu belirtir. `policy`, `connect` fonksiyonunun aldığı nesnedir: `secrets` alanındakiler bir öğenin `label`, `whole` ve `id` alanlarında, log satırlarında ve bir denetimin sözlerinde gizlenir; `apps` alanı `launch`, `terminate`, `clearData` ve `logs` çağrılarının alabileceği, bir bağlantının da açılabileceği uygulamaların tamamını sayar; `urls` alanı `openLink` çağrısının açabileceği bağlantıların tamamını; `write` alanı da `screenshot` çağrısının, programın çalıştığı klasör ile appdyno'nun durum dizini yanında, dosya yazabileceği klasörleri sayar. Bunların dışındaki bir çağrı `POLICY_DENIED` ile reddedilir. Ortamın adlandırdığı sırlar ve klasörler de, `connect` içinde olduğu gibi eklenir: `APPDYNO_SECRETS`, `APPDYNO_SECRETS_FILE` ve `APPDYNO_ALLOW_WRITE`. `signing`, `connect` fonksiyonunun aldığı gibidir.
+[Vitest örneği](../examples/vitest/README.tr.md) onu, cihazı bir fixture'da açan testlerin yanında çalıştırır.
 
-Cihazın `serial`, `platform`, `virtual` alanları, bir iPhone açıldıktan sonra da `drive` alanı (`runner`, ya da üzerine hiçbir şey kurulmadan sürülen bir telefon için `bare`; bkz. [Her platform neyi yapabilir](tools.tr.md#her-platform-neyi-yapabilir)) ile `screen`, `aim`, `tap`, `longPress`, `swipe`, `key`, `typeText`, `launch`, `terminate`, `foreground`, `openLink`, `screenshot`, `logs`, `windows`, `setOrientation`, `audit`, `clearData`, `crashes`, `setClipboard`, `clipboard`, `agentRunning`, `stopAgent` ve `close` çağrıları vardır. Bir dokunuş ekranın durulmasını bekler; `settled` ile birlikte, bunun cihazın saydığı süresi olan `ms` yanıtını verir; `typeText` buna `verified` ile `submitted` ekler. `longPress` ile `swipe` noktalarından sonra bir `durationMs` alır; `typeText` ise önce dokunulacak bir nokta olan `at` ile `replace` ve `submit` alır. `launch` da uygulamanın ilk ekranı için, `launch_app` aracının yaptığı gibi, aynı şekilde bekler: yerleşim 200 ms boyunca değişmeyene kadar, en çok 3 sn; o da `settled` yanıtını verir, böylece hemen ardından yapılan okuma yerleşimi bitmiş bir ekranı okur. Bir nokta ekranın okunduğu birimdedir: iOS'te nokta, Android'de piksel.
+### Pool'un durumu
 
-`tap`, `longPress`, `swipe`, `key`, `typeText`, `launch` ve `openLink`; yerleşimin durulmuş sayılması için ne kadar değişmeden kalması gerektiğini söyleyen `quietMs` ile çağrının bunu en çok ne kadar bekleyeceğini söyleyen `maxMs` seçeneklerini alır: verilmezse 200 ve 3000, en çok 5000 ve 15000; bunları aşan bir değer hiçbir şey gönderilmeden `INVALID_ARGUMENT` ile reddedilir. Dönen bir banner'ı olan ekran gibi hiç durmayan bir ekranda `quietMs: 120` ile `maxMs: 1500` beklemeyi daha erken bitirir. `tree: true` verilirse yanıt ayrıca `tree` alanını, yani çağrının bıraktığı ekranı, `screen` çağrısının verdiği biçimde taşır. Cihaz veriyorsa durulmanın yaptığı okumadan alınır; böylece bir eylem ve ardındaki ekran tek çağrı olur. Bunu istemeyen bir çağrı fazladan hiçbir şey okumaz.
+`poolStatus`, `appdyno pool status --json` komutunun yazdığını yanıt olarak verir: [pool'un](flow-runs.tr.md#pool) her cihazı, çalışıp çalışmadığı ve kimin tuttuğu, sırada kimin beklediği, bir de bu Mac'in boş belleği, yükü ve çekirdekleri.
 
-`screen` her seferinde, önde hangi pencere varsa onun yeni bir okumasıdır: `elements`, okumanın `hash` değeri, `foreground` içindeki öndeki uygulama ve `window` boyutu. Bir öğenin `ref`, `role`, `label` (etiket kısaltılmışsa bir de `whole`), `id`, `rect`, ortası olarak `x` ile `y` ve `flags` alanları vardır. Bir seçici, bir aracın seçicisi gibi, öğeyi `text`, `id`, `role` ve `index` ile adlandırır; `select` de seçicinin adlandırdığı bütün öğeleri verir. Her öğenin ayrıca şu alanları vardır: `parent`, kendisi de listede olan en yakın atasının `elements` içindeki yeri; `pkg`, penceresinin uygulaması; Android'in işaretlediği yerde `notImportant` ve `screenReaderFocusable`; ve `order`, ağacın bir ekran okuyucuya verdiği sıradaki, 0 ile başlayan yeri: önce öğenin kendisi, sonra içindekiler. Bir ekran okuyucu yine de başka bir yol izleyebilir; VoiceOver ekrandaki konuma göre gider. Bir öğe bu alanları taşır, başkasını taşımaz. Pencerenin bir kısmının üstüne çizilmiş bir view bir öğeyi örttüğünde, bir listenin üstünde açık tutulan bir player gibi, Android'in çizim sırasıyla ya da iOS'ta panelin sözcükleri ve resimle, `elements` onu bir aracın okuması gibi dışarıda bırakır ve `covered` onu, view'in kendi girdisi olan `by` ile listeler: `aim`, aralarındaki bir hedefi neyin örttüğünü söyleyerek reddeder.
+## Bir sürüm neyi değiştirebilir
 
-Araçların uyguladığı üç kural burada birer fonksiyondur; böylece bir program onları yeniden yazmaz:
+İki giriş de, `appdyno` ve `appdyno/device`, anlamsal sürümlemeye uyar. Sayılan şeyler dışa aktardıkları fonksiyonlar, cihazın üyeleri ve tiplerin alanlarıdır.
 
-- **Denetimin kendi dokunma noktası.** `aim`, bir seçicinin ya da bir `ref` değerinin bir okumada adlandırdığı tek öğeyi ve ona yapılacak dokunuşun gideceği `point` değerini verir. Bu nokta öğenin ortasıdır; ancak bir anahtar satırına kendi anahtarından dokunulur (`why` değeri `own` olur), ortasında başka sözler taşıyan daha küçük bir denetim bulunan bir denetime ise (küçük bir oynatıcının Duraklat düğmesi gibi) o küçük denetimin dışında kalan bir noktadan dokunulur (`clear`; o denetim `other` olarak verilir). `covered`, öğenin hiçbir noktasının açıkta kalmadığını ya da ortasını tutan `other`'ın onun üstünde çizildiğini söyler: ağacın sırasında (`order`) ondan sonra gelen ve onun içinde olmayan bir denetim ya da alan, altına kaydırılmış bir satırın üstündeki bir sekme çubuğu gibi; ama listelenen her öğeyi tutan biri değil, ağacının diyalogdan sonra verdiği bir Flutter diyaloğunun bariyeri gibi. Dokunuş yine ortaya gider ve onu `other` alabilir. Eşleşme yoksa `NOT_FOUND`, birbirinden ayrı duran birden çok eşleşme varsa `AMBIGUOUS`, ref okumada yoksa `STALE` fırlatılır. Cihazın kendi `aim` çağrısı aynı hedefi alır, ekranı kendisi okur ve henüz orada olmayan bir öğeyi, bir aracın yaptığı gibi bekler: `waitMs` başka bir şey söylemedikçe 1500 ms. İkisi de araçların uyduğu, tek yerde duran kurala uyar; böylece o kurala yapılan bir düzeltme üçüne birden ulaşır.
-- **Öndeki ekranda bir seçici.** `aim` ayrıca `on` değerini, yani nişan aldığı okumanın `hash` değerini verir; bir dokunuş bunu `before` olarak alır. Bir iletişim kutusu kendiliğinden açıldıktan sonra ekranı yeniden okuyun ve o okumada nişan alın: dokunuş iletişim kutusuna gider. `before` değeri, önünde artık o zamanki şey bulunmayan bir okuma olan dokunuş, o okuma son 8 okuma arasındaysa, hiçbir şey gönderilmeden `STALE` ile reddedilir: daha eski bir okuma karşılaştırılmaz. Android bunu cihazda, dokunuşu gönderirken, iki okumanın uygulama pencerelerine bakarak karşılaştırır. iOS bu Mac'te, dokunuştan hemen önce yapılan bir okumayla, bu cihaz nesnesinin verdiği okumalar için karşılaştırır: öne geçen başka bir uygulama, gelen ya da giden bir sistem uyarısı, uygulamanın açılan ya da kapanan bir uyarısı ya da sayfası. iOS'te o okuma ile dokunuş arasında öne gelen şey yakalanmaz, uygulamanın çizdiği ama uyarı ya da sayfa olmayan bir örtü de öyle görülmez; bunlardan öne geçen başka bir uygulama bir simulator'da denendi, ötekiler yalnız testlerle; hiçbiri henüz bir iPhone'da denenmedi. Karşılaştırılan dokunuşlar `tap`, `longPress` ve `swipe` çağrılarıdır: `key` ile `typeText` önde ne varsa ona gider ve hiçbir zaman böyle reddedilmez. `launch` ve `openLink` çağrılarında `before`, çağrının başladığı ekranı adlandırır; o ekran ne kadar değişmeden kalırsa kalsın durulma sayılmaz. O verilmezse, bir bağlantının uygulaması gibi geç gelen bir ekran yerine çağrının başladığı ekran yanıtlanır.
-- **Sözleri değişmiş bir öğe.** `nameOf` bir öğeyi ref'i ve sözleriyle adlandırır (`@a1 "Close"`); öğenin daha önceki bir okumada gösterildiği sözler de verilirse ve bunlar farklıysa ikisini birden söyler: `@a1 "Close" (shown as "Play")`. Üçüncü argümanı; sözlerinin içinden geçtiği bir fonksiyon olan `clean` (bir programın sırlarını gizleyen fonksiyon gibi) ile parantez içindeki kısmı başka bir dil için yazan `shownAs` alır.
+| bir minor ya da patch sürümü şunu yapabilir                                       | şunu yalnızca bir major sürüm yapabilir                                       |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| bir fonksiyon, üye, isteğe bağlı seçenek ya da isteğe bağlı alan eklemek          | birini kaldırmak, yeniden adlandırmak ya da tipini değiştirmek                |
+| bir aracın argümanının tipini genişletmek                                         | onu daraltmak ya da isteğe bağlı bir argümanı zorunlu yapmak                  |
+| bir aracın `data`'sına alan eklemek                                               | ondan bir alan çıkarmak ya da alanın tipini değiştirmek                       |
+| `role`, `flags`, `why`, `type` ya da bir reddin `code`'una yeni bir değer eklemek | bir `ref`'in, bir `hash`'in ya da bir noktanın biriminin anlamını değiştirmek |
 
-```ts
-import { aim, nameOf, openDevice } from 'appdyno/device';
+Bir minor ya da patch sürümü, bir dokunuş yanlış yere gidiyorsa `aim`'in verdiği noktayı ya da bir seçicinin adlandırdığı öğeyi de değiştirebilir. Değişiklik günlüğü bunu söyler.
 
-/** Ekranı okur, sözleriyle adlandırılan denetime kendi noktasından dokunur ve sonraki ekranın sözlerini verir. */
-export async function tapByWords(serial: string, text: string, log: (line: string) => void) {
-  const device = await openDevice(serial);
-  try {
-    const target = aim(await device.screen(), { text });
-    const { settled } = await device.tap(target.point, { before: target.on });
-    log(`tapped ${nameOf(target.element)} at ${target.point.x},${target.point.y}`);
-    if (!settled) log('the screen still moves');
-    return (await device.screen()).elements.map((e) => e.label);
-  } finally {
-    await device.close();
-  }
-}
-```
+Bu yüzden her `code`'u ya da `role`'ü ayrı ele alan bir programda bir varsayılan bulunmalıdır.
 
-`screenshot`; `format` (verilmezse `png`, ya da `jpeg`), `quality` ve `maxPx` alır ve resmin `data` alanını `format`, `width` ve `height` ile birlikte verir; `path` verilirse dosyayı oraya yazar ve `path` verir; bu yol programın yazabildiği klasörlerin içinde olmalıdır, başka yerdeki bir yol cihazdan hiçbir şey istenmeden reddedilir. `logs` uygulamanın satırlarını veri olarak, en eskisi başta verir; her satırın `text` alanı, platform söylüyorsa `at` ile `level` alanları vardır. `app`, `since`, `level` ve `maxLines` alır; sonuncusu verilmezse 200, en çok 1000 olur; `note` alanı da, bir iPhone'da olduğu gibi, platformun veremediğini söyler. `crashes`, platformun uygulama için tuttuğu crash raporlarını en yenisi başta verir; her birinin `at` ve `reason` alanları, varsa `detail` ve `file` alanları vardır. `app`, `since` ve `limit` alır; sonuncusu verilmezse 5, en çok 20 olur; `reason` ve `detail` içindeki gizli değerleri gizler. `openLink` bir bağlantıyı, verilmişse `app` içinde, bir aracın bağlantısının geçtiği denetimlerden geçirerek açar: dosyalara ya da koda ulaşan bir şema reddedilir, arama başlatan bir bağlantı da `policy.urls` onu adlandırmadıkça reddedilir. Kimseye bir şey sormaz; bir araç ise tanımadığı bir şemayı bir kişiye sorar. `windows` cihazın pencerelerini, her birini `type`, `pkg`, `rect`, `layer`, `active` ve `focused` ile listeler; ekran klavyesi açıkken nerede olduğunu da `keyboard` olarak verir. `setOrientation`; `portrait`, `landscape_left`, `upside_down` ya da `landscape_right` alır. `audit`; `types`, `maxIssues` ve verilmezse `wcag22-aa` olan `standard` alır ve ekranın erişilebilirlik bulgularını, `check_screen`'in kullandığı kurallarla değerlendirilmiş olarak `issues` içinde verir: her biri `type`, `rule`, `message`, `label` ve `rect` ile, ayrıca `id`, `outcome` (`failed` ya da `cantTell`), `confidence`, `class` (`wcag`, `platform` ya da `bestPractice`), `criteria`, `advisory`, `guidance`, `key`, `measured`, `origin` (öğenin hangi araç takımının API'siyle ayarlandığı ve bunu neyin söylediği) ve `fix` (değiştirilecek API, sözcükler hiçbir zaman değil, anahtarın kaynakta yazıldığı biçimiyle) ile; daha fazla bulgu olduğunu ya da sürenin dolduğunu `truncated` olarak; standardın bir kuralın çalıştığı ölçütlerini ve geri kalanını `standard`, `tested` ve `untested` olarak; denetimlerin üzerinde çalıştığı okumayı `elements` olarak, bir ekran okuyucunun onları geçtiği sırayla ref'lerini de `order` olarak verir; Android'de bu sıra, bir başkasından önce ya da sonra okunmak istediğini söyleyen öğelere de uyar; `screen` ile yapılan bir okumada bu bilgi yoktur. `clearData` bir uygulamanın verisini bir emulator'da ya da simulator'da temizler; bir telefonda `UNSUPPORTED` ile reddedilir. `setClipboard` cihazın panosuna bir metin koyar ve gizli bir değer içereni, bir aracın yaptığı gibi, `POLICY_DENIED` ile reddeder; `clipboard` oradaki metni gizli değerleri gizlenmiş olarak verir, pano boşsa hiçbir şey vermez. `agentRunning`, bu nesnenin cihazın ajanına bağlantısının, son çağrının bıraktığı haliyle açık olup olmadığını söyler ve cihaza hiçbir şey sormaz: ajanı gerektiren bir çağrıdan önce, bir simulator'ın yardımcılarıyla okuduğu gibi, ve `stopAgent`'tan sonra `false` olur. `stopAgent` cihazın ajanını, yani iOS runner'ını ya da Android ajanını sonlandırır ve cihazı bırakır; böylece başka bir sürücü onu alabilir. Bu Mac'te canlı bir başka süreç o ajanı kullanıyorsa, `force: true` verilmedikçe `AGENT_CONFLICT` ile reddedilir. `close` cihazı bırakır ve ajanı, onu bir sonraki açan için çalışır halde bırakır.
+Her build iki girişi de 1.3.1'in yayımladığı, `packages/appdyno/published/1.3.1` içinde tutulan tiplere karşı denetler ve 1.3.1 için yazılmış bir programın eskisi gibi kullanamayacağı her şeyde başarısız olur.
 
-Araçların bunların üstüne eklediği şeyler `connect` tarafında kalır: sistemin güç denetimlerine yapılacak bir dokunuştan ya da veri kaybettiren bir çağrıdan önce sorulan soru, sözü olmayan bir ekranın resminden okunan sözler ve bir oturumun sonunda yapılan geri alma. Burada açılan bir cihaz kendisine verilen her dokunuşu yapar; `setOrientation` ile yapılan bir döndürme ve bir emulator'da ya da simulator'da `clearData` da bunlardandır; `close` hiçbir şeyi geri almaz.
-
-### Bir sürüm neyi değiştirebilir
-
-`appdyno/device`, onu ilk içeren sürümden başlayarak anlamsal sürümlemeye uyar. Yüzeyi; dışa aktardığı fonksiyonlar, cihazın üyeleri ve dışa aktardığı tiplerin alanlarıdır.
-
-Bir minor ya da patch sürümü bir fonksiyon, bir üye, isteğe bağlı bir seçenek ya da isteğe bağlı bir alan ekleyebilir; `role`, `flags`, `why`, bir pencerenin ya da bir sorunun `type` alanına ve bir reddin `code` alanına yeni bir değer ekleyebilir; yanlış yere giden bir dokunuşu düzelttiği durumda `aim` fonksiyonunun verdiği noktayı ya da bir seçicinin adlandırdığı öğeyi değiştirebilir ve bunu değişiklik günlüğünde söyler. Bir fonksiyonu, bir üyeyi ya da bir alanı kaldıramaz ya da yeniden adlandıramaz, birinin tipini değiştiremez, isteğe bağlı olanı zorunlu yapamaz, bir `ref` değerinin, bir `hash` değerinin ve bir noktanın biriminin ne anlama geldiğini değiştiremez: bunlar bir major sürümü bekler.
-
-Ana girişin tipleri de aynı biçimde tutulur; bir aracın cevabı ise bir cevap olarak. Bir aracın `args` alanı bir programın verdiğidir: bir minor sürüm bir seçeneği yalnızca isteğe bağlı olarak ekleyebilir, bir tipi genişletebilir, asla daraltamaz. Bir aracın `data` alanı bir programın okuduğudur: hiçbir alanı gitmez ya da tipini değiştirmez; yeni bir alan her cevabın taşıdığı bir alan olabilir, çünkü onu hiç istemeyen bir program bundan etkilenmez.
-
-Her build iki girişi de 1.3.1'in yayımladığı, npm'deki halleriyle `packages/appdyno/published/1.3.1` içinde tutulan tiplere bağlı tutar: kendi build ettikleriyle karşılaştırarak onları tip denetiminden geçirir ve 1.3.1 için yazılmış bir programın eskisi gibi kullanamayacağı bir export, alan, üye, seçenek ya da bir aracın cevabındaki bir alan için başarısız olur.
-
-Girişin dışa aktarmadığı her şey herhangi bir sürümde değişebilir: sürücüler, bir cihazın gönderdiği ağaç, araç katmanı ve `dist` altındaki diğer dosyalar.
+Girişlerin dışa aktarmadığı her şey herhangi bir sürümde değişebilir: sürücüler, bir cihazın gönderdiği ağaç, araç katmanı ve `dist` altındaki öbür dosyalar.

@@ -3,8 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   folderDetail,
-  probeEntries,
-  readLog,
+  readCaptured,
   type NetworkDetail,
   type NetworkEntry,
   type NetworkHandle,
@@ -16,15 +15,15 @@ import { hasOf, searched } from '../src/network-has.js';
 import { ownProxy } from '../src/network-own.js';
 import type { Session } from '../src/session.js';
 
-/** Each file read, by its path, as a capture's log is read once for many requests. */
-const reads = vi.hoisted(() => [] as string[]);
+/** Each file opened, by its path, as a capture's log is read once for many requests. */
+const opened = vi.hoisted(() => [] as string[]);
 vi.mock('node:fs/promises', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs/promises')>();
-  const readFile = ((path: string, ...rest: unknown[]) => {
-    reads.push(path);
-    return (fs.readFile as (...a: unknown[]) => Promise<unknown>)(path, ...rest);
-  }) as typeof fs.readFile;
-  return { ...fs, readFile };
+  const open = ((path: string, ...rest: unknown[]) => {
+    opened.push(path);
+    return (fs.open as (...a: unknown[]) => Promise<unknown>)(path, ...rest);
+  }) as typeof fs.open;
+  return { ...fs, open };
 });
 
 const lines = (...l: object[]) => l.map((x) => JSON.stringify(x)).join('\n');
@@ -53,7 +52,7 @@ function folder(n: number) {
       join(dir, 'bodies', `7-${i + 1}.json`),
       JSON.stringify({ requestHeaders: {}, responseHeaders: {}, requestBody: `amount=${i}` }),
     );
-  const read = async () => ({ entries: probeEntries(await readLog(h)) });
+  const read = () => readCaptured(h);
   return { h, dir, read };
 }
 
@@ -85,10 +84,10 @@ describe('a check of a capture kept in a folder', () => {
     const detail = Object.assign((id: number) => ownProxy.detail(h, id), {
       many: (ids: number[]) => ownProxy.detailMany(h, ids),
     });
-    reads.length = 0;
+    opened.length = 0;
     const { asked } = await searched({ entries }, detail, {}, hasOf('amount=3', same, true));
     expect([...asked.among.keys()]).toEqual([3]);
-    expect(reads.filter((p) => p === h.log)).toHaveLength(1);
+    expect(opened.filter((p) => p === h.log)).toHaveLength(1);
   });
 });
 
@@ -184,7 +183,7 @@ describe('a check of a body kept only in part', () => {
       code: 'CHECK_FAILED',
       message:
         "1 request /v1/pay could not be looked in whole, and may have attempt=3: POST api.test/v1/pay 201 (id 1): the first 65536 B of its request body's 66022 were kept",
-      hint: 'contains, method, status or after leaves such requests out; a body is kept to 64 kB',
+      hint: 'contains, method, status or after leaves such requests out; a request body is kept to 4 MB, an answer to 64 kB',
     });
     await expect(check(cut, { count: 0 })).rejects.toThrow(/could not be looked in whole/);
     await expect(check(cut, { count: 1 })).rejects.toThrow(/could not be looked in whole/);
@@ -261,6 +260,44 @@ describe('a check of a body kept only in part', () => {
   it('says of a miss that what was kept lacks it, not the body', async () => {
     await expect(check(cut, {})).rejects.toThrow(
       /the first 65536 B of its request body's 66022 were kept, with no attempt=3$/,
+    );
+  });
+
+  // the value is told by its path alone, and a body cut has no paths: its words elsewhere in it are no value of it
+  it.each([
+    ['cut', (text: string) => ({ requestBody: text.slice(0, 65_536), requestBodySize: 66_100 })],
+    [
+      'cut by what wrote the file, which says no size',
+      (text: string) => ({ requestBody: text.slice(0, 900) }),
+    ],
+  ])('never takes words of a JSON body %s for the value asked of it', async (_, kept) => {
+    const noted = JSON.stringify({
+      note: 'last try: attempt=3',
+      pad: 'x'.repeat(66_000),
+      attempt: 2,
+    });
+    const said = { ...headers(), requestBody: noted, requestBodySize: noted.length };
+    await expect(check(said, { absent: true })).resolves.toBeDefined();
+    await expect(check(said, { count: 1 })).rejects.toThrow(/its request body has \{"attempt":2\}/);
+    const part = { ...headers(), ...kept(noted) };
+    for (const many of [{}, { count: 1 }, { count: 0 }, { absent: true }])
+      await expect(check(part, many), JSON.stringify(many)).rejects.toThrow(
+        /the first 65536 B of its request body's 66100 were kept|its request body begins as JSON and does not read as it/,
+      );
+    // words that name no path are looked for as they are written, and found where they stand
+    await expect(check(part, { count: 1 }, 'last try')).resolves.toBeDefined();
+  });
+
+  it('never takes words of a message cut for a value of it', async () => {
+    const at = '2026-01-01T00:00:01.000Z';
+    const text = `{"note":"attempt=3","pad":"${'x'.repeat(65_000)}`;
+    const d = {
+      ...headers(),
+      messages: [{ at, dir: 'out' as const, type: 'text' as const, bytes: 70_000, text }],
+    };
+    const of = { kind: 'ws' as const, messages: { in: 0, out: 1 } };
+    await expect(check(d, { count: 1 }, 'attempt=3', of)).rejects.toThrow(
+      /1 of its 1 messages were kept in part/,
     );
   });
 

@@ -5,7 +5,7 @@ import { capturedApart } from './window-network-apart.js';
 import { endedMeanwhile } from './window-network-ended.js';
 import type { paneFind } from './window-network-find.js';
 import { withMore, type keptRequests, type Listed } from './window-network-keep.js';
-import { clearedList, pace } from './window-network-pace.js';
+import { clearedList, logMark, pace } from './window-network-pace.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -238,7 +238,10 @@ export function paneCapture(
   let stopped: number | undefined;
   /** Counts the starts and stops: a read begun before one says nothing once it ends, of a capture it did not read. */
   let turn = 0;
-  const looks = pace(() => read());
+  const looks = pace(
+    () => read(),
+    () => logMark(captures.read(serial)),
+  );
 
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
@@ -296,7 +299,6 @@ export function paneCapture(
         // some of it is still to be looked in: at once, not when the list is next read
         if (found.searching) again = true;
         shown = c;
-        looks.keep(c);
       }
     } finally {
       reading = false;
@@ -317,7 +319,7 @@ export function paneCapture(
     tell({ capturing: c.via, ...owned(c), since: c.since });
     await read();
     // a Flutter app's own profile is read again as the probe's file is
-    if ((takesRules(c) || c.via === 'dart') && o.wanted()) looks.begin(c);
+    if ((takesRules(c) || c.via === 'dart') && o.wanted()) looks.begin();
   };
 
   const start = async (via: NetworkVia, bodies = false) => {

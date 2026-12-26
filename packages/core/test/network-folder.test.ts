@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { folderDetail, probeEntries } from '../src/network-folder.js';
+import { folderDetail } from '../src/network-folder.js';
+import { probeEntries } from '../src/network-log.js';
 
 const lines = (...l: object[]) => l.map((x) => JSON.stringify(x)).join('\n');
 

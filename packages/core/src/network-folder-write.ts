@@ -7,6 +7,11 @@ import { isProto, type KeptProto } from './proto-body.js';
 /** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps, which every writer keeps. */
 export const BODY_CAP = 64 * 1024;
 const CAPTURE_CAP = 20 * 1024 * 1024;
+/**
+ * The text an app sends is kept to here, as a check or a rule asks for a value anywhere in it: the long ones have
+ * `CAPTURE_CAP` of their own, past which each is kept to `BODY_CAP` as an answer is.
+ */
+export const SENT_CAP = 4 * 1024 * 1024;
 
 /** A type whose body is kept as text: the probe's own list. */
 export const isText = (type: string | undefined) =>
@@ -16,8 +21,21 @@ export const isText = (type: string | undefined) =>
 export const isImage = (type: string | undefined) =>
   !!type && /^image\//i.test(type) && !isText(type);
 
+/** What a body says it was compressed by; none where it was sent as it is. */
+export function packedAs(headers: Record<string, string | string[] | undefined>) {
+  const [, by] = Object.entries(headers).find(([k]) => /^content-encoding$/i.test(k)) ?? [];
+  const said = String(by ?? '').trim();
+  return said && !/^identity$/i.test(said) ? said : undefined;
+}
+
+/** What a request was sent with, whole, as its text: opened where it was compressed; none where that cannot be opened. */
+export function openedSent(body: Buffer, by: string | undefined) {
+  if (by === undefined) return body;
+  return /^(gzip|deflate|br)$/i.test(by) ? opened(body, by) : undefined;
+}
+
 /** A body as it came, read as the app reads it: what a server compressed, opened, as far as the part kept goes. */
-function opened(body: Buffer, encoding: string | undefined) {
+export function opened(body: Buffer, encoding: string | undefined) {
   // shortcut: a body that opens past 4 MB is not kept as text; read it by a stream to the cap where that matters
   const most = 4 * 1024 * 1024;
   const partial = { finishFlush: constants.Z_SYNC_FLUSH, maxOutputLength: most };
@@ -41,8 +59,8 @@ function opened(body: Buffer, encoding: string | undefined) {
 }
 
 /** A body's text to the cap: a cut may fall inside a character, and the decoder then ends with the one before. */
-const textOf = (body: Buffer) =>
-  new TextDecoder().decode(body.subarray(0, BODY_CAP)).replace(/\uFFFD+$/, '');
+const textOf = (body: Buffer, cap = BODY_CAP) =>
+  new TextDecoder().decode(body.subarray(0, cap)).replace(/\uFFFD+$/, '');
 
 /** One side of a request as the detail keeps it: its headers, and its body's text where its type is one. */
 export type Side = {
@@ -63,6 +81,7 @@ export class Folder {
   private told: NetworkControl | undefined;
   private kept = 0;
   private pictured = 0;
+  private long = 0;
   private details = 0;
 
   /** `by` names what it keeps, as `<by>-<n>`: the process's id, unless two writers in one process share the folder. */
@@ -131,6 +150,14 @@ export class Folder {
     this.line({ msg: n, at, dir: m.dir, type: m.type, ...(kept && { said: name }) });
   }
 
+  /** The most of an app's own body that is kept: all of a long one while those have room, else as much as of an answer. */
+  private roomFor(body: Buffer) {
+    const long = Math.min(body.length, SENT_CAP);
+    if (long <= BODY_CAP || this.long + long > CAPTURE_CAP) return BODY_CAP;
+    this.long += long;
+    return SENT_CAP;
+  }
+
   /** A request's headers and bodies kept, within the caps; the name its last line gives them by. */
   keep(request: Side, response: Side & { encoding?: string | undefined }) {
     const detail: Record<string, unknown> = {
@@ -154,13 +181,15 @@ export class Folder {
       }
       const proto = isProto(side.type);
       if (!body?.length || !(proto || isText(side.type))) return;
-      if (this.kept + body.length > CAPTURE_CAP) {
+      const cap = key === 'request' && !proto ? this.roomFor(body) : BODY_CAP;
+      const counted = cap === SENT_CAP ? 0 : Math.min(body.length, cap);
+      if (this.kept + counted > CAPTURE_CAP) {
         detail.note = "over the capture's 20 MB of bodies: not kept";
         return;
       }
-      this.kept += body.length;
+      this.kept += counted;
       if (!proto) {
-        detail[`${key}Body`] = textOf(body);
+        detail[`${key}Body`] = textOf(body, cap);
         return;
       }
       // protobuf is kept as its bytes, to the cap a text has: whoever reads the detail prints them, and nothing
@@ -172,7 +201,13 @@ export class Folder {
       };
       detail[`${key}Proto`] = bytes;
     };
-    body('request', request, request.body);
+    const packed = packedAs(request.headers);
+    const text = request.body && openedSent(request.body, packed);
+    body('request', request, text);
+    // said to be its whole text only where every byte came, was opened and is kept
+    const all = text?.toString('utf8') === detail.requestBody;
+    if (packed && text?.length && request.body?.length === request.size && all)
+      detail.requestOpened = true;
     body('response', response, response.body && opened(response.body, response.encoding));
     const name = `${this.by}-${++this.details}`;
     try {

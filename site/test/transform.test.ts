@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SAID } from '../src/docs/said.ts';
-import { linkOf, listedIn, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
+import { framed, linkOf, listedIn, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
 
 const pages = new Set([
   'README.md',
@@ -123,4 +123,18 @@ test('the index of each language names every guide of a device in a few words', 
       assert.ok(label && label.length <= 30, `guides/${guide}${end}: "${label}"`);
     }
   }
+});
+
+test('a table stands in a frame that can scroll, named by what its columns hold', () => {
+  const table = (head: string) =>
+    `<table><thead><tr>${head}</tr></thead><tbody><tr><td>1</td></tr></tbody></table>`;
+  assert.equal(
+    framed(
+      `<p>a</p>${table('<th></th><th style="text-align:right"><code>tap</code> &amp; type</th>')}`,
+    ),
+    '<p>a</p><div class="frame" data-scrolls="tap &amp;amp; type">'.replace('&amp;amp;', '&amp;') +
+      // a corner with nothing in it heads no column
+      `${table('<td></td><th style="text-align:right"><code>tap</code> &amp; type</th>')}</div>`,
+  );
+  assert.equal(framed('<p>none</p>'), '<p>none</p>');
 });

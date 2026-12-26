@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- `appdyno install --check`, makinedeki her MCP istemcisinin çalıştırdığını o istemcinin yapacağı gibi başlatır ve yanıt verip vermediğini söyler; `--serial S` ile ardından o cihazın ekranını gerçek bir çağrıyla onun üzerinden okutur. Bir istemciyi yalnızca Mac uygulaması deneyebiliyordu; komut satırında yanlış bir kayıt, istemci yeniden başlatılıp araçsız kalınca anlaşılıyordu.
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
 - Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
@@ -36,6 +37,9 @@
 
 ### Değişenler
 
+- Ağ listesi bir isteği, bitişinden sonra yaklaşık çeyrek saniye içinde gösteriyor, duraklatılanı da. Liste 3 s'de bir, duraklatan bir kural varken saniyede bir okunuyordu.
+- Bir yakalamanın günlüğünden yalnızca yeni gelenler okunuyor. 5.000 istekte Ağ listesi eskisinin üçte biri kadar iş yapıyor; bir eylemin isteklerini anan yanıt da artık hepsini baştan okumuyor.
+- Bir kuralın `has=`'i, akışların `request` adımı ve `check`, isteğin gövdesine 4 MB'a kadar bütün olarak bakıyor; `bodies` ile gövde onlar için bütün saklanıyor. Sıkıştırılmış gövde önce açılıyor, appdyno'nun proxy'sinden parça parça geçen gövdenin tamamı bekleniyor. Önceden 64 kB'ı aşan, sıkıştırılmış ya da parça parça gelen gövdeyi kural atlıyor, denetim de sonuç söyleyemiyordu. Uzun gövdeler için kayıt başına 20 MB yer var; bu dolunca her biri, yanıtlarda hep olduğu gibi, 64 kB'a kadar saklanıyor.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.
@@ -81,8 +85,12 @@
 
 ### Düzeltilenler
 
+- Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
+- Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
+- `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.
+- Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
-- **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emülatördeki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
+- **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emulator'daki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.
 - Duraklatılmış bir yanıtın başka bir başlığı değiştirildiğinde her `Set-Cookie` ayrı bir başlık olarak kalıyor. Hepsi tek başlıkta birleşiyordu ve uygulama tek, bozuk bir çerez saklıyordu.
 - Ağ penceresinde açık olan istek, süren yakalamanın isteği. Her yakalama isteklerini 0'dan numaralar; kart, yeni isteğin satırı yanında bir önceki yakalamanın aynı numaralı isteğini göstermeyi sürdürüyor, **cURL Olarak Kopyala** ise yenisini kopyalıyordu.
@@ -118,7 +126,7 @@
 
 ## 1.6.2 - 2026-12-26
 
-appdyno 1.6.2, göremediği bir şeyi geçmiş sayan denetimleri düzeltiyor: arada boşluk kalan bir yakalama, tamamı okunamayan bir gövde ya da uygulaması kapanmış bir adım artık geçmiyor. Ağ penceresi klavyeyle kullanılabiliyor ve daha rahat okunuyor, Mac uygulaması her pencerenin ne yaptığını açıkça söylüyor, her araç da bir yapay zekâ istemcisine ne zaman kullanılacağını ve neyi değiştirdiğini anlatıyor. **Daha hafif** ile oluşturulan bir simulator 6,4-8,0 GB yerine 5,4-5,5 GB bellek kullanıyor ve kimsenin bakmadığı şeyler Mac'e daha az yük oluyor.
+appdyno 1.6.2, göremediği bir şeyi geçmiş sayan denetimleri düzeltiyor: arada boşluk kalan bir yakalama, tamamı okunamayan bir gövde ya da uygulaması kapanmış bir adım artık geçmiyor. Ağ penceresi klavyeyle kullanılabiliyor ve daha rahat okunuyor, Mac uygulaması her pencerenin ne yaptığını açıkça söylüyor, her araç da bir yapay zekâ istemcisine ne zaman kullanılacağını ve neyi değiştirdiğini anlatıyor. **Daha hafif** ile oluşturulan bir simulator 6,4-8,0 GB yerine 5,4-5,5 GB bellek kullanıyor ve üstü örtülü ya da küçültülmüş bir pencere Mac'i daha az yoruyor.
 
 ### Düzeltilenler
 

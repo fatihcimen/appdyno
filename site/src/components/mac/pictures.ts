@@ -1,4 +1,6 @@
 import type { Lang } from '../../site.ts';
+import hubEn from '../../../../docs/images/hub.webp';
+import hubTr from '../../../../docs/images/hub.tr.webp';
 import requestEn from '../../assets/mac/network-request.en.webp';
 import requestTr from '../../assets/mac/network-request.tr.webp';
 import rulesEn from '../../assets/mac/network-rules.en.webp';
@@ -48,7 +50,14 @@ export const RECORDINGS = {
     refresh: 're-record at release',
   },
   hub: {
-    files: { en: '/docs/images/hub.webp', tr: '/docs/images/hub.tr.webp' },
+    files: { en: hubEn, tr: hubTr },
+    /** Where the parts of the window stand in it, for the tour of them: left, top, width and height, in hundredths. */
+    parts: [
+      [0.6, 1, 21, 98],
+      [39.3, 0.8, 34.2, 5],
+      [33.5, 8, 28.6, 89.5],
+      [74.4, 0.6, 25.2, 98.8],
+    ],
     shownIn: "the home page's Mac band, the Mac page's first picture",
     recorded: 'appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-19',
     refresh: 're-record at release',

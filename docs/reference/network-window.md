@@ -1,0 +1,137 @@
+# The Network window: read, compare and mock an app's requests by hand
+
+[Türkçe](network-window.tr.md)
+
+Watch the requests of the app in front, open one whole, and repeat it or make a rule of it with a click.
+
+[Network debugging](../guides/network.md) is the short guide. This page has every part of the window.
+
+The window shows the capture that `capture_network` keeps. What an agent started shows here, and what you start shows to the agent, with the same values hidden.
+
+## Start a capture
+
+Open the Inspector's Network tab (⌥⌘2) and choose **Start**, or **Open Network Window** for the full window. What is on offer depends on the device:
+
+| device                                | what it captures                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------- |
+| simulator                             | the app's requests, from inside it. The app starts again                        |
+| Android 14 or later, a debug build    | the app's requests, from inside it. A host the app pins a certificate for fails |
+| Android, any app                      | **Data Totals**, bytes with no addresses                                        |
+| iPhone, an app signed for development | a trace. Its requests are listed when the capture stops                         |
+| iPhone, any app                       | [**iPhone over Wi-Fi**](#an-iphone-over-wi-fi), through appdyno's own proxy     |
+
+[Ways to capture](network-sources.md) says what each sees and what it needs. **What it captures**, in the window, says it for this device.
+
+Requests show as they come, each within about a quarter of a second. A capture you start here ends when you close the device's window. Nothing after ten seconds? The window names what this way of capturing does not see.
+
+### An iPhone over Wi-Fi
+
+Turn **iPhone over Wi-Fi** on under Start and scan the QR with the phone. [The steps on the phone](network-sources.md#an-iphone-over-wi-fi) take a few minutes, once. **Unpair** ends it.
+
+While no capture runs, the phone has no network through this Mac, so set its proxy back to Off when you are done. This way was tried with a Mac in the phone's place: no iPhone has scanned the QR yet.
+
+## Find a request
+
+- **All** and **Failed** over the list, and **Mocked**, **Paused** and **Kept** while there are any. ⌘ with a click adds one to another.
+- **Method**, **Status**, **Type** and **Host** narrow the list by what it holds.
+- The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `failed` and `#12` work too.
+- **Group** puts requests under their **Host** or their **Endpoint**, with calls, failures and times for each. Sorted by **Duration**, the slowest endpoint is on top.
+- **Hide This Host**, in a row's menu, takes a noisy host out of the list.
+
+The list holds the latest 200 requests, and the counts and the search cover all of them. **Keep** (Space) holds a request in the list past those 200 and past **Clear List**.
+
+The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
+
+Colours: red failed, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none.
+
+## Read a request
+
+Choose a row and its card opens. Return or a double click opens it in a window of its own.
+
+| tab      | what it holds                                                                           |
+| -------- | --------------------------------------------------------------------------------------- |
+| Response | the body that came back, as a **Tree**, as **Text**, or as its **Shape** without values |
+| Request  | the query, a GraphQL operation, and the body that was sent                              |
+| Headers  | both sides                                                                              |
+| Timing   | DNS, Connect, TLS, Wait and Receive, each as a bar                                      |
+| Changes  | what differs from an earlier request like it                                            |
+| Messages | of a WebSocket or an event stream: the latest 50, each way                              |
+
+**Find in Body** (⇧⌘F) marks each match. Choose a value in a JSON body and the line under it shows its path, such as `$.data.items[0].price`: a click copies it. The value's menu can search the list for it, or answer with another value.
+
+The window shows 64 kB of a body. A longer one has its text alone, and a longer picture is not shown. A request's body is kept to 4 MB for search, copying and sending again.
+
+Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values** shows them to you, never to an agent.
+
+## Compare two requests
+
+The **Changes** tab compares a request with the latest earlier one of the same method, host and path, and its pop-up offers up to 30 others. To choose both yourself, select two rows and press ⇧⌘D.
+
+Each row says **Added**, **Removed** or **Changed**, by address, status, query, headers and body. Headers that differ every time, such as `Date`, are folded in one line.
+
+## Send again, or send a new one
+
+- **Repeat** (⌘↩) sends the request again as it was. It opens on **Changes** beside the first.
+- **Edit and Repeat** (⌥⌘↩) lets you change it first.
+- **New Request** (⌥⌘C) writes one from scratch. It goes only to an address the app has called in this capture.
+
+All three are sent from your Mac, not from the app. A new request goes without the app's session and cookies. A method other than GET, HEAD or OPTIONS asks first.
+
+## Rules: mock, change, fail
+
+**Mock This Answer** (⇧⌘M) opens a rule filled with the request and its answer. Change what you like and choose **Save** (⌘↩).
+
+**Rules** (⌥⌘L) lists every rule with its switch and how many requests it took. The first that matches is used. In a rule, **When a request is** says which requests it takes, and **Then** what happens:
+
+- **Answer** with a status, headers and a body
+- **Change** a value in the real answer
+- **Fail**, in one of seven ways
+- **Send to Another Host**
+- **Pause**, to edit it on its way
+- **Only Wait**
+
+Any of them can wait first, and can hold for the first few times only. While a rule is open, a purple bar marks each listed request it would take.
+
+**Scenario**, under the rules, sets the rules of a file in your project's `appdyno-network` folder. The network's speed is a menu in the toolbar: Lossy and Flaky lose requests, and each name says what it does under the pointer.
+
+An agent sees and changes the same rules. A rule someone else made says by whom. [Mock rules](network.md#mock-rules) has their text form, which **As Text** shows.
+
+## Edit a request on its way
+
+**Pause Requests Like This** and **Pause Answers Like This**, in a request's menu, stop the next ones like it. A paused request has a pause icon and a countdown:
+
+1. Choose its row. The editor takes the card's place.
+2. Change the method, address, headers or body. For an answer, change its status, headers or body.
+3. **Send** forwards it with your edits, **Send Unchanged** as it was, and **Fail** fails it.
+
+If the countdown ends first, the original goes through. **Add 30 s** extends it, up to 10 minutes in all, and it stands still while you type. The host cannot be changed, and a hidden value has to be shown before you can edit it.
+
+## Save it, or open a saved one
+
+**Stop** asks before it ends rules, a slowed network or a capture someone else started, and offers **Save…**. A capture you stopped stays in the window until the next one starts, and Save HAR… in the File menu keeps it.
+
+**Save as HAR…** (⇧⌘S) writes only the requests you chose.
+
+File › **Open…** (⌘O) opens a HAR file, with no device needed: a CI's, or one a colleague sent. You can search, compare and copy its requests and make rules of them, and nothing is sent from it.
+
+Copy as cURL, fetch or URLSession is under **More** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
+
+## Shortcuts
+
+They work while the Network window is in front.
+
+| action                                    | keys         |
+| ----------------------------------------- | ------------ |
+| Repeat, Edit and Repeat, Mock This Answer | ⌘↩, ⌥⌘↩, ⇧⌘M |
+| New Request                               | ⌥⌘C          |
+| Compare with Earlier, or two chosen       | ⇧⌘D          |
+| Open in Window                            | ⌥⌘O          |
+| Copy the addresses, Copy as cURL          | ⌘C, ⌥⇧⌘C     |
+| Find in Body, Find Next, Find Previous    | ⇧⌘F, ⌘G, ⇧⌘G |
+| next tab, previous tab of the card        | ⇧⌘], ⇧⌘[     |
+| Keep, Save as HAR…                        | Space, ⇧⌘S   |
+| Clear List, Show Rules                    | ⌘K, ⌥⌘L      |
+
+In a draft or a paused request ⌘↩ sends what you wrote, and in a rule it saves.
+
+View › Customize Toolbar… changes the window's toolbar, and a right click on the column names chooses the columns. Details Under the List puts the card below.

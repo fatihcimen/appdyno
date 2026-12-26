@@ -1,6 +1,8 @@
 ---
 import type { PlaygroundWords } from '../../i18n/playground/index.ts';
 import { CATALOG, DELIVER, FLOW, priceOf } from '../../shop.ts';
+import { APPS, GOODS, SHOP_ICON } from '../shop/icons.ts';
+import Sign from '../shop/Sign.astro';
 import type { Screen } from './jobs.ts';
 
 interface Props {
@@ -9,7 +11,9 @@ interface Props {
 }
 const { w, start } = Astro.props;
 const [beans] = CATALOG;
-const back = (to: string) => `‹ ${to}`;
+/** What the drawings of the goods are drawn in, whatever their ground. */
+const INK = '#2c3263';
+const [lamp] = GOODS;
 // what the order says once placed, as the flow checks it
 const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 ---
@@ -17,7 +21,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 {/* The device's screen, drawn: the shop example's screens as its source lays them out, and an app of yours where the shop has none. The script shows one at a time. */}
 <div class="phone" data-phone data-screen={start} role="img" aria-label={w.phone}>
   <div class="glass" aria-hidden="true">
-    <div class="bar"><span>9:41</span><span class="island"></span><span class="dots">●●●</span></div>
+    <div class="bar"><span>9:41</span><span class="island"></span><span class="battery"></span></div>
 
     <section data-is="catalog">
       <p class="tool"><span></span><b data-tap="Cart (3)">{w.shop.cart} (<span data-count>0</span>)</b></p>
@@ -27,7 +31,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
           CATALOG.map(({ name, cents }) => (
             <li data-tap={name}>
               <span>{name}</span>
-              <span class="dim">{priceOf(cents)} ›</span>
+              <span class="dim go">{priceOf(cents)}</span>
             </li>
           ))
         }
@@ -35,7 +39,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="product">
-      <p class="tool"><span>{back(w.shop.title)}</span><b>{w.shop.cart} (<span data-count>0</span>)</b></p>
+      <p class="tool"><span class="back">{w.shop.title}</span><b data-tap="Cart (3)">{w.shop.cart} (<span data-count>0</span>)</b></p>
       <h4>{beans?.name}</h4>
       <div class="center">
         <p class="price">{priceOf(beans?.cents ?? 0)}</p>
@@ -45,18 +49,18 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="cart">
-      <p class="tool"><span>{back(beans?.name ?? '')}</span><span></span></p>
+      <p class="tool"><span class="back">{beans?.name ?? ''}</span><span></span></p>
       <h4>{w.shop.cart}</h4>
       <ul class="rows">
         <li><span>{beans?.name}</span><span class="dim">× <span data-count>0</span></span></li>
       </ul>
       <ul class="rows">
-        <li class="link" data-tap="Checkout"><span>{w.shop.checkout}</span><span class="dim">›</span></li>
+        <li class="link" data-tap="Checkout"><span>{w.shop.checkout}</span><span class="dim go"></span></li>
       </ul>
     </section>
 
     <section data-is="checkout">
-      <p class="tool"><span>{back(w.shop.cart)}</span><span></span></p>
+      <p class="tool"><span class="back">{w.shop.cart}</span><span></span></p>
       <h4>{w.shop.checkout}</h4>
       <p class="group">{w.shop.deliver.toUpperCase()}</p>
       <ul class="rows">{DELIVER.map((line) => <li>{line}</li>)}</ul>
@@ -66,7 +70,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="placed">
-      <p class="tool"><span>{back(w.shop.cart)}</span><span></span></p>
+      <p class="tool"><span class="back">{w.shop.cart}</span><span></span></p>
       <h4>{w.shop.checkout}</h4>
       <p class="group">{w.shop.deliver.toUpperCase()}</p>
       <ul class="rows">{DELIVER.map((line) => <li>{line}</li>)}</ul>
@@ -76,7 +80,10 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="home" class="springboard">
-      <div class="icons">{Array.from({ length: 12 }, () => <span />)}</div>
+      <div class="icons">
+        {APPS.map((app) => <Sign {...app} />)}
+        <span class="tile"><svg viewBox="0 0 24 24"><path d={SHOP_ICON}></path></svg></span>
+      </div>
       <p class="quit">{w.quit}</p>
     </section>
 
@@ -84,16 +91,20 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
     <section data-is="y-app">
       <h4>{w.yours.app}</h4>
-      <div class="skeleton">{Array.from({ length: 5 }, () => <span />)}</div>
+      <ul class="rows goods">
+        {GOODS.map((good, i) => <li><Sign {...good} ink={INK} /><span>{w.yours.item} {i + 1}</span><span class="dim go"></span></li>)}
+      </ul>
     </section>
 
     <section data-is="y-product">
       <p class="tool">
-        <span>‹</span>
+        <span class="back"></span>
         <span class="icon-button" data-flag><svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"></path></svg></span>
       </p>
+      {lamp && <div class="shown"><Sign {...lamp} ink={INK} /></div>}
       <h4>{w.yours.product}</h4>
-      <div class="skeleton">{Array.from({ length: 3 }, () => <span />)}</div>
+      <p class="price">{priceOf(4900)}</p>
+      <span class="buy wide">{w.yours.buy}</span>
     </section>
 
     <section data-is="y-error">
@@ -106,7 +117,9 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
     <section data-is="y-list">
       <h4>{w.yours.list}</h4>
-      <ul class="rows">{[1, 2, 3, 4, 5].map((n) => <li>{w.yours.item} {n}</li>)}</ul>
+      <ul class="rows goods">
+        {GOODS.map((good, i) => <li><Sign {...good} ink={INK} /><span>{w.yours.item} {i + 1}</span><span class="dim go"></span></li>)}
+      </ul>
     </section>
 
     <div class="banner" data-banner>
@@ -119,14 +132,14 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
 <style>
   .phone {
-    width: min(100%, 300px);
-    aspect-ratio: 300 / 620;
-    padding: 10px;
+    width: var(--w);
+    aspect-ratio: 300 / 610;
+    padding: 9px;
     border-radius: 46px;
-    background: var(--frame);
+    background: #12142b;
     box-shadow:
-      0 0 0 1px var(--line),
-      var(--shadow);
+      inset 0 0 0 2px #4a4f78,
+      0 28px 40px -22px rgb(10 12 30 / 55%);
   }
   .glass {
     position: relative;
@@ -151,9 +164,32 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     border-radius: 12px;
     background: #000;
   }
-  .dots {
-    font-size: 6px;
-    letter-spacing: 1px;
+  .battery {
+    width: 22px;
+    height: 11px;
+    padding: 1px;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    background: linear-gradient(90deg, currentColor 70%, transparent 70%) content-box;
+  }
+  .back,
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .back::before,
+  .go::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 0 1.8px 1.8px;
+    rotate: 45deg;
+  }
+  .go::after {
+    border-color: #b9b9c2;
+    rotate: 225deg;
   }
   section {
     display: none;
@@ -241,14 +277,14 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
   .springboard {
     position: absolute;
     inset: 0;
-    background: linear-gradient(160deg, #2b3266, #11142a 70%);
+    background: linear-gradient(165deg, #4d63d9, #232a6b 60%, #14183f);
   }
   /* what a still picture of the home screen cannot say by itself: the app is gone */
   .quit {
     display: none;
     position: absolute;
-    top: 40px;
-    inset-inline: 12px;
+    top: 58%;
+    inset-inline: 14px;
     padding: 10px 12px;
     border-radius: 14px;
     background: rgb(255 255 255 / 92%);
@@ -262,14 +298,24 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
   }
   .icons {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px 14px;
-    padding: 64px 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 14px;
+    padding: 64px 18px;
   }
-  .icons span {
+  .icons .tile {
+    display: grid;
     aspect-ratio: 1;
-    border-radius: 12px;
-    background: rgb(255 255 255 / 18%);
+    border-radius: 24%;
+    place-items: center;
+    background: #fff;
+    color: var(--app-tint);
+  }
+  .tile svg {
+    width: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
   }
   .splash {
     position: absolute;
@@ -287,14 +333,21 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     border-radius: 14px;
     background: var(--app-tint);
   }
-  .skeleton {
+  /* a thing for sale: its picture, its name, and in its page its price and a button */
+  .rows.goods li {
     display: grid;
-    gap: 10px;
+    grid-template-columns: 38px 1fr auto;
+    align-items: center;
+    gap: 11px;
   }
-  .skeleton span {
-    height: 44px;
-    border-radius: 10px;
-    background: var(--app-card);
+  .shown {
+    width: 62%;
+    margin: 6px auto 14px;
+  }
+  .wide {
+    display: block;
+    margin-top: 14px;
+    text-align: center;
   }
   .icon-button {
     display: inline-grid;
@@ -341,10 +394,16 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
   [data-banner-on] .banner {
     display: grid;
   }
-  /* a touch: a ring where the finger lands */
+  /* a touch: a ring where the finger lands, and what it presses darker */
   :global([data-touched]) {
-    outline: 3px solid color-mix(in srgb, var(--app-tint) 45%, transparent);
-    outline-offset: -1px;
-    border-radius: 10px;
+    outline: 3px solid var(--app-tint);
+    outline-offset: 1px;
+    border-radius: 9px;
+    filter: brightness(0.88);
+  }
+  /* on the white of a row, a brighter ring would not be seen on the button's own blue */
+  .buy:global([data-touched]) {
+    outline-color: var(--app-ink);
+    border-radius: 999px;
   }
 </style>
