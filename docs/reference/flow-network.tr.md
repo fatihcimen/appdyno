@@ -85,6 +85,7 @@ mock unmatched=fail
 - Bir adrese giden, farklı yanıtlanmış istekler [kaydedilmiş bir çalıştırmadaki](#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış) gibi ayrılır.
 - `mock from=checkout.har unmatched=fail` flow'u sunucusuz çalıştırır ve uygulama kayıtta olmayan bir şey istediğinde onu başarısız kılar. Sırayla verilen yanıtların her biri o zaman bir kez verilir.
 - `unmatched=fail` yoksa kayıtta olmayan bir gövde adresindeki en son yanıtı alır; adımın yanıtı bunu söyler.
+- Dosyanın yalnızca bir kısmını tuttuğu bir yanıt öyle, hiç tutmadığı bir yanıt ise gövdesiz verilir. Adımın yanıtı ikisini de adıyla söyler.
 - Kaydedilmiş bir HAR'da kimlik bilgileri gizlidir (`•••`) ve kural bununla yanıt verir. Çalışan bir token döndürmesi gereken bir girişin kendi kuralı olmalıdır.
 
 Gövdeler `appdyno-network/` içine, HAR'ın yoluyla adlandırılan bir klasöre yazılır: `flows/checkout.har` için `appdyno-network/flows-checkout/`. HAR'dan yeniden yapıldığı için onu git'in dışında tutun.
@@ -93,7 +94,7 @@ Gövdeler `appdyno-network/` içine, HAR'ın yoluyla adlandırılan bir klasöre
 
 Bir flow'un kuralı, dosyası bitince, geçse de geçmese de kaldırılır. Çalıştırmadan önce bir ajanın ya da Mac uygulamasının koyduğu kural kalır. Yakalama, `capture_network` `stop` çağrısına ya da oturumun sonuna kadar sürer.
 
-Bir simulator'da kurallar uygulamanın kendi URLSession isteklerine ulaşır; bir web görünümününkilere ya da arka plan oturumununkilere ulaşmaz. Android'de, [Araçlar](network-sources.tr.md#bir-android-uygulamasında-probe)'ın dediği gibi, sistemin proxy'sini soran bir istemciye ulaşır.
+Bir simulator'da kurallar uygulamanın kendi URLSession isteklerine, bir web görünümününkilere de [yakalamanın onları okuduğu yerde](network-sources.tr.md#simulatorda-web-görünümleri) ulaşır; arka plan oturumununkilere ve bir WebSocket'inkilere ulaşmaz. Android'de, [Araçlar](network-sources.tr.md#bir-android-uygulamasında-probe)'ın dediği gibi, sistemin proxy'sini soran bir istemciye ulaşır.
 
 ## Yavaş ya da kayıplı bir ağ
 
@@ -161,7 +162,7 @@ Bulunamadığında, en yakın isteği ve onun neyinin farklı olduğunu söyler:
 Sayılacak bir istek görülmeyenlerin arasında olabiliyorsa ikisi de başarısız olur:
 
 - adresi ve yöntemiyle uyan, sonunda hâlâ sürmekte olan bir istek
-- 4 MB'ı aşan bir gövde gibi, `has=` için tamamına bakılamayan bir istek
+- `has=` için tamamına bakılamayan bir istek: 4 MB'ı aşan, metin olmayan ya da tutulmamış bir gövde, ya da `Authorization` gibi gizli bir başlık
 - uygulamanın probe'un içinde olmadığı bir süreç olarak çalışması gibi, bir isteğin eksik olabileceği bir yakalama
 
 Bir kayıt, `absent` içeren bir `check`'i `none` olarak, `count`'unu da `count=` olarak yazar.

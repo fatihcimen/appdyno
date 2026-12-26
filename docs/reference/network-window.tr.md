@@ -78,6 +78,8 @@ Her satır adres, durum, sorgu, başlık ve gövde için **Eklendi**, **Kaldır�
 - **Düzenle ve Yinele** (⌥⌘↩) önce değiştirmenizi sağlar.
 - **Yeni İstek** (⌥⌘C) baştan bir istek yazar. Yalnızca uygulamanın bu yakalamada aradığı bir adrese gider.
 
+Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yinelenmez: yarısı giderdi. `•••` hiçbir zaman gönderilmez: gizli bir değeri düzenlemek için düzenleyicide **Gerçek Değerleri Göster**'i açın.
+
 Üçü de uygulamadan değil, Mac'inizden gönderilir. Yeni bir istek uygulamanın oturumu ve çerezleri olmadan gider. GET, HEAD ya da OPTIONS dışındaki bir yöntem önce sorar.
 
 ## Kurallar: sahtele, değiştir, başarısız kıl
