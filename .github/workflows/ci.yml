@@ -106,7 +106,7 @@ jobs:
     concurrency:
       group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-viewer-self-test-{0}', github.run_id) }}
       queue: max
-    # 7 to 10 minutes in 1.5, past 10 in 1.6: a hang ends by the test's silence first, and here
+    # about 20 minutes in 1.7: a hang ends by the test's silence first, and here
     timeout-minutes: 45
     steps:
       - name: Linux passed first
