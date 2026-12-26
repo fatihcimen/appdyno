@@ -82,6 +82,7 @@
 ### Fixed
 
 - A read lists a web page's words after it was scrolled past its first screen. On a page whose body is one screen tall, as `height: 100%` makes it, a browser with an engine of its own on Android gave the page's name alone, and `swipe_screen` with `until` said that the list did not move.
+- An accessibility check on Android no longer says that a name shown whole is cut. Compose tells the places of a centred text's letters too far to the right, past the end of its own frame, so the names of a tab bar were each listed as `cut at the default size`.
 - `read_logs` with `source: crashes` no longer says 0 crash reports of an Android app where the device was too busy to give its whole record. It gives the device 25 s in place of 10, and where the record is still cut short, says so.
 - A tap on a button the app has turned off says `which is not enabled`. The answer said that no change was seen, and to wait where a slow reaction is expected.
 - `take_screenshot` sends an image again where the screen changed by itself, as a player's time does. It answered that the screen had not changed since the last image, without a look at it.
