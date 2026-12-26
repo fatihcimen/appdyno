@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- `delayMs=12.5` gibi tam sayı olmayan bir beklemeyle verilen `throttle`, milisaniyeye yuvarlanmış o süre kadar bekliyor. Proxy üzerinden giden her istek başarısız oluyor, günlük de bağlantıyı uygulamanın kapattığını söylüyordu.
 - Wi-Fi üzerinden bağlanan bir iPhone, ardından bağlantının kapandığı bir yanıtın sonunu, ne kadar yavaş okursa okusun alıyor: yanıtın telefona hâlâ yolda olan en çok 64 kB'ı düşüyordu.
 - `dart` ile yapılan bir yakalama, uygulamanın istemcisinin sıkıştırılmış bıraktığı bir gövdenin (br ile gelen bir yanıt gibi) metnini saklamıyor: baytları metniymiş gibi saklanıyor, `absent` ile `check` onlara bakıp onay veriyordu.
 - `dart` ile yapılan bir yakalamada `capture_network` `check`, metin olmayan ve uzunluğu uygulamanın listesinde bulunmayan (parça parça gönderilen gibi) bir gövdeyi artık atlamıyor: böyle bir gövde hiç yokmuş gibi okunuyordu. Boyutu artık isteğin tam kaydından okunuyor.

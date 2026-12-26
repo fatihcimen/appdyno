@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- `throttle` with a wait that is no whole number, as `delayMs=12.5`, waits that long to the millisecond. Through the proxy each request of the app failed, and the log said that the app had closed the connection.
 - An iPhone over Wi-Fi gets the last of an answer after which the connection closes, however slowly it reads: up to 64 kB of it that were still on their way to the phone were dropped.
 - A capture by `dart` keeps no text of a body the app's client left compressed, as an answer in br: its bytes were kept as if they were its text, and `check` with `absent` passed on them.
 - `capture_network` `check` on a capture by `dart` no longer passes over a body that is no text and whose length the app's list leaves out, as one sent in chunks: it was taken for no body at all. Its size is now read from the request's full record.
