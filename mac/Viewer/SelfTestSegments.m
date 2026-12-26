@@ -22,7 +22,7 @@ static MVSegments *placed(NSWindow *window, NSArray<NSString *> *names, NSArray<
 }
 
 static NSArray<NSButton *> *buttonsOf(MVSegments *segments) {
-  return (NSArray<NSButton *> *)segments.subviews.firstObject.subviews;
+  return [segments valueForKey:@"_buttons"];
 }
 
 /// Each section shown, as wide as it is and as its words ask.
