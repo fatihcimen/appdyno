@@ -164,3 +164,71 @@ describe('two values that read alike and are not of one type', () => {
     ]);
   });
 });
+
+describe('the addresses of two requests', () => {
+  const clean = (text: string) => redactNetwork(DEFAULT_POLICY, text);
+  const at = (id: number, url: string) => ({
+    e: { method: 'GET', url, status: 200, id },
+    d: { requestHeaders: {}, responseHeaders: {} },
+  });
+  const both = (was: string, now: string) => ({
+    said: diffLines(at(0, was), at(1, now), clean),
+    told: whatDiffers(at(0, was), at(1, now), clean).differ,
+  });
+
+  it('are compared by each value of a name given more than once', () => {
+    const { said, told } = both('https://a.test/x?id=1&id=2', 'https://a.test/x?id=3&id=2');
+    expect(said).toEqual(['0 → 1: 1 differ', 'request.query.id[0]: "1" → "3"']);
+    expect(told).toEqual([{ in: 'query', at: 'id[0]', was: '"1"', now: '"3"' }]);
+    expect(both('https://a.test/x?id=1', 'https://a.test/x?id=1&id=2').said).toEqual([
+      '0 → 1: 1 differ',
+      'request.query.id[1]: none → "2"',
+    ]);
+  });
+
+  it('say that a hidden value differs, and neither value', () => {
+    const { said, told } = both(
+      'https://a.test/me?token=aaa111&v=1',
+      'https://a.test/me?token=bbb222&v=1',
+    );
+    expect(said).toEqual(['0 → 1: 1 differ', 'request.query.token: ••• → •••']);
+    expect(told).toEqual([{ in: 'query', at: 'token', was: '•••', now: '•••' }]);
+    expect(JSON.stringify([said, told])).not.toMatch(/aaa111|bbb222/);
+  });
+});
+
+describe('two numbers too long for a double', () => {
+  const both = (was: string, now: string) =>
+    lines({ responseBody: `{"id":${was}}` }, { responseBody: `{"id":${now}}` });
+
+  it('are compared and shown by their digits', () => {
+    expect(both('9007199254740992', '9007199254740993')).toEqual([
+      '0 → 1: 1 differ',
+      'response.id: 9007199254740992 → 9007199254740993',
+    ]);
+  });
+
+  it('are alike where they are written in two ways and worth the same', () => {
+    expect(both('1.0', '1')).toEqual([
+      '0 → 1: no difference in address, status, query, headers or bodies',
+    ]);
+  });
+});
+
+describe('what a comparison leaves out', () => {
+  it('is said where the capture keeps no bodies, and of the messages of a socket', () => {
+    const plain = (text: string) => text;
+    expect(diffLines(got(0, {}), got(1, {}), plain, false)).toEqual([
+      '0 → 1: no difference in address, status, query or headers',
+      'the bodies are not compared, as this capture keeps none: start with bodies: true',
+    ]);
+    // a size that came is known with no body kept
+    expect(
+      diffLines(got(0, { responseBodySize: 3 }), got(1, { responseBodySize: 4 }), plain, false)[1],
+    ).toBe('response body: differs, 3 B → 4 B, past what was kept');
+    const socket = (id: number) => ({ ...got(id, {}), e: { ...GET, id, kind: 'ws' as const } });
+    expect(diffLines(socket(0), socket(1), plain)).toContain(
+      "a socket's or a stream's messages are not compared",
+    );
+  });
+});
