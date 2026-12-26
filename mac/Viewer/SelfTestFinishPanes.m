@@ -208,6 +208,28 @@ static void checkFileActs(void) {
   MVCheck(@"data: what is done to a file stands in buttons as wide as their words, Save at the end, in both languages", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
+/// The welcome: the step to do now begins something, and looks it; Skip is quiet words; and with no dragon beside it the
+/// word has its own height, not the movie's.
+static void checkWelcome(void) {
+  MVResetFirstRun();
+  MVWelcomeMovie(nil);
+  MVHub *hub = MVOpenHub(NO);
+  [hub show:@{@"devices": @[],
+              @"kinds": MVTestKinds(YES, YES)}];
+  [hub openWelcome:nil];
+  MVPump(0.3);
+  [hub.room.window layoutIfNeeded];
+  NSView *page = hub.welcomePage, *stage = [page valueForKey:@"_stage"];
+  MVAccentButton *first = [page valueForKey:@"_first"], *later = [page valueForKey:@"_clients"];
+  MVBarButton *skip = [page valueForKey:@"_skip"];
+  MVCheck(@"welcome: the step to do now looks as what begins something does, and the later ones do not", first.begins && !first.quiet && later.quiet, nil);
+  MVCheck(@"welcome: Skip is quiet words, as tall to press as any button", skip.answersPointer && !skip.bordered && NSHeight(skip.frame) >= 24 && ![skip isKindOfClass:MVAccentButton.class], NSStringFromRect(skip.frame));
+  MVCheck(@"welcome: with no dragon its word stands in room of its own height", fabs(NSHeight(stage.frame) - 96) < 1, NSStringFromRect(stage.frame));
+  [hub skipWelcome:nil];
+  [hub.room.window orderOut:nil];
+  MVResetFirstRun();
+}
+
 void MVCheckFinishPanes(void) {
   checkPoolMark();
   checkGridGround();
@@ -217,4 +239,5 @@ void MVCheckFinishPanes(void) {
   checkAmberMarks();
   checkFindings();
   checkFileActs();
+  checkWelcome();
 }
