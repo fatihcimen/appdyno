@@ -123,9 +123,10 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     };
     NSView *card = nil;
     _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
-    // what places the view shows under what is known of it, where the window has the room past the outline's rows
+    // what places the view shows under what is known of it, where the window has the room past the outline's rows; a drag
+    // of the split takes none of it, which came back as the mouse let go, and the picture with it
     NSLayoutConstraint *tall = [card.heightAnchor constraintEqualToConstant:kDetailHigh];
-    tall.priority = NSLayoutPriorityDragThatCannotResizeWindow - 1;
+    tall.priority = NSLayoutPriorityDragThatCannotResizeWindow + 1;
     tall.active = [card.heightAnchor constraintGreaterThanOrEqualToConstant:kDetailLeast].active = YES;
     _hint = MVHintIn(card);
     _shown = @[[self splitOf:MVPaneStack(@[MVCardInset(_scene, 2, 2), MVPaneNote(@"Drag to turn · Click again for the view behind"), spreadRow], 6)], card];
