@@ -8,6 +8,7 @@
 //   appdyno-viewer --selftest [fixtures dir]        a test build only, as what follows
 //   appdyno-viewer --encode <h264|hevc> <frames>
 #import "Defaults.h"
+#import "HarWindow.h"
 #import "HubParts.h"
 #ifdef MV_SELFTEST
 #import "SelfTest.h"
@@ -209,6 +210,7 @@ static MVApp *gApp;
   // what Settings asked of the parent is the whole process's, whichever stage asked it
   if ([op isEqual:@"hub"] && MVSettingsHeard(m)) return;
   NSString *name = m[@"stage"];
+  if (_hub && [MVHarWindow heard:m]) return;
   if (_hub && !name) return [self handleHub:op message:m];
   MVStage *stage = [self stageNamed:name];
   if (!stage && name && [op isEqual:@"attach"]) {
@@ -253,6 +255,7 @@ static MVApp *gApp;
   _hub = [[MVHub alloc] initWithShow:MVShowOf(focus, _behind) poses:_poses];
   NSApp.mainMenu = MVHubMenu(_hub);
   _hubActions = MVHubActions(NSApp.mainMenu, _hub);
+  MVRecentFiles.shared.opener = _hub;
   if (!_behind) [_hub welcomeOnce];
   [self forget:@""];
   __weak MVApp *weak = self;

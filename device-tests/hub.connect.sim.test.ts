@@ -149,7 +149,7 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
   }, 120_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     process.env.PATH = path;
@@ -159,7 +159,8 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
   });
 
   it('opens a phone that got ready by itself, with what to try', async () => {
-    await clickRow('Connect a Phone');
+    // a page no row of the sidebar names while a phone is there
+    link.send({ op: 'poke', place: 'Connect a Phone' });
     phones = [{ serial: sim, state: 'unauthorized', ready: false, need: 'not-trusted' }];
     await until('a look with the phone in it', () =>
       sent.some((m) => (m.connect as { serial?: string } | undefined)?.serial === sim),

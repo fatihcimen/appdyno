@@ -1,5 +1,7 @@
 // The Network pane in a window kept behind: what it says where nothing is captured, what a capture's row holds, the
 // list and what narrows it, what is done to the capture and to one request, and what is left when a capture ends.
+#import "NetworkScope.h"
+#import "NetworkWidths.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -45,39 +47,39 @@ NSString *MVNetworkTitles(MVNetworkPane *pane) {
 /// Nothing captured yet: what the device lacks, or the card that starts a capture, with Start in it.
 static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSString *needs = @"An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy once iPhone over Wi-Fi below pairs it. This window changes no setting on a phone.";
-  NSButton *go = [pane valueForKey:@"_go"], *bodies = [pane valueForKey:@"_bodies"];
+  NSButton *go = [pane valueForKey:@"_go"], *begin = [pane valueForKey:@"_begin"], *bodies = [pane valueForKey:@"_bodies"];
   NSPopUpButton *way = [pane valueForKey:@"_way"];
-  NSView *card = [pane valueForKey:@"_card"], *row = [pane valueForKey:@"_captureRow"];
+  NSView *card = [pane valueForKey:@"_card"];
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[],
                @"needs": needs}];
-  MVCheck(@"network: where nothing lists requests a card says what a person needs, and offers nothing to press", [pane.said containsString:MVWord(needs)] && MVStands(card, pane) && go.isHiddenOrHasHiddenAncestor && row.hidden, pane.said);
+  MVCheck(@"network: where nothing lists requests a card says what a person needs, and offers nothing to press", [pane.said containsString:MVWord(needs)] && MVStands(card, pane) && begin.isHiddenOrHasHiddenAncestor && !go.enabled, pane.said);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe", @"proxy"],
                @"proxy": @"127.0.0.1:9090"}];
-  MVCheck(@"network: the ways the device has, a proxy by where it is, to choose from where it has more than one", [way.itemTitles isEqual:@[MVWord(@"In-App Capture (Restarts the App)"), [MVWord(@"Proxy") stringByAppendingString:@" 127.0.0.1:9090"]]] && MVStands(way, card), [way.itemTitles componentsJoinedByString:@"|"]);
+  MVCheck(@"network: the ways the device has, a proxy by where it is, to choose from where it has more than one", [way.itemTitles isEqual:@[MVWord(@"In-App Capture"), [MVWord(@"Proxy") stringByAppendingString:@" 127.0.0.1:9090"]]] && MVStands(way, card), [way.itemTitles componentsJoinedByString:@"|"]);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe"]}];
-  MVCheck(@"empty: the card says what in-app capture does, that the app restarts, and holds Start", [pane.said containsString:MVWord(@"See this app's requests")] && [pane.said containsString:@"Restarts the app"] && MVStands(go, card) && [go.title isEqual:MVWord(@"Start")] && row.hidden && way.isHiddenOrHasHiddenAncestor, pane.said);
+  MVCheck(@"empty: the card says what in-app capture does, that the app restarts, and holds Start", [pane.said containsString:MVWord(@"See this app's requests")] && [pane.said containsString:@"restarts the app"] && MVStands(begin, card) && [begin.title isEqual:MVWord(@"Start")] && [go.title isEqual:begin.title] && go.enabled && way.isHiddenOrHasHiddenAncestor, pane.said);
   MVLook(window, @"empty");
   MVCheck(@"empty: headers and bodies are kept unless a person says not", MVStands(bodies, card) && bodies.state == NSControlStateValueOn, nil);
   [sent removeAllObjects];
-  [window pokeClick:@"networkGo"];
+  [window pokeClick:@"networkBegin"];
   [window pokeClick:@"networkGo"];
   MVPump(0.1);
   NSDictionary *start = @{@"op": @"control",
                           @"name": @"networkStart",
                           @"via": @"probe",
                           @"bodies": @YES};
-  MVCheck(@"empty: Start asks for a capture by the way chosen, with bodies, once until it is answered", sent.count == 1 && [sent[0] isEqual:start], sent.description);
+  MVCheck(@"empty: Start asks for a capture by the way chosen, with bodies, once until it is answered, in the card or in the toolbar", sent.count == 1 && [sent[0] isEqual:start], sent.description);
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @NO,
                @"text": @"Open an app of yours to capture its requests"}];
-  MVCheck(@"error: what the parent refused stands at the pane's foot, and stays", [pane.answer.said isEqual:MVWord(@"Open an app of yours to capture its requests")] && MVStands(pane.answer, pane) && NSMinY([pane.answer convertRect:pane.answer.bounds toView:pane]) < NSMinY([card convertRect:card.bounds toView:pane]), pane.answer.said);
+  MVCheck(@"error: why the capture did not start stands over its button, and stays", [pane.cardWords isEqual:MVWord(@"Open an app of yours to capture its requests")] && MVStands(card, pane) && !pane.answer.said.length, pane.said);
   bodies.state = NSControlStateValueOff;
   [sent removeAllObjects];
   [window pokeClick:@"networkGo"];
@@ -106,18 +108,17 @@ static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                @"text": @"Capture started"}];
 }
 
-/// A capture that runs: its row, the card while nothing has come, the sections and the speed.
+/// A capture that runs: its button, the card while nothing has come, and the speed.
 static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  NSButton *go = [pane valueForKey:@"_go"];
-  NSView *card = [pane valueForKey:@"_card"], *row = [pane valueForKey:@"_captureRow"], *tortoise = [pane valueForKey:@"_tortoise"];
-  NSTextField *state = [pane valueForKey:@"_state"];
-  NSPopUpButton *speed = [pane valueForKey:@"_throttle"];
+  MVBarAct *go = [pane valueForKey:@"_go"];
+  NSView *card = [pane valueForKey:@"_card"], *top = MVNetworkTop(pane);
+  MVBarPopUp *speed = [pane valueForKey:@"_throttle"];
   [pane show:probing(@[], @{@"throttle": @"full",
                             @"rules": @[],
                             @"unseen": @{@"webview": @2, @"background": @1}})];
-  MVCheck(@"listening: with no request yet the card says it listens, and what the app made that it cannot see", [pane.said containsString:MVWord(@"Listening")] && [pane.said hasSuffix:@"Not seen here: web views: 2, background sessions: 1"] && MVStands(card, pane), pane.said);
+  MVCheck(@"listening: with no request yet the card says it listens, and what the app made that it cannot see", [pane.said containsString:MVWord(@"Waiting for the first request")] && [pane.said hasSuffix:@"Not seen here: web views: 2, background sessions: 1"] && MVStands(card, pane), pane.said);
   MVLook(window, @"listening");
-  MVCheck(@"capture: its row holds Stop and the time gone, and says since when and how many requests to a screen reader", MVStands(go, row) && [go.title isEqual:MVWord(@"Stop")] && ![state.stringValue containsString:@"·"] && [state.stringValue containsString:@":"] && [state.accessibilityLabel hasPrefix:@"Capturing in the app since "] && [state.accessibilityLabel hasSuffix:@", 0 requests"], [NSString stringWithFormat:@"%@ | %@", state.stringValue, state.accessibilityLabel]);
+  MVCheck(@"capture: the toolbar holds Stop and the time gone, and says since when and how many requests to a screen reader", MVStands(go, top) && [go.title isEqual:MVWord(@"Stop")] && [go.count containsString:@":"] && [go.accessibilityLabel hasPrefix:@"Stop, Capturing in the app since "] && [go.accessibilityLabel hasSuffix:@", 0 requests"] && [go.accessibilityLabel hasSuffix:pane.stateSaid], [NSString stringWithFormat:@"%@ | %@ | %@", go.count, go.accessibilityLabel, pane.stateSaid]);
   // its time gone ticks only where a person sees it: its window ordered out stops it saying nothing, and ordered in again
   // it is said at once, at the clock's second as the test reads it
   NSTimer *ticking = [pane valueForKey:@"_tick"];
@@ -130,11 +131,11 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   long gone = (long)[MVNow() timeIntervalSinceDate:[NSDate dateWithTimeIntervalSince1970:1793000000]];
   NSString *now = gone < 3600 ? [NSString stringWithFormat:@"%02ld:%02ld", gone / 60, gone % 60] : [NSString stringWithFormat:@"%ld:%02ld:%02ld", gone / 3600, gone / 60 % 60, gone % 60];
   [pane openWindow:YES];
-  MVCheck(@"capture: its time gone ticks only while its window is seen, and reads right at once as it is shown again", stopped && [pane valueForKey:@"_tick"] && [state.stringValue hasPrefix:now], [NSString stringWithFormat:@"%@; %@ for %@", stopped ? @"stopped ordered out" : @"ticked ordered out", state.stringValue, now]);
+  MVCheck(@"capture: its time gone ticks only while its window is seen, and reads right at once as it is shown again", stopped && [pane valueForKey:@"_tick"] && [go.count isEqual:now], [NSString stringWithFormat:@"%@; %@ for %@", stopped ? @"stopped ordered out" : @"ticked ordered out", go.count, now]);
   MVHoldStill(NO);
-  MVCheck(@"capture: the speed stands in its row, named, with no mark while the network is as it is", MVStands(speed, row) && [speed.titleOfSelectedItem isEqual:MVWord(@"Full Speed")] && tortoise.hidden && [speed.accessibilityLabel isEqual:MVWord(@"Network speed")], speed.titleOfSelectedItem);
+  MVCheck(@"capture: the speed stands in the toolbar, named, quiet while the network is as it is", MVStands(speed, top) && speed.enabled && [speed.titleOfSelectedItem isEqual:MVWord(@"Full Speed")] && !speed.hue && [speed.symbol isEqual:@"gauge.high"] && [speed.accessibilityLabel isEqual:MVWord(@"Network speed")], speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"edge"})];
-  MVCheck(@"capture: a speed set stands chosen, with the mark of a slowed network beside it", [speed.titleOfSelectedItem isEqual:@"EDGE"] && MVStands(tortoise, row), speed.titleOfSelectedItem);
+  MVCheck(@"capture: a speed set stands chosen, its mark another and in amber while the network is slowed", [speed.titleOfSelectedItem isEqual:@"EDGE"] && speed.hue && [speed.symbol isEqual:@"gauge.low"], speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"delayMs=300 loss=5"})];
   MVCheck(@"capture: a speed an agent set in its own words stands as a person reads it", [speed.titleOfSelectedItem isEqual:@"300 ms, 5% lost"] && [speed.selectedItem.toolTip isEqual:@"delayMs=300 loss=5"], speed.titleOfSelectedItem);
   [sent removeAllObjects];
@@ -145,7 +146,7 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   // the speeds that lose requests, as an agent names them, each saying what it does under the pointer
   [pane show:probing(@[], @{@"throttle": @"lossy"})];
   NSMenuItem *flaky = [speed itemWithTitle:MVWord(@"Flaky")];
-  MVCheck(@"capture: Lossy and Flaky are speeds, one set by an agent chosen with the mark of a slowed network, each with what it loses", [speed.titleOfSelectedItem isEqual:MVWord(@"Lossy")] && MVStands(tortoise, row) && [speed.selectedItem.toolTip isEqual:MVWord(@"A wait of 50 to 500 ms before each request, and one in ten lost")] && [flaky.toolTip isEqual:MVWord(@"Full speed, and one request in five lost")], speed.titleOfSelectedItem);
+  MVCheck(@"capture: Lossy and Flaky are speeds, one set by an agent chosen with the mark of a slowed network, each with what it loses", [speed.titleOfSelectedItem isEqual:MVWord(@"Lossy")] && speed.hue && [speed.selectedItem.toolTip isEqual:MVWord(@"A wait of 50 to 500 ms before each request, and one in ten lost")] && [flaky.toolTip isEqual:MVWord(@"Full speed, and one request in five lost")], speed.titleOfSelectedItem);
   [speed selectItem:flaky];
   [speed sendAction:speed.action to:speed.target];
   MVCheck(@"capture: Flaky is asked for by the op's word", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkThrottle", @"value": @"flaky"})], [sent.lastObject description]);
@@ -169,12 +170,12 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"text": @"Not stopped"}];
 }
 
-/// The requests: under their hosts, counted, narrowed by words in either language and by the scope of what failed.
+/// The requests: under their hosts, counted, narrowed by words in either language and by the scope bar's Failed.
 static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVFilterField *filter = pane.filter;
   NSView *top = MVNetworkTop(pane);
-  NSButton *failed = MVFindControl(pane.filter, @"networkFailed");
+  MVScopeChip *failed = (MVScopeChip *)MVFindControl(pane, @"networkFailed");
   NSArray<NSDictionary *> *two = @[@{@"id": @7,
                                      @"method": @"GET",
                                      @"url": @"https://a.test/x?token=•••",
@@ -194,11 +195,10 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                      @{@"total": @1234})];
   MVLook(window, @"list");
   MVCheck(@"requests: one still under way stands last, as it began last, and says for how long", [MVNetworkTitles(pane) isEqual:@"GET /x|POST /pay|GET /feed"] && [pane.rows[2].detail isEqual:MVFormat(@"In flight for %@", @[@"41.0 s"])] && pane.rows[2].spins && [pane.rows[2].symbol isEqual:@"hourglass"], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@"|"]);
-  NSTextField *state = [pane valueForKey:@"_state"];
-  MVCheck(@"requests: a list that is the latest of more says how many it shows of how many, and the capture's row how many there are", [pane.note isEqual:@"Showing the latest 3 of 1,235 requests"] && [state.accessibilityLabel hasSuffix:@", 1,235 requests"], [NSString stringWithFormat:@"%@ | %@", pane.note, state.stringValue]);
+  MVCheck(@"requests: a list that is the latest of more says how many it shows of how many, and Stop how many there are", [pane.note isEqual:@"Showing the latest 3 of 1,235 requests"] && [pane.stateSaid hasSuffix:@", 1,235 requests"], [NSString stringWithFormat:@"%@ | %@", pane.note, pane.stateSaid]);
   MVTestTurkish(YES);
   [pane show:probing(two, @{@"total": @1234})];
-  MVCheck(@"requests: and in Turkish, its thousands set apart as Turkish sets them", [pane.note isEqual:@"1.234 isteğin son 2 tanesi gösteriliyor"] && [state.accessibilityLabel hasSuffix:@", 1.234 istek"], [NSString stringWithFormat:@"%@ | %@", pane.note, state.stringValue]);
+  MVCheck(@"requests: and in Turkish, its thousands set apart as Turkish sets them", [pane.note isEqual:@"1.234 isteğin son 2 tanesi gösteriliyor"] && [pane.stateSaid hasSuffix:@", 1.234 istek"], [NSString stringWithFormat:@"%@ | %@", pane.note, pane.stateSaid]);
   // the op's words for how a request stands find it in either language, however they are typed
   NSString * (^found)(NSString *) = ^(NSString *typed) {
     filter.words = typed;
@@ -211,25 +211,24 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   NSString *english = [@[found(@"failed"), found(@"Failed"), found(@"başarısız"), found(@"mocked"), found(@"post 500")] componentsJoinedByString:@" "];
   MVCheck(@"requests: `failed` and `başarısız` find what failed in a Turkish window and an English one, in capitals and without the marks", [turkish isEqual:@"POST /pay POST /pay POST /pay POST /pay POST /pay POST /pay"] && [mocked isEqual:@"GET /x GET /x GET /x GET /x"] && [english isEqual:@"POST /pay POST /pay POST /pay GET /x POST /pay"], [NSString stringWithFormat:@"%@ ; %@ ; %@", turkish, mocked, english]);
   filter.words = @"nothing-has-this";
-  MVCheck(@"requests: words that leave nothing say so, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:[@[MVWord(@"No matching requests."), MVWord(@"You can search headers and bodies after you stop the capture.")] componentsJoinedByString:@"\n"]] && MVStands(filter, top), pane.note);
+  MVCheck(@"requests: words that leave nothing are said to be looked for, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"Searching headers and bodies")] && MVStands(filter, top), pane.note);
   // searched for in the whole capture with the window behind, as a person gone to another window leaves it: macOS draws
   // its toolbar's fields and buttons dimmed there, and the sweep's contrast only says so; what is the app's stays its own
   filter.searching = YES;
   MVPump(0.1);
   NSSearchField *words = [filter valueForKey:@"_field"];
   BOOL ink = !words.textColor || [@[NSColor.labelColor, NSColor.controlTextColor, NSColor.textColor] containsObject:words.textColor];
-  MVCheck(@"requests: words that match nothing, searched for with the window behind, stand enabled in the system's ink, and Failed's mark its own red", words.enabled && failed.enabled && ink && failed.image && !failed.image.isTemplate && !pane.home.isKeyWindow, [NSString stringWithFormat:@"words %d in %@, Failed %d, its mark %@, key %d", words.enabled, words.textColor, failed.enabled, failed.image.isTemplate ? @"a template" : (failed.image ? @"its own" : @"none"), pane.home.isKeyWindow]);
+  MVCheck(@"requests: words that match nothing, searched for with the window behind, stand enabled in the system's ink, and Failed's mark its own red", words.enabled && failed.enabled && ink && failed.symbol.length && failed.hue && !pane.home.isKeyWindow, [NSString stringWithFormat:@"words %d in %@, Failed %d, its mark %@, key %d", words.enabled, words.textColor, failed.enabled, failed.symbol, pane.home.isKeyWindow]);
   filter.searching = NO;
   filter.words = @"";
-  MVCheck(@"requests: what failed is counted beside the filter, one a rule answered not among it", MVStands(failed, top) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
+  MVCheck(@"requests: what failed is counted over the list, one a rule answered not among it", MVStands(failed, pane) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
   MVCheck(@"requests: its scope leaves only what failed, and says it is on", [MVNetworkTitles(pane) isEqual:@"POST /pay"] && failed.state == NSControlStateValueOn, MVNetworkTitles(pane));
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
-  MVSegments *sections = [pane valueForKey:@"_sections"];
-  NSButton *requests = MVFindControl(sections, @"networkShowRequests");
-  MVCheck(@"requests: the sections stand as one choice of two, the one chosen said, with how many it holds", MVStands(sections, top) && sections.chosen == 0 && [requests.accessibilityLabel isEqual:[NSString stringWithFormat:@"%@, 2", MVWord(@"Requests")]] && [requests.accessibilityValue isEqual:@YES] && [requests.accessibilityRole isEqual:NSAccessibilityRadioButtonRole], requests.accessibilityLabel);
+  NSButton *ruled = MVFindControl(top, @"networkShowRules");
+  MVCheck(@"requests: the rules are a switch in the toolbar, off while the requests show", MVStands(ruled, top) && ruled.enabled && ruled.state == NSControlStateValueOff && [ruled.accessibilityValue isEqual:@NO] && [ruled.accessibilityLabel hasPrefix:MVWord(@"Rules")], ruled.accessibilityLabel);
   [sent removeAllObjects];
 }
 
@@ -268,12 +267,15 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   NSString *inEnglish = pane.detail;
   NSWindow *home = pane.window;
   NSRect stood = home.frame;
-  // a narrow list leaves its Type column out
+  // a person asks for the Type column, which a list has not at first
+  MVNetworkWidths *widths = [list valueForKey:@"_widths"];
+  [widths turn:@"type"];
   [home setContentSize:NSMakeSize(1600, 800)];
   [home layoutIfNeeded];
   NSInteger typeColumn = [list.tableView columnWithIdentifier:@"type"];
   NSString *type = ((MVNetworkCell *)[list.tableView viewAtColumn:typeColumn row:list.tableView.selectedRow makeIfNecessary:YES]).words;
   MVCheck(@"request: its type in the list is what its answer said it was, once its headers come", [type isEqual:@"json"], type);
+  [widths turn:@"type"];
   [home setFrame:stood display:NO];
   MVTestTurkish(YES);
   [pane show:@{@"op": @"network", @"detail": parts}];
@@ -329,23 +331,32 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"request: Mock This Answer asks for a rule of the request chosen", [sent.lastObject isEqual:mock], [sent.lastObject description]);
   [pane show:@{@"op": @"network",
                @"rule": @"\"a.test/x\" status=200 body=ok",
-               @"fields": @{@"host": @"a.test", @"path": @"/x", @"status": @"200", @"body": @"ok"}}];
-  MVCheck(@"request: and the rule opens under the rules in its fields, to be added or changed", !pane.rules.hidden && pane.rules.editing && pane.rules.fromRequest && [pane.rules.form.line isEqual:@"\"a.test/x\" status=200 body=ok"] && [pane.rules.form.fields isEqual:(@{@"host": @"a.test", @"path": @"/x", @"status": @"200", @"body": @"ok"})], pane.rules.form.fields.description);
+               @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"}}];
+  MVCheck(@"request: and the rule opens beside the list in its fields, to be saved or changed", !pane.rules.hidden && pane.rules.editing && pane.rules.fromRequest && MVStands(list, pane) && [pane.rules.form isEqual:(@{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"})], pane.rules.form.description);
   [sent removeAllObjects];
   [window pokeClick:@"networkRuleSave"];
   MVPump(0.1);
   NSDictionary *made = @{@"op": @"control",
                          @"name": @"networkRuleSave",
-                         @"fields": @{@"host": @"a.test", @"path": @"/x", @"status": @"200", @"body": @"ok"}};
-  MVCheck(@"request: added, it is sent as a new rule, and the person is back at the request", [sent.lastObject isEqual:made] && pane.rules.hidden && [list.selected.key isEqual:@"7"] && pane.detail.length, [sent.lastObject description]);
+                         @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"}};
+  BOOL waits = pane.rules.editing;
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Rule saved"}];
+  MVCheck(@"request: saved, it is sent as a new rule, and once it is set the person is back at the request", [sent.lastObject isEqual:made] && waits && pane.rules.hidden && [list.selected.key isEqual:@"7"] && pane.detail.length, [sent.lastObject description]);
   [pane show:@{@"op": @"network",
-               @"rule": @"\"a.test/x\" status=200 body=ok",
-               @"fields": @{@"host": @"a.test"}}];
+               @"rule": @"\"a.test/x\" status=200",
+               @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200"}}];
   [window pokeClick:@"networkRuleCancel"];
   MVPump(0.1);
-  [window pokeClick:@"networkShowRequests"];
+  BOOL away = pane.rules.hidden && !list.hidden;
+  [window pokeClick:@"networkShowRules"];
   MVPump(0.1);
-  MVCheck(@"capture: the requests stand first, and the rules in their place when asked for", pane.rules.hidden && !list.hidden, nil);
+  BOOL beside = MVStands(pane.rules, pane) && MVStands(list, pane);
+  [window pokeClick:@"networkShowRules"];
+  MVPump(0.1);
+  MVCheck(@"capture: the requests stand first, and the rules beside them when asked for", away && beside && pane.rules.hidden && !list.hidden, nil);
   // a probe's requests are read again every 3 s; past the most a read holds, the oldest go and every place moves
   MVChooseRowForSetUp(list, @"POST /pay");
   MVPump(0.1);
@@ -357,7 +368,6 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
 static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSArray<NSDictionary *> *left = @[MVNetworkRequest(7, @"GET", @"https://a.test/x", 200, 3), MVNetworkRequest(8, @"POST", @"https://b.test/pay", 500, 9)];
   NSButton *go = [pane valueForKey:@"_go"], *more = [pane valueForKey:@"_more"], *actions = MVFindControl(pane, @"networkActions");
-  NSTextField *state = [pane valueForKey:@"_state"];
   [pane show:probing(left, @{})];
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
@@ -365,7 +375,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"ways": @[@"probe"],
                @"entries": left,
                @"total": @2}];
-  MVCheck(@"stopped: the requests stay with the words that narrow them, and the row says when it stopped and offers Start", pane.rows.count == 2 && MVStands(pane.filter, MVNetworkTop(pane)) && [state.stringValue hasPrefix:MVFormat(@"Stopped at %@", @[@""])] && [state.stringValue hasSuffix:@" · 2 requests"] && [go.title isEqual:MVWord(@"Start")] && MVStands(go, [pane valueForKey:@"_captureRow"]), state.stringValue);
+  MVCheck(@"stopped: the requests stay with the words that narrow them, and the window says when it stopped and offers Start", pane.rows.count == 2 && MVStands(pane.filter, MVNetworkTop(pane)) && [pane.home.subtitle containsString:MVFormat(@"Stopped at %@", @[@""])] && [pane.stateSaid hasSuffix:@", 2 requests"] && [go.title isEqual:MVWord(@"Start")] && go.enabled && MVStands(go, MVNetworkTop(pane)), [NSString stringWithFormat:@"%@ | %@", pane.home.subtitle, pane.stateSaid]);
   pane.filter.words = @"pay";
   MVCheck(@"stopped: and those words still narrow the list", [MVNetworkTitles(pane) isEqual:@"POST /pay"], MVNetworkTitles(pane));
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
@@ -378,6 +388,10 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"stopped: its note comes in the window's own size, the list and the request under it", NSHeight(pane.home.frame) < 1000 && NSHeight([[pane valueForKey:@"_split"] frame]) > 300, NSStringFromRect(pane.home.frame));
   pane.filter.words = @"";
   [pane show:probing(left, @{})];
+  // a new capture numbers its requests anew, so none of it is chosen until a person chooses one
+  MVCheck(@"stopped: a capture that begins after it has no request chosen", !MVNetworkOffers(pane, @"networkCurl"), nil);
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
+  MVPump(0.1);
   MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && MVNetworkOffers(pane, @"networkCurl") && !actions.toolTip && MVStands(actions, pane), pane.note);
   [pane show:@{@"op": @"network",
                @"capturing": @"bytes",
@@ -385,7 +399,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"entries": @[@{@"direction": @"Received",
                                @"host": @"uid 10123",
                                @"bytes": @2048}]}];
-  MVCheck(@"network: a count stands as a row too, with Refresh where nothing reads it by itself, and no speed or sections", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && [[pane valueForKey:@"_throttle"] isHidden] && [[pane valueForKey:@"_sections"] isHidden], pane.rows[0].title);
+  MVCheck(@"network: a count stands as a row too, with Refresh where nothing reads it by itself, the speed and the rules off with why", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && ![[pane valueForKey:@"_throttle"] isEnabled] && ![[pane valueForKey:@"_ruled"] isEnabled] && [[[pane valueForKey:@"_ruled"] toolTip] isEqual:MVWord(@"Rules and network speed work with in-app capture and appdyno's own proxy")], pane.rows[0].title);
 }
 
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
@@ -398,7 +412,7 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   checkRequest(window, pane, sent);
   MVCheckNetworkActs(window, pane, sent);
   MVCheckNetworkRules(window, pane, sent);
-  [window pokeClick:@"networkShowRequests"];
+  [window pokeClick:@"networkShowRules"];
   MVPump(0.1);
   checkStopped(window, pane, sent);
   MVCheckNetworkFits(window, pane);

@@ -54,8 +54,11 @@ export type Control =
   | { name: 'auditBaselineUpdate'; file: string; standard?: string }
   /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
   | { name: 'nameStep'; step: number; as: string; file?: string }
-  /** The flow's file the Flow pane shows, run again as `run_flow run` runs it, each step's outcome told as it comes. */
-  | { name: 'replayFlow'; file: string }
+  /**
+   * The flow's file the Flow pane shows, run again as `run_flow run` runs it, each step's outcome told as it comes;
+   * `from`: the step to go on from, on the screen the device is on.
+   */
+  | { name: 'replayFlow'; file: string; from?: number }
   /** A flow's file a person opened by File › Open…, shown in the Flow pane as its steps, its Replay ready. */
   | { name: 'openFlow'; file: string }
   /** The Flow pane's file as Maestro YAML, as `run_flow export` writes it, to the file a person chose in a save panel. */
@@ -70,13 +73,38 @@ export type Control =
       id: number;
       real?: boolean;
     }
-  /** What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. */
-  | { name: 'networkCompare'; id: number; diff: number; real?: boolean }
-  /** The capture as a HAR, in the file a person chose, or on the Desktop where none. */
-  | { name: 'networkSave'; file?: string }
-  | { name: 'networkMockFrom'; id: number }
-  /** One rule, by the name the window was told it by: with none, a new one after the rest. */
-  | { name: 'networkRuleSave'; id?: string; rule?: string; fields?: Record<string, string> }
+  /**
+   * What differs between two requests, `diff` the earlier, in the lines `capture_network` `read` `diff=` gives. With
+   * `card`, asked by a request's card and by no press: why the two cannot be compared is told in its place.
+   */
+  | { name: 'networkCompare'; id: number; diff: number; real?: boolean; card?: boolean }
+  /** The capture as a HAR, or the requests of those ids alone, in the file a person chose, or on the Desktop where none. */
+  | { name: 'networkSave'; file?: string; ids?: number[] }
+  /** Requests a person keeps in the list, past the latest it holds and past Clear List, or lets go. */
+  | { name: 'networkPin'; ids: number[]; on: boolean }
+  /** A request as the form of a rule that answers it as its server did; with `path`, of a value in its JSON, that changes that value alone. */
+  | { name: 'networkMockFrom'; id: number; path?: string }
+  /**
+   * One rule, by the name the window was told it by: with none, a new one after the rest. As a form's fields, as its
+   * line, or as an older window's fields.
+   */
+  | {
+      name: 'networkRuleSave';
+      id?: string;
+      form?: Record<string, unknown>;
+      rule?: string;
+      fields?: Record<string, string>;
+    }
+  /**
+   * Which requests a rule would take, as its form stands or as its text does: `turn` names what was asked in the answer.
+   */
+  | {
+      name: 'networkRuleTry';
+      turn: number;
+      form?: Record<string, unknown>;
+      rule?: string;
+      id?: string;
+    }
   | { name: 'networkRuleRemove'; id: string }
   | { name: 'networkRuleSwitch'; id: string; on: boolean }
   | { name: 'networkKeep'; strict?: boolean; unmatched?: 'pass' | 'fail' }

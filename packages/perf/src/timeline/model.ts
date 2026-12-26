@@ -24,6 +24,8 @@ export type RequestSpan = {
   id?: number;
   /** The step whose action began it, by its place in `steps`. */
   step?: number;
+  /** The app asks it on a timer, by no step: how often, in words. */
+  every?: string;
 };
 export type LogLine = { at: number; text: string; level?: 'warn' | 'error' };
 export type MemorySample = { at: number; mb: number };

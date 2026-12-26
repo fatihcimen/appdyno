@@ -1,20 +1,20 @@
 import type { NetworkDetail } from '@appdyno/core';
-import { jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
-import { bodyOf, keyed, sideOf } from './network-check.js';
+import { isExact, jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
+import { bodyOf, keyed, sideOf, type Side } from './network-has.js';
 import { ToolError } from './tool.js';
 
 /** A shape or a value in an answer to here: past it the body itself is what to read. */
 const MAX_CHARS = 2_000;
-const VALUE_CHARS = 80;
+export const VALUE_CHARS = 80;
 /** The kinds a list's elements are told by, before the rest are left to a word. */
 const MAX_KINDS = 4;
 
 export type Clean = (text: string) => string;
-export type Side = 'request' | 'response';
 export const SIDES: readonly Side[] = ['request', 'response'];
 
+/** Whether a value holds others by their keys, which a number kept by its digits does not. */
 export const isObject = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === 'object' && !Array.isArray(v);
+  v !== null && typeof v === 'object' && !Array.isArray(v) && !isExact(v);
 
 const asItIs: Clean = (text) => text;
 

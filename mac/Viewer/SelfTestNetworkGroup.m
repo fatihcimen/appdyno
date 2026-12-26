@@ -6,6 +6,7 @@
 #import "NetworkColumns.h"
 #import "Poke.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Words.h"
 
@@ -13,6 +14,7 @@ static NSDictionary *asked(NSInteger number, NSString *host, NSInteger status) {
   return @{@"id": @(number),
            @"method": @"GET",
            @"url": [NSString stringWithFormat:@"https://%@/v1/items/%ld", host, (long)number],
+           @"endpoint": [NSString stringWithFormat:@"GET %@/v1/items/{id}", host],
            @"status": @(status),
            @"ms": @(number % 300),
            @"bytes": @512};
@@ -50,10 +52,20 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"group: a host's row counts the whole capture's of it where the parent counted them, and what is listed where a person narrowed the list", [whole isEqual:[NSString stringWithFormat:@"%@ ; %@", a, b]] && [narrowed isEqual:listed], [NSString stringWithFormat:@"%@ | %@", whole, narrowed]);
   NSString *wantSays = [NSString stringWithFormat:@"a.test, %@, %@", MVFormat(@"%@ requests", @[@"30"]), MVFormat(@"%@ failed", @[@"5"])];
   MVCheck(@"group: a screen reader hears a host's row in words, and is offered nothing to do to it", [says isEqual:wantSays] && !offered.count, says);
+  // the parent counts what ended: what is under way stands under the row too, and is counted here
+  NSMutableDictionary *open = [asked(5, @"b.test", 200) mutableCopy];
+  open[@"inFlight"] = @YES;
+  told[@"entries"] = [told[@"entries"] arrayByAddingObject:open];
+  [pane show:told];
+  NSString *under = heads(list);
+  [pane choose:@"networkByEndpoint"];
+  NSString *calls = heads(list);
+  [pane choose:@"networkByHost"];
+  MVCheck(@"group: a request under way is counted with those of its host or its endpoint that ended", [under hasSuffix:MVFormat(@"%@ requests", @[@"11"])] && [calls containsString:MVFormat(@"%@ requests", @[@"2"])], [NSString stringWithFormat:@"%@ | %@", under, calls]);
   // one request of a host is a request
   [pane show:MVNetworkProbing(@[asked(1, @"a.test", 200)])];
   MVCheck(@"group: one request is said as one", [heads(list) isEqual:[NSString stringWithFormat:@"a.test||%@", MVFormat(@"%@ request", @[@"1"])]], heads(list));
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
 }
 
 NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
@@ -95,15 +107,13 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void) {
            @"afterMb": @(after)};
 }
 
-/// The open list's row height, the size of the path in its first row in sight and of the first of its card's words: a
+/// The open list's row height, the size of the path in its first row in sight and the height of a row of its card's body: a
 /// chosen row scrolled out of sight as the rows grew has no cell to read.
 static NSArray<NSNumber *> *sizes(MVNetworkTable *list, MVNetworkDetailView *card) {
   NSTableView *table = list.tableView;
   NSInteger first = (NSInteger)[table rowsInRect:table.visibleRect].location;
   MVNetworkCell *cell = first < table.numberOfRows ? [table viewAtColumn:[table columnWithIdentifier:@"path"] row:first makeIfNecessary:YES] : nil;
-  NSTextStorage *words = [(NSTextView *)[card valueForKey:@"_text"] textStorage];
-  NSFont *set = words.length ? [words attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
-  return @[@(table.rowHeight), @(cell.font.pointSize), @(set.pointSize)];
+  return @[@(table.rowHeight), @(cell.font.pointSize), @([(NSTableView *)MVViewNamed(MVNetworkPageOf(card, @"networkResponse"), @"networkTreeRows") rowHeight])];
 }
 
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes) {
@@ -137,42 +147,53 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
     [pane show:detail];
   });
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
-  MVSegments *sections = [card valueForKey:@"_sections"], *shapes = [card valueForKey:@"_shape"];
-  NSButton *response = MVFindControl(card, @"networkResponse"), *shape = MVFindControl(card, @"networkShape");
-  BOOL was = sections.chosen == response.tag;
+  NSButton *response = MVFindControl(card, @"networkResponse");
+  BOOL was = [card.tab isEqual:@"networkResponse"];
   double answer = MVNetworkTimed(home, ^{
     MVClickControl(home, response, @"networkResponse");
   });
-  BOOL came = !was && sections.chosen == response.tag;
+  BOOL came = !was && [card.tab isEqual:@"networkResponse"];
   [MVFindControl(card, @"networkHeaders") performClick:nil];
   // by a key's press, the app's own work in it: AppKit's wait for the next event as it shows the press is the system's
   double pressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [response performClick:nil]; }); }, NULL, NULL, NULL);
-  was = shapes.chosen == shape.tag;
+  NSButton *shape = MVFindControl(card, @"networkShape"), *text = MVFindControl(card, @"networkText");
+  was = shape.state == NSControlStateValueOn;
   double shaped = MVNetworkTimed(home, ^{
     MVClickControl(home, shape, @"networkShape");
   });
-  BOOL shapeCame = !was && shapes.chosen == shape.tag;
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  BOOL shapeCame = !was && shape.state == NSControlStateValueOn;
+  [text performClick:nil];
   // the shape's, the longest the main thread stays awake in it
   double shapeAwake = 0, shapePressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [shape performClick:nil]; }); }, NULL, NULL, &shapeAwake);
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  [MVFindControl(card, @"networkTree") performClick:nil];
   [list selectKeys:@[@"12400", @"12500"]];
   NSDictionary *compare = MVNetworkComparison(many[2400], many[2500], 40);
-  // shown as a person gets it, its sheet sliding in: each frame of the slide a pass of the main thread, the longest held
-  double compared = MVLongestHold(0.5, ^{ [pane show:@{@"op": @"network",
-                                                       @"compare": compare}]; }, passes);
+  // as a person gets it, its tab opened and then its rows: the longest pass that held the main thread
+  double compared = MVLongestHold(0.5, ^{
+    [pane choose:@"networkCompare"];
+    [pane show:@{@"op": @"network", @"compare": compare}]; }, passes);
   NSInteger rows = MVNetworkComparedRows(pane);
-  if (home.attachedSheet) [home endSheet:home.attachedSheet];
+  MVNetworkChooseTab(card, @"networkResponse");
   double byHost = MVNetworkTimed(home, ^{
     [pane choose:@"networkByHost"];
   });
   BOOL grouped = list.shown.count == 5000 + hosts.count && [list.selectedKeys isEqual:(@[@"12400", @"12500"])];
+  double byEndpoint = MVNetworkTimed(home, ^{
+    [pane choose:@"networkByEndpoint"];
+  });
+  // closed but for the one the two chosen are of
+  grouped = grouped && list.shown.count == hosts.count + 1000 && [list.selectedKeys isEqual:(@[@"12400", @"12500"])];
   double byTime = MVNetworkTimed(home, ^{
-    [pane choose:@"networkByTime"];
+    [pane choose:@"networkByNone"];
   });
   grouped = grouped && list.shown.count == 5000;
   // Settings' text size chosen with the capture open and a request beside it: rows, cells and its card set again, each
   // in a pass of its own, the longest timed
+  [list selectKey:@"12500"];
+  list.onSelect(list.selected);
+  [pane show:detail];
+  [response performClick:nil];
+  [home layoutIfNeeded];
   NSArray<NSNumber *> *small = sizes(list, card);
   double sized = MVLongestHold(0.5, ^{ MVSetPaneText(MVPaneTextLarge); }, NULL);
   MVPumpUntil(2, ^BOOL {
@@ -199,6 +220,7 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
            @"compared": @(compared),
            @"comparedRows": @(rows),
            @"byHost": @(byHost),
+           @"byEndpoint": @(byEndpoint),
            @"byTime": @(byTime),
            @"sized": @(sized),
            @"large": @(large),
@@ -231,10 +253,10 @@ void MVCheckNetworkGroup(MVWindow *window, MVNetworkPane *pane) {
   checkEdge(pane);
   NSString *passes = nil;
   NSDictionary<NSString *, NSNumber *> *took = MVNetworkManyTimes(pane, &passes);
-  MVCheck(@"group: with 5,000 requests a row for each host stands over its own, and the two chosen stay chosen", took[@"grouped"].boolValue, nil);
+  MVCheck(@"group: with 5,000 requests a row for each host stands over its own, and one for each endpoint, and the two chosen stay chosen", took[@"grouped"].boolValue, nil);
   MVCheck(@"network: Settings' Large reaches the open list and the request beside it, its rows as tall as a line of it", took[@"large"].boolValue, took.description);
-  double most = MAX(MAX(took[@"opened"].doubleValue, took[@"shape"].doubleValue), MAX(took[@"compared"].doubleValue, MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue)));
-  MVJudgeTime(@"network: with 5,000 requests, a request opened, its body's shape, two compared and the list grouped by host and back each hold the main thread under 100 ms", most < 100, [NSString stringWithFormat:@"%@; compared, passes: %@", took, passes]);
+  double most = MAX(MAX(took[@"opened"].doubleValue, took[@"shape"].doubleValue), MAX(took[@"compared"].doubleValue, MAX(took[@"byEndpoint"].doubleValue, MAX(took[@"byHost"].doubleValue, took[@"byTime"].doubleValue))));
+  MVJudgeTime(@"network: with 5,000 requests, a request opened, its body's shape, two compared and the list grouped by host, by endpoint and back each hold the main thread under 100 ms", most < 100, [NSString stringWithFormat:@"%@; compared, passes: %@", took, passes]);
   // in windows of their own, after what is timed in this one: a window come and gone leaves this one where a button
   // pressed by a test draws its press, held a tenth of a second
   MVCheckCardAheadStands();

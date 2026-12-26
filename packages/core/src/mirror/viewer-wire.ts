@@ -7,6 +7,7 @@ import type {
   HubStarted,
   MeasuredTold,
   NetworkCompared,
+  NetworkUncompared,
   NetworkToldMore,
   PushState,
 } from './pane-wire.js';
@@ -281,6 +282,8 @@ export type ViewerOrder = Staged &
         entries?: unknown[];
         /** How many requests that ended the capture holds: `entries` are the latest of them, to the most a read lists. */
         total?: number;
+        /** The app the requests are of, by its own name; none where the capture is of the whole device. */
+        app?: string;
         /** What the op said of the capture, as it said it. */
         note?: unknown;
         ways?: NetworkVia[];
@@ -303,7 +306,10 @@ export type ViewerOrder = Staged &
         /** Who started the capture and who set its speed, where not a window: a client by its name, a flow by its file. */
         by?: string;
         throttleBy?: string;
-        /** The whole capture counted past the latest `entries` holds: `total`, `failed`, and each host's as both. */
+        /**
+         * The whole capture counted past the latest `entries` holds: `total`, `failed`, each host's as both, and each
+         * endpoint's as both with its calls' time in ms, on average and at most.
+         */
         counts?: unknown;
         /** What a person's search or the scope of what failed found of the whole, and how many match where known. */
         found?: unknown[];
@@ -331,11 +337,15 @@ export type ViewerOrder = Staged &
           requestShape?: string;
           responseShape?: string;
         };
-        /** A request as code that makes it again, for the window to copy; and a rule made of a request's answer, for its field. */
+        /**
+         * A request as code that makes it again, for the window to copy, `bodiless` where it had a body that was not kept
+         * as it was sent; and a rule made of a request's answer, for its field.
+         */
         copy?: string;
+        bodiless?: true;
         rule?: string;
         /** What differs between two requests, as `networkCompare` asked. */
-        compare?: NetworkCompared;
+        compare?: NetworkCompared | NetworkUncompared;
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
       } & NetworkToldMore)

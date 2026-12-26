@@ -10,6 +10,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestDesign.h"
+#import "SelfTestNetworkCompare.h"
 #import "SelfTestSend.h"
 #import "SelfTestSweepRules.h"
 #import "SendPanel.h"
@@ -80,7 +81,7 @@ void MVSweepMissing(NSString *surface) {
 }
 
 static NSDictionary *device(NSString *id, NSString *kind, NSString *state, NSString *name, NSString *platform) {
-  return @{@"id": id, @"serial": id, @"kind": kind, @"state": state, @"name": name, @"platform": platform, @"detail": @""};
+  return @{@"id": id, @"serial": id, @"kind": kind, @"state": state, @"name": name, @"platform": platform, @"detail": @"", @"link": [kind isEqual:@"phone"] ? @"USB" : @""};
 }
 
 static NSDictionary *catalog(BOOL android) {
@@ -150,6 +151,11 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   [hub showClients:MVTestClients()];
   MVPump(0.05);
   look(window, @"hub: AI Clients, as they stand");
+  for (NSString *screen in @[@"going", @"open", @"failed"]) {
+    [hub showClients:MVTestSteps(screen)];
+    MVPump(0.05);
+    look(window, [@"hub: AI Clients, a test's screen " stringByAppendingString:screen]);
+  }
   for (NSString *kind in @[@"simulator", @"emulator"]) {
     [hub poke:@{@"ask": kind}];
     [hub show:@{@"choices": @{kind: catalog([kind isEqual:@"emulator"])}}];
@@ -296,12 +302,12 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
                        @"id": @"aa1111",
                        @"hits": @1,
                        @"by": @"Acme Agent",
-                       @"fields": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"status": @"503"}},
+                       @"form": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"does": @"answer", @"status": @"503"}},
                      @{@"rule": @"\"api.example.test/v1/feed\" fail=offline off",
                        @"id": @"bb2222",
                        @"hits": @0,
                        @"off": @YES,
-                       @"fields": @{@"host": @"api.example.test", @"path": @"/v1/feed", @"fail": @"offline"}}];
+                       @"form": @{@"host": @"api.example.test", @"path": @"/v1/feed", @"does": @"fail", @"fail": @"offline"}}];
   // begun 90 s before the clock the sweep holds, to the whole second: its time gone reads 01:30 in each picture
   [pane show:@{@"op": @"network",
                @"capturing": @"probe",
@@ -315,15 +321,18 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
   MVPump(0.05);
   look(home, @"window: network capture shared with an agent");
   [window pokeClick:@"networkShowRules"];
-  [window pokeClick:@"networkRule.0"];
   MVPump(0.05);
   look(home, @"window: network rules");
+  [window pokeClick:@"networkRule.0"];
+  MVPump(0.05);
+  look(home, @"window: network rule in its form");
   [window pokeClick:@"networkGo"];
   MVPump(0.1);
   NSWindow *sheet = home.attachedSheet;
   if (sheet) look(sheet, @"sheet: stop a capture");
   else [of(gCut, @"sheet: stop a capture") addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
   if (sheet) [home endSheet:sheet returnCode:NSAlertThirdButtonReturn];
+  MVSweepNetworkOpen(pane);
   if (size.width >= 1240) MVSweepNetworkActs(pane);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
@@ -342,9 +351,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   window.nsWindow.appearance = [NSAppearance appearanceNamed:appearance];
   [window.nsWindow setContentSize:size];
   look(window.nsWindow, @"window: a device of its own");
-  [window toggleHud];
-  look(window.nsWindow, @"window: the numbers beside it");
-  [window toggleHud];
+  MVSweepNumbers(window);
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
     if (MVSendsFrom(pane)) continue;
     [window showPane:pane];

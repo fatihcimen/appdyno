@@ -1,6 +1,7 @@
 // The hub's places: how a person comes to each, and what they are told as they do.
 #import "FirstRun.h"
 #import "HubParts.h"
+#import "Paths.h"
 #import "Place.h"
 #import "Settings.h"
 #import "Toast.h"
@@ -17,10 +18,18 @@ static const double kRowClickSeconds = 3;
 /// in, or at once where it is chosen or told something before.
 - (void)addOwnPlaces {
   __weak MVHub *weak = self;
-  NSArray *own = @[@[@"Connect a Phone", @"cable.connector", ^NSView * {
-                       return weak.connectPane;
-                     }],
-                   @[@"Goals", @"flag.checkered", ^NSView * {
+  MVPlace * (^made)(NSArray *) = ^(NSArray *one) {
+    MVPlace *place = [MVPlace new];
+    place.title = MVWord(one[0]);
+    place.symbol = one[1];
+    place.make = one[2];
+    return place;
+  };
+  // no place to be in, but what a person does to a phone: the + menu, the Phones section and File go to it
+  _connectPlace = made(@[@"Connect a Phone", @"cable.connector", ^NSView * {
+                           return weak.connectPane;
+                         }]);
+  NSArray *own = @[@[@"Goals", @"flag.checkered", ^NSView * {
                        return weak.goalsPane;
                      }],
                    @[@"Tools", @"wrench.and.screwdriver", ^NSView * {
@@ -33,14 +42,7 @@ static const double kRowClickSeconds = 3;
                        return weak.helpPane;
                      }]];
   if (!_places) _places = [NSMutableArray array];
-  for (NSArray *one in own) {
-    MVPlace *place = [MVPlace new];
-    place.title = MVWord(one[0]);
-    place.symbol = one[1];
-    place.make = one[2];
-    [_places addObject:place];
-  }
-  _connectPlace = _places.firstObject;
+  for (NSArray *one in own) [_places addObject:made(one)];
 }
 
 - (MVConnectPane *)connectPane {
@@ -67,8 +69,12 @@ static const double kRowClickSeconds = 3;
   if (_help) return _help;
   _help = [MVHelpPane new];
   __weak MVHub *weak = self;
-  _help.onPlace = ^(NSString *title) {
-    [weak goTo:title];
+  _help.onGoal = ^(NSString *path) {
+    [weak goTo:@"Goals"];
+    // the page itself comes a pass after the room makes way for it
+    MVInPasses(@[^{
+      [weak.goalsPane showGoal:path];
+    }]);
   };
   return _help;
 }
@@ -107,8 +113,8 @@ static const double kRowClickSeconds = 3;
 
 - (void)goTo:(NSString *)title {
   [self leaveNote];
-  for (MVPlace *place in _places)
-    if ([place.title isEqual:MVWord(title)]) [self choosePlace:place];
+  for (MVPlace *place in [@[_connectPlace] arrayByAddingObjectsFromArray:_places])
+    if ([place.title isEqual:MVWord(title)]) return [self choosePlace:place];
 }
 
 /// By itself only while a person stands at the guide, with no device on the stage: elsewhere a phone gets its row, and nothing moves.
@@ -186,6 +192,16 @@ static const double kRowClickSeconds = 3;
   if (_placeShown && _shown) _shown = _lastDevice;
   _tools.devices = _devices;
   _goals.devices = _devices;
+}
+
+- (void)openPlace:(NSMenuItem *)item {
+  [self goTo:item.representedObject];
+}
+
+- (BOOL)standsAt:(NSString *)title {
+  for (MVPlace *place in _places)
+    if ([place.title isEqual:MVWord(title)]) return _placeShown && place.view == _placeShown;
+  return NO;
 }
 
 /// A device chosen at a place's head: the one Tools acts on, its picture left out; for Goals the one chosen, its picture

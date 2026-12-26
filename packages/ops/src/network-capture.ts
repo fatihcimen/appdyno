@@ -11,6 +11,7 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
+import { lackingSince, noted } from './network-lost.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
@@ -45,22 +46,27 @@ const Capture = z.object({
   by: z.string().optional(),
   throttleBy: z.string().optional(),
   rulesBy: z.record(z.string(), z.string()).optional(),
+  /** When each rule was set, by its id: the count of one that runs out begins there. */
+  rulesSince: z.record(z.string(), z.number()).optional(),
 });
 export type Capture = z.infer<typeof Capture>;
 
 /** Who what this call sets is by. */
 export const byNow = () => callBy() ?? 'cli';
 
-/** A capture after a change, a rule new to it and a throttle new or changed by whoever made the change, the rest by whom they were. */
-function authored(was: Capture, next: Capture): Capture {
+/**
+ * A capture after a change, a rule new to it and a throttle new or changed by whoever made the change, the rest by whom
+ * they were; and a new rule from now on, as is one of `anew`, whose turns begin again though it was there.
+ */
+function authored(was: Capture, next: Capture, anew: readonly string[]): Capture {
   const by = byNow();
-  const { rulesBy: _, throttleBy: given, ...rest } = next;
-  const rulesBy = Object.fromEntries(
-    (next.rules ?? []).map((line) => {
-      const id = ruleId(line);
-      return [id, was.rulesBy?.[id] ?? by];
-    }),
-  );
+  const { rulesBy: _, rulesSince: __, throttleBy: given, ...rest } = next;
+  const ids = (next.rules ?? []).map(ruleId);
+  const rulesBy = Object.fromEntries(ids.map((id) => [id, was.rulesBy?.[id] ?? by]));
+  const now = Date.now();
+  const again = new Set(anew.map(ruleId));
+  const sinceOf = (id: string) => (again.has(id) ? undefined : was.rulesSince?.[id]);
+  const rulesSince = Object.fromEntries(ids.map((id) => [id, sinceOf(id) ?? now]));
   const throttleBy =
     next.throttle === undefined
       ? undefined
@@ -72,7 +78,7 @@ function authored(was: Capture, next: Capture): Capture {
           : by;
   return {
     ...rest,
-    ...(Object.keys(rulesBy).length > 0 && { rulesBy }),
+    ...(ids.length > 0 && { rulesBy, rulesSince }),
     ...(throttleBy && { throttleBy }),
   };
 }
@@ -120,27 +126,7 @@ export async function readCapture(
   if (bare) return answer;
   const again =
     byOwnProxy(c) && c.proxy ? await s.device.settings.proxyAgain?.(c.proxy) : undefined;
-  return lackingSince(s.device.serial, c, again ? noted(answer, again) : answer, again);
-}
-
-const noted = (a: NetworkAnswer, m: string) => ({ ...a, note: a.note ? `${a.note}; ${m}` : m });
-
-/** Why a list lacks requests for as long as its capture runs, once the way to the proxy was lost. */
-const LOST_WAY =
-  "the device lost its way to appdyno's proxy for a time (what the app asked for then is not in the list)";
-
-/**
- * An answer that says what its capture lost, `lost` now or as an earlier read found it, which alone was told: the next
- * would take the list for whole.
- */
-function lackingSince(serial: string, c: Capture, answer: NetworkAnswer, lost = answer.lost) {
-  const kept = lost
-    ? captures.update(serial, (x) => (x?.since === c.since ? { ...x, lostUntil: Date.now() } : x))
-    : captures.read(serial);
-  if (kept?.since !== c.since || kept.lostUntil === undefined) return answer;
-  const told = lost ? answer : noted(answer, LOST_WAY);
-  // a reason the driver gives holds for the whole list
-  return told.lacks ? told : { ...told, lacks: LOST_WAY, lacksUntil: kept.lostUntil };
+  return lackingSince(captures, s.device.serial, c, again ? noted(answer, again) : answer, again);
 }
 
 /**
@@ -302,7 +288,9 @@ function tellProbe(s: Session, c: Capture) {
     throw new ToolError('this device has no probe', 'UNSUPPORTED', NO_PROBE_HINT);
   network.control(must(c.handle, 'its handle'), {
     bodies: c.bodies === true,
-    rules: rulesOf(c.rules ?? []),
+    rules: rulesOf(c.rules ?? []).map((r) =>
+      r.times === undefined ? r : { ...r, since: c.rulesSince?.[r.id] ?? 0 },
+    ),
     ...(c.unmatched && { unmatched: c.unmatched }),
     ...(throttle && { throttle }),
   });
@@ -317,7 +305,10 @@ function tellProbe(s: Session, c: Capture) {
 function changeCapture(
   s: Session,
   change: (now: Capture) => Capture,
-  lenient?: (untold: Error) => void,
+  {
+    lenient,
+    anew = [],
+  }: { lenient?: (untold: Error) => void; anew?: readonly string[] | undefined } = {},
 ) {
   const serial = s.device.serial;
   return captures.update(serial, (now) => {
@@ -325,7 +316,7 @@ function changeCapture(
       if (lenient) return now;
       throw new ToolError(`the capture on ${serial} ended meanwhile`, 'NOT_FOUND');
     }
-    const next = authored(now, change(now));
+    const next = authored(now, change(now), anew);
     try {
       tellProbe(s, next);
     } catch (e) {
@@ -337,18 +328,24 @@ function changeCapture(
   });
 }
 
+type Setting = {
+  add?: boolean | undefined;
+  rule?: string | undefined;
+  bodies?: boolean | undefined;
+  anew?: readonly string[] | undefined;
+};
+
 /**
  * The capture's rules replaced by `lines`; with `add` those after the ones there; with `rule` the rule of that id
- * replaced in its place by the one line, or taken out by none. `started`: the app restarted.
+ * replaced in its place by the one line, or taken out by none; `anew` those of `lines` whose turns begin again though
+ * they were there. `started`: the app restarted.
  */
 export async function setRules(
   s: Session,
   policy: Policy,
   app: string | undefined,
   lines: string[],
-  add = false,
-  rule?: string,
-  bodies?: boolean,
+  { add, rule, bodies, anew }: Setting = {},
 ) {
   // refused before anything starts, where a line is no rule or sends requests where it may not
   checkRules(policy, lines);
@@ -357,14 +354,15 @@ export async function setRules(
   // a rule named is one a running capture holds: none is started to look for it
   if (rule !== undefined && !captures.read(s.device.serial)) withRule([], rule);
   const { started } = await probeCapture(s, app, 'a rule', bodies);
-  const capture = changeCapture(s, (c) => {
+  const set = (c: Capture) => {
     const now = c.rules ?? [];
     const rules =
       rule === undefined
         ? [...(add ? now.filter((l) => !given.includes(l)) : []), ...given]
         : withRule(now, rule, given[0]);
     return { ...c, rules };
-  });
+  };
+  const capture = changeCapture(s, set, { anew: anew?.map(ruleLine) });
   return { capture: must(capture, 'the capture'), started };
 }
 
@@ -408,7 +406,7 @@ export function dropRules(
         ...(was.throttleBy && { throttleBy: was.throttleBy }),
       }),
     }),
-    (e) => (untold = `the probe still answers by the rules it had: ${e.message}`),
+    { lenient: (e) => (untold = `the probe still answers by the rules it had: ${e.message}`) },
   );
   return untold;
 }

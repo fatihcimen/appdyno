@@ -61,10 +61,11 @@ void MVCheckKeyboard(void);
 void MVCheckFrame(void);
 /// A window's ring and chosen tab, in its new look as its look turns.
 void MVCheckLook(void);
-/// The backdrop's mood from a picture; MVCheckFrame's, in its turn.
-void MVCheckMood(void);
-/// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.
+/// What a window stands on; MVCheckFrame's, in its turn.
+void MVCheckGround(void);
+/// A click's answer, where macOS posts it and where it does not, and a sheet posed as key; MVCheckFrame's, in turn.
 void MVCheckClickAnswer(void);
+void MVCheckSheetPose(void);
 /// The one part every wait is shown with: a spinner or a bar, its words, its time past 3 s, its Stop, and its clock.
 void MVCheckWaits(void);
 /// The one toast of a window: under its toolbar and below a banner, spoken, its action, its time, the pointer, less motion.
@@ -83,6 +84,7 @@ NSString *MVColorParts(NSColor *color);
 void MVCheckFlow(void);
 /// The Flow pane's Export menu: the YAML by the agent's own export, and the line that runs the flow in CI.
 void MVCheckFlowExport(void);
+void MVCheckSelect(void);
 void MVCheckShell(void);
 /// The Inspector's width: from 320 to 560 points, and kept by its window's kind and device.
 void MVCheckInspectorWidth(void);
@@ -309,15 +311,13 @@ BOOL MVPumpUntilLines(MVActivityPane *pane, NSUInteger lines);
 /// The same until the hub is open, its window whole and its pages made, for 5 s at most.
 void MVPumpUntilOpen(MVHub *hub);
 /// The sheet on `window` once it has slid into place, its frame the same on two passes in a row, for 5 s at most, and
-/// how long that took in `ms`: a click as it slides takes nothing. Nil where none came. It checks that no window of the
-/// app stands on a screen then.
+/// how long that took in `ms`. Nil where none came. It checks that no window of the app stands on a screen then.
 NSWindow *_Nullable MVSheetIn(NSWindow *window, double *_Nullable ms);
 /// Kept behind, no window of the app stands on a screen, where a person would see it: by its frame on one, and shown
 /// there. `after` says what came before.
 void MVCheckNoneOnScreen(NSString *after);
-/// `act` with `sheet` answering as the key window, as it is under a person's click, and as it was after. An app kept
-/// behind is never active and its sheets never key, and a sheet takes a click while it is not key for one that would make
-/// it key: a real click on its button did nothing.
+/// `act` with `sheet` answering as the key window, as it is under a person's hand, and as it was after: an app kept
+/// behind is never active and its sheets never key.
 void MVSheetPoseKey(NSWindow *sheet, void (^act)(void));
 /// A hub kept behind, made and open: its open comes in passes of the main thread, and a check reads it whole.
 MVHub *MVOpenHub(BOOL poses);
@@ -395,7 +395,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkCardAhead(void);
 /// `chosen`, its parts come `parts` and its answer chosen by a posted click `answer`, `came` whether it was), its body's
 /// shape by a posted click (`shape`, `shapeCame` whether it was), each chosen anew by a key's press (`pressed`,
 /// `shapePressed`), two compared (`compared`, the rows its sheet shows `comparedRows`, its passes in `passes`), the list
-/// grouped by host (`byHost`) and back (`byTime`); and `grouped`, whether a row for each host stood over its own with the two chosen kept.
+/// grouped by host (`byHost`), by endpoint (`byEndpoint`) and back (`byTime`); and `grouped`, whether a row for each
+/// stood over its own with the two chosen kept.
 NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NSString *_Nullable __autoreleasing *_Nullable passes);
 /// Its rules, by the probe.
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
@@ -407,7 +408,7 @@ void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArra
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The iPhone over Wi-Fi card: its switch, where it listens, the QR made off the main thread once a code, whom it paired.
 void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
-/// What the card shows beside its text: how the time was spent, a JSON body as a tree, a picture; and a HAR opened.
+/// What the card shows beside its bodies, `SelfTestNetworkCard.h`: how the time was spent; and a HAR opened.
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// What the window says and offers by where its list came from: a capture kept or not past its stop, and a HAR over one.

@@ -1,4 +1,11 @@
-import { compilerCheck, hostName, onMac, type Check, type DeviceProvider } from '@appdyno/core';
+import {
+  compilerCheck,
+  helpersCarried,
+  hostName,
+  onMac,
+  type Check,
+  type DeviceProvider,
+} from '@appdyno/core';
 
 /** What this machine needs: Node, then what each driver asks of it and, with `serial`, of that device. */
 export async function doctor(opts: {
@@ -23,8 +30,8 @@ export async function doctor(opts: {
       ok: true,
       detail: `${hostName()}, for Android: iOS devices, the live window, the hub and reading a picture's words need a Mac`,
     });
-  // the app's helpers are built already
-  else if (!process.env.APPDYNO_HELPERS) checks.push(await compilerCheck());
+  // the app's helpers, and those of a published package, are built already
+  else if (!helpersCarried()) checks.push(await compilerCheck());
   // the driver that would open it, as any other has no such device to speak of
   const { serial } = opts;
   const owner =

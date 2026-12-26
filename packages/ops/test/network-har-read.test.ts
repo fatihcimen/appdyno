@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../src/network-capture.js';
+import { harFind } from '../src/network-har-find.js';
 import { SHOP, shop } from './shop-har.js';
 
 describe('a check of a HAR file', () => {
@@ -13,9 +14,8 @@ describe('a check of a HAR file', () => {
     // a file is there whole: all that fit are counted, and a few named
     expect(r.text).toContain('3 requests checkout came, where none may');
     expect(r.text).toContain('(id 7)');
-    // a file has no capture to read one from: its own JSON holds the rest
     expect(r.text.split('\n').at(-1)).toBe(
-      'hint: the file, which is JSON, has its headers and bodies',
+      'hint: capture_network read with har and id gives it whole',
     );
     const any = await shop().network({ action: 'check', contains: 'api.shop.test', absent: true });
     expect(any.text).toMatch(
@@ -69,9 +69,10 @@ describe('what does not go with a HAR file', () => {
     ['a check by id', { action: 'check', id: 8 }],
     ['absent and a count at once', { action: 'check', absent: true, count: 0 }],
     ['a count of a read', { action: 'read', count: 3 }],
-    ['words of a body to check', { action: 'check', has: 'response: code=CARD_DECLINED_DEMO' }],
-    ['a value of a body', { action: 'read', id: 8, path: 'code' }],
-    ['two requests compared', { action: 'read', id: 9, diff: 8 }],
+    ['a value of a body with no request named', { action: 'read', path: 'code' }],
+    ['two requests compared with none named', { action: 'read', diff: 8 }],
+    ['a few by their ids and one by its own', { action: 'read', id: 8, ids: [7] }],
+    ['a check of a few by their ids', { action: 'check', ids: [7] }],
   ])('is refused, as %s', async (_, args) => {
     const r = await shop().network(args);
     expect(r).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
@@ -101,16 +102,14 @@ describe('one request of a HAR file by its id', () => {
   it.each([
     [0, 'https://api.shop.test/v1/bootstrap', 200],
     [8, 'https://api.shop.test/v1/checkout', 500],
-  ])('gives the line of request %i, and it alone', async (id, url, status) => {
-    const { network, har } = shop();
+  ])('gives request %i, and it alone', async (id, url, status) => {
+    const { network } = shop();
     const r = await network({ action: 'read', id });
     expect(r.error).toBe(false);
     expect(r.data.entries).toMatchObject([{ id, url, status }]);
-    // what the file holds of it no tool repeats
-    expect(r.text.split('\n')).toEqual([
-      expect.stringMatching(new RegExp(`^${id} (GET|POST) ${url} ${status} `)),
-      `its headers and bodies are in ${har}, which is JSON`,
-    ]);
+    expect(r.text).toMatch(new RegExp(`^${id} (GET|POST) ${url} ${status} `));
+    expect(r.text.match(/https:/g)).toHaveLength(1);
+    expect(r.text).toContain('\nresponse body (');
   });
 
   it.each([16, 51])('refuses %i, past its end', async (id) => {
@@ -291,5 +290,102 @@ describe('a HAR file that is not whole, or not of one session', () => {
     expect(r.data.note).toBe(`2 from before ${at(5)}, when the capture began, left out`);
     const none = await network({ action: 'check', contains: '/1', absent: true });
     expect(none.text).toContain(r.data.note);
+  });
+});
+
+describe('a socket of a HAR file', () => {
+  const at = (time: number, type: string, data: string, opcode = 1) => ({
+    type,
+    time,
+    opcode,
+    data,
+  });
+  const socket = (over: object = {}) => ({
+    startedDateTime: '2026-01-01T00:00:00.000Z',
+    time: 900,
+    request: { method: 'GET', url: 'wss://live.test/orders', bodySize: 0 },
+    response: { status: 101, content: { size: 0 } },
+    _webSocketMessages: [
+      at(1_767_225_600.25, 'send', '{"op":"hello"}'),
+      at(1_767_225_601.5, 'receive', '{"order":"failed","token":"s3cr3t-token"}'),
+    ],
+    ...over,
+  });
+  const file = (...entries: object[]) => shop(JSON.stringify({ log: { entries } }));
+
+  it('is looked in by its messages, as one of a capture is', async () => {
+    const { network } = file(socket());
+    const none = await network({ action: 'check', has: 'order=failed', absent: true });
+    expect(none).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    const found = await network({ action: 'read', has: 'failed' });
+    expect(found.data.entries).toMatchObject([
+      { id: 0, kind: 'ws', messages: { in: 1, out: 1, lastAt: '2026-01-01T00:00:01.500Z' } },
+    ]);
+    expect(found.text).toContain('[in its messages]');
+    const one = await network({ action: 'read', id: 0 });
+    expect(one.text).toContain('messages: the last 2 of 2 kept');
+    expect(one.text).toContain('00:00:01.500 in text 41 B: {"order":"failed","token":"•••"}');
+    expect(one.text).not.toContain('s3cr3t');
+    // what is hidden of one finds nothing in a read, as of a body, and what it does not hold is not there
+    expect((await network({ action: 'read', has: 's3cr3t' })).data.entries).toEqual([]);
+    expect((await network({ action: 'check', has: 'refund', absent: true })).error).toBe(false);
+  });
+
+  it('is no proof that nothing came where a message is no text, was cut or was not kept', async () => {
+    const said = async (over: object) =>
+      (await file(socket(over)).network({ action: 'check', has: 'refund', absent: true })).text;
+    const [first] = socket()._webSocketMessages;
+    expect(await said({ _webSocketMessages: [first, at(2, 'receive', 'AAEC', 2)] })).toContain(
+      '1 of its 2 messages is no text',
+    );
+    // an older file of appdyno's has nothing of a binary one but that it came
+    expect(await said({ _webSocketMessages: [first, at(2, 'receive', '', 2)] })).toContain(
+      '1 of its 2 messages is no text',
+    );
+    expect(await said({ _webSocketMessages: [{ ...first, _size: 70_000 }] })).toContain(
+      '1 of its 1 messages were kept in part',
+    );
+    expect(await said({ _messageCount: { in: 300, out: 1 } })).toContain(
+      '2 of its 301 messages were kept',
+    );
+    expect(await said({ _webSocketMessages: undefined })).toContain('its messages were not kept');
+  });
+
+  it('is searched by a window in its messages too', async () => {
+    const { har } = file(socket());
+    const clean = (text: string) => text;
+    const found = await harFind(har, ['failed', 'nothing'], clean, () => true);
+    expect(found?.inside).toEqual([{ 0: 'messages' }, {}]);
+  });
+});
+
+describe('a form a HAR file gives by its fields alone', () => {
+  it('is a body that is looked in', async () => {
+    const { network } = shop(
+      JSON.stringify({
+        log: {
+          entries: [
+            {
+              request: {
+                method: 'POST',
+                url: 'https://a.test/form',
+                postData: {
+                  mimeType: 'application/x-www-form-urlencoded',
+                  params: [
+                    { name: 'city', value: 'Van' },
+                    { name: 'password', value: 's3cr3t' },
+                  ],
+                },
+              },
+              response: { status: 200, content: { size: 0 } },
+            },
+          ],
+        },
+      }),
+    );
+    const none = await network({ action: 'check', has: 'request: city=Van', absent: true });
+    expect(none).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    const one = await network({ action: 'read', id: 0 });
+    expect(one.text).toContain('city=Van&password=•••');
   });
 });

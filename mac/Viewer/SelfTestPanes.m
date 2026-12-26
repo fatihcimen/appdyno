@@ -3,10 +3,11 @@
 #import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
-#import "Choices.h"
+#import "EmptyState.h"
 #import "List.h"
 #import "Place.h"
 #import "SelfTestAudit.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -99,7 +100,8 @@ static void checkLogs(MVWindow *window) {
                @"note": noLog,
                @"none": @YES}];
   [window.nsWindow layoutIfNeeded];
-  MVCheck(@"logs: where no log comes, only its note stands, whole in the band under the head, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !pane.head.band.hidden && [pane.head.band.said isEqual:MVWord(noLog)] && [about.stringValue isEqual:MVWord(@"The app's log")] && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, pane.head.band.said);
+  MVEmptyState *away = [pane valueForKey:@"_away"];
+  MVCheck(@"logs: where no log comes, only its note stands, whole in the pane's middle, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(noLog)] && !pane.head.band.said.length && [about.stringValue isEqual:MVWord(@"The app's log")] && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, away.words.stringValue);
   [pane show:@{@"op": @"logs",
                @"lines": @[],
                @"note": @""}];
@@ -181,6 +183,7 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetwork(window, pane, sent);
   MVCheckNetworkKept(pane, sent);
   MVCheckNetworkPhone(window, pane, sent);
+  MVCheckNetworkParts();
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];
   MVPump(0.1);

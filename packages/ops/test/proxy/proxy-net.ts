@@ -229,7 +229,7 @@ const collect = (res: IncomingMessage, done: (a: Answer) => void) => {
 export function viaProxy(
   port: number,
   url: string,
-  o: { method?: string; headers?: Record<string, string>; body?: string } = {},
+  o: { method?: string; headers?: Record<string, string>; body?: string | Buffer } = {},
 ): Promise<Answer> {
   return new Promise((resolve) => {
     const r = request({

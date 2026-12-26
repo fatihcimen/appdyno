@@ -32,7 +32,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip açın ve Appdyno'yu Applications klasörüne sürükleyin. Ardından:
 
 1. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta hub'ın odası ilk üç adımla bir karşılama gösterir, her biri onu yapan düğmeyle; nerede yaparsanız yapın, yapılınca işaretlenir: bir cihaz çalıştırın, yapay zekâ istemcinizi bağlayın, bir istem deneyin. Atla onu kaldırır, Yardım → Hoş geldiniz yeniden gösterir.
-2. Menü çubuğunda Tüm Yapay Zekâ İstemcilerine Ekle'yi seçin. İstemcinizi yeniden başlatın ve ondan cihazları listelemesini isteyin.
+2. Cihazlarınızı bir yapay zekâ istemcisi kullansın istiyorsanız kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. O istemciyi yeniden başlatın ve ondan cihazları listelemesini isteyin. Uygulama istemci olmadan da çalışır.
 
 **İlk açılış.** Bir sürüm Developer ID ile imzalıdır ve Apple'ın noter onayından geçmiştir, bu yüzden çift tıklamayla açılır. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın.
 
@@ -107,7 +107,7 @@ Seçenekler `args` dizisinin sonuna eklenir. Örneğin `"--device", "emulator-55
 
 ### Hub'dan
 
-Hub'ın kenar çubuğundaki **Telefon Bağla**, telefonu USB hata ayıklama ya da Güven adımlarından tek tek, telefonun söylediğine göre geçirir. Yalnızca elinizdeki telefonun gerektirdiğini sorar, bitince Yapay Zekâ İstemcileri'ni önerir. **Araçlar** bu sunucuyu tek seferde tüm istemcilere ekler: Tüm Yapay Zekâ İstemcilerine Ekle önce satırları gösterir.
+Hub'ın kenar çubuğunun üstündeki **+** menüsünde duran **Telefon Bağla**, telefonu USB hata ayıklama ya da Güven adımlarından tek tek, telefonun söylediğine göre geçirir. Yalnızca elinizdeki telefonun gerektirdiğini sorar, bitince Yapay Zekâ İstemcileri'ni önerir. **Araçlar** bu sunucuyu tek seferde tüm istemcilere ekler: Tüm Yapay Zekâ İstemcilerine Ekle önce satırları gösterir.
 
 Hub'ın kenar çubuğundaki **Yapay Zekâ İstemcileri**, buradaki her istemciyi gerçek durumuyla listeler:
 
@@ -122,7 +122,9 @@ Hub'ın kenar çubuğundaki **Yapay Zekâ İstemcileri**, buradaki her istemciyi
 
 **Ekle** ve **Kaldır**, `appdyno install` kodunu kullanır. Önce satırların tam hali görünür, ikinci tıklamaya kadar hiçbir şey yazılmaz. Yalnızca o girdi değişir, dosyanın yanında yedek kalır. **Geri Al** yalnızca o girdiyi, seçenekleriyle birlikte eski haline döndürür; yedeği geri yüklemez, çünkü istemci o arada dosyasını yazmış olabilir.
 
-**Test Et**, istemcinin girdisinin çalıştırdığını araç listesini isteyene kadar çalıştırır, ne bulduğunu ve sırada ne yapılacağını söyler. Araç çağırmaz, bu yüzden cihaza dokunmaz ve istemcinin çağrısı sayılmaz. Dock'tan açılan istemci, Dock'un verdiği kısa `PATH` ile denenir; bir komutu adıyla çalıştıran kayıt orada denenmeden başarısız sayılır ve yanında, komutun tam yolunu ve Node'lu bir `PATH` yazan Güncelle durur. Terminalden başlayan bir istemci terminalinizin `PATH`'i ile denenir: uygulama onu bir kez giriş kabuğunuza sorar, böylece Homebrew'un, nvm'in, mise'ın, Volta'nın ya da Bun'ın koyduğunu bulur. Yine bulamadığı bir komutu adıyla ve nerelere baktığıyla söyler.
+**Test Et** dört şeyi sırayla denetler ve her birini bulduğu anda kendi satırında söyler: Appdyno istemcinin ayar dosyasında kayıtlı mı, o kaydın çalıştırdığı başlayıp araçlarını listeliyor mu, istemci en son ne zaman araç çağırdı ve okuyabileceği boşta bir cihaz var mı. Buraya kadar cihazları yalnızca listeler, hiçbirine dokunmaz. O cihazın adının yanındaki **Ekranını Oku**, yalnızca o ekranı istemcinin kendi sunucusuna okutur; bu da cihaza giden yolun bütünüyle çalıştığını gösterir. Cihaz, kenar çubuğunda en son seçtiğinizdir; o boşta değilse çalışan ve kimsenin tutmadığı bir simulator ya da emulator'dır, seçmediğiniz bir telefon asla değildir. Bir adım başarısız olursa Test Et hangisi olduğunu ve sırada ne yapılacağını söyler. Kendi çağrıları istemcinin çağrısı sayılmaz. Tarayıcıdaki bir istemci için bu Mac'teki sunucudan araçlarını ister ve ekran okumaz, çünkü bir çağrı sunucuyu istemcinizden alırdı.
+
+Dock'tan açılan istemci, Dock'un verdiği kısa `PATH` ile denenir; bir komutu adıyla çalıştıran kayıt orada denenmeden başarısız sayılır ve yanında, komutun tam yolunu ve Node'lu bir `PATH` yazan Güncelle durur. Terminalden başlayan bir istemci terminalinizin `PATH`'i ile denenir: uygulama onu bir kez giriş kabuğunuza sorar, böylece Homebrew'un, nvm'in, mise'ın, Volta'nın ya da Bun'ın koyduğunu bulur. Yine bulamadığı bir komutu adıyla ve nerelere baktığıyla söyler.
 
 Bunu nasıl bilir: sunucu her istemci için verdiği adı ve sürümü, stdio mu HTTP mi kullandığını ve son çağrısının zamanını `~/Library/Caches/appdyno/clients` altında tutar; gönderdiği hiçbir şeyi tutmaz. Listede olmayan bir istemci de çağırdığında kendi satırını alır. Adlar, çağrı yapılabilen yerlerde istemcinin kendi çağrısından okundu: bkz. [Neyle denendi](#neyle-denendi). Bir istemciyi kaldırmak çağrılarını da unutturur.
 
@@ -296,7 +298,7 @@ Tünel açmadan önce:
 
 ### HTTP sunucusu
 
-Hub bunların hepsini Yapay Zekâ İstemcileri'nde, Tarayıcıda bölümünde yapar. Sunucuyu Başlat aynı komutu kendi sürecinde, 8765 numaralı porttan ya da sonraki boş porttan çalıştırır ve adresi söyler. Token siz istemedikçe gizli kalır, sunucuya ortam değişkeniyle gider ve durum klasöründe 0600 izniyle saklanır, böylece kayıtlı bir bağlayıcı çalışmaya devam eder. Yeni Token, dışarı sızan token'ın yerine yenisini koyar. Sunucu, hub nasıl kapanırsa kapansın onunla birlikte kapanır.
+Hub bunların hepsini Yapay Zekâ İstemcileri'nde, HTTP Sunucusu bölümünde yapar. Sunucuyu Başlat aynı komutu kendi sürecinde, 8765 numaralı porttan ya da sonraki boş porttan çalıştırır ve adresi söyler. Token siz istemedikçe gizli kalır, sunucuya ortam değişkeniyle gider ve durum klasöründe 0600 izniyle saklanır, böylece kayıtlı bir bağlayıcı çalışmaya devam eder. Yeni Token, dışarı sızan token'ın yerine yenisini koyar. Sunucu, hub nasıl kapanırsa kapansın onunla birlikte kapanır.
 
 Elle, `appdyno mcp --http` aynı araçları MCP'nin Streamable HTTP taşıması üzerinden sunar. Siz istemedikçe kapalıdır ve yalnızca bu Mac'te dinler:
 

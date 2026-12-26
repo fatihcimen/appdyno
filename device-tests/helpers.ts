@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { assert, expect, type TestContext } from 'vitest';
 import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
 import type { DeviceProvider } from '@appdyno/core';
-import { DEFAULT_POLICY, ServerContext, writeDirsOf } from '@appdyno/ops';
+import { DEFAULT_POLICY, type Policy, ServerContext, writeDirsOf } from '@appdyno/ops';
 import { checkedOps, opCaller, type Answer } from '@appdyno/testing/calls.js';
 import type { Client } from '@modelcontextprotocol/client';
 
@@ -49,9 +49,9 @@ export function keepSimulatorCrashReports() {
 }
 
 /** A person named the device to the suite: what it loses there is the fixture's, asked of nobody. Its files go to temporary folders. */
-export const SUITE_POLICY = {
+export const SUITE_POLICY: Policy = {
   ...DEFAULT_POLICY,
-  allowDataLoss: 'all' as const,
+  allowDataLoss: 'all',
   // and APPDYNO_ALLOW_WRITE's, as a server takes them: a build made outside the checkout
   writeDirs: writeDirsOf([tmpdir()]),
 };

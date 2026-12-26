@@ -26,17 +26,11 @@ MVStepper *MVNewStepper(void);
 NSColor *MVFillFor(NSColor *color);
 /// A tinted square with a symbol, as a part of a page wears it.
 NSView *MVTile(NSString *symbol, NSColor *color, CGFloat side);
-/// The same with a letter, for what has a name and no symbol.
-NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side);
 /// A picture file as a tile, as an app's icon stands: the tile of `color` where the file reads as no picture.
 NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side);
 /// A word of how something stands, in a capsule, with its symbol.
 NSView *MVChip(NSString *symbol, NSString *words, NSColor *color);
 void MVChipSay(NSView *chip, NSString *words);
-/// The accent's own gradient, behind a picture.
-NSView *MVWash(void);
-/// What a place is, at the head of its page.
-NSView *MVPlaceHead(NSString *symbol, NSColor *color, NSString *title, NSString *sentence);
 /// A new view arrives: a fade, and a short slide for a person who has not asked for less motion.
 void MVSlideIn(NSView *view, double from);
 
@@ -55,6 +49,9 @@ void MVSlideIn(NSView *view, double from);
 /// Where this Mac has no device at all and can make none, Connect a Phone stands, by itself.
 - (void)offerConnect;
 - (void)goTo:(NSString *)title;
+/// View › a place, by its title: there with the sidebar put away too.
+- (void)openPlace:(NSMenuItem *)item;
+- (BOOL)standsAt:(NSString *)title;
 /// A phone listed by now that got ready, and what to try on it.
 - (void)openWaiting;
 - (void)leaveNote;
@@ -115,12 +112,18 @@ NSScrollView *MVPlacePage(NSView *column);
 void MVPlaceLater(NSStackView *column, NSUInteger shown);
 /// Words that wrap to the page, to as many lines as they take.
 NSTextField *MVParagraph(NSString *text, MVStyle style);
+/// A client's Test, a line for each of its steps; `act` stands at the end of the one it is of: what puts right the one that
+/// failed, or has the screen read of the device a step names.
+NSView *MVClientSteps(NSArray<NSDictionary *> *steps, NSButton *_Nullable act);
 /// Words of a client, where what stands in backticks is a thing to type.
 NSTextField *MVNoteText(NSString *text);
 /// A column of views, each as wide as the column.
 NSStackView *MVPlaceColumn(NSArray<NSView *> *views, CGFloat spacing);
 /// A control of a place, by the name a real click finds it by; it answers the first click, as this window is seldom the key one.
 NSButton *MVPlaceButton(NSString *title, NSString *name, id target, SEL action);
+/// The one a person came to a pane of the Inspector for, on the accent's tint; at most one in a pane. The filled one is for
+/// what a whole window is there to begin.
+NSButton *MVPlaceMain(NSString *title, NSString *name, id target, SEL action);
 /// A button of a kind that draws itself and says its own size, sized to that: `buttonWithTitle:` and its kin size each by
 /// the system's cell first, which on macOS 26 is a layout of its own at half a millisecond a button.
 id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable action);
@@ -131,20 +134,13 @@ NSButton *MVCheckbox(NSString *title, id target, SEL action);
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action);
 /// The button as a screen reader says it, with what it is of, where a page has several of one word.
 NSButton *MVSaidOf(NSButton *button, NSString *what);
-/// A quiet ground for what belongs together, `tall` above and below what it holds: no glass, as that is for controls.
+/// A ground a little off the page's for what belongs together, `tall` above and below what it holds.
 NSView *MVCard(NSView *content, CGFloat tall);
 /// The same, with `wide` at its sides.
 NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide);
-/// The same room round it on the flat ground of a window that has one: a ground a little off it, and no light on its rim.
-NSView *MVGroupBox(NSView *content, CGFloat tall);
 /// `content` in `holder`, in from each of its edges by this much; the holder. A column as wide as its parts takes no
 /// insets of its own at their sides: it stands them at its trailing edge.
 NSView *MVInsetIn(NSView *holder, NSView *content, NSEdgeInsets by);
-/// A card. Solid, it stands on the window's own ground, as what holds a log or a file does: on a card's film over the
-/// glows behind it a failed line read at 3.6:1 in the dark look.
-@interface MVCardView : NSView
-@property(nonatomic) BOOL solid;
-@end
 /// What belongs to the row above it.
 NSView *MVIndented(NSView *view, CGFloat left);
 /// What lies over a device for a moment, on a solid ground of its own.
@@ -161,10 +157,6 @@ NSView *MVPlate(void);
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end);
 /// A scrolling editor with the same fill and outline as a single-line field.
 NSView *MVEditorPlate(NSScrollView *scroll);
-/// Nothing here yet: a symbol and what would come, on a card.
-NSView *MVEmptyCard(NSString *symbol, NSString *words);
-/// The same on the flat ground of a window that has one.
-NSView *MVEmptyBox(NSString *symbol, NSString *words);
 /// A word to the parent, for AI Clients and Help alike.
 void MVAskClients(NSString *what, NSDictionary *more);
 /// A self test hears those words itself, as it has no parent.
@@ -195,6 +187,8 @@ NSString *MVSaid(NSDictionary *said);
 @interface MVClientsPane : NSView
 /// All the parent says of clients, whole or a part at a time.
 - (void)show:(NSDictionary *)message;
+/// The device last chosen, which a client's Test names first as one whose screen can be read.
+- (void)fillDevice:(nullable NSDictionary *)device;
 /// The clients the parent says have a note on a kind of prompt, for Help.
 @property(nonatomic, readonly) NSArray<NSDictionary *> *notes;
 @property(nonatomic, copy, nullable) void (^onNotes)(NSArray<NSDictionary *> *notes);
@@ -209,8 +203,8 @@ NSString *MVSaid(NSDictionary *said);
 - (void)fillOpen:(NSInteger)pane;
 - (void)showNotes:(NSArray<NSDictionary *> *)notes;
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
-/// A prompt's own goal, by the title of its place.
-@property(nonatomic, copy, nullable) void (^onPlace)(NSString *title);
+/// A prompt's own goal was asked for, by the goal's name.
+@property(nonatomic, copy, nullable) void (^onGoal)(NSString *path);
 @end
 
 /// A step's picture: a plain phone and what to do on it, drawn here.
@@ -252,7 +246,7 @@ NSString *MVSaid(NSDictionary *said);
 
 /// One row of Tools, with what came of it last.
 @interface MVToolRow : NSObject
-- (instancetype)initWithAbout:(NSArray<NSString *> *)about hue:(NSInteger)hue owner:(id)owner run:(SEL)run open:(SEL)open;
+- (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open;
 @property(nonatomic, readonly) NSView *view;
 @property(nonatomic, readonly) MVAccentButton *button;
 @property(nonatomic, readonly, copy) NSString *needs, *verb;
@@ -261,7 +255,7 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, readonly, copy) NSString *said;
 /// Its button now does what its preview showed.
 @property(nonatomic) BOOL armed;
-/// What it lacks, in a word: it cannot run, and says so where its button stands.
+/// What it lacks, in a word: it cannot run, and its button, dimmed, says why under the pointer and to VoiceOver.
 - (void)needs:(nullable NSString *)lack;
 - (void)began:(NSDictionary *)run device:(nullable NSString *)device;
 - (void)heardText:(NSString *)text;

@@ -37,7 +37,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 - (instancetype)init {
   if ((self = [super init])) {
     _holder = [NSViewController new];
-    _holder.view = [NSView new];
+    _holder.view = [MVPageGround new];
     _leaving = [NSMapTable weakToStrongObjectsMapTable];
     _item = [NSSplitViewItem inspectorWithViewController:_holder];
     _item.minimumThickness = MVInspectorWidth;

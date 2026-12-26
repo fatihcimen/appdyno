@@ -3,13 +3,15 @@
 #import "List.h"
 #import "Words.h"
 
-static const double kChevron = 12;
+static const double kChevron = 12, kHeadSize = 11;
 
 @implementation MVList (Heads)
 
 - (NSView *)headerCell:(MVRow *)row in:(MVRowCell *)cell {
   BOOL folds = row.key != nil;
   NSTextField *title = MVContentText(folds ? [NSString stringWithFormat:@"%@ (%lu)", row.title, (unsigned long)row.count] : row.title, MVStyleHeading);
+  // as the Mac's own sidebars have them, a size under their rows
+  title.font = [NSFont systemFontOfSize:kHeadSize weight:NSFontWeightSemibold];
   title.translatesAutoresizingMaskIntoConstraints = NO;
   [cell addSubview:title];
   [title.bottomAnchor constraintEqualToAnchor:cell.bottomAnchor constant:-4].active = YES;

@@ -36,7 +36,7 @@ export const en = {
     link: 'Everything the library does',
   },
   mac: {
-    text: 'Every device in one window, no terminal needed. It connects your AI clients from its menu bar.',
+    text: 'Every device in one window, no terminal needed. It connects the AI clients you choose.',
     needs: 'Apple silicon, macOS 13.5 or newer.',
     download: 'Or download the .dmg',
     link: 'A tour of the Mac app',

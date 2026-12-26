@@ -35,7 +35,7 @@ function holdsErrors(body: string | undefined) {
 }
 
 /** What a list says of a GraphQL answer that holds errors. */
-export const GRAPHQL_ERRORS = 'GraphQL errors';
+const GRAPHQL_ERRORS = 'GraphQL errors';
 
 /**
  * What a list says of a GraphQL request beside its address: the operation it names, and that its answer holds errors,
@@ -51,6 +51,13 @@ export function graphqlSaid(
   if (op === undefined && !/graphql/i.test(pathOf(url))) return undefined;
   const said = [op, holdsErrors(got()) ? GRAPHQL_ERRORS : undefined];
   return said.filter((w) => w !== undefined).join(', ') || undefined;
+}
+
+/** What a list says of a GraphQL request, in its parts: the operation it names, and whether its answer held errors. */
+export function graphqlParts(said: string | undefined) {
+  const errors = said?.endsWith(GRAPHQL_ERRORS) === true;
+  const operation = errors ? said.slice(0, -GRAPHQL_ERRORS.length).replace(/, $/, '') : said;
+  return { operation: operation || undefined, errors };
 }
 
 /** The requests read for their operation in one answer: the latest, and the rest at the reads after it. */

@@ -161,10 +161,10 @@ static void checkCardFitsRows(void) {
     MVPump(0.2);
     [window layoutIfNeeded];
     NSTableView *table = ((MVList *)[pane valueForKey:@"_results"]).documentView;
-    CGFloat rows = NSMaxY([table rectOfRow:table.numberOfRows - 1]) + NSMinY([table rectOfRow:0]) + 4, card = NSHeight(((NSView *)[pane valueForKey:@"_resultsCard"]).frame);
-    if (table.numberOfRows != 6 || fabs(card - rows) > 1) [off addObject:[NSString stringWithFormat:@"%@: %ld rows, %.0f tall, in a card %.0f tall", stood.boolValue ? @"listed in a pane laid out" : @"listed before", (long)table.numberOfRows, rows, card]];
+    CGFloat rows = NSMaxY([table rectOfRow:table.numberOfRows - 1]) + NSMinY([table rectOfRow:0]), card = NSHeight(((NSView *)[pane valueForKey:@"_results"]).frame);
+    if (table.numberOfRows != 6 || fabs(card - rows) > 1) [off addObject:[NSString stringWithFormat:@"%@: %ld rows, %.0f tall, in a list %.0f tall", stood.boolValue ? @"listed in a pane laid out" : @"listed before", (long)table.numberOfRows, rows, card]];
   }
-  MVCheck(@"performance: the results' card is as tall as its rows, whose lines wrap, listed before the pane stood and after", !off.count, [off componentsJoinedByString:@"; "]);
+  MVCheck(@"performance: the results are as tall as their rows, whose lines wrap, listed before the pane stood and after", !off.count, [off componentsJoinedByString:@"; "]);
 }
 
 /// A list's heights told while it tells them: a fit asks the rows' heights, and where a row it asked was guessed again, as
@@ -371,7 +371,7 @@ static void checkDashboardByResults(void) {
                        @"value": @"412 ms",
                        @"detail": @"median of 6"}];
   [window layoutIfNeeded];
-  NSView *dashboard = opens(), *card = [pane valueForKey:@"_resultsCard"];
+  NSView *dashboard = opens(), *card = [pane valueForKey:@"_results"];
   NSTextField *heading = headingIn(pane, MVWord(@"Results"));
   NSRect at = [dashboard convertRect:dashboard.bounds toView:nil], words = [heading convertRect:heading.bounds toView:nil], results = [card convertRect:card.bounds toView:nil];
   NSRect page = [pane convertRect:pane.bounds toView:nil];

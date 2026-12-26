@@ -1,0 +1,156 @@
+// The Network window's list under a row for each endpoint: off until a person asks; then how many calls each had, how
+// many failed and how long they took, closed over them at first, the slowest on top where the list is sorted by how
+// long; and its rows turned by the pointer and by the keyboard alone.
+#import "Choices.h"
+#import "NetworkColumns.h"
+#import "NetworkPane.h"
+#import "NetworkScope.h"
+#import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
+#import "Words.h"
+
+static NSDictionary *asked(NSInteger number, NSString *method, NSString *host, NSString *path, NSString *pattern, NSInteger status, double ms) {
+  NSMutableDictionary *e = [MVNetworkRequest(number, method, [NSString stringWithFormat:@"https://%@%@", host, path], status, ms) mutableCopy];
+  e[@"endpoint"] = [NSString stringWithFormat:@"%@ %@%@", method, host, pattern];
+  return e;
+}
+
+/// Four endpoints of two hosts, one of them called three times with an id of its own each.
+static NSArray<NSDictionary *> *calls(void) {
+  return @[asked(1, @"GET", @"api.test", @"/v2/feed", @"/v2/feed", 200, 84),
+           asked(2, @"GET", @"api.test", @"/v2/orders/81", @"/v2/orders/{id}", 200, 100),
+           asked(3, @"POST", @"pay.test", @"/v1/intents", @"/v1/intents", 503, 1240),
+           asked(4, @"GET", @"api.test", @"/v2/orders/82", @"/v2/orders/{id}", 404, 212),
+           asked(5, @"PUT", @"api.test", @"/v2/orders/82", @"/v2/orders/{id}", 200, 60),
+           asked(6, @"GET", @"api.test", @"/v2/orders/83", @"/v2/orders/{id}", 200, 330)];
+}
+
+/// The rows as they stand: `GET /v2/orders/{id}` with a mark where it is closed, and a request's number.
+static NSString *stands(MVNetworkTable *list) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (MVRow *row in list.shown) [said addObject:row.header ? [NSString stringWithFormat:@"%@%@%@", row.closed ? @"+" : @"-", row.method, row.line] : [@"#" stringByAppendingString:row.key]];
+  return [said componentsJoinedByString:@" "];
+}
+
+/// What an endpoint's row draws: its method and path, how many failed, how many there are, its host and how long.
+static NSString *drawn(MVNetworkTable *list, NSUInteger at) {
+  MVNetworkGroupCell *cell = [list.tableView viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
+  return [cell isKindOfClass:MVNetworkGroupCell.class] ? cell.words : @"none";
+}
+
+static void press(MVNetworkTable *list, unichar key) {
+  NSString *said = [NSString stringWithCharacters:&key length:1];
+  [list.tableView keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:list.window.windowNumber context:nil characters:said charactersIgnoringModifiers:said isARepeat:NO keyCode:0]];
+}
+
+static NSString *chosen(MVNetworkTable *list) {
+  NSInteger at = list.tableView.selectedRow;
+  if (at < 0) return @"none";
+  MVRow *row = list.shown[(NSUInteger)at];
+  return row.header ? row.line : row.key;
+}
+
+static void checkRows(MVNetworkPane *pane, MVNetworkTable *list, MVScopeMenu *menu) {
+  NSString *first = stands(list), *said = menu.title;
+  [pane choose:@"networkByEndpoint"];
+  NSString *grouped = stands(list);
+  MVCheck(@"endpoints: a list has no groups until a person asks for them, and then each endpoint's row stands closed over its calls", [first isEqual:@"#1 #2 #3 #4 #5 #6"] && [said isEqual:MVWord(@"Group")] && [grouped isEqual:@"+GET/v2/feed +GET/v2/orders/{id} +POST/v1/intents +PUT/v2/orders/{id}"] && pane.rows.count == 6 && [menu.title isEqual:[NSString stringWithFormat:@"%@ %@", MVWord(@"Group:"), MVWord(@"Endpoint")]], [@[first, said, grouped, menu.title] componentsJoinedByString:@" | "]);
+  NSString *orders = [@[@"GET /v2/orders/{id}", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"]), @"api.test", MVFormat(@"avg %@ · max %@", @[MVNetworkTook(214), MVNetworkTook(330)])] componentsJoinedByString:@"|"];
+  NSString *feed = [@[@"GET /v2/feed", @"", MVFormat(@"%@ request", @[@"1"]), @"api.test", MVNetworkTook(84)] componentsJoinedByString:@"|"];
+  MVCheck(@"endpoints: a row says how many calls it had, how many failed and how long they took on average and at most, one call its own time", [drawn(list, 1) isEqual:orders] && [drawn(list, 0) isEqual:feed], [@[drawn(list, 0), drawn(list, 1)] componentsJoinedByString:@" ; "]);
+  NSString *says = list.shown[1].says;
+  NSString *want = [@[@"GET /v2/orders/{id}", @"api.test", MVFormat(@"%@ requests", @[@"3"]), MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"average %@, longest %@", @[MVNetworkTook(214), MVNetworkTook(330)])] componentsJoinedByString:@", "];
+  MVCheck(@"endpoints: a screen reader hears all of it in words", [says isEqual:want], says);
+}
+
+/// By how long, the one with the slowest call is on top, its calls in that order too; and with no groups again the order
+/// a person chose stands.
+static void checkSorted(MVNetworkPane *pane, MVNetworkTable *list) {
+  [pane choose:@"networkSortMs"];
+  NSString *slowest = stands(list);
+  [list turnGroup:@"GET api.test/v2/orders/{id}"];
+  NSString *open = stands(list);
+  MVCheckNetworkGroupsHigh(list, @"and under one opened in the pass the list was sorted in");
+  [pane choose:@"networkByNone"];
+  NSString *flat = stands(list);
+  [pane choose:@"networkSortAt"];
+  MVCheck(@"endpoints: sorted by how long the slowest stands first, among the endpoints, in one and in a list of no groups, which keeps the order chosen", [slowest isEqual:@"+POST/v1/intents +GET/v2/orders/{id} +GET/v2/feed +PUT/v2/orders/{id}"] && [open isEqual:@"+POST/v1/intents -GET/v2/orders/{id} #6 #4 #2 +GET/v2/feed +PUT/v2/orders/{id}"] && [flat isEqual:@"#3 #6 #4 #2 #1 #5"] && [stands(list) isEqual:@"#1 #2 #3 #4 #5 #6"], [@[slowest, open, flat] componentsJoinedByString:@" | "]);
+}
+
+/// The whole capture's of each where the parent counted it, and what is listed of it where a person narrowed the list.
+static void checkWhole(MVNetworkPane *pane, MVNetworkTable *list) {
+  NSMutableDictionary *told = [MVNetworkProbing(calls()) mutableCopy];
+  told[@"total"] = @900;
+  told[@"counts"] = @{@"total": @900,
+                      @"failed": @31,
+                      @"hosts": @{},
+                      @"endpoints": @{@"GET api.test/v2/orders/{id}": @[@420, @30, @187, @2400]}};
+  [pane choose:@"networkByEndpoint"];
+  [list closeAll:YES];
+  [pane show:told];
+  NSString *whole = drawn(list, 1);
+  pane.filter.words = @"orders";
+  NSString *open = stands(list), *listed = drawn(list, 0);
+  pane.filter.words = @"";
+  NSString *of = [@[@"GET /v2/orders/{id}", MVFormat(@"%@ failed", @[@"30"]), MVFormat(@"%@ requests", @[@"420"]), @"api.test", MVFormat(@"avg %@ · max %@", @[MVNetworkTook(187), MVNetworkTook(2400)])] componentsJoinedByString:@"|"];
+  MVCheck(@"endpoints: a row counts the whole capture's, and of a list narrowed what is listed, every one open; one host's alone is not said", [whole isEqual:of] && [open isEqual:@"-GET/v2/orders/{id} #2 #4 #6 -PUT/v2/orders/{id} #5"] && [listed hasPrefix:[NSString stringWithFormat:@"GET /v2/orders/{id}|%@|%@||", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])]] && [stands(list) hasPrefix:@"+GET/v2/feed +GET/v2/orders/{id}"], [@[whole, open, listed, stands(list)] componentsJoinedByString:@" ; "]);
+  [pane show:MVNetworkProbing(calls())];
+}
+
+/// With no mouse: down to a closed row, into it, and out again; and what a card shows follows.
+static void checkByKeys(MVNetworkPane *pane, MVNetworkTable *list) {
+  [list closeAll:YES];
+  [list selectKeys:@[]];
+  press(list, NSDownArrowFunctionKey);
+  press(list, NSDownArrowFunctionKey);
+  NSString *to = chosen(list);
+  // told again as a capture runs, the row the keys are at is kept
+  [pane show:MVNetworkProbing(calls())];
+  NSString *kept = chosen(list);
+  press(list, NSRightArrowFunctionKey);
+  NSString *in = chosen(list), *open = stands(list);
+  press(list, NSDownArrowFunctionKey);
+  NSString *next = chosen(list);
+  press(list, NSLeftArrowFunctionKey);
+  NSString *out = chosen(list), *closed = stands(list);
+  NSView *card = [pane valueForKey:@"_detailView"];
+  BOOL gone = !card || card.isHiddenOrHasHiddenAncestor;
+  press(list, 13);
+  NSString *entered = chosen(list);
+  MVCheck(@"endpoints: the arrow keys stop at a closed row, open it on its first call and close it again, and Return opens it", [to isEqual:@"/v2/orders/{id}"] && [kept isEqual:to] && [in isEqual:@"2"] && [open hasPrefix:@"+GET/v2/feed -GET/v2/orders/{id} #2 #4 #6"] && [next isEqual:@"4"] && [out isEqual:to] && [closed hasPrefix:@"+GET/v2/feed +GET/v2/orders/{id} +POST"] && gone && [entered isEqual:@"2"], [@[to, kept, in, next, out, entered, open, closed] componentsJoinedByString:@" | "]);
+  // a click chooses no group's row, and what is opened from elsewhere opens its endpoint
+  BOOL unchosen = ![list.tableView.delegate tableView:list.tableView shouldSelectRow:0];
+  [list closeAll:YES];
+  [pane chooseRequest:@"5"];
+  MVCheck(@"endpoints: a click chooses none of their rows, and a request opened from outside the list opens its endpoint", unchosen && [chosen(list) isEqual:@"5"] && [stands(list) hasSuffix:@"-PUT/v2/orders/{id} #5"], stands(list));
+  [list selectKeys:@[]];
+}
+
+/// The menu over the list and the menu bar's say how it stands, and the mark on the first puts it back.
+static void checkMenu(MVNetworkPane *pane, MVNetworkTable *list, MVScopeMenu *menu) {
+  NSMutableArray<NSString *> *on = [NSMutableArray array], *names = [NSMutableArray array];
+  for (NSMenuItem *item in menu.list.itemArray) {
+    if (!item.identifier) continue;
+    [names addObject:item.identifier];
+    if ([pane validateMenuItem:item] && item.state == NSControlStateValueOn) [on addObject:item.identifier];
+  }
+  menu.onClear();
+  MVCheck(@"endpoints: the menu over the list has the groups and the orders, what holds checked, and the mark on it lists the requests with no groups", [names isEqual:(@[@"networkByNone", @"networkByHost", @"networkByEndpoint", @"networkFold", @"networkSortAt", @"networkSortMs", @"networkSortStatus", @"networkSortSize"])] && [on isEqual:(@[@"networkByEndpoint", @"networkSortAt"])] && list.grouping == MVNetworkGroupingNone && [menu.title isEqual:MVWord(@"Group")], [NSString stringWithFormat:@"%@ on %@, %@", names, on, menu.title]);
+}
+
+void MVCheckNetworkEndpoints(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  [pane show:MVNetworkProbing(calls())];
+  MVPump(0.05);
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  MVScopeMenu *menu = (MVScopeMenu *)MVFindControl(pane, @"networkGroupOf");
+  checkRows(pane, list, menu);
+  checkSorted(pane, list);
+  checkWhole(pane, list);
+  checkByKeys(pane, list);
+  checkMenu(pane, list, menu);
+  [pane leaveHome];
+}

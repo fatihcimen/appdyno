@@ -175,7 +175,7 @@ describe.runIf(shots)('the hub, looked at', () => {
   }, 240_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     ctx.close();
@@ -205,7 +205,10 @@ describe.runIf(shots)('the hub, looked at', () => {
       await looked('list-chosen-820');
       poke({ size: [1240, 820] });
     }
-    for (const title of ['Connect a Phone', 'Goals', 'Tools', 'AI Clients', 'Help']) {
+    // a page no row of the sidebar names while a phone is there
+    poke({ place: 'Connect a Phone' });
+    await looked('place-connect-a-phone');
+    for (const title of ['Goals', 'Tools', 'AI Clients', 'Help']) {
       expect(await clicked({ clickRow: title }), title).toBe(true);
       await looked(`place-${title.replaceAll(' ', '-').toLowerCase()}`);
     }

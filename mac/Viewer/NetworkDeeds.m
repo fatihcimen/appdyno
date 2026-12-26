@@ -1,5 +1,5 @@
 // What can be done to one request of the Network window, written once: each by the name the parent takes it by, its
-// words and its key where it has one, in groups, what a person does most first. The card's Actions, a row's menu and the menu
+// words and its key where it has one, in groups, what a person does most first. The card's More, a row's menu and the menu
 // bar's Network menu are each made from this list, so that an act cannot be in one and missing from another.
 #import "Network.h"
 #import "Words.h"
@@ -27,6 +27,7 @@ static const MVDeedRow kDeeds[] = {
     {"networkUrlSession", "Copy as URLSession", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkOnlyHost", "Show Only This Host", 0, 0, "line.3.horizontal.decrease.circle"},
+    {"networkHideHost", "Hide This Host", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkRepeat", "Repeat", '\r', kCmd, "arrow.clockwise"},
     {"networkEditRepeat", "Edit and Repeat", '\r', kCmd | kOpt, NULL},
@@ -35,7 +36,10 @@ static const MVDeedRow kDeeds[] = {
     {"networkHoldFrom", "Pause Requests Like This", 0, 0, NULL},
     {"networkHoldAnswers", "Pause Answers Like This", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
-    {"networkCompare", "Compare", 'd', kCmd | kShift, "arrow.left.arrow.right"},
+    {"networkCompare", "Compare with Earlier", 'd', kCmd | kShift, "arrow.left.arrow.right"},
+    {NULL, NULL, 0, 0, NULL},
+    {"networkPin", "Keep", 0, 0, "bookmark"},
+    {"networkSaveSome", "Save as HAR…", 's', kCmd | kShift, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt, "macwindow"},
 };

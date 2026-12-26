@@ -1,4 +1,5 @@
 export { opsFor, flowsFor, type OpData, type OpFields, type OpName } from './registry.js';
+export { DevicesOut } from './schemas.js';
 export { paramsOf } from './flow/ops.js';
 export type { ReplayOptions } from './flow/runner.js';
 export { envValues } from './flow/shared.js';
@@ -99,14 +100,21 @@ export {
 } from './network-capture.js';
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
-export { detailLines, shownEntry, wentWrong } from './network-answer.js';
-export { HAR_DIR } from './network-save.js';
+export { hiddenRules, takenBy } from './network-look.js';
+export { detailLines, shownEntry, wentWrong, windowCounts } from './network-answer.js';
+export { HAR_DIR, saveHar } from './network-save.js';
+export { harAgain } from './network-har-again.js';
+export { sentBody } from './network-kept.js';
+export { messagesTold } from './network-messages.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
 export { openHar, type HarFile } from './network-har-file.js';
-export { GRAPHQL_ERRORS, heardOperations } from './network-graphql.js';
-export { harFind } from './network-har-find.js';
+export { bodyOperation, graphqlParts, heardOperations, queryOperation } from './network-graphql.js';
+export { harFind, type HeldIn } from './network-har-find.js';
+export { captureDetail, type Detail } from './network-detail.js';
+export { captureFind } from './network-live-find.js';
 export { shapeOf } from './network-body.js';
+export { endpointKey } from './network-list.js';
 export { whatDiffers } from './network-diff.js';
 export { answerWatches } from './watch.js';
 export {

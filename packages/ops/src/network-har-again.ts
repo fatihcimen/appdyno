@@ -1,3 +1,5 @@
+import { wholeSize } from './network-kept.js';
+import { messagesAgain } from './network-messages.js';
 import { detailOf, eachEntry, PHASES, queryOf, reasonOf, type HarEntry } from './network-har.js';
 
 type Clean = (text: string) => string;
@@ -8,16 +10,6 @@ const pairOf = ({ name = '', value = '' }: Pair, clean: Clean, joint: string) =>
   name,
   value: clean(`${name}${joint}${value}`).slice(name.length + joint.length),
 });
-
-type Messages = NonNullable<HarEntry['_webSocketMessages']>;
-/** A WebSocket's messages: a text cleaned, and bytes by their type alone, as a capture's are written. */
-const messagesOf = (list: Messages, clean: Clean) =>
-  list.map(({ type, time, opcode, data = '' }) => ({
-    type,
-    time,
-    opcode,
-    data: opcode === 1 ? clean(data) : '',
-  }));
 
 /**
  * One request of a HAR as another HAR holds it: each part the format has, as the first gave it but for what is hidden
@@ -31,6 +23,7 @@ function again(e: HarEntry, clean: Clean) {
   const url = clean(request.url ?? '');
   const coded = content.encoding === 'base64' && !!content.text;
   const text = coded ? detailOf({ response: { content } }, Infinity).responseBody : content.text;
+  const [sentText, gotText] = [sent?.text, text].map((b) => b && clean(b));
   const error = reasonOf(e);
   const { _id: id, _how: how } = e;
   return {
@@ -46,13 +39,13 @@ function again(e: HarEntry, clean: Clean) {
         headers: (request.headers ?? []).map((h) => pairOf(h, clean, ': ')),
         queryString: queryOf(url),
         headersSize: request.headersSize ?? -1,
-        bodySize: request.bodySize ?? -1,
+        bodySize: wholeSize(request.bodySize, sent?.text, sentText) ?? -1,
         ...(sent && {
           postData: {
             mimeType: sent.mimeType,
-            ...(sent.text === undefined
+            ...(sentText === undefined
               ? { params: (sent.params ?? []).map((p) => pairOf(p, clean, '=')) }
-              : { text: clean(sent.text) }),
+              : { text: sentText }),
           },
         }),
       },
@@ -63,9 +56,9 @@ function again(e: HarEntry, clean: Clean) {
         cookies: [],
         headers: (response.headers ?? []).map((h) => pairOf(h, clean, ': ')),
         content: {
-          size: content.size,
+          size: wholeSize(content.size, text, gotText),
           mimeType: content.mimeType,
-          ...(text !== undefined && { text: clean(text) }),
+          ...(gotText !== undefined && { text: gotText }),
         },
         redirectURL: clean(response.redirectURL ?? ''),
         headersSize: response.headersSize ?? -1,
@@ -77,9 +70,7 @@ function again(e: HarEntry, clean: Clean) {
       ...((typeof id === 'number' || typeof id === 'string') && { _id: id }),
       ...(typeof how === 'string' && { _how: clean(how) }),
       ...(error !== undefined && { _error: clean(error) }),
-      ...(e._webSocketMessages && {
-        _webSocketMessages: messagesOf(e._webSocketMessages, clean),
-      }),
+      ...messagesAgain(e, clean),
     },
   };
 }

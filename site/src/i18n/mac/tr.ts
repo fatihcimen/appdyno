@@ -10,7 +10,7 @@ export const tr: MacWords = {
   sub: 'Bir ajan cihazı kullanırken siz de dokunun. Uygulamanızın çalışırken ne kadar kaynak harcadığını ve yaptığı her isteği görün.',
   get: 'Edinin',
   brew: 'Ya da Homebrew ile:',
-  dmg: 'Uygulamayı Applications’a sürükleyin, menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın.',
+  dmg: 'Uygulamayı Applications’a sürükleyin. Cihazlarınızı bir yapay zekâ uygulaması da kullansın isterseniz kenar çubuğunda Yapay Zekâ İstemcileri’ni açın, kullandığınızı ekleyin ve onu yeniden başlatın.',
   download: 'Mac için indirin',
   needs:
     'Apple silicon, macOS 13.5 ya da daha yenisi. Node uygulamayla birlikte gelir, onun için başka bir şey kurmazsınız.',

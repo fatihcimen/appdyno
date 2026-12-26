@@ -3,6 +3,7 @@
 #import "Open.h"
 #import "NetworkPane.h"
 #import "Place.h"
+#import "Recent.h"
 #import "RunPage.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -22,8 +23,13 @@ void MVChooseFile(NSWindow *window, NSString *message, NSArray<NSString *> *kind
                 }];
 }
 
+NSString *_Nullable MVFileIn(NSPasteboard *board, NSArray<NSString *> *kinds) {
+  NSArray<NSURL *> *urls = [board readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+  return urls.count == 1 && [kinds containsObject:urls[0].pathExtension.lowercaseString] ? urls[0].path : nil;
+}
+
 NSArray<NSString *> *MVOpenKinds(BOOL device) {
-  return device ? @[@"html", @"har", @"flow"] : @[@"html"];
+  return device ? @[@"html", @"har", @"flow"] : MVHarKinds();
 }
 
 NSArray<NSString *> *MVHarKinds(void) {
@@ -31,9 +37,7 @@ NSArray<NSString *> *MVHarKinds(void) {
 }
 
 NSString *MVOpenName(NSArray<NSString *> *kinds) {
-  BOOL flow = [kinds containsObject:@"flow"], har = [kinds containsObject:@"har"];
-  return MVWord(flow ? @"Open Report, HAR or Flow…" : har ? @"Open HAR or Report…"
-                                                          : @"Open Report…");
+  return MVWord([kinds containsObject:@"flow"] ? @"Open Report, HAR or Flow…" : @"Open HAR or Report…");
 }
 
 @implementation MVWindow (Open)
@@ -47,8 +51,13 @@ NSString *MVOpenName(NSArray<NSString *> *kinds) {
   });
 }
 
+- (BOOL)opensFlows {
+  return YES;
+}
+
 - (void)openFile:(NSString *)file {
   NSString *kind = file.pathExtension.lowercaseString;
+  [MVRecentFiles opened:file];
   if ([kind isEqual:@"har"]) {
     [self showPane:MVPaneNetwork];
     [_inspector.network openWindow:YES];

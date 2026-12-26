@@ -7,12 +7,16 @@ const MVWordRow MVWordTablePerf[] = {
     {"Frames each second: 60 is smooth on a 60 Hz screen; Still means no motion", "Saniyedeki kare: 60 Hz ekranda 60 akıcıdır; Durgun, hareket yok demektir"},
     {"Share of one core the app uses. Under 60% is good; over 90% slows the app", "Uygulamanın kullandığı tek çekirdek payı. %60'ın altı iyidir; %90'ın üstü uygulamayı yavaşlatır"},
     {"Memory the app holds now. A line that only climbs as steps repeat is a leak", "Uygulamanın şu an tuttuğu bellek. Adımlar yinelenirken hep yükselen bir çizgi sızıntıdır"},
+    {"Frames that came late each second. More than 3 is poor", "Her saniye geç gelen kareler. 3'ten fazlası kötüdür"},
+    {"Frames that took longer than 700 ms. A person sees each as a freeze", "700 ms'den uzun süren kareler. Her biri donma olarak görülür"},
+    {"What the app receives each second", "Uygulamanın her saniye aldığı veri"},
     {"Last minute: %@–%@, average %@ while something moved", "Son dakika: %1$@–%2$@, bir şey hareket ederken ortalama %3$@"},
     {"Last minute: %@–%@, average %@", "Son dakika: %1$@–%2$@, ortalama %3$@"},
     {"Last minute: still", "Son dakika: hareketsiz"},
     // whose readings they are
     {"No app of yours is in front", "Önde sizin bir uygulamanız yok"},
-    {"Open one of your apps on the device: its frame rate, CPU and memory show here.", "Cihazda uygulamalarınızdan birini açın: kare hızı, işlemci ve belleği burada görünür."},
+    {"Open one of your apps", "Uygulamalarınızdan birini açın"},
+    {"Its frame rate, CPU and memory show here.", "Kare hızı, işlemcisi ve belleği burada görünür."},
     // why a reading is not read, in a person's words
     {"Its frame rate shows after Measure Scroll, which restarts the app to count its frames.", "Kare hızı, uygulamayı karelerini saymak için yeniden başlatan Kaydırmayı Ölç'ten sonra görünür."},
     {"Counting starts with the next second.", "Sayım bir sonraki saniyeyle başlar."},

@@ -9,6 +9,7 @@ import {
   setThrottle,
   type Capture,
 } from './network-capture.js';
+import { captureDetail } from './network-detail.js';
 import { ruleFromRequest, rulesFromFile, rulesFromHar } from './network-from.js';
 import { checkApp } from './policy.js';
 import type { Session } from './session.js';
@@ -46,7 +47,7 @@ export type Setting = {
  */
 export function networkSetting(
   ctx: ServerContext,
-  { clean, detailOf, controlAnswer }: ReturnType<typeof networkAnswers>,
+  { clean, controlAnswer }: ReturnType<typeof networkAnswers>,
 ) {
   /**
    * Rules of what was answered, a request of the capture that runs by its id or each answer of a HAR file, or the rules
@@ -69,7 +70,7 @@ export function networkSetting(
       );
     const one = (await readCapture(s, now, true))?.entries.find((e) => e.id === Number(from));
     if (!one) throw new ToolError(`no request ${from} in this capture`, 'NOT_FOUND');
-    const detail = await detailOf(s, now)(Number(from));
+    const detail = await captureDetail(s, now)(Number(from));
     return ruleFromRequest(ctx.policy, one, detail, clean, asked.overwrite);
   };
 
@@ -97,7 +98,13 @@ export function networkSetting(
         ? undefined
         : action === 'mock'
           ? // what was made of answers joins the rules that are there, unless rules came with it to replace them
-            await setRules(s, ctx.policy, target, lines, add ?? rules === undefined, rule, bodies)
+            await setRules(s, ctx.policy, target, lines, {
+              add: add ?? rules === undefined,
+              rule,
+              bodies,
+              // set again, a recording is played from its first answer, as the notes say
+              anew: made?.lines,
+            })
           : await setThrottle(s, target, throttle ?? 'full', bodies);
     const kept = keeps ? await setKept(s, target, { strict, unmatched }, bodies) : undefined;
     const capture = must(kept?.capture ?? set?.capture, 'the capture');

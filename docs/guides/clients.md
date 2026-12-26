@@ -32,7 +32,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications. Then:
 
 1. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, the hub's room shows a welcome with the three first steps, each with the button that does it and a tick once it is done, wherever you did it: run a device, connect your AI client, try a prompt. Skip puts it away, and Help → Welcome shows it again.
-2. In the menu bar, choose Add to All AI Clients. Restart your client, and ask it to list the devices.
+2. If you want an AI client to drive your devices, open AI Clients in the sidebar and choose Add beside the one you use. Restart that client, and ask it to list the devices. The app works without one.
 
 **The first open.** A release is signed with a Developer ID and notarized by Apple, so a double click opens it. macOS asks once whether to open an app from the internet: click Open.
 
@@ -107,7 +107,7 @@ Flags go at the end of `args`. For example `"--device", "emulator-5554"`, or `"-
 
 ### From the hub
 
-**Connect a Phone** in the hub's sidebar takes a phone through USB debugging or Trust, one step at a time, by what the phone itself says. It asks only what the phone in your hand needs, and offers AI Clients when it is done. **Tools** adds this server to every client at once: Add to All AI Clients shows the lines first.
+**Connect a Phone**, in the **+** menu over the hub's sidebar, takes a phone through USB debugging or Trust, one step at a time, by what the phone itself says. It asks only what the phone in your hand needs, and offers AI Clients when it is done. **Tools** adds this server to every client at once: Add to All AI Clients shows the lines first.
 
 **AI Clients** in the hub's sidebar lists every client here, each as it truly stands:
 
@@ -122,7 +122,9 @@ Flags go at the end of `args`. For example `"--device", "emulator-5554"`, or `"-
 
 **Add** and **Remove** go by the code of `appdyno install`. The exact lines show first, and nothing is written until the second click. Only that entry changes, and a backup stays beside the file. **Undo** takes that one entry back, flags and all, and does not restore the backup, as a client may have written its file since.
 
-**Test** runs what the client's entry runs, as far as asking for its list of tools, and says what it found and what to do next. It calls no tool, so it touches no device and does not count as the client's call. A client opened from the Dock is tried with the short `PATH` the Dock gives it, and an entry that runs a command by name is said to fail there, untried, with Update beside it, which writes the command's full path and a `PATH` with Node. A client a terminal starts is tried with your terminal's `PATH`: the app asks your login shell for it once, so it finds what Homebrew, nvm, mise, Volta or Bun put there. A command it still cannot find is said by name, with where it looked.
+**Test** checks four things in turn, each on a line of its own as it is found: Appdyno is in the client's settings file, what that entry runs starts and lists its tools, when the client last called a tool, and which device is free for it to read. Up to there it only lists the devices and touches none. **Read Its Screen**, beside that device's name, has the client's own server read that one screen, which shows that the whole way to a device works. The device is the one you last chose in the sidebar; otherwise a simulator or an emulator that runs and that nobody holds, never a phone you did not choose. Where a step fails, Test says at which one and what to do next. Its own calls do not count as the client's. For a client in a browser it asks the server on this Mac for its tools and reads no screen, as a call would take the server from your client.
+
+A client opened from the Dock is tried with the short `PATH` the Dock gives it, and an entry that runs a command by name is said to fail there, untried, with Update beside it, which writes the command's full path and a `PATH` with Node. A client a terminal starts is tried with your terminal's `PATH`: the app asks your login shell for it once, so it finds what Homebrew, nvm, mise, Volta or Bun put there. A command it still cannot find is said by name, with where it looked.
 
 How it knows: the server keeps, for each client, the name and version it gave, whether it came over stdio or HTTP, and the time of its last call, in `~/Library/Caches/appdyno/clients`, and nothing it sent. A client that is not in this list still gets a row of its own once it has called. The names were read from each client's own call where one could be made: see [What this was tried on](#what-this-was-tried-on). Taking a client out forgets its calls.
 
@@ -296,7 +298,7 @@ Before you open a tunnel:
 
 ### The HTTP server
 
-The hub does all of this from AI Clients, under In a Browser. Start Server runs the same command in a process of its own, from port 8765 or the next free one, and says the address. The token stays hidden until you ask, it goes to the server by its environment, and it is kept in the state folder with mode 0600, so a saved connector goes on working. New Token replaces it, for a token that got out. The server ends with the hub, however the hub ends.
+The hub does all of this from AI Clients, under HTTP Server. Start Server runs the same command in a process of its own, from port 8765 or the next free one, and says the address. The token stays hidden until you ask, it goes to the server by its environment, and it is kept in the state folder with mode 0600, so a saved connector goes on working. New Token replaces it, for a token that got out. The server ends with the hub, however the hub ends.
 
 By hand, `appdyno mcp --http` serves the same tools over MCP's Streamable HTTP. It is off unless you ask for it, and only listens on this Mac:
 

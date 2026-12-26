@@ -8,7 +8,7 @@ import {
   type PrefType,
 } from '@appdyno/core';
 import { z } from 'zod';
-import { keyed } from './network-check.js';
+import { keyed } from './network-has.js';
 import { redactLog, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import type { Whose } from './conditions-change.js';
@@ -130,7 +130,7 @@ export function redactData(policy: Policy, text: string) {
 function dataText(base64: string) {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(base64, 'base64'));
-    // eslint-disable-next-line no-control-regex -- what a person cannot read is no text
+    // oxlint-disable-next-line no-control-regex -- what a person cannot read is no text
     return text && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text) ? text : undefined;
   } catch {
     return undefined;

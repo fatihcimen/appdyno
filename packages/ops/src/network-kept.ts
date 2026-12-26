@@ -36,8 +36,25 @@ const valueOf = (headers: Record<string, string> = {}, name: string) =>
     .find(([k]) => k.toLowerCase() === name)?.[1]
     .trim();
 
+/** What an app sent its body compressed by; none where it was sent as it is. */
+export function packedBy({ requestHeaders }: NetworkDetail) {
+  const by = valueOf(requestHeaders, 'content-encoding');
+  return by && by.toLowerCase() !== 'identity' ? by : undefined;
+}
+
+/**
+ * The body a request was sent with, where its text can be sent again: whole, and not compressed, as what is kept of
+ * such bytes is no text of them.
+ */
+export function sentBody(d: NetworkDetail) {
+  const { requestBody: text, requestBodySize: size = 0 } = d;
+  return text === undefined || size > Buffer.byteLength(text) || packedBy(d) ? undefined : text;
+}
+
 /** Of a socket's or a stream's messages, how many were kept, or are no text. */
 function lackingMessages(e: NetworkEntry, d: NetworkDetail) {
+  // a file of another's making that has a socket and none of what it said
+  if (!d.messages && !e.messages) return 'its messages were not kept';
   const kept = d.messages ?? [];
   const all = Math.max(kept.length, e.messages ? e.messages.in + e.messages.out : 0);
   if (kept.length < all) return `${kept.length} of its ${all} messages were kept`;
@@ -65,9 +82,8 @@ export function lacking(
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]
       : [d.responseBody, d.responseBodySize, d.responseHeaders];
   // an answer is opened as it is kept; what an app sent is kept as it was sent
-  const packed = side === 'request' ? valueOf(headers, 'content-encoding') : undefined;
-  if (text !== undefined && packed && packed.toLowerCase() !== 'identity')
-    return `its request body was sent as ${packed}`;
+  const packed = side === 'request' ? packedBy(d) : undefined;
+  if (text !== undefined && packed) return `its request body was sent as ${packed}`;
   const first = (kept: number) =>
     `the first ${kept} B of its ${side} body${size === undefined ? '' : `'s ${size}`} were kept`;
   if (text === undefined) {
@@ -78,8 +94,29 @@ export function lacking(
       ? undefined
       : `its ${side} body (${size} B) was not kept, or is no text`;
   }
+  return isCut(text, size) ? first(Buffer.byteLength(text)) : undefined;
+}
+
+/**
+ * Whether a body's text is a part of what came: its size is what came, which of a compressed answer is less than its
+ * text, so that one as long as the most kept is cut too.
+ */
+function isCut(text: string, size: number | undefined) {
   const kept = Buffer.byteLength(text);
-  // its size is what came, which of a compressed answer is less than its text: one as long as the most kept is cut too
   const full = kept > BODY_CAP - 4 && kept <= BODY_CAP && size !== undefined && size !== kept;
-  return (size ?? 0) > kept || full ? first(kept) : undefined;
+  return (size ?? 0) > kept || full;
+}
+
+/**
+ * A body's size as a file has it beside `written`, its text with what must be hidden so: of a text kept whole no more
+ * than what is written of it, as a size above the text says that it was cut.
+ */
+export function wholeSize(
+  size: number | undefined,
+  text: string | undefined,
+  written: string | undefined,
+) {
+  if (size === undefined || text === undefined || written === undefined || isCut(text, size))
+    return size;
+  return Math.min(size, Buffer.byteLength(written));
 }

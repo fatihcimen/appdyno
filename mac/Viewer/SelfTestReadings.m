@@ -4,6 +4,7 @@
 #import "Poke.h"
 #import "Readings.h"
 #import "SelfTest.h"
+#import "SelfTestSweepRules.h"
 #import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -93,7 +94,7 @@ static void checkNone(void) {
   BOOL hidden = YES;
   for (MVTrend *trend in [pane valueForKey:@"_trends"]) hidden = hidden && trend.view.hidden;
   NSButton *apps = MVFindControl(away, @"pane:Apps"), *install = MVFindControl(away, @"install");
-  MVCheck(@"performance: with no app in front one card says what to open, with Open Apps and Install App…, where three cards said a dash", hidden && !away.hidden && [apps.title isEqual:@"Open Apps"] && [install.title isEqual:@"Install App…"], [NSString stringWithFormat:@"cards %@, the one %@", hidden ? @"hidden" : @"shown", away.hidden ? @"hidden" : @"shown"]);
+  MVCheck(@"performance: with no app in front one empty state says what to open, with Open Apps and Install App…, where three cards said a dash", hidden && !away.hidden && [apps.title isEqual:@"Open Apps"] && [install.title isEqual:@"Install App…"], [NSString stringWithFormat:@"cards %@, the one %@", hidden ? @"hidden" : @"shown", away.hidden ? @"hidden" : @"shown"]);
   // an iPhone this build cannot read names no app either: that is no empty state, and each card says why
   [pane show:absent(@"this build holds no way to read an iPhone so")];
   MVTrend *frames = trendOf(pane, @"fps"), *memory = trendOf(pane, @"memoryMb");
@@ -140,6 +141,27 @@ static void checkNoneOpensApps(void) {
   });
   MVCheck(@"performance: a real click on Open Apps shows the Apps pane, where an app is opened", window.inspector.chosen == MVPaneApps, [NSString stringWithFormat:@"pane %ld", (long)window.inspector.chosen]);
   [window.nsWindow orderOut:nil];
+}
+
+void MVSweepNumbers(MVWindow *window) {
+  [window toggleHud];
+  MVSweepLook(window.nsWindow, @"window: the numbers beside it");
+  // read a while: each way a reading stands, and one the device cannot give
+  for (int at = 0; at < 24; at++) {
+    NSDictionary *read = @{@"at": @(at * 1000),
+                           @"app": @"dev.appdyno.fixture",
+                           @"fps": @(at % 7 ? 60 : 41),
+                           @"framesDrawn": @60,
+                           @"jankyFrames": @(at % 7 ? 1 : 9),
+                           @"frozenFrames": @0,
+                           @"cpuPercent": @(48 + at),
+                           @"memoryMb": @(198 + at / 2.0),
+                           @"absent": @{@"networkInKbps": @"Too slow to read each second here"}};
+    [window showPerf:@{@"sample": read,
+                       @"noise": @[@"mirrored"]}];
+  }
+  MVSweepLook(window.nsWindow, @"window: the numbers beside it, read");
+  [window toggleHud];
 }
 
 void MVSweepPerf(MVWindow *window) {
@@ -212,6 +234,10 @@ static void checkJudged(void) {
   for (MVTrend *trend in [pane valueForKey:@"_trends"]) told = told && trend.view.toolTip.length > 40;
   NSButton *dashboard = MVFindControl(pane, @"dashboard");
   MVCheck(@"performance: each card says what its reading is, and the dashboard what it opens", told && dashboard.toolTip.length, dashboard.toolTip);
+  NSMutableArray<NSString *> *tiled = [NSMutableArray array];
+  for (NSButton *measure in [pane valueForKey:@"_measures"])
+    if (![NSStringFromClass([[measure.subviews.firstObject subviews].firstObject class]) isEqual:@"MVInk"]) [tiled addObject:measure.identifier];
+  MVCheck(@"performance: a measure has a plain symbol before its name, and no coloured tile", !tiled.count, [tiled componentsJoinedByString:@", "]);
   MVTestTurkish(YES);
   [pane show:sample(@"dev.app", @{@"cpuPercent": @95,
                                   @"absent": @{@"fps": @"dev.app runs without the frame probe"}})];
@@ -244,7 +270,7 @@ static void checkShortPane(void) {
                        @"value": @"61 fps"}];
   MVTestTurkish(NO);
   [window display];
-  NSView *card = [pane valueForKey:@"_resultsCard"];
+  NSView *card = [pane valueForKey:@"_results"];
   MVList *list = [pane valueForKey:@"_results"];
   NSTableView *rows = list.documentView;
   NSRect last = [rows rectOfRow:rows.numberOfRows - 1];
@@ -265,9 +291,73 @@ static void checkShortHud(void) {
   NSScrollView *scroll = nil;
   for (NSView *part in hud.subviews)
     if ([part isKindOfClass:NSScrollView.class]) scroll = (NSScrollView *)part;
-  NSView *card = [[[hud valueForKey:@"_cards"] firstObject] valueForKey:@"pane"];
+  NSView *card = [[[hud valueForKey:@"_cards"] firstObject] valueForKey:@"view"];
   BOOL scrolls = scroll && NSHeight(scroll.documentView.frame) > NSHeight(scroll.frame) && NSContainsRect(hud.bounds, scroll.frame);
   MVCheck(@"hud: in a short window its cards scroll inside it, and each stands on a solid ground", scrolls && card.layer.backgroundColor && CGColorGetAlpha(card.layer.backgroundColor) == 1, [NSString stringWithFormat:@"%@ of %@", NSStringFromRect(scroll.documentView.frame), NSStringFromRect(scroll.frame)]);
+  [window close];
+}
+
+/// Scroll bars that always show, as with a mouse, stood on the cards' own room: a figure lost its last letters.
+static void checkHudBars(void) {
+  CGFloat wide = MVHudWide(NSScrollerStyleLegacy);
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, wide, 300) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVHud *hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, wide, 300)];
+  window.contentView = hud;
+  hud.hidden = NO;
+  for (NSView *part in hud.subviews)
+    if ([part isKindOfClass:NSScrollView.class]) ((NSScrollView *)part).scrollerStyle = NSScrollerStyleLegacy;
+  [hud show:@{@"sample": @{@"at": @1, @"fps": @60, @"framesDrawn": @60, @"jankyFrames": @0, @"frozenFrames": @0, @"cpuPercent": @72, @"memoryMb": @210, @"networkInKbps": @48}}];
+  [window layoutIfNeeded];
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (MVTrend *card in [hud valueForKey:@"_cards"])
+    for (NSTextField *words in @[card.title, card.now])
+      if (NSWidth(words.frame) < words.intrinsicContentSize.width - 1) [cut addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f)", words.stringValue, NSWidth(words.frame), words.intrinsicContentSize.width]];
+  MVCheck(@"hud: beside scroll bars that always show, each name and figure stands whole", !cut.count, [cut componentsJoinedByString:@"; "]);
+  [window close];
+}
+
+static BOOL sameColor(NSColor *one, NSColor *other) {
+  // a colour of the palette is made anew each time it is asked for
+  NSColor *mine = [one colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *its = [other colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  return mine && its && fabs(mine.redComponent - its.redComponent) + fabs(mine.greenComponent - its.greenComponent) + fabs(mine.blueComponent - its.blueComponent) < 0.01;
+}
+
+/// The numbers beside the device and those of the Performance pane had a design each: a symbol and the figure at the left
+/// in one, a dot and the figure at the right in the other, for the same readings.
+static void checkOneLook(void) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVHudWidth, 900) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVHud *hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 900)];
+  window.contentView = hud;
+  hud.hidden = NO;
+  for (int at = 1; at < 4; at++) [hud show:@{@"sample": @{@"at": @(at), @"fps": @58, @"framesDrawn": @58, @"jankyFrames": @1, @"frozenFrames": @0, @"cpuPercent": @72, @"memoryMb": @212, @"networkInKbps": @48}}];
+  [window layoutIfNeeded];
+  NSArray<MVTrend *> *cards = [hud valueForKey:@"_cards"];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  if (cards.count != 6) [wrong addObject:@"not six"];
+  for (MVTrend *own in MVTrends()) {
+    MVTrend *card = nil;
+    for (MVTrend *one in cards)
+      if ([one.field isEqual:own.field]) card = one;
+    if (![card.now.font isEqual:own.now.font] || ![card.title.font isEqual:own.title.font] || !sameColor(card.line.color, own.line.color) || !sameColor(card.dot, own.dot)) [wrong addObject:[own.field stringByAppendingString:@" looks another way"]];
+  }
+  for (MVTrend *card in cards) {
+    NSRect title = [card.title convertRect:card.title.bounds toView:nil], now = [card.now convertRect:card.now.bounds toView:nil], line = [card.line convertRect:card.line.bounds toView:nil], whole = [card.view convertRect:card.view.bounds toView:nil];
+    if (NSMinX(now) < NSMaxX(title) || NSMaxX(whole) - NSMaxX(now) > 14 || NSMaxY(line) > NSMinY(now)) [wrong addObject:[card.field stringByAppendingString:@" stands another way"]];
+  }
+  NSString *busy = @"";
+  for (MVTrend *card in cards)
+    if ([card.field isEqual:@"cpuPercent"]) busy = card.judged.isHiddenOrHasHiddenAncestor ? @"" : card.state.stringValue;
+  MVCheck(@"hud: the numbers beside the device look as the Performance pane's: a dot, the name, the figure at the end, the line under them", !wrong.count, [wrong componentsJoinedByString:@", "]);
+  MVCheck(@"hud: and say in words how each stands", [busy isEqual:@"Watch"], busy);
+  MVCheck(@"hud: one frame late is said as one", [[hud shownFor:@"jankyFrames"] isEqual:@"1 frame"] && [[hud shownFor:@"frozenFrames"] isEqual:@"0 frames"], [hud shownFor:@"jankyFrames"]);
+  // a screen that stands still for a second moves no card under it
+  CGFloat before = NSMinY(cards.lastObject.view.superview.frame) + NSHeight(cards.lastObject.view.superview.frame);
+  [hud show:@{@"sample": @{@"at": @5, @"fps": @0, @"framesDrawn": @0, @"jankyFrames": @0, @"frozenFrames": @0, @"cpuPercent": @2, @"memoryMb": @212, @"networkInKbps": @0}}];
+  [window layoutIfNeeded];
+  CGFloat after = NSMinY(cards.lastObject.view.superview.frame) + NSHeight(cards.lastObject.view.superview.frame);
+  MVCheck(@"hud: no card moves as the screen comes to a stop", fabs(before - after) < 0.5, [NSString stringWithFormat:@"%.1f, then %.1f", before, after]);
   [window close];
 }
 
@@ -315,6 +405,8 @@ void MVCheckReadings(void) {
   checkSight();
   checkRestarts();
   checkShortHud();
+  checkHudBars();
+  checkOneLook();
   checkScale();
   checkWhose();
   checkNone();

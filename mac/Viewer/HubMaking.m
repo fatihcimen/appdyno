@@ -29,7 +29,7 @@ static MVRow *makingRow(MVMaking *making) {
   row.key = [MVMakingKey stringByAppendingString:making.ask];
   row.symbol = [making.kind isEqual:@"emulator"] ? @"candybarphone" : @"iphone";
   if (making.ended) {
-    // the row stays a moment to say so, its tile gone as it is no device; a failure whole, with what to do
+    // the row stays a moment to say so; a failure whole, with what to do
     row.detail = making.ended;
     row.help = [NSString stringWithFormat:@"%@\n%@", making.title, making.ended];
     row.tint = making.failed ? MVOrange() : MVQuietColor();
@@ -37,7 +37,7 @@ static MVRow *makingRow(MVMaking *making) {
     row.wraps = making.failed;
     return row;
   }
-  row.tile = MVHueTile(0);
+  row.tint = MVQuietColor();
   row.waitsSince = making.since;
   // made, it starts, which the hub does by itself: a Stop then would stop nothing
   if (making.stopping || making.madeAs) {

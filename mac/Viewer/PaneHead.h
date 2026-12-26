@@ -13,8 +13,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithLine:(NSTextField *)line refresh:(nullable NSString *)name target:(nullable id)target action:(nullable SEL)action;
 /// What the pane shows and how it stands: what lasts until the pane says otherwise.
 @property(nonatomic, readonly) NSTextField *line;
-/// Refresh, which the Inspector stands at the end of the line of the pane's name while the pane shows; none where it has none.
+/// Refresh, at the end of the head's first line; none where the pane has none.
 @property(nonatomic, readonly, nullable) MVSymbolButton *refresh;
+/// Words over the line, the first a person reads.
+- (void)lead:(NSTextField *)words;
 /// Under the line: what came of an act, or why not, whole. Made the first time it says something.
 @property(nonatomic, readonly) MVAnswerView *band;
 /// The line says `words`, as given: words it says already take no pass of layout.
@@ -38,8 +40,8 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
 @interface MVRoomSplit : NSSplitView
 @end
 
-/// The first words a view holds, as the one line of an empty card, which a pane says anew as what it shows changes.
-NSTextField *_Nullable MVFirstWords(NSView *view);
+/// Quiet words in the middle of a card that shows nothing yet, as what to choose to see it there.
+NSTextField *MVHintIn(NSView *card);
 /// The room a column has to spare, taken only where nothing else in it takes it: a pane's foot stays at its foot.
 NSView *MVPaneGap(void);
 /// A pane's foot: `leading` at its leading edge, and `trailing` at its trailing one, the primary action last, as a Mac's

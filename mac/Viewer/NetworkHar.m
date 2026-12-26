@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "Open.h"
 #import "Place.h"
+#import "Recent.h"
 #import "RunPage.h"
 #import "Words.h"
 
@@ -14,31 +15,90 @@
   if (MVPlaceIsBehind() || !window) return;
   __weak MVNetworkPane *weak = self;
   MVChooseFile(window, @"Choose a run's report or a HAR file.", MVHarKinds(), ^(NSString *file) {
-    if ([file.pathExtension.lowercaseString isEqual:@"har"]) [weak openHar:file];
-    else MVOpenPage(file);
+    [weak take:file];
   });
 }
 
+/// A file chosen here or dropped on the window, listed in File › Open Recent as one opened from the menu is.
+- (void)take:(NSString *)file {
+  if (![file.pathExtension.lowercaseString isEqual:@"har"]) return MVOpenPage(file);
+  [MVRecentFiles opened:file];
+  [self openHar:file];
+}
+
+- (void)takeDrops {
+  self.wantsLayer = YES;
+  [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+}
+
+/// The window's edge says that what is held over it is taken there.
+- (void)ring:(BOOL)on {
+  self.layer.borderColor = MVColorIn(self, MVAccent()).CGColor;
+  self.layer.borderWidth = on ? 2 : 0;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+  BOOL takes = MVFileIn(sender.draggingPasteboard, MVHarKinds()) != nil;
+  [self ring:takes];
+  return takes ? NSDragOperationCopy : NSDragOperationNone;
+}
+
+- (void)draggingExited:(nullable id<NSDraggingInfo>)sender {
+  [self ring:NO];
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+  [self ring:NO];
+  NSString *file = MVFileIn(sender.draggingPasteboard, MVHarKinds());
+  if (file) [self take:file];
+  return file != nil;
+}
+
 - (void)openHar:(NSString *)file {
+  _refused = nil;
+  _asked = file.lastPathComponent;
   [self foot:@{@"sending": MVWord(@"Reading the HAR file")}];
+  if (_fileAlone) [self layOut];
   MVPaneSend(self, @{@"op": @"control", @"name": @"networkHar", @"file": file});
 }
 
 - (void)closeHar {
+  if (_fileAlone) return [_home close];
   MVPaneSend(self, @{@"op": @"control", @"name": @"networkHar"});
 }
 
-/// The HAR the list holds, by its name; nil, the capture's again. A request of one file is no request of another, nor
-/// of the capture, so what was asked of the one before is forgotten.
+- (void)heardOfFile:(NSDictionary *)m {
+  // a file that opened is its list; and with one open, the foot says why another does not take its place
+  _refused = [m[@"ok"] boolValue] || _har ? nil : [m[@"text"] description];
+  if (_refused || [m[@"ok"] boolValue]) [_answer clear];
+  [self layOut];
+}
+
+/// The HAR the list holds, by its name; nil, the capture's again.
 - (void)showHar:(nullable NSString *)har {
   if (!(har == _har || [har isEqual:_har])) {
-    _askedKey = _wholeKey = nil;
-    _parts = nil;
-    [_detailView forget];
-    [self closeRequests];
-    [self forgetSearch];
+    [self forgetSource];
+    // nor is a new request of its app one of a file
+    [_detailView leaveNew];
   }
   _har = [har copy];
+}
+
+/// The list is another source's from here on: a file, the capture a file stood over, or one begun anew. Each numbers its
+/// requests from the start, so none that was listed, chosen, kept, asked for or looked for in the one before is a
+/// request of it.
+- (void)forgetSource {
+  _askedKey = _wholeKey = _heldAsked = _messagesAsked = _writtenBeside = nil;
+  _parts = nil;
+  _sent = nil;
+  [_detailView forget];
+  [self closeRequests];
+  [self forgetSearch];
+  _told = _found = _past = @[];
+  _pins = nil;
+  _matched = nil;
+  _counts = nil;
+  [_list selectKey:nil];
 }
 
 /// The file's requests in the list, each read whole from it as one of a capture that keeps bodies is. What the capture
@@ -46,13 +106,13 @@
 /// a window that closes still asks first where it ends what others set.
 - (void)showHarList:(NSDictionary *)m {
   [self showHar:m[@"har"]];
-  _state.toolTip = nil;
   _keeps = YES;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _told = [m[@"entries"] isKindOfClass:NSArray.class] ? m[@"entries"] : @[];
   _found = @[];
   _matched = nil;
   _counts = nil;
+  [self takePins:m];
   _total = _told.count;
   _latest = 0;
   [self showTold];

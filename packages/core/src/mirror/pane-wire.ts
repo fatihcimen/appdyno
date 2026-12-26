@@ -63,6 +63,8 @@ export type PaneControl =
       headers?: string;
       body?: string;
     }
+  /** A request a person wrote, sent from this Mac: its headers a line each, and no more in it than is written. */
+  | { name: 'networkNew'; url: string; method: string; headers?: string; body?: string }
   /** A HAR file a person picked, opened in the Network pane to read; with no file, the one open closed. */
   | { name: 'networkHar'; file?: string }
   /**
@@ -71,12 +73,23 @@ export type PaneControl =
    */
   | { name: 'networkPhone'; act: 'on' | 'off' | 'fresh' | 'unpair'; address?: string };
 
-/** Where two requests differ: the part, the path in it, and each one's value as text, none where one lacks the place. */
-type NetworkPlace = { in: string; at?: string; was?: string; now?: string };
+/**
+ * Where two requests differ: the part, the path in it, and each one's value as text, none where one lacks the place.
+ * `types`: of two values that read alike and are not of one type. `always`: a header no two answers share.
+ */
+type NetworkPlace = {
+  in: string;
+  at?: string;
+  was?: string;
+  now?: string;
+  types?: [string, string];
+  always?: boolean;
+};
 
 /**
  * Two requests compared, the earlier as `was`: the places an agent's `diff=` names, how many more there are, the bodies
  * that are not both JSON by their sizes, those kept in part, and the headers, which an agent's lines leave out.
+ * `bodiless`: of a capture that keeps no bodies, which are then not compared.
  */
 export type NetworkCompared = {
   id: number;
@@ -87,8 +100,12 @@ export type NetworkCompared = {
   more?: number;
   unlike: { in: string; was?: number; now?: number }[];
   unsure: string[];
+  bodiless?: true;
   headers: NetworkPlace[];
 };
+
+/** Two that cannot be compared, and why, for the card that asked. */
+export type NetworkUncompared = { id: number; diff: number; why: string };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
@@ -98,21 +115,49 @@ export type NetworkToldMore = {
   platform?: string;
   /** A socket's or a stream's messages, as `networkMessages` asked for them. */
   messages?: unknown;
+  /**
+   * The form of a rule made of a request, as `networkMockFrom` asked for it, and what its body lacks of the answer:
+   * `none` of it was kept, or a `part`; and which requests a form's rule would take, as `networkRuleTry` asked, with how
+   * many are `unsure`, the rule's line, the form of one asked of as text, the id of one above that hides it, or what is
+   * wrong with it.
+   */
+  form?: unknown;
+  lacks?: 'none' | 'part';
+  trying?: {
+    turn: number;
+    ids?: number[];
+    unsure?: number;
+    rule?: string;
+    form?: unknown;
+    hiddenBy?: string;
+    wrong?: string;
+  };
   /** A held request in its parts, as `networkHeld` asked for it; and one to send again, as `networkRepeatForm` did. */
   held?: unknown;
   repeat?: unknown;
   /** The HAR file the list holds, by its name, in place of a capture's requests. */
   har?: string;
   /**
-   * What a search found in the headers and bodies of an open HAR's requests: for each word of `sought`, in their order,
-   * the part that holds it by the request's id; and how many requests the file left a body out of.
+   * What a search found in the headers and bodies of an open HAR's requests, or of a capture's: for each word of
+   * `sought`, in their order, the part that holds it by the request's id; how many requests the file left a body out of,
+   * and how many a capture keeps only in part. `unread`: they could not be looked in. `searching`: some are still to be,
+   * which the next list tells.
    */
   inside?: Record<string, string>[];
   bare?: number;
+  partly?: number;
+  unread?: boolean;
+  searching?: boolean;
   /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
   phone?: unknown;
   /** What a person's search looked for in this read, for the window to know its search is done. */
   sought?: { words?: string; failed?: boolean };
+  /**
+   * The requests a person keeps, by their ids, and those of them the list has no room for. Told with each list while
+   * any is kept, and by itself as one is kept or let go.
+   */
+  pins?: number[];
+  past?: unknown[];
   /** The scenarios of the project, its `appdyno-network/*.rules` by name, and the one whose rules hold. */
   scenarios?: string[];
   scenario?: string;
@@ -134,8 +179,8 @@ export type FlowTold = {
   steps?: unknown[];
   /** Why to look at the whole recording, as its end on another screen than its start. */
   end?: string;
-  /** A replay of `file`: under way, or how it ended, in how long and why. */
-  run?: { state: string; ms?: number; why?: string[]; detail?: string };
+  /** A replay of `file`: under way, or how it ended, in how long and why; `at`: the step it failed at, which it can go on from. */
+  run?: { state: string; ms?: number; why?: string[]; detail?: string; at?: number };
 };
 
 /** A measure that ended, as the Performance pane lists it. */

@@ -3,6 +3,7 @@
 #import <Foundation/Foundation.h>
 #include <fcntl.h>
 #import <objc/runtime.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -32,7 +33,6 @@ static NSObject *lock;
 static struct timespec controlChanged;
 static NSDictionary *control;
 static NSArray<NSDictionary *> *rules;
-static NSMutableDictionary<NSString *, NSNumber *> *ruleUses;
 /// A rule asks what a request's body holds: a body that comes by a stream is read before the rules are.
 static BOOL rulesReadBody;
 /// When the link is next free, down and up: requests in parallel share it.
@@ -139,6 +139,21 @@ static BOOL unreadable(NSURLRequest *request, NSData *body) {
   return body ? encoding && [encoding caseInsensitiveCompare:@"identity"] != NSOrderedSame : request.HTTPBodyStream != nil;
 }
 
+/// Whether a rule that runs out has a use left, and with `use` one of them taken. Counted in the capture's folder from
+/// when the rule was set, a byte for each: the app may start anew, or be more than one process, and the count goes on.
+static BOOL hasUse(NSDictionary *rule, BOOL use) {
+  if (!rule[@"times"]) return YES;
+  NSString *name = [NSString stringWithFormat:@"uses-%@-%@", rule[@"id"] ?: @"", rule[@"since"] ?: @0];
+  int fd = open([folder stringByAppendingPathComponent:name].fileSystemRepresentation, O_RDWR | O_CREAT | O_APPEND, 0600);
+  if (fd < 0) return NO;
+  flock(fd, LOCK_EX);
+  BOOL left = lseek(fd, 0, SEEK_END) < [rule[@"times"] integerValue];
+  if (left && use) left = write(fd, "1", 1) == 1;
+  // its lock goes with it
+  close(fd);
+  return left;
+}
+
 /// The first rule that takes this request, with the body it sends, and one use of it counted. `unasked`: the rule whose
 /// turn came before it and that asks what the body holds, where that could not be read.
 static NSDictionary *ruleFor(NSURLRequest *request, NSData *body, NSString **unasked) {
@@ -169,11 +184,10 @@ static NSDictionary *ruleFor(NSURLRequest *request, NSData *body, NSString **una
       }
       if (!asked) continue;
       NSString *ruleId = rule[@"id"] ?: @"";
-      NSInteger used = ruleUses[ruleId].integerValue;
-      if (rule[@"times"] && used >= [rule[@"times"] integerValue]) continue;
+      if (!hasUse(rule, NO)) continue;
       if (unread && [rule[@"has"] count] && !*unasked) *unasked = ruleId;
       if (!bodyHolds(rule[@"has"], unread ? nil : body)) continue;
-      ruleUses[ruleId] = @(used + 1);
+      if (!hasUse(rule, YES)) continue;
       return rule;
     }
   }

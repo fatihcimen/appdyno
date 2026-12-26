@@ -24,7 +24,7 @@ pnpm run ci         # lint, tipler, testler, derleme
 
 `pnpm run ci` temiz bir klonda çalışır; cihaz, Xcode projesi ya da JDK istemez.
 
-Bir cihaz üzerinde çalışmak için daha fazlası gerekir: iOS için Xcode; Android için `adb` ile birlikte Android SDK ve ajan ile ağ probe'u için bir JDK 25. İkisini bir kez derleyin, birini değiştirdiğinizde yeniden derleyin. Yayımlanan paketin kullanıcılarının JDK'ya ihtiyacı yoktur.
+Bir cihaz üzerinde çalışmak için daha fazlası gerekir: iOS için Xcode, pencerenin Swift'i için 16.3 ya da yenisi; Android için `adb` ile birlikte Android SDK ve ajan ile ağ probe'u için bir JDK 25. İkisini bir kez derleyin, birini değiştirdiğinizde yeniden derleyin. Yayımlanan paketin kullanıcılarının JDK'ya ihtiyacı yoktur.
 
 ```sh
 (cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease)
@@ -53,9 +53,9 @@ scripts/lint-native.sh                        # TypeScript olmayan her şey; Xco
 (cd ios/RunnerCore && swift test)             # iOS runner'ının çekirdeği
 ```
 
-`pnpm lint`, eslint'i ve `prettier --check`'i çalıştırır; `pnpm format` biçimi düzeltir. Aynı kontroller `.github/workflows/ci.yml` içinde de çalışır. eslint, bütün TypeScript ve JavaScript'i derleyicinin tipleriyle typescript-eslint'in `strictTypeChecked` ve `stylisticTypeChecked` kurallarına bağlı tutar. Tipler, lint'lediği her dosyayı kapsayan tek bir programındır, `tsconfig.eslint.json`; yeni bir kod klasörü onun `include`'una eklenir.
+`pnpm lint`, oxlint'i ve `prettier --check`'i çalıştırır; `pnpm format` biçimi düzeltir. Aynı kontroller `.github/workflows/ci.yml` içinde de çalışır. oxlint, bütün TypeScript ve JavaScript'i derleyicinin tipleriyle typescript-eslint'in `strictTypeChecked` ve `stylisticTypeChecked` kurallarına, her kuralı adıyla sayan `.oxlintrc.json` ile bağlı tutar. Tipler, dosyanın üstündeki klasörlerde onu kapsayan en yakın `tsconfig.json`'undur; yeni bir kod klasörü birinin `include`'una eklenir, `script-types.test.ts` de hiçbirinin kapsamadığı her dosyanın adını verir.
 
-`scripts/lint-native.sh`, `.mise.toml`'un sabitlediği linter'ları çalıştırır ve herhangi bir uyarıda başarısız olur: shell betikleri için shellcheck ve shfmt (`ci.sh` zsh'tir, shellcheck onu okumaz, bu yüzden onu `zsh -n` ayrıştırır), workflow'lar için actionlint ve zizmor, `.swiftlint.yml` ile `--strict` altında SwiftLint, `android/.editorconfig` ile ktlint ve her modülün `lint.xml`'i ile, uyarılar hata sayılarak Android Lint, CI'da cask için `brew style` (Homebrew'a gem kurar, bu yüzden size ait bir Mac'te onun yerine `ruby -c` geçer), Objective-C için de `.clang-format` ile clang-format, Xcode'un önerdiği uyarılar hata olarak ve clang statik analizörü. `clang-format -i <file>` bir biçimi düzeltir, ara sıra ikinci bir geçişte. Bir API'nin bloğunun ya da callback'inin verdiği ve kodun okumadığı bir parametre `__unused` ile işaretlenir. Uyarılar yalnızca lint'e aittir: bir Mac'in viewer'ı ve yardımcıları ilk kullanımda derlediği bayraklar olduğu gibi kalır, çünkü daha yeni bir clang'ın yeni bir uyarısı bir kişiyi viewer'sız bırakmamalıdır.
+`scripts/lint-native.sh`, `.mise.toml`'un sabitlediği linter'ları çalıştırır ve herhangi bir uyarıda başarısız olur: shell betikleri için shellcheck ve shfmt (`ci.sh` zsh'tir, shellcheck onu okumaz, bu yüzden onu `zsh -n` ayrıştırır), workflow'lar için actionlint ve zizmor, `.swiftlint.yml` ile `--strict` altında SwiftLint, `android/.editorconfig` ile ktlint ve her modülün `lint.xml`'i ile, uyarılar hata sayılarak Android Lint, CI'da cask için `brew style` (Homebrew'a gem kurar, bu yüzden size ait bir Mac'te onun yerine `ruby -c` geçer), Objective-C için de `.clang-format` ile clang-format, Xcode'un önerdiği uyarılar hata olarak ve clang statik analizörü. Pencerenin Swift'i de uyarılara karşı denetlenir; neye hangi thread'den erişilebileceğine Swift 6'nın kurallarıyla bakılır. `clang-format -i <file>` bir biçimi düzeltir, ara sıra ikinci bir geçişte. Bir API'nin bloğunun ya da callback'inin verdiği ve kodun okumadığı bir parametre `__unused` ile işaretlenir. Uyarılar yalnızca lint'e aittir: bir Mac'in viewer'ı ve yardımcıları ilk kullanımda derlediği bayraklar olduğu gibi kalır, çünkü daha yeni bir clang'ın yeni bir uyarısı bir kişiyi viewer'sız bırakmamalıdır.
 
 `pnpm typecheck`, kökteki `tsconfig.json` ile her `.mjs`'i ve kökteki config'leri de paketlerin tiplerine bağlı tutar: bir betik elle çalıştırılır ve ona hiçbir test ulaşmaz. O config bir betiği bir paket kadar sıkı tutar: bir parametrenin ve sonradan dolan boş bir dizinin JSDoc tipi vardır, `/** @param {string} serial */` gibi.
 
@@ -96,23 +96,23 @@ Bir suite bir cihazı kullanmadan önce hub'ı, yani `appdyno hub`'ın ve Mac uy
 
 Bir kişinin ayarlayabilecekleri [CLI başvurusunda](docs/reference/cli.tr.md#sunucu-seçenekleri) ve onun yönlendirdiği sayfalardadır. Aşağıdaki değişkenler iç değişkenlerdir: appdyno'nun süreçlerinden biri onları bir başkasına verir ya da bir test ayarlar. Başka hiçbir şey onları ayarlamamalıdır ve herhangi biri değişebilir. `packages/appdyno/test/environment.test.ts`, TypeScript kaynaklarındaki her `APPDYNO_` adını belgelere ya da bu tabloya bağlı tutar.
 
-| değişken                     | ayarlayan                                     | ne için                                                                                                             |
-| ---------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `APPDYNO_HELPERS`            | Mac uygulamasının `appdyno` komutu            | uygulamanın hazır derlenmiş görüntüleyicisinin ve yardımcılarının yeri: ilk kullanımda hiçbir şey derlenmez         |
-| `APPDYNO_DEFAULTS`           | `scripts/check-app.mjs` ve testler            | uygulama ve pencereleri için koşunun kendi tercih alanı: kişinin tercihleri olduğu gibi kalır                       |
-| `APPDYNO_VERSION`            | her `appdyno` komutu, pencereleri için        | bir pencerenin Hakkında'sının söylediği sürüm: ilk kullanımda derlenen görüntüleyicinin okuyacağı bir paketi yoktur |
-| `APPDYNO_NATIVE_DIR`         | testler ve `scripts/build-app.mjs`            | görüntüleyicinin ve yardımcıların `~/Library/Caches/appdyno/native` yerine derlendiği yer                           |
-| `APPDYNO_RUNNER_URL`         | testler                                       | simulator runner'ının zip'inin, sürümün sayfası yerine istendiği yer: sha256'sı yine paketinkidir                   |
-| `APPDYNO_HELD_BY_HUB`        | hub, çalıştırdığı bir komut için              | komut hub ile birlikte biter                                                                                        |
-| `APPDYNO_FORM_ALLOW_DEVICES` | masaüstü eklentisinin manifest dosyası        | kurulum formunun `--allow-devices` alanı: boş bırakılırsa liste yoktur                                              |
-| `APPDYNO_FORM_ALLOW_APPS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-apps` için                                                                                         |
-| `APPDYNO_FORM_ALLOW_URLS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-urls` için                                                                                         |
-| `APPDYNO_FORM_ALLOW_WRITE`   | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-write` için: aralarında iki nokta olan klasörler, ev klasörü için `~`                              |
-| `APPDYNO_FORM_TOOLSETS`      | masaüstü eklentisinin manifest dosyası        | aynısı, `--toolsets` için: aralarında virgül olan araç grupları                                                     |
-| `APPDYNO_PROBE_OUT`          | kare probe'unun başlatılışı, uygulama için    | uygulamadaki probe'un karelerini yazdığı dosya                                                                      |
-| `APPDYNO_VIEW_SOCKET`        | görünüm probe'unun başlatılışı, uygulama için | uygulamadaki probe'un yanıt verdiği soket                                                                           |
-| `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`               | bir Android kaydının parçası, yoksa 180 sn; böylece uzun bir kaydın testi kısa sürer                                |
-| `APPDYNO_VIEWER_NO_CLICKS`   | `viewer-self-test.test.ts`                    | tıklama gönderemeyen bir görüntüleyici, yalnızca öz testin derlemesinde: tıklayan denetimler nedeniyle atlanır      |
+| değişken                     | ayarlayan                                     | ne için                                                                                                              |
+| ---------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `APPDYNO_HELPERS`            | Mac uygulamasının `appdyno` komutu            | uygulamanın hazır derlenmiş görüntüleyicisinin ve yardımcılarının yeri: ilk kullanımda hiçbir şey derlenmez          |
+| `APPDYNO_DEFAULTS`           | `scripts/check-app.mjs` ve testler            | uygulama ve pencereleri için koşunun kendi tercih alanı: kişinin tercihleri olduğu gibi kalır                        |
+| `APPDYNO_VERSION`            | her `appdyno` komutu, pencereleri için        | bir pencerenin Hakkında'sının söylediği sürüm: npm paketinden çalışan görüntüleyicinin okuyacağı bir bundle'ı yoktur |
+| `APPDYNO_NATIVE_DIR`         | testler ve `build-helpers.mjs`                | görüntüleyicinin ve yardımcıların `~/Library/Caches/appdyno/native` yerine derlendiği yer                            |
+| `APPDYNO_RUNNER_URL`         | testler                                       | simulator runner'ının zip'inin, sürümün sayfası yerine istendiği yer: sha256'sı yine paketinkidir                    |
+| `APPDYNO_HELD_BY_HUB`        | hub, çalıştırdığı bir komut için              | komut hub ile birlikte biter                                                                                         |
+| `APPDYNO_FORM_ALLOW_DEVICES` | masaüstü eklentisinin manifest dosyası        | kurulum formunun `--allow-devices` alanı: boş bırakılırsa liste yoktur                                               |
+| `APPDYNO_FORM_ALLOW_APPS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-apps` için                                                                                          |
+| `APPDYNO_FORM_ALLOW_URLS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-urls` için                                                                                          |
+| `APPDYNO_FORM_ALLOW_WRITE`   | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-write` için: aralarında iki nokta olan klasörler, ev klasörü için `~`                               |
+| `APPDYNO_FORM_TOOLSETS`      | masaüstü eklentisinin manifest dosyası        | aynısı, `--toolsets` için: aralarında virgül olan araç grupları                                                      |
+| `APPDYNO_PROBE_OUT`          | kare probe'unun başlatılışı, uygulama için    | uygulamadaki probe'un karelerini yazdığı dosya                                                                       |
+| `APPDYNO_VIEW_SOCKET`        | görünüm probe'unun başlatılışı, uygulama için | uygulamadaki probe'un yanıt verdiği soket                                                                            |
+| `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`               | bir Android kaydının parçası, yoksa 180 sn; böylece uzun bir kaydın testi kısa sürer                                 |
+| `APPDYNO_VIEWER_NO_CLICKS`   | `viewer-self-test.test.ts`                    | tıklama gönderemeyen bir görüntüleyici, yalnızca öz testin derlemesinde: tıklayan denetimler nedeniyle atlanır       |
 
 ## Modüller
 
@@ -147,7 +147,7 @@ Yalnızca kodun gösteremediği neden için yorum yazın. Kodun ne yaptığını
 
 ## Tipler ve sıkı lint
 
-Kod typescript-eslint'in tipe dayalı kurallarını kendisi karşılar: bir kural, orada yanlış olduğu yerde yalnızca tek bir satır için, `-- why` ile kapatılır ve `eslint.config.js` ayarladığı her kural için nedenini söyler. Bir düzeltme kodun yaptığını hiçbir zaman değiştirmez. Bir seçim bırakan bir kuralı nasıl karşıladığı [lint başvurusundadır](docs/reference/lint.tr.md).
+Kod typescript-eslint'in tipe dayalı kurallarını kendisi karşılar: bir kural, orada yanlış olduğu yerde yalnızca tek bir satır için, `-- why` ile kapatılır ve `.oxlintrc.json` ayarladığı her kural için nedenini söyler. Bir düzeltme kodun yaptığını hiçbir zaman değiştirmez. Bir seçim bırakan bir kuralı nasıl karşıladığı [lint başvurusundadır](docs/reference/lint.tr.md).
 
 ## Belgeler
 

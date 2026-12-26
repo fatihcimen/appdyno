@@ -12,12 +12,12 @@ static const NSUInteger kLatest = 6;
 @implementation MVNetworkPane (Side)
 
 - (NSString *)stateSaid {
-  return _state.accessibilityLabel.length ? _state.accessibilityLabel : MVWord(@"Network capture is off");
+  return _stands.length ? _stands : MVWord(@"Network capture is off");
 }
 
 - (nullable NSString *)goTitle {
-  return _har ? _shut.title : _go.hidden ? nil
-                                         : _go.title;
+  return _har ? _shut.title : _capturing || _ways.count ? _go.title
+                                                        : nil;
 }
 
 - (NSString *)cardTitle {
@@ -58,8 +58,7 @@ static const NSUInteger kLatest = 6;
   MVInk *_dot;
   MVList *_latest;
   NSLayoutConstraint *_latestTall;
-  NSView *_latestCard;
-  NSButton *_go, *_open;
+  MVAccentButton *_go, *_open;
   MVAnswerView *_said;
 }
 
@@ -87,6 +86,7 @@ static const NSUInteger kLatest = 6;
     MVHoldContent(_words);
     _heading = MVPaneHeading(@"Latest Requests");
     _latest = [MVList new];
+    _latest.inColumn = YES;
     _latest.accessibilityLabel = MVWord(@"Latest Requests");
     [_latest useLines];
     // a row is a way into the window, on that request: none stays chosen here
@@ -102,16 +102,15 @@ static const NSUInteger kLatest = 6;
     _latest.onHeights = ^{
       [weak fitLatest];
     };
-    _latestCard = MVCardInset(_latest, 4, 0);
     _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
     _open.toolTip = MVWord(@"Opens the requests and their details in a window of their own");
     // by the name of the window's own: it does what that one does
-    _go = MVPlaceButton(@"Start", @"networkGo", self, @selector(go:));
+    _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
     // what Start pressed here came to, as the window's foot says it: with the window shut, a refusal showed nowhere
     _said = [MVAnswerView new];
     NSView *slack = [NSView new];
     [slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latestCard, _open, _go, _said, slack], 10);
+    MVPaneFill(self, @[stateRow, _title, _words, _heading, _latest, _go, _open, _said, slack], 10);
     [self showPane];
   }
   return self;
@@ -176,14 +175,17 @@ static const NSUInteger kLatest = 6;
   NSString *go = _pane.goTitle;
   _go.hidden = !go;
   if (go) _go.title = go;
-  // while nothing is listed, what the card in the window says; then the latest requests in their place
+  // while nothing is listed, what the window says in its room; then the latest requests in their place
   BOOL none = _pane.total == 0;
+  // the one filled button is what a person came for: a capture's start, and then its window
+  _go.quiet = !go || !none || _pane.capturing;
+  _open.quiet = !_go.quiet;
   _title.stringValue = _pane.cardTitle;
   _words.stringValue = _pane.cardWords;
   _title.hidden = !none || !_title.stringValue.length;
   _words.hidden = !none || !_words.stringValue.length;
   NSArray<MVRow *> *latest = none ? @[] : [_pane latest:kLatest];
-  _heading.hidden = _latestCard.hidden = !latest.count;
+  _heading.hidden = _latest.hidden = !latest.count;
   _latest.rows = latest;
   [self fitLatest];
   _open.accessibilityValue = _pane.total ? MVFormat(_pane.total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_pane.total)]) : nil;

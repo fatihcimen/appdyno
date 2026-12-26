@@ -18,7 +18,7 @@ import type {
   TimelineRow,
   VideoFacts,
 } from '@appdyno/perf';
-import { startOf, stepOfAction, type Tie } from '../network-ties.js';
+import { everyOf, startOf, stepOfAction, type Tie, type Timed } from '../network-ties.js';
 
 /** A frame is in the video by about the next refresh: 1 to 18 ms on an emulator, 36 at host load 50, 8 to 14 on a Xiaomi, 10 to 20 on a Samsung. */
 export const STAMPED_VIDEO_MS = 40;
@@ -45,8 +45,16 @@ export type Gathered = {
   noVideo?: string;
   samples: LiveSample[];
   logs: LogsAnswer;
-  /** Why no request can be listed, none when a capture ran; and the actions that began them, where known. */
-  requests: { entries: NetworkEntry[]; why?: string; ties?: readonly Tie[] };
+  /**
+   * Why no request can be listed, none when a capture ran; the actions that began them, where known; and those the app
+   * asked on a timer.
+   */
+  requests: {
+    entries: NetworkEntry[];
+    why?: string;
+    ties?: readonly Tie[];
+    timed?: readonly Timed[];
+  };
   steps: { began: number; at: number; op: string; ok: boolean }[];
   /** Hides what is known to be secret, in anything from a device. */
   clean: (text: string) => string;
@@ -163,9 +171,13 @@ export function assemble(g: Gathered): Timeline {
     const i = at === undefined ? -1 : stepOfAction(g.steps, at);
     return i < 0 ? undefined : i;
   };
+  const beats = new Map(
+    g.requests.timed?.flatMap((t) => t.ids.map((id) => [id, everyOf(t.everyMs)])),
+  );
   const requests: RequestSpan[] = g.requests.entries.flatMap((e) => {
     if (!e.at) return [];
     const step = stepOf(e.id);
+    const every = e.id === undefined ? undefined : beats.get(e.id);
     return [
       {
         at: startOf(e) + offset,
@@ -175,6 +187,7 @@ export function assemble(g: Gathered): Timeline {
         ...(e.error && { failed: true }),
         ...(e.id !== undefined && { id: e.id }),
         ...(step !== undefined && { step }),
+        ...(every && { every }),
       },
     ];
   });

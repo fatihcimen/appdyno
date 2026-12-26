@@ -61,7 +61,7 @@ Ajandan uygulamanıza bir push göndermesini, uygulamanızın açtığı her ba�
 
 ## HAR dosyasındaki HTTP trafiğini inceleyin
 
-Ödeme neden üçüncü denemede tamamlandı? [Örnek HAR dosyasını](packages/testing/src/fixtures/shop.har) [Mac uygulamasının Ağ penceresinde](docs/reference/mirror.tr.md#ağ) **⌘O** ile açın, `checkout` sözcüğünü filtreleyin ve istekleri karşılaştırın. Sunucu sırasıyla **401**, **500** ve **201** döndürdü.
+Ödeme neden üçüncü denemede tamamlandı? [Örnek HAR dosyasını](packages/testing/src/fixtures/shop.har) [Mac uygulamasının Ağ penceresinde](docs/reference/mirror.tr.md#ağ) **⌘O** ile açın, bunun için cihaz gerekmez, `checkout` sözcüğünü filtreleyin ve istekleri karşılaştırın. Sunucu sırasıyla **401**, **500** ve **201** döndürdü.
 
 Aynı dosyayı cihaz bağlamadan MCP üzerinden denetlemek için appdyno’yu depo kökünde başlatın ve `capture_network` aracını aşağıdaki parametrelerle çağırın. Denetim dosyayı yerel olarak okur ve istek sayısı değişirse başarısız olur. Ağa istek göndermez.
 
@@ -184,23 +184,23 @@ Her çalıştırma [Neyle denendi](docs/guides/clients.tr.md#neyle-denendi) böl
 
 appdyno'yu nasıl kullanacağınıza göre en kısa yol:
 
-| istediğiniz                         | yapmanız gereken                                                                                                                                                                                                                                     |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP istemcinizde appdyno            | `npx -y appdyno install`, ardından istemciyi yeniden başlatın. Hangi istemcilere ekleneceğini sorar; `--dry-run` değişikliği önce gösterir                                                                                                           |
-| terminalsiz, masaüstü eklentisi     | `appdyno-<version>.mcpb` dosyasını [son sürümden](https://github.com/fatihcimen/appdyno/releases/latest) indirin ve Claude Desktop'ta açın. Dosyadan çıkan sunucuyu `scripts/check-mcpb.mjs` çalıştırır; dosyayı uygulamada açmak burada denenmedi   |
-| Homebrew ile, Mac uygulaması        | `brew install --cask fatihcimen/appdyno/appdyno`, ardından menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle'yi seçin ve istemciyi yeniden başlatın                                                                                                  |
-| terminalsiz, Mac uygulaması         | `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, Applications'a sürükleyin ve menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle'yi seçin, ardından istemciyi yeniden başlatın |
-| bir TypeScript projesinde kütüphane | `npm install appdyno`, ardından `import { connect } from 'appdyno'`: bkz. [Kütüphane](docs/reference/library.tr.md)                                                                                                                                  |
+| istediğiniz                         | yapmanız gereken                                                                                                                                                                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP istemcinizde appdyno            | `npx -y appdyno install`, ardından istemciyi yeniden başlatın. Hangi istemcilere ekleneceğini sorar; `--dry-run` değişikliği önce gösterir                                                                                                                                         |
+| terminalsiz, masaüstü eklentisi     | `appdyno-<version>.mcpb` dosyasını [son sürümden](https://github.com/fatihcimen/appdyno/releases/latest) indirin ve Claude Desktop'ta açın. Dosyadan çıkan sunucuyu `scripts/check-mcpb.mjs` çalıştırır; dosyayı uygulamada açmak burada denenmedi                                 |
+| Homebrew ile, Mac uygulaması        | `brew install --cask fatihcimen/appdyno/appdyno`, ardından kenar çubuğundaki Yapay Zekâ İstemcileri'ni açın, kullandığınızın yanındaki Ekle'yi seçin ve o istemciyi yeniden başlatın                                                                                               |
+| terminalsiz, Mac uygulaması         | `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, Applications'a sürükleyin, kenar çubuğundaki Yapay Zekâ İstemcileri'ni açıp kullandığınızın yanındaki Ekle'yi seçin, ardından o istemciyi yeniden başlatın |
+| bir TypeScript projesinde kütüphane | `npm install appdyno`, ardından `import { connect } from 'appdyno'`: bkz. [Kütüphane](docs/reference/library.tr.md)                                                                                                                                                                |
 
 Her biri bir Mac ve kullanılacak bir cihaz ister: [4. adım](#4-cihazı-hazırlayın) bir cihazı hazırlar. Android için istemcinin sunucusu ve kütüphane Linux'ta da çalışır: bkz. [Linux'ta](#linuxta). `npx -y appdyno` çalıştıran bir istemci her açılışta npm'e son sürümü sorar; appdyno, 2. adımın kurduğu gibi global olarak kuruluysa sormaz: npx o zaman o kurulumu çalıştırır, onu da yalnızca `appdyno update` değiştirir; böylece 3. adımın yazdığı giriş tek bir sürümde kalır. Aşağıdaki adımlar aynı yolların ayrıntılı halidir.
 
 ### 1. Gerekenler
 
-| ne için                          | gereken                                                                                                                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| appdyno                          | iOS için bir Mac; Android için bir Mac ya da Linux; ve Node 22 ya da üstü. Mac uygulaması kendi Node'unu taşır; npm'den kurulunca hub'ın penceresi Xcode'u ya da Command Line Tools'u ister |
-| iOS simulator'ı ya da iPhone     | Xcode ve iOS 17 ya da üstü                                                                                                                                                                  |
-| Android emulator'ı ya da telefon | Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da üstü                                                                                 |
+| ne için                          | gereken                                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| appdyno                          | iOS için bir Mac; Android için bir Mac ya da Linux; ve Node 22 ya da üstü; Mac uygulaması kendi Node'unu taşır |
+| iOS simulator'ı ya da iPhone     | Xcode ve iOS 17 ya da üstü                                                                                     |
+| Android emulator'ı ya da telefon | Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da üstü    |
 
 ### 2. appdyno'yu edinin
 
@@ -214,7 +214,7 @@ Ya da kendi Node'unu taşıyan Mac uygulamasını alın:
 brew install --cask fatihcimen/appdyno/appdyno
 ```
 
-Terminal olmadan, bunun yerine `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip Applications'a sürükleyin. Apple silicon işlemcili, macOS 13.5 ya da üstü bir Mac'te çalışır. Menü çubuğundaki Tüm Yapay Zekâ İstemcilerine Ekle 3. adımı yapar, aynı yerdeki PATH'e Ekle de 5. adımın çalıştırdığı `appdyno` komutunu terminalinize verir. Bkz. [Mac uygulaması](docs/guides/clients.tr.md#mac-uygulaması). appdyno'yu bunun yerine kaynak koddan derlemek için bkz. [CONTRIBUTING.tr.md](CONTRIBUTING.tr.md).
+Terminal olmadan, bunun yerine `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip Applications'a sürükleyin. Apple silicon işlemcili, macOS 13.5 ya da üstü bir Mac'te çalışır. Kenar çubuğundaki Yapay Zekâ İstemcileri 3. adımı seçtiğiniz istemci için yapar, menü çubuğundaki PATH'e Ekle de 5. adımın çalıştırdığı `appdyno` komutunu terminalinize verir. Bkz. [Mac uygulaması](docs/guides/clients.tr.md#mac-uygulaması). appdyno'yu bunun yerine kaynak koddan derlemek için bkz. [CONTRIBUTING.tr.md](CONTRIBUTING.tr.md).
 
 ### 3. MCP istemcinize ekleyin
 

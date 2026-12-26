@@ -1,10 +1,12 @@
-// The window: the device on a backdrop drawn from its own picture, full bleed, with glass floating over it: its status,
-// its controls and the Inspector. The picture's view is exactly the device's screen, so its maths never hear of a frame.
+// The window: the device on a flat ground, full bleed, with its status and its controls in the bar over it, and the
+// Inspector beside it. The picture's view is exactly the device's screen, so its maths never hear of a frame.
 #import "Choices.h"
 #import "Defaults.h"
 #import "HubParts.h"
 #import "Network.h"
+#import "Open.h"
 #import "Place.h"
+#import "Readings.h"
 #import "SendPanel.h"
 #import "Toast.h"
 #import "WindowParts.h"
@@ -96,7 +98,7 @@ static const double kOpensWide = 780;
       [weak keepInspector];
     };
     _inspector.onFlowClick = ^{
-      [weak watchElements];
+      [weak clickChosen];
     };
     // an issue chosen is marked where it stands, as the element under the pointer is
     _inspector.onMark = ^(NSDictionary *rect) {
@@ -134,7 +136,10 @@ static const double kOpensWide = 780;
   _view.controls = _look[@"controls"] ?: @[@"home", @"lock", @"volumeUp", @"volumeDown"];
   if (!_bar) {
     [self addControls];
-    if (!_hosted) NSApp.mainMenu = MVMainMenu(_view.controls);
+    if (!_hosted) {
+      NSApp.mainMenu = MVMainMenu(_view.controls);
+      MVRecentFiles.shared.opener = self;
+    }
   }
   if (!_hosted) _window.poses = self.poses;
   _view.inputOn = ![attach[@"input"] isEqual:@NO];
@@ -160,7 +165,8 @@ static const double kOpensWide = 780;
   NSEdgeInsets under = _root.safeAreaInsets;
   _stage.frame = NSMakeRect(under.left, 0, all.size.width - [self sideWidth] - under.left - under.right, all.size.height);
   [self fitBar];
-  _hud.frame = NSMakeRect(all.size.width - under.right - MVHudWidth - kInset, kInset, MVHudWidth, all.size.height - kTop - kInset);
+  CGFloat hud = MVHudWide(NSScroller.preferredScrollerStyle);
+  _hud.frame = NSMakeRect(all.size.width - under.right - hud - kInset, kInset, hud, all.size.height - kTop - kInset);
   if (_picture.width <= 0) return;
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
@@ -220,7 +226,7 @@ static const double kOpensWide = 780;
 
 /// What the numbers beside the device take of the room it has.
 - (double)sideWidth {
-  return _hudding ? MVHudWidth + kInset : 0;
+  return _hudding ? MVHudWide(NSScroller.preferredScrollerStyle) + kInset : 0;
 }
 
 - (BOOL)inspecting {
@@ -274,7 +280,6 @@ static const double kOpensWide = 780;
 }
 
 - (BOOL)showImage:(CVImageBufferRef)image {
-  [self followImage:image];
   return [self takeImage:image];
 }
 
@@ -283,10 +288,6 @@ static const double kOpensWide = 780;
   bool stale = atomic_exchange(&_stale, false), awaited = atomic_exchange(&_awaited, false);
   if (stale || awaited) dispatch_async(dispatch_get_main_queue(), ^{ [self pictureCame]; });
   return shown;
-}
-
-- (void)followImage:(CVImageBufferRef)image {
-  [_backdrop followImage:image side:_side];
 }
 
 - (void)setStatus:(NSDictionary *)message {

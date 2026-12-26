@@ -7,7 +7,8 @@ import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { windowNetwork } from '../src/window-network.js';
 import { copyAs } from '../src/window-network-copy.js';
-import { NOT_KEPT, SAVED } from '../src/window-network-tools.js';
+import { NO_REQUEST, NOT_KEPT } from '../src/window-network-shows.js';
+import { SAVED } from '../src/window-network-save.js';
 import { windowSends } from '../src/window-sends.js';
 
 let state: string;
@@ -164,12 +165,10 @@ describe('two requests compared in the Network pane', () => {
       diff: 0,
     });
     const lines = places()?.map(line) ?? [];
-    // the agent's says too that it left the headers out, which the pane lists
-    expect([
-      `0 → 1: ${lines.length} differ`,
-      ...lines,
-      'headers are not compared: read with each id gives them',
-    ]).toEqual((data?.detail as string[]).slice(1));
+    // the headers of these two are alike, which the pane lists apart
+    expect([`0 → 1: ${lines.length} differ`, ...lines]).toEqual(
+      (data?.detail as string[] | undefined)?.slice(1),
+    );
     expect(lines).toContain('response.token: ••• → •••');
     expect(lines).toContain('request.user: "grace" → "ada"');
     for (const secret of SECRETS) expect(JSON.stringify(p.last('compare'))).not.toContain(secret);
@@ -180,6 +179,17 @@ describe('two requests compared in the Network pane', () => {
     // one whose bodies were not kept is refused, as the op refuses a diff of a capture that keeps none
     p.control({ name: 'networkCompare', id: 2, diff: 0 });
     await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NOT_KEPT });
+    await p.network.end();
+  });
+
+  it('tells a card that asks by itself why two cannot be compared, in place of the comparison', async () => {
+    const p = await pane();
+    p.control({ name: 'networkCompare', id: 2, diff: 0, card: true });
+    await expect.poll(() => p.last('compare')).toEqual({ id: 2, diff: 0, why: NOT_KEPT });
+    p.control({ name: 'networkCompare', id: 1, diff: 77, card: true });
+    await expect.poll(() => p.last('compare')).toEqual({ id: 1, diff: 77, why: NO_REQUEST });
+    // nobody pressed anything, so nothing is said at the window's foot
+    expect(p.told.filter((m) => m.op === 'answer' && m.ok === false)).toEqual([]);
     await p.network.end();
   });
 

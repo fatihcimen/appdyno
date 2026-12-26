@@ -71,7 +71,11 @@ static void checkGoals(MVHub *hub) {
 /// Copy was blue, violet and pink by its card, a colour that said nothing, over a line of an agent's tools.
 static void checkHelp(MVHub *hub) {
   [hub goTo:@"Help"];
+  // its cards come a pass each, which a busy Mac takes longer over than any fixed wait
   MVPump(0.3);
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
   MVHelpPane *help = (MVHelpPane *)hub.placeShown;
   NSUInteger copies = 0, coloured = 0;
   for (NSView *one in shownUnder(help)) {
@@ -135,7 +139,7 @@ static void checkNoClients(MVHub *hub) {
   MVCheck(@"acts: with no AI client found the page says so under its heading, and names those it knows of", [some containsString:none] && [some containsString:here] && [some containsString:away] && [some containsString:@"Five"], some);
   MVCheck(@"acts: a group with nothing to name does not stand, nor its note alone", [nothing containsString:none] && ![nothing containsString:away] && ![nothing containsString:MVWord(@"Open one once, and it comes up above.")], nothing);
   MVCheck(@"acts: with clients found it says no more that there is none", ![found containsString:none] && [found containsString:here], found);
-  MVCheck(@"acts: the card of the server has a name", [found containsString:MVWord(@"HTTP Server")], found);
+  MVCheck(@"acts: the server has a name", [found containsString:MVWord(@"HTTP Server")], found);
 }
 
 void MVCheckOneAct(void) {

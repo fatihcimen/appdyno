@@ -4,8 +4,10 @@
 // iPhone over Wi-Fi card once paired, and over a capture's list. A menu kept off every screen opens on
 // none, so Actions open is drawn from the menu's own items where it opens: each by its words and its key, greyed where
 // it does not act now, as the menu draws them.
+#import "NetworkCard.h"
 #import "Passes.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "Words.h"
@@ -134,7 +136,7 @@ static void sweepMore(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   [pane choose:@"networkByHost"];
   MVSweepLook(home, @"window: network requests by host");
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
   pane.filter.words = @"banner";
   pane.filter.searching = YES;
   MVSweepLook(home, @"window: network searching the whole capture");
@@ -172,22 +174,39 @@ static void sweepMore(MVNetworkPane *pane) {
                           @"most": @(until.timeIntervalSince1970 * 1000 + 570000)}}];
   MVSweepLook(home, @"window: network request paused, in its editor");
   NSButton *send = MVFindControl(pane, @"networkRelease");
-  NSTextView *headers = [send.target valueForKey:@"_headers"];
-  headers.string = @"Authorization: •••\nContent-Type application/json";
+  MVWriteHeaders(send.target, @[@[@"Authorization", @"•••"], @[@"Content Type", @"application/json"]]);
   [send sendAction:send.action to:send.target];
   [home.contentView layoutSubtreeIfNeeded];
   MVSweepLook(home, @"window: network request with an invalid header");
   [(MVNetworkTable *)[pane valueForKey:@"_list"] selectKeys:@[]];
-  [pane sectionChosen:1];
+  // a new one, with a query and a body, and as it is refused
+  [pane writeNew];
+  NSButton *sends = MVFindControl(pane, @"networkNewSend");
+  MVRequestEditor *editor = sends.target;
+  MVTypeIn((NSTextField *)MVFindNamed(editor, @"networkHeldUrl"), @"https://pay.example.test/v1/charge?locale=en-GB&expand=items,address");
+  MVSweepLook(home, @"window: network new request");
+  [MVFindControl(editor, @"networkFormBody") performClick:nil];
+  NSTextView *body = (NSTextView *)MVFindNamed(editor, @"networkHeldBody");
+  body.string = @"{\"amount\":5,\"currency\":\"EUR\",\"gift\":false}";
+  [body didChangeText];
+  [sends sendAction:sends.action to:sends.target];
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @NO,
+               @"new": @YES,
+               @"text": @"The app has not called https://pay.example.test in this capture. A new request goes only to an address it has called."}];
+  [home.contentView layoutSubtreeIfNeeded];
+  MVSweepLook(home, @"window: network new request refused");
+  [MVFindControl(editor, @"networkRepeatCancel") performClick:nil];
+  [pane openRules];
   // the rule opened in its form before, which the list told since no longer holds, put away
   [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];
   MVSweepLook(home, @"window: network rules, the project's scenarios beside");
-  [MVFindControl(pane.rules, @"networkRuleNew") performClick:nil];
-  MVNetworkRuleForm *form = pane.rules.form;
-  [form show:@{@"host": @"pay.example.test", @"path": @"/v1/charge", @"method": @"POST", @"hold": @"answer", @"holdMs": @"60000"} line:@"\"pay.example.test/v1/charge\" method=POST hold=answer holdMs=60000"];
+  [pane.rules fill:@{@"rule": @"\"pay.example.test/v1/charge\" method=POST hold=answer holdMs=60000",
+                     @"form": @{@"host": @"pay.example.test", @"path": @"/v1/charge", @"method": @"POST", @"does": @"pause", @"at": @"answer", @"holdMs": @"60000"}}];
   MVSweepLook(home, @"window: network rule that pauses");
   [MVFindControl(pane.rules, @"networkRuleCancel") performClick:nil];
-  [pane sectionChosen:0];
+  [pane closeRules];
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"ways": @[@"probe", @"trace"],
@@ -268,10 +287,20 @@ void MVCheckCardAheadStands(void) {
   MVCheck(@"network: a long reason's card opened first, made ahead as the rows showed, stands as one made as it opened: its head and its well within a point, at 1240 and at the window's least", same, [said componentsJoinedByString:@"; "]);
 }
 
+void MVSweepNetworkOpen(MVNetworkPane *pane) {
+  [pane closeRules];
+  showRequests(pane);
+  choose(pane, @[@"1"]);
+  [pane show:@{@"op": @"network",
+               @"detail": feed(@1, @"2")}];
+  MVSweepLook(pane.home, @"window: network request open");
+  choose(pane, @[]);
+}
+
 void MVSweepNetworkActs(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   MVNetworkDetailView *card = [pane valueForKey:@"detailView"];
-  [pane sectionChosen:0];
+  [pane closeRules];
   showRequests(pane);
   choose(pane, @[@"3"]);
   [pane show:cutOffDetail()];
@@ -291,7 +320,12 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
   [menu removeFromSuperview];
   [MVFindControl(card, @"networkShape") performClick:nil];
   MVSweepLook(home, @"window: network body as its shape");
-  [MVFindControl(card, @"networkBody") performClick:nil];
+  [MVFindControl(card, @"networkText") performClick:nil];
+  MVSweepLook(home, @"window: network body as its text");
+  [MVFindControl(card, @"networkTree") performClick:nil];
+  ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).words = @"e";
+  MVSweepLook(home, @"window: network body as a tree, looked in");
+  ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).words = @"";
   [pane choose:@"networkRequestWindow"];
   NSWindow *own = [pane.requestWindows objectForKey:@"1"];
   own.appearance = home.appearance;
@@ -321,15 +355,12 @@ void MVSweepNetworkActs(MVNetworkPane *pane) {
                              @"unlike": @[],
                              @"unsure": @[],
                              @"headers": @[]}}];
-  MVPumpUntil(2, ^BOOL {
-    return !MVPassesDue();
-  });
-  NSWindow *sheet = home.attachedSheet;
+  [pane choose:@"networkCompare"];
   // its heads and each place: one with no row in it pictured nothing a person compares
   NSInteger rows = MVNetworkComparedRows(pane);
-  if (rows >= 5) MVSweepLook(sheet, @"sheet: network requests compared");
-  else MVSweepMissing(@"sheet: network requests compared");
-  if (sheet) [home endSheet:sheet];
+  if (rows >= 5) MVSweepLook(home, @"window: network requests compared");
+  else MVSweepMissing(@"window: network requests compared");
+  MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   choose(pane, @[]);
   sweepMore(pane);
 }

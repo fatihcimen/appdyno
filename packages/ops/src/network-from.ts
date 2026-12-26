@@ -85,6 +85,8 @@ function ruleOf(
       status: r.status,
       type: r.type,
       body: body && `@${body}`,
+      times: r.times,
+      turn: r.turn,
     }),
   }).replace(/^mock /, '');
 }
@@ -171,7 +173,7 @@ export const bodiesOf = (file: string) => {
 
 /**
  * A rule for each answer of a HAR file a replay tells apart (`answersOf`), the ones asked for where a part of an
- * address, a method or a status narrows them: a request asked twice is answered as it was last, one asked with
+ * address, a method or a status narrows them: a request answered in turn is answered in that order, one asked with
  * several queries has a rule for each, as has each GraphQL operation sent to one address, by the name its body gave,
  * and each body that held other values where a request was sent with several. Where what no rule takes fails
  * (`unmatched`), a body such a request was never sent with has none. The bodies go to a folder of the file's name,
@@ -194,7 +196,7 @@ export async function rulesFromHar(
   }
   // words copied from an answer hold `•••` where the file may have the value: they are looked for as it was shown
   const shown = asked.contains?.includes('•••');
-  const { answers, binary, silent, inTurn, lent } = answersOf(
+  const { answers, binary, silent, inOrder, inTurn, lent } = answersOf(
     har.log?.entries ?? [],
     clean,
     (r) =>
@@ -204,17 +206,22 @@ export async function rulesFromHar(
         status: asked.status,
       }),
     unmatched === 'fail',
+    MAX_RULES,
   );
   if (answers.length === 0)
     throw new ToolError(
       `${file} has no answered request${(asked.contains ?? asked.method ?? asked.status) ? ' that fits' : ''}`,
       'NOT_FOUND',
     );
-  if (answers.length > MAX_RULES)
+  if (answers.length > MAX_RULES) {
+    // with a rule for each answer in turn, the request that has the most of them is what to leave out
+    const [longest] = inOrder.toSorted((a, b) => b.answers.length - a.answers.length);
+    const of = longest ? 'answers to give' : 'different requests';
     throw new ToolError(
-      `${file} has ${answers.length} different requests, and a capture holds ${MAX_RULES} rules: contains, method or status narrows them`,
+      `${file} has ${answers.length} ${of}${longest ? `, ${longest.answers.length} of them to ${longest.request} in turn` : ''}, and a capture holds ${MAX_RULES} rules: contains, method or status narrows them`,
       'INVALID_ARGUMENT',
     );
+  }
   const dir = bodiesOf(file);
   const lines = answers.map((r, i) =>
     ruleOf(policy, r, join(dir, `${i + 1}-${slug(new URL(r.url).pathname)}`), true),
@@ -226,6 +233,11 @@ export async function rulesFromHar(
       ...(binary > 0 ? [`${binary} bodies are no text: those rules answer with none`] : []),
       ...(answers.some((r) => r.body?.includes('•••'))
         ? ['what was hidden when it was saved (•••) is answered as it is written']
+        : []),
+      ...(inOrder.length > 0
+        ? [
+            `answered in the file's order, ${unmatched === 'fail' ? 'each once' : 'the last from there on'}: ${inTurnSaid(inOrder)}`,
+          ]
         : []),
       ...(inTurn.length > 0
         ? [

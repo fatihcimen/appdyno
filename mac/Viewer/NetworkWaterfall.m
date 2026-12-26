@@ -18,9 +18,9 @@ static NSDictionary *timeInk(void) {
   return @{NSFontAttributeName: MVPaneDigits(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVInkColor()};
 }
 
-/// A row: a line of its words, at the text size chosen.
+/// A row: its words in the middle of it, at the text size chosen.
 static CGFloat rowHigh(void) {
-  return MVLineHeight(MVPaneFont(11, NSFontWeightMedium));
+  return ceil(20 * MVPaneTextScale());
 }
 
 /// A time as a person reads it beside its name, its figure and unit kept on one line.
@@ -86,12 +86,12 @@ static NSString *took(double ms) {
 }
 
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(NSViewNoIntrinsicMetric, _cache ? rowHigh() + 2 : _rows.count * rowHigh());
+  return NSMakeSize(NSViewNoIntrinsicMetric, _cache ? rowHigh() : _rows.count * rowHigh());
 }
 
 - (void)drawRect:(NSRect)dirty {
   if (_cache) {
-    [MVWord(@"From the cache") drawAtPoint:NSZeroPoint withAttributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVQuietColor()}];
+    [MVWord(@"From the cache") drawAtPoint:NSMakePoint(0, 2) withAttributes:@{NSFontAttributeName: MVPaneFont(11, NSFontWeightRegular), NSForegroundColorAttributeName: MVQuietColor()}];
     return;
   }
   CGFloat names = 0, times = 0;
@@ -101,12 +101,12 @@ static NSString *took(double ms) {
   }
   CGFloat from = ceil(names) + kGap, room = MAX(NSWidth(self.bounds) - from - ceil(times) - kGap, 1);
   double whole = MAX(_whole, 1);
-  CGFloat high = rowHigh();
+  CGFloat high = rowHigh(), inset = floor((high - MVLineHeight(MVPaneFont(11, NSFontWeightMedium))) / 2);
   [_rows enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger i, __unused BOOL *stop) {
     CGFloat y = i * high, middle = y + (high - kBarHigh) / 2;
-    [row[0] drawAtPoint:NSMakePoint(0, y) withAttributes:nameInk()];
+    [row[0] drawAtPoint:NSMakePoint(0, y + inset) withAttributes:nameInk()];
     NSString *time = took([row[1] doubleValue]);
-    [time drawAtPoint:NSMakePoint(NSWidth(self.bounds) - [time sizeWithAttributes:timeInk()].width, y) withAttributes:timeInk()];
+    [time drawAtPoint:NSMakePoint(NSWidth(self.bounds) - [time sizeWithAttributes:timeInk()].width, y + inset) withAttributes:timeInk()];
     // the whole of the request faintly under each row, so that where a phase stands reads at a glance
     [[MVQuietColor() colorWithAlphaComponent:0.12] setFill];
     [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(from, middle, room, kBarHigh) xRadius:kBarRound yRadius:kBarRound] fill];

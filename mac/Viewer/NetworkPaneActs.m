@@ -1,10 +1,12 @@
 // What a person does in the Network pane: starts and stops a capture, chooses what it keeps and shows, and acts on the
 // capture and on one request, each by the name the parent takes it by.
 #import "Defaults.h"
+#import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "Open.h"
 #import "Place.h"
 #import "Toast.h"
+#import "WindowParts.h"
 #import "Words.h"
 
 static NSString *const kBodiesKept = @"networkBodies";
@@ -22,6 +24,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   return !_har && ([_capturing isEqual:@"probe"] || (_capturing && _own));
 }
 
+- (BOOL)holdsMessages {
+  return self.probing || _har || _kept;
+}
+
 - (BOOL)acts:(NSString *)name {
   return self.probing || (_kept && !_har && ([name isEqual:@"networkSave"] || [name isEqual:@"networkClear"]));
 }
@@ -33,13 +39,13 @@ static NSString *const kBodiesKept = @"networkBodies";
   return at == NSNotFound ? nil : _entries[at];
 }
 
-/// A socket's or a stream's messages, asked of the op while its tab shows and a capture that keeps them runs: again as
-/// more come, as its row counts them, and as a person's words change.
+/// A socket's or a stream's messages, asked of the op while its tab shows, of the capture, of one that was stopped and
+/// kept, or of a file: again as more come, as its row counts them, and as a person's words change.
 - (void)followMessages {
   NSString *key = _list.selected.key;
   NSDictionary *e = [self entryOf:key];
   // what was asked of one shown before is asked again when it is shown again: the card forgot it as another was chosen
-  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || _detailView.section != 3) {
+  if (!self.holdsMessages || ![e[@"kind"] isKindOfClass:NSString.class] || ![_detailView.tab isEqual:@"networkMessages"]) {
     _messagesAsked = nil;
     return;
   }
@@ -58,18 +64,40 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.title = MVOpenName(MVHarKinds());
     return YES;
   }
+  if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _home);
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
-  if ([MVNetworkDeedNames() containsObject:name]) return MVNetworkDeedValid(item, [self whyOff:name on:item.menu == _list.rowMenu ? _menuKey : _list.selected.key], _real);
+  if ([MVNetworkDeedNames() containsObject:name]) {
+    NSString *key = item.menu == _list.rowMenu ? _menuKey : _list.selected.key;
+    BOOL valid = MVNetworkDeedValid(item, [self whyOff:name on:key], _real);
+    item.title = [self titleOf:name on:key];
+    return valid;
+  }
   if ([name isEqual:@"networkRules"]) {
-    item.title = MVWord(_onRules ? @"Show Requests" : @"Show Rules");
-    return !_sections.hidden;
+    item.title = MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
+    return self.probing || _onRules;
+  }
+  if ([name isEqual:@"networkNew"]) {
+    item.toolTip = self.whyNoNew ? MVWord(self.whyNoNew) : nil;
+    return !self.whyNoNew;
+  }
+  if ([name isEqual:@"networkGo"]) {
+    item.title = _har ? MVWord(@"Close HAR") : MVWord(_capturing ? @"Stop Capture" : @"Start Capture");
+    return _har || _go.enabled;
+  }
+  if ([name isEqual:@"networkRead"]) return !_again.hidden;
+  if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.probing;
+  if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
+  if ([name isEqual:@"networkFold"]) {
+    BOOL grouped = _list.grouping != MVNetworkGroupingNone;
+    item.title = MVWord(grouped && _list.allClosed ? @"Expand All" : @"Collapse All");
+    return grouped && !_onRules && _list.rows.count;
   }
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
-  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? !_list.byHost
-                                                                                    : [name isEqual:@"networkByHost"] && _list.byHost;
-  item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  return [self acts:name] || [name hasPrefix:@"networkBy"];
+  if (item.action == @selector(tabStepped:)) return !_detailView.hidden && _detailView.tabs;
+  BOOL sorts = [name isEqual:[@"networkSort" stringByAppendingString:_list.sortKey.capitalizedString]];
+  item.state = sorts || [name isEqual:MVNetworkGroupingName(_list.grouping)] || (_real && [name isEqual:@"networkReal"]) ? NSControlStateValueOn : NSControlStateValueOff;
+  return [self acts:name] || [name hasPrefix:@"networkBy"] || [name hasPrefix:@"networkSort"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {
@@ -80,7 +108,8 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// wears the mark of it, and the request chosen is asked for again.
 - (void)setReal:(BOOL)real {
   _real = real;
-  [_more paint:real ? @"eye.circle.fill" : @"ellipsis.circle" color:real ? MVOrange() : MVInkColor()];
+  _more.symbol = real ? @"eye.circle.fill" : @"ellipsis.circle";
+  _more.hue = real ? MVOrange() : nil;
   _more.toolTip = MVWord(real ? @"More. Real values show in this window." : @"More");
   _askedKey = _heldAsked = nil;
   _parts = nil;
@@ -92,10 +121,16 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (_answer.waiting) return;
   if (_har) return [self closeHar];
   if (_capturing) return [self askStop];
+  [self askStart];
+}
+
+- (void)start {
   NSInteger chosen = _way.indexOfSelectedItem;
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
-  _go.enabled = NO;
+  _asksStart = YES;
+  _unstarted = nil;
   [self foot:@{@"sending": MVWord(@"Starting the capture")}];
+  [self layOut];
   // the box stands where the way chosen keeps them: the probe, a Flutter app's own profile, and appdyno's proxy
   if (!_bodies.hidden && _bodies.state == NSControlStateValueOn) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen], @"bodies": @YES});
   else MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen]});
@@ -110,7 +145,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVPaneSend(self, @{@"op": @"control", @"name": name});
 }
 
-/// A deed of the card's Actions, or of the menu bar: the request it acts on is the one chosen.
+/// A deed of the card's head, or of the menu bar: the request it acts on is the one chosen.
 - (void)detailAct:(NSString *)name {
   if ([name isEqual:@"networkMessages"]) return [self followMessages];
   if ([name isEqual:@"networkReal"]) return [self choose:name];
@@ -133,23 +168,13 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVPaneSend(self, m);
 }
 
-- (void)sectionChosen:(NSInteger)at {
-  _onRules = at == 1;
-  [self layOut];
-  [self showDetail:_list.selected.key];
-}
-
-/// The rules in place of the requests, or the requests again, where a capture has rules: in this window, also as a
-/// request's own is key.
-- (void)turnRules {
-  if (_sections.hidden) return;
-  [self sectionChosen:!_onRules];
-  if (!MVPlaceIsBehind()) MVPresent(_home, MVShowAsked);
-}
-
 /// Edit's find in what the card shows.
 - (void)findChosen:(NSMenuItem *)item {
   [_detailView find:item.tag];
+}
+
+- (void)tabStepped:(NSMenuItem *)item {
+  [_detailView stepTab:item.tag];
 }
 
 /// ⌘C in the list: the address of each request chosen, a line each, in the list's order.
@@ -157,7 +182,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSSet<NSString *> *chosen = [NSSet setWithArray:_list.selectedKeys];
   NSMutableArray<NSString *> *lines = [NSMutableArray array];
   for (MVRow *row in _list.shown)
-    if (row.key && [chosen containsObject:row.key]) [lines addObject:[row.entry[@"url"] description] ?: @""];
+    if (row.key && [chosen containsObject:row.key]) [lines addObject:[self addressShown:row.key]];
   if (!lines.count) return;
   MVCopyText([lines componentsJoinedByString:@"\n"], MVPlaceBoard());
   MVToast(_home, MVWord(@"Copied"), nil, nil);
@@ -168,6 +193,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (void)wayChosen:(id)sender {
+  _unstarted = nil;
   [self layOut];
 }
 
@@ -184,26 +210,37 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 /// Why a deed on a request listed, or held in a window of its own, is off, or nil where it acts. One place decides it
-/// for the card's Actions, a row's menu, the menu bar and its keys, so that none offers what another refuses.
+/// for the card's buttons and its More, a row's menu, the menu bar and its keys, so that none offers what another refuses.
 - (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key {
+  // of those chosen, what has ended is saved
+  if ([name isEqual:@"networkSaveSome"]) key = [self endedOf:key];
   return [self whyOff:name entry:[self entryOf:key] ?: [self openedEntry:key]];
 }
 
 /// The same, of a request already found: a row's are asked as each row is made, of thousands listed.
 - (nullable NSString *)whyOff:(NSString *)name entry:(nullable NSDictionary *)e {
-  // what is compared is read from the parts a capture or a file keeps
-  if ([name isEqual:@"networkCompare"]) return _list.selectedKeys.count != 2 ? @"Choose two requests to compare" : _keeps ? nil
-                                                                                                                          : @"Headers and bodies were not saved";
   if (!e) return @"Choose a request first";
-  if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost"] containsObject:name]) return nil;
-  if (_har) return kHarOnly;
+  // what is compared is read from the parts a capture or a file keeps
+  if ([name isEqual:@"networkCompare"]) return [self whyNotCompared:e key:[e[@"id"] description]];
+  if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
+  // kept, and saved of a file's too, and of a capture of any kind that lists requests, or that is held here past its stop
+  BOOL saves = [name isEqual:@"networkSaveSome"];
+  if (saves || [name isEqual:@"networkPin"]) {
+    if (!_har && !_kept && !MVNetworkLists(_capturing)) return _capturing ? @"Only the host is known" : @"Requires an active capture";
+    return saves && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
+  }
+  BOOL mocks = [name isEqual:@"networkMockFrom"], copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
+  // a file holds each request whole, to copy or to make a rule of; one read with no device chosen has no window for it
+  if (_har && !copies && (!mocks || _fileAlone)) return mocks ? kHarNoRule : kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
   if ([e[@"how"] isEqual:@"passed"]) return @"Only the host is known";
-  BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
-  // a capture kept past its stop holds each request whole; a rule, or one sent again, needs the capture itself
-  if (!self.probing) return copies && _kept ? nil : @"Requires an active capture";
+  // a capture kept past its stop holds each request whole too; the rule's form says that it needs a capture to be set,
+  // and one sent again needs the capture itself
+  if (!self.probing && !((_har || _kept) && (copies || mocks))) return @"Requires an active capture";
   BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"];
-  if ((repeats || [name isEqual:@"networkMockFrom"]) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or mocked";
+  if ((repeats || mocks) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or mocked";
+  // ⌘↩ is the open form's Save
+  if (repeats && _onRules && _rules.editing) return @"Close the open rule first";
   return repeats && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
 }
 
@@ -212,20 +249,33 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 /// What is done to one request, by the name the parent takes it by, or here where the window can do it alone: its
-/// address copied, the list narrowed to its host, the request in a window of its own, and the two chosen compared.
+/// address copied, the list narrowed to its host or without it, the request in a window of its own, and compared.
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window {
   if ([self whyOff:name on:key]) return;
   NSDictionary *e = [self entryOf:key] ?: [self openedEntry:key];
   NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
-  if ([name isEqual:@"networkCompare"]) return [self compareChosen];
+  if ([name isEqual:@"networkCompare"]) return [self compareOn:key];
+  // every one chosen from the list, and from a window of its own that request alone
+  NSArray<NSString *> *all = window == _home ? [self deedKeys:key] : key ? @[key]
+                                                                         : @[];
+  if ([name isEqual:@"networkPin"]) return [self turnKept:all];
+  if ([name isEqual:@"networkSaveSome"]) return [self saveSome:all on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
-    MVCopyText(url.absoluteString ?: @"", MVPlaceBoard());
+    MVCopyText([self addressShown:key], MVPlaceBoard());
     MVToast(window, MVWord(@"Copied"), nil, nil);
     return;
   }
   if ([name isEqual:@"networkOnlyHost"]) {
     _filter.words = url.host ?: @"";
+    return;
+  }
+  if ([name isEqual:@"networkHideHost"]) {
+    // the host as its column says it, which is what a row is judged by, of a request the list has no more too
+    NSString *host = e ? MVNetworkHostOf(MVNetworkRow(e, 0)) : nil;
+    if (!host.length) return;
+    [_filter.narrow.hidden addObject:host];
+    [_filter changed:nil];
     return;
   }
   // a rule that holds what is like it: its requests, or their answers; and its parts for the editor, to send it again
@@ -240,13 +290,24 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVPaneSend(self, m);
 }
 
+/// A value of a body on a card: the requests that hold it alone, or a rule that answers with another in its place.
+- (void)act:(NSString *)name value:(NSString *)said on:(nullable NSString *)key {
+  if ([name isEqual:@"networkOnlyValue"]) {
+    // a search is of words: a value of several lines is found by them all
+    _filter.words = [[said componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet] componentsJoinedByString:@" "];
+    return;
+  }
+  if ([self whyOff:name on:key]) return;
+  MVPaneSend(self, @{@"op": @"control", @"name": @"networkMockFrom", @"id": @(key.integerValue), @"path": said});
+}
+
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(MVRow *)row {
   NSMutableArray<NSAccessibilityCustomAction *> *actions = [NSMutableArray array];
   __weak MVNetworkPane *weak = self;
   NSString *key = row.key;
   NSDictionary *e = row.entry ?: [self entryOf:key];
   for (NSString *name in MVNetworkDeedNames())
-    if (![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:MVNetworkDeedTitle(name, _real)
+    if (![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:[self titleOf:name on:key]
                                                                                                   handler:^BOOL {
                                                                                                     [weak act:name on:key];
                                                                                                     return YES;
@@ -257,16 +318,44 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// The menu of a row, made as it opens for the row it opens on: rows are read again under an open menu, and the one
 /// clicked is kept by its own name.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
+  if ([menu.identifier isEqual:@"networkColumns"]) return [_list.columnMenu.delegate menuNeedsUpdate:menu];
+  if (menu.identifier) return [self fillChoices:menu];
   if (menu != _list.rowMenu) return;
   [menu removeAllItems];
   _menuKey = _list.clickedKey;
   if (!_menuKey) return;
   for (NSMenuItem *item in MVNetworkDeedsMenu(@"", self, @selector(rowChosen:)).itemArray) {
     [item.menu removeItem:item];
-    // the row clicked is the list's, whose ⌘C copies the address
+    // the row clicked is the list's, whose ⌘C copies the address and whose Space keeps
     if ([item.identifier isEqual:@"networkCopyUrl"]) item.keyEquivalent = @"c";
+    if ([item.identifier isEqual:@"networkPin"]) {
+      item.keyEquivalent = @" ";
+      item.keyEquivalentModifierMask = 0;
+    }
     [menu addItem:item];
   }
+}
+
+/// A menu of what a pop-up of the window offers, the network's speed or the way to capture, as it has them now.
+- (void)fillChoices:(NSMenu *)menu {
+  NSPopUpButton *of = [menu.identifier isEqual:@"networkWay"] ? _way : _throttle;
+  [menu removeAllItems];
+  for (NSMenuItem *one in of.itemArray) {
+    NSMenuItem *item = [menu addItemWithTitle:one.title action:@selector(choiceChosen:) keyEquivalent:@""];
+    item.target = self;
+    item.identifier = menu.identifier;
+    item.toolTip = one.toolTip;
+    if (@available(macOS 14.4, *)) item.subtitle = one.subtitle;
+    item.tag = [of indexOfItem:one];
+    item.state = item.tag == of.indexOfSelectedItem ? NSControlStateValueOn : NSControlStateValueOff;
+  }
+  if (!of.numberOfItems) [menu addItemWithTitle:MVWord(_ways ? @"No requests to show on this device" : @"Checking what this device can capture") action:NULL keyEquivalent:@""];
+}
+
+- (void)choiceChosen:(NSMenuItem *)item {
+  NSPopUpButton *of = [item.identifier isEqual:@"networkWay"] ? _way : _throttle;
+  [of selectItemAtIndex:item.tag];
+  [of sendAction:of.action to:of.target];
 }
 
 - (void)rowChosen:(NSMenuItem *)item {

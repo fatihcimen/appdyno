@@ -2,18 +2,20 @@ import type { IncomingMessage } from 'node:http';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '@appdyno/core';
-import { approveResend, URLS_AHEAD } from './approval.js';
+import { approveSend, URLS_AHEAD } from './approval.js';
 import { line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
 import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
+import { packedBy, sentBody } from './network-kept.js';
 import type { Policy } from './policy.js';
-import { guardedLookup, isLoopback, serverName } from './proxy/reach.js';
+import { fromMac, guardedLookup, isLoopback, serverName } from './proxy/reach.js';
 import { HOP } from './proxy/wire.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
 
-/** How long a request sent again waits for its answer, at the most. */
+/** How long a request sent again waits for its answer, at the most, and how much of one is held: the rest is counted. */
 const SEND_MS = 30_000;
+const MOST_HELD = 4 * 1024 * 1024;
 /** Methods that change nothing on a server, by HTTP's word: sent again with nothing asked. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -38,42 +40,74 @@ const sentHeaders = (
   ...(body && { 'Content-Length': String(body.length) }),
 });
 
-/** The answer whole, its body read to the end. */
-const answerOf = (res: IncomingMessage) =>
-  new Promise<{ res: IncomingMessage; body: Buffer }>((resolve, reject) => {
+/** An answer: what is held of its body, the bytes that came, and whether it had not ended when its time was up. */
+type Answer = { res: IncomingMessage; body: Buffer; size: number; open?: true };
+
+/** An answer read to its end, or to what came of it `by` its time, as one that streams never ends. */
+const answerOf = (res: IncomingMessage, by: Promise<void>) =>
+  new Promise<Answer>((resolve, reject) => {
     const parts: Buffer[] = [];
-    res.on('data', (c: Buffer) => parts.push(c));
-    res.on('end', () => resolve({ res, body: Buffer.concat(parts) }));
+    let [held, size] = [0, 0];
+    const answer = () => ({ res, body: Buffer.concat(parts), size });
+    res.on('data', (c: Buffer) => {
+      size += c.length;
+      if (held >= MOST_HELD) return;
+      const part = c.subarray(0, MOST_HELD - held);
+      held += part.length;
+      parts.push(part);
+    });
+    res.on('end', () => resolve(answer()));
     res.on('error', reject);
+    void by.then(() => {
+      resolve({ ...answer(), open: true });
+      res.destroy();
+    });
   });
 
 /**
  * A request sent from this Mac: no redirect followed, a server's certificate checked against this Mac's CAs whatever
  * the environment says, and a name that leads to this Mac's own loopback refused where the device's own loopback is not
- * this Mac's.
+ * this Mac's. An emulator's app reaches a server of this Mac at an address that is none here: it is dialled where it
+ * stands, and named in the request as the app names it.
  */
 function sendFrom(
   url: URL,
-  o: { method: string; headers: Record<string, string>; body?: Buffer | undefined; mine: boolean },
+  o: {
+    method: string;
+    headers: Record<string, string>;
+    body?: Buffer | undefined;
+    mine: boolean;
+    emulator: boolean;
+  },
 ) {
   const https = url.protocol === 'https:';
-  return new Promise<{ res: IncomingMessage; body: Buffer }>((resolve, reject) => {
+  let timer: NodeJS.Timeout | undefined;
+  return new Promise<Answer>((resolve, reject) => {
     const host = url.hostname.replace(/^\[(.*)\]$/, '$1');
     const r = (https ? httpsRequest : httpRequest)({
-      host,
+      host: fromMac(host, o.emulator),
       port: url.port || (https ? 443 : 80),
       path: `${url.pathname}${url.search}`,
       method: o.method,
-      headers: o.headers,
-      timeout: SEND_MS,
+      headers: { Host: url.host, ...o.headers },
       ...(!o.mine && { lookup: guardedLookup() }),
       ...(https && { servername: serverName(host), rejectUnauthorized: true }),
     });
-    r.on('response', (res) => void answerOf(res).then(resolve, reject));
-    r.on('timeout', () => r.destroy(new Error(`no answer in ${SEND_MS / 1000} s`)));
+    let answering = false;
+    // of the whole of it: one of a quiet connection alone starts anew with each byte of a stream
+    const by = new Promise<void>((up) => {
+      timer = setTimeout(() => {
+        up();
+        if (!answering) r.destroy(new Error(`no answer in ${SEND_MS / 1000} s`));
+      }, SEND_MS);
+    });
+    r.on('response', (res) => {
+      answering = true;
+      void answerOf(res, by).then(resolve, reject);
+    });
     r.on('error', reject);
     r.end(o.body);
-  });
+  }).finally(() => clearTimeout(timer));
 }
 
 /** What goes from this Mac: a method, an address, headers, and a body's text where it has one. */
@@ -117,10 +151,13 @@ async function keptRequest(
     );
   const edits = notHeld(editsOf(policy, words));
   const size = d.requestBodySize ?? 0;
-  const whole = d.requestBody !== undefined && Buffer.byteLength(d.requestBody) >= size;
-  if (size > 0 && !whole && edits.body === undefined)
+  const body = sentBody(d);
+  const packed = packedBy(d);
+  if (size > 0 && body === undefined && edits.body === undefined)
     throw new ToolError(
-      `request ${id}'s body was not kept whole (${size} B, not text or over 64 kB): give it with body=`,
+      packed
+        ? `request ${id}'s body was sent as ${packed} (${size} B), and is not kept as it was: give it with body=`
+        : `request ${id}'s body was not kept whole (${size} B, not text or over 64 kB): give it with body=`,
       'INVALID_ARGUMENT',
     );
   const made = edited(
@@ -128,7 +165,7 @@ async function keptRequest(
       method: e.method ?? 'GET',
       url: e.url,
       headers: d.requestHeaders,
-      ...(whole && { body: d.requestBody }),
+      ...(body !== undefined && { body }),
       size,
     },
     edits,
@@ -221,12 +258,15 @@ export async function sendAgain(
       `${url.hostname} is the device's own address, which a request sent from this Mac does not reach`,
       'UNSUPPORTED',
     );
-  if (!SAFE.has(method))
-    await approveResend(policy, s, method, { real: url.href, shown: clean(url.href) });
+  if (!SAFE.has(method)) {
+    const address = { real: url.href, shown: clean(url.href) };
+    await approveSend(policy, s, method, address, id !== undefined);
+  }
   const body = made.body === undefined ? undefined : Buffer.from(made.body);
   const headers = sentHeaders(made.headers, body);
   const started = Date.now();
-  const sent = await sendFrom(url, { method, headers, body, mine }).catch(
+  const emulator = s.device.virtual && !mine;
+  const sent = await sendFrom(url, { method, headers, body, mine, emulator }).catch(
     (x: unknown) => x as Error,
   );
   const ms = Date.now() - started;
@@ -243,7 +283,7 @@ export async function sendAgain(
         type: sent.res.headers['content-type'],
         encoding: sent.res.headers['content-encoding'],
         body: sent.body,
-        size: sent.body.length,
+        size: sent.size,
       }
     : { headers: {}, size: 0 };
   const detail = c.bodies ? folder.keep(request, answer) : undefined;
@@ -270,6 +310,9 @@ export async function sendAgain(
       : [
           "it carries no Cookie header: one the device's cookie store adds as it sends is not kept",
         ]),
+    ...(answered && sent.open
+      ? [`its answer had not ended in ${SEND_MS / 1000} s: what came by then is kept`]
+      : []),
   ].join('\n');
   return reply(t, { done: t, entries: now ? [{ ...now, url: clean(now.url ?? '') }] : [] });
 }

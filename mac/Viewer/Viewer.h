@@ -211,10 +211,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)setTurns:(int)turns;
 /// Whether the layer took it.
 - (BOOL)showImage:(CVImageBufferRef)image;
-/// The same from any thread, for a source's pictures, which go to their layer whatever the main thread is doing: the window
-/// follows each on the main thread after, by `followImage:`.
+/// The same from any thread, for a source's pictures, which go to their layer whatever the main thread is doing.
 - (BOOL)takeImage:(CVImageBufferRef)image;
-- (void)followImage:(CVImageBufferRef)image;
 - (void)setStatus:(NSDictionary *)message;
 - (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client;
 - (void)askPerson:(NSDictionary *)message;
@@ -261,6 +259,14 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)showElement:(NSDictionary *)message;
 /// What a click on the device does instead of touching it, as a person chooses in the Flow pane.
 - (void)chooseClick:(NSString *)does;
+/// What a click does was chosen in the Flow pane: that takes the place of Select Element.
+- (void)clickChosen;
+/// The next click on the device copies what names the element there, or, asked again, touches it as before.
+- (void)selectElement;
+/// Copied, or Esc: a click touches the device again. NO where nothing was to be selected.
+- (BOOL)endSelecting;
+/// The bar's Select Element, where a person put it, is in the accent's colour while it is on.
+- (void)paintSelecting;
 @end
 
 /// A window's bar and what its controls do.

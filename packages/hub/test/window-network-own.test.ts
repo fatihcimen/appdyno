@@ -211,6 +211,36 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
     await p.network.end();
   });
 
+  it('counts a socket still open among what is under way alone, not with what ended', async () => {
+    const p = pane();
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    // the window counts what it lists in flight itself, over this: with the socket in both it said 4 of 3
+    await expect.poll(() => p.told('entries')).toMatchObject({ total: 2, counts: { total: 2 } });
+    expect(p.told('entries').entries).toHaveLength(3);
+    await p.network.end();
+  });
+
+  it('says nothing of what it asked by itself where the capture ended meanwhile, and what is wrong where it runs', async () => {
+    const p = pane();
+    const answers = () => p.said.filter((m) => m.op === 'answer').map((m) => m.text);
+    // a stop takes the folder first, and its record once what it set on the device is back
+    rmSync(p.dir, { recursive: true });
+    p.control({ name: 'networkMessages', id: 0 });
+    await expect.poll(() => p.asked).toContainEqual(expect.objectContaining({ id: 0 }));
+    setTimeout(() => {
+      captures.remove(p.t.device.serial);
+    }, 600);
+    await new Promise((r) => setTimeout(r, 1_200));
+    expect(answers()).toEqual([]);
+
+    const q = pane();
+    rmSync(q.dir, { recursive: true });
+    q.control({ name: 'networkMessages', id: 0 });
+    await expect
+      .poll(() => q.said.filter((m) => m.op === 'answer').map((m) => m.text), { timeout: 8_000 })
+      .toEqual([expect.stringMatching(/folder is gone/)]);
+  }, 15_000);
+
   it("says it ended as appdyno's proxy's when it stops", async () => {
     const p = pane();
     p.control({ name: 'networkStop' });

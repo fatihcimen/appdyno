@@ -27,6 +27,7 @@ function context(
   vitals: Record<string, unknown> = {},
   samples = 6,
   serial?: string,
+  minSamples?: number,
 ) {
   const device = new FakeDevice(serial);
   const m = device.measure;
@@ -63,7 +64,12 @@ function context(
         open: () => device,
       },
     ],
-    { device: device.serial, app: 'dev.appdyno.fixture', storage: { measurements, perf } },
+    {
+      device: device.serial,
+      app: 'dev.appdyno.fixture',
+      storage: { measurements, perf },
+      ...(minSamples && { minSamples }),
+    },
   );
   const ops = checkedOps(ctx);
   const measure = must(ops.measure_performance, 'measure_performance');
@@ -511,6 +517,32 @@ describe('a run kept under a scenario', () => {
     expect(said(again)).toMatch(
       /\nkept as launch-cold; the gate: REGRESSION: regression launch\.ttid_ms in .*\nmeasured again once in \d+ s: regression/,
     );
+  });
+
+  it("holds a pass to a release's samples where the command line asks for them, and measures again for them", async () => {
+    const startup = { ms: 500 };
+    const kept = [fresh(), fresh()] as const;
+    const daily = context(startup, ...kept, {}, 3);
+    for (let i = 0; i < 3; i++) await daily.launch.handler({ mode: 'cold', repeats: 3 });
+    await daily.gate.handler({ action: 'baseline', format: 'text', last: 3 });
+    const go = { mode: 'cold', repeats: 3, scenario: 'launch-cold' };
+    const release = context(startup, ...kept, {}, 3, undefined, 5);
+    const once = await release.launch.handler({ ...go, remeasure: 0 });
+    expect(once.data.gate).toMatchObject({
+      outcome: 'inconclusive',
+      reasons: [
+        expect.stringMatching(
+          /^few-samples launch\.ttid_ms .* with 3 samples against 9, where a pass is to have 5 on each side$/,
+        ),
+      ],
+    });
+    // the same kept run, as each gate reads it
+    const by = async (ops: typeof daily) =>
+      (await ops.gate.handler({ action: 'compare', format: 'text' })).data;
+    expect(await by(release)).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(await by(daily)).toMatchObject({ outcome: 'pass', exitCode: 0 });
+    const again = await release.launch.handler(go);
+    expect(again.data.gate).toMatchObject({ outcome: 'pass', goes: 2 });
   });
 
   it('is judged by no older run where every start was timed as another state, and none of it was kept', async () => {

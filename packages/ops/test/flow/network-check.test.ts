@@ -116,6 +116,36 @@ describe('a check of a request', () => {
     expect(hidden.message).not.toContain('hunter2');
   });
 
+  it('names a newer request it could not look in whole beside the one it found', async () => {
+    const call = await start();
+    const kept = (body: string, size = body.length): NetworkDetail => ({
+      requestHeaders: {},
+      responseHeaders: {},
+      responseBody: body,
+      responseBodySize: size,
+    });
+    at.probe.entries = [PUT, PUT];
+    at.probe.details = { 0: kept('{"state":"declined"}'), 1: kept('{"items":[', 90_000) };
+    const found = await call('capture_network', {
+      action: 'check',
+      has: 'response: state=declined',
+    });
+    const [line, newer, ...rest] = found.text.split('\n');
+    expect(line).toMatch(/^found: 0 PUT /);
+    expect(newer).toMatch(
+      /^a newer one could not be looked in whole: .*\(id 1\): the first 10 B of its response body's 90000 were kept$/,
+    );
+    expect(rest).toEqual([]);
+    // the newest is the one found: nothing newer to say
+    at.probe.details = { 0: kept('{"items":[', 90_000), 1: kept('{"state":"declined"}') };
+    const newest = await call('capture_network', {
+      action: 'check',
+      has: 'response: state=declined',
+    });
+    expect(newest.text).not.toContain('newer ones');
+    expect(newest.text).not.toContain('could not be looked in');
+  });
+
   it('refuses a miss with the nearest request and what of it differed', async () => {
     const call = await start(['hunter2']);
     at.probe.entries = [{ ...PUT, method: 'GET', url: 'https://api.test/other', status: 200 }, PUT];
@@ -169,7 +199,7 @@ describe('a check of a request', () => {
     await call('capture_network', { action: 'start', via: 'probe' });
     const e = await refusal(call('capture_network', { action: 'check', has: 'a=1' }));
     expect(e.message).toBe(
-      'has reads a body, and this capture keeps none: start with bodies: true',
+      'has looks in headers and bodies, and this capture keeps none: start with bodies: true',
     );
   });
 
@@ -207,6 +237,26 @@ describe('a check of a request', () => {
     );
     expect(text).toContain('request "/v1/profile" method=PUT has="name=Ada"\n');
   });
+
+  it('is a request step by a header too, and a miss says where else the words are', async () => {
+    const ctx = context();
+    const flows = flowsFor(ctx);
+    at.probe.entries = [PUT];
+    at.probe.details = { 0: { ...SENT, responseHeaders: { 'X-Trace-Id': 'trace-09' } } };
+    const step = (has: string) =>
+      flows.replay(
+        at.flowFile(
+          `mock api.test/v1/other status=204\nrequest "/v1/profile" has="${has}" timeoutMs=300`,
+        ),
+      );
+    expect((await step('header: x-trace-id=trace-09')).failure?.message).toBeUndefined();
+    // the next run begins a capture of its own, so that the request counts in it
+    await callerOf(ctx)('capture_network', { action: 'stop' });
+    expect((await step('trace-09')).failure?.message).toContain(
+      'its request body has no trace-09, and its response headers have: header: trace-09',
+    );
+  });
+
   it('keeps bodies in the capture a flow starts, and in one that runs, where a request step of it reads one', async () => {
     const ctx = context();
     const flows = flowsFor(ctx);

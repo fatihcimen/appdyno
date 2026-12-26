@@ -116,6 +116,13 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(captures.read(device.serial)).toBeUndefined();
   });
 
+  it('says that it compares no bodies where it keeps none', async () => {
+    await call({ action: 'start', via: 'dart' });
+    const said = await call({ action: 'read', id: 1, diff: 0 });
+    expect(said).toContain('the bodies are not compared, as this capture keeps none');
+    expect(said).not.toContain('or bodies');
+  });
+
   it('keeps no bodies unless asked, as the probe: its list and one request whole have their headers, a save no body', async () => {
     vi.spyOn(process, 'cwd').mockReturnValue(dir);
     await call({ action: 'start', via: 'dart' });

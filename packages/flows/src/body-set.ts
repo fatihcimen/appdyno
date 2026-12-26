@@ -1,5 +1,5 @@
 import { LINE_END } from '@appdyno/core';
-import { jsonOf, pathKeys, type PathKey } from './body-match.js';
+import { exactJsonOf, isExact, pathKeys, type PathKey } from './body-match.js';
 
 /** A value a rule puts at a path of a JSON body. */
 export type BodySet = { path: PathKey[]; value: unknown };
@@ -39,7 +39,7 @@ export function changeOf(words: string[]): Change | { wrong: string } {
     const request = /^request\s+/.exec(word);
     const header = headerOf(request ? word.slice(request[0].length) : word);
     if (path) {
-      const parsed = jsonOf(word.slice(at + 1));
+      const parsed = exactJsonOf(word.slice(at + 1));
       (change.fields ??= []).push({ path, value: parsed ? parsed.value : word.slice(at + 1) });
     } else if (header) {
       const side = request ? (change.request ??= {}) : (change.headers ??= {});
@@ -49,7 +49,8 @@ export function changeOf(words: string[]): Change | { wrong: string } {
   return change;
 }
 
-const isObject = (v: unknown): v is Record<PathKey, unknown> => v !== null && typeof v === 'object';
+const isObject = (v: unknown): v is Record<PathKey, unknown> =>
+  v !== null && typeof v === 'object' && !isExact(v);
 
 /** A path as a rule writes it: `data.items[0].name`. */
 const written = (path: PathKey[]) =>
@@ -57,10 +58,11 @@ const written = (path: PathKey[]) =>
 
 /**
  * A JSON body with each value put at its path: its text, or why it was left as it came. The last key of a path may be
- * new to its object; the keys before it, and an index of an array, are there already.
+ * new to its object; the keys before it, and an index of an array, are there already. Every number beside it stays as it
+ * was written.
  */
 export function setIn(body: string, fields: BodySet[]): { body: string } | { unset: string } {
-  const json = jsonOf(body);
+  const json = exactJsonOf(body);
   if (!json) return { unset: 'its body is not JSON' };
   for (const { path, value } of fields) {
     // its own keys alone, and a value set as its own: no path reaches or changes what all objects share

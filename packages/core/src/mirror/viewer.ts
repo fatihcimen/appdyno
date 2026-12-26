@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { jsonLines } from '../json-lines.js';
-import { nativeBinary, nativeFile } from '../native.js';
+import { nativeBinary, nativeFile, type NativeBuild } from '../native.js';
 import { NeedError } from './need.js';
 import type { ViewerMessage, ViewerOrder } from './viewer-wire.js';
 
@@ -39,42 +39,41 @@ const VIEWER_FLAGS = [
 /** What tests the viewer: in no build a person runs, and not in the published package. */
 export const VIEWER_TEST_FILES = /^(SelfTest|Fixtures|fixtures)/;
 
-function compiled(o: {
-  name: string;
-  withTest: boolean;
-  flags: string[];
-  env?: NodeJS.ProcessEnv;
-}) {
+/** The oldest macOS the viewer runs on, which its Swift is compiled for whatever this Mac's own is. */
+const FLOOR = '13.5';
+
+const buildOf = (withTest: boolean): NativeBuild => {
   const dir = dirname(nativeFile('viewer', 'main.m'));
   const inDir = (ext: string) =>
     readdirSync(dir)
-      .filter((f) => f.endsWith(ext) && (o.withTest || !VIEWER_TEST_FILES.test(f)))
+      .filter((f) => f.endsWith(ext) && (withTest || !VIEWER_TEST_FILES.test(f)))
       .sort()
       .map((f) => join(dir, f));
-  return nativeBinary({
-    name: o.name,
-    sources: inDir('.m'),
+  return {
+    name: withTest ? 'appdyno-viewer-test' : 'appdyno-viewer',
+    sources: [...inDir('.m'), ...inDir('.swift')],
     headers: inDir('.h'),
-    flags: o.flags,
-    ...(o.env && { env: o.env }),
-  }).catch((e: unknown) => {
+    swift: { bridge: join(dir, 'Viewer-Bridging.h'), floor: FLOOR },
+    flags: withTest ? [...VIEWER_FLAGS, '-DMV_SELFTEST'] : VIEWER_FLAGS,
+  };
+};
+
+const compiled = (build: NativeBuild) =>
+  nativeBinary(build).catch((e: unknown) => {
     if (e instanceof NeedError) throw e;
     const said = e instanceof Error ? e.message : String(e);
     throw new Error(`the viewer did not compile: ${said.slice(0, 500)}`, { cause: e });
   });
-}
 
-/** Compiled on first use; a Mac with no compiler has no viewer, and is told so. */
+/** What the viewer is built from, and how. */
+export const viewerBuild = () => buildOf(false);
+
+/** The one the app or the package carries, else compiled on first use: with no compiler there is none then, and it is said. */
 export const viewerBinary = (env?: NodeJS.ProcessEnv) =>
-  compiled({ name: 'appdyno-viewer', withTest: false, flags: VIEWER_FLAGS, ...(env && { env }) });
+  compiled({ ...viewerBuild(), ...(env && { env }) });
 
 /** The viewer with its self test in, for what tests it. */
-export const viewerTestBinary = () =>
-  compiled({
-    name: 'appdyno-viewer-test',
-    withTest: true,
-    flags: [...VIEWER_FLAGS, '-DMV_SELFTEST'],
-  });
+export const viewerTestBinary = () => compiled(buildOf(true));
 
 /** The viewer as a session sees it, a process or a test's stand-in. */
 export type ViewerLink = {

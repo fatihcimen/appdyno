@@ -51,7 +51,9 @@ static const MVControlRow kControls[] = {
     // the hub's own, for a simulator or an emulator: by the Device menu's Start, and in the hub by a row's menu
     {"power", "Shut Down", "power", 0, 0, "None"},
     {"beside", "Show Beside This One", "rectangle.split.2x1", 0, 0, "None"},
-    // in the Device menu of every device, last, and on the bar where a person puts it
+    // in the Device menu of every device, last, and on the bar where a person puts them: the bar of a window as it opens
+    // has room for no more, and a tenth button sent Save Screenshot and the recordings into its overflow
+    {"selectElement", "Select Element", "scope", 'i', kCmd | kShift, "None"},
     {"compareDesign", "Compare with Design…", "square.on.square.dashed", 0, 0, "None"},
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},
     {"back", "Back", "chevron.backward", '[', kCmd, "Device"},
@@ -198,8 +200,9 @@ static NSMenu *windowMenu(void) {
 static NSMenu *helpMenu(BOOL hub) {
   NSMenu *menu = [NSMenu new];
   MVAppItems *own = MVAppItems.shared;
-  // the hub's Help is a place of its own, a key away
+  // the hub's Help is a place of its own, and a device's window, which has no hub, opens the page on it
   if (hub) add(menu, @"Appdyno Help", NSSelectorFromString(@"openHelp:"), @"?", kCmd);
+  else add(menu, @"Appdyno Help", @selector(openWindowHelp:), @"?", kCmd).target = own;
   if (hub) add(menu, @"Welcome", NSSelectorFromString(@"openWelcome:"), @"", 0);
   add(menu, @"Documentation", @selector(openDocs:), @"", 0).target = own;
   add(menu, @"Tools Reference", @selector(openTools:), @"", 0).target = own;
@@ -209,8 +212,8 @@ static NSMenu *helpMenu(BOOL hub) {
   return menu;
 }
 
-/// What a device does, the pair's touches and the bar's More, then what is taken of its screen, then its screen compared
-/// with a design: the same items in a window of its own and in the hub's.
+/// What a device does, the pair's touches and the bar's More, then what is taken of its screen, then an element of it
+/// selected and the screen compared with a design: the same items in a window of its own and in the hub's.
 void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   for (NSMenuItem *item in MVControlMenu(@"Device", names).itemArray) [menu addItem:item];
   [menu addItem:MVControlItem(@"both")];
@@ -218,13 +221,17 @@ void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   [menu addItem:NSMenuItem.separatorItem];
   for (NSMenuItem *item in MVControlMenu(@"Capture", nil).itemArray) [menu addItem:item];
   [menu addItem:NSMenuItem.separatorItem];
+  [menu addItem:MVControlItem(@"selectElement")];
   [menu addItem:MVControlItem(@"compareDesign")];
 }
 
-/// As a Mac app's File has it, after what `file` makes: Open…, for a run's report, a HAR file or a flow in one panel, and
-/// what else opens; then what is sent to or installed on the device; Close Window last.
+/// As a Mac app's File has it, after what `file` makes: Open…, for a run's report, a HAR file or a flow in one panel, those
+/// opened last, and what else opens; then what is sent to or installed on the device; Close Window last.
 static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
   add(file, @"Open…", NSSelectorFromString(@"openDocument:"), @"o", kCmd);
+  NSMenu *recent = [[NSMenu alloc] initWithTitle:MVWord(@"Open Recent")];
+  recent.delegate = MVRecentFiles.shared;
+  add(file, @"Open Recent", NULL, @"", 0).submenu = recent;
   for (NSMenuItem *item in opens) [file addItem:item];
   [file addItem:NSMenuItem.separatorItem];
   for (NSMenuItem *item in MVControlMenu(@"File", nil).itemArray) [file addItem:item];
@@ -233,13 +240,18 @@ static NSMenu *fileMenu(NSMenu *file, NSArray<NSMenuItem *> *opens) {
   return file;
 }
 
-/// View's, under Show Inspector: every view of it by name; and at its end the bar's own and full screen, by the system's
-/// keys, the hub's sidebar between them. Hide Toolbar is the window's own, which keeps what it did.
+/// View's, under Show Inspector: every view of it by name; then the hub's places, for a sidebar put away; and at its end the
+/// bar's own and full screen, by the system's keys, the hub's sidebar between them. Hide Toolbar is the window's own, which
+/// keeps what it did.
 static NSMenu *withInspector(NSMenu *view, BOOL hub) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Inspector") action:NULL keyEquivalent:@""];
   item.submenu = MVInspectorMenu(@selector(control:));
   [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
   [view addItem:NSMenuItem.separatorItem];
+  if (hub) {
+    for (NSString *place in @[@"Goals", @"Tools", @"AI Clients"]) add(view, place, NSSelectorFromString(@"openPlace:"), @"", 0).representedObject = place;
+    [view addItem:NSMenuItem.separatorItem];
+  }
   add(view, @"Hide Toolbar", @selector(toggleBar:), @"t", kCmd | kOpt);
   add(view, @"Customize Toolbar…", @selector(runToolbarCustomizationPalette:), @"", 0);
   if (hub) add(view, @"Show Sidebar", @selector(toggleSidebar:), @"s", kCmd | kCtl);

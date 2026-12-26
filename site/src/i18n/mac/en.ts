@@ -8,7 +8,7 @@ export const en = {
   sub: 'Touch a device yourself while an agent drives it. See what your app costs as it runs, and every request it makes.',
   get: 'Get it',
   brew: 'Or by Homebrew:',
-  dmg: 'Drag the app to Applications, then choose Add to All AI Clients in its menu bar and restart the client.',
+  dmg: 'Drag the app to Applications. For an AI app to drive your devices too, open AI Clients in its sidebar, add the one you use and restart it.',
   download: 'Download for Mac',
   needs: 'Apple silicon, macOS 13.5 or newer. Nothing else to install for it: Node is in it.',
   hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB.',

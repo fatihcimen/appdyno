@@ -1,5 +1,6 @@
 // The Links pane: a link a person types goes to the device by `open_link`, the op an agent calls, and the answer comes
 // back as it comes, a refusal and what to do about it too. The parent keeps the links opened, for each device.
+#import "List.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -44,7 +45,7 @@ static const double kBetween = 10;
     NSStackView *ask = [NSStackView stackViewWithViews:@[MVFieldPlate(_field, nil), _open]];
     ask.spacing = 8;
     _answer = [MVAnswerView new];
-    _none = MVEmptyCard(@"clock.arrow.circlepath", @"Links opened here stay, for this device.");
+    _none = MVPaneNote(@"Links opened here stay, for this device.");
     // why the device cannot tell an app's links, whole: a row of the list has one line, and cut it
     _why = MVPaneNote(@"");
     _why.maximumNumberOfLines = 0;
@@ -55,6 +56,7 @@ static const double kBetween = 10;
     stack.spacing = 6;
     [stack setCustomSpacing:kBetween afterView:_answer];
     _recent = [MVList new];
+    _recent.inColumn = YES;
     _recent.accessibilityLabel = MVWord(@"Recent links");
     _recent.hidden = YES;
     __weak MVLinkPane *weak = self;

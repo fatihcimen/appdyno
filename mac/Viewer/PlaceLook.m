@@ -5,12 +5,10 @@
 #import "Window.h"
 
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledAlpha = 0.66;
-static const double kButtonHigh = 28, kButtonWide = 14, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.09, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
-static const double kTileRound = 0.28, kTileLift = 0.14, kWashRound = 12;
-static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 9, kFocusEdge = 2;
+static const double kButtonHigh = 24, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
+static const double kTileRound = 0.28, kTileLift = 0.14;
+static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 6, kFocusEdge = 2;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
-static const double kBoxRound = 10, kBoxInset = 14;
-static const double kHeadTile = 44, kHeadGap = 14;
 static const double kSlideSeconds = 0.2, kFadeSeconds = 0.2;
 
 static double channel(double value) {
@@ -34,8 +32,9 @@ NSColor *MVFillFor(NSColor *color) {
   return holding(color, kWordsHold);
 }
 
-static NSFont *buttonFont(void) {
-  return [NSFont systemFontOfSize:NSFont.systemFontSize weight:NSFontWeightSemibold];
+/// The words of one like the rest are regular, as the system's: weight is the one a person came for.
+static NSFont *buttonFont(BOOL quiet) {
+  return [NSFont systemFontOfSize:NSFont.systemFontSize weight:quiet ? NSFontWeightRegular : NSFontWeightSemibold];
 }
 
 static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double angle) {
@@ -46,6 +45,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 
 - (void)setQuiet:(BOOL)quiet {
   _quiet = quiet;
+  [self invalidateIntrinsicContentSize];
   self.needsDisplay = YES;
 }
 
@@ -70,7 +70,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 }
 
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(ceil([self.title sizeWithAttributes:@{NSFontAttributeName: buttonFont()}].width) + 2 * kButtonWide, kButtonHigh);
+  return NSMakeSize(ceil([self.title sizeWithAttributes:@{NSFontAttributeName: buttonFont(_quiet)}].width) + 2 * kButtonWide, kButtonHigh);
 }
 
 - (NSColor *)wordsColor {
@@ -87,14 +87,15 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
   } else if (!_quiet) {
     fillGradient(shape, MVFillFor(MVFillFrom()), MVFillFor(MVFillTo()), 0);
   } else {
-    [(_hue ? [_hue colorWithAlphaComponent:MVIsDark(self.effectiveAppearance) ? kDarkSoftAlpha : kSoftAlpha] : MVRule(kPlainAlpha)) setFill];
+    BOOL dark = MVIsDark(self.effectiveAppearance);
+    [(_hue ? [_hue colorWithAlphaComponent:dark ? kDarkSoftAlpha : kSoftAlpha] : MVRule(dark ? kDarkPlainAlpha : kPlainAlpha)) setFill];
     [shape fill];
   }
 }
 
 - (void)drawRect:(NSRect)dirty {
   NSRect box = NSInsetRect(self.bounds, 0.5, MAX((NSHeight(self.bounds) - kButtonHigh) / 2, 0) + 0.5);
-  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:box xRadius:NSHeight(box) / 2 yRadius:NSHeight(box) / 2];
+  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:box xRadius:kButtonRound yRadius:kButtonRound];
   [NSGraphicsContext saveGraphicsState];
   if (!self.enabled) CGContextSetAlpha(NSGraphicsContext.currentContext.CGContext, kDisabledAlpha);
   [self fill:shape];
@@ -107,7 +108,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
     [[NSColor colorWithWhite:0 alpha:kPressedBy] setFill];
     [shape fill];
   }
-  NSDictionary *look = @{NSFontAttributeName: buttonFont(), NSForegroundColorAttributeName: MVSolid(self.wordsColor)};
+  NSDictionary *look = @{NSFontAttributeName: buttonFont(_quiet), NSForegroundColorAttributeName: MVSolid(self.wordsColor)};
   NSSize words = [self.title sizeWithAttributes:look];
   [self.title drawAtPoint:NSMakePoint(NSMidX(box) - words.width / 2, NSMidY(box) - words.height / 2) withAttributes:look];
   [NSGraphicsContext restoreGraphicsState];
@@ -115,72 +116,8 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 
 @end
 
-@interface MVGroupView : NSView
-@end
-
-@implementation MVGroupView
-- (BOOL)wantsUpdateLayer {
-  return YES;
-}
-
-- (void)updateLayer {
-  self.layer.backgroundColor = MVGroupColor().CGColor;
-  self.layer.borderColor = MVCardEdge().CGColor;
-  // its ground is near the page's: a person who asked for more contrast has its edge drawn
-  self.layer.borderWidth = MVStrongContrast() ? 1 : 0;
-}
-@end
-
-NSView *MVGroupBox(NSView *content, CGFloat tall) {
-  NSView *box = [MVGroupView new];
-  box.wantsLayer = YES;
-  box.layer.cornerRadius = kBoxRound;
-  box.layer.cornerCurve = kCACornerCurveContinuous;
-  return MVInsetIn(box, content, NSEdgeInsetsMake(tall, kBoxInset, tall, kBoxInset));
-}
-
-/// An empty card's line: its words wrap at the width they are given once laid out, so that a card wider than the
-/// Inspector's least is as tall as its lines there, with no blank band under one.
-@interface MVEmptyLine : NSStackView
-@end
-
-@implementation MVEmptyLine
-- (void)layout {
-  [super layout];
-  NSTextField *note = (NSTextField *)self.arrangedSubviews.lastObject;
-  CGFloat wide = NSWidth([note alignmentRectForFrame:note.frame]);
-  if (wide <= 0 || fabs(note.preferredMaxLayoutWidth - wide) <= 0.5) return;
-  note.preferredMaxLayoutWidth = wide;
-  [super layout];
-}
-@end
-
-static NSStackView *emptyLine(NSString *symbol, NSString *words) {
-  static const double kMarkWide = 22, kMarkGap = 10, kPaneInset = 16;
-  MVInk *mark = [[MVInk alloc] initWithSymbol:symbol color:MVQuietColor() size:16];
-  [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
-  NSTextField *note = MVPaneNote(words);
-  // whole in as many lines as it takes: three cut Activity's in Turkish at the Inspector's least, "…en yenisi"
-  note.maximumNumberOfLines = 0;
-  // the room beside the mark in a pane of the Inspector at its least, until the line is laid out at the width it has
-  note.preferredMaxLayoutWidth = MVInspectorWidth - 2 * kPaneInset - 2 * kBoxInset - kMarkWide - kMarkGap;
-  // and the card as wide as the pane, however short its words
-  [note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-  NSStackView *line = [MVEmptyLine stackViewWithViews:@[mark, note]];
-  line.spacing = kMarkGap;
-  return line;
-}
-
-NSView *MVEmptyCard(NSString *symbol, NSString *words) {
-  return MVCard(emptyLine(symbol, words), 10);
-}
-
-NSView *MVEmptyBox(NSString *symbol, NSString *words) {
-  return MVGroupBox(emptyLine(symbol, words), 10);
-}
-
 @interface MVTileView : NSView
-@property(nonatomic, copy) NSString *symbol, *letter;
+@property(nonatomic, copy) NSString *symbol;
 @property(nonatomic) NSColor *color;
 @end
 
@@ -194,12 +131,6 @@ NSView *MVEmptyBox(NSString *symbol, NSString *words) {
   [[NSColor colorWithWhite:1 alpha:kRimAlpha] setStroke];
   [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds, 0.5, 0.5) xRadius:round - 0.5 yRadius:round - 0.5] stroke];
   double side = NSWidth(self.bounds) * 0.56;
-  if (self.letter) {
-    NSDictionary *look = @{NSFontAttributeName: MVRoundedFont(side, NSFontWeightBold), NSForegroundColorAttributeName: NSColor.whiteColor};
-    NSSize size = [self.letter sizeWithAttributes:look];
-    [self.letter drawAtPoint:NSMakePoint(NSMidX(self.bounds) - size.width / 2, NSMidY(self.bounds) - size.height / 2) withAttributes:look];
-    return;
-  }
   NSImage *image = MVSymbol(self.symbol, NSColor.whiteColor, side, NSFontWeightSemibold);
   NSSize size = image.size;
   [image drawInRect:NSMakeRect(NSMidX(self.bounds) - size.width / 2, NSMidY(self.bounds) - size.height / 2, size.width, size.height)];
@@ -241,12 +172,6 @@ NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side) {
   [view.widthAnchor constraintEqualToConstant:side].active = YES;
   [view.heightAnchor constraintEqualToConstant:side].active = YES;
   return view;
-}
-
-NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side) {
-  MVTileView *tile = newTile(color, side);
-  tile.letter = letter;
-  return tile;
 }
 
 @interface MVRuleView : NSView
@@ -385,29 +310,6 @@ void MVChipSay(NSView *chip, NSString *words) {
   for (NSView *part in ((NSStackView *)chip.subviews.firstObject).arrangedSubviews)
     if ([part isKindOfClass:NSTextField.class]) ((NSTextField *)part).stringValue = words;
   [chip invalidateIntrinsicContentSize];
-}
-
-@interface MVWashView : NSView
-@end
-
-@implementation MVWashView
-- (void)drawRect:(NSRect)dirty {
-  fillGradient([NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:kWashRound yRadius:kWashRound], MVFillFor(MVFillFrom()), MVFillFor(MVFillTo()), -60);
-}
-@end
-
-NSView *MVWash(void) {
-  return [MVWashView new];
-}
-
-NSView *MVPlaceHead(NSString *symbol, NSColor *color, NSString *title, NSString *sentence) {
-  NSStackView *words = [NSStackView stackViewWithViews:@[MVText(title, MVStyleHero), MVParagraph(sentence, MVStyleBody)]];
-  words.orientation = NSUserInterfaceLayoutOrientationVertical;
-  words.alignment = NSLayoutAttributeLeading;
-  words.spacing = 2;
-  NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(symbol, color, kHeadTile), words]];
-  head.spacing = kHeadGap;
-  return head;
 }
 
 void MVSlideIn(NSView *view, double from) {

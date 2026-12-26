@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import {
@@ -282,7 +284,9 @@ describe('a failed suite, run again alone', () => {
     const e = evidence(failed);
     const refused = (of: string, o: { commit?: string; facts?: typeof SIMULATOR } = {}) =>
       rerunRefusal(e, '1.4.0', o.commit ?? COMMIT, o.facts ?? SIMULATOR, of);
-    expect(refused('ios')).toBe('ios passed in that sweep: only what failed is run again');
+    expect(refused('ios')).toBe(
+      'ios passed in that sweep: only what failed, or changed since, is run again',
+    );
     expect(refused('soak')).toBe('soak passed in that sweep: only what failed is run again');
     expect(refused('android')).toBe('android is no suite of that sweep, nor its soak');
     const none =
@@ -304,6 +308,20 @@ describe('a failed suite, run again alone', () => {
       rerunRefusal(evidence(postponed), '1.4.0', COMMIT, SIMULATOR, 'ios-perf'),
     ).toBeUndefined();
     expect(held(withRuns(postponed, again('ios-perf')))).toEqual([]);
+  });
+
+  it('is run again after a rerun the busy host postponed, which said nothing of it', () => {
+    const { suite, ...late } = again('ios-perf');
+    const idle = { ...must(suite, 'its suite'), exit: 3, passed: 0, postponed: true };
+    const once = withRuns(failed, { ...late, suite: idle });
+    expect(held(once)).toEqual(on(SAID));
+    expect(rerunRefusal(once, '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toBeUndefined();
+    const passed = withRuns(failed, { ...late, suite: idle }, again('ios-perf', { after: 4 }));
+    expect(held(passed)).toEqual([]);
+    const red = again('ios-perf', { after: 4, failed: true });
+    const twice = withRuns(failed, { ...late, suite: idle }, red);
+    expect(held(twice)).toEqual(on(SAID, `run again alone, ${SAID}`));
+    expect(rerunRefusal(twice, '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toContain('once already');
   });
 
   it('is the soak as a whole, with the fixture put back before it', () => {
@@ -341,14 +359,14 @@ describe('a failed suite, run again alone', () => {
     expect(text).toContain('| ios-perf | 2 | 1 | 0 | 1 |');
     expect(text).toContain(
       [
-        '| run again | at | result | seconds |',
-        '| --- | --- | --- | --- |',
-        '| ios-perf | 2026-11-17T18:00:00Z | 3 passed, 0 failed, 0 skipped | 1 |',
-        '| soak | 2026-11-17T19:00:00Z | 98.5 % of 1312 calls, 30.4 min, failed | 1 |',
+        '| run alone | commit | at | result | seconds |',
+        '| --- | --- | --- | --- | --- |',
+        '| ios-perf | aaaaaaaaaaaa | 2026-11-17T18:00:00Z | 3 passed, 0 failed, 0 skipped | 1 |',
+        '| soak | aaaaaaaaaaaa | 2026-11-17T19:00:00Z | 98.5 % of 1312 calls, 30.4 min, failed | 1 |',
       ].join('\n'),
     );
     // a sweep with nothing run again says nothing of it
-    expect(page(evidence(swept()))).not.toMatch(/run again|steps before the devices/);
+    expect(page(evidence(swept()))).not.toMatch(/run alone|steps before the devices/);
   });
 });
 
@@ -408,7 +426,7 @@ describe('a commit whose changes since are in the docs alone', () => {
     return { kinds: e.runs.map((r) => r.kind), lacks, changed };
   };
 
-  it('keeps it where a device test that sweep never ran changed, or the rules it is judged by, its gates run anew', () => {
+  it('keeps it where a device test, a unit test, a workflow or what judges it changed, its gates run anew', () => {
     for (const file of [
       'device-tests/ios.test.ts',
       'device-tests/network-byaction.simulator.test.ts',
@@ -416,6 +434,8 @@ describe('a commit whose changes since are in the docs alone', () => {
       'packages/appdyno/scripts/release-evidence-commits.mjs',
       'packages/appdyno/test/release-evidence.test.ts',
       'packages/appdyno/test/release-evidence/android-sweep.json',
+      'packages/core/test/device.test.ts',
+      '.github/workflows/ci.yml',
     ]) {
       const { kinds, lacks, changed } = besideChange(file);
       expect(kinds, file).toEqual(['android', 'simulator']);
@@ -427,26 +447,22 @@ describe('a commit whose changes since are in the docs alone', () => {
     }
   });
 
-  it('drops it for a test that sweep ran, the soak, what the device tests share, and any other script or test', () => {
+  it('drops it for the soak, what the device tests share, and any other script', () => {
     for (const file of [
-      'device-tests/android.test.ts',
       'device-tests/soak.test.ts',
       'device-tests/soak-mcp.test.ts',
       'device-tests/net-byaction.ts',
       'scripts/device-suites.mjs',
       'packages/appdyno/scripts/hosted-run.mjs',
-      'packages/appdyno/test/device-suites.test.ts',
       'packages/core/scripts/release-evidence.mjs',
     ])
       expect(besideChange(file).kinds, file).toEqual(['simulator']);
   });
 
-  it('drops it for a change of anything else: code, a test, a script, a config, a fixture, the lockfile', () => {
+  it('drops it for a change of anything else: code, a script, a config, a fixture, the lockfile', () => {
     const first = merged(undefined, '1.4.0', COMMIT, swept());
     for (const file of [
       'packages/core/src/device.ts',
-      'packages/core/test/device.test.ts',
-      'device-tests/ios.test.ts',
       'device-tests/helpers.ts',
       'scripts/ci.sh',
       'vitest.device.config.ts',
@@ -572,7 +588,7 @@ describe('the command, of gates run once and a suite run again', () => {
     const check = r.run('check');
     expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
     expect(check.stdout).toContain('| android | ');
-    expect(check.stdout).toContain('| run again | at | result | seconds |');
+    expect(check.stdout).toContain('| run alone | commit | at | result | seconds |');
     const twice = ask();
     expect([twice.status, twice.stderr]).toEqual([
       2,
@@ -663,6 +679,39 @@ describe('the command, of gates run once and a suite run again', () => {
     expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });
     const check = r.run('check');
     expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
+  });
+});
+
+describe('a run whose record is not of the commit at hand, or of its tree as committed', () => {
+  it('is written nowhere, a sweep as little as a rerun', () => {
+    const r = repoOf({ adb: ADB });
+    r.write('packages/appdyno/src/main.ts', 'export const other = 1;\n');
+    const other = r.commit('another product');
+    const elsewhere = ran(r, 4, { gates: true });
+    r.git('checkout', '-q', '-B', 'main', r.first);
+    const add = (file: string) => r.run('add', file, 'emulator-5554', r.first);
+    const moved = add(elsewhere);
+    expect([moved.status, moved.stderr]).toEqual([
+      2,
+      `release evidence: ${elsewhere} is of ${other.slice(0, 12)}, not of this commit: nothing written\n`,
+    ]);
+    // a file changed while it ran, and put back before its end
+    const touched = (file: string) => {
+      const was = JSON.parse(readFileSync(join(r.dir, file), 'utf8')) as object;
+      r.write(file, JSON.stringify({ ...was, clean: false }));
+      return file;
+    };
+    const dirty = touched(ran(r, 3.5, { gates: true }));
+    const said = (file: string) =>
+      `release evidence: ${file} ran on a tree with a change not committed: nothing written\n`;
+    expect([add(dirty).status, add(dirty).stderr]).toEqual([2, said(dirty)]);
+    expect(existsSync(join(r.dir, FILE))).toBe(false);
+
+    add(ran(r, 3, { gates: true, failed: true }));
+    const again = touched(ran(r, 1, { soak: false }));
+    const rerun = r.run('rerun', 'android', 'emulator-5554', r.first, again);
+    expect([rerun.status, rerun.stderr]).toEqual([2, said(again)]);
+    expect(kept(r).runs[0]).not.toHaveProperty('reruns');
   });
 });
 

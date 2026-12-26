@@ -8,7 +8,7 @@
 
 @implementation MVActivityPane (Record)
 
-/// Its button, and the words beside it that say what it does, or what it records.
+/// Its button, and beside it while it records what it records; else what it does is under the pointer.
 - (NSView *)makeRecord {
   _record = MVPlaceButton(@"Record Flow", @"recordFlow", self, @selector(recordFlow:));
   _recording = MVPaneNote(@"");
@@ -49,7 +49,7 @@
 }
 
 - (void)sayRecording {
-  _recording.stringValue = _on ? MVRecordingSaid(_recorded, _since) : MVWord(@"Records what the client does next on this device");
+  _recording.stringValue = _on ? MVRecordingSaid(_recorded, _since) : @"";
 }
 
 @end

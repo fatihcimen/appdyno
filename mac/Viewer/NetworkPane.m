@@ -1,9 +1,8 @@
 // The Network pane: the app's requests as `capture_network` gives them, by the capture that op keeps for the device, so
-// an agent's and this pane's are one. It fills a window of its own, whose toolbar holds what the capture is doing and how
-// fast its network is, the requests or the rules, and the words that narrow the list; under it, the requests in columns
-// beside the one chosen. What a way does is said where a capture starts, in the card that holds Start; what failed stays
-// at the pane's foot until it is read. The parent offers only the ways this device has, a proxy only where one is set
-// already: no window sets a proxy.
+// an agent's and this pane's are one. It fills a window of its own, under a toolbar of what acts on the whole capture:
+// the requests in columns, and the one chosen beside them or under them. What a way does is said where a capture starts,
+// in the card that holds Start; what failed stays at the pane's foot until it is read. The parent offers only the ways
+// this device has, a proxy only where one is set already: no window sets a proxy.
 #import "NetworkPane.h"
 #import "Choices.h"
 #import "Defaults.h"
@@ -13,7 +12,8 @@
 #import "Words.h"
 
 /// What the parts over and under the list have at their sides: the list and what it opens reach the window's edges.
-static const double kBand = 28, kInset = 14;
+static const double kInset = 14, kNoteWide = 1200, kAnswerWide = 640;
+static NSString *const kFresh = @"network";
 
 static NSString *const kBodiesKept = @"networkBodies";
 
@@ -50,83 +50,60 @@ static NSArray<NSString *> *namesOf(id said) {
     _entries = _told = _found = @[];
     _windows = [NSMutableDictionary dictionary];
     __weak MVNetworkPane *weak = self;
-    _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
-    _shut = MVPlaceButton(@"Close HAR", @"networkHarClose", self, @selector(closeHar));
-    _shut.hidden = YES;
-    _again = MVPlaceButton(@"Refresh", @"networkRead", self, @selector(readAgain:));
-    _dot = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVGreen() size:8];
-    _state = MVText(@"", MVStyleCallout);
-    _state.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
-    _state.textColor = MVQuietColor();
-    MVHoldContent(_state);
-    [_state setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _tortoise = [[MVInk alloc] initWithSymbol:@"tortoise.fill" color:MVOrange() size:12];
-    _tortoise.toolTip = MVWord(@"The app's network is slowed");
-    _throttle = [MVBarPopUp new];
-    _throttle.identifier = @"networkThrottle";
-    _throttle.accessibilityLabel = MVWord(@"Network speed");
-    _throttle.toolTip = MVWord(@"Network speed");
-    _throttle.target = self;
-    _throttle.action = @selector(throttleChosen:);
-    [self fillSpeeds];
+    [self makeBar];
+    _begin = MVPlacePrimary(@"Start", @"networkBegin", self, @selector(go:));
     _way = [NSPopUpButton new];
     _way.identifier = @"networkWay";
     _way.accessibilityLabel = MVWord(@"Way to capture");
     _way.target = self;
     _way.action = @selector(wayChosen:);
-    for (NSView *sized in @[_dot, _tortoise, _throttle, _again, _go, _shut]) [sized setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [_throttle setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [_dot.widthAnchor constraintEqualToConstant:10].active = YES;
-    [_tortoise.widthAnchor constraintEqualToConstant:18].active = YES;
-    _captureRow = [NSStackView stackViewWithViews:@[_go, _shut, _again, _dot, _state, _tortoise]];
-    _captureRow.spacing = 6;
-    [_captureRow.heightAnchor constraintEqualToConstant:kBand].active = YES;
-    _sections = [[MVSegments alloc] initWithNames:@[@"networkShowRequests", @"networkShowRules"] titles:@[@"Requests", @"Rules"] small:NO];
-    _sections.onChoose = ^(NSInteger at) {
-      [weak sectionChosen:at];
-    };
-    _group = [[MVSegments alloc] initWithNames:@[@"networkByTime", @"networkByHost"] titles:@[@"Time", @"Host"] small:NO];
-    _group.toolTip = MVWord(@"Lists the requests as each began, or under a row for each host");
-    _group.accessibilityLabel = MVWord(@"Group");
-    _group.onChoose = ^(NSInteger at) {
-      [weak choose:at ? @"networkByHost" : @"networkByTime"];
-    };
-    _filter = [MVFilterField new];
     _filter.onChange = ^{
       [weak sifted];
     };
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     MVHoldContent(_note);
-    // over the list, beside what is said of it: the toolbar keeps its room for the filter at the window's least size
-    _grouping = [NSStackView stackViewWithViews:@[MVText(@"Group", MVStyleCallout), _group]];
-    // as wide in either language, the note's lines taking the rest
-    [_group.widthAnchor constraintEqualToConstant:120].active = YES;
-    _compare = [NSButton buttonWithTitle:MVWord(@"Compare") target:self action:@selector(compareChosen:)];
-    _compare.identifier = @"networkCompareChosen";
-    _listHead = MVInsetIn([NSView new], MVPlaceRow(_note, @[_compare, _grouping]), NSEdgeInsetsMake(10, kInset, 0, kInset));
+    // its lines go by the room it has beside its button
+    MVWrapsAtItsWidth(_note, kNoteWide);
+    [_note setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _anew = MVPlaceButton(@"Start Again", @"networkAnew", self, @selector(go:));
+    NSStackView *head = [NSStackView stackViewWithViews:@[_note, _anew]];
+    [head setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _listHead = MVInsetIn([NSView new], head, NSEdgeInsetsMake(2, kInset, 6, kInset));
     // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
     _answer = [MVAnswerView new];
+    _answer.widest = kAnswerWide;
     _answer.edgeInsets = NSEdgeInsetsMake(0, kInset, kInset, kInset);
     _list = [MVNetworkTable new];
     _list.onSelect = ^(MVRow *row) {
       [weak showDetail:row.key];
       [weak sayCompare];
     };
+    _list.onSize = ^{
+      [weak keepRoom];
+      [weak fitBar];
+    };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
       if ([key isEqual:@"copy"]) [weak copyChosen];
+      MVNetworkPane *pane = weak;
+      if (pane && [key isEqual:@"keep"]) [pane turnKept:pane->_list.selectedKeys];
     };
     _list.rowActions = ^(MVRow *row) {
       return [weak actionsOn:row];
     };
     _list.rowMenu = [NSMenu new];
     _list.rowMenu.delegate = self;
-    // the list beside what is open of the request chosen, the line between them a person's to move
+    _scope = [[MVNetworkScope alloc] initWithFilter:_filter list:_list];
+    MVNetworkArrange(_scope.arranging, self);
+    _scope.onAct = ^(NSString *name) {
+      [weak choose:name];
+    };
+    // the list beside what is open of the request chosen, or over it, the line between them a person's to move
+    [self readLayout];
     _split = [MVPaneSplit new];
     _split.vertical = YES;
     _split.dividerStyle = NSSplitViewDividerStyleThin;
@@ -139,24 +116,21 @@ static NSArray<NSString *> *namesOf(id said) {
     _slack = [self makeNone];
     _rulesSaid = @[];
     [self makeMenu];
-    // what the capture is doing, the sections and the filter stand in the window's toolbar; the card that starts one,
-    // and the iPhone's under it, over how the list is grouped, which stands right over the list
-    _column = MVPaneFill(self, @[_cardPlace, _listHead, _split, _slack, _answer], 10);
+    // the card that starts a capture, and the iPhone's under it, over the scope bar, which with its note stands right on
+    // the list
+    _column = MVPaneFill(self, @[_cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
+    [_column setCustomSpacing:0 afterView:_scope];
+    [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
+    [self takeDrops];
     [self layOut];
   }
   return self;
 }
 
-/// Where a capture starts, and what there is to say while none lists a request: what the way does, with Start in it.
+/// Where a capture starts, and what there is to say while none lists a request: Start under the words, and under it the
+/// way, where the device has more than one, and what to keep.
 - (void)makeCard {
-  _cardTitle = MVText(@"", MVStyleStrong);
-  MVHoldContent(_cardTitle);
-  _cardWords = MVWrappedText(@"", MVStyleCallout);
-  _cardWords.textColor = MVQuietColor();
-  _cardWords.maximumNumberOfLines = 0;
-  _cardWords.preferredMaxLayoutWidth = kCardWide - 2 * kInset;
-  MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
   // the least a pointer is sure to land on, its row as tall
@@ -164,14 +138,10 @@ static NSArray<NSString *> *namesOf(id said) {
   _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies until a new capture or a clear");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
-  _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
-  _card = MVGroupBox(_cardRows, kInset);
-  // at a width to read, in the middle of what the window gives it
-  NSStackView *place = MVPaneStack(@[_card], 0);
-  place.alignment = NSLayoutAttributeCenterX;
-  place.edgeInsets = NSEdgeInsetsMake(38, kInset, 0, kInset);
-  [_card.widthAnchor constraintEqualToConstant:kCardWide].active = YES;
-  _cardPlace = place;
+  _card = [[MVEmptyState alloc] initWithName:@"networkRoom" symbol:kFresh acts:@[_begin, _way, _bodies] inPane:NO];
+  _cardTitle = _card.title;
+  _cardWords = _card.words;
+  _cardPlace = _card.room;
 }
 
 /// What is done to the whole capture, behind the pane's own button, and in the Network menu as well: each by the name the
@@ -180,7 +150,8 @@ static NSArray<NSString *> *namesOf(id said) {
   _menu = [NSMenu new];
   _menu.autoenablesItems = YES;
   for (NSMenuItem *item in MVNetworkMoreItems(self)) [_menu addItem:item];
-  _more = [MVSymbolButton buttonNamed:@"networkMore" symbol:@"ellipsis.circle" size:15 label:@"More" target:self action:@selector(openMenu:)];
+  [_menu addItem:NSMenuItem.separatorItem];
+  [_menu addItem:MVNetworkBarItem(@"networkWay", self)];
 }
 
 - (void)setWatching:(BOOL)watching {
@@ -215,28 +186,22 @@ static NSArray<NSString *> *namesOf(id said) {
   [self keepTime];
 }
 
-/// What the capture's row has room for is known once it is laid out, and how wide the note's lines are, never a hidden one's few points.
-- (void)layout {
-  [super layout];
-  CGFloat wide = _note.hidden ? 0 : NSWidth(_note.frame);
-  if (wide > 0 && fabs(_note.preferredMaxLayoutWidth - wide) > 0.5) {
-    _note.preferredMaxLayoutWidth = wide;
-    [super layout];
-  }
-  [self sayState];
-}
-
 - (void)choose:(NSString *)name {
-  // the order is this window's, kept while it is open: as each began, or each host's under its row, as the list is sorted
-  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) {
-    BOOL byHost = [name isEqual:@"networkByHost"];
-    _group.chosen = byHost;
-    _list.byHost = byHost;
-    if (!byHost) [_list sortBy:@"at"];
-    return;
-  }
+  // the groups are this window's, kept while it is open: none, or each host's or endpoint's under its row, all sorted as
+  // the list is
+  if ([name hasPrefix:@"networkSort"]) return [_list sortBy:[name substringFromIndex:@"networkSort".length].lowercaseString];
+  for (MVNetworkGrouping by = MVNetworkGroupingNone; by <= MVNetworkGroupingEndpoint; by++)
+    if ([name isEqual:MVNetworkGroupingName(by)]) {
+      _scope.grouping = _list.grouping = by;
+      return;
+    }
   if ([name isEqual:@"networkRules"]) return [self turnRules];
-  // what is done to the request chosen, or to the two chosen, as its Actions do it
+  if ([name isEqual:@"networkNew"]) return [self writeNew];
+  if ([name isEqual:@"networkLayout"]) return [self turnLayout];
+  if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
+  if ([name isEqual:@"networkGo"]) return [self go:nil];
+  if ([name isEqual:@"networkRead"]) return [self readAgain:nil];
+  // what is done to the request chosen, or to the two chosen, as its card does it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;
   if ([name isEqual:@"networkSave"]) return [self saveHar];
@@ -255,34 +220,40 @@ static NSArray<NSString *> *namesOf(id said) {
 /// The parent's `network`, and the answer of a start or a stop.
 - (void)show:(NSDictionary *)m {
   if ([m[@"op"] isEqual:@"answer"]) {
-    [self foot:m];
-    // an editor waiting on what it sent hears its own request's answer, by that request's id, and no other
-    if (m[@"ok"]) [self heldAnswered:[m[@"ok"] boolValue] of:m[@"id"]];
-    _go.enabled = !_answer.waiting;
+    if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
+    // an editor waiting on what it sent hears its own request's answer and no other, and says itself why it was refused
+    BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
+    [self foot:refused ? @{} : m];
+    if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
+    if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
+    if (m[@"ok"]) [self answered:m];
+    if (m[@"ok"]) [self startAnswered:m];
+    [self offerGo];
     // a stop asked for as the window closed: it closes once the stop is answered, whichever way
     if (_closing && m[@"ok"]) [_side.hostWindow close];
     return;
   }
   // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
   // else of the pane changes
-  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
+  if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class] || [m[@"compare"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
-  if ([m[@"compare"] isKindOfClass:NSDictionary.class]) return [self showCompare:m[@"compare"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
-    MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without headers or body. They were not saved."), nil, nil);
+    MVToast(_copyIn ?: _home, MVWord(!_keeps ? @"Copied without headers or body. They were not saved." : m[@"bodiless"] ? @"Copied without the body. It was not saved as it was sent."
+                                                                                                                        : @"Copied"),
+            nil, nil);
     return;
   }
-  // a rule made of a request's answer stands in the rules' field, for a person to set
-  if ([m[@"rule"] isKindOfClass:NSString.class]) {
-    _onRules = YES;
-    [self.rules fill:m[@"rule"] fields:[m[@"fields"] isKindOfClass:NSDictionary.class] ? m[@"fields"] : nil];
-    [self layOut];
-    return [self showDetail:_list.selected.key];
-  }
+  // a rule made of a request opens in its form, for a person to set; and which requests the form's rule would take
+  if ([m[@"form"] isKindOfClass:NSDictionary.class] || [m[@"rule"] isKindOfClass:NSString.class]) return [self fillRule:m];
+  if ([m[@"trying"] isKindOfClass:NSDictionary.class]) return [_rules showTrying:m[@"trying"]];
   // a HAR's requests hold the list in place of the capture's, which the next whole state takes back
   if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
-  if ([m[@"inside"] isKindOfClass:NSArray.class]) return [self showInside:m];
+  // told by itself of a file; what was found in a capture that runs comes with its list
+  if ([m[@"inside"] isKindOfClass:NSArray.class] && !m[@"capturing"]) return [self showInside:m];
+  // what is kept, told by itself as it changes: the list and all that is said of its capture stand
+  if (m[@"pins"] && !m[@"capturing"]) return [self showPins:m];
+  BOOL hadHar = _har != nil, hadFile = self.ofFile;
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
@@ -295,9 +266,6 @@ static NSArray<NSString *> *namesOf(id said) {
   else if (!capturing) [self showThrottle:@"full"];
   if (m[@"throttle"] || !capturing) _throttleBy = [m[@"throttleBy"] isKindOfClass:NSString.class] ? m[@"throttleBy"] : nil;
   if (m[@"capturing"]) _capturedBy = capturing && [m[@"by"] isKindOfClass:NSString.class] ? m[@"by"] : nil;
-  // who started it, and who slowed it, where that was not this window
-  _state.toolTip = _capturedBy ? MVFormat(@"Started by %@", @[_capturedBy]) : nil;
-  _tortoise.toolTip = _throttleBy ? MVFormat(@"Slowed by %@", @[_throttleBy]) : MVWord(@"The app's network is slowed");
   // set by an agent, or in another window, since this one was last told: said once, and to a screen reader
   if ([m[@"elsewhere"] boolValue]) [self foot:@{@"ok": @YES, @"text": @"The rules or the speed were changed elsewhere"}];
   if (m[@"strict"] || m[@"unmatched"]) [_rules showStrict:_strictSaid = [m[@"strict"] boolValue] unmatched:_unmatchedSaid = [m[@"unmatched"] isEqual:@"fail"]];
@@ -308,61 +276,81 @@ static NSArray<NSString *> *namesOf(id said) {
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;
     _needs = [m[@"needs"] isKindOfClass:NSString.class] ? m[@"needs"] : nil;
     _android = [m[@"platform"] isEqual:@"android"];
-    [_way removeAllItems];
-    for (NSString *via in _ways) {
-      NSString *title = MVNetworkWayTitle(via);
-      [_way addItemWithTitle:[via isEqual:@"proxy"] && _proxy ? [NSString stringWithFormat:@"%@ %@", title, _proxy] : title];
-    }
+    MVNetworkFillWays(_way, _ways, _proxy);
   }
   if (m[@"capturing"]) _own = capturing && [m[@"own"] boolValue];
   if (capturing) _wasProbe = NO;
   else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"] || [m[@"own"] boolValue];
-  if (_capturing && !capturing) _stopped = NSDate.date;
+  BOOL ended = _capturing && !capturing;
+  if (ended) _stopped = NSDate.date;
   if (!capturing && _real) self.real = NO;
-  BOOL began = capturing && !_capturing;
+  // one an agent stopped and began again between two reads is told by its time alone
+  NSNumber *since = [m[@"since"] isKindOfClass:NSNumber.class] ? m[@"since"] : nil;
+  BOOL began = capturing && (!_capturing || (since && _since && fabs(since.doubleValue / 1000 - _since.timeIntervalSince1970) > 0.001));
+  // the app the requests are of, where the parent names it
+  if ([m[@"app"] isKindOfClass:NSString.class]) _app = m[@"app"];
+  else if (began) _app = nil;
   _capturing = capturing;
-  // a capture that begins is looked in anew for what the filter holds; it numbers its requests anew, so what a window
-  // of its own showed is no request of it
+  if (capturing) _unstarted = nil;
   if (began) {
-    _soughtKey = nil;
-    [self seek];
-    [self closeRequests];
+    _listed = NO;
+    [self forgetSource];
   }
-  _since = [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : _since;
+  // what the filter holds is looked for anew in a capture that begins, in the one a file stood over, and in what was
+  // kept of one that ended: the search of it while it ran ended with it
+  if (began || (m[@"capturing"] && (hadHar || hadFile != self.ofFile))) {
+    _soughtKey = _insideFor = _foundKey = nil;
+    [self seek];
+  }
+  _since = since ? [NSDate dateWithTimeIntervalSince1970:since.doubleValue / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _unseen = [m[@"unseen"] isKindOfClass:NSDictionary.class] ? MVNetworkUnseenLine(m[@"unseen"]) : nil;
-  // what the op found past the latest comes with them, and the whole counted
+  // what the parent found past the latest comes with them, and the whole counted
   if ([m[@"entries"] isKindOfClass:NSArray.class]) {
     _told = m[@"entries"];
-    _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
-    _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
+    // one that ended is told without a search: what the last found stands till what was kept of it is looked in
+    if (!ended || m[@"found"]) [self takeFound:m];
     _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;
+    [self takePins:m];
   } else if (!capturing && !m[@"was"]) {
     // a stop that could not read its log tells no list: the one read before stands, never a list of none
     _told = _found = @[];
     _matched = nil;
     _counts = nil;
+    [self takePins:m];
   }
   [self searched:m];
   // the list is the latest of what the capture holds, and says so where it holds more
-  NSUInteger ended = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
-                              return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
-                            }]]
-                         .count;
+  NSUInteger done = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
+                             return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
+                           }]]
+                        .count;
   // what is under way, a held request among it, is in the list and counted with it: the parent's total is what ended
   NSUInteger flying = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
                                return [e isKindOfClass:NSDictionary.class] && [e[@"inFlight"] boolValue];
                              }]]
                           .count;
-  _total = ([m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended) + flying;
-  _latest = _total > ended + flying && ended > 0 ? ended + flying : 0;
+  // an end told by itself leaves the list, and with it how many it is the latest of
+  if (m[@"entries"] || !_told.count) {
+    _total = ([m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : done) + flying;
+    _latest = _total > done + flying && done > 0 ? done + flying : 0;
+  }
   if ([m[@"entries"] isKindOfClass:NSArray.class]) [self keepChosen];
   [self showTold];
   [self keepTime];
 }
 
 - (void)focusFilter {
-  if (_filter.enabled) [_filter focus];
+  if (!_filter.enabled) return;
+  [self bringFilter];
+  if (_filter.window) return [_filter focus];
+  // one put back is in the window once the toolbar is laid out, on the next turn
+  __weak MVNetworkPane *weak = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    MVNetworkPane *pane = weak;
+    [pane.home layoutIfNeeded];
+    [pane.filter focus];
+  });
 }
 
 - (NSArray<MVRow *> *)rows {
@@ -370,12 +358,17 @@ static NSArray<NSString *> *namesOf(id said) {
 }
 
 - (NSString *)said {
-  NSString *state = _captureRow.hidden ? MVWord(@"Network capture is off") : _state.accessibilityLabel;
+  NSString *state = !_capturing && !_allRows.count ? MVWord(@"Network capture is off") : _stands;
   return _card.hidden || _cardWords.hidden ? state : [NSString stringWithFormat:@"%@\n%@\n%@", state, _cardTitle.stringValue, _cardWords.stringValue];
 }
 
 - (NSString *)note {
-  return _none.isHiddenOrHasHiddenAncestor ? _note.hidden ? @"" : _note.stringValue : _noneWords.stringValue;
+  if (!_none.isHiddenOrHasHiddenAncestor) return _none.words.stringValue.length ? [NSString stringWithFormat:@"%@\n%@", _none.title.stringValue, _none.words.stringValue] : _none.title.stringValue;
+  // how many stand in the list, as the scope bar says it, and what else is said of them under it
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  if (_cutSays && !_scope.hidden) [said addObject:_cutSays];
+  if (!_note.hidden) [said addObject:_note.stringValue];
+  return [said componentsJoinedByString:@"\n"];
 }
 
 - (MVFilterField *)filter {

@@ -1,21 +1,15 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { VIEWER } from './viewer-helpers.js';
+import { viewerFiles, viewerSource as source } from '@appdyno/testing/viewer-sources.js';
 
 describe('the keyboard', () => {
-  const source = (f: string) => readFileSync(join(VIEWER, f), 'utf8');
-
   it('is taken in one place, and that one is what --focus asks for', () => {
     const present = source('Present.m');
     for (const taking of ['makeKeyAndOrderFront', 'activateIgnoringOtherApps']) {
-      const all = readdirSync(VIEWER)
-        .filter((f) => f.endsWith('.m'))
-        .flatMap((f) =>
-          source(f)
-            .split('\n')
-            .filter((l) => l.includes(taking)),
-        );
+      const all = viewerFiles(true).flatMap((f) =>
+        source(f)
+          .split('\n')
+          .filter((l) => l.includes(taking)),
+      );
       expect(all, taking).toHaveLength(1);
       expect(present.indexOf(taking)).toBeGreaterThan(present.indexOf('case MVShowFocused:'));
     }
@@ -41,8 +35,14 @@ describe('the keyboard', () => {
   });
 
   it('nothing the viewer writes as a log holds what was typed', () => {
-    for (const f of readdirSync(VIEWER).filter((n) => n.endsWith('.m'))) {
+    for (const f of viewerFiles(true)) {
       expect(source(f), f).not.toMatch(/NSLog|fprintf\(stderr/);
     }
+  });
+
+  it('nothing written in Swift prints: what a person has on stdout is the wire', () => {
+    const swift = viewerFiles(true).filter((f) => f.endsWith('.swift'));
+    expect(swift.length).toBeGreaterThan(3);
+    for (const f of swift) expect(source(f), f).not.toMatch(/\b(?:print|debugPrint|dump)\(/);
   });
 });

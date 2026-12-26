@@ -95,7 +95,15 @@ export function windowMessages(
   clean: (text: string) => string,
   asked: Asked = {},
 ) {
-  if (!e.kind || callClient() !== WINDOW) return {};
+  return e.kind && callClient() === WINDOW ? messagesTold(d, clean, asked) : {};
+}
+
+/** Those parts, of a request read elsewhere than by a call, as a file a window has open. */
+export function messagesTold(
+  d: NetworkDetail | undefined,
+  clean: (text: string) => string,
+  asked: Asked,
+) {
   const { all, hits, shown } = chosen(d, clean, asked);
   return {
     messages: shown.map((m) => ({
@@ -120,19 +128,107 @@ export const textsOf = (
   ...(e.kind || body === undefined ? [] : [body]),
 ];
 
-/** A WebSocket's messages as Chrome writes them in a HAR: what was sent and received, a text or binary opcode. */
-export const harMessages = (
+/**
+ * One message of a WebSocket as Chrome writes it in a HAR: what was sent and received, a text or binary opcode, and the
+ * bytes of a binary one as base64. `_size`, by appdyno: how many bytes it had, where what is written does not say it.
+ */
+export type HarMessage = {
+  type?: string;
+  time?: number;
+  opcode?: number;
+  data?: string;
+  _size?: number;
+};
+/** What a HAR says of a WebSocket: its messages, and by appdyno how many came where not all of them are written. */
+export type HarSocket = {
+  _webSocketMessages?: HarMessage[];
+  _messageCount?: { in?: number; out?: number };
+};
+
+const TEXT = 1;
+const BINARY = 2;
+const sent = (m: HarMessage) => m.type === 'send';
+/** A count as a file has it, which any program may have written. */
+const countIn = (n: unknown) => (typeof n === 'number' ? n : 0);
+
+/** A WebSocket's messages as a HAR has them, each text cleaned; one of no text, or cut, with the bytes it had. */
+export function harMessages(
   e: NetworkEntry,
   d: NetworkDetail | undefined,
   clean: (text: string) => string,
-) =>
-  e.kind === 'ws' && d?.messages
-    ? {
-        _webSocketMessages: d.messages.map((m) => ({
-          type: m.dir === 'out' ? 'send' : 'receive',
-          time: Date.parse(m.at) / 1000,
-          opcode: m.type === 'binary' ? 2 : 1,
-          data: m.text === undefined ? '' : clean(m.text),
-        })),
-      }
-    : {};
+): HarSocket {
+  if (e.kind !== 'ws') return {};
+  const kept = d?.messages ?? [];
+  const { in: got = 0, out = 0 } = e.messages ?? {};
+  return {
+    _webSocketMessages: kept.map(({ at, dir, type, text, bytes }) => ({
+      type: dir === 'out' ? 'send' : 'receive',
+      time: Date.parse(at) / 1000,
+      opcode: type === 'binary' ? BINARY : TEXT,
+      data: text === undefined ? '' : clean(text),
+      ...(bytes > Buffer.byteLength(text ?? '') && { _size: bytes }),
+    })),
+    ...(got + out > kept.length && { _messageCount: { in: got, out } }),
+  };
+}
+
+/** The same messages from one HAR to another: a text cleaned, and bytes by their size alone, as a capture's are. */
+export const messagesAgain = (
+  { _webSocketMessages: list, _messageCount: count }: HarSocket,
+  clean: (text: string) => string,
+): HarSocket => ({
+  ...(list && {
+    _webSocketMessages: list.map((m) => ({
+      type: m.type,
+      time: m.time,
+      opcode: m.opcode,
+      data: m.opcode === TEXT ? clean(m.data ?? '') : '',
+      ...((m._size !== undefined || m.opcode !== TEXT) && { _size: sizeIn(m) }),
+    })),
+  }),
+  ...(count && { _messageCount: { in: countIn(count.in), out: countIn(count.out) } }),
+});
+
+/** The bytes a message of a HAR had: at least one where a binary one is written empty and nothing says how many. */
+function sizeIn({ opcode, data = '', _size }: HarMessage) {
+  if (typeof _size === 'number') return _size;
+  if (opcode !== BINARY) return Buffer.byteLength(data);
+  return data ? Buffer.from(data, 'base64').length : 1;
+}
+
+/** When a HAR says a message came, in seconds from 1970; empty where it says none. */
+const timeIn = ({ time = NaN }: HarMessage) => {
+  const at = new Date(time * 1000);
+  return Number.isNaN(at.getTime()) ? '' : at.toISOString();
+};
+
+/** A WebSocket's messages in a HAR, as a capture keeps them. */
+export const messagesIn = ({ _webSocketMessages: list }: HarSocket): NetworkMessage[] | undefined =>
+  list?.map((m) => ({
+    at: timeIn(m),
+    dir: sent(m) ? 'out' : 'in',
+    type: m.opcode === BINARY ? 'binary' : 'text',
+    bytes: sizeIn(m),
+    ...(m.opcode !== BINARY && { text: m.data ?? '' }),
+  }));
+
+/**
+ * What a list says of a WebSocket of a HAR, as a capture's does: that it is one, by its messages or its address, and how
+ * many came each way, where the file has any of them.
+ */
+export function socketIn(
+  { _webSocketMessages: list, _messageCount: count }: HarSocket,
+  url = '',
+): Pick<NetworkEntry, 'kind' | 'messages'> {
+  if (!list) return /^wss?:/i.test(url) ? { kind: 'ws' } : {};
+  const out = list.filter(sent).length;
+  const last = timeIn(list.at(-1) ?? {});
+  return {
+    kind: 'ws',
+    messages: {
+      in: Math.max(list.length - out, countIn(count?.in)),
+      out: Math.max(out, countIn(count?.out)),
+      ...(last && { lastAt: last }),
+    },
+  };
+}

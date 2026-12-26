@@ -6,9 +6,9 @@ import { inCall, must } from '@appdyno/core';
 import { captures, opsFor, ruleId, WINDOW } from '@appdyno/ops';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { soughtOf } from '../src/window-network-capture.js';
 import { madeBy } from '../src/window-network-rules.js';
-import { NO_REQUEST, SAVED } from '../src/window-network-tools.js';
+import { SAVED } from '../src/window-network-save.js';
+import { NO_REQUEST } from '../src/window-network-shows.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
@@ -110,7 +110,42 @@ describe('the Network pane and an agent on one capture', () => {
     expect(madeBy('cli', () => 'no')).toBe('cli');
   });
 
-  it('counts the whole capture past the latest 200, and finds by the op what is older', async () => {
+  it('names the app its requests are of, asked of the device once, and by its id where the device has no name', async () => {
+    const p = pane();
+    let asked = 0;
+    const listApps = () => {
+      asked += 1;
+      return Promise.resolve([{ id: 'dev.app', name: 'Shop' }]);
+    };
+    Object.assign(p.t.device.apps, { listApps });
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.last().app).toBe('Shop');
+    const reads = () => p.said.filter((m) => m.entries).length;
+    const before = reads();
+    p.control({ name: 'networkRead' });
+    await expect.poll(reads).toBeGreaterThan(before);
+    expect(p.last()).toMatchObject({ app: 'Shop', entries: [] });
+    expect(asked).toBe(1);
+
+    const unnamed = pane();
+    Object.assign(unnamed.t.device.apps, { listApps: () => Promise.reject(new Error('gone')) });
+    unnamed.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => unnamed.last().app).toBe('dev.app');
+  });
+
+  it("names no app where the capture is of the whole device, as appdyno's proxy is", async () => {
+    const p = pane();
+    captures.write(p.t.device.serial, {
+      via: 'probe',
+      since: Date.now(),
+      handle: { via: 'probe' },
+    });
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.last().entries).toEqual([]);
+    expect(p.last()).not.toHaveProperty('app');
+  });
+
+  it('counts the whole capture past the latest 200, and finds what is older', async () => {
     const entries = Array.from({ length: 3_000 }, (_, i) => ({
       method: 'GET',
       url: `https://a.test/item/${i}`,
@@ -128,18 +163,14 @@ describe('the Network pane and an agent on one capture', () => {
     expect((p.last().found as { id: number }[]).map((e) => e.id).slice(0, 2)).toEqual([12, 212]);
     // said with what was looked for, which tells the window its search is done
     expect(p.last().sought).toEqual({ failed: true });
-    // a person's words go to the op as an agent's would: request 12, of the start of the run, is found by its number
+    // request 12, of the start of the run, is found by its number
     p.control({ name: 'networkFind', words: '#12' });
     await expect.poll(() => p.last().found).toEqual([expect.objectContaining({ id: 12 })]);
     expect(p.last().sought).toEqual({ words: '#12' });
-    const asked = (args: Record<string, unknown>) =>
-      expect(p.asked).toContainEqual(expect.objectContaining({ action: 'read', ...args }));
-    asked({ id: 12 });
     p.control({ name: 'networkFind', words: 'item/12 5xx' });
     await expect.poll(() => p.last().matched).toBe(2);
     expect((p.last().found as { id: number }[]).map((e) => e.id)).toEqual([12, 1212]);
-    asked({ contains: 'item/12', status: '5xx' });
-    // words the op is not asked all of are matched by the window alone
+    // a word no request holds may be one the window alone knows, in its own language: it narrows by that itself
     p.control({ name: 'networkFind', words: 'item/12 mocked' });
     await expect.poll(() => p.last()).not.toHaveProperty('matched');
     expect(p.last().found).toHaveLength(111);
@@ -434,19 +465,5 @@ describe('a log that cannot be read', () => {
     await expect.poll(() => p.last()).toMatchObject({ capturing: false, was: 'probe' });
     expect(p.last()).not.toHaveProperty('entries');
     expect(captures.read(serial)).toBeUndefined();
-  });
-});
-
-describe("a person's words as the op is asked them", () => {
-  it('takes a number, a status and the first other word, and says where that is not all', () => {
-    expect(soughtOf('#12')).toEqual({ asked: { id: 12 }, exact: true });
-    expect(soughtOf(' pay  404 ')).toEqual({
-      asked: { contains: 'pay', status: '404' },
-      exact: true,
-    });
-    expect(soughtOf('pay 5XX api')).toEqual({
-      asked: { contains: 'pay', status: '5xx' },
-      exact: false,
-    });
   });
 });

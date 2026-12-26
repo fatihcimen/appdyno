@@ -14,7 +14,7 @@ import {
 
 export const run = promisify(execFile);
 export const VIEWER = join(import.meta.dirname, '../../../mac/Viewer');
-/** The first use compiles it, on a Mac that may be busy. */
+/** The first use compiles it, on a Mac that may be busy: as long as each of the two may take in what a person runs. */
 export const COMPILE_MS = 300_000;
 /** A hang, not a slow machine: how long a word from a viewer is waited for. */
 export const WAIT_MS = 240_000;
@@ -24,6 +24,8 @@ export function compiled() {
   const built = { binary: '', testBinary: '', dir: mkdtempSync(join(tmpdir(), 'appdyno-viewer-')) };
   beforeAll(async () => {
     built.binary = await viewerBinary();
+  }, COMPILE_MS);
+  beforeAll(async () => {
     built.testBinary = await viewerTestBinary();
   }, COMPILE_MS);
   afterAll(() => rmSync(built.dir, { recursive: true, force: true }));

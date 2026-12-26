@@ -106,7 +106,7 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
   let runner: number | undefined;
   const pasteboard: { mock: { calls: unknown[] } }[] = [];
   const keys = (text: string, into?: Element) =>
-    // eslint-disable-next-line @typescript-eslint/dot-notation -- the runner's own call, protected, which a dot does not reach
+    // oxlint-disable-next-line typescript/dot-notation -- the runner's own call, protected, which a dot does not reach
     phone['call']('text.keys', { text, ...(into && { into }) }, 30_000);
 
   beforeAll(async () => {

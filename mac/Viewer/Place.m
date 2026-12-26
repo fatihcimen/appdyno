@@ -4,8 +4,8 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kPageWide = 660, kMargin = 28, kCardRound = 16, kCardInset = 14;
-static const double kCopiedSeconds = 1.5, kPlateHigh = 30, kPlateInset = 10;
+static const double kPageWide = 660, kMargin = 24, kCardRound = 10, kCardInset = 12;
+static const double kCopiedSeconds = 1.5, kPlateHigh = 24, kPlateInset = 8;
 static NSString *gFrontApp, *gFrontAppId;
 
 void MVNoteFrontApp(NSString *name, NSString *appId) {
@@ -157,9 +157,18 @@ NSButton *MVPlaceButton(NSString *title, NSString *name, id target, SEL action) 
   return button;
 }
 
+NSButton *MVPlaceMain(NSString *title, NSString *name, id target, SEL action) {
+  MVAccentButton *button = (MVAccentButton *)MVPlaceButton(title, name, target, action);
+  button.hue = MVAccent();
+  return button;
+}
+
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action) {
   return buttonNamed(title, name, target, action);
 }
+
+@interface MVCardView : NSView
+@end
 
 @implementation MVCardView
 - (BOOL)wantsUpdateLayer {
@@ -167,8 +176,10 @@ MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL a
 }
 
 - (void)updateLayer {
-  self.layer.backgroundColor = (_solid ? MVGroundColor() : MVCardFill()).CGColor;
+  self.layer.backgroundColor = MVGroupColor().CGColor;
   self.layer.borderColor = MVCardEdge().CGColor;
+  // its ground is near the page's: a person who asked for more contrast has its edge drawn
+  self.layer.borderWidth = MVStrongContrast() ? 1 : 0;
 }
 @end
 
@@ -197,7 +208,6 @@ NSView *MVCardInset(NSView *content, CGFloat tall, CGFloat wide) {
   card.wantsLayer = YES;
   card.layer.cornerRadius = kCardRound;
   card.layer.cornerCurve = kCACornerCurveContinuous;
-  card.layer.borderWidth = 1;
   return MVInsetIn(card, content, NSEdgeInsetsMake(tall, wide, tall, wide));
 }
 
@@ -326,7 +336,12 @@ void MVAskClients(NSString *what, NSDictionary *more) {
 }
 
 NSTextField *MVCodeText(NSString *text) {
-  NSTextField *field = [NSTextField wrappingLabelWithString:text];
+  NSTextField *field = MVWrappedText(@"", MVStyleCallout);
+  // a path, a command or what a program said: as it came, in no language of ours, however many lines it has
+  MVHoldContent(field);
+  field.stringValue = text;
+  field.maximumNumberOfLines = 0;
+  field.preferredMaxLayoutWidth = 0;
   field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
   field.textColor = MVInkColor();
   field.selectable = YES;

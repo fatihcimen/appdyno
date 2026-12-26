@@ -8,7 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneHead, MVRow, MVViewsPane;
 
 /// A pane that wears the one head the Inspector's panes share: a line of what it shows and how it stands, Refresh where
-/// reading again means something, which the Inspector stands on the line of the pane's name, and a band for answers.
+/// reading again means something, which stands at its first line's end, and a band for answers.
 @protocol MVHeaded <NSObject>
 @property(nonatomic, readonly) MVPaneHead *head;
 @end
@@ -62,8 +62,6 @@ NSTextField *MVPaneHeading(NSString *text);
 @property(nonatomic, readonly, nullable) NSString *clickDoes;
 /// A person chose what a click does.
 @property(nonatomic, copy, nullable) void (^onClick)(void);
-/// The window says what the pointer is over.
-@property(nonatomic) BOOL looking;
 /// A recording runs.
 @property(nonatomic) BOOL recording;
 - (void)chooseClick:(NSString *)does;
@@ -98,6 +96,8 @@ typedef NS_ENUM(NSInteger, MVAnswerTone) { MVAnswerDone,
 @property(nonatomic, readonly) BOOL waiting, caution;
 @property(nonatomic, readonly) MVAnswerTone tone;
 @property(nonatomic, readonly) NSString *said, *hint;
+/// The most its words take of a line; at first the Inspector's width.
+@property(nonatomic) CGFloat widest;
 @end
 
 /// A pane that asks the parent for what it shows.
@@ -264,7 +264,7 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 /// One choice among a few sections, each found by its name and said to a screen reader as one of a group: the section
 /// chosen, and how many each holds where that is known.
 @interface MVSegments : NSView
-- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles small:(BOOL)small;
+- (instancetype)initWithNames:(NSArray<NSString *> *)names titles:(NSArray<NSString *> *)titles;
 @property(nonatomic) NSInteger chosen;
 /// A person chose another.
 @property(nonatomic, copy, nullable) void (^onChoose)(NSInteger at);
@@ -273,27 +273,29 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 - (void)setShown:(BOOL)shown at:(NSInteger)at;
 @end
 
-/// A choice in a window's bar that draws its own words: AppKit fades a pop-up's in a window behind others, which this
-/// one usually is, under what can be read.
-@interface MVBarPopUp : NSPopUpButton
-@end
+@class MVNetworkNarrow;
 
-/// The words that narrow a list, with the scope of what failed beside them: its count, and whether it is on.
+/// The words that narrow a list, and what narrows it beside them, by the scope bar over it: what failed among it, and how
+/// many did.
 @interface MVFilterField : NSView
 @property(nonatomic, copy) NSString *words;
+@property(nonatomic, readonly) MVNetworkNarrow *narrow;
 @property(nonatomic) BOOL failedOnly;
 @property(nonatomic) NSUInteger failed;
-/// The words or the scope changed.
+/// Whether anything narrows the list: words, or anything beside them.
+@property(nonatomic, readonly) BOOL narrows;
+/// The words or what is beside them changed; and what the scope bar changed of it, said.
 @property(nonatomic, copy, nullable) void (^onChange)(void);
+- (void)changed:(nullable id)sender;
 /// The field takes the keyboard.
 - (void)focus;
-/// It takes words and its scope, where there is a list to narrow.
+/// It takes words, where there is a list to narrow.
 @property(nonatomic) BOOL enabled;
 /// What it holds is looked for past the list, in the whole capture: a spinner stands in its mark's place till found.
 @property(nonatomic) BOOL searching;
 /// Its words are looked for in headers and bodies too, which it says of itself.
 @property(nonatomic) BOOL looksInside;
-/// No words and no scope, told once.
+/// No words and nothing beside them, told once.
 - (void)clear;
 @end
 
@@ -412,8 +414,6 @@ NSMenu *MVInspectorMenu(SEL action);
 - (NSInteger)paneNamed:(NSString *)name;
 /// Whether a name in View › Inspector is the tab chosen, or its segment shown.
 - (BOOL)shows:(NSString *)name;
-/// How the device's stream stands, as its window's bar says it.
-- (void)sayState:(NSString *)state;
 @end
 
 /// Edit › Find: whether the pane shown has a search to type in, and the keyboard put there.

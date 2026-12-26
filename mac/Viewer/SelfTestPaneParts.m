@@ -1,12 +1,15 @@
-// Parts the panes share, each checked by itself: an empty card as tall as its lines at the width it is given, and Copy
+// Parts the panes share, each checked by itself: what a pane with nothing read yet says in the middle of its room, and Copy
 // of a list's, an outline's and a grid's rows, by ⌘C as Edit › Copy routes it and by a row's own menu.
 #import "DataGrid.h"
 #import "DataPane.h"
+#import "EmptyState.h"
+#import "List.h"
 #import "Outline.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -25,25 +28,76 @@ static NSWindow *holding(NSView *view, CGFloat wide) {
   return window;
 }
 
-/// One line in a pane wider than the Inspector's least, with no blank band under it; many in a narrow one, none cut.
-static void checkEmptyCard(void) {
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  BOOL ok = YES;
-  for (NSArray *one in @[@[@"No apps of your own on this device yet.", @500], @[@"Nothing yet. Ask an AI client to use this device: each thing it does is listed here, newest first.", @240]]) {
-    NSView *card = MVEmptyCard(@"info.circle", one[0]);
-    NSWindow *window = holding(card, [one[1] doubleValue]);
-    NSTextField *note = MVFirstWords(card);
-    CGFloat needs = ceil([note.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(note.frame), CGFLOAT_MAX)].height);
-    NSMutableArray<NSString *> *cut = [NSMutableArray array];
-    MVWordsCut(card, card, cut);
-    // the card's insets are its own, 10 points over and under its line: as tall as its words, or as its mark where one
-    // line of words is shorter, the words in its middle
-    CGFloat band = NSHeight(card.frame) - 2 * 10 - NSHeight(note.superview.frame);
-    ok = ok && fabs(NSHeight(note.frame) - needs) <= 1 && band <= 1 && !cut.count;
-    [said addObject:[NSString stringWithFormat:@"at %@: words %.0f high of %.0f they need, the line %.0f, %.0f left under it%@", one[1], NSHeight(note.frame), needs, NSHeight(note.superview.frame), band, cut.count ? [@", cut: " stringByAppendingString:[cut componentsJoinedByString:@"; "]] : @""]];
-    [window close];
+/// Every button of a place in sight under `view` that stands out from the rest: filled, or on a tint of its own.
+static void standOut(NSView *view, NSMutableArray<NSString *> *names) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  if ([view isKindOfClass:MVAccentButton.class]) {
+    MVAccentButton *button = (MVAccentButton *)view;
+    if (!button.quiet || button.hue) [names addObject:button.identifier ?: button.title];
   }
-  MVCheck(@"empty card: as tall as its lines at the width it is given, one line with no blank band under it, none cut", ok, [said componentsJoinedByString:@" | "]);
+  for (NSView *inside in view.subviews) standOut(inside, names);
+}
+
+/// What a person came to a pane for is told from the rest by its look: its main act alone is on the accent's tint, and no
+/// pane has two that stand out. Compare, Set and Install… read as every other button did.
+static void checkMainActs(void) {
+  NSButton *main = MVPlaceMain(@"Compare", @"mainAct", NSApp, @selector(terminate:));
+  MVCheck(@"buttons: a pane's main act is on the accent's tint, no filled one", ((MVAccentButton *)main).quiet && [[((MVAccentButton *)main).hue colorUsingColorSpace:NSColorSpace.sRGBColorSpace] isEqual:[MVAccent() colorUsingColorSpace:NSColorSpace.sRGBColorSpace]], nil);
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"acts",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
+  NSMutableArray<NSString *> *many = [NSMutableArray array], *found = [NSMutableArray array];
+  for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    [window showPane:pane];
+    MVPump(0.05);
+    // the Apps pane adds Install… a pass or two after its list, which a busy Mac takes longer over
+    if (pane == MVPaneApps) MVPumpUntil(3, ^BOOL {
+      return MVFindControl([window.inspector madePane:pane], @"appInstall") != nil;
+    });
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    standOut([window.inspector madePane:pane], names);
+    [found addObjectsFromArray:names];
+    if (names.count > 1) [many addObject:[names componentsJoinedByString:@" and "]];
+  }
+  BOOL those = [found containsObject:@"designCompare"] && [found containsObject:@"appInstall"];
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"buttons: no pane has two acts that stand out, and Compare and Install… do", !many.count && those, [NSString stringWithFormat:@"%@ | %@", [many componentsJoinedByString:@"; "], [found componentsJoinedByString:@", "]]);
+}
+
+/// A pane with nothing read yet: one empty state in the middle of its room, the wheel turning where it waits, nothing cut, in
+/// both languages. Eight looks stood for it, three of them a small line at the top of an empty pane.
+static void checkEmptyStates(void) {
+  const struct {
+    NSInteger pane;
+    const char *name;
+    BOOL waits;
+  } empties[] = {{MVPaneLogs, "logNone", YES}, {MVPaneData, "dataNone", YES}, {MVPaneAccessibility, "auditNone", YES}, {MVPaneViews, "viewsNone", YES}, {MVPaneApps, "appsNone", YES}, {MVPaneActivity, "activityNone", NO}};
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVWindow *window = [MVWindow new];
+    window.behind = YES;
+    [window configure:@{@"title": @"empty",
+                        @"look": @{@"controls": @[@"home"]}}];
+    [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
+    for (size_t i = 0; i < sizeof empties / sizeof empties[0]; i++) {
+      [window showPane:empties[i].pane];
+      MVPump(0.1);
+      [window.nsWindow layoutIfNeeded];
+      NSView *pane = [window.inspector madePane:empties[i].pane];
+      MVEmptyState *none = (MVEmptyState *)MVFindNamed(pane, @(empties[i].name));
+      NSRect at = [none convertRect:none.bounds toView:pane];
+      NSMutableArray<NSString *> *cut = [NSMutableArray array];
+      if (none) MVWordsCut(none, none, cut);
+      BOOL middle = fabs(NSMidX(at) - NSMidX(pane.bounds)) <= 1 && NSWidth(at) <= 240.5;
+      if (!none || none.isHiddenOrHasHiddenAncestor || !none.title.stringValue.length || none.waits != empties[i].waits || !middle || cut.count) [wrong addObject:[NSString stringWithFormat:@"%s%@: %@ “%@”, waits %d, cut %@", empties[i].name, turkish.boolValue ? @" in Turkish" : @"", NSStringFromRect(at), none.title.stringValue, none.waits, [cut componentsJoinedByString:@", "]]];
+    }
+    [window.nsWindow orderOut:nil];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"empty state: a pane with nothing read has one, in the middle of its room, that says what it waits for, whole", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
 /// What ⌘C copies with the list's table first in its window, as Edit › Copy reaches it; and its row's menu's Copy.
@@ -187,7 +241,7 @@ static double brightness(NSColor *color) {
   return all;
 }
 
-/// What holds a log, a crash report, a file or a view's lines stands on a ground of its own: on a card's film over the
+/// What holds a log, a crash report, a file or a view's lines, as any card, stands on one flat colour: on a film over a
 /// window's glows a failed line read at 3.6:1 in the dark look.
 static void checkReadGround(void) {
   NSView *card = nil;
@@ -236,11 +290,53 @@ static void checkSections(void) {
   MVCheck(@"sections: Logs and Data offer theirs in one band, as the other panes do, each by its name and whole in either language", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
+/// The list or outline a pane holds in its column, itself: none stands on a card.
+static NSScrollView *_Nullable listIn(NSView *view) {
+  for (NSView *sub in view.subviews) {
+    if ([sub isKindOfClass:MVList.class] || [sub isKindOfClass:MVOutline.class]) return (NSScrollView *)sub;
+    NSScrollView *found = listIn(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A chosen row's ground, and so each list, is in line with what stands over and under it in every pane: one stood on a card
+/// here and bare there, its rows 10 to 24 points further in than the filter over them.
+static void checkListsInLine(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"lists",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *at in @[@(MVPanePerf), @(MVPaneNetwork), @(MVPaneData), @(MVPaneAccessibility), @(MVPaneViews), @(MVPaneApps), @(MVPaneFlow), @(MVPaneActivity)]) {
+    [window showPane:at.integerValue];
+    MVPump(0.1);
+    NSView *pane = [window.inspector madePane:at.integerValue];
+    NSScrollView *list = listIn(pane);
+    // one with nothing to list is hidden, itself or what holds it, and takes the column's width as it comes
+    NSMutableArray<NSView *> *hidden = [NSMutableArray array];
+    for (NSView *over = list; over && over != pane; over = over.superview)
+      if (over.hidden) [hidden addObject:over];
+    for (NSView *view in hidden) view.hidden = NO;
+    [window.nsWindow layoutIfNeeded];
+    NSRect ground = NSInsetRect([list convertRect:list.bounds toView:pane], MVRowInset, 0);
+    BOOL card = NO;
+    for (NSView *over = list.superview; over && over != pane; over = over.superview) card = card || [over isKindOfClass:NSClassFromString(@"MVCardView")];
+    if (!list || card || fabs(NSMinX(ground)) > 0.5 || fabs(NSMaxX(ground) - NSWidth(pane.bounds)) > 0.5) [wrong addObject:[NSString stringWithFormat:@"%@: %@ of %.0f%@", MVPaneTitle(at.integerValue), NSStringFromRect(ground), NSWidth(pane.bounds), card ? @", on a card" : @""]];
+    for (NSView *view in hidden) view.hidden = YES;
+  }
+  MVCheck(@"lists: in each pane a chosen row's ground is in line with the filter over it, edge to edge of the column, and on no card", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckPaneParts(void) {
+  checkListsInLine();
   checkReadGround();
   checkSections();
   checkFilters();
-  checkEmptyCard();
+  checkEmptyStates();
+  checkMainActs();
   checkCopy();
   checkCopyAfterMenu();
 }

@@ -1,6 +1,7 @@
 // The Performance pane, top down: one sentence, three figures, a minute of readings, the measures, and what they came to,
 // now and before. The measures are the ones an agent calls, run by the parent and kept with every other run: this draws what
 // it is told.
+#import "EmptyState.h"
 #import "List.h"
 #import "PaneHead.h"
 #import "Place.h"
@@ -9,7 +10,7 @@
 #import "Words.h"
 
 enum { kResults = 20 };
-static const double kNewsGrows = 1.02, kFirstFrom = 14;
+static const double kNewsGrows = 1.02, kFirstFrom = 14, kAroundAway = 36;
 static const double kBetween = 14, kMaySwayShare = 0.1, kMaySwayFps = 3, kWaiting = 0.6;
 /// The Inspector's width, less what it leaves at its sides.
 static const double kWordsWide = 288;
@@ -30,8 +31,8 @@ static const double kWordsWide = 288;
   /// The sentence of how the app runs now, and what a refusal of a measure says to do next, in the band under it.
   MVPaneHead *_head;
   NSString *_shownApp, *_notYours;
-  NSView *_slack, *_none, *_resultsCard, *_againCard;
-  /// Nothing of the person's in front: one card of what to open, and its buttons, where each reading's card said a dash.
+  NSView *_slack, *_none, *_againCard;
+  /// Nothing of the person's in front: what to open, and its buttons, where each reading's card said a dash.
   NSView *_away;
   NSArray<NSButton *> *_measures;
   NSMutableArray<NSDictionary *> *_kept;
@@ -64,7 +65,7 @@ static const double kWordsWide = 288;
     MVHoldContent(_app);
     // no Refresh: its readings come by themselves, each second, and a measure has buttons of its own
     _head = [[MVPaneHead alloc] initWithLine:_sentence refresh:nil target:nil action:nil];
-    _measures = @[MVPerfRowButton(@"measureLaunch", 0, target), MVPerfRowButton(@"measureScroll", 1, target), MVPerfRowButton(@"journey", 2, target), MVPerfRowButton(@"measureAgain", 2, target)];
+    _measures = @[MVPerfRowButton(@"measureLaunch", target), MVPerfRowButton(@"measureScroll", target), MVPerfRowButton(@"journey", target), MVPerfRowButton(@"measureAgain", target)];
     _progress = MVNewWait(MVStyleCallout, kWordsWide);
     _progress.hidden = YES;
     // every measure here runs under the parent's Stop, which ends it at its next call to the device
@@ -72,20 +73,24 @@ static const double kWordsWide = 288;
     // one more go of the journey the gate could not decide, offered only while that could decide it
     _againCard = MVPerfGrouped(@[_measures.lastObject]);
     _againCard.hidden = YES;
-    _none = MVEmptyCard(@"chart.bar.xaxis", @"No results yet. A measure gives you a number to compare against.");
-    NSView *open = MVEmptyCard(@"app.dashed", @"Open one of your apps on the device: its frame rate, CPU and memory show here.");
-    NSStackView *next = [NSStackView stackViewWithViews:@[MVPlaceButton(@"Open Apps", @"pane:Apps", target, @selector(control:)), MVPlaceButton(@"Install App…", @"install", target, @selector(control:))]];
+    NSTextField *none = MVPaneNote(@"No results yet. A measure gives you a number to compare against.");
+    none.maximumNumberOfLines = 0;
+    _none = none;
+    NSStackView *next = [NSStackView stackViewWithViews:@[MVPlaceMain(@"Open Apps", @"pane:Apps", target, @selector(control:)), MVPlaceButton(@"Install App…", @"install", target, @selector(control:))]];
     next.spacing = 8;
-    _away = MVPlaceColumn(@[open, next], 8);
-    [open.widthAnchor constraintEqualToAnchor:_away.widthAnchor].active = YES;
+    MVEmptyState *open = [[MVEmptyState alloc] initWithName:@"perfNone" symbol:@"app.dashed" acts:@[next] inPane:YES];
+    [open say:MVWord(@"Open one of your apps") words:MVWord(@"Its frame rate, CPU and memory show here.")];
+    _away = open.room;
+    // as tall as it needs: the measures and their results stand under it
+    [_away.heightAnchor constraintEqualToAnchor:open.heightAnchor constant:kAroundAway].active = YES;
     _away.hidden = YES;
     _results = [MVList new];
+    _results.inColumn = YES;
     [_results letRowsArrive];
     __weak MVPerfPane *weak = self;
     _results.onHeights = ^{
       [weak fitResults];
     };
-    _resultsCard = MVCardInset(_results, 2, 0);
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSView *measures = MVPerfGrouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
@@ -100,7 +105,7 @@ static const double kWordsWide = 288;
     // what a measure does to the app is read before one is pressed
     NSStackView *measure = MVPaneStack(@[MVPaneHeading(@"Measure"), _app, measures, _progress], 8);
     for (NSView *line in @[_app, measures, _progress]) [line.widthAnchor constraintEqualToAnchor:measure.widthAnchor].active = YES;
-    [all addObjectsFromArray:@[measure, results, _none, _resultsCard, _againCard, _slack]];
+    [all addObjectsFromArray:@[measure, results, _none, _results, _againCard, _slack]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -110,14 +115,14 @@ static const double kWordsWide = 288;
     [stack setCustomSpacing:kBetween afterView:lines.lastObject];
     [stack setCustomSpacing:kBetween afterView:_away];
     [stack setCustomSpacing:kBetween afterView:measure];
-    [_resultsCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    // as tall as its rows, where the slack under it would take the room as well as it and leave the card bare; and shorter, its
+    [_results setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    // as tall as its rows, where the slack under it would take the room as well as it; and shorter, its
     // rows scrolling, before anything over it gives way
-    _fit = [_resultsCard.heightAnchor constraintEqualToConstant:0];
+    _fit = [_results.heightAnchor constraintEqualToConstant:0];
     _fit.priority = 300;
     _fit.active = YES;
-    // the pane scrolls where its cards run past the Inspector, as a short window's did: they gave way before, and the
-    // results' card was cut to half a row
+    // the pane scrolls where its parts run past the Inspector, as a short window's did: they gave way before, and the
+    // results were cut to half a row
     NSScrollView *scroll = [NSScrollView new];
     scroll.drawsBackground = NO;
     scroll.hasVerticalScroller = YES;
@@ -278,20 +283,20 @@ static const double kWordsWide = 288;
     [table rectOfRow:last];
     [_results measureGuessedTo:(NSUInteger)last];
   }
-  _fit.constant = (last >= 0 ? NSMaxY([table rectOfRow:last]) + NSMinY([table rectOfRow:0]) : 0) + 4;
+  _fit.constant = last >= 0 ? NSMaxY([table rectOfRow:last]) + NSMinY([table rectOfRow:0]) : 0;
 }
 
 - (void)listResults {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   for (NSDictionary *result in self.allResults) [rows addObject:MVResultRow(result)];
-  BOOL first = _resultsCard.hidden;
+  BOOL first = _results.hidden;
   _results.rows = rows;
   _none.hidden = _results.rows.count > 0;
   // with no result there is no page to open: the Measure menu keeps its own
-  _resultsCard.hidden = _dashboard.hidden = !_none.hidden;
+  _results.hidden = _dashboard.hidden = !_none.hidden;
   [self fitResults];
   // only what was just measured is news: a window opening on old results shows them
-  if (first && _none.hidden && _measured) MVSlideIn(_resultsCard, kFirstFrom);
+  if (first && _none.hidden && _measured) MVSlideIn(_results, kFirstFrom);
 }
 
 /// The measure under way stops at its next call to the device: the parent says when it has, and the measures come back.

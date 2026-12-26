@@ -109,6 +109,8 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
   const status = whole('status', 100, 599);
   const delayMs = whole('delayMs', 0, MAX_DELAY_MS);
   const times = whole('times', 1, 1_000_000);
+  // the place of an answer among those one request got in turn: it takes nothing, and rules alike but for it count apart
+  whole('turn', 1, 1_000_000);
   const holdMs = whole('holdMs', 1_000, MAX_DELAY_MS);
   const port = to?.[3] === undefined ? undefined : Number(to[3]);
   // `localhost` with no scheme is a server on this Mac, which seldom speaks TLS: plain HTTP, by the address, which

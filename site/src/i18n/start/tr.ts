@@ -38,7 +38,7 @@ export const tr: StartWords = {
     link: 'Kütüphanenin tüm ayrıntıları',
   },
   mac: {
-    text: 'Her cihaz tek pencerede, terminal gerekmez. Yapay zekâ istemcilerinizi menü çubuğundan bağlar.',
+    text: 'Her cihaz tek pencerede, terminal gerekmez. Seçtiğiniz yapay zekâ istemcilerini bağlar.',
     needs: 'Apple silicon, macOS 13.5 ya da daha yenisi.',
     download: 'Ya da .dmg’yi indirin',
     link: 'Mac uygulamasını gezin',

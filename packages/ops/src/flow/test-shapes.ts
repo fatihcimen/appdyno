@@ -5,10 +5,11 @@ import { jsonOf, type RunResult } from '@appdyno/flows';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { networkAnswers } from '../network-answer.js';
-import { isObject, ONE, shapePaths } from '../network-body.js';
+import { isObject, shapePaths } from '../network-body.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
-import { placeOf } from '../network-list.js';
+import { captureDetail } from '../network-detail.js';
+import { pathPattern, placeOf } from '../network-list.js';
 import type { Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
@@ -48,11 +49,7 @@ const SHAPE =
 export const endpointOf = (e: NetworkEntry) => {
   const { host, path } = placeOf(e.url ?? '');
   const [parts = '', ...names] = path.split('?');
-  const general = parts
-    .split('/')
-    .map((p) => (ONE.test(p) ? '{id}' : p))
-    .join('/');
-  return `${e.method ?? 'GET'} ${host}${[general, ...names].join('?')}`;
+  return `${e.method ?? 'GET'} ${host}${[pathPattern(parts), ...names].join('?')}`;
 };
 
 /**
@@ -83,8 +80,8 @@ async function shapesSeen(
   if (!read) return undefined;
   const ours = read.entries.filter((e) => (e.id ?? -1) > (after ?? -1) && served(e));
   if (ours.length === 0) return {};
-  const { clean, detailOf } = networkAnswers(ctx);
-  const detail = detailOf(s, c);
+  const { clean } = networkAnswers(ctx);
+  const detail = captureDetail(s, c);
   const many = await detail.many(ours.flatMap((e) => (e.id === undefined ? [] : [e.id])));
   const bodies = new Map<string, unknown[]>();
   for (const e of ours) {

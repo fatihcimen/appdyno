@@ -28,6 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// by their keys.
 @interface MVOutline : NSScrollView <NSOutlineViewDataSource, NSOutlineViewDelegate>
 @property(nonatomic, copy) NSArray<MVOutlineRow *> *rows;
+/// As `MVList` has it.
+@property(nonatomic) BOOL inColumn;
 /// Only the rows whose title or detail holds these words, each whole with the rows under it and with the rows it stands
 /// under, all open: a folder's name shows its files. None: every row, open as a person left them.
 @property(nonatomic, copy, nullable) NSString *filter;

@@ -8,13 +8,14 @@ import {
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
 import { boundLines } from './diagnose.js';
-import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
+import { readCapture, takesRules, type Capture } from './network-capture.js';
+import { captureDetail } from './network-detail.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import type { HarFile } from './network-har-file.js';
 import { hostOnly, hostsUnread, unreadLine } from './network-kept.js';
 import { bodyLines, timingLine } from './network-whole.js';
-import { operations } from './network-graphql.js';
-import { compactList } from './network-list.js';
+import { graphqlParts, heardOperations, operations } from './network-graphql.js';
+import { compactList, endpointKey } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
 import { heldData, heldLines } from './network-hold.js';
 import { ruleHits, unreadRules } from './network-rules.js';
@@ -58,7 +59,7 @@ export const line = (e: NetworkEntry, ids = false) =>
   e.inFlight
     ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url ?? ''} ${e.kind ? 'open' : 'in flight'} ${since(e.ms)}${streamPart(e)}`
     : e.url
-      ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${streamPart(e)}${e.body ? ' (body in the export)' : ''}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
+      ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${streamPart(e)}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
       : `${e.direction ?? ''} ${e.host ?? ''}: ${e.packets !== undefined ? `${e.packets} packets, ` : ''}${e.bytes ?? 0} B`.trim();
 
 /** A request's line as it is shown: its address, its query with it, and why it failed, which may quote it. */
@@ -74,13 +75,16 @@ export type Filter = {
   contains?: string | undefined;
   method?: string | undefined;
   status?: string | undefined;
-  /** Only the requests of these ids: those a search of the bodies found, as a body is in no line of the list. */
-  among?: ReadonlySet<number> | undefined;
+  /** Only the requests of these ids, as a call names them. */
+  ids?: readonly number[] | undefined;
+  /** Only those a search found, as what it looks in is in no line of the list: each with the words its line ends in. */
+  among?: ReadonlyMap<number, string> | undefined;
 };
 
 /** Whether a request is one asked for: by a part of its address, its method, and its status, a class of it or `failed`. */
-export function fits(e: NetworkEntry, { after, contains, method, status, among }: Filter) {
+export function fits(e: NetworkEntry, { after, contains, method, status, ids, among }: Filter) {
   if (after !== undefined && (e.id ?? Infinity) <= after) return false;
+  if (ids && (e.id === undefined || !ids.includes(e.id))) return false;
   if (among && (e.id === undefined || !among.has(e.id))) return false;
   if (contains && !`${e.url ?? ''} ${e.host ?? ''}`.includes(contains)) return false;
   if (method && (e.method ?? 'GET').toUpperCase() !== method.toUpperCase()) return false;
@@ -93,26 +97,39 @@ export function fits(e: NetworkEntry, { after, contains, method, status, among }
 /** A request that went wrong as a person's list marks it: it failed on its way or the server refused it, and no rule made it. */
 export const wentWrong = (e: NetworkEntry) => !e.how && (!!e.error || (e.status ?? 0) >= 400);
 
-/** A request's host as a window heads it, with a port its address names. */
-const hostOf = (e: NetworkEntry) =>
-  e.url && URL.canParse(e.url) ? new URL(e.url).host : undefined;
-
 /**
  * What a person's window is told of the whole capture beside the latest it lists: how many requests ended, how many
- * went wrong, each host's of both, and the latest that went wrong, for its list of them.
+ * went wrong, each host's of both, each endpoint's with how long its calls took on average and at most, and the latest
+ * that went wrong, for its list of them. `named` is the GraphQL operation a request is known to ask for.
  */
-export function windowCounts(ended: NetworkEntry[]) {
+export function windowCounts(
+  ended: NetworkEntry[],
+  named: (e: NetworkEntry) => string | undefined = () => undefined,
+) {
   const hosts: Record<string, [number, number]> = {};
+  const all = new Map<string, { n: number; wrong: number; ms: number[] }>();
   for (const e of ended) {
-    const host = hostOf(e);
-    if (!host) continue;
-    const n = (hosts[host] ??= [0, 0]);
-    n[0]++;
-    if (wentWrong(e)) n[1]++;
+    const key = endpointKey(e, named(e));
+    if (!key) continue;
+    const wrong = wentWrong(e) ? 1 : 0;
+    const host = key.slice(key.indexOf(' ') + 1, key.indexOf('/'));
+    const h = (hosts[host] ??= [0, 0]);
+    h[0]++;
+    h[1] += wrong;
+    const one = all.get(key) ?? { n: 0, wrong: 0, ms: [] };
+    all.set(key, one);
+    one.n++;
+    one.wrong += wrong;
+    if (e.ms !== undefined) one.ms.push(e.ms);
+  }
+  const endpoints: Record<string, [number, number, number, number]> = {};
+  for (const [key, { n, wrong, ms }] of all) {
+    const mean = ms.reduce((a, b) => a + b, 0) / (ms.length || 1);
+    endpoints[key] = [n, wrong, Math.round(mean), ms.reduce((a, b) => Math.max(a, b), 0)];
   }
   const wrong = ended.filter(wentWrong);
   return {
-    counts: { total: ended.length, failed: wrong.length, hosts },
+    counts: { total: ended.length, failed: wrong.length, hosts, endpoints },
     failing: wrong.slice(-MAX_LISTED),
   };
 }
@@ -237,29 +254,16 @@ const saving = new Map<string, { since: number; work: Promise<Map<number, Networ
 export function networkAnswers(ctx: ServerContext) {
   const clean = (t: string) => redactNetwork(ctx.policy, t);
 
-  /** Many requests' headers and bodies at once, where the capture's way reads many so: none where it reads each. */
-  const manyOf = (s: Session, c: Capture | undefined) => (ids: number[]) => {
-    const way = c?.handle ? wayOf(s, c) : undefined;
-    return c?.handle && way && 'detailMany' in way ? way.detailMany?.(c.handle, ids) : undefined;
-  };
-
-  /** A request's headers and bodies, where the capture's way keeps them; `many`, as `manyOf`. */
-  const detailOf = (s: Session, c: Capture | undefined) =>
-    Object.assign(
-      async (id: number) => (c?.handle ? await wayOf(s, c)?.detail?.(c.handle, id) : undefined),
-      { many: manyOf(s, c) },
-    );
-
   /**
    * The requests' headers and bodies for a save: read at once where the way reads many so, within the call's time. One
    * still being read then is refused as such and kept, and the same call made again takes it, with the requests it lacks.
    */
   const detailsFor = async (s: Session, c: Capture | undefined, ids: number[]) => {
-    const many = manyOf(s, c);
+    const detail = captureDetail(s, c);
     const serial = s.device.serial;
     const kept = saving.get(serial);
-    const work = kept?.since === c?.since ? kept?.work : many(ids);
-    if (!c || !work) return detailOf(s, c);
+    const work = kept?.since === c?.since ? kept?.work : detail.many(ids);
+    if (!c || !work) return detail;
     saving.set(serial, { since: c.since, work });
     if (!(await doneInTime(work)))
       throw new ToolError(
@@ -270,7 +274,7 @@ export function networkAnswers(ctx: ServerContext) {
     saving.delete(serial);
     const got = await work;
     const lacked = ids.filter((id) => !got.has(id));
-    const more = lacked.length > 0 ? await many(lacked) : undefined;
+    const more = lacked.length > 0 ? await detail.many(lacked) : undefined;
     return (id: number) => Promise.resolve(got.get(id) ?? more?.get(id));
   };
 
@@ -315,16 +319,16 @@ export function networkAnswers(ctx: ServerContext) {
     const ids = !c || c.bodies === true || c.via === 'dart';
     // asked for by a part of an address, a method, a status or what a body holds, each request has its own line,
     // whole; a read of all of them is as few lines as tell them apart, and counts what the lines it has room for stand for
-    const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.among;
+    const sifted = asked.contains ?? asked.method ?? asked.status ?? asked.ids ?? asked.among;
     const folded = sifted === undefined && hits.some((e) => e.url);
     const named = folded
-      ? (file.named ?? (s && (await operations(s.device.serial, c, hits, detailOf(s, c)))))
+      ? (file.named ?? (s && (await operations(s.device.serial, c, hits, captureDetail(s, c)))))
       : undefined;
     const all = folded ? compactList(hits, (e) => line(e, true), howOf, named) : [];
     const { kept, dropped } = folded
       ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(
-          hits.map((e) => line(e, ids)),
+          hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
           limit,
         );
     const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
@@ -333,7 +337,7 @@ export function networkAnswers(ctx: ServerContext) {
     const withBody = list.filter((e) => e.body).length;
     // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
     const bodies = !c
-      ? `bodies: ${withBody} of ${list.length} in the export`
+      ? `bodies: ${withBody} of ${list.length} in the file; read with har and id gives one request whole`
       : ids
         ? c.bodies !== true
           ? "bodies: not kept: start with bodies keeps them; read with id gives one request's headers"
@@ -357,13 +361,19 @@ export function networkAnswers(ctx: ServerContext) {
     // a person's window counts the whole of what it lists the latest of, and is told a log not read apart from a list
     // of none: no agent's answer grows by either
     const window = callClient() === WINDOW;
-    const whole = window ? windowCounts(held) : undefined;
+    const heard = s && c ? heardOperations(s.device.serial, c.since) : undefined;
+    const whole = window
+      ? windowCounts(
+          held.filter((e) => !e.inFlight),
+          (e) => graphqlParts(heard?.(e)).operation,
+        )
+      : undefined;
     const holds = heldLines(under);
     // none found is no proof of none: where it looked, and the hosts whose requests no list has
     const { contains, after } = asked;
     const looked =
       contains !== undefined && !held.some((e) => fits(e, { contains }))
-        ? [`contains looked in the addresses alone${c ? ': has looks in a body' : ''}`]
+        ? ['contains looked in the addresses alone: has looks in headers and bodies']
         : [];
     const unlisted =
       sifted === undefined || hits.length > 0 ? [] : unreadLine(hostsUnread(entries, after));
@@ -418,5 +428,5 @@ export function networkAnswers(ctx: ServerContext) {
     });
   };
 
-  return { clean, shownOf, detailOf, exportHar, answer, controlAnswer, whole };
+  return { clean, shownOf, exportHar, answer, controlAnswer, whole };
 }

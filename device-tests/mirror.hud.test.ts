@@ -117,7 +117,7 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
 
   afterAll(async () => {
     removeMirrorFile(device.serial);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await session?.stop('done');
     await device.stopAgent().catch(() => undefined);
     device.close();

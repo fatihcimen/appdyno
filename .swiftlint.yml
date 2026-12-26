@@ -1,7 +1,8 @@
-# SwiftLint for the iOS runner, its core, the fixture and the shop example, run with --strict: a warning fails as an error does.
+# SwiftLint for the iOS runner, its core, the fixture, the shop example and the Mac's window, run with --strict: a warning fails as an error does.
 included:
   - ios
   - docs/examples/shop
+  - mac
 excluded:
   - ios/RunnerCore/.build
   - ios/.derived

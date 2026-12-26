@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { inBy } from '@appdyno/core';
-import type { FlowStep } from '@appdyno/flows';
+import type { FlowStep, RunResult } from '@appdyno/flows';
 import { dropRules, heldNow, probeCapture } from '../network-capture.js';
 import type { Session } from '../session.js';
 import type { Op } from '../tool.js';
@@ -9,9 +9,14 @@ import type { StepPlace } from './op-call.js';
 /**
  * What a run sets of the app's network before its first step, as a `mock from=` line first in its file would: the
  * rules of a file, a recording's HAR or a scenario's `.rules`, with what no rule takes failing where `unmatched` says
- * so. With neither, a capture by the probe that keeps bodies, for a recording of what the run asked.
+ * so. With neither, a capture by the probe that keeps bodies, for a recording of what the run asked. `held`: begun
+ * before any of it, what judges the go once its steps have run, by the rules the file's answers were made into.
  */
-export type FirstNetwork = { from?: string; unmatched?: 'fail' };
+export type FirstNetwork = {
+  from?: string;
+  unmatched?: 'fail';
+  held?: (s: Session) => Promise<(result: RunResult, lines: string[]) => Promise<RunResult>>;
+};
 
 /** A step's op: a rule or a throttle a flow sets is said to be its file's, beside a person's and a client's own. */
 export const stepOp = (op: Op, st: FlowStep, file: string): Op =>
@@ -49,7 +54,8 @@ export function afterMock(st: FlowStep, at: StepPlace, own: string, added: strin
 
 /**
  * What the run sets before its first step (`FirstNetwork`): its file's rules by `act`, as the step `mock from=` that
- * says them, or a capture by the probe for the app the run drives, which restarts it where none runs.
+ * says them, or a capture by the probe for the app the run drives, which restarts it where none runs. Gives what the
+ * go's result is judged by, where it is.
  */
 export async function firstNetwork(
   s: Session,
@@ -57,14 +63,16 @@ export async function firstNetwork(
   first: FirstNetwork | undefined,
   act: (st: FlowStep) => Promise<unknown>,
 ) {
-  if (!first) return;
+  if (!first) return undefined;
+  const judge = await first.held?.(s);
   if (first.from === undefined && first.unmatched === undefined) {
     await probeCapture(s, s.appId, 'a recording', true);
-    return;
+    return judge;
   }
   const args = {
     ...(first.from !== undefined && { from: first.from }),
     ...(first.unmatched && { unmatched: first.unmatched }),
   };
   await act({ action: 'mock', line: 0, flags: [], args, file });
+  return judge;
 }

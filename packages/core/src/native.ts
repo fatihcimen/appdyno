@@ -7,6 +7,13 @@ import { fileURLToPath } from 'node:url';
 import type { Check } from './device.js';
 import { userDir } from './host.js';
 import { NEEDS, NeedError } from './mirror/need.js';
+import {
+  isSwift,
+  swiftLibraries,
+  swiftObject,
+  swiftWords,
+  type SwiftPart,
+} from './native-swift.js';
 import { run } from './run.js';
 
 /** How long a first compile may take on a loaded Mac: 25 s was measured at load 270. */
@@ -19,7 +26,11 @@ export const NATIVE_PARTS = {
   ios: { repo: 'ios', packaged: 'ios-src' },
   agent: { repo: 'android/agent/build/outputs/apk/debug', packaged: 'android' },
   netprobe: { repo: 'android/netprobe/build/outputs/apk/release', packaged: 'android' },
+  /** The Mac's programs as a release built them, for both kinds of Mac, and in CARRIED the sources each is of. */
+  helpers: { repo: '.app-build/helpers', packaged: 'mac' },
 } as const;
+/** In the folder of `helpers`: the `nativeId` of what each program there was built from, by its name. */
+export const CARRIED = 'prebuilt.json';
 type NativePart = keyof typeof NATIVE_PARTS;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -68,28 +79,61 @@ export function nativeFile(part: NativePart, file: string): string {
 
 export type NativeBuild = {
   name: string;
-  /** Compiled, in this order. */
+  /** Compiled, in this order, but for its Swift files: they are one module, which comes last. */
   sources: string[];
   /** Not compiled, but a change to one means a new build. */
   headers?: string[];
   /** `xcrun`'s words before the output and the sources. */
   flags: string[];
+  /** Where Swift files are among the sources. */
+  swift?: SwiftPart;
   env?: NodeJS.ProcessEnv;
 };
 
-/**
- * A native program compiled once per source and flags, on first use, by the Mac's own compiler. A name
- * that exists is whole: it appears by a rename. What the app ships is built already, so a Mac with no compiler
- * never needs one.
- */
-export async function nativeBinary(build: NativeBuild): Promise<string> {
-  const helpers = process.env.APPDYNO_HELPERS;
-  if (helpers && existsSync(join(helpers, build.name))) return join(helpers, build.name);
+const bytesOf = async (build: NativeBuild) => {
   const bytes: Buffer[] = [];
   for (const file of [...build.sources, ...(build.headers ?? [])]) bytes.push(await readFile(file));
+  return bytes;
+};
+/** All that says how a build's Swift is compiled, with no folder in it; nothing where it has none. */
+const swiftSaid = ({ swift, flags }: NativeBuild) =>
+  swift ? [...swiftWords({ ...swift, bridge: basename(swift.bridge) }, flags), swift.floor] : [];
+function idOf(build: NativeBuild, bytes: Buffer[]) {
   const hash = createHash('sha256');
   for (const b of bytes) hash.update(b);
-  const id = hash.update(build.flags.join(' ')).digest('hex').slice(0, 16);
+  hash.update([...build.flags, ...swiftSaid(build)].join(' '));
+  return hash.digest('hex').slice(0, 16);
+}
+
+/** What a build is kept by, and what CARRIED says of one the package carries: its sources and its flags. */
+export const nativeId = async (build: NativeBuild) => idOf(build, await bytesOf(build));
+
+/** The program of that name in `folder`, where it was built from the sources `id` names. */
+function carriedIn(folder: string, name: string, id: string): string | undefined {
+  try {
+    const said = JSON.parse(readFileSync(join(folder, CARRIED), 'utf8')) as Record<string, unknown>;
+    const file = join(folder, name);
+    return said[name] === id && existsSync(file) ? file : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A native program: the app's or the one the package carries in `carried`, where it was built from these sources, else
+ * compiled once per source and flags, on first use, by the Mac's own compiler. A name that exists is whole: it appears
+ * by a rename. So only a package that carries no program needs a compiler.
+ */
+export async function nativeBinary(
+  build: NativeBuild,
+  carried = inPackage('helpers'),
+): Promise<string> {
+  const helpers = process.env.APPDYNO_HELPERS;
+  if (helpers && existsSync(join(helpers, build.name))) return join(helpers, build.name);
+  const bytes = await bytesOf(build);
+  const id = idOf(build, bytes);
+  const ready = carried === undefined ? undefined : carriedIn(carried, build.name, id);
+  if (ready !== undefined) return ready;
   // whatever the state directory: a build is the same build for every one of them
   const root = process.env.APPDYNO_NATIVE_DIR ?? join(userDir('cache'), 'appdyno/native');
   const dir = join(root, id);
@@ -128,6 +172,16 @@ const TOOLCHAIN = [
   ['clang', '--version'],
 ];
 
+/** What is compiled into an object of its own: each source, by where it is among them, and the Swift ones together. */
+function unitsOf(sources: string[]): number[][] {
+  const all = sources.map((_, i) => i);
+  const swift = all.filter((i) => isSwift(sources[i] ?? ''));
+  return [
+    ...all.filter((i) => !swift.includes(i)).map((i) => [i]),
+    ...(swift[0] === undefined ? [] : [swift]),
+  ];
+}
+
 /**
  * Where a build's objects are kept and by what names, asked of xcrun only once there is something to compile. None
  * where xcrun does not say what it compiles with: the build then compiles every source, and keeps nothing.
@@ -137,8 +191,9 @@ async function keptFor(build: NativeBuild, bytes: Buffer[], root: string) {
   const at = build.flags.indexOf('clang');
   const chooses = at > 0 ? build.flags.slice(0, at) : [];
   const opts = { ...(build.env && { env: build.env }), timeout: 30_000 };
+  const asks = [...TOOLCHAIN, ...(build.swift ? [['swiftc', '--version']] : [])];
   try {
-    const said = await Promise.all(TOOLCHAIN.map((q) => run('xcrun', [...chooses, ...q], opts)));
+    const said = await Promise.all(asks.map((q) => run('xcrun', [...chooses, ...q], opts)));
     const toolchain = said.map((r) => `${r.stdout}${r.stderr}`);
     return { dir: join(root, 'objects', build.name), names: objectNames(build, bytes, toolchain) };
   } catch {
@@ -147,9 +202,9 @@ async function keptFor(build: NativeBuild, bytes: Buffer[], root: string) {
 }
 
 /**
- * The name each source's object is kept by, made of all that can change that object: the source, every header, each by
- * its name and bytes, the compiler's words, what xcrun says it compiles with and what the compiler reads of its
- * environment. No folder is in it, so a checkout shares the objects of another's same files.
+ * The name each object is kept by, made of all that can change it: its sources, every header, each by its name and
+ * bytes, the compiler's words, what xcrun says it compiles with and what the compiler reads of its environment. No
+ * folder is in it, so a checkout shares the objects of another's same files.
  */
 function objectNames(build: NativeBuild, bytes: Buffer[], toolchain: string[]): string[] {
   const sum = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
@@ -165,7 +220,12 @@ function objectNames(build: NativeBuild, bytes: Buffer[], toolchain: string[]): 
       named(build.headers ?? [], build.sources.length),
     ]),
   );
-  return named(build.sources, 0).map((s) => `${sum(`${shared} ${s}`).slice(0, 32)}.o`);
+  const sources = named(build.sources, 0);
+  return unitsOf(build.sources).map((unit) => {
+    const of = unit.map((i) => sources[i] ?? '');
+    const words = isSwift(build.sources[unit[0] ?? 0] ?? '') ? swiftSaid(build) : [];
+    return `${sum([shared, ...words, ...of].join(' ')).slice(0, 32)}.o`;
+  });
 }
 
 /**
@@ -182,15 +242,27 @@ async function linked(from: string | undefined, to: string | undefined) {
   }
 }
 
+/** One object, of a source or of the Swift ones together. */
+async function compiledInto(
+  to: string,
+  { flags, swift }: NativeBuild,
+  sources: string[],
+  opts: { env?: NodeJS.ProcessEnv; timeout: number },
+) {
+  if (swift && sources.every(isSwift)) await swiftObject(swift, flags, sources, to, opts);
+  else await run('xcrun', [...flags, ...COMPILE_ONLY, '-o', to, ...sources], opts);
+}
+
 /** What the linker says of sources that do not go together: no object is at fault. */
 const OWN_FAULT = /Undefined symbols|duplicate symbol/;
 
 /**
- * Each source compiled on a core of its own, then all linked: in one clang, the viewer's 120 files took 80 s of a single
- * core the first time a person opened its window. Each object is kept in `kept.dir` under its name, and a later build
- * compiles only the sources it has none of: a change to one of the viewer's 200 sources compiled them all again. With no
- * `kept`, every source is compiled and nothing is kept. A kept object that does not link, as one that a loss of power
- * cut short, goes, and the build is made `once` more: it failed each later build for good.
+ * Each source compiled on a core of its own, its Swift together on one, then all linked: in one clang, the viewer's 120
+ * files took 80 s of a single core the first time a person opened its window. Each object is kept in `kept.dir` under
+ * its name, and a later build compiles only the sources it has none of: a change to one of the viewer's 200 sources
+ * compiled them all again. With no `kept`, every source is compiled and nothing is kept. A kept object that does not
+ * link, as one that a loss of power cut short, goes, and the build is made `once` more: it failed each later build for
+ * good.
  */
 async function compiledApart(
   build: NativeBuild,
@@ -202,19 +274,23 @@ async function compiledApart(
   if (kept) await mkdir(kept.dir, { recursive: true, mode: 0o700 });
   const objects = await mkdtemp(`${out}-`);
   try {
-    const made = build.sources.map((s, i) => join(objects, `${String(i)}-${basename(s)}.o`));
+    const units = unitsOf(build.sources).map((unit) => unit.map((i) => build.sources[i] ?? ''));
+    const made = units.map((u, i) => join(objects, `${String(i)}-${basename(u[0] ?? '')}.o`));
     const keptAt = (i: number) => kept && join(kept.dir, kept.names[i] ?? '');
     // taken by a hard link into this build's own folder: another build's removal cannot take it from under the link
     const had = await Promise.all(made.map((m, i) => linked(keptAt(i), m)));
-    const todo = made.flatMap((_, i) => (had[i] ? [] : [i]));
+    // the unit of the most sources first, as a module of Swift is one core's work for longer than all others' together:
+    // begun last, it had each other core wait for it
+    const todo = made
+      .flatMap((_, i) => (had[i] ? [] : [i]))
+      .sort((x, y) => (units[y]?.length ?? 0) - (units[x]?.length ?? 0));
     let next = 0;
     let failed = false;
     // a source that fails stops the rest from starting; those running end before their folder goes
     const one = async () => {
       while (!failed && next < todo.length) {
         const i = todo[next++] ?? 0;
-        const flags = [...build.flags, ...COMPILE_ONLY, '-o', made[i] ?? ''];
-        await run('xcrun', [...flags, build.sources[i] ?? ''], opts).catch((e: unknown) => {
+        await compiledInto(made[i] ?? '', build, units[i] ?? [], opts).catch((e: unknown) => {
           failed = true;
           throw e;
         });
@@ -227,7 +303,8 @@ async function compiledApart(
     const bad = ended.find((r) => r.status === 'rejected');
     if (bad) throw bad.reason;
     try {
-      await run('xcrun', [...build.flags, '-o', out, ...made], opts);
+      const libraries = build.swift ? await swiftLibraries(opts) : [];
+      await run('xcrun', [...build.flags, ...libraries, '-o', out, ...made], opts);
     } catch (e) {
       const taken = had.flatMap((h, i) => (h ? [keptAt(i) ?? ''] : []));
       if (!once || !taken.length || OWN_FAULT.test(String(e))) throw e;
@@ -249,6 +326,10 @@ async function keepOnly(kept: { dir: string; names: string[] }) {
     other.map((f) => rm(join(kept.dir, f), { force: true }).catch(() => undefined)),
   );
 }
+
+/** Whether the Mac's programs came built, with the app or in the package: nothing of theirs is compiled here. */
+export const helpersCarried = (carried = inPackage('helpers')) =>
+  !!process.env.APPDYNO_HELPERS || (carried !== undefined && existsSync(join(carried, CARRIED)));
 
 /** Whether this Mac can compile a helper: Command Line Tools are enough. */
 export async function compilerCheck(env?: NodeJS.ProcessEnv): Promise<Check> {

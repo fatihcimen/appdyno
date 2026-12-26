@@ -38,39 +38,11 @@ NSString *_Nullable MVDesignIn(NSPasteboard *board);
 @property(nonatomic, readonly, nullable) NSDictionary *compared;
 @end
 
-/// The pane's state, which its parts in two files share.
-@interface MVDesignPane () {
-  MVPaneHead *_head;
-  NSTextField *_field;
-  NSButton *_compare, *_choose, *_settings;
-  /// Where a link needs a token and none is saved: the words, and Open Settings… beside them.
-  NSView *_token;
-  MVList *_list;
-  NSView *_card;
-  NSTextField *_cardTitle, *_cardWords, *_notes;
-  NSButton *_open, *_copy, *_comment;
-  /// What was last asked to be compared, which Refresh compares again.
-  NSString *_asked;
-  NSString *_chosen;
-  BOOL _marked;
-}
-/// The difference chosen, as the parent told it; nil, none.
-- (nullable NSDictionary *)chosenRow;
-@end
-
 /// What a person does with a difference: open its node in Figma, copy it, or post a comment pinned to it.
 @interface MVDesignPane (Acts) <NSMenuItemValidation>
-/// The buttons under the chosen difference.
-- (NSView *)cardButtons;
-/// The list's rows offer Open in Figma and Copy too.
-- (void)offerOnRows;
-/// What may be done with the difference chosen, as it and the token stand.
-- (void)enableActs;
 - (void)openInFigma:(nullable id)sender;
 - (void)copyDifference:(nullable id)sender;
 - (void)commentInFigma:(nullable id)sender;
-/// The parent's word of a comment posted, or why not.
-- (void)posted:(NSDictionary *)answer;
 /// For a test: the comment sheet that stands, its words, and Post, as a click presses it.
 @property(nonatomic, readonly, nullable) NSWindow *commentSheet;
 @property(nonatomic, readonly) NSString *commentWords;

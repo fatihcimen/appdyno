@@ -24,18 +24,38 @@ static NSArray<NSMenuItem *> *itemsOf(NSArray<NSArray<NSString *> *> *all, id ta
   return items;
 }
 
-NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
-  NSArray<NSMenuItem *> *items = itemsOf(@[@[@"networkClear", @"Clear List", @"trash", @"Empties this list only: the capture keeps its requests for AI clients"], @[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"]], target);
-  items.firstObject.keyEquivalent = @"k";
-  return items;
+/// What the toolbar has, by its name there: a deed of the window's, or a menu of what may be chosen, which `target` fills
+/// as it opens. The words of some say which is next, as the pane reads them.
+NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
+  NSArray *all = @[@[@"networkGo", @"Start Capture", @"record.circle", @""],
+                   @[@"networkRead", @"Refresh", @"arrow.clockwise", @""],
+                   @[@"networkWay", @"Way to Capture", @"arrow.triangle.branch", @""],
+                   @[@"networkThrottle", @"Network Speed", @"gauge.high", @""],
+                   @[@"networkClear", @"Clear List", @"trash", @"Empties this list, except for the requests you keep. AI clients can still read all of them"],
+                   @[@"networkRules", @"Show Rules", @"arrow.triangle.turn.up.right.diamond", @""],
+                   @[@"networkNew", @"New Request", @"square.and.pencil", @""],
+                   @[@"networkLayout", @"Details Under the List", @"rectangle.bottomhalf.inset.filled", @""],
+                   @[@"networkColumns", @"Columns", @"rectangle.split.3x1", @""]];
+  for (NSArray<NSString *> *one in all) {
+    if (![one[0] isEqual:name]) continue;
+    NSMenuItem *item = itemsOf(@[one], target).firstObject;
+    if ([@[@"networkWay", @"networkThrottle", @"networkColumns"] containsObject:name]) {
+      item.submenu = [[NSMenu alloc] initWithTitle:item.title];
+      item.submenu.identifier = name;
+      item.submenu.delegate = target;
+    }
+    if ([name isEqual:@"networkClear"]) item.keyEquivalent = @"k";
+    if ([@[@"networkRules", @"networkNew"] containsObject:name]) {
+      item.keyEquivalent = [name isEqual:@"networkNew"] ? @"c" : @"l";
+      item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+    }
+    return item;
+  }
+  return [NSMenuItem new];
 }
 
-/// The rules in place of the requests, and back: its words say which is next, as the pane reads them.
-static NSMenuItem *rulesItem(id target) {
-  NSMenuItem *item = itemsOf(@[@[@"networkRules", @"Show Rules", @"list.bullet.indent", @""]], target).firstObject;
-  item.keyEquivalent = @"l";
-  item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
-  return item;
+NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
+  return [@[MVNetworkBarItem(@"networkClear", target)] arrayByAddingObjectsFromArray:itemsOf(@[@[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"]], target)];
 }
 
 /// The key Repeat had up to 1.6.1, taken for one release more and shown to no one.
@@ -63,8 +83,40 @@ static void joinFind(NSMenu *edit, id target) {
   }
 }
 
-NSArray<NSMenuItem *> *MVNetworkGroupItems(id target) {
-  return itemsOf(@[@[@"networkByTime", @"By Time", @"clock", @""], @[@"networkByHost", @"By Host", @"server.rack", @""]], target);
+/// How the list may be grouped, with all its groups closed or opened under a line; and what it may be sorted by.
+static NSArray<NSMenuItem *> *groupItems(id target) {
+  NSArray<NSMenuItem *> *kinds = itemsOf(@[@[@"networkByNone", @"None", @"", @""], @[@"networkByHost", @"Host", @"", @""], @[@"networkByEndpoint", @"Endpoint", @"", @"The same method and path, whatever the ids in it"]], target);
+  return [kinds arrayByAddingObjectsFromArray:[@[NSMenuItem.separatorItem] arrayByAddingObjectsFromArray:itemsOf(@[@[@"networkFold", @"Collapse All", @"", @""]], target)]];
+}
+
+static NSArray<NSMenuItem *> *sortItems(id target) {
+  return itemsOf(@[@[@"networkSortAt", @"Started", @"", @""], @[@"networkSortMs", @"Duration", @"", @"The longest first"], @[@"networkSortStatus", @"Status", @"", @""], @[@"networkSortSize", @"Size", @"", @"The largest first"]], target);
+}
+
+NSString *MVNetworkGroupingName(MVNetworkGrouping grouping) {
+  return @[@"networkByNone", @"networkByHost", @"networkByEndpoint"][(NSUInteger)grouping];
+}
+
+void MVNetworkArrange(NSMenu *menu, id target) {
+  for (NSMenuItem *item in groupItems(target)) [menu addItem:item];
+  [menu addItem:NSMenuItem.separatorItem];
+  // a name over what follows, which is nothing to choose
+  [menu addItemWithTitle:MVWord(@"Sort By") action:NULL keyEquivalent:@""].enabled = NO;
+  for (NSMenuItem *item in sortItems(target)) [menu addItem:item];
+}
+
+/// The same in the menu bar, a menu of its own for each.
+static NSArray<NSMenuItem *> *arrangeItems(id target) {
+  NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
+  for (NSArray *one in @[@[@"networkGroupBy", @"Group By", @"rectangle.3.group", groupItems(target)], @[@"networkSortBy", @"Sort By", @"arrow.up.arrow.down", sortItems(target)]]) {
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:NULL keyEquivalent:@""];
+    item.identifier = one[0];
+    item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
+    item.submenu = [[NSMenu alloc] initWithTitle:item.title];
+    for (NSMenuItem *under in (NSArray *)one[3]) [item.submenu addItem:under];
+    [items addObject:item];
+  }
+  return items;
 }
 
 void MVNetworkMenuLeave(NSMenu *bar) {
@@ -79,10 +131,15 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
   NSMenuItem *network = [[NSMenuItem alloc] initWithTitle:MVWord(@"Network") action:NULL keyEquivalent:@""];
   network.identifier = kMenu;
   network.submenu = MVNetworkDeedsMenu(MVWord(@"Network"), target, @selector(deedChosen:));
-  // then More's, for the whole capture, what the list's place shows and in which order, and a JSON body's tree's
-  // copies, for its row chosen while it has the keyboard
-  NSArray<NSMenuItem *> *shows = [@[rulesItem(target)] arrayByAddingObjectsFromArray:MVNetworkGroupItems(target)];
-  for (NSArray<NSMenuItem *> *group in @[MVNetworkMoreItems(target), shows, MVJsonTreeItems(nil)]) {
+  // then what the toolbar has: the capture's own, More's, and what the list's place shows and in which order; and a JSON
+  // body's tree's copies, for its row chosen while it has the keyboard
+  NSArray<NSMenuItem *> * (^bars)(NSArray<NSString *> *) = ^(NSArray<NSString *> *names) {
+    NSMutableArray<NSMenuItem *> *items = [NSMutableArray array];
+    for (NSString *name in names) [items addObject:MVNetworkBarItem(name, target)];
+    return items;
+  };
+  NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
+  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkNew"]), bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }

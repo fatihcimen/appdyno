@@ -172,7 +172,8 @@ describe('the network probe through its tool and a flow', () => {
         queryString: [{ name: 'token', value: '•••' }],
         postData: { mimeType: 'application/json', text: '{"user":"a","password":"•••"}' },
       },
-      response: { status: 200, content: { size: 31, mimeType: 'application/json' } },
+      // of what is written, a byte less than came: a size above its text would say that the body was cut
+      response: { status: 200, content: { size: 30, mimeType: 'application/json' } },
     });
     // what was measured is in it, and what was not is the whole time as its wait; one under way is not in it
     expect(har.log.entries[0]).toMatchObject({

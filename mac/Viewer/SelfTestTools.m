@@ -80,6 +80,9 @@ void MVCheckTools(MVHub *hub) {
   MVCheckRowClick(@"tools: a real click on its row takes the room", hub.placeShown == tools, nil);
   [tools chooseApp:@"" folder:@""];
   [tools fillDevice:nil];
+  // a pool not read yet is a wait of its own, which SelfTestPool looks at
+  [tools showPool:@{@"devices": @[],
+                    @"bases": @[]}];
   NSView *top = hub.room.window.contentView;
   [top layoutSubtreeIfNeeded];
   NSView *appName = labelSaying(top, MVWord(@"App")), *appList = MVFindControl(top, @"appList");
@@ -87,11 +90,13 @@ void MVCheckTools(MVHub *hub) {
   MVCheck(@"tools: App stands on the line of its field", appName && appList && fabs(nameMid - listMid) < 1.5, [NSString stringWithFormat:@"%.1f, %.1f", nameMid, listMid]);
   NSView *app = [tools valueForKey:@"_app"], *folder = [tools valueForKey:@"_folder"];
   MVCheck(@"tools: the app's and the folder's fields are heard by their names, filled or not", [app.accessibilityLabel isEqual:MVWord(@"App")] && [folder.accessibilityLabel isEqual:MVWord(@"Folder")], app.accessibilityLabel);
-  MVCheck(@"tools: a row says what it lacks where its button stood", says(hub, @"Needs an app") && !MVFindControl(hub.room.window.contentView, @"run:baseline").enabled, wordsOf(hub));
+  NSButton *save = MVFindControl(top, @"run:baseline");
+  MVCheck(@"tools: a button that lacks something stands in its place, dimmed, and says what under the pointer and to VoiceOver", !save.hiddenOrHasHiddenAncestor && !save.enabled && [save.toolTip isEqual:MVWord(@"Needs an app")] && [save.accessibilityHelp isEqual:MVWord(@"Needs an app")], [NSString stringWithFormat:@"hidden %d, enabled %d, %@, heard %@", save.hiddenOrHasHiddenAncestor, save.enabled, save.toolTip, save.accessibilityHelp]);
+  NSString *choose = MVWord(@"Choose the app and the device these tools work on. The pool has devices of its own.");
+  MVCheck(@"tools: what is still to choose is said once on the page, over its rows, and by no row", [wordsOf(hub) componentsSeparatedByString:choose].count == 2 && !says(hub, @"Needs an app") && !says(hub, @"Needs a device") && !says(hub, @"Needs a folder"), wordsOf(hub));
   MVCheck(@"tools: a row that lacks something asks nothing", clicked(hub, @"run:baseline") == nil, nil);
-  [hub pokeClick:@"index:4"];
-  MVPump(0.2);
-  MVCheck(@"tools: its index stays, and takes the page to a section", MVFindControl(hub.room.window.contentView, @"index:0") != nil, nil);
+  NSScrollView *scrolls = labelSaying(top, choose).enclosingScrollView;
+  MVCheck(@"tools: nothing floats over the page", scrolls && tools.subviews.count == 1 && tools.subviews.firstObject == scrolls, tools.subviews.description);
   [tools chooseApp:@"com.example.app" folder:@"/flows"];
   [tools fillDevice:@{@"id": @"S", @"serial": @"S", @"name": @"A Simulator", @"kind": @"simulator"}];
   for (NSString *name in @[@"baseline", @"compare", @"why", @"survey", @"flows", @"timeline", @"flight", @"measure", @"dashboard", @"tools", @"clients-preview", @"update-check", @"update"]) {
@@ -155,6 +160,11 @@ void MVCheckTools(MVHub *hub) {
   [hub showClients:@{@"run": @{@"name": @"dashboard", @"code": @0, @"file": @"/x/index.html"}}];
   MVPump(0.1);
   MVCheck(@"tools: a dashboard opens as it is done, and no page opens from a test", [MVLastOpened() isEqual:@"/x/index.html"], MVLastOpened());
+  // the page is opened by one button and written anew by the other: both were Open
+  NSButton *openPage = MVFindControl(hub.room.window.contentView, @"open:dashboard"), *create = MVFindControl(hub.room.window.contentView, @"run:dashboard");
+  MVCheck(@"tools: with its page there, the dashboard's two buttons have two names", [openPage.title isEqual:MVWord(@"Open")] && !openPage.hiddenOrHasHiddenAncestor && [create.title isEqual:MVWord(@"Create")], [NSString stringWithFormat:@"%@, %@", openPage.title, create.title]);
+  NSTextField *meta = [[tools valueForKey:@"_rows"][@"dashboard"] valueForKey:@"_meta"];
+  MVCheck(@"tools: a run that took no second says no time", meta && ![meta.stringValue containsString:MVFormat(@"%@ s", @[@"0"])], meta.stringValue);
   [hub showClients:@{@"run": @{@"name": @"timeline", @"started": @YES, @"command": @"appdyno timeline"}}];
   [hub showClients:@{@"run": @{@"name": @"timeline", @"code": @0, @"file": @"/x/timeline.html", @"count": @{@"frames": @1800}}}];
   MVPump(0.1);

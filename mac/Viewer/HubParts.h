@@ -2,6 +2,7 @@
 #import "Paths.h"
 #import "Peers.h"
 #import "Place.h"
+#import "Recent.h"
 #import "Wait.h"
 #import "Window.h"
 
@@ -12,6 +13,8 @@ NSString *MVInstalledSystems(NSDictionary *choices, NSArray<NSDictionary *> *sys
 
 extern NSString *const MVFoldKey;
 extern NSString *const MVKindKey;
+/// The line that says there is no phone yet, whose click goes to Connect a Phone.
+extern NSString *const MVPhoneKey;
 extern NSString *const MVMakingKey;
 extern NSString *const MVPlaceKey;
 /// A line about the search itself, which is no device.
@@ -141,6 +144,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVInk *_mark;
   NSString *_held;
   NSStackView *_column;
+  /// What there is to choose, listed in the empty room, and what its rows said as they were drawn.
+  NSStackView *_offers;
+  NSString *_offersDrawn;
   NSString *_chosen;
   MVNewDevice *_asking;
   /// The devices being made whose systems download, each on its row, by the name the sheet asked for it by.
@@ -160,6 +166,7 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVPathPane *_path;
   /// The device a goal was just asked to open on: its answer stands that device up.
   NSString *_pathOpening;
+  /// Connect a Phone, a page of its own no row of the workspace names.
   MVPlace *_connectPlace;
   BOOL _placeByItself;
   NSString *_opening;
@@ -193,6 +200,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 @property(nonatomic, copy, nullable) void (^onChosen)(NSString *_Nullable serial);
 - (void)choose:(nullable NSString *)key;
 - (nullable NSDictionary *)deviceKeyed:(nullable NSString *)key;
+/// The row of what the room shows is the one chosen; none, where no row is its.
+- (void)markChosen;
 /// A simulator or an emulator is listed, running or not: a phone is the Connect guide's to wait for.
 - (BOOL)hasVirtual;
 /// The hub's window, or one of the app's by its identifier, as a device's Network window is `appdynoNetwork:<serial>`;
@@ -217,8 +226,15 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)comeForward;
 @end
 
+/// The empty room's list of what there is to choose.
+@interface MVHub (Offers)
+- (NSStackView *)offersList;
+/// As the list says it now, where no device is chosen.
+- (void)standOffers;
+@end
+
 /// What a person asks of a device from the hub, in a file of its own.
-@interface MVHub (Acts) <NSMenuItemValidation>
+@interface MVHub (Acts) <NSMenuItemValidation, MVFileOpener>
 /// The window of the device chosen, which the menu bar's device items go to; nil with none, or a place.
 - (nullable MVWindow *)holder;
 /// The device the parent was told last to stream, by its serial; nil with none, or a place.
@@ -228,6 +244,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The same, for the menu bar's item, whose choice may come before the hub lists the device: chosen once it is listed.
 - (void)want:(NSString *)serial;
 - (void)askNew:(NSButton *)sender;
+/// What the sidebar's + offers: a simulator, an emulator, or a phone connected.
+- (NSMenu *)newMenu;
 - (void)startClicked:(nullable id)sender;
 - (void)besideClicked:(nullable id)sender;
 - (void)openClicked:(nullable id)sender;
@@ -259,6 +277,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The room's button says what it does now: Start the newest lean simulator or else emulator, New Simulator…, New
 /// Emulator… or Connect a Phone. A device chosen says its own.
 - (NSString *)primaryTitle;
+/// The one that button starts; nil where it does something else.
+- (nullable NSDictionary *)leanToStart;
 /// The other platform available on this Mac, if any, for the welcome's secondary action.
 @property(nonatomic, readonly, nullable) NSString *otherDeviceKind;
 /// The room's button connects a phone: this Mac has no lean simulator shut down and can make no device.

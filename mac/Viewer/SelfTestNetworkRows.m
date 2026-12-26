@@ -65,14 +65,15 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   // what each column shows of a row, as it is drawn
   NSString * (^cells)(NSUInteger) = ^(NSUInteger at) {
     NSMutableArray<NSString *> *words = [NSMutableArray array];
-    for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).words];
+    for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).words ?: @"hidden"];
     return [words componentsJoinedByString:@"|"];
   };
-  NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
-  NSArray<NSString *> *named = @[MVWord(@"Path"), MVWord(@"Method"), MVWord(@"Status"), MVWord(@"Host"), MVWord(@"Type"), MVWord(@"Size"), MVWord(@"Duration"), MVWord(@"Time")];
+  NSArray<NSString *> *named = @[@"", MVWord(@"ID"), MVWord(@"Status"), MVWord(@"Method"), MVWord(@"Path"), MVWord(@"Host"), MVWord(@"Started"), MVWord(@"Duration"), MVWord(@"Size"), MVWord(@"Type"), @"Timeline · 60 s"];
   NSString *hero = cells(1), *mocked = cells(5);
+  // read after its cells, as the timeline's name says the scale they are drawn at
+  NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
   NSImage *mark = ((MVNetworkCell *)[list.tableView viewAtColumn:0 row:3 makeIfNecessary:YES]).mark;
-  MVCheck(@"columns: a request's path to its file's name, with its mark, method, status, host with its port, type, size, duration and time each stand in a column of their own", [columns isEqual:named] && [hero hasPrefix:@"/assets/hero.png|GET|304|api.test:8443|png||37.3 s|"] && [mocked hasPrefix:@"/v1/profile|GET|200|pay.test||29 B|1 ms|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@", hero, mocked]);
+  MVCheck(@"columns: a request's mark, number, status, method, path to its file's name, host with its port, start, duration and size each stand in a column of their own, its type in one a person asks for", [columns isEqual:named] && [hero isEqual:@"|#2|304|GET|/assets/hero.png|api.test:8443||37.3 s||hidden|"] && [mocked isEqual:@"|#6|200|GET|/v1/profile|pay.test||1 ms|29 B|hidden|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@ ; %@", hero, mocked, columns.lastObject]);
   list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
   NSString *byStatus = MVNetworkTitles(pane);
   [pane choose:@"networkByHost"];
@@ -84,15 +85,17 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   }];
   BOOL unchosen = ![list.tableView.delegate tableView:list.tableView shouldSelectRow:0] && [list.tableView.delegate tableView:list.tableView isGroupRow:0];
   MVLook(window, @"rows-by-host");
-  [pane choose:@"networkByTime"];
+  [pane choose:@"networkByNone"];
+  NSString *flat = MVNetworkTitles(pane);
+  [pane choose:@"networkSortAt"];
   NSArray<NSString *> *wantHeads = @[[NSString stringWithFormat:@"0 api.test:8443|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])], [NSString stringWithFormat:@"4 pay.test|%@|%@", MVFormat(@"%@ failed", @[@"2"]), MVFormat(@"%@ requests", @[@"5"])]];
-  MVCheck(@"columns: a column clicked sorts by it, also under each host's row, which says how many it has and how many failed and is never chosen; By Time puts them back as they began", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"DELETE /v1/coupons/SPRING|GET /assets/hero.png|GET /v1/items|POST /v1/pay|GET /v1/profile|"] && [heads isEqual:wantHeads] && unchosen && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@ ; %@", byStatus, byHost, [heads componentsJoinedByString:@" , "]]);
+  MVCheck(@"columns: a column clicked sorts by it, also under each host's row, which says how many it has and how many failed and is never chosen; with no groups again they stand by the same column, and by Started as they began", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"DELETE /v1/coupons/SPRING|GET /assets/hero.png|GET /v1/items|POST /v1/pay|GET /v1/profile|"] && [heads isEqual:wantHeads] && unchosen && [flat isEqual:byStatus] && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@ ; %@ ; %@", byStatus, flat, byHost, [heads componentsJoinedByString:@" , "]]);
   pane.filter.words = @"#4";
   MVCheck(@"rows: a request is found by the number an agent names it by", [MVNetworkTitles(pane) isEqual:@"POST /v1/pay"], MVNetworkTitles(pane));
   pane.filter.words = @"";
   NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
   // all that acts on it now, as its card's Actions and its menu have them: two are compared, and one is chosen here
-  NSArray<NSString *> *deeds = @[MVWord(@"Copy Address"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Show Only This Host"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Open in Window")];
+  NSArray<NSString *> *deeds = @[MVWord(@"Copy Address"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Show Only This Host"), MVWord(@"Hide This Host"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Keep"), MVWord(@"Save as HAR…"), MVWord(@"Open in Window")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
   [list.rowActions(rows[3])[[deeds indexOfObject:MVWord(@"Copy Address")]] handler]();
   MVCheck(@"rows: Copy Address copies the request's address", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"https://pay.test/v1/pay"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);

@@ -16,6 +16,7 @@ export {
   startViewer,
   VIEWER_TEST_FILES,
   viewerBinary,
+  viewerBuild,
   ViewerProcess,
   viewerTestBinary,
   type ViewerLink,

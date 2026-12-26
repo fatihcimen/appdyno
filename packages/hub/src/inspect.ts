@@ -31,6 +31,8 @@ export type InspectPort = {
   /** How the window's files are named: the device, then the time. */
   fileName(): string;
   latest(): Screen | undefined;
+  /** When the read `latest` is from began. */
+  latestAt(): number;
   /** An audit may have moved the screen, so the newest read is asked for: `latest` may be from before it. */
   moved(): void;
   sizeOf(screen: Screen): Size | undefined;
@@ -154,6 +156,7 @@ export function windowInspector(o: InspectPort) {
 
   const reading = () => !!audit && !audit.scan && !audit.why;
   const judge = windowScans(o);
+  const clicks = windowPicks(o);
 
   /** What the Accessibility pane lists, each finding with where it stands on the picture; a state said once. */
   const tellAudit = (state: string, a?: Audit) => {
@@ -239,8 +242,9 @@ export function windowInspector(o: InspectPort) {
     /** The pointer moved over the picture. */
     hover,
 
-    /** The Flow pane shows what is under the pointer, or no longer: a pointer it hid is told of no more. */
+    /** The window shows what is under the pointer, or no longer: a pointer it hid is told of no more. */
     pointing(on: boolean) {
+      clicks.asking();
       if (!on) last = toldOf = undefined;
     },
 
@@ -250,6 +254,7 @@ export function windowInspector(o: InspectPort) {
      */
     again(whatever = false) {
       const screen = o.latest();
+      clicks.read();
       if (last && screen && (whatever || screen.hash !== toldOf)) hover(last);
     },
 
@@ -313,7 +318,37 @@ export function windowInspector(o: InspectPort) {
     },
 
     /** A click that is no touch: it copies what names an element, or checks it. */
-    pick: (m: ViewerSaid<'pick'>) => pick(o, m),
+    pick: (m: ViewerSaid<'pick'>) => clicks.pick(m),
+  };
+}
+
+/**
+ * The clicks that are no touch, each answered from the screen a person sees: one that comes before a screen was read
+ * since they asked what is under the pointer waits for it, as the screen kept from before is not the one clicked.
+ */
+function windowPicks(o: InspectPort) {
+  let since = 0;
+  let waiting: ViewerSaid<'pick'> | undefined;
+  return {
+    /** A person asks what is under the pointer, or no longer: a click not answered yet is let go. */
+    asking() {
+      since = Date.now();
+      waiting = undefined;
+    },
+    /** The screen was read. */
+    read() {
+      const m = waiting;
+      waiting = undefined;
+      if (m) pick(o, m);
+    },
+    pick(m: ViewerSaid<'pick'>) {
+      if (o.latest() && o.latestAt() >= since) {
+        pick(o, m);
+        return;
+      }
+      waiting = m;
+      o.moved();
+    },
   };
 }
 

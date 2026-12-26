@@ -249,8 +249,22 @@ keep_record() {
   echo "run: .ci/runs/$stamp.json"
 }
 
+# a soak kept in the person's folder for a later sweep of the same product, by the name of this run: with no record as
+# it begins, so that one killed on the way is there with no soak, and with the run's record once it ended
+keep_soak() { # [the run's record]
+  mise exec -- node packages/appdyno/scripts/release-evidence.mjs soaked $all_on $began $stamp "$@"
+}
+
+# a sweep's own, as a night's is ci.sh's to keep, from before its first step. One not kept costs the next sweep its
+# time, and this one nothing
+keep_sweeps_soak() { # [the run's record]
+  ((evidence)) || return 0
+  keep_soak "$@" || echo "this soak is not kept: a later sweep of this product soaks for itself" >&2
+}
+
 # a release's soak or a night's, on the fixture put back as the suites build it: an iPhone has none, a rerun of another
-# suite none, and a sweep that a night's soak stands in none
+# suite none, and a sweep that an earlier soak stands in none. A sweep's own is kept as a night's is, passed or not: a
+# sweep run again for one of its suites soaked for 50 minutes more on a product that was the same
 release_soak() {
   ((evidence || soaking)) && [[ $variable != APPDYNO_IPHONE_UDID && -z $night ]] && [[ -z $rerun || $rerun == soak ]] || return 0
   # half an hour held to a rate starts on a quiet Mac, as a measure does
@@ -260,10 +274,16 @@ release_soak() {
     APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
   esac
   export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
+  keep_sweeps_soak
   # the library's session with its faults, then one MCP server's with none: each held to its memory and its times
   step soak ran soak device-tests/soak.test.ts device-tests/soak-mcp.test.ts
   # the soak's alone: the suites that restart a device run after it, as the sweep sets them
   unset APPDYNO_SOAK_DEVICE APPDYNO_SOAK_OUT
+  # now, and not at the sweep's end: one stopped in the suites after it has soaked all the same
+  if ((evidence)); then
+    keep_record
+    keep_sweeps_soak .ci/runs/$stamp.json
+  fi
 }
 
 # a sweep's suites, a step each in the order device-suites.mjs gives, and a release's soak before the first that

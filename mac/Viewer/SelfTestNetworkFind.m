@@ -75,14 +75,65 @@ static void checkPast(MVWindow *window, MVNetworkPane *pane) {
   filter.words = @"nowhere";
   atOnce = pane.note;
   MVPump(0.5);
-  NSString *looking = MVWord(@"Searching the whole capture");
+  NSString *looking = MVWord(@"Searching headers and bodies");
   MVCheck(@"past: until the op has looked, no request is said not to match", [atOnce isEqual:looking] && [pane.note isEqual:looking], [NSString stringWithFormat:@"%@ | %@", atOnce, pane.note]);
   tellLatest(pane, since, 2800, @{@"found": @[],
-                                  @"matched": @0,
+                                  @"inside": @[@{}],
+                                  @"partly": @2,
                                   @"sought": @{@"words": @"nowhere"}});
-  NSArray<NSString *> *says = @[MVWord(@"No matching requests."), MVWord(@"In older requests, only the address and the status were searched."), MVWord(@"You can search headers and bodies after you stop the capture.")];
-  MVCheck(@"past: nothing found in a capture that runs says what was not looked in, and when it can be", [pane.note isEqual:[says componentsJoinedByString:@"\n"]], pane.note);
+  NSArray<NSString *> *says = @[MVFormat(@"No request has “%@”", @[@"nowhere"]), MVWord(@"Headers and bodies were searched too."), MVFormat(@"Requests with headers or a body not saved whole: %@", @[@"2"])];
+  MVCheck(@"past: nothing found in a capture that runs says what was looked in, and how many may hold it all the same", [pane.note isEqual:[says componentsJoinedByString:@"\n"]], pane.note);
   MVLook(window, @"find none live");
+  filter.words = @"";
+  MVPump(0.5);
+}
+
+/// Words in the headers and bodies of a capture that runs, as the parent finds them with each list it tells: each request
+/// that holds them stands in the list with where, an older one too, while the list is told again and while more is typed.
+static void checkInside(MVWindow *window, MVNetworkPane *pane) {
+  static const long long since = 1793000550000;
+  MVFilterField *filter = pane.filter;
+  NSString *header = MVWord(@"in the response headers"), *body = MVWord(@"in the response body");
+  NSDictionary *old = MVNetworkRequest(12, @"GET", @"https://a.test/item/12", 500, 9);
+  NSDictionary *found = @{@"found": @[old],
+                          @"matched": @2,
+                          @"inside": @[@{@"12": @"gotHeaders", @"2801": @"got"}],
+                          @"sought": @{@"words": @"trace-0"}};
+  tellLatest(pane, since, 2800, @{});
+  filter.words = @"trace-0";
+  MVPump(0.5);
+  tellLatest(pane, since, 2800, found);
+  MVCheck(@"inside: a trace in the headers and bodies of a capture that runs brings each request that has it, an older one too, with where", [keys(pane) isEqual:@"12 2801"] && [pathCell(pane, @"12").aside isEqual:header] && [pathCell(pane, @"2801").aside isEqual:body] && !filter.searching && [pane.note isEqual:MVFormat(@"%@ of %@ match", @[@"2", @"3,000"])], [NSString stringWithFormat:@"%@ | %@ | %@", keys(pane), pathCell(pane, @"12").aside, pane.note]);
+  MVLook(window, @"find inside");
+  tellLatest(pane, since, 2801, found);
+  filter.words = @"trace-09";
+  MVCheck(@"inside: they stand as the list is told again, and as more of the word is typed until it is looked for", [keys(pane) isEqual:@"12 2801"], keys(pane));
+  MVPump(0.5);
+  NSMutableDictionary *part = [found mutableCopy];
+  part[@"sought"] = @{@"words": @"trace-09"};
+  part[@"inside"] = @[@{@"12": @"messages"}];
+  part[@"searching"] = @YES;
+  tellLatest(pane, since, 2801, part);
+  MVCheck(@"inside: what a socket said is found, and while some is still to be looked in the search goes on", [keys(pane) isEqual:@"12"] && [pathCell(pane, @"12").aside isEqual:MVWord(@"in its messages")] && filter.searching, [NSString stringWithFormat:@"%@ | %@", keys(pane), pathCell(pane, @"12").aside]);
+  filter.words = @"";
+  filter.words = @"other";
+  MVCheck(@"inside: words typed once a search was cleared show nothing it found", !pane.rows.count, keys(pane));
+  MVPump(0.5);
+  tellLatest(pane, since, 2801, @{@"found": @[],
+                                  @"unread": @YES,
+                                  @"sought": @{@"words": @"other"}});
+  MVCheck(@"inside: bodies that could not be read are said not to have been searched", [pane.note isEqual:[@[MVFormat(@"No request has “%@”", @[@"other"]), MVWord(@"Headers and bodies could not be searched.")] componentsJoinedByString:@"\n"]], pane.note);
+  // a capture that keeps none: what was looked in, and no more
+  filter.words = @"nowhere";
+  MVPump(0.5);
+  tellLatest(pane, since, 2801, @{@"bodies": @NO,
+                                  @"found": @[],
+                                  @"sought": @{@"words": @"nowhere"}});
+  MVCheck(@"inside: a capture that keeps no headers and bodies says that only the address and the status were searched", [pane.note isEqual:[@[MVFormat(@"No request has “%@”", @[@"nowhere"]), MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")] componentsJoinedByString:@"\n"]], pane.note);
+  filter.words = @"#2805";
+  NSString *whole = keys(pane);
+  filter.words = @"#280";
+  MVCheck(@"inside: a number finds that request alone, and none it is a part of", [whole isEqual:@"2805"] && !pane.rows.count, [NSString stringWithFormat:@"%@ | %@", whole, keys(pane)]);
   filter.words = @"";
   MVPump(0.5);
 }
@@ -176,8 +227,8 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   told(pane, @"nowhere", @[@{}], 2);
   NSString *said = pane.note;
   NSButton *clear = MVFindControl(pane, @"networkUnfilter");
-  BOOL whole = [said containsString:MVWord(@"No matching requests.")] && [said containsString:MVWord(@"Headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests without a saved body: %@", @[@"2"])];
-  MVCheck(@"find: nothing found says what was looked in and what could not be, with Clear Filter beside it", whole && MVStands(none, pane) && MVStands(clear, pane), said);
+  BOOL whole = [said containsString:MVFormat(@"No request has “%@”", @[@"nowhere"])] && [said containsString:MVWord(@"Headers and bodies were searched too.")] && [said containsString:MVFormat(@"Requests without a saved body: %@", @[@"2"])];
+  MVCheck(@"find: nothing found says what was looked in and what could not be, with Clear Search under it", whole && MVStands(none, pane) && MVStands(clear, pane), said);
   MVLook(window, @"find none");
   // the file changed, or could not be read: it is not said to have been looked in
   filter.words = @"elsewhere";
@@ -191,17 +242,17 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [sent removeAllObjects];
   [clear performClick:nil];
   MVPump(0.5);
-  MVCheck(@"find: Clear Filter brings every request back, the one chosen before still chosen, and asks nothing", !filter.words.length && [keys(pane) isEqual:@"7 8 9 14"] && [[[pane valueForKey:@"_list"] selected].key isEqual:chosen] && none.isHiddenOrHasHiddenAncestor && !asked(sent).count && !pathCell(pane, @"8").aside.length, [NSString stringWithFormat:@"%@ | %@", keys(pane), [[pane valueForKey:@"_list"] selected].key]);
+  MVCheck(@"find: Clear Search brings every request back, the one chosen before still chosen, and asks nothing", !filter.words.length && [keys(pane) isEqual:@"7 8 9 14"] && [[[pane valueForKey:@"_list"] selected].key isEqual:chosen] && none.isHiddenOrHasHiddenAncestor && !asked(sent).count && !pathCell(pane, @"8").aside.length, [NSString stringWithFormat:@"%@ | %@", keys(pane), [[pane valueForKey:@"_list"] selected].key]);
   // the one chosen among what a filter left is the choice from then on
   filter.words = @"feed";
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /feed");
   filter.words = @"";
   MVCheck(@"find: a request chosen while the list was narrowed stays the choice as it widens", [[[pane valueForKey:@"_list"] selectedKeys] isEqual:@[@"14"]], [[[pane valueForKey:@"_list"] selectedKeys] description]);
   // the scope of what failed is of the rows, all of which the file gave
-  [MVFindControl(filter, @"networkFailed") performClick:nil];
+  [MVFindControl(pane, @"networkFailed") performClick:nil];
   MVPump(0.5);
   MVCheck(@"find: what failed in a file is known without asking, and counted of the whole", [keys(pane) isEqual:@"7 8"] && !asked(sent).count && [pane.note isEqual:MVFormat(@"%@ of %@ match", @[@"2", @"4"])], pane.note);
-  [MVFindControl(filter, @"networkFailed") performClick:nil];
+  [MVFindControl(pane, @"networkFailed") performClick:nil];
   // a search under way as the file closes is its own, and the capture's list is not waiting for it
   filter.words = @"trace-09";
   MVPump(0.5);
@@ -211,6 +262,7 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"find: a file that closes takes its search with it", !filter.searching, nil);
   filter.words = @"";
   checkPast(window, pane);
+  checkInside(window, pane);
   checkChosenStays(pane);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,

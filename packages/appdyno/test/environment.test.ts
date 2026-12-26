@@ -14,10 +14,10 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: '
 const NAME = /(?<![A-Z0-9_])APPDYNO_[A-Z0-9_]+/g;
 const namesIn = (files: string[]) => new Set(files.flatMap((f) => read(f).match(NAME) ?? []));
 
-/** The TypeScript and the Mac app's own Objective-C, which a test build's checks are not. */
+/** The TypeScript and the Mac app's own Objective-C and Swift, which a test build's checks are not. */
 const named = namesIn(
   tracked.filter((f) =>
-    /^packages\/[^/]+\/src\/.+\.ts$|^mac\/(App|Viewer)\/(?!SelfTest)[^/]+\.[mh]$/.test(f),
+    /^packages\/[^/]+\/src\/.+\.ts$|^mac\/(App|Viewer)\/(?!SelfTest)[^/]+\.(m|h|swift)$/.test(f),
   ),
 );
 /** What a person may set: what a page of theirs names. */

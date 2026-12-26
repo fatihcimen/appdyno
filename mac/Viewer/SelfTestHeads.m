@@ -1,28 +1,31 @@
 // The one head the Accessibility, Views, Data, Logs and Performance panes wear, by itself: a line of where each stands,
-// first in its column; Refresh on the line of the pane's name where reading again means something, and none where it
-// does not; View's Refresh Pane, ⌘R, pressing it, held where there is none; a refusal said whole in the band under the
-// line; and the primary action at the pane's foot. What each pane says is checked with its own pane.
+// first in its column; Refresh at that line's end where reading again means something, and none where it does not; View's Refresh Pane, ⌘R, pressing it, held where there is none; a refusal said whole, in the band under the
+// line or in the middle of a pane with nothing read; and the primary action at the pane's foot. What each pane says is checked with its own pane.
 #import "AuditPane.h"
 #import "DataPane.h"
+#import "EmptyState.h"
 #import "PaneHead.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "ViewsPane.h"
 #import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 /// The five, by the index `showPane:` takes: the name Refresh is found by and the control it sends, or none; the action
-/// that stands at the pane's foot, and whether it stands trailing there.
+/// that stands at the pane's foot, and whether it stands trailing there; and the empty state that says a refusal with
+/// nothing read yet, or none where the band under the line says it.
 static const struct {
   NSInteger pane;
   const char *name, *refresh, *primary;
   BOOL trailing;
+  const char *none;
 } kHeads[] = {
-    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES},
-    {MVPaneViews, "Views", NULL, NULL, NO},
-    {MVPaneData, "Data", "dataRead", "dataPull", YES},
-    {MVPaneLogs, "Logs", NULL, NULL, NO},
-    {MVPanePerf, "Performance", NULL, "dashboard", NO},
+    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES, "auditNone"},
+    {MVPaneViews, "Views", NULL, NULL, NO, "viewsNone"},
+    {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone"},
+    {MVPaneLogs, "Logs", NULL, NULL, NO, NULL},
+    {MVPanePerf, "Performance", NULL, "dashboard", NO, NULL},
 };
 static const size_t kHeadCount = sizeof kHeads / sizeof kHeads[0];
 
@@ -42,31 +45,28 @@ static MVPaneHead *headOf(MVWindow *window, NSInteger pane) {
   return [view conformsToProtocol:@protocol(MVHeaded)] ? ((id<MVHeaded>)view).head : nil;
 }
 
-static NSString *named(size_t i) {
+static NSString *nameOf(size_t i) {
   return [NSString stringWithFormat:@"head: %s", kHeads[i].name];
 }
 
-/// Its line first in its column, in sight and saying something; its Refresh on the line of the pane's name, named for a
-/// screen reader, or no Refresh at all.
+/// Its line first in its column, in sight and saying something; its Refresh at that line's end, named for a screen reader,
+/// or no Refresh at all.
 static void checkHead(MVWindow *window, size_t i) {
   NSView *pane = shown(window, i);
   MVPaneHead *head = headOf(window, kHeads[i].pane);
   NSStackView *column = (NSStackView *)head.superview;
   BOOL first = [column isKindOfClass:NSStackView.class] && column.arrangedSubviews.firstObject == head && [head isDescendantOf:pane];
-  BOOL line = head.line.superview == head && !head.line.isHiddenOrHasHiddenAncestor && head.said.length > 0;
-  MVCheck([named(i) stringByAppendingString:@": the pane wears the head, its line first in its column and saying where it stands"], head && first && line, head.said);
+  BOOL line = [head.line isDescendantOf:head] && !head.line.isHiddenOrHasHiddenAncestor && head.said.length > 0;
+  MVCheck([nameOf(i) stringByAppendingString:@": the pane wears the head, its line first in its column and saying where it stands"], head && first && line, head.said);
   NSButton *refresh = head.refresh;
-  NSView *name = [window.inspector valueForKey:@"_paneName"], *tool = [window.inspector valueForKey:@"_paneTool"];
   if (!kHeads[i].refresh) {
-    MVCheck([named(i) stringByAppendingString:@": it has no Refresh, and nothing stands on the line of its name"], !refresh && !tool, tool.description);
+    MVCheck([nameOf(i) stringByAppendingString:@": it has no Refresh"], !refresh, refresh.description);
     return;
   }
-  NSRect at = [refresh convertRect:refresh.bounds toView:nil], by = [name convertRect:name.bounds toView:nil], room = [window.inspector convertRect:window.inspector.bounds toView:nil];
-  // past the end of the name's words, inside the Inspector's edge
-  BOOL beside = NSMinX(by) + name.intrinsicContentSize.width < NSMinX(at) && NSMaxX(at) <= NSMaxX(room);
-  BOOL placed = tool == refresh && refresh.superview == window.inspector && ![refresh isDescendantOf:pane] && fabs(NSMidY(at) - NSMidY(by)) < 1 && beside;
-  BOOL said = [refresh.identifier isEqual:@(kHeads[i].refresh)] && [refresh.accessibilityLabel isEqual:MVWord(@"Refresh")] && [refresh.toolTip isEqual:MVWord(@"Refresh")];
-  MVCheck([named(i) stringByAppendingString:@": its Refresh stands at the end of the line of its name, named for a screen reader"], placed && said && head.canRefresh, NSStringFromRect(at));
+  NSRect at = [refresh convertRect:refresh.bounds toView:nil], by = [head.line convertRect:head.line.bounds toView:nil], in = [head convertRect:head.bounds toView:nil];
+  BOOL placed = [refresh isDescendantOf:head] && NSMaxX(by) <= NSMinX(at) && fabs(NSMaxX(at) - NSMaxX(in)) < 1 && fabs(NSMaxY(at) - NSMaxY(in)) < 1;
+  BOOL named = [refresh.identifier isEqual:@(kHeads[i].refresh)] && [refresh.accessibilityLabel isEqual:MVWord(@"Refresh")] && [refresh.toolTip isEqual:MVWord(@"Refresh")];
+  MVCheck([nameOf(i) stringByAppendingString:@": its Refresh stands at the end of the head's first line, named for a screen reader"], placed && named && head.canRefresh, [NSString stringWithFormat:@"%@ beside %@ in %@", NSStringFromRect(at), NSStringFromRect(by), NSStringFromRect(in)]);
 }
 
 /// View's Refresh Pane, by ⌘R: held where the pane shown has no Refresh, and where it has, it sends what Refresh sends.
@@ -81,9 +81,9 @@ static void checkKey(MVWindow *window, NSMenuItem *item, size_t i) {
   [window control:item];
   MVPump(0.1);
   MVTapEmits(nil);
-  if (!kHeads[i].refresh) return MVCheck([named(i) stringByAppendingString:@": ⌘R is held, and asks nothing"], !on && !sent.count, sent.description);
+  if (!kHeads[i].refresh) return MVCheck([nameOf(i) stringByAppendingString:@": ⌘R is held, and asks nothing"], !on && !sent.count, sent.description);
   BOOL reached = sent.count == 1 && [sent[0][@"name"] isEqual:@(kHeads[i].refresh)];
-  MVCheck([named(i) stringByAppendingString:@": ⌘R presses its Refresh, once"], on && reached, sent.description);
+  MVCheck([nameOf(i) stringByAppendingString:@": ⌘R presses its Refresh, once"], on && reached, sent.description);
 }
 
 static void checkKeys(MVWindow *window) {
@@ -126,20 +126,28 @@ static NSString *refuse(MVInspector *inspector, NSInteger pane) {
   return kRefused;
 }
 
-/// What each pane's head looks like refused: the line kept, and the refusal whole in the band under it.
+/// What each pane looks like refused: its line kept, and the refusal whole, once: in the band under the line, or with
+/// nothing read yet in the middle of the pane, where what it says to do is the only thing there.
 static void checkRefused(MVWindow *window, size_t i) {
   shown(window, i);
   NSString *words = refuse(window.inspector, kHeads[i].pane);
   [window.nsWindow layoutIfNeeded];
   NSView *pane = [window.inspector madePane:kHeads[i].pane];
   MVPaneHead *head = headOf(window, kHeads[i].pane);
+  if (kHeads[i].none) {
+    MVEmptyState *none = (MVEmptyState *)MVFindNamed(pane, @(kHeads[i].none));
+    NSMutableArray<NSString *> *lost = [NSMutableArray array];
+    MVWordsCut(none, pane, lost);
+    BOOL said = !none.isHiddenOrHasHiddenAncestor && !none.waits && [none.words.stringValue isEqual:words] && none.title.stringValue.length && !lost.count;
+    return MVCheck([nameOf(i) stringByAppendingString:@": with nothing read a refusal is said whole in the pane's middle, and not twice"], said && !head.band.said.length && ![head.said isEqual:words], lost.count ? [lost componentsJoinedByString:@"; "] : none.words.stringValue);
+  }
   MVAnswerView *band = head.band;
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   MVWordsCut(band, pane, cut);
   NSRect line = [head.line convertRect:head.line.bounds toView:nil], under = [band convertRect:band.bounds toView:nil];
   BOOL placed = band.superview == head && !band.isHiddenOrHasHiddenAncestor && NSMaxY(under) <= NSMinY(line) + 0.5;
   BOOL whole = [band.said isEqual:words] && !cut.count && ![head.said isEqual:words] && band.tone != MVAnswerDone;
-  MVCheck([named(i) stringByAppendingString:@": a refusal is said whole in the band under its line, the line kept"], placed && whole, cut.count ? [cut componentsJoinedByString:@"; "] : band.said);
+  MVCheck([nameOf(i) stringByAppendingString:@": a refusal is said whole in the band under its line, the line kept"], placed && whole, cut.count ? [cut componentsJoinedByString:@"; "] : band.said);
 }
 
 /// The controls a person sees in `view`, `primary` left out.
@@ -162,6 +170,16 @@ static void checkPrimary(MVWindow *window, size_t i) {
                                           @"detail": @"median of 6"}];
     [window.nsWindow layoutIfNeeded];
   }
+  // Data offers its own with files to save
+  if (kHeads[i].pane == MVPaneData) {
+    [window.inspector.data show:@{@"op": @"answer",
+                                  @"name": @"data",
+                                  @"part": @"files",
+                                  @"app": @"dev.app",
+                                  @"entries": @[@{@"path": @"notes.json",
+                                                  @"size": @"12 B"}]}];
+    [window.nsWindow layoutIfNeeded];
+  }
   NSView *primary = MVFindControl(pane, @(kHeads[i].primary));
   NSRect at = [primary convertRect:primary.bounds toView:nil];
   NSMutableArray<NSView *> *others = [NSMutableArray array];
@@ -171,7 +189,7 @@ static void checkPrimary(MVWindow *window, size_t i) {
     if (NSMinY([other convertRect:other.bounds toView:nil]) < NSMinY(at) - 0.5) [lower addObject:other.identifier ?: NSStringFromClass(other.class)];
   NSRect inPane = [primary convertRect:primary.bounds toView:pane];
   BOOL trailing = !kHeads[i].trailing || NSMaxX(inPane) >= NSWidth(pane.bounds) - 1;
-  MVCheck([named(i) stringByAppendingString:@": its primary action stands at its foot, trailing"], primary && !primary.isHiddenOrHasHiddenAncestor && !lower.count && trailing, lower.count ? [lower componentsJoinedByString:@", "] : NSStringFromRect(inPane));
+  MVCheck([nameOf(i) stringByAppendingString:@": its primary action stands at its foot, trailing"], primary && !primary.isHiddenOrHasHiddenAncestor && !lower.count && trailing, lower.count ? [lower componentsJoinedByString:@", "] : NSStringFromRect(inPane));
 }
 
 void MVCheckPaneHeads(void) {
@@ -183,7 +201,7 @@ void MVCheckPaneHeads(void) {
   [window showPane:MVPanePerf];
   MVPump(0.3);
   for (size_t i = 0; i < kHeadCount; i++) checkHead(window, i);
+  for (size_t i = 0; i < kHeadCount; i++) checkRefused(window, i);
   for (size_t i = 0; i < kHeadCount; i++) checkPrimary(window, i);
   checkKeys(window);
-  for (size_t i = 0; i < kHeadCount; i++) checkRefused(window, i);
 }

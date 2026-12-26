@@ -12,23 +12,30 @@
 
 /// What a row has above and below its line of text: 22 pt at the pane's own size.
 static const double kRowPad = 7;
+/// Where a person's columns are kept.
+static NSString *const kColumnsKept = @"networkColumns";
 
 static CGFloat rowHigh(void) {
   return MVLineHeight(MVPaneFont(12, NSFontWeightRegular)) + kRowPad;
 }
+
+/// How high a host's row is at the pane's own size.
+static const double kHostHigh = 26;
 
 @interface MVNetworkTable () <MVTakesTextSize>
 @end
 
 @implementation MVNetworkTable {
   MVNetworkTableView *_table;
-  /// The requests told, sorted; and the rows as the table stands, a host's over its requests where grouped.
+  /// The requests told, sorted; and the rows as the table stands, a group's over its requests where grouped.
   NSArray<MVRow *> *_requests, *_shown;
   /// A request's type as its headers named it, and its host, each by its key and its address.
   NSMutableDictionary<NSString *, NSString *> *_types, *_hosts;
   /// Rows set again choose again what was chosen, which tells no one.
   BOOL _quiet;
   MVNetworkWidths *_widths;
+  MVNetworkGroups *_groups;
+  MVNetworkTimeline *_timeline;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -36,38 +43,54 @@ static CGFloat rowHigh(void) {
     _requests = _shown = @[];
     _types = [NSMutableDictionary dictionary];
     _hosts = [NSMutableDictionary dictionary];
+    _groups = [MVNetworkGroups new];
     _table = [MVNetworkTableView new];
-    _table.style = NSTableViewStyleFullWidth;
+    // from edge to edge, and with no gap of the system's over a group's row, as its other such style has
+    _table.style = NSTableViewStylePlain;
     _table.rowHeight = rowHigh();
     _table.intercellSpacing = NSMakeSize(8, 0);
     _table.backgroundColor = NSColor.clearColor;
     // two chosen are compared
     _table.allowsMultipleSelection = YES;
     _table.allowsEmptySelection = YES;
-    _table.allowsColumnReordering = NO;
-    // a host's row scrolls with its requests: one that floated over the first of them would hide it from a click
+    // a group's row scrolls with its requests: one that floated over the first of them would hide it from a click
     _table.floatsGroupRows = NO;
     _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
     _table.identifier = @"networkRequests";
     _table.accessibilityLabel = MVWord(@"Requests");
     MVNetworkAddColumns(_table);
+    _timeline = [[MVNetworkTimeline alloc] initWithColumn:[_table tableColumnWithIdentifier:@"timeline"]];
     // as each began, the newest last
     _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"at" ascending:YES]];
-    // a person's widths and order of sorting stand for the next window; a test's run keeps none
-    if (!MVDefaultsAreATest() && !MVPlaceIsBehind()) {
-      _table.autosaveName = @"networkRequests";
-      _table.autosaveTableColumns = YES;
-    }
+    MVNetworkNameColumns(_table);
     _table.dataSource = self;
     _table.delegate = self;
     _table.target = self;
+    _table.action = @selector(pressed:);
     _table.doubleAction = @selector(opened:);
     __weak MVNetworkTable *weak = self;
     _table.onKey = ^(NSString *key) {
-      if (weak.onKey) weak.onKey(key);
+      if ([key isEqual:@"open"] && weak.head) [weak turnTo:YES];
+      else if (weak.onKey) weak.onKey(key);
+    };
+    _table.onTurn = ^BOOL(BOOL open) {
+      return [weak turnTo:open];
+    };
+    _table.bands = ^BOOL(NSInteger at) {
+      return [weak bands:at];
     };
     self.documentView = _table;
     _widths = [[MVNetworkWidths alloc] initWithTable:_table];
+    // a person's columns, widths and order of sorting stand for the next window; a test's run keeps none
+    if (!MVDefaultsAreATest() && !MVPlaceIsBehind()) {
+      NSDictionary *kept = [MVDefaults() dictionaryForKey:kColumnsKept];
+      if (kept) _widths.chosen = kept;
+      MVNetworkWidths *widths = _widths;
+      __weak MVNetworkWidths *weakly = widths;
+      widths.onChoose = ^{
+        [MVDefaults() setObject:weakly.chosen forKey:kColumnsKept];
+      };
+    }
     self.hasVerticalScroller = YES;
     // where even the path is at its least, the columns past the window's edge are scrolled to
     self.hasHorizontalScroller = YES;
@@ -80,66 +103,77 @@ static CGFloat rowHigh(void) {
 
 /// The text size chosen again: rows as tall as a line of it, columns grown as it did, and each cell drawn in it.
 - (void)takeTextSize {
+  _quiet = YES;
   [_widths takeTextSizeAt:NSWidth(self.frame) rowHeight:rowHigh()];
+  _quiet = NO;
+  if (self.onSize) self.onSize();
 }
 
-/// The columns as the list's width has room for them; where that turns, each time is told anew, in a narrow list to the
-/// second.
+/// The columns as the list's width has room for them.
 - (void)setFrameSize:(NSSize)size {
   // set first as the scroll view is made, before it has a table
   if (!_widths) return [super setFrameSize:size];
-  if ([_widths wide:size.width set:^{ [super setFrameSize:size]; }]) [self refill:@"at"];
-}
-
-/// A column's cells filled again in the rows the table holds; the rest are filled as they come into sight.
-- (void)refill:(NSString *)key {
-  NSInteger column = [_table columnWithIdentifier:key];
-  [_table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
-    if (at < 0 || (NSUInteger)at >= self->_shown.count || self->_shown[(NSUInteger)at].header || column >= view.numberOfColumns) return;
-    MVNetworkCell *cell = [view viewAtColumn:column];
-    if ([cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:key row:self->_shown[(NSUInteger)at]];
-  }];
+  [_widths wide:size.width set:^{ [super setFrameSize:size]; }];
 }
 
 - (NSArray<MVRow *> *)rows {
   return _requests;
 }
 
+- (MVNetworkGroups *)groups {
+  return _groups;
+}
+
 - (NSArray<MVRow *> *)shown {
   return _shown;
 }
 
-- (void)setByHost:(BOOL)byHost {
-  if (byHost == _byHost) return;
-  _byHost = byHost;
+- (MVNetworkGrouping)grouping {
+  return _groups.grouping;
+}
+
+- (void)setGrouping:(MVNetworkGrouping)grouping {
+  if (grouping == _groups.grouping) return;
+  _groups.grouping = grouping;
+  _widths.grouped = grouping != MVNetworkGroupingNone;
+  [self opens:self.selectedKeys];
   self.rows = _requests;
   [self showSelected];
 }
 
-/// Rows told again: sorted as the table is, those chosen still chosen, the last chosen last, where the list was scrolled
-/// to kept, and its end followed where it was in sight.
+/// Rows told again, and the list's end followed where it was in sight.
 - (void)setRows:(NSArray<MVRow *> *)rows {
+  BOOL atEnd = NSMaxY(self.contentView.documentVisibleRect) >= NSHeight(_table.frame) - _table.rowHeight;
+  [self take:rows];
+  NSSortDescriptor *by = _table.sortDescriptors.firstObject;
+  if (atEnd && _shown.count && [by.key isEqual:@"at"] && by.ascending) [_table scrollRowToVisible:(NSInteger)_shown.count - 1];
+}
+
+/// Sorted as the table is, those chosen still chosen, the last chosen last, and where the list was scrolled to kept.
+- (void)take:(NSArray<MVRow *> *)rows {
   NSMutableArray<NSString *> *chosen = [self.selectedKeys mutableCopy];
-  NSString *last = self.selected.key;
+  NSString *last = self.selected.key ?: self.head.key;
   if (last) [chosen removeObject:last];
-  NSClipView *clip = self.contentView;
-  BOOL atEnd = NSMaxY(clip.documentVisibleRect) >= NSHeight(_table.frame) - _table.rowHeight;
   NSArray<MVRow *> *was = _shown;
+  // read whole in this same pass, the table has not asked yet which rows are a group's: it would ask of these as they
+  // stood with the answer for those to come, and draw a group's row as a request's
+  if (_table.numberOfRows) [_table rectOfRow:_table.numberOfRows - 1];
   _requests = [self sorted:rows];
   _shown = _requests;
-  if (_byHost) {
-    _shown = [self grouped:_requests];
-    // in the order they stand, under their hosts
-    _requests = [_shown objectsAtIndexes:[_shown indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
-                          return !row.header;
-                        }]];
+  if (_groups.grouping != MVNetworkGroupingNone) {
+    NSSortDescriptor *by = _table.sortDescriptors.firstObject;
+    NSDictionary *counts = _counts[_groups.grouping == MVNetworkGroupingHost ? @"hosts" : @"endpoints"];
+    _shown = [_groups rowsOf:_requests
+        by:^(MVRow *row) { return [self groupOf:row]; }
+        counted:^NSArray<NSNumber *> *(NSString *name) { return [counts isKindOfClass:NSDictionary.class] ? counts[name] : nil; }
+        down:[by.key isEqual:@"host"] && !by.ascending];
+    _requests = _groups.requests;
   }
+  [_timeline take:_requests inOrder:_groups.grouping == MVNetworkGroupingNone && [self.sortKey isEqual:@"at"]];
   _quiet = YES;
   [self redraw:was];
   [self chooseKeys:last ? [chosen arrayByAddingObject:last] : chosen];
   _quiet = NO;
-  NSSortDescriptor *by = _table.sortDescriptors.firstObject;
-  if (atEnd && _shown.count && [by.key isEqual:@"at"] && by.ascending) [_table scrollRowToVisible:(NSInteger)_shown.count - 1];
 }
 
 /// The rows that went taken out and those that came put in, where the rest keep their order, and those the table holds
@@ -156,8 +190,8 @@ static CGFloat rowHigh(void) {
   NSMutableArray *left = [before mutableCopy], *stay = [after mutableCopy];
   [left removeObjectsAtIndexes:gone];
   [stay removeObjectsAtIndexes:came];
-  // another order, or keys that are not each one row's: read whole
-  if (!before.count || had.count != before.count || has.count != after.count || ![left isEqual:stay]) return [_table reloadData];
+  // another order, keys that are not each one row's, or more new than kept, as groups opened over thousands: read whole
+  if (gone.count + came.count > stay.count || had.count != before.count || has.count != after.count || ![left isEqual:stay]) return [_table reloadData];
   [_table beginUpdates];
   [_table removeRowsAtIndexes:gone withAnimation:NSTableViewAnimationEffectNone];
   [_table insertRowsAtIndexes:came withAnimation:NSTableViewAnimationEffectNone];
@@ -175,10 +209,10 @@ static CGFloat rowHigh(void) {
       if ([group isKindOfClass:MVNetworkGroupCell.class]) [group show:row];
       return;
     }
-    // what a search found of it is no part of its entry
+    // what a search found of it is no part of its entry, and its place in time is among the others
     BOOL same = [filled[row.key] isEqual:row.entry];
     for (NSUInteger c = 0; c < columns.count && (NSInteger)c < view.numberOfColumns; c++) {
-      if (same && ![columns[c].identifier isEqual:@"path"]) continue;
+      if (same && ![@[@"path", @"timeline"] containsObject:columns[c].identifier]) continue;
       MVNetworkCell *cell = [view viewAtColumn:(NSInteger)c];
       if ([cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:columns[c].identifier row:row];
     }
@@ -219,39 +253,15 @@ static CGFloat rowHigh(void) {
   return _hosts[key] ?: (_hosts[key] = MVNetworkHostOf(row));
 }
 
-/// The requests under a row for each host: the hosts by their names, against them where the list is sorted by host the
-/// other way, and each host's requests as the list is sorted. What went to no host stands first, under none. A host's
-/// row counts the whole capture's of it where the parent counted them, else what is listed.
-- (NSArray<MVRow *> *)grouped:(NSArray<MVRow *> *)rows {
-  NSMutableDictionary<NSString *, NSMutableArray<MVRow *> *> *of = [NSMutableDictionary dictionary];
-  NSMutableArray<MVRow *> *out = [NSMutableArray arrayWithCapacity:rows.count + 16];
-  for (MVRow *row in rows) {
-    NSString *host = [self hostOf:row];
-    if (!host.length) {
-      [out addObject:row];
-      continue;
-    }
-    if (!of[host]) of[host] = [NSMutableArray array];
-    [of[host] addObject:row];
-  }
-  NSSortDescriptor *by = _table.sortDescriptors.firstObject;
-  BOOL down = [by.key isEqual:@"host"] && !by.ascending;
-  NSArray<NSString *> *hosts = [of.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
-    NSComparisonResult said = [a localizedStandardCompare:b];
-    return down ? -said : said;
-  }];
-  for (NSString *host in hosts) {
-    NSArray<NSNumber *> *counted = _hostCounts[host];
-    BOOL whole = [counted isKindOfClass:NSArray.class] && counted.count == 2;
-    [out addObject:MVNetworkGroupRow(host, whole ? counted[0].unsignedIntegerValue : of[host].count, whole ? counted[1].unsignedIntegerValue : MVNetworkBad(of[host]))];
-    [out addObjectsFromArray:of[host]];
-  }
-  return out;
+- (NSString *)typeOf:(MVRow *)row {
+  return MVNetworkTypeOf(row.entry, _types[MVNetworkTypeKey(row)], NULL);
 }
 
 - (void)tableView:(NSTableView *)table sortDescriptorsDidChange:(NSArray<NSSortDescriptor *> *)old {
+  MVNetworkNameColumns(_table);
   self.rows = _requests;
   [self showSelected];
+  [_widths moved];
 }
 
 - (NSString *)sortKey {
@@ -259,7 +269,8 @@ static CGFloat rowHigh(void) {
 }
 
 - (void)sortBy:(NSString *)key {
-  _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:key ascending:YES]];
+  NSSortDescriptor *first = [_table tableColumnWithIdentifier:key].sortDescriptorPrototype;
+  if (first) _table.sortDescriptors = @[first];
 }
 
 - (void)setType:(NSString *)type ofKey:(NSString *)key {
@@ -282,13 +293,23 @@ static CGFloat rowHigh(void) {
   return _shown[(NSUInteger)at].header;
 }
 
+- (CGFloat)tableView:(NSTableView *)table heightOfRow:(NSInteger)at {
+  return _shown[(NSUInteger)at].header ? round(kHostHigh * MVPaneTextScale()) : table.rowHeight;
+}
+
+/// A group's row is no request to choose, but a closed one the arrow keys stop at: what it is closed over is reached by them.
 - (BOOL)tableView:(NSTableView *)table shouldSelectRow:(NSInteger)at {
-  return !_shown[(NSUInteger)at].header;
+  MVRow *row = _shown[(NSUInteger)at];
+  return !row.header || (row.closed && _table.moves);
 }
 
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(nullable NSTableColumn *)column row:(NSInteger)at {
   if (_shown[(NSUInteger)at].header) {
     MVNetworkGroupCell *group = [_table makeViewWithIdentifier:@"networkGroup" owner:self] ?: [MVNetworkGroupCell new];
+    __weak MVNetworkTable *weak = self;
+    group.onPress = ^(NSString *name) {
+      [weak turnGroup:name];
+    };
     [group show:_shown[(NSUInteger)at]];
     return group;
   }
@@ -299,7 +320,8 @@ static CGFloat rowHigh(void) {
 
 /// A row's cell in a column, as it stands now.
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
-  MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)], _widths.narrow);
+  if ([key isEqual:@"timeline"]) [_timeline fill:(MVNetworkSpanCell *)cell row:row];
+  else MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
@@ -314,7 +336,28 @@ static CGFloat rowHigh(void) {
 /// What a screen reader has of a row, and what it offers to do to it.
 - (void)label:(NSTableRowView *)view row:(MVRow *)row {
   view.accessibilityLabel = row.says ?: row.title;
+  if ([view isKindOfClass:MVNetworkRowView.class]) ((MVNetworkRowView *)view).taken = row.key && [_taken containsObject:row.key];
   if (self.rowActions && !row.header) view.accessibilityCustomActions = self.rowActions(row);
+}
+
+/// The mark leads the row wherever a person moves the others.
+- (BOOL)tableView:(NSTableView *)table shouldReorderColumn:(NSInteger)from toColumn:(NSInteger)to {
+  return from > 0 && to != 0;
+}
+
+- (void)tableViewColumnDidMove:(NSNotification *)note {
+  [_widths moved];
+}
+
+- (void)tableViewColumnDidResize:(NSNotification *)note {
+  [_widths resized:note.userInfo[@"NSTableColumn"]];
+}
+
+/// A double click on a column's edge: as wide as its widest words.
+- (CGFloat)tableView:(NSTableView *)table sizeToFitWidthOfColumn:(NSInteger)at {
+  return MVNetworkFitWide(table.tableColumns[(NSUInteger)at], _shown, ^NSString *(MVRow *row) {
+    return self->_types[MVNetworkTypeKey(row)];
+  });
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)note {
@@ -359,10 +402,12 @@ static CGFloat rowHigh(void) {
 }
 
 - (void)selectKeys:(NSArray<NSString *> *)keys {
+  [self reveal:keys];
   [self chooseKeys:keys];
 }
 
 - (void)selectKey:(nullable NSString *)key {
+  if (key) [self reveal:@[key]];
   NSUInteger at = key ? [self indexOfKey:key] : NSNotFound;
   if (at == NSNotFound) {
     if (_table.selectedRow >= 0) [_table deselectAll:nil];
@@ -371,30 +416,6 @@ static CGFloat rowHigh(void) {
   if (_table.selectedRow == (NSInteger)at) return;
   [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
   [_table scrollRowToVisible:(NSInteger)at];
-}
-
-- (void)showSelected {
-  if (_table.selectedRow >= 0) [_table scrollRowToVisible:_table.selectedRow];
-}
-
-/// Where the request at that place in `rows` stands in the table, under the rows of hosts above it where grouped.
-- (NSInteger)tableRowOf:(NSUInteger)at {
-  if (!_byHost || at >= _requests.count) return (NSInteger)at;
-  return (NSInteger)[self indexOfKey:_requests[at].key];
-}
-
-- (void)showRow:(NSUInteger)at {
-  [_table scrollRowToVisible:[self tableRowOf:at]];
-}
-
-- (NSPoint)pointOfRow:(NSUInteger)at {
-  [self showRow:at];
-  NSRect rect = [_table rectOfRow:[self tableRowOf:at]];
-  return [_table convertPoint:NSMakePoint(NSMidX(rect), NSMidY(rect)) toView:nil];
-}
-
-- (void)scrollToEnd {
-  if (_shown.count) [_table scrollRowToVisible:(NSInteger)_shown.count - 1];
 }
 
 - (nullable NSMenu *)rowMenu {
@@ -408,6 +429,14 @@ static CGFloat rowHigh(void) {
 - (nullable NSString *)clickedKey {
   NSInteger at = _table.clickedRow;
   return at >= 0 && at < (NSInteger)_shown.count && !_shown[(NSUInteger)at].header ? _shown[(NSUInteger)at].key : nil;
+}
+
+- (double)leastWide {
+  return _widths.least;
+}
+
+- (NSMenu *)columnMenu {
+  return _widths.menu;
 }
 
 - (NSTableView *)tableView {

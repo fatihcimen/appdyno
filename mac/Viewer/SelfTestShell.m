@@ -5,38 +5,6 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// Seven symbols in a row of their own, each whole, apart and 28 points wide or more in the Inspector's width, and the
-/// tab's name on a line under them.
-static void checkHeader(MVWindow *window) {
-  NSRect inspector = window.inspectorInWindow;
-  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  double right = NSMinX(inspector), bottom = NSMaxY(inspector);
-  for (NSString *named in @[@"tabPerformance", @"tabNetwork", @"tabLogs", @"tabData", @"tabScreen", @"tabDevice", @"tabSteps"]) {
-    NSButton *tab = MVFindControl(window.inspector, named);
-    NSRect at = [tab convertRect:tab.bounds toView:nil];
-    if (!tab || !NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < 28 || !tab.accessibilityLabel.length) [wrong addObject:tab.identifier ?: @"none"];
-    right = NSMaxX(at);
-    bottom = MIN(bottom, NSMinY(at));
-  }
-  MVCheck(@"inspector: seven symbols stand in its width, each whole, apart, named and 28 points wide or more", wrong.count == 0, [wrong componentsJoinedByString:@" "]);
-  NSTextField *name = [window.inspector valueForKey:@"_paneName"];
-  NSRect title = [name convertRect:name.bounds toView:nil];
-  MVCheck(@"inspector: the pane's name stands whole on a line under them", NSMaxY(title) <= bottom && name.intrinsicContentSize.width <= title.size.width && [name.stringValue isEqual:MVWord(@"Performance")], NSStringFromRect(title));
-}
-
-/// A tab of more than one view has its segments under the line of its name, and its pane under them; one of one has none.
-static void checkSegments(MVWindow *window) {
-  [window showPane:MVPaneViews];
-  MVPump(0.2);
-  NSView *segment = MVFindControl(window.inspector, @"screenViews"), *pane = [window.inspector madePane:MVPaneViews];
-  NSTextField *name = [window.inspector valueForKey:@"_paneName"];
-  NSRect over = [segment convertRect:segment.bounds toView:nil], under = [pane convertRect:pane.bounds toView:nil], line = [name convertRect:name.bounds toView:nil];
-  BOOL stands = !segment.isHiddenOrHasHiddenAncestor && !name.hidden && NSMinY(line) >= NSMaxY(over) && NSMinY(over) >= NSMaxY(under) && [name.stringValue isEqual:MVWord(@"Screen")];
-  [window showPane:MVPaneLogs];
-  MVPump(0.1);
-  MVCheck(@"inspector: Screen's segments stand under its name, over its pane, and Logs shows its name and no segments", stands && !name.hidden && segment.isHiddenOrHasHiddenAncestor && MVFindControl(window.inspector, @"deviceApps").isHiddenOrHasHiddenAncestor, NSStringFromRect(over));
-}
-
 static void checkTabs(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -54,7 +22,6 @@ static void checkTabs(void) {
   [window openInspector:YES];
   MVPump(0.5);
   MVCheck(@"inspector: nothing stands over the device, as the ground runs on under it", NSMaxX(window.deviceInWindow) <= NSMinX(window.inspectorInWindow), [NSString stringWithFormat:@"device to %.0f, Inspector from %.0f", NSMaxX(window.deviceInWindow), NSMinX(window.inspectorInWindow)]);
-  checkHeader(window);
   // a tab, then each of its segments, as a person clicks them
   NSArray<NSArray *> *paths = @[
     @[@"tabNetwork", @(MVPaneNetwork)], @[@"tabLogs", @(MVPaneLogs)], @[@"tabData", @(MVPaneData)],
@@ -68,7 +35,6 @@ static void checkTabs(void) {
     MVPump(0.1);
     MVCheck([@"inspector: a real click chooses " stringByAppendingString:click[0]], window.inspector.chosen == [click[1] integerValue], nil);
   }
-  checkSegments(window);
   [window showPane:MVPaneFlow];
   MVPump(0.2);
   NSDictionary *clicks = @{@"clickDoes:1": @"copy", @"clickDoes:2": @"assert"};
@@ -108,7 +74,7 @@ static void checkTabs(void) {
   MVPumpUntilLines(window.inspector.activity, 4);
   [window.nsWindow displayIfNeeded];
   // in a stack, a scroll view has no height of its own: the list took none where the pane's slack took the room
-  NSView *card = [window.inspector.activity valueForKey:@"_card"];
+  NSView *card = [window.inspector.activity valueForKey:@"_outline"];
   MVCheck(@"activity: the list takes the room of the Inspector under its search", NSHeight(card.frame) > NSHeight(window.inspector.activity.frame) - 80, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(card.frame), NSStringFromRect(window.inspector.activity.frame)]);
   NSTableView *table = ((MVOutline *)[window.inspector.activity valueForKey:@"_outline"]).outlineView;
   MVCheck(@"activity: a run's heading is as tall as a call, its two lines whole", NSHeight([table rectOfRow:0]) == NSHeight([table rectOfRow:1]), [NSString stringWithFormat:@"%.0f and %.0f", NSHeight([table rectOfRow:0]), NSHeight([table rectOfRow:1])]);

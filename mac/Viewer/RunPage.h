@@ -5,6 +5,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Opens a page a command wrote: a test run's on the run page, where its folder holds the run's record, any other outside.
 void MVOpenPage(NSString *file);
+/// What a run in `folder` is named by: its project's folder, where the run's own stands under one of appdyno's names in it,
+/// and any other folder of a run, as a copy a person was sent, by its own name.
+NSString *MVRunProject(NSString *folder);
 /// What the hub said, where it is the run page's: what its folder holds, or how its Share or Run Again went.
 BOOL MVRunPageHeard(NSDictionary *message);
 /// A control of the run page, or of the sheet on it, by a real click, as a test names it: a name of the page's begins

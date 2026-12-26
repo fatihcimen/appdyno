@@ -136,12 +136,12 @@ static NSString *_Nullable textOf(id value) {
     _fresh = MVPlaceButton(@"New QR", @"networkPhoneFresh", self, @selector(fresh:));
     _buttons = [NSStackView stackViewWithViews:@[_fresh]];
     _buttons.spacing = 6;
-    _card = MVGroupBox(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
+    _card = MVCard(MVPlaceColumn(@[head, _about, _where, _qrRow, _note, _steps, _buttons], 8), 12);
     // under the card that starts a capture, its edges under that card's; over a capture's list, as wide as the list
     NSStackView *place = [MVPhonePlace stackViewWithViews:@[_card]];
     place.orientation = NSUserInterfaceLayoutOrientationVertical;
     place.alignment = NSLayoutAttributeCenterX;
-    place.edgeInsets = NSEdgeInsetsMake(kInset, kInset, 0, kInset);
+    place.edgeInsets = NSEdgeInsetsMake(kInset, kInset, kInset, kInset);
     _narrow = [_card.widthAnchor constraintEqualToConstant:kCardWide];
     _full = [_card.widthAnchor constraintEqualToAnchor:place.widthAnchor constant:-2 * kInset];
     _narrow.active = YES;
@@ -154,6 +154,8 @@ static NSString *_Nullable textOf(id value) {
 - (void)setCompact:(BOOL)compact {
   if (compact == _compact) return;
   _compact = compact;
+  // the last thing in the window while no list stands under it
+  ((NSStackView *)_view).edgeInsets = NSEdgeInsetsMake(kInset, kInset, compact ? 0 : kInset, kInset);
   _narrow.active = _full.active = NO;
   (compact ? _full : _narrow).active = YES;
   [self show:_said];

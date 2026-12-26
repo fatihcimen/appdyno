@@ -82,7 +82,7 @@ describe("a window's Views pane", () => {
     expect(answer).toMatchObject({ op: 'answer', name: 'views', ok: true, platform: 'ios' });
     // when it read, which the pane says
     expect(Math.abs(Number(answer?.read) - Date.now())).toBeLessThan(3_000);
-    expect((answer?.views as unknown[]).length).toBe(3);
+    expect((answer?.views as unknown[] | undefined)?.length).toBe(3);
     const picture = String(answer?.picture);
     expect(statSync(picture).mode & 0o777).toBe(0o600);
     // hidden from view, it reads nothing
@@ -132,6 +132,19 @@ describe("a window's Views pane", () => {
     });
   });
 
+  it('keeps its button where the app would not start again, to be pressed once more', async () => {
+    const { pane, last, device } = paneOn(placing);
+    fronting(device, 'dev.app');
+    Object.assign(device.apps, {
+      appState: () => Promise.resolve('stopped'),
+      launchWith: () => Promise.reject(new Error('the app did not come to the front')),
+    });
+    pane.onWindow({ op: 'control', name: 'viewsProbe' });
+    const answer = await last();
+    expect(answer).toMatchObject({ ok: false, views: [], probe: true });
+    expect(answer?.text).toContain('the app did not come to the front');
+  });
+
   it("offers no probe for an app that is not the person's own, as the system's, and says what reads views", async () => {
     const { pane, last, device } = paneOn(() =>
       Promise.reject(new NoViewProbe('com.apple.Preferences runs without the view probe')),
@@ -169,7 +182,7 @@ describe("a window's Views pane", () => {
         framework: 'Flutter',
         screen: { w: 1080, h: 2400 },
       });
-      expect((answer?.widgets as { type: string }[])[0]).toEqual({
+      expect((answer?.widgets as { type: string }[] | undefined)?.[0]).toEqual({
         type: 'FixtureApp',
         source: 'main.dart:13',
       });
@@ -203,7 +216,7 @@ describe("a window's Views pane", () => {
     pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     await expect
       .poll(() => told)
-      .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.measuring }]);
+      .toEqual([{ op: 'answer', name: 'views', ok: false, text: VIEWS_SAY.measuring, views: [] }]);
     expect(asked).toEqual([]);
     told.length = 0;
     state.measuring = false;
@@ -211,7 +224,47 @@ describe("a window's Views pane", () => {
     pane.onWindow({ op: 'control', name: 'viewsProbe' });
     await expect
       .poll(() => told)
-      .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.recording }]);
+      .toEqual([
+        {
+          op: 'answer',
+          name: 'views',
+          ok: false,
+          text: VIEWS_SAY.recording,
+          views: [],
+          probe: true,
+        },
+      ]);
+    told.length = 0;
+    state.measuring = true;
+    state.recording = false;
+    pane.onWindow({ op: 'control', name: 'viewsProbe' });
+    // the button that asked stays: it is pressed again once the measure ends
+    await expect
+      .poll(() => told)
+      .toEqual([
+        {
+          op: 'answer',
+          name: 'views',
+          ok: false,
+          text: VIEWS_SAY.measuring,
+          views: [],
+          probe: true,
+        },
+      ]);
+  });
+
+  it('reads the screen a measure ended on by itself, though it was shown while the measure ran', async () => {
+    const { pane, asked, last, state } = paneOn(placing);
+    state.measuring = true;
+    state.screen = 'home';
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    expect(await last()).toMatchObject({ ok: false, text: VIEWS_SAY.measuring });
+    await pause(1_600);
+    expect(asked).toEqual([]);
+    state.measuring = false;
+    expect(await last()).toMatchObject({ ok: true, views: TREE.views });
+    expect(asked).toHaveLength(1);
+    pane.end();
   });
 
   it('reads the views again by itself once a screen that changed stands still, while it shows, and never hidden', async () => {

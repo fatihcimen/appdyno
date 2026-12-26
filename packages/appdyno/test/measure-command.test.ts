@@ -108,6 +108,7 @@ describe('measure on the command line', () => {
     ['no command and no --until-stopped', ['--app', 'a.b']],
     ['both a command and --until-stopped', ['--app', 'a.b', '--until-stopped', '--', 'true']],
     ['marks it does not know', ['--app', 'a.b', '--marks', 'all', '--', 'true']],
+    ['no whole number of samples', ['--app', 'a.b', '--min-samples', 'five', '--', 'true']],
     ['an undecided gate as neither', ['--app', 'a.b', '--inconclusive', 'maybe', '--', 'true']],
   ])('refuses %s, with its usage', async (_, args) => {
     const r = await refused(args);
@@ -123,7 +124,7 @@ describe('measure on the command line', () => {
 
   it('is listed with what it takes', () => {
     expect(line('measure')).toBe(
-      'measure --app A [--device S] [--scenario name] [--gate [--inconclusive fail|pass]] [--dir dir] [--marks both|log|stdout|off] [--until-stopped] [--wait S] [--measurements dir] -- command [args]',
+      'measure --app A [--device S] [--scenario name] [--gate [--inconclusive fail|pass] [--min-samples N]] [--dir dir] [--marks both|log|stdout|off] [--until-stopped] [--wait S] [--measurements dir] -- command [args]',
     );
   });
 });

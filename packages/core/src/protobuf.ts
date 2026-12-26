@@ -13,7 +13,7 @@ const MAX_DEPTH = 16;
 /** Bytes that are neither a text nor a message are shown to here, in hex. */
 const HEX_BYTES = 24;
 /** A text has none of these: bytes that hold one are a message, or bytes. */
-// eslint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex
 const NOT_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 /** A tab or the end of a line, which a text may hold, and which a message's first field begins with as well. */
 const SPACING = /[\t\n\r]/;

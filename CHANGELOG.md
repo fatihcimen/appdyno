@@ -2,6 +2,120 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Added
+
+- **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
+- With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
+- File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.
+- **Goals**, **Tools** and **AI Clients** are in the hub's View menu. With the sidebar put away there was no way to them.
+- **New Request** (⌥⌘C) in the Network window sends a request you write from this Mac, to an address the app has called in the capture. Only a request already in the list could be sent again.
+- **Edit and Repeat** and a paused request have a row for each query item and header, a JSON body in colour that says the line it breaks at, and **Format**. Their headers were one text, and a query was edited inside its address. A paused request also has **Send Unchanged**.
+- A HAR file or a run's report dropped on a Network window opens in it.
+- **Keep** in the Network window, on Space, on a request's card and in its menu, holds a request past the latest 200 and past **Clear List**, with a bookmark in its row; **Kept** over the list shows those alone. A request you were looking into left the list as newer ones came. A new capture asks before it lets them go.
+- **Save as HAR…** (⇧⌘S) in the Network window saves only the requests chosen, as three attempts of one payment. **Save HAR…** writes the whole capture.
+- File › **Open…** opens a HAR file with no device chosen, in a Network window of its own: the same list, search, card and comparison, with none of a capture's controls. It asked for a device first.
+- **Timeline** in the Network list: a bar for each request, as long as it took, on one scale for all of them. Requests that ran at the same time are joined and stand where each began, so that a slow one, and what waited for it, is seen without comparing figures. It shows in a list at least 1,080 points wide.
+- **Group** over the Network window's list puts the requests under a row for each endpoint, `GET /v2/orders/{id}` whatever the order: how many calls it had, how many failed, and how long they took on average and at most. The list has no groups until you ask for them. The same menu sorts by start, duration, status or size, and by duration the slowest endpoint is on top. It could be grouped by host alone, by a button with no words.
+- A rule in the Network window can change a value or a header of the server's own response, answer with headers and with a file, ask for a query item, a header or a GraphQL operation, and hold for the first times given, each in a field of its own. All of these had to be typed as the rule's text.
+- While a rule is open in the Network window, the requests it would take have a purple bar in the list and are counted: "Matches 3 of 42 listed requests". What a rule takes was seen only once it had taken it. A rule that one above it keeps from ever being used says so.
+- A value of a JSON body has a menu in the Network window: **Copy Key and Value**, **Show Only Requests With This Value**, and **Answer With Another Value…**, which opens a rule that gives the same answer with that value changed.
+- `rn_reload` on `inspect_app` with `target` reloads that React Native app alone. It reloaded every app connected to the Metro, whichever was named, and said only that it had reloaded.
+- What an app asks on a timer, as a status it polls, is told apart from what an action began: a timeline shows it in a row of its own, **Background**, a report names it once above the steps, and no action's answer counts it. Time alone tied each request to the action before it, so a poll read as the work of whatever was tapped last. A request that began once a step's call had ended says `after step 3` in the timeline, not `by step 3`.
+- `--min-samples N` on the performance gate, for a release: a pass takes N samples on each side and a quiet machine, and is `INCONCLUSIVE` without them, exit 3. One start on a busy Mac passed with a note. `perf compare`, `perf budget`, `perf why`, `perf comment`, `test --measure`, which measures again for them, and `measure --gate` take it; without it nothing changes.
+- A request that got different answers in turn is replayed so: `401`, `500`, then `201`, each once. `appdyno test --replay-network` refused such a recording, and `mock from=` gave the last answer from the start, which passed an app that never tried again. A replay now fails where a recorded answer was not asked for, where one more was asked for, or where a try came before the failed one it followed, and says which. `mock from=` goes on with the last answer, unless `unmatched=fail` is set. The count of `times=` holds over a start of the app, and begins anew where the rule was taken out and set again.
+- **Test** in **AI Clients** says each step as it is found: Appdyno in the client's settings file, its server started, the client's last call, and a device that is free to read. **Read Its Screen** beside that device has the client's server read it. Test stopped at the list of tools, so a client could pass and still not reach a device, and what failed was not said by step.
+- `capture_network` `read` with `has` finds what the Network window's search finds: in the headers and the bodies of both sides and in a socket's messages, each line with the part that held it. It looked in the request's body alone unless `response:` stood before the words, and never in headers, so a trace ID or an error's code came back as no match. `header: X-Trace-Id=abc` looks in the headers alone, in `check` and in a flow's `request` step too.
+- `capture_network` reads a HAR file as it reads a capture: `id` gives a request whole, and `has`, `path`, `shape` and `diff` work on it. It gave a request's line alone and left the rest to be looked up in the file.
+- `ids` on `capture_network` `read` lists and saves only the requests it names, as three attempts of one payment in one HAR.
+- `diff` on `capture_network` `read` says which headers differ. `check` answers with the newest request that fits, and one that finds none says where else in the nearest request the words are. `start` with no `via` takes the one way that lists the app's requests, where there is one.
+- The Network window's search looks in the headers, the bodies and a socket's messages of a capture that runs, and says which part held the word. They could be searched only once the capture had stopped, which also ended its rules, so a trace ID or an error's code was found too late to repeat its request.
+- `#12` in that search is request 12 alone. It found 120 to 129 too.
+- The npm package and the desktop extension carry the window's program built, for Apple silicon and Intel. The first window waited 20 seconds or more for a compile, and needed Xcode or its Command Line Tools. They add about 2 MB.
+
+### Changed
+
+- The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
+- The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
+- A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
+- What a pane of the Inspector is for stands out from its other buttons: **Compare**, **Set**, **Install…**, **Check Now** and **Open Apps** are on a blue tint, one in a pane at most. They looked like every button beside them.
+- **Check With Settings…** stands at the Accessibility pane's foot. It was found only inside ⋯.
+- **Record Flow** in AI Client stands at the pane's foot, and what it does is under the pointer. A bold button and three lines of words stood over the list the pane is for.
+- The view chosen in Views says its name, text, place and size, a line each, over what places it. They were one line of code, `#uikit_label  "UIKit label"  16,116 370×20`.
+- A pane with nothing to show says so in the middle of its room, in one look for all of them: what it reads or waits for, or why there is none and what to do. It was a small line at the top, a card, a spinner or a red band, by the pane; "Open an app of yours to see its data" stood in the red of a fault.
+- The Inspector's chosen tab says its name beside its symbol, and a pane begins about 45 points higher. The name, the device and its state took two lines of their own under the tabs, though the window's bar says the last two already. **Refresh** stands at the end of the pane's first line.
+- The Inspector's lists stand in line with the filter over them and the buttons under them, on no card. A chosen row stood 10 to 24 points further in, by another measure in each pane.
+- Settings › Text names its sizes **Standard**, **Large** and **Larger**. The one it opens with was called Small; no size changed.
+- The welcome's three steps stand on the window's own ground, with one main button. The other ways to a first device are side by side under the first step; three buttons were stacked beside it, in a box.
+- **Connect a Phone** shows the step's picture in plain lines beside its words, then the steps, the helper app and Wi-Fi each under a heading. They were six boxes, and the picture stood on a violet gradient.
+- **AI Clients** is a page of rows: how each client stands is the symbol before its name, where a letter on a coloured tile stood. The HTTP server is one line and **Start Server** while it is off. Its token and four paragraphs about tunnels stood there for everyone, and come now as it starts.
+- **Tools** in the hub is one page of rows under headings. What is still to choose, an app or a device, is said once over them, and a dimmed button says what it needs under the pointer. Each row said it in place of its button, and a bar of coloured chips floated over the page.
+- The pool in **Tools** stands in groups: **Devices**, **Size** and, while a run goes, **Lanes**. Devices, counts, this Mac's load and a note about Xcode were one block of small text.
+- **Goals** and **Help** in the hub are plain pages: a title, headings, and rows with a line between. Each stood in boxes with a coloured tile, so no part of the page led. What a slowdown is measured by, **Launch Time**, **Scrolling** or **A Flow…**, is one control that shows its choice. It was three buttons that looked like three actions.
+- **Follow the Goal** in Help opens Goals at that goal. It opened the page at its top, whichever goal it was.
+- The hub's sidebar has its devices first: what needs you, phones, simulators and emulators, then **Workspace** with Goals, Tools, AI Clients and Help. Each row has one plain symbol, in the Mac's accent colour for a place and a device that runs. The coloured tiles gave a device shut down as much weight as one that runs.
+- **Connect a Phone** is in the **+** menu over the hub's sidebar and, while there is no phone, in a Phones section that says so. It stood first in the list for good, a phone connected or not.
+- Every window stands on one flat colour, as a report's page does: the Inspector and the hub's pages on white or near black, and groups a little off it. Coloured glows stood behind them and took on the hue of the device's screen, so a colour that says failed read differently from corner to corner. The window no longer reads the picture for that hue.
+- Buttons and section bands have the system's shape and height, 24 points. They were capsules of 28.
+- The Network window starts on a title, one sentence and **Start**, in the middle of its room. What a capture sees and leaves out is under **What it captures**, and each other way to capture says in a line what it sees. It opened on a paragraph of five lines.
+- A capture with no request yet says so, and after ten seconds what it does not see. One that did not start says why where it was started, with **Try Again**, and one that ended has **Start Again** over its list. A search with no match names the words it looked for.
+- In the Inspector's Network pane **Start** is the main button until there are requests to open.
+- In the Network list a path's last part stands out, `orders/81` of `/v2/orders/81`. What leads to it, the same in most rows, is in quiet ink, as its query was.
+- The Network window's rules stand beside the list of requests, where a request's details stand. They took the list's place, so a rule was written with the requests out of sight. The field of a body is 160 points high at least and was 64, what keeps a rule from being saved is said beside its field, and a form with changes asks before it closes.
+- **Copy as cURL**, **Copy as fetch** and **Copy as URLSession** work on a request of an open HAR. Its address alone could be copied.
+- **Mock This Answer** in the Network window fills the answer's headers in too, and works on a request of a stopped capture and of an open HAR. It took the content type alone, and only while the capture ran.
+- **Changes**, a tab of a request's card in the Network window, lists what differs from the latest earlier request like it, an ID in the path passed over, and counts it on the tab. A pop-up takes another to compare with, two requests chosen in the list are compared with each other, and ⇧⌘D opens it. After **Repeat**, the new request opens there beside the one it came from. Two could be compared only by choosing both, in a sheet that covered the list.
+- `diff` on `capture_network` `read` names the headers that differ with every request, as `Date`, `ETag` and a request's own id, in one line and does not count them: two requests alike in all else said that four things differ. Two values that read alike, `"2"` and `2`, say their types.
+- The head of a request's card in the Network window says how it ended with its words, `503 Service Unavailable`, in a chip where it failed, waits or was mocked, then its method, time and size, and its address with the host standing out. **Repeat** and **Mock** are buttons, dim with the reason where they cannot work, and **More** has the rest. They were behind **Actions**.
+- A request's card in the Network window has tabs, **Response**, **Request**, **Headers** and **Timing**, and the next request opens on the one you were at. It went back to **Headers** each time, and how the time was spent took the card's first rows from the body. **Request** lists what the address asks and sets out a GraphQL query, and **Timing** says how the request was connected. ⇧⌘] and ⇧⌘[ go between them.
+- A request's headers in the Network window are a table: what came back, then what was sent, a long value in three lines and whole on a click, and **Hidden** with a lock where dots stood. **Find in Body** looks in them too, opening a value it finds something in.
+- A JSON body in the Network window opens as a tree, and **Tree**, **Text** and **Shape** stand in words over it. **Find in Body** works the same in the tree and in the text: it marks every place, says which of how many is shown, and goes to the next. Words the list was searched by are looked for in the body at once. The tree kept only the rows that matched, the text had the Mac's own find bar, and neither knew of the list's search.
+- The line under a body names the value chosen by its path; a click copies it.
+- The Network window shows more and starts higher: the first request stands 110 points under the window's top. A bar over the list narrows it by **Failed**, **Mocked** and **Paused**, by method, status, type and host, each with its count, and hides a host.
+- The Network window's toolbar is a Mac app's: capture, **Clear List**, search, speed, **Rules** with how many are on, where a request's details stand, and **More**. View › **Customize Toolbar…** changes it, and the Network menu has all of it too. **Requests** beside **Rules** is gone: press **Rules** again.
+- The Network window can be made as small as 760 × 480 points, and was 1100 wide at least. Under 900 points a request's details stand under the list; **Details Under the List** puts them there in a wider window too.
+- The Network list's columns can be shown, hidden, moved and fitted, and stand so in the next window. The status comes first. Each request's start shows beside a request open too, and its number where the list is wide.
+- Grouped by host, a click closes a host over its requests and opens it again.
+- The Network window's title is the app whose requests it lists, with the device and the way they are captured under it.
+
+### Fixed
+
+- In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
+- **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
+- A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.
+- A paused response keeps each `Set-Cookie` as a header of its own when another of its headers is changed. They were joined into one, and the app kept one bad cookie.
+- The request open in the Network window is of the capture that runs. Each capture numbers its requests from 0, and the card went on showing the last capture's request beside the new one's row, while **Copy as cURL** acted on the new one.
+- A capture an agent began goes on when a device's window is closed. The window ended whatever capture ran, also one it had not started.
+- After **Clear List**, the next capture lists its requests from the first. As many as were cleared stayed hidden in it.
+- `capture_network` finds what a WebSocket of a HAR file said, and shows its messages. `check` with `absent` passed over a socket that held the words. A form a HAR gives by its fields alone is looked in as well.
+- `diff` on `capture_network` and **Changes** in the Network window say what differs in the query, each value of a name given twice among it. Two requests to `?id=1` and `?id=2` had no difference. Hidden values that differ are said to differ, and stay hidden.
+- `diff` and **Changes** in a capture that keeps no bodies say that they are not compared. They said that the bodies were the same.
+- Of two requests that ran at the same time, the one made first is the earlier one in **Changes**. The one that ended first was, so a retry could stand as what came before.
+- Numbers too long for JavaScript keep their digits, as `9007199254740993`: a rule that changes one value of an answer rounded the ones beside it, and two that differ in the last digit were compared as the same.
+- `capture_network` `send` answers in 30 seconds where the server streams and never ends, with what came by then. It never answered.
+- **Edit and Repeat** and **Copy as cURL** leave out a body that was not kept whole, and say so. One over 64 kB was sent cut. A body sent compressed is refused with a reason, where other bytes went in its place.
+- Two headers of one name in an editor are refused at the field, as only the last was sent. A header left empty is refused too, where it was left out unsaid.
+- A body with a hidden value in it, saved as HAR, still counts as whole. `check` with `absent` took it for a cut one and gave no answer.
+- A request paused while a window of its own shows it can be edited and sent there. The window stayed at "Loading content…" until the time ran out.
+- With **Show Real Values** on, the address stays whole as the list goes on, and **Copy Address** copies it as it is shown. It copied the hidden one.
+- In AI Clients, a client removed or updated while its **Test** runs keeps what was done and **Undo**. The test's words took their place.
+- **Views** reads the screen a measure ended on. It stayed at "Not read while a measure runs" until the screen changed.
+- In Tools, a dashboard that was written showed two buttons named Open. The one that writes it is **Create** now. A run that took no second no longer says "0 s", and a pool being read shows a spinner.
+- A refusal at the foot of the Network window takes the width the window has. It wrapped at the Inspector's 264 points, in five lines of a wide window.
+- A capture that begins lists none of the requests of the one before. Until its first read the old list stood, and a socket chosen in it was asked of the new capture: "no request 0: this capture has 0" was left at the window's foot.
+- A WebSocket or a stream still open is followed on its card in the Network window: it says "Open for 6.1 s" as the list does, its **Messages** tab counts what came since, and **All** and a group count it once. The card stayed at "In flight for 0.3 s" with the messages of that moment, and **All** said 2 over one request.
+- Messages can be sought on a request's card after the capture has ended, among those the card had. With the words cleared, the list stayed at what they had found.
+- An agent that stops a capture no longer leaves "the capture's folder is gone", with a path, in the window that was reading it. The pane says that the capture has ended.
+- **Appdyno Help** (⌘?) is in the menu bar of a device's own window too, and opens the page on that window. The key did nothing there.
+- A click that copies or asserts an element waits for the screen a person sees: one made as the pane opened answered "Nothing is named there", or from the screen read when the pane was last open.
+- Words cleared from the Network window's search just before a capture ended no longer leave its spinner turning.
+- Stopping a capture no longer brings back into the Network window's list what **Clear List** took out.
+- A first click on a request in a Network window that is not in front chooses it wherever it lands. Between two columns it only brought the window forward.
+- The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.
+- A request opened in the Network window while it waits for its answer shows that answer when it comes. Its card said **In flight** until another request was chosen.
+- **Send Again**, **Resume** and **Fail** in a request's own window do what they say. They sent nothing there: only the card beside the list did.
+
 ## 1.6.2 - 2026-12-26
 
 appdyno 1.6.2 stops more checks from passing on what they could not see: a capture with a gap in it, a body that could not be read whole, a step whose app had died. The Network window works from the keyboard and is easier to read, the Mac app says plainly what each window does, and each tool tells an AI client when to use it and what it changes. A simulator made with **Lighter** takes 5.4 to 5.5 GB of memory where it took 6.4 to 8.0 GB, and what no one looks at costs the Mac less.

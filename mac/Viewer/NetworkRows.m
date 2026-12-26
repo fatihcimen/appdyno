@@ -40,7 +40,8 @@ static NSString *took(NSDictionary *e) {
 
 NSString *MVNetworkFigures(NSDictionary *e) {
   if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVWord([e[@"holding"][@"at"] isEqual:@"answer"] ? @"Response paused" : @"Request paused");
-  if ([e[@"inFlight"] boolValue]) return MVFormat(@"In flight for %@", @[took(e) ?: @""]);
+  // a socket or a stream is open, and waits for nothing
+  if ([e[@"inFlight"] boolValue]) return MVFormat([e[@"kind"] isKindOfClass:NSString.class] ? @"Open for %@" : @"In flight for %@", @[took(e) ?: @""]);
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
   BOOL here = endedHere(e);
   // one a rule or the throttle ended has no status, no time and no size of its own: only what was done to it
@@ -95,8 +96,16 @@ NSString *MVNetworkAside(NSDictionary *e) {
   return parts.count ? [parts componentsJoinedByString:@" · "] : nil;
 }
 
+BOOL MVNetworkPaused(NSDictionary *e) {
+  return [e[@"holding"] isKindOfClass:NSDictionary.class];
+}
+
+BOOL MVNetworkByRule(NSDictionary *e) {
+  return !MVNetworkPaused(e) && [@[@"mocked", @"failed", @"unmatched", @"delayed", @"changed", @"sent"] containsObject:e[@"how"] ?: @""];
+}
+
 NSColor *MVNetworkStatusHue(NSDictionary *e) {
-  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) return MVOrange();
+  if (MVNetworkPaused(e)) return MVOrange();
   if ([e[@"inFlight"] boolValue]) return nil;
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @"";
   if ([how isEqual:@"lost"]) return MVOrange();
@@ -114,10 +123,13 @@ NSColor *MVNetworkMethodInk(NSString *_Nullable method) {
 static void mark(MVRow *row, NSDictionary *e) {
   NSInteger status = [e[@"status"] integerValue];
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : nil;
-  if ([e[@"holding"] isKindOfClass:NSDictionary.class]) {
+  if (MVNetworkPaused(e)) {
     // still, as it waits for a person: no motion says it is under way
     row.symbol = @"pause.circle.fill";
     row.tint = MVOrange();
+  } else if ([e[@"inFlight"] boolValue] && [e[@"kind"] isKindOfClass:NSString.class]) {
+    // a socket or a stream stands open for as long as the app wants it: nothing is waited for
+    row.symbol = @"dot.radiowaves.left.and.right";
   } else if ([e[@"inFlight"] boolValue]) {
     // motion alone says it is under way, and an hourglass for a person who asked for less motion
     row.symbol = @"hourglass";

@@ -11,6 +11,8 @@ static const NSUInteger kPasteLimit = 4096;
 @implementation MVView (Typing)
 
 - (void)keyDown:(NSEvent *)event {
+  // Esc ends Select Element, and is the device's again after it
+  if (event.keyCode == kVK_Escape && [self.menuTarget respondsToSelector:@selector(endSelecting)] && [(MVWindow *)self.menuTarget endSelecting]) return;
   // ⌃⇥ and ⌃⇧⇥ leave the picture, as they leave any view of a Mac's that takes ⇥, and ⇥ too while the device has not the
   // keyboard: no key holds a person on the picture
   if (event.keyCode == kVK_Tab && (!self.takesKeys || event.modifierFlags & NSEventModifierFlagControl)) {

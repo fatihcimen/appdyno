@@ -4,6 +4,7 @@
 // or look.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -72,6 +73,66 @@ static NSArray<NSDictionary *> *asked(NSMutableArray<NSDictionary *> *sent) {
   return [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'networkMessages'"]];
 }
 
+/// A socket goes on after its parts were read, which are read once: its card says what the list has heard since, as the
+/// count in its tab does.
+static void checkOpenSocket(MVNetworkPane *pane) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSMutableDictionary * (^at)(NSInteger, NSInteger) = ^(NSInteger ms, NSInteger in) {
+    NSMutableDictionary *m = [socketCapture(@"probe", NO, in, 1) mutableCopy];
+    NSMutableArray *entries = [m[@"entries"] mutableCopy];
+    NSMutableDictionary *socket = [entries[0] mutableCopy];
+    socket[@"ms"] = @(ms);
+    entries[0] = socket;
+    m[@"entries"] = entries;
+    return m;
+  };
+  NSMutableDictionary *was = [at(300, 1)[@"entries"][0] mutableCopy];
+  was[@"url"] = @"wss://live.example.test/orders?token=real";
+  [pane show:at(300, 1)];
+  [pane show:@{@"op": @"network",
+               @"detail": @{@"id": @3, @"kept": @YES, @"request": was, @"requestHeaders": @[], @"responseHeaders": @[]}}];
+  [pane show:at(6100, 5)];
+  NSString *tab = MVFindControl(card, @"networkMessages").accessibilityLabel;
+  MVCheck(@"messages: a socket still open is said to be, for as long as the list says, and its tab counts what came since", [card.head containsString:MVFormat(@"Open for %@", @[@"6.1 s"])] && [tab hasSuffix:@", 6"], [NSString stringWithFormat:@"%@ | %@", card.head, tab]);
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSString * (^status)(NSInteger) = ^(NSInteger row) {
+    return ((MVNetworkCell *)[list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"status"] row:row makeIfNecessary:YES]).words;
+  };
+  MVRow *open = pane.rows.firstObject, *tunnel = pane.rows.lastObject;
+  MVCheck(@"messages: an open socket's row says that it is live and turns no spinner, as a request under way does", [status(0) isEqual:MVWord(@"Live")] && !open.spins && [open.symbol isEqual:@"dot.radiowaves.left.and.right"] && [status(3) isEqual:@"…"] && tunnel.spins, [NSString stringWithFormat:@"%@ %@ | %@ %@", open.symbol, status(0), tunnel.symbol, status(3)]);
+  MVCheck(@"messages: its address stays as its parts have it, which may be the real one", [card.head containsString:@"token=real"], card.head);
+}
+
+/// Once its capture has ended the op has none of its messages: those the card had are sought here.
+static void checkSoughtAfter(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane show:socketCapture(@"probe", NO, 2, 1)];
+  [list selectKey:@"3"];
+  list.onSelect(list.selected);
+  [pane show:messages(nil)];
+  NSSearchField *find = (NSSearchField *)MVViewNamed(card, @"networkMessagesFind");
+  NSTextField *count = (NSTextField *)MVViewNamed(card, @"networkMessagesCount");
+  void (^seek)(NSString *) = ^(NSString *words) {
+    find.stringValue = words;
+    [find sendAction:find.action to:find.target];
+  };
+  seek(@"late");
+  [pane show:messages(@"late")];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"was": @"probe",
+               @"ways": @[@"probe"]}];
+  [sent removeAllObjects];
+  seek(@"");
+  NSString *all = [NSString stringWithFormat:@"%@ | %@", count.stringValue, card.shown];
+  MVCheck(@"messages: with the words cleared after the capture ended every message is back", [card.shown containsString:@"hello"] && [count.stringValue isEqual:MVFormat(@"%@ messages", @[@"3"])], all);
+  seek(@"HELLO");
+  NSString *one = [NSString stringWithFormat:@"%@ | %@", count.stringValue, card.shown];
+  MVCheck(@"messages: and other words are found among them, with nothing asked", [card.shown containsString:@"hello"] && ![card.shown containsString:@"late"] && [count.stringValue isEqual:MVFormat(@"%@ of %@ messages match", @[@"1", @"3"])] && !asked(sent).count, one);
+  seek(@"");
+}
+
 /// A socket's card: its sections, its messages as the op gave them, the words they are sought by, and follow.
 static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
@@ -82,9 +143,9 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   list.onSelect(list.selected);
   MVPump(0.1);
   NSView *request = MVFindControl(card, @"networkRequest"), *messageTab = MVFindControl(card, @"networkMessages");
-  MVCheck(@"messages: a socket's card has its headers and its messages, opens on them, and asks the op for them", card.section == 3 && request.hidden && !messageTab.hidden && !MVNetworkOffers(pane, @"networkMockFrom") && [asked(sent) isEqual:@[@{@"op": @"control",
-                                                                                                                                                                                                                                                      @"name": @"networkMessages",
-                                                                                                                                                                                                                                                      @"id": @3}]],
+  MVCheck(@"messages: a socket's card has its headers and its messages, opens on them, and asks the op for them", [card.tab isEqual:@"networkMessages"] && !request && messageTab && !messageTab.hidden && !MVNetworkOffers(pane, @"networkMockFrom") && [asked(sent) isEqual:@[@{@"op": @"control",
+                                                                                                                                                                                                                                                                                  @"name": @"networkMessages",
+                                                                                                                                                                                                                                                                                  @"id": @3}]],
           sent.description);
   MVCheck(@"messages: until the op answers, the card says it reads", [card.shown isEqual:MVWord(@"Reading")], card.shown);
   [pane show:messages(nil)];
@@ -95,7 +156,7 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   NSUInteger before = asked(sent).count;
   [pane show:socketCapture(@"probe", NO, 3, 1)];
   MVCheck(@"messages: read again as its row counts more, and not before", before == 1 && asked(sent).count == 2, sent.description);
-  NSSearchField *find = [card valueForKey:@"_find"];
+  NSSearchField *find = (NSSearchField *)MVViewNamed(card, @"networkMessagesFind");
   // typed, as a person types: the op is asked once they pause
   find.stringValue = @"late ";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:find];
@@ -106,7 +167,7 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                                                                      @"words": @"late"}],
           sent.description);
   [pane show:messages(@"late")];
-  NSString *count = [[card valueForKey:@"_count"] stringValue];
+  NSString *count = [(NSTextField *)MVViewNamed(card, @"networkMessagesCount") stringValue];
   MVCheck(@"messages: what the op found is shown, and how many of those kept match, beside the words", [card.shown containsString:@"late"] && ![card.shown containsString:@"hello"] && [count isEqual:MVFormat(@"%@ of %@ messages match", @[@"1", @"3"])], count);
   NSMutableDictionary *none = [messages(@"nothing")[@"messages"] mutableCopy];
   none[@"list"] = @[];
@@ -135,7 +196,7 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                  @"type": @"text",
                                                  @"bytes": @9,
                                                  @"text": [NSString stringWithFormat:@"update %d", i]}];
-  NSTextView *well = [card valueForKey:@"_text"];
+  NSTextView *well = MVFindText(card, @"networkMessagesText");
   BOOL (^atEnd)(void) = ^BOOL {
     [card layoutSubtreeIfNeeded];
     return NSMaxY(well.enclosingScrollView.contentView.documentVisibleRect) >= NSHeight(well.frame) - 2 && NSHeight(well.frame) > NSHeight(well.enclosingScrollView.bounds);
@@ -148,14 +209,37 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"messages: more than the well holds open at the newest, and follow the end as more come", opened && atEnd() && [card.shown hasSuffix:@"update 40"], NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect));
 }
 
+/// The next capture numbers its requests anew, and is told as it begins, before it has a list: a socket still chosen in
+/// the one before was asked of it, which refused by a number no person knows.
+static void checkNextCapture(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  for (NSNumber *heard in @[@YES, @NO]) {
+    [pane show:socketCapture(@"probe", NO, 2, 1)];
+    [list selectKey:@"3"];
+    list.onSelect(list.selected);
+    if (heard.boolValue) [pane show:@{@"op": @"network",
+                                      @"capturing": @NO,
+                                      @"was": @"probe",
+                                      @"ways": @[@"probe"]}];
+    [sent removeAllObjects];
+    [pane show:@{@"op": @"network",
+                 @"capturing": @"probe",
+                 @"since": @1793000060000,
+                 @"bodies": @YES}];
+    if (pane.rows.count || asked(sent).count) [found addObject:[NSString stringWithFormat:@"%@: %lu rows, %@", heard.boolValue ? @"after its end" : @"its end not heard", pane.rows.count, asked(sent)]];
+  }
+  MVCheck(@"messages: a capture that begins has none of the requests of the one before, and nothing of theirs is asked of it", !found.count, [found componentsJoinedByString:@" | "]);
+}
+
 /// A capture by appdyno's own proxy, beside one through a person's proxy.
 static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
-  NSView *sections = [pane valueForKey:@"_sections"], *throttle = [pane valueForKey:@"_throttle"];
+  NSControl *rules = [pane valueForKey:@"_ruled"], *throttle = [pane valueForKey:@"_throttle"];
   NSButton *more = [pane valueForKey:@"_more"];
   [pane show:socketCapture(@"proxy", NO, 2, 1)];
-  MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", sections.hidden && throttle.hidden && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkByTime") && !MVNetworkOffers(pane, @"networkSave"), nil);
+  MVCheck(@"own: through a person's proxy the list has no rules and no speed, and is ordered by host or time all the same", !rules.enabled && !throttle.enabled && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkByNone") && !MVNetworkOffers(pane, @"networkSave"), nil);
   [pane show:socketCapture(@"proxy", YES, 2, 1)];
-  MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", !sections.hidden && !throttle.hidden && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkSave") && MVNetworkOffers(pane, @"networkByTime"), nil);
+  MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", rules.enabled && throttle.enabled && !more.hidden && more.enabled && MVNetworkOffers(pane, @"networkSave") && MVNetworkOffers(pane, @"networkByNone"), nil);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVRow *passed = nil, *tunnel = nil;
   for (MVRow *row in pane.rows) {
@@ -174,11 +258,11 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
                         @"id": @"aa1111",
                         @"hits": @0,
                         @"unread": @YES,
-                        @"fields": @{@"host": @"pinned.example.test", @"path": @"/v1/pay", @"status": @"503"}},
+                        @"form": @{@"host": @"pinned.example.test", @"path": @"/v1/pay", @"does": @"answer", @"status": @"503"}},
                       @{@"rule": @"\"pinned.example.test\" fail=offline",
                         @"id": @"bb2222",
                         @"hits": @1,
-                        @"fields": @{@"host": @"pinned.example.test", @"fail": @"offline"}}];
+                        @"form": @{@"host": @"pinned.example.test", @"does": @"fail", @"fail": @"offline"}}];
   [pane show:ruled];
   NSArray<NSString *> *says = pane.rules.says;
   MVCheck(@"own: a rule that asks more than the host of one read by its host alone stands greyed, and says so", says.count == 2 && [says[0] containsString:MVWord(@"Host only")] && ![says[1] containsString:MVWord(@"Host only")], [says componentsJoinedByString:@" | "]);
@@ -223,8 +307,8 @@ static void checkFits(void) {
                       @"messages": @{@"id": @3, @"list": fifty, @"matched": words.length ? @120 : @340, @"kept": @340, @"words": words}}];
         [fresh.home layoutIfNeeded];
         MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
-        NSTextField *count = [card valueForKey:@"_count"];
-        NSView *find = [card valueForKey:@"_find"];
+        NSTextField *count = (NSTextField *)MVViewNamed(card, @"networkMessagesCount");
+        NSView *find = MVViewNamed(card, @"networkMessagesFind");
         // the count wraps where it must: cut is a line it needs and has not got
         CGFloat needs = [count.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(count.frame), 10000)].height;
         if (needs > NSHeight(count.frame) + 1 || NSWidth(find.frame) < 200) [here addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f high), search %.0f", count.stringValue, NSHeight(count.frame), needs, NSWidth(find.frame)]];
@@ -249,12 +333,13 @@ static void checkProbeCard(MVWindow *window) {
                 @"capturing": @NO,
                 @"ways": @[@"probe", @"bytes"],
                 @"platform": @"android"}];
-  NSString *android = fresh.said;
+  MVEmptyState *room = [fresh valueForKey:@"_card"];
+  NSString *android = [NSString stringWithFormat:@"%@ %@", fresh.said, room.detail];
   [fresh show:@{@"op": @"network",
                 @"capturing": @NO,
                 @"ways": @[@"probe"],
                 @"platform": @"ios"}];
-  NSString *ios = fresh.said;
+  NSString *ios = [NSString stringWithFormat:@"%@ %@", fresh.said, room.detail];
   [fresh removeFromSuperview];
   MVCheck(@"probe: on Android its card offers it first and says it goes through the system's proxy and fails a pinned host; on iOS, URLSession", [android containsString:@"HttpURLConnection and OkHttp"] && [android containsString:@"pins a certificate"] && ![android containsString:@"URLSession"] && [ios containsString:@"URLSession"], [NSString stringWithFormat:@"%@ | %@", android, ios]);
 }
@@ -262,11 +347,15 @@ static void checkProbeCard(MVWindow *window) {
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkProbeCard(window);
   checkSocket(window, pane, sent);
+  checkOpenSocket(pane);
+  checkSoughtAfter(pane, sent);
+  checkNextCapture(pane, sent);
   checkOwn(window, pane);
   checkFits();
   // a HAR file a person opens, after a capture by appdyno's proxy: it takes the list over a capture that runs
   MVCheckNetworkHar(window, pane, sent);
   MVCheckNetworkSource(pane, sent);
+  MVCheckNetworkNext(pane, sent);
   MVCheckNetworkFind(window, pane, sent);
   MVCheckNetworkApart(pane);
   MVCheckNetworkInk(pane);

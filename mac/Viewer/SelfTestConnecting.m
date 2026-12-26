@@ -95,6 +95,11 @@ static void checkNarrow(void) {
   MVPumpUntil(3, ^BOOL {
     return MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") != nil;
   });
+  // the Inspector slides open, and the card turns to its short button once it has taken the room
+  MVPumpUntil(3, ^BOOL {
+    NSView *brief = [[[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"] valueForKey:@"brief"];
+    return brief && !brief.hidden;
+  });
   MVPump(0.2);
   NSView *card = [[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"];
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
@@ -140,24 +145,15 @@ static void checkPaneWidens(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// Which device the Inspector reads, and how its stream stands, is the bar's to say, right over it, as that changes.
 static void checkHead(void) {
   MVWindow *window = windowOf(@{@"state": @"connecting", @"title": @"Connecting"});
   [window openInspector:YES];
-  MVInspector *inspector = window.inspector;
-  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSNumber *pane in @[@(MVPanePerf), @(MVPaneAccessibility), @(MVPaneDevice), @(MVPaneFlow)]) {
-    [inspector showPane:pane.integerValue];
-    MVPump(0.05);
-    NSTextField *name = [inspector valueForKey:@"_paneName"];
-    if (name.hidden || ![name.stringValue isEqual:MVWord(MVTabTitle(MVTabOf(pane.integerValue)))]) [wrong addObject:[NSString stringWithFormat:@"%@: %@", pane, name.hidden ? @"hidden" : name.stringValue]];
-  }
-  MVCheck(@"inspector: each pane stands under its tab's name, one with segments too", !wrong.count, [wrong componentsJoinedByString:@"; "]);
-  NSTextField *of = (NSTextField *)MVViewNamed(inspector, @"inspectorOf");
-  NSString *connecting = of.stringValue;
+  NSString *connecting = window.bar.capsule.words;
   [window setStatus:@{@"state": @"live"}];
-  NSString *live = of.stringValue;
+  NSString *live = window.bar.capsule.words;
+  MVCheck(@"inspector: the bar over it names its device and how that one's stream stands, as that changes", [window.nsWindow.title isEqual:@"iPhone 17 Pro Max"] && [connecting hasPrefix:MVWord(@"Connecting")] && [live hasPrefix:MVWord(@"Live")], [NSString stringWithFormat:@"%@: %@ | %@", window.nsWindow.title, connecting, live]);
   [window.nsWindow orderOut:nil];
-  MVCheck(@"inspector: it names the device it reads and how its stream stands, as that changes", [connecting isEqual:[@"iPhone 17 Pro Max · " stringByAppendingString:MVWord(@"Connecting")]] && [live isEqual:[@"iPhone 17 Pro Max · " stringByAppendingString:MVWord(@"Live")]], [NSString stringWithFormat:@"%@ | %@", connecting, live]);
 }
 
 void MVCheckConnecting(void) {

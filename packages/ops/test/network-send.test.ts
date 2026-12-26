@@ -6,7 +6,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createServer, type IncomingHttpHeaders } from 'node:http';
+import { createServer, type IncomingHttpHeaders, type ServerResponse } from 'node:http';
 import { getCACertificates, setDefaultCACertificates } from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -100,12 +100,18 @@ describe('a request sent from this Mac', () => {
     method: string,
     body?: string,
     url = `http://localhost:${port}/v1/cart?token=abc`,
+    more: Record<string, string> = {},
   ) => {
     const h = at.probe.handle;
     writeFileSync(
       join(String(h.dir), 'bodies', '7-1.json'),
       JSON.stringify({
-        requestHeaders: { Authorization: TOKEN, 'Content-Type': 'application/json', Host: 'x' },
+        requestHeaders: {
+          Authorization: TOKEN,
+          'Content-Type': 'application/json',
+          Host: 'x',
+          ...more,
+        },
         responseHeaders: {},
         ...(body !== undefined && { requestBody: body, requestBodySize: body.length }),
       }),
@@ -161,6 +167,52 @@ describe('a request sent from this Mac', () => {
     expect(got).toEqual([expect.objectContaining({ method: 'POST', body: '{"items":[1]}' })]);
   });
 
+  it('answers in its time where the answer streams and never ends, and ends the connection', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    let ended = false;
+    const pinged = new Promise<void>((first) => {
+      web.removeAllListeners('request');
+      web.on('request', (_, res: ServerResponse) => {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        let pings = 0;
+        const ping = setInterval(() => {
+          res.write(': ping\n\n');
+          // by then this Mac has the answer's head, and some of its body
+          if (++pings === 20) first();
+        }, 5);
+        res.on('close', () => {
+          clearInterval(ping);
+          ended = true;
+        });
+      });
+    });
+    captured('GET');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    const asked = call('capture_network', { action: 'send', id: 0 });
+    await pinged;
+    vi.advanceTimersByTime(30_000);
+    const said = await asked;
+    vi.useRealTimers();
+    expect(said.text).toContain('its answer had not ended in 30 s: what came by then is kept');
+    expect(said.data.entries).toMatchObject([{ status: 200, how: 'resent' }]);
+    await expect.poll(() => ended).toBe(true);
+  });
+
+  it('sends no body that was kept as other bytes than it was sent as, and a given one with no word of it', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET', 'x\u001f\ufffdjunk', undefined, { 'Content-Encoding': 'gzip' });
+    const refused = await refusal(call('capture_network', { action: 'send', id: 0 }));
+    expect(refused.message).toMatch(
+      /^request 0's body was sent as gzip \(\d+ B\), and is not kept as it was: give it with body=$/,
+    );
+    expect(got).toEqual([]);
+    await call('capture_network', { action: 'send', id: 0, edit: ['body={"a":1}'] });
+    expect(got).toMatchObject([{ body: '{"a":1}' }]);
+    expect(got[0]?.headers['content-encoding']).toBeUndefined();
+  });
+
   it('refuses where it cannot send what was sent, or would reach the device itself from here', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });
@@ -180,6 +232,26 @@ describe('a request sent from this Mac', () => {
     );
     const { capture_network: network } = opsFor(context());
     expect(network?.readsOnly?.({ action: 'send' })).toBe(true);
+  });
+
+  it("reaches a server of this Mac that an emulator's app calls at 10.0.2.2, by that address in all it says", async () => {
+    const ctx = context();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    at.probe.sharesMacNetwork = false;
+    captured('GET', undefined, `http://10.0.2.2:${port}/v1/cart`);
+    const again = await call('capture_network', { action: 'send', id: 0 });
+    expect(again.text).toMatch(
+      new RegExp(
+        `^sent again from this Mac, not the device: 1 GET http://10\\.0\\.2\\.2:${port}/v1/cart 200 `,
+      ),
+    );
+    const url = `url=http://10.0.2.2:${port}/v1/new`;
+    await call('capture_network', { action: 'send', edit: [url] });
+    expect(got.map((r) => [r.url, r.headers.host])).toEqual([
+      ['/v1/cart', `10.0.2.2:${port}`],
+      ['/v1/new', `10.0.2.2:${port}`],
+    ]);
   });
 
   it('with no id, makes a new request of its words alone, to a host the app reached, and stands as a row of its own', async () => {

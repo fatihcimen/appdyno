@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
 #import "Words.h"
 
 static NSArray<NSDictionary *> *listed(void) {
@@ -42,13 +43,15 @@ static void checkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   [sent removeAllObjects];
   for (NSString *name in @[@"networkCurl", @"networkFetch", @"networkUrlSession"]) [pane act:name on:@"8"];
   NSString *needs = MVWord(@"Requires an active capture");
-  BOOL off = YES;
-  for (NSString *name in @[@"networkMockFrom", @"networkRepeat", @"networkEditRepeat", @"networkHoldFrom"]) off = off && [whyOf(pane, name) isEqual:needs];
+  BOOL off = !whyOf(pane, @"networkMockFrom");
+  for (NSString *name in @[@"networkRepeat", @"networkEditRepeat", @"networkHoldFrom"]) off = off && [whyOf(pane, name) isEqual:needs];
   NSButton *actions = MVFindControl(pane, @"networkActions");
-  MVCheck(@"source: a capture this window stopped copies its requests as code, and what needs one that runs is off, saying so", [[sent valueForKey:@"name"] isEqual:(@[@"networkCurl", @"networkFetch", @"networkUrlSession"])] && off, [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkMockFrom")]);
-  MVCheck(@"source: its note and its Actions say what it still does, and claim nothing it does as lost", [pane.note hasPrefix:MVWord(@"Capture stopped. You can read, copy and save its requests here until a new one starts.")] && [actions.toolTip isEqual:MVWord(@"You can still copy. Mocking, pausing and repeating require an active capture.")], [NSString stringWithFormat:@"%@ | %@", pane.note, actions.toolTip]);
+  MVCheck(@"source: a capture this window stopped copies its requests as code and fills a rule from one, and what needs one that runs is off, saying so", [[sent valueForKey:@"name"] isEqual:(@[@"networkCurl", @"networkFetch", @"networkUrlSession"])] && off, [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkRepeat")]);
+  MVCheck(@"source: its note and its Actions say what it still does, and claim nothing it does as lost", [pane.note hasPrefix:MVWord(@"This capture has ended. You can still read, compare, copy and save its requests.")] && [actions.toolTip isEqual:MVWord(@"You can still copy. Mocking, pausing and repeating require an active capture.")], [NSString stringWithFormat:@"%@ | %@", pane.note, actions.toolTip]);
   // a capture an agent stopped is not kept: nothing of it is copied but its address
   ended(pane, NO);
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
+  MVPump(0.1);
   MVCheck(@"source: one that was not kept copies an address alone, and says why", [whyOf(pane, @"networkCurl") isEqual:needs] && !whyOf(pane, @"networkCopyUrl"), whyOf(pane, @"networkCurl"));
 }
 
@@ -60,15 +63,21 @@ static void checkOver(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
                @"har": @"shop.har",
                @"entries": listed()}];
   NSButton *shut = MVFindControl(MVNetworkTop(pane), @"networkHarClose"), *go = [pane valueForKey:@"_go"], *more = [pane valueForKey:@"_more"];
-  NSTextField *state = [pane valueForKey:@"_state"];
   MVCheck(@"source: a HAR's window goes by its file, and says it is one", [pane.home.title isEqual:@"shop.har"] && [pane.home.subtitle isEqual:MVWord(@"HAR file")], [NSString stringWithFormat:@"%@ | %@", pane.home.title, pane.home.subtitle]);
-  MVCheck(@"source: no word of the capture under it stands over the file's requests", !pane.note.length && [more.toolTip isEqual:MVWord(@"More")] && [state.stringValue isEqual:MVFormat(@"%@ requests", @[@"2"])], [NSString stringWithFormat:@"%@ | %@ | %@", pane.note, more.toolTip, state.stringValue]);
-  MVCheck(@"source: it is closed by a button that says what it closes, and is not the window's main one", MVStands(shut, MVNetworkTop(pane)) && [shut.title isEqual:MVWord(@"Close HAR")] && ((MVAccentButton *)shut).quiet && go.hidden, [NSString stringWithFormat:@"%@ | %d", shut.title, go.hidden]);
-  NSString *readOnly = MVWord(@"HAR files are read-only. You can copy addresses, but not mock or repeat requests.");
+  MVCheck(@"source: no word of the capture under it stands over the file's requests", !pane.note.length && [more.toolTip isEqual:MVWord(@"More")] && [pane.stateSaid isEqual:[@"shop.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])]], [NSString stringWithFormat:@"%@ | %@ | %@", pane.note, more.toolTip, pane.stateSaid]);
+  MVCheck(@"source: it is closed by a button that says what it closes, and is not the window's main one", MVStands(shut, MVNetworkTop(pane)) && [shut.title isEqual:MVWord(@"Close HAR")] && [shut isKindOfClass:MVBarAct.class] && go.hidden, [NSString stringWithFormat:@"%@ | %d", shut.title, go.hidden]);
+  NSString *readOnly = MVWord(@"A HAR file is read-only. Repeating and pausing require an active capture.");
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
   MVPump(0.1);
   NSButton *actions = MVFindControl(pane, @"networkActions");
-  MVCheck(@"source: what a file does not take says so in each item, and Copy Address is offered as it says", [actions.toolTip isEqual:readOnly] && [whyOf(pane, @"networkCurl") isEqual:readOnly] && [whyOf(pane, @"networkRepeat") isEqual:readOnly] && !whyOf(pane, @"networkCopyUrl"), [NSString stringWithFormat:@"%@ | %@", actions.toolTip, whyOf(pane, @"networkCurl")]);
+  MVCheck(@"source: what a file does not take says so in each item, and Copy Address is offered as it says", [actions.toolTip isEqual:readOnly] && [whyOf(pane, @"networkHoldFrom") isEqual:readOnly] && [whyOf(pane, @"networkRepeat") isEqual:readOnly] && !whyOf(pane, @"networkCopyUrl"), [NSString stringWithFormat:@"%@ | %@", actions.toolTip, whyOf(pane, @"networkHoldFrom")]);
+  [sent removeAllObjects];
+  NSArray<NSString *> *copies = @[@"networkCurl", @"networkFetch", @"networkUrlSession"];
+  for (NSString *name in copies) [pane act:name on:@"8"];
+  MVCheck(@"source: a file's request copies as code, as a capture's does, and fills a rule", [[sent valueForKey:@"name"] isEqual:copies] && !whyOf(pane, @"networkMockFrom"), [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkMockFrom")]);
+  NSView *rules = MVFindNamed(MVNetworkTop(pane), @"networkShowRules"), *speed = MVFindNamed(MVNetworkTop(pane), @"networkThrottle");
+  NSString *capture = MVWord(@"Rules and network speed act on a capture, not on a HAR file");
+  MVCheck(@"source: Rules and the speed say that they act on a capture, not on a file", [rules.toolTip isEqual:capture] && [speed.toolTip isEqual:capture], [NSString stringWithFormat:@"%@ | %@", rules.toolTip, speed.toolTip]);
   [sent removeAllObjects];
   [shut performClick:nil];
   MVCheck(@"source: Close HAR asks for the capture's list back", [sent.firstObject isEqual:@{@"op": @"control",

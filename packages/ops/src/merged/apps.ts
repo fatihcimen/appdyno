@@ -121,7 +121,7 @@ export const inspectApp = ({
       selector: 'web_click, web_measure: CSS, as #buy',
       js: 'web_eval: code to run; its value comes back',
       metro: "rn_: Metro's address on this Mac",
-      target: 'rn_logs: an id of rn_targets, if several',
+      target: 'rn_logs, rn_reload: the id in rn_targets',
       ms: 'rn_logs: ms to listen, 100 to 40000',
       name: "ax_press: the element's words or id, from ax_list",
     },

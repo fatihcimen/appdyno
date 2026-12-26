@@ -1,5 +1,6 @@
 // AI Clients: every client of the parent's list as it truly stands, what would change before it does, and a way back. All
 // that a row knows comes from the parent; the words a client alone has, its name and how to check it, come from there too.
+#import "HubPage.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Window.h"
@@ -7,9 +8,7 @@
 
 // while this place shows, for a client that connects with nobody touching the window; nothing runs while it does not
 static const double kListSeconds = 2;
-static const double kRowHigh = 52, kTileSide = 32, kLookingInset = 12, kLookingWide = 480, kShowSeconds = 0.2;
-// a symbol and the gap after it: what a row says of itself stands under its name
-static const double kUnderName = 44;
+static const double kLookingWide = 480, kShowSeconds = 0.2, kStateMark = 14;
 
 // `connected` is a call on record, however long ago: no process is watched, so no line says that it is connected now
 /// A state is a symbol and a word as well as a colour.
@@ -38,13 +37,13 @@ static NSTextField *line(NSString *text, MVStyle style) {
   return MVParagraph(text, style);
 }
 
-/// A name is whatever a client calls itself: it may be empty, and its first letter may be more than one unit long.
-static NSString *letterOf(NSString *name) {
-  return name.length ? [name substringWithRange:[name rangeOfComposedCharacterSequenceAtIndex:0]].uppercaseString : @"?";
-}
-
 static NSString *shownName(NSDictionary *row) {
   return MVSaid(@{@"en": row[@"name"], @"tr": row[@"tr"] ?: row[@"name"]});
+}
+
+/// The device a test found free, by its serial: the one whose screen a person can have read next.
+static NSString *readOf(NSDictionary *told) {
+  return [told[@"steps"] lastObject][@"read"];
 }
 
 @implementation MVClientsPane {
@@ -52,8 +51,10 @@ static NSString *shownName(NSDictionary *row) {
   NSTextField *_awayNames;
   NSView *_awayGroup, *_browserGroup;
   NSStackView *_hereGroup;
-  /// Under its heading in the place of the card, where no client is on this Mac.
+  /// Under its heading in the place of the rows, where no client is on this Mac.
   NSTextField *_noneHere;
+  /// The server's token and what it means to give it out, from Start on: nothing to know while it is off.
+  NSView *_whileOn;
   NSTextField *_listening, *_tokenText;
   MVInk *_serverMark;
   NSButton *_power, *_showToken, *_copyToken, *_copyAddress;
@@ -64,8 +65,10 @@ static NSString *shownName(NSDictionary *row) {
   NSDictionary *_preview;
   NSMutableDictionary<NSString *, NSDictionary *> *_told;
   NSMutableSet<NSString *> *_trying;
+  /// Of those, the ones whose entry was changed meanwhile: what the test finds is of the entry as it was.
+  NSMutableSet<NSString *> *_passed;
   NSMutableDictionary<NSString *, NSTextField *> *_stateLines;
-  NSString *_address, *_token, *_failure, *_fresh;
+  NSString *_address, *_token, *_failure, *_fresh, *_near;
   NSData *_drawn;
 }
 
@@ -74,25 +77,21 @@ static NSString *shownName(NSDictionary *row) {
     _told = [NSMutableDictionary dictionary];
     _stateLines = [NSMutableDictionary dictionary];
     _trying = [NSMutableSet set];
+    _passed = [NSMutableSet set];
     MVWaitView *wait = MVNewWait(MVStyleBody, kLookingWide);
     wait.words = MVWord(@"Looking for AI clients on this Mac…");
-    NSStackView *looking = MVPlaceColumn(@[wait], 0);
-    looking.edgeInsets = NSEdgeInsetsMake(kLookingInset, 0, kLookingInset, 0);
-    _here = MVPlaceColumn(@[looking], 0);
+    _here = MVPlaceColumn(@[wait], 0);
     _awayNames = MVParagraph(@"", MVStyleBody);
     // a client's name is its own
     MVHoldContent(_awayNames);
     _browser = MVPlaceColumn(@[], 0);
-    _awayGroup = MVPlaceColumn(@[MVText(@"Not on This Mac", MVStyleHeading), MVCard(MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 2), 10)], 6);
-    _hereGroup = [self group:@"On This Mac" rows:_here];
+    _awayGroup = MVPageSection(@"Not on This Mac", @[MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 4)]);
     _noneHere = MVParagraph(@"No AI client found on this Mac.", MVStyleBody);
     _noneHere.hidden = YES;
-    [_hereGroup addArrangedSubview:_noneHere];
-    _browserGroup = [self group:@"In a Browser" rows:_browser];
+    _hereGroup = MVPageSection(@"On This Mac", @[_here, _noneHere]);
+    _browserGroup = MVPageSection(@"In a Browser", @[_browser]);
     _awayGroup.hidden = _browserGroup.hidden = YES;
-    NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(4), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, MVPlaceColumn(@[MVText(@"HTTP Server", MVStyleHeading), [self serverCard]], 6)], 8);
-    [column setCustomSpacing:16 afterView:column.arrangedSubviews[0]];
-    for (NSView *group in @[_hereGroup, _awayGroup, _browserGroup]) [column setCustomSpacing:16 afterView:group];
+    NSStackView *column = MVPlaceColumn(@[MVPageHead(@"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self server]], MVPageApart);
     // its head and the clients on this Mac stand in the pass that shows it, and the rest a part a pass after
     MVPlaceLater(column, 2);
     NSScrollView *page = MVPlacePage(column);
@@ -101,10 +100,6 @@ static NSString *shownName(NSDictionary *row) {
     [self addSubview:page];
   }
   return self;
-}
-
-- (NSStackView *)group:(NSString *)title rows:(NSStackView *)rows {
-  return MVPlaceColumn(@[MVText(title, MVStyleHeading), MVCard(rows, 0)], 6);
 }
 
 - (void)viewDidMoveToWindow {
@@ -152,14 +147,29 @@ static NSString *shownName(NSDictionary *row) {
 - (void)changed:(NSDictionary *)done {
   _preview = nil;
   _fresh = done[@"client"];
+  if ([_trying containsObject:done[@"client"]]) [_passed addObject:done[@"client"]];
   _told[done[@"client"]] = @{@"line": changeLine(done), @"backup": done[@"backup"] ?: NSNull.null, @"ok": @YES};
   MVAnnounce(changeLine(done));
 }
 
+- (void)fillDevice:(NSDictionary *)device {
+  _near = device[@"serial"];
+}
+
 - (void)tested:(NSDictionary *)tested {
-  [_trying removeObject:tested[@"client"]];
-  _fresh = tested[@"client"];
-  _told[tested[@"client"]] = tested;
+  NSString *name = tested[@"client"];
+  // a change that failed says so with a line of its own; a test's words would take the change's, and its Undo with them
+  if ([_passed containsObject:name] && !tested[@"line"]) {
+    if ([tested[@"going"] boolValue]) return;
+    [_passed removeObject:name];
+    [_trying removeObject:name];
+    return;
+  }
+  if (!_told[name]) _fresh = name;
+  _told[name] = tested;
+  // a step found, with more to come: Test stays under way
+  if ([tested[@"going"] boolValue]) return;
+  [_trying removeObject:name];
   MVAnnounce(tested[@"said"]);
 }
 
@@ -190,22 +200,14 @@ static NSString *shownName(NSDictionary *row) {
     if ([row[@"state"] isEqual:@"absent"]) [away addObject:shownName(row)];
     else [([_browserNames containsObject:row[@"name"]] ? browser : here) addObject:[self rowFor:row]];
   }
-  [self fill:_here with:here];
-  [self fill:_browser with:browser];
+  MVFillPageRows(_here, here, MVPageWords);
+  MVFillPageRows(_browser, browser, MVPageWords);
   _awayNames.stringValue = [away componentsJoinedByString:@", "];
   _awayGroup.hidden = away.count == 0;
-  _hereGroup.arrangedSubviews[1].hidden = here.count == 0;
+  _here.hidden = here.count == 0;
   _noneHere.hidden = here.count > 0;
   _browserGroup.hidden = browser.count == 0;
   _fresh = nil;
-}
-
-- (void)fill:(NSStackView *)rows with:(NSArray<NSView *> *)views {
-  for (NSView *view in rows.arrangedSubviews) [view removeFromSuperview];
-  [views enumerateObjectsUsingBlock:^(NSView *view, NSUInteger at, __unused BOOL *stop) {
-    if (at) [rows addArrangedSubview:MVSeparator()];
-    [rows addArrangedSubview:view];
-  }];
 }
 
 - (NSButton *)button:(NSString *)title do:(NSString *)what for:(NSString *)name {
@@ -216,7 +218,8 @@ static NSString *shownName(NSDictionary *row) {
   NSString *state = row[@"state"], *name = row[@"name"];
   NSMutableArray<NSButton *> *buttons = [NSMutableArray array];
   BOOL has = [state isEqual:@"connected"] || [state isEqual:@"added"];
-  if (has || browser) {
+  // one that called and is on no list has no entry to try
+  if ((has && row[@"file"]) || browser) {
     NSButton *test = [self button:[_trying containsObject:name] ? @"Testing…" : @"Test" do:@"test" for:name];
     test.enabled = ![_trying containsObject:name];
     [buttons addObject:test];
@@ -224,34 +227,21 @@ static NSString *shownName(NSDictionary *row) {
   if (browser || !row[@"file"]) return buttons;
   if ([row[@"stale"] boolValue]) [buttons addObject:[self button:@"Update" do:@"add" for:name]];
   if (has) [buttons addObject:[self button:@"Remove" do:@"remove" for:name]];
-  if ([state isEqual:@"open"]) {
-    [buttons addObject:MVPlacePrimary(@"Add", [@"add:" stringByAppendingString:name], self, @selector(rowClicked:))];
-  }
+  if ([state isEqual:@"open"]) [buttons addObject:[self button:@"Add" do:@"add" for:name]];
   return buttons;
 }
 
 - (NSView *)rowFor:(NSDictionary *)row {
   NSString *name = row[@"name"];
   BOOL browser = [_browserNames containsObject:name];
-  // a letter and a hue of the palette's by the client's own name, which no language changes: no client's own colour stands here
-  NSView *mark = MVLetterTile(letterOf(name), MVHueTile((NSInteger)(name.hash % 6)), kTileSide);
-  MVInk *state = [[MVInk alloc] initWithSymbol:symbolOf(row[@"state"]) color:colorOf(row[@"state"]) size:11];
+  // how it stands is the row's own mark
+  MVInk *state = [[MVInk alloc] initWithSymbol:symbolOf(row[@"state"]) color:colorOf(row[@"state"]) size:kStateMark];
   _stateLines[name] = MVText(stateWords(row), MVStyleSub);
-  NSStackView *stateLine = [NSStackView stackViewWithViews:@[state, _stateLines[name]]];
-  stateLine.spacing = 4;
   // a client's name is its own, or the one the parent gives in Turkish
-  NSStackView *words = [NSStackView stackViewWithViews:@[MVContentText(shownName(row), MVStyleStrong), stateLine]];
-  words.orientation = NSUserInterfaceLayoutOrientationVertical;
-  words.alignment = NSLayoutAttributeLeading;
-  words.spacing = 1;
-  NSStackView *top = [NSStackView stackViewWithViews:@[mark, words]];
-  top.spacing = 12;
-  [words setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  [top setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  [top addView:[NSView new] inGravity:NSStackViewGravityTrailing];
-  for (NSButton *button in [self buttonsOf:row browser:browser]) [top addView:MVSaidOf(button, shownName(row)) inGravity:NSStackViewGravityTrailing];
-  [top.heightAnchor constraintGreaterThanOrEqualToConstant:kRowHigh].active = YES;
-  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObject:top];
+  NSTextField *title = MVContentText(shownName(row), MVStyleBody);
+  NSMutableArray<NSView *> *buttons = [NSMutableArray array];
+  for (NSButton *button in [self buttonsOf:row browser:browser]) [buttons addObject:MVSaidOf(button, shownName(row))];
+  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObject:MVPlaceRow(MVPlaceColumn(@[title, _stateLines[name]], 1), buttons)];
   NSMutableArray<NSView *> *below = [NSMutableArray array];
   if ([_preview[@"client"] isEqual:name]) [below addObject:[self previewOf:_preview]];
   if (_told[name]) [below addObject:[self toldOf:_told[name] row:row]];
@@ -259,15 +249,13 @@ static NSString *shownName(NSDictionary *row) {
   // each client keeps its own in another hidden folder
   if ([row[@"state"] isEqual:@"refused"] && row[@"file"]) [below addObject:line(MVFormat(@"Correct %@, and Appdyno can be added here.", @[[row[@"file"] stringByAbbreviatingWithTildeInPath]]), MVStyleSub)];
   if (below.count) {
-    NSView *more = MVIndented(MVPlaceColumn(below, 6), kUnderName);
+    NSView *more = MVPlaceColumn(below, 8);
     [parts addObject:more];
     more.wantsLayer = YES;
     // only what just came: a row drawn again for another's sake stays as it stood
     if ([_fresh isEqual:name]) MVFade(more.layer, 0, 1, kShowSeconds);
   }
-  NSStackView *all = MVPlaceColumn(parts, 6);
-  all.edgeInsets = NSEdgeInsetsMake(0, 0, parts.count > 1 ? 10 : 0, 0);
-  return all;
+  return MVMarkedRow(state, title, MVPlaceColumn(parts, 8));
 }
 
 /// The exact lines, before anything happens to the file.
@@ -298,19 +286,21 @@ static NSString *shownName(NSDictionary *row) {
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
   NSString *said = told[@"said"] ?: told[@"line"];
   BOOL ok = [told[@"ok"] boolValue];
+  // what a test found that Update fixes, a click away: it shows the lines first, as Add does
+  NSButton *act = [told[@"fix"] boolValue] ? [self button:@"Update" do:@"add" for:row[@"name"]] : nil;
+  if (readOf(told) && ![_trying containsObject:row[@"name"]]) act = [self button:@"Read Its Screen" do:@"read" for:row[@"name"]];
   MVInk *mark = [[MVInk alloc] initWithSymbol:ok ? @"checkmark" : @"xmark.octagon.fill" color:ok ? MVGreen() : MVRed() size:12];
   NSTextField *words = line(said, MVStyleCallout);
   NSStackView *first = [NSStackView stackViewWithViews:@[mark, words]];
   first.spacing = 6;
   first.alignment = NSLayoutAttributeCenterY;
   if (row[@"undo"] && [row[@"undo"] boolValue] && told[@"line"]) [first addView:[self button:@"Undo" do:@"undo" for:row[@"name"]] inGravity:NSStackViewGravityTrailing];
-  // what a test found that Update fixes, a click away: it shows the lines first, as Add does
-  if ([told[@"fix"] boolValue]) [first addView:[self button:@"Update" do:@"add" for:row[@"name"]] inGravity:NSStackViewGravityTrailing];
-  [parts addObject:first];
+  NSArray<NSDictionary *> *steps = told[@"steps"];
+  [parts addObject:steps.count ? MVClientSteps(steps, act) : first];
   if ([told[@"next"] length]) [parts addObject:line(told[@"next"], MVStyleSub)];
   if ([told[@"tail"] length]) [parts addObject:MVCard(MVCodeText(told[@"tail"]), 8)];
   if ([told[@"backup"] isKindOfClass:NSString.class]) [parts addObject:line([NSString stringWithFormat:@"Backup: %@", [told[@"backup"] stringByAbbreviatingWithTildeInPath]], MVStyleSub)];
-  if (ok && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([NSString stringWithFormat:@"%@ %@", MVWord(@"To check:"), MVSaid(row[@"check"])])];
+  if (ok && ![told[@"going"] boolValue] && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([NSString stringWithFormat:@"%@ %@", MVWord(@"To check:"), MVSaid(row[@"check"])])];
   return MVPlaceColumn(parts, 4);
 }
 
@@ -324,46 +314,54 @@ static NSString *shownName(NSDictionary *row) {
   if ([what isEqual:@"add"] || [what isEqual:@"remove"]) return MVAskClients(@"preview", @{@"client": name, @"remove": @([what isEqual:@"remove"])});
   if ([what isEqual:@"apply"]) return MVAskClients(@"change", @{@"client": name, @"remove": _preview[@"remove"] ?: @NO});
   if ([what isEqual:@"undo"]) return MVAskClients(@"undo", @{@"client": name});
-  if ([what isEqual:@"test"]) {
+  if ([what isEqual:@"test"] || [what isEqual:@"read"]) {
+    NSMutableDictionary *asked = [@{@"client": name} mutableCopy];
+    // the device its button named, whose screen a person asks for; what the test found stands till then
+    if ([what isEqual:@"read"]) asked[@"read"] = readOf(_told[name]);
+    else [_told removeObjectForKey:name];
+    if (_near) asked[@"near"] = _near;
     [_trying addObject:name];
-    [_told removeObjectForKey:name];
     [self drawRows];
-    MVAskClients(@"test", @{@"client": name});
+    MVAskClients(@"test", asked);
   }
 }
 
-- (NSView *)serverCard {
-  _serverMark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:12];
+/// The server a client in a browser needs: how it stands and Start Server, and the rest once it is asked for. A page of
+/// words of what a token gives stood under a server that was off.
+- (NSView *)server {
+  _serverMark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:kStateMark];
   _listening = MVText(@"Off", MVStyleBody);
   // an address, and what failed, as they are
   MVHoldContent(_listening);
   _power = MVPlaceButton(@"Start Server", @"serverPower", self, @selector(powerClicked:));
-  NSStackView *state = [NSStackView stackViewWithViews:@[_serverMark, _listening]];
-  state.spacing = 8;
-  [state addView:[NSView new] inGravity:NSStackViewGravityTrailing];
-  [state addView:_power inGravity:NSStackViewGravityTrailing];
   _copyAddress = MVPlaceButton(@"Copy Address", @"copyAddress", self, @selector(copyAddress:));
   _copyAddress.hidden = YES;
-  [state addView:_copyAddress inGravity:NSStackViewGravityTrailing];
+  NSView *state = MVMarkedRow(_serverMark, _listening, MVPlaceRow(_listening, @[_copyAddress, _power]));
   _tokenText = MVCodeText(@"");
   _showToken = MVPlaceButton(@"Show", @"showToken", self, @selector(tokenClicked:));
   _copyToken = MVPlaceButton(@"Copy", @"copyToken", self, @selector(copyToken:));
   NSButton *renew = MVPlaceButton(@"New Token", @"newToken", self, @selector(renewClicked:));
-  NSStackView *token = [NSStackView stackViewWithViews:@[MVText(@"Token", MVStyleStrong), _tokenText]];
-  token.spacing = 8;
-  for (NSButton *button in @[_showToken, _copyToken, renew]) [token addView:button inGravity:NSStackViewGravityTrailing];
+  NSView *token = MVPlaceRow(MVPlaceColumn(@[MVText(@"Token", MVStyleBody), _tokenText], 2), @[_showToken, _copyToken, renew]);
   [self showToken];
-  NSStackView *all = MVPlaceColumn(@[state, token, MVText(@"What a token gives", MVStyleStrong), MVParagraph(@"Whoever has the address and the token drives your devices. Not just one app: they can read whatever a screen shows, type, install and remove apps, open links, change settings, and read and write files on this Mac where a tool takes a path.", MVStyleCallout), MVText(@"What a tunnel means", MVStyleStrong), MVParagraph(@"This server listens on this Mac alone, and a browser client runs in its maker's cloud. A tunnel, which you run and stop yourself, gives the server a public address. The client's maker sees what the tools return, so assume it sees the screen.", MVStyleCallout), MVParagraph(@"Use a test device with test accounts, and stop the tunnel when you are done. If the address or the token got out, make a new token.", MVStyleCallout), MVParagraph(@"One client at a time: once it has called a tool, it holds the server until 10 minutes after its last call.", MVStyleCallout)], 6);
-  [all setCustomSpacing:12 afterView:token];
-  [all setCustomSpacing:12 afterView:all.arrangedSubviews[3]];
-  return MVCard(all, 12);
+  NSStackView *all = MVPlaceColumn(@[MVCard(token, 8), MVText(@"What a token gives", MVStyleStrong), MVParagraph(@"Whoever has the address and the token drives your devices. Not just one app: they can read whatever a screen shows, type, install and remove apps, open links, change settings, and read and write files on this Mac where a tool takes a path.", MVStyleCallout), MVText(@"What a tunnel means", MVStyleStrong), MVParagraph(@"This server listens on this Mac alone, and a browser client runs in its maker's cloud. A tunnel, which you run and stop yourself, gives the server a public address. The client's maker sees what the tools return, so assume it sees the screen.", MVStyleCallout), MVParagraph(@"Use a test device with test accounts, and stop the tunnel when you are done. If the address or the token got out, make a new token.", MVStyleCallout), MVParagraph(@"One client at a time: once it has called a tool, it holds the server until 10 minutes after its last call.", MVStyleCallout)], 8);
+  for (NSUInteger at = 1; at < 5; at += 2) [all setCustomSpacing:4 afterView:all.arrangedSubviews[at]];
+  for (NSUInteger at = 0; at < 4; at += 2) [all setCustomSpacing:16 afterView:all.arrangedSubviews[at]];
+  all.hidden = YES;
+  _whileOn = all;
+  NSTextField *about = MVParagraph(@"For an AI client in a browser.", MVStyleBody);
+  NSStackView *section = MVPageSection(@"HTTP Server", @[about, state, all]);
+  [section setCustomSpacing:0 afterView:about];
+  return section;
 }
 
 - (void)showServer:(NSDictionary *)server {
   _address = server[@"address"];
   BOOL on = _address.length > 0;
-  [_serverMark paint:on ? @"circle.fill" : @"circle" color:on ? MVGreen() : MVQuietColor()];
   if (on) _failure = nil;
+  [_serverMark paint:on ? @"circle.fill" : _failure ? @"xmark.octagon.fill"
+                                                    : @"circle"
+               color:on ? MVGreen() : _failure ? MVRed()
+                                               : MVQuietColor()];
   NSString *listening = _failure ?: MVWord(@"Off");
   if (on) listening = MVFormat(@"Listening on %@", @[_address]);
   _listening.stringValue = listening;
@@ -372,6 +370,8 @@ static NSString *shownName(NSDictionary *row) {
                                                        : @"Start Server");
   _power.enabled = !starting;
   _copyAddress.hidden = !on;
+  // read before the address can be copied, as it starts
+  _whileOn.hidden = !on && !starting;
 }
 
 - (void)showToken {

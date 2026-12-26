@@ -24,7 +24,7 @@ pnpm run ci         # lint, types, tests, build
 
 `pnpm run ci` runs on a clean clone and needs no device, no Xcode project and no JDK.
 
-To work on a device you need more: Xcode for iOS, and for Android the Android SDK with `adb` and a JDK 25 for the agent and the network probe. Build them once, and again when you change one. Users of the published package need no JDK.
+To work on a device you need more: Xcode for iOS, 16.3 or newer as the window's Swift needs, and for Android the Android SDK with `adb` and a JDK 25 for the agent and the network probe. Build them once, and again when you change one. Users of the published package need no JDK.
 
 ```sh
 (cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease)
@@ -53,9 +53,9 @@ scripts/lint-native.sh                        # all that is not TypeScript; need
 (cd ios/RunnerCore && swift test)             # the iOS runner's core
 ```
 
-`pnpm lint` runs eslint and `prettier --check`; `pnpm format` fixes formatting. The same checks run in `.github/workflows/ci.yml`. eslint holds all the TypeScript and JavaScript to typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked`, with the compiler's types. They are those of one program over every file it lints, `tsconfig.eslint.json`; a new folder of code joins its `include`.
+`pnpm lint` runs oxlint and `prettier --check`; `pnpm format` fixes formatting. The same checks run in `.github/workflows/ci.yml`. oxlint holds all the TypeScript and JavaScript to typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked`, with the compiler's types, by `.oxlintrc.json`, which names each rule. The types are those of the nearest `tsconfig.json` above a file that takes it in; a new folder of code joins one's `include`, and `script-types.test.ts` names each file none has.
 
-`scripts/lint-native.sh` runs the linters `.mise.toml` pins, and fails on any warning: shellcheck and shfmt for the shell scripts (`ci.sh` is zsh, which shellcheck does not read, so `zsh -n` parses it), actionlint and zizmor for the workflows, SwiftLint by `.swiftlint.yml` with `--strict`, ktlint by `android/.editorconfig` and Android Lint by each module's `lint.xml` with warnings as errors, `brew style` for the cask in CI (it installs gems into Homebrew, so on a Mac of your own `ruby -c` stands in), and for the Objective-C clang-format by `.clang-format`, Xcode's recommended warnings as errors, and the clang static analyzer. `clang-format -i <file>` fixes a format, now and then in a second pass. A parameter an API's block or callback gives and the code leaves unread is marked `__unused`. The warnings are the lint's alone: the flags a Mac compiles the viewer and helpers with on first use stay as they are, as a newer clang's new warning must not leave a person with no viewer.
+`scripts/lint-native.sh` runs the linters `.mise.toml` pins, and fails on any warning: shellcheck and shfmt for the shell scripts (`ci.sh` is zsh, which shellcheck does not read, so `zsh -n` parses it), actionlint and zizmor for the workflows, SwiftLint by `.swiftlint.yml` with `--strict`, ktlint by `android/.editorconfig` and Android Lint by each module's `lint.xml` with warnings as errors, `brew style` for the cask in CI (it installs gems into Homebrew, so on a Mac of your own `ruby -c` stands in), and for the Objective-C clang-format by `.clang-format`, Xcode's recommended warnings as errors, and the clang static analyzer. The window's Swift is checked for warnings too, by the rules Swift 6 has of what may be reached from which thread. `clang-format -i <file>` fixes a format, now and then in a second pass. A parameter an API's block or callback gives and the code leaves unread is marked `__unused`. The warnings are the lint's alone: the flags a Mac compiles the viewer and helpers with on first use stay as they are, as a newer clang's new warning must not leave a person with no viewer.
 
 `pnpm typecheck` holds every `.mjs` and the configs at the root to the packages' types too, by the root `tsconfig.json`: a script is run by hand and no test reaches it. That config holds a script as strictly as a package: a parameter, and an empty array that fills later, have a JSDoc type, as `/** @param {string} serial */`.
 
@@ -100,8 +100,8 @@ What a person may set is in [the CLI reference](docs/reference/cli.md#server-opt
 | ---------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `APPDYNO_HELPERS`            | the Mac app's `appdyno` command          | where the app's viewer and helpers are, built already: nothing is compiled on first use                          |
 | `APPDYNO_DEFAULTS`           | `scripts/check-app.mjs` and the tests    | a preferences domain of the run's own, for the app and its windows: a person's stay as they are                  |
-| `APPDYNO_VERSION`            | every `appdyno` command, for its windows | the version a window's About says, where a viewer compiled on first use has no bundle to read it from            |
-| `APPDYNO_NATIVE_DIR`         | the tests and `scripts/build-app.mjs`    | where the viewer and the helpers are compiled, in place of `~/Library/Caches/appdyno/native`                     |
+| `APPDYNO_VERSION`            | every `appdyno` command, for its windows | the version a window's About says, where a viewer run from the npm package has no bundle to read it from         |
+| `APPDYNO_NATIVE_DIR`         | the tests and `build-helpers.mjs`        | where the viewer and the helpers are compiled, in place of `~/Library/Caches/appdyno/native`                     |
 | `APPDYNO_RUNNER_URL`         | the tests                                | where the simulator runner's zip is asked for, in place of the release's page: its sha256 is still the package's |
 | `APPDYNO_HELD_BY_HUB`        | the hub, for a command it runs           | the command ends with the hub                                                                                    |
 | `APPDYNO_FORM_ALLOW_DEVICES` | the desktop extension's manifest         | its install form's field for `--allow-devices`: left empty, it is no list                                        |
@@ -147,7 +147,7 @@ Write a comment only for the why that the code cannot show. Do not restate what 
 
 ## Types and the strict lint
 
-The code meets typescript-eslint's type-checked rules by itself: a rule is turned off for one line only, with `-- why`, where it is wrong there, and `eslint.config.js` says why for each it tunes. A fix never changes what the code does. How it meets a rule that leaves a choice is in [the lint reference](docs/reference/lint.md).
+The code meets typescript-eslint's type-checked rules by itself: a rule is turned off for one line only, with `-- why`, where it is wrong there, and `.oxlintrc.json` says why for each it tunes. A fix never changes what the code does. How it meets a rule that leaves a choice is in [the lint reference](docs/reference/lint.md).
 
 ## Docs
 

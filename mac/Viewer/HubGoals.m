@@ -1,11 +1,13 @@
-// Goals: what a person follows from start to end on a device. A card opens one on the device chosen last; its steps then
+// Goals: what a person follows from start to end on a device. A row opens one on the device chosen last; its steps then
 // stand beside that device, each ticked by what the parent reads there, and the device is never left for a place by it.
+#import "HubPage.h"
 #import "HubParts.h"
+#import "Inspector.h"
 #import "Paths.h"
 #import "Viewer.h"
 #import "Words.h"
 
-static const double kCardTile = 28;
+static const double kChoiceWide = 360;
 static NSString *const kSlowdown = @"check_slowdown", *const kTest = @"make_regression_test";
 
 /// The goals, in the parent's order, by the names it knows them by.
@@ -26,13 +28,6 @@ static NSArray<NSDictionary *> *goals(void) {
       @"open": @"Make the Test",
       @"about": @"Add the flow to your project, remove sensitive values, fix unreliable steps and end with a check. Then confirm that the test passes twice in a row, and copy its command for CI."},
   ];
-}
-
-/// Buttons side by side from the leading edge, each its own width in a column that stretches what it holds.
-static NSStackView *buttons(NSArray<NSView *> *views) {
-  NSStackView *row = [NSStackView stackViewWithViews:views];
-  row.spacing = 6;
-  return row;
 }
 
 /// What a slowdown's button says: what is measured by the choice made.
@@ -57,7 +52,9 @@ static NSString *titleOf(NSString *path) {
   /// The flow each goal that takes one was given, and what a slowdown is measured by.
   NSMutableDictionary<NSString *, NSString *> *_flows;
   NSString *_measure, *_asked;
-  NSArray<MVAccentButton *> *_measures;
+  MVSegments *_measures;
+  NSMutableDictionary<NSString *, NSButton *> *_chooses;
+  NSMutableDictionary<NSString *, NSView *> *_rows;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -66,18 +63,24 @@ static NSString *titleOf(NSString *path) {
     _files = [NSMutableDictionary dictionary];
     _others = [NSMutableDictionary dictionary];
     _notes = [NSMutableDictionary dictionary];
+    _chooses = [NSMutableDictionary dictionary];
+    _rows = [NSMutableDictionary dictionary];
     _flows = [NSMutableDictionary dictionary];
     _measure = @"launch";
     _on = MVParagraph(@"Choose a running device to start a goal.", MVStyleCallout);
     _choice = MVDeviceChoice(self, @selector(deviceChosen:));
     NSStackView *device = [NSStackView stackViewWithViews:@[MVText(@"Device", MVStyleStrong), _choice]];
-    NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVPlaceHead(@"flag.checkered", MVHueTile(2), @"Goals", @"Work through a goal on a device, one step at a time. appdyno checks each step and ticks it once it is done."), device, _on, nil];
-    [goals() enumerateObjectsUsingBlock:^(NSDictionary *goal, NSUInteger at, __unused BOOL *stop) {
-      [views addObject:[self card:goal at:at]];
-    }];
-    NSStackView *column = MVPlaceColumn(views, 12);
-    // its head and the first goals stand in the pass that shows it, and the rest a goal a pass after
-    MVPlaceLater(column, 3);
+    device.spacing = 8;
+    NSView *head = MVPageHead(@"Goals", @"Work through a goal on a device, one step at a time. appdyno checks each step and ticks it once it is done.");
+    NSMutableArray<NSView *> *views = [NSMutableArray array];
+    for (NSDictionary *goal in goals()) {
+      if (views.count) [views addObject:MVSeparator()];
+      [views addObject:[self rowFor:goal]];
+    }
+    NSStackView *column = MVPlaceColumn([@[head, device, _on] arrayByAddingObjectsFromArray:views], 8);
+    [column setCustomSpacing:16 afterView:head];
+    // its head and the first goal stand in the pass that shows it, and the rest a goal a pass after
+    MVPlaceLater(column, 4);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -87,16 +90,19 @@ static NSString *titleOf(NSString *path) {
   return self;
 }
 
-- (NSView *)card:(NSDictionary *)goal at:(NSUInteger)at {
+/// A goal on the page's own ground: its title, what it does, what it is told first, and what opens it.
+- (NSView *)rowFor:(NSDictionary *)goal {
   NSString *path = goal[@"path"];
   // a page of equal choices has no main act: three filled buttons said that each was
   NSButton *open = MVPlaceButton(goal[@"open"] ?: measuresBy(_measure), [@"goal:" stringByAppendingString:path], self, @selector(openClicked:));
   _opens[path] = open;
-  NSStackView *head = [NSStackView stackViewWithViews:@[MVTile(goal[@"symbol"], MVHueTile((NSInteger)at), kCardTile), MVParagraph(goal[@"title"], MVStyleStrong)]];
-  head.spacing = 10;
-  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObjects:head, MVParagraph(goal[@"about"], MVStyleBody), nil];
-  if ([path isEqual:kSlowdown]) [parts addObject:[self measureChoice]];
+  NSTextField *title = MVParagraph(goal[@"title"], MVStyleTitle);
+  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObjects:title, MVParagraph(goal[@"about"], MVStyleBody), nil];
+  if ([path isEqual:kSlowdown]) [parts addObject:MVPageButtons(@[[self measureChoice]])];
+  NSButton *choose = nil;
   if ([path isEqual:kSlowdown] || [path isEqual:kTest]) {
+    choose = MVPlaceButton(@"Choose Flow…", [@"flow:" stringByAppendingString:path], self, @selector(flowClicked:));
+    _chooses[path] = choose;
     NSTextField *file = MVParagraph(@"", MVStyleSub);
     // a file's path is a person's own
     MVHoldContent(file);
@@ -104,20 +110,23 @@ static NSString *titleOf(NSString *path) {
     [parts addObject:file];
   }
   [parts addObject:[self noteFor:path]];
-  NSMutableArray<NSView *> *ends = [NSMutableArray arrayWithObject:open];
-  if ([path isEqual:kTest]) [ends insertObject:MVPlaceButton(@"Choose Flow…", [@"flow:" stringByAppendingString:path], self, @selector(flowClicked:)) atIndex:0];
-  [parts addObject:buttons(ends)];
-  return MVCard(MVPlaceColumn(parts, 8), 12);
+  [parts addObject:MVPageButtons(choose ? @[choose, open] : @[open])];
+  NSStackView *words = MVPlaceColumn(parts, 8);
+  [words setCustomSpacing:4 afterView:title];
+  _rows[path] = MVMarkedRow(MVPageMark(goal[@"symbol"]), title, words);
+  return _rows[path];
 }
 
 /// What a slowdown is measured by: a launch, a list scrolled on the screen it is on, or a flow.
 - (NSView *)measureChoice {
-  NSMutableArray<MVAccentButton *> *choices = [NSMutableArray array];
-  for (NSArray<NSString *> *one in @[@[@"launch", @"Launch Time"], @[@"scroll", @"Scrolling"], @[@"flow", @"A Flow…"]]) [choices addObject:(MVAccentButton *)MVPlaceButton(one[1], [@"measure:" stringByAppendingString:one[0]], self, @selector(measureClicked:))];
-  _measures = choices;
-  NSStackView *row = buttons(choices);
-  row.accessibilityLabel = MVWord(@"What to measure");
-  return row;
+  _measures = [[MVSegments alloc] initWithNames:@[@"measure:launch", @"measure:scroll", @"measure:flow"] titles:@[@"Launch Time", @"Scrolling", @"A Flow…"]];
+  _measures.accessibilityLabel = MVWord(@"What to measure");
+  [_measures.widthAnchor constraintEqualToConstant:kChoiceWide].active = YES;
+  __weak MVGoalsPane *weak = self;
+  _measures.onChoose = ^(NSInteger at) {
+    [weak measure:at];
+  };
+  return _measures;
 }
 
 /// Another goal is open on the device: said on the card asked for, with the way to close that one and open this.
@@ -125,7 +134,7 @@ static NSString *titleOf(NSString *path) {
   NSTextField *said = MVParagraph(@"", MVStyleSub);
   MVHoldContent(said);
   _others[path] = said;
-  NSView *note = MVPlaceColumn(@[said, buttons(@[MVPlaceButton(@"Close It and Open This One", [@"reopen:" stringByAppendingString:path], self, @selector(reopenClicked:))])], 6);
+  NSView *note = MVPlaceColumn(@[said, MVPageButtons(@[MVPlaceButton(@"Close It and Open This One", [@"reopen:" stringByAppendingString:path], self, @selector(reopenClicked:))])], 6);
   note.hidden = YES;
   _notes[path] = note;
   return note;
@@ -162,23 +171,37 @@ static BOOL followable(NSDictionary *device) {
 }
 
 - (void)refresh {
-  for (MVAccentButton *choice in _measures) {
-    BOOL chosen = [choice.identifier isEqual:[@"measure:" stringByAppendingString:[_measure hasSuffix:@".flow"] ? @"flow" : _measure]];
-    choice.hue = chosen ? MVAccent() : nil;
-    choice.accessibilityValue = chosen ? MVWord(@"selected") : nil;
-  }
+  BOOL byFlow = [_measure hasSuffix:@".flow"];
+  _measures.chosen = byFlow ? 2 : [_measure isEqual:@"scroll"];
   _opens[kSlowdown].title = MVWord(measuresBy(_measure));
-  _files[kSlowdown].stringValue = [_measure hasSuffix:@".flow"] ? _measure : @"";
-  _files[kSlowdown].hidden = ![_measure hasSuffix:@".flow"];
+  _files[kSlowdown].stringValue = byFlow ? _measure : @"";
+  // a flow chosen is changed for another by a button of its own, as the choice above already stands on it
+  _files[kSlowdown].hidden = _chooses[kSlowdown].hidden = !byFlow;
   _files[kTest].stringValue = _flows[kTest] ?: MVWord(@"No flow chosen");
   for (NSString *path in _opens) _opens[path].enabled = _device && (![path isEqual:kTest] || _flows[kTest]);
 }
 
-- (void)measureClicked:(NSButton *)sender {
-  NSString *by = [sender.identifier substringFromIndex:@"measure:".length];
-  if ([by isEqual:@"flow"]) return [self pickFlowFor:kSlowdown];
-  _measure = by;
+- (void)measure:(NSInteger)at {
+  if (at < 2) _measure = at ? @"scroll" : @"launch";
+  // the choice stands where it stood until a file is picked
   [self refresh];
+  if (at == 2) [self pickFlowFor:kSlowdown];
+}
+
+/// A goal another page led to: in sight, on the accent a moment, and the keyboard's where it goes from control to control.
+- (void)showGoal:(NSString *)path {
+  NSView *row = _rows[path];
+  if (!row || !self.window) return;
+  __weak MVGoalsPane *weak = self;
+  // the page's last goals come a pass each after its first
+  if (!row.window) return MVInPasses(@[^{
+    [weak showGoal:path];
+  }]);
+  [self layoutSubtreeIfNeeded];
+  [row scrollRectToVisible:row.bounds];
+  MVPointOut(row);
+  if (_opens[path].canBecomeKeyView) [self.window makeFirstResponder:_opens[path]];
+  MVAnnounce(titleOf(path));
 }
 
 - (void)flowClicked:(NSButton *)sender {

@@ -43,6 +43,18 @@ NSString *MVNetworkConnection(NSDictionary *timings) {
   return [parts componentsJoinedByString:@" · "];
 }
 
+NSArray<NSArray<NSString *> *> *MVNetworkFacts(NSDictionary *timings) {
+  NSMutableArray<NSArray<NSString *> *> *facts = [NSMutableArray array];
+  NSString *proto = [timings[@"proto"] isKindOfClass:NSString.class] ? timings[@"proto"] : nil;
+  // the names a handshake gives the two, by those a person knows
+  NSDictionary<NSString *, NSString *> *known = @{@"h2": @"HTTP/2", @"h3": @"HTTP/3"};
+  if (proto) [facts addObject:@[MVWord(@"Protocol"), known[proto] ?: proto.uppercaseString]];
+  if (timings[@"reused"]) [facts addObject:@[MVWord(@"Connection"), MVWord([timings[@"reused"] boolValue] ? @"Connection reused" : @"New connection")]];
+  if ([timings[@"ip"] isKindOfClass:NSString.class]) [facts addObject:@[MVWord(@"Address"), timings[@"ip"]]];
+  if ([timings[@"wire"] doubleValue] > 0) [facts addObject:@[MVWord(@"On the wire"), MVNetworkSize([timings[@"wire"] doubleValue])]];
+  return facts;
+}
+
 /// Where the phases were measured: on in-app capture's own connection, or as a HAR file has them.
 NSString *MVNetworkMeasured(NSDictionary *timings) {
   return MVWord([timings[@"har"] boolValue] ? @"As the HAR file has them" : @"Measured on in-app capture's own connection, not the app's");
@@ -63,6 +75,19 @@ MVNetworkEnd MVNetworkEndOf(NSDictionary *e) {
   // made, no name looked up, no network, roaming off, no data allowed. Past these, all that is known is what came back
   NSInteger code = [e[@"code"] isKindOfClass:NSNumber.class] ? [e[@"code"] integerValue] : 0;
   return [@[@-1003, @-1004, @-1006, @-1009, @-1018, @-1020] containsObject:@(code)] ? MVNetworkEndUnreached : MVNetworkEndNothing;
+}
+
+/// Why there is no body to read, from what of the request is known: how it ended, as the card's head says it, and never
+/// that no server was reached beside an answer that was cut.
+NSString *MVNetworkBodyNone(NSDictionary *parts, NSDictionary *entry, BOOL answer) {
+  double size = [parts[answer ? @"responseBodySize" : @"requestBodySize"] doubleValue];
+  MVNetworkEnd end = answer ? MVNetworkEndOf(entry) : MVNetworkEndWhole;
+  if (size > 0) return MVNetworkPictureNotKept(parts[answer ? @"responseHeaders" : @"requestHeaders"], size) ?: MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
+  if (end == MVNetworkEndCut) return MVWord(@"Its answer began and was cut off, and none of its body came.");
+  if (end == MVNetworkEndUnreached) return MVWord(@"It never reached a server.");
+  if (end == MVNetworkEndNothing) return MVWord(@"Nothing came back before it ended.");
+  if (end == MVNetworkEndByRule) return MVWord(@"A rule ended it, and nothing came back.");
+  return MVWord(answer ? @"Nothing came back in its body." : @"It sent no body.");
 }
 
 static void addHeaders(NSMutableArray<NSString *> *lines, NSString *title, id headers) {
