@@ -36,6 +36,21 @@ static void checkHeldPastKept(MVWindow *window, MVLogPane *pane) {
   MVCheck(@"logs: a resume with more lines held than the pane keeps shows the newest of them, each kept line once", kept.count >= 2000 && kept.count <= 2500 && [kept.lastObject isEqual:@"line 3799"] && stand.count == kept.count + 1 && [stand.firstObject hasSuffix:kept.firstObject], [NSString stringWithFormat:@"%lu kept, %@ to %@; %lu drawn, the first %@", (unsigned long)kept.count, kept.firstObject, kept.lastObject, (unsigned long)stand.count - 1, stand.firstObject]);
 }
 
+/// The reports are read anew each time the pane comes back: the one that was open stands open, as its row is chosen yet.
+static void checkCrashesAgain(MVWindow *window, MVLogPane *pane) {
+  NSDictionary *told = @{@"op": @"crashes",
+                         @"reports": @[@{@"at": @"2026-11-09 12:00", @"reason": @"SIGABRT", @"detail": @"1 Dev main"}, @{@"at": @"2026-11-08 12:00", @"reason": @"SIGSEGV", @"detail": @"1 Dev older"}]};
+  [pane showCrashes:told];
+  [window pokeClick:@"logShowCrashes"];
+  MVPump(0.1);
+  NSTextView *report = [pane valueForKey:@"_report"];
+  NSString *open = [report.string copy];
+  [pane showCrashes:told];
+  MVCheck(@"logs: a crash report stays open as the reports are read again", [open containsString:@"1 Dev main"] && [report.string isEqual:open], [NSString stringWithFormat:@"%@ | %@", open, report.string]);
+  [window pokeClick:@"logShowLog"];
+  MVPump(0.1);
+}
+
 void MVCheckBusyLog(MVWindow *window) {
   // on the emulator, under load, the card stood blank for the 16 s its first answer took
   MVEmptyState *waits = [[MVLogPane new] valueForKey:@"_none"];
@@ -152,4 +167,5 @@ void MVCheckBusyLog(MVWindow *window) {
   [window pokeClick:@"logPause"];
   MVCheck(@"logs: paused, the head's line says so, and a resume shows what came", about.superview == pane.head && [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
   checkHeldPastKept(window, pane);
+  checkCrashesAgain(window, pane);
 }

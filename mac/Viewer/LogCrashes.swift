@@ -59,7 +59,8 @@ struct CrashReport {
     let words = said.isEmpty ? none : said
     note.stringValue = MVSentence(words)
     note.isHidden = words.isEmpty
-    open(nil)
+    // the same reports read again keep their row chosen, and it is the one that stands open
+    open(list.selected?.key)
     return reports.count
   }
 

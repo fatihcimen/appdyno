@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A crash report open under **Crashes** in the Logs pane stays open when you come back to the pane. Its row was still chosen but its text was gone, and a click on the row did not bring it back.
 - On macOS 13 the Network window reads an address with a hidden value in it, `?token=•••`, as an address. Such a request had no host in the list, **Show Only This Host** did not narrow to it, and **Edit and Repeat** refused its address once you changed it.
 - A comment written in **Comment in Figma…** is posted to the node its sheet names. Where another comparison landed while it was being written, Post did nothing and said nothing.
 - The signing team you pick under **Connect a Phone** stays picked. The page looks at the phone every three seconds, and each look set the list back to the team in use, so that **Use This Team** sent the old one.
