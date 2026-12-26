@@ -122,7 +122,14 @@ static void checkSent(MVNetworkPane *pane, MVNetworkDetailView *card) {
   choose(pane, @"1");
   [pane show:@{@"op": @"network", @"detail": parts(some()[0], nil)}];
   MVNetworkChooseTab(card, @"networkRequest");
-  NSString *query = card.shown, *wants = [NSString stringWithFormat:@"%@ 3\nq: café+au\npage: 2\nempty: \n%@", MVWord(@"Query"), MVWord(@"It sent no body.")];
+  NSString *query = card.shown, *wants = [NSString stringWithFormat:@"%@ 3\nq: café au\npage: 2\nempty: \n%@", MVWord(@"Query"), MVWord(@"It sent no body.")];
+  // a search looks in the address as it was sent
+  NSTableView *rows = (NSTableView *)MVViewNamed(card, @"networkQueryRows");
+  [rows selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+  [NSApp sendAction:NSSelectorFromString(@"showOnly") to:rows from:nil];
+  NSString *sought = pane.filter.words;
+  pane.filter.words = @"";
+  MVCheck(@"tabs: Show Only Requests With This Value looks for a query's value as its address has it", [sought isEqual:@"caf%C3%A9+au"], sought);
   choose(pane, @"2");
   NSString *body = @"{\"operationName\":\"GetCart\",\"query\":\"query GetCart($id: ID!) { cart(id: $id) { items { name price } total } }\",\"variables\":{\"id\":\"7\"}}";
   [pane show:@{@"op": @"network", @"detail": parts(some()[1], body)}];

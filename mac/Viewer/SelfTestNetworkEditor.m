@@ -58,6 +58,12 @@ static void checkQuery(void) {
   BOOL read = [field(editor, @"networkHeldQuery.0.value").stringValue isEqual:@"a/b"] && [second.stringValue isEqual:@"kağıt"] && [field(editor, @"networkHeldQuery.2.name").stringValue isEqual:@"e"];
   MVTypeIn(second, @"mavi & al");
   MVCheck(@"editor: a query is read in rows, and a row changed writes itself into the address, each other pair as it was sent", read && [url.stringValue isEqual:@"https://a.test/x?sig=a%2Fb&q=mavi%20%26%20al&e#top"], url.stringValue);
+  // a server reads a + as a space: one that is meant stays %2B as its row is changed, and one that is a space reads so
+  MVTypeIn(url, @"https://a.test/x?from=10:00%2B03:00&q=a+b");
+  NSTextField *from = field(editor, @"networkHeldQuery.0.value");
+  BOOL plus = [from.stringValue isEqual:@"10:00+03:00"] && [field(editor, @"networkHeldQuery.1.value").stringValue isEqual:@"a b"];
+  MVTypeIn(from, @"11:00+03:00");
+  MVCheck(@"editor: a plus in a query's value goes as one, and a space written as a plus is read as a space", plus && [url.stringValue isEqual:@"https://a.test/x?from=11:00%2B03:00&q=a+b"], url.stringValue);
   MVTypeIn(url, @"https://a.test/x?page=2");
   BOOL follows = [field(editor, @"networkHeldQuery.0.name").stringValue isEqual:@"page"] && !field(editor, @"networkHeldQuery.1.name");
   press(editor, @"networkHeldQuery.0.remove");

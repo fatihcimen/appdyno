@@ -107,15 +107,21 @@ struct AddressQuery {
     return before + (query.isEmpty ? "" : "?" + query.joined(separator: "&")) + after
   }
 
+  /// The value of each of the rows as it stands in the address, which is what a search finds it by.
+  var writtenValues: [String] {
+    pairs.map { pair in pair.firstIndex(of: "=").map { String(pair[pair.index(after: $0)...]) } ?? "" }
+  }
+
+  /// A `+` is a space in a query, and one that is meant stands as `%2B`.
   private static func read(_ pair: String) -> RuleEntry {
     let sides = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-      .map { $0.removingPercentEncoding ?? String($0) }
+      .map { $0.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? String($0) }
     return RuleEntry(name: sides[0], value: sides.count > 1 ? sides[1] : "")
   }
 
   /// Written as an address takes it, a hidden value left as its mark.
   private static func written(_ text: String, but marks: String = "") -> String {
-    let taken = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&#;" + marks))
+    let taken = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&#;+" + marks))
     return text.components(separatedBy: hiddenMark)
       .map { $0.addingPercentEncoding(withAllowedCharacters: taken) ?? $0 }.joined(separator: hiddenMark)
   }

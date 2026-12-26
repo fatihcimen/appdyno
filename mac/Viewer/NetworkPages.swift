@@ -228,7 +228,8 @@ func fields(_ told: Any?) -> [Field] {
 
 /// What an address asks after its `?`, each a name and its value as a person reads it, in the order they stand.
 func queryFields(_ address: String) -> [Field] {
-  AddressQuery(address).rows.map { Field(name: $0.name, value: $0.value) }
+  let query = AddressQuery(address)
+  return zip(query.rows, query.writtenValues).map { Field(name: $0.name, value: $0.value, written: $1) }
 }
 
 /// How a request's time was spent, a phase to a row with its bar, over when it was made and how it was connected.

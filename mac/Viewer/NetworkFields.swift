@@ -12,6 +12,8 @@ struct Field: Equatable {
   var value: String
   /// Shown whole from the first, however many lines it takes.
   var whole = false
+  /// As it was sent, where that is not what a person reads: a query's value, which a search looks for in its address.
+  var written: String?
 }
 
 struct FieldGroup: Equatable {
