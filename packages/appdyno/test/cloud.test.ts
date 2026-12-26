@@ -2,12 +2,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DeviceProvider } from '@appdyno/core';
+import { goalText } from '@appdyno/hub';
 import { DEFAULT_POLICY, opsFor, secretsOf, ServerContext, type Policy } from '@appdyno/ops';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { CLOUD_KEYS, FakeCloud } from '@appdyno/testing/fake-cloud.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildFile, CLOUD_ENV, fakeServices, PIXEL } from './fake-services.js';
+import { buildFile, CLOUD_ENV, fakeServices, IPHONE, PIXEL } from './fake-services.js';
 
 let fake: FakeCloud;
 let contexts: ServerContext[];
@@ -68,6 +69,20 @@ describe('a device service in the tools', () => {
     await call('manage_app', { action: 'install', path: buildFile('shop.apk'), device: PIXEL });
     expect((await call('list_devices')).text).toContain(PIXEL);
     expect((await call('list_devices', { selected: true })).text).toContain('emulator-5554');
+  });
+
+  it("begins no goal of measures there, and takes no other phone's run for one of its own", async () => {
+    const { ctx, call } = server();
+    const path = buildFile('shop.ipa');
+    await call('manage_app', { action: 'install', path, device: IPHONE });
+    const ask = { device: IPHONE, app: 'com.example.shop' };
+    await expect(goalText(ctx, 'check_slowdown', { ...ask, measure: 'scroll' })).rejects.toThrow(
+      "check_slowdown is not for this phone: TestMu gives a phone's touches",
+    );
+    const steps = await goalText(ctx, 'reproduce_bug', ask);
+    expect(steps).toContain('driving the app: supported, not yet run on a phone of TestMu');
+    expect(steps).toContain('the flight recorder: not on a phone of TestMu');
+    expect(steps).not.toContain('an iPhone');
   });
 
   it('costs nothing until a build is installed, says what it costs then, and drives the app', async () => {

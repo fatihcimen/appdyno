@@ -83,6 +83,18 @@ export const seenOn = (c: Capability, kind: DeviceKind): Seen | undefined => {
     : { suite, section: RUNS[kind].section, date: RUNS[kind].date };
 };
 
+/** What a phone of a device service has, which is reached by its touches, page source and pictures alone. */
+const IN_CLOUD: ReadonlySet<Capability> = new Set<Capability>([
+  'drive',
+  'record',
+  'test',
+  'install',
+]);
+
+/** Which it is on a phone of a device service, where no run is recorded: supported, or not there at all. */
+export const cloudLine = (c: Capability, service: string) =>
+  `${CAPABILITY_WORDS[c]}: ${IN_CLOUD.has(c) ? 'supported, not yet run' : 'not'} on a phone of ${service}`;
+
 /** Which it is, in one line: verified on a device, or supported. */
 export const seenLine = (c: Capability, kind: DeviceKind) => {
   const seen = seenOn(c, kind);
