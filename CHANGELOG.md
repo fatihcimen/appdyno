@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- A `check` of a saved HAR file with `absent` or `count` cannot be told, and says so, where `contains` asks for a value that is hidden in an address, as `token=abc` of `?token=•••`. It said that no request has it.
 - `appdyno test --record-network` says how many of the recorded answers are no text or were not kept, as a replay gives those with no body. It named only the ones cut at 4 MB, and a picture came back empty on the replay with nothing said of it.
 - `capture_network` `send`, and **Repeat** in the Network window, answer with the request they sent where several are sent at once, and each keeps its own answer. One could be told another's row and status, and two begun in the same millisecond kept one body between them.
 - Where appdyno's proxy can no longer read a WebSocket's frames, it lists what follows as one binary message, and a `check` with `absent` says that a message is no text. The messages up to there were taken for all there were, and the check passed.

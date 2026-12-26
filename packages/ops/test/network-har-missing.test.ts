@@ -89,6 +89,28 @@ describe('a check of absent in a HAR file with fields missing', () => {
   });
 });
 
+/** An address whose value was hidden as the file was saved is no proof that it held another. */
+describe('a check of absent by an address with a value hidden in it', () => {
+  const file = har({ method: 'GET', url: 'https://api.test/pay?token=•••&to=•••&page=2' }, WHOLE);
+  const by = async (asked: object) =>
+    (await shop(file).network({ action: 'check', absent: true, ...asked })).text;
+
+  it.each(['token=abc123secret', 'to=ada@site.test', '4111111111111111'])(
+    'cannot tell of %s',
+    async (contains) => {
+      expect(await by({ contains })).toMatch(
+        /^CHECK_FAILED: 1 request has a value of its address hidden, and may have /,
+      );
+      expect(await by({ contains, method: 'POST' })).toMatch(/^none: /);
+    },
+  );
+
+  it('tells of what is never hidden, and of a name that is not there', async () => {
+    for (const contains of ['/refund', 'page=3', 'password=x'])
+      expect(await by({ contains })).toMatch(/^none: /);
+  });
+});
+
 /** What a capture knows it did not read, it says in the file it saves too. */
 describe('an answer that was not read, saved to a HAR file', () => {
   const e = { id: 0, method: 'POST', url: 'https://api.test/pay', status: 200, ms: 10 };
