@@ -87,6 +87,7 @@
 - Android'de çok uzun bir web sayfasının okuması ekrandaki her şeyi içeriyor. 5.000'den çok düğümü olan bir sayfada, ekrandakilerin sonuncuları hiçbir şey söylenmeden dışarıda kalıyor, `check_element` `absent` de onları fark etmeden geçiyordu.
 - Açık bir drawer'ın altında kalan düğmeler, bir sheet'in altındakiler gibi, Android'deki okumaya girmiyor. Listeleniyorlardı ve birine dokunmak, drawer'ın onun üstündeki satırına basıyordu.
 - Listenin altında bir snackbar dururken `until` ile `swipe_screen` kaydırmayı sürdürüyor. Her kaydırma snackbar'ın üstünde başlıyor, yanıt da listenin sonuna gelindiğini söylüyordu.
+- İçinde tek paragraf olan bir web view açan dokunuş, bir podcast bölümünün notlarında olduğu gibi, artık `the web page was still loading` demiyor.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
 - **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emülatördeki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.

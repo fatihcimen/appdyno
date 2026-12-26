@@ -31,6 +31,15 @@ describe("a web view's page to come", () => {
     expect(pageToCome(native, page(full))).toBe(false);
   });
 
+  it('is none once the page says a paragraph, all there is to some, as an episode’s notes', () => {
+    const notes =
+      'Two guests talk about the history of mathematics, and about the books that came out this year.';
+    expect(pageToCome(native, page([notes]))).toBe(false);
+    expect(pageToCome(page(full), page([notes]))).toBe(false);
+    // a placeholder's words are few
+    expect(pageToCome(native, page(['Loading…', 'Please wait a moment']))).toBe(true);
+  });
+
   it('is one whose page went, where the one before had a page, as a link to another page loads', () => {
     expect(pageToCome(page(full), page([]))).toBe(true);
     // one that was empty and still is was waited for already
