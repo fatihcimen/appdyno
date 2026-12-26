@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Veri paneli, ekran değiştikçe uygulamanın verisini yeniden okurken filtrenizi, seçtiğiniz satırı ve yazmakta olduğunuz değeri koruyor. Yeni bir şey bulan her okuma üçünü de siliyordu.
 - Veri panelinde art arda açılan iki dosyadan ikincisi, ilki daha geç gelse de görünüyor. İlkinin kopyası ikincisininkini siliyor, resim boş kalıyordu.
 - Uygulamalar panelinde bir satırın menüsü, üzerinde açtığınız uygulamayı açıyor, kapatıyor ya da kaldırıyor. Menü açıkken üstüne başka bir uygulama geldiyse, bir kurulumun sonunda olduğu gibi, işlem o uygulamaya yapılıyordu.
 - Hub'ın kenar çubuğunda bir cihazın menüsündeki **Kapat** ve öteki öğeler, menüyü açtığınız cihaz için çalışıyor. Menü açıkken listede üstüne başka bir cihaz geldiyse, Hareketi Azalt açıkken ya da sıra değiştiğinde, kapanan o cihaz oluyordu.

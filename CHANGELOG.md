@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- The Data pane keeps your filter, the row you chose and a value you are typing as it reads the app's data again, which it does as the screen changes. Each read that found something new cleared all three.
 - Two files opened in a row in the Data pane: the second shows, also where the first takes longer to come. The first one's copy took the second's away, and a picture stayed blank.
 - The menu of a row in the Apps pane launches, quits or removes the app you opened it on. Where another app came above it while the menu was open, as at the end of an install, it was that one.
 - **Shut Down** and the rest of a device's menu in the hub's sidebar act on the device you opened the menu for. Where another device was listed above it while the menu was open, with Reduce Motion on or as the order changed, that one was shut down.
