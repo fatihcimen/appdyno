@@ -156,6 +156,15 @@ describe("another app than the debugger's", () => {
     expect(lldb().closed).toBe(0);
   });
 
+  it('named to be let go of leaves the debugger where it is, and says where', async () => {
+    const { call, lldb, stopped } = await open();
+    await stopped();
+    const r = await call('debug_app', { action: 'detach', app: 'dev.other' });
+    expect(r.data).toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(r.text).toContain(`the debugger is on ${APP}`);
+    expect(lldb().closed).toBe(0);
+  });
+
   it('is read in its turn, so that no debugger is left on either', async () => {
     const { call, device, debuggers } = await open();
     const read = await Promise.all([
