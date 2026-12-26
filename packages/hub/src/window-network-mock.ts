@@ -16,6 +16,7 @@ import {
   captures,
   cleanHeaders,
   hiddenRules,
+  isCut,
   queryOperation,
   ruleId,
   ruleLine,
@@ -88,7 +89,7 @@ function answerOf({ entry, detail }: Whole, clean: (text: string) => string) {
       ? !detail || size > 0
         ? ('none' as const)
         : undefined
-      : size > Buffer.byteLength(body)
+      : isCut(body, size)
         ? ('part' as const)
         : undefined;
   return {

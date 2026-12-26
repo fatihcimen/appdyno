@@ -92,6 +92,7 @@
 - Buttons under an open drawer are left out of a read on Android, as those under a sheet are. They were listed, and a tap on one pressed the drawer's row over it.
 - `swipe_screen` with `until` goes on where a snackbar floats over the foot of the list. Each swipe began on the snackbar, and the answer said that the list was at its end.
 - A tap that opens a web view with one paragraph in it, as an episode's notes, no longer says `the web page was still loading`.
+- `diff`, `mock` with `from` and a saved HAR tell an answer that came compressed from one cut short. Two like bodies were said to differ where one came compressed; a compressed answer longer than the 64 kB kept made a mock of its first part alone, in the Network window too; and a HAR gave the compressed size as the size of the body.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
 - A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.

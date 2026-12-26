@@ -9,6 +9,7 @@ import { defined } from './flow/shared.js';
 import { fits, type Filter } from './network-answer.js';
 import { HAR_DIR } from './network-save.js';
 import { bodyOperation } from './network-graphql.js';
+import { isCut, partKept } from './network-kept.js';
 import {
   answersOf,
   firstOf,
@@ -110,9 +111,9 @@ export function ruleFromRequest(
     throw new ToolError(`request ${id} got no answer to make a rule of`, 'INVALID_ARGUMENT');
   const body = d?.responseBody;
   const size = d?.responseBodySize ?? 0;
-  if (body !== undefined && size > Buffer.byteLength(body))
+  if (body !== undefined && isCut(body, size))
     throw new ToolError(
-      `request ${id} answered ${size} B and its first ${Buffer.byteLength(body)} were kept: half an answer makes no rule`,
+      `request ${id} answered ${partKept(body, size)}: half an answer makes no rule`,
       'UNSUPPORTED',
       'save the whole answer to a file and give a rule with body=@file',
     );

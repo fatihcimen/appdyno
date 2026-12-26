@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import { BODY_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import { captures } from '../../src/network-capture.js';
 import { probeSetup } from './fake-probe.js';
@@ -59,6 +59,13 @@ describe('a rule made of an answer', () => {
     );
     const half = await refusal(call('capture_network', { action: 'mock', from: '2' }));
     expect(half.message).toMatch(/answered 90000 B and its first 34 were kept: half an answer/);
+    // one that came compressed is cut though less came than was kept of its text
+    const long = '{"items":['.padEnd(BODY_CAP, '1');
+    at.probe.details = { 2: { ...ANSWER, responseBody: long, responseBodySize: 9_000 } };
+    const packed = await refusal(call('capture_network', { action: 'mock', from: '2' }));
+    expect(packed.message).toBe(
+      `request 2 answered 9000 B compressed, and the first ${BODY_CAP} of its text were kept: half an answer makes no rule`,
+    );
     expect((await refusal(call('capture_network', { action: 'mock', from: '9' }))).code).toBe(
       'NOT_FOUND',
     );

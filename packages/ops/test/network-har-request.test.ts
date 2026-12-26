@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import { BODY_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { namedHidden } from '../src/hidden-values.js';
 import { openHar } from '../src/network-har-file.js';
 import { harEntries, harOf } from '../src/network-har.js';
@@ -17,6 +17,28 @@ const file = (entries: object[]) => {
 const harRequest = async (har: string, id: number) => (await openHar(har)).whole(id);
 
 describe('one request of a HAR file', () => {
+  it('has an answer that came compressed by the size of its text, beside what came', async () => {
+    const text = '<feed>'.padEnd(3239, 'a');
+    const entry = { id: 0, method: 'GET', url: 'https://a.test/feed', status: 200, bytes: 519 };
+    const detail = (responseBody: string): NetworkDetail => ({
+      requestHeaders: {},
+      responseHeaders: { 'Content-Encoding': 'gzip' },
+      responseBody,
+      responseBodySize: 519,
+    });
+    const answerOf = async (body: string) =>
+      (
+        await harOf(
+          [entry],
+          () => Promise.resolve(detail(body)),
+          (t) => t,
+        )
+      ).log.entries[0]?.response;
+    expect(await answerOf(text)).toMatchObject({ content: { size: 3239 }, bodySize: 519 });
+    // of one kept in part the size of its text is not known: a size unlike the text's says it was cut
+    expect(await answerOf('a'.repeat(BODY_CAP))).toMatchObject({ content: { size: 519 } });
+  });
+
   it("reads appdyno's own save back as it was written: a failed request, a mocked one, a time with no phases", async () => {
     const entries: NetworkEntry[] = [
       { id: 0, method: 'GET', url: 'https://a.test/down', status: 0, ms: 30, error: 'offline' },

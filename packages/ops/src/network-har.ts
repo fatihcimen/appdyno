@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { BODY_CAP, isImage, isText, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { wholeSize } from './network-kept.js';
+import { openedSize, wholeSize } from './network-kept.js';
 import { harMessages, messagesIn, socketIn, type HarSocket } from './network-messages.js';
 import { ToolError } from './tool.js';
 
@@ -362,7 +362,7 @@ export async function harOf(
           cookies: [],
           headers: cleanHeaders(clean, d?.responseHeaders ?? {}),
           content: {
-            size: wholeSize(d?.responseBodySize, d?.responseBody, got) ?? e.bytes ?? 0,
+            size: openedSize(d?.responseBodySize, d?.responseBody, got) ?? e.bytes ?? 0,
             mimeType: typeOf(d?.responseHeaders),
             ...(got !== undefined && { text: got }),
           },

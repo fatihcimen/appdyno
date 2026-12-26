@@ -16,6 +16,7 @@ import {
   type Answered,
   type HarEntry,
 } from '../network-har-keys.js';
+import { isCut } from '../network-kept.js';
 import { MAX_RULES } from '../network-rules.js';
 import { RuleBook } from '../proxy/rules.js';
 import type { Session } from '../session.js';
@@ -176,11 +177,7 @@ export async function withNetwork(
     ours,
     async (id) => {
       const d = many ? many.get(id) : await detail(id);
-      if (
-        d?.responseBody !== undefined &&
-        (d.responseBodySize ?? 0) > Buffer.byteLength(d.responseBody)
-      )
-        cut++;
+      if (d?.responseBody !== undefined && isCut(d.responseBody, d.responseBodySize)) cut++;
       return d;
     },
     clean,
