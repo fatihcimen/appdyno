@@ -109,6 +109,7 @@
 - With a larger text size the paths in the Inspector's Network pane grow as their figures do, and OPTIONS is no longer cut there.
 - In a device's own window its name stands by the window's buttons. A line for a sidebar that window does not have stood between them, and the device's shadow fell upward.
 - With the Network list grouped by endpoint, how long the calls took and how many there were stand under **Duration** and **Started**. Each stood under the column beside its own.
+- A rule written under the list in a low window has the room of all but four requests. Its host and path were scrolled out of sight.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
 - A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.

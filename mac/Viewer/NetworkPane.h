@@ -9,8 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// The width a card in the pane's middle is read at: the one that starts a capture, and the iPhone's under it.
 static const double kCardWide = 560;
 
-/// What a HAR file does not take, said where a deed on one of its requests is off: by the capture it needs, or, for a
-/// rule made of its answer, by the window that can.
+/// What a HAR file does not take, where a deed on one of its requests is off: what it needs, or the window that can.
 static NSString *const kHarOnly = @"A HAR file is read-only. Repeating and pausing require an active capture.";
 static NSString *const kHarNoRule = @"To mock an answer from this file, open it in a device's Network window.";
 
@@ -122,8 +121,9 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSString *_writtenBeside;
   /// The request a rule would take that Show last brought into sight.
   NSString *_takenShown;
-  /// The card under the list, as a person chose.
-  BOOL _under;
+  /// The card under the list, as a person chose; and a rule's form open, with where the line stood as it opened.
+  BOOL _under, _formOpen;
+  CGFloat _lineBefore;
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
   /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
   BOOL _wasProbe, _own;
@@ -251,6 +251,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Where the line between the two stands, and it moved there, as far as both have the room they need.
 - (CGFloat)lineAt;
 - (void)setLine:(CGFloat)at;
+- (void)formOpens:(BOOL)opens;
 @end
 
 /// What a person does in it.
