@@ -187,8 +187,8 @@ async function passThrough(p: ProxyState, url: URL, client: Socket, head: Buffer
         server.destroy();
         end(FAILED.cut);
       }
-    });
-    server.once('close', () => {
+      // once its last part is with the app: the server may have closed while that part still waited
+    }).then(() => {
       client.end();
       end();
     });

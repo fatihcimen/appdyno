@@ -168,7 +168,8 @@ export async function upgrade(
     closed();
   });
   server.once('close', () => {
-    client.destroy();
+    // what the server said last goes to the app first
+    client.destroySoon();
     closed();
   });
   const lines = [`${method} ${url.pathname}${url.search} HTTP/1.1`];
