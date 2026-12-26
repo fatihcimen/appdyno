@@ -1,7 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { isTypeAliasDeclaration } from 'typescript/ast';
+import {
+  API,
+  isStringLiteralType,
+  ModuleKind,
+  ModuleResolutionKind,
+  type Type,
+} from 'typescript/sync';
+import { afterAll, assert, describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
 import { STEP_IDS, VIEWER_OPS } from '../src/index.js';
 import { viewerFiles, viewerSource } from '@appdyno/testing/viewer-sources.js';
@@ -35,25 +42,43 @@ describe("the viewer's wire", () => {
   });
 });
 
-/** Each member of one of the wire's types by its name, with its fields; an open one, of an index signature, has none. */
-function fieldsOf(alias: 'ViewerMessage' | 'ViewerOrder') {
-  const file = join(root, 'packages/core/src/mirror/viewer-wire.ts');
-  const program = ts.createProgram([file], {
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+// one process of the compiler for the types below
+const api = new API();
+afterAll(() => {
+  api.close();
+});
+
+/** A type a file of the wire declares, with the checker that reads it. */
+function declaredIn(path: string, alias: string) {
+  const file = join(root, path);
+  const program = api.createProgram([file], {
+    module: ModuleKind.NodeNext,
+    moduleResolution: ModuleResolutionKind.NodeNext,
     strict: true,
     noEmit: true,
     types: [],
   });
-  const checker = program.getTypeChecker();
-  const declared = must(program.getSourceFile(file), 'the wire').statements.find(
-    (s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === alias,
-  );
-  const type = checker.getTypeAtLocation(must(declared, alias).name);
+  const { checker } = program.getProject();
+  const declared = must(program.getSourceFile(file), path)
+    .statements.filter(isTypeAliasDeclaration)
+    .find((s) => s.name.text === alias);
+  return { checker, type: checker.getTypeAtLocation(must(declared, alias).name) };
+}
+
+const membersOf = (type: Type) => (type.isUnionType() ? type.getTypes() : [type]);
+
+/** The one string a type is. */
+function wordOf(type: Type): string {
+  assert(isStringLiteralType(type));
+  return type.value;
+}
+
+/** Each member of one of the wire's types by its name, with its fields; an open one, of an index signature, has none. */
+function fieldsOf(alias: 'ViewerMessage' | 'ViewerOrder') {
+  const { checker, type } = declaredIn('packages/core/src/mirror/viewer-wire.ts', alias);
   const fields = new Map<string, Set<string> | 'open'>();
-  for (const member of type.isUnion() ? type.types : [type]) {
-    const op = checker.getTypeOfSymbol(must(member.getProperty('op'), 'its op'));
-    const name = (op as ts.StringLiteralType).value;
+  for (const member of membersOf(type)) {
+    const name = wordOf(checker.getTypeOfSymbol(must(member.getProperty('op'), 'its op')));
     const own = checker
       .getPropertiesOfType(member)
       .map((p) => p.name)
@@ -133,23 +158,10 @@ describe("the fields of the viewer's wire", () => {
 
 /** The names a `control` may have, of the wire's type. */
 function controlNames(): string[] {
-  const file = join(root, 'packages/core/src/mirror/control-wire.ts');
-  const program = ts.createProgram([file], {
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
-    strict: true,
-    noEmit: true,
-    types: [],
-  });
-  const checker = program.getTypeChecker();
-  const declared = must(program.getSourceFile(file), 'the controls').statements.find(
-    (s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === 'Control',
+  const { checker, type } = declaredIn('packages/core/src/mirror/control-wire.ts', 'Control');
+  const names = membersOf(type).flatMap((member) =>
+    membersOf(checker.getTypeOfSymbol(must(member.getProperty('name'), 'its name'))).map(wordOf),
   );
-  const type = checker.getTypeAtLocation(must(declared, 'Control').name);
-  const names = (type.isUnion() ? type.types : [type]).flatMap((member) => {
-    const name = checker.getTypeOfSymbol(must(member.getProperty('name'), 'its name'));
-    return (name.isUnion() ? name.types : [name]).map((n) => (n as ts.StringLiteralType).value);
-  });
   return [...new Set(names)].sort();
 }
 

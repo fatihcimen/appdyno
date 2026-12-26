@@ -38,7 +38,7 @@ export async function recordTimeline(ops: Ops, { during, dir, log }: TimelineRun
   let failed: unknown;
   await during(ops).catch((e: unknown) => (failed = e));
   log(await say(ops, 'record_session', { kind: 'timeline', action: 'stop' }));
-  // eslint-disable-next-line @typescript-eslint/only-throw-error -- what failed during it, thrown on as it came
+  // oxlint-disable-next-line typescript/only-throw-error -- what failed during it, thrown on as it came
   if (failed !== undefined) throw failed;
 }
 

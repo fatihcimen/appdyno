@@ -26,7 +26,7 @@ export function holdsText(now: string, before: string, text: string, replace: bo
 }
 
 /** Whether a US keyboard has every character of the text. */
-// eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+// oxlint-disable-next-line typescript/no-misused-spread -- a key types one code point
 export const typesByKeys = (text: string) => [...text].every((c) => usageOf(c));
 
 const inside = (n: Node, p: Point) =>

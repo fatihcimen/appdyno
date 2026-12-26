@@ -345,7 +345,7 @@ export class PhoneStream {
         undefined,
         WATCH_MS * 4,
       );
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a stop while it asked
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- a stop while it asked
       if (status.running === false && !this.stopped) this.onLost('the phone ended the stream');
     } catch {
       // the tunnel's end says this too, and a slow answer is no end

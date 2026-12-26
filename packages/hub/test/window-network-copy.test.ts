@@ -167,7 +167,7 @@ describe('two requests compared in the Network pane', () => {
     const lines = places()?.map(line) ?? [];
     // the headers of these two are alike, which the pane lists apart
     expect([`0 → 1: ${lines.length} differ`, ...lines]).toEqual(
-      (data?.detail as string[]).slice(1),
+      (data?.detail as string[] | undefined)?.slice(1),
     );
     expect(lines).toContain('response.token: ••• → •••');
     expect(lines).toContain('request.user: "grace" → "ada"');

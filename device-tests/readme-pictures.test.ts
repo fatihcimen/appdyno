@@ -185,9 +185,9 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
     }, FIRST_MS);
 
     afterAll(async () => {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       await agent?.client.close();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       v?.link.send({ op: 'quit' });
       await done;
       ctx.close();
@@ -396,9 +396,9 @@ describe.runIf(folder && udid && parts.has('windows'))(
 
     afterAll(async () => {
       // closed already where beforeAll ran to its end
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       await agent?.client.close().catch(() => undefined);
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       ctx?.close();
     });
 

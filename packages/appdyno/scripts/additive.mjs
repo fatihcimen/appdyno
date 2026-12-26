@@ -2,7 +2,8 @@
 // which is what docs/reference/library.md promises of a minor release.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ts from 'typescript';
+import { isInterfaceDeclaration, isTypeAliasDeclaration } from 'typescript/ast';
+import { API, ModuleKind, ModuleResolutionKind, SymbolFlags } from 'typescript/sync';
 import { checkAsStranger } from './stranger.mjs';
 
 /** The name the earlier package is installed under, beside this one, in a stranger's project. */
@@ -40,30 +41,36 @@ export function install(project, name, types) {
  * @param {string} file
  */
 function exportsOf(file) {
-  const program = ts.createProgram([file], {
-    noEmit: true,
-    types: [],
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
-  });
-  const checker = program.getTypeChecker();
-  const source = program.getSourceFile(file);
-  const module = source && checker.getSymbolAtLocation(source);
-  if (!module) throw new Error(`${file} exports nothing`);
-  return checker.getExportsOfModule(module).map((s) => {
-    const real = s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s;
-    const declared = real.declarations?.find(
-      (d) => ts.isTypeAliasDeclaration(d) || ts.isInterfaceDeclaration(d),
-    );
-    const type = checker.getDeclaredTypeOfSymbol(real);
-    return {
-      name: s.name,
-      value: (real.flags & ts.SymbolFlags.Value) !== 0,
-      params: declared?.typeParameters?.length ?? 0,
-      tools: s.name === TOOLS ? checker.getPropertiesOfType(type).map((p) => p.name) : undefined,
-      calls: checker.getPropertyOfType(type, CALL) !== undefined,
-    };
-  });
+  // the compiler runs as a process of its own, which ends with this
+  const api = new API();
+  try {
+    const program = api.createProgram([file], {
+      noEmit: true,
+      types: [],
+      module: ModuleKind.NodeNext,
+      moduleResolution: ModuleResolutionKind.NodeNext,
+    });
+    const { checker } = program.getProject();
+    const source = program.getSourceFile(file);
+    const module = source && checker.getSymbolAtLocation(source);
+    if (!module) throw new Error(`${file} exports nothing`);
+    return checker.getExportsOfModule(module).map((s) => {
+      const real = s.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s;
+      const declared = real.declarations
+        .map((d) => d.resolve())
+        .find((d) => d !== undefined && (isTypeAliasDeclaration(d) || isInterfaceDeclaration(d)));
+      const type = checker.getDeclaredTypeOfSymbol(real);
+      return {
+        name: s.name,
+        value: (real.flags & SymbolFlags.Value) !== 0,
+        params: declared?.typeParameters?.length ?? 0,
+        tools: s.name === TOOLS ? checker.getPropertiesOfType(type).map((p) => p.name) : undefined,
+        calls: checker.getPropertyOfType(type, CALL) !== undefined,
+      };
+    });
+  } finally {
+    api.close();
+  }
 }
 
 /**
