@@ -95,7 +95,7 @@ const IOS_27: LeanList = {
       why: "the home screen's widgets, Live Activities and the gallery of wallpapers, some 30 processes that draw what no app under test shows; the wallpaper chosen is drawn as before",
       stops:
         "widgets stay empty, an app's own too, and Live Activities and the wallpaper gallery do not show",
-      measured: 'about 1.9 GB less, measured together with one Maps service',
+      measured: 'about 1.9 GB, measured together with one Maps service',
       jobs: apple('chronod', 'liveactivitiesd', 'PosterBoard'),
     },
     {
