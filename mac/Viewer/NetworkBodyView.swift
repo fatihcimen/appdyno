@@ -169,7 +169,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
     kind.append(MVNetworkSize(size > 0 ? size : Double(text?.length ?? 0)))
     part = pictured ? 0 : (parts[answer ? "responseBodyKept" : "requestBodyKept"] as? NSNumber)?.doubleValue ?? 0
     if answer, MVNetworkEndOf(entry) == .cut { kind.insert(MVWord("Cut off"), at: 0) }
-    what.stringValue = none.isEmpty ? kind.joined(separator: " · ") : ""
+    kinds = none.isEmpty ? kind : []
     why.say(none, on: self)
     drawn = pictured
     if changed || reshaped { stand(keeps: same) } else { seed() }

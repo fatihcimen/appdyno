@@ -43,17 +43,17 @@
 
 ### Changed
 
-- An answer's body, and a picture, is kept to 4 MB with `bodies`, and the Network window shows, searches and copies all of it. Past 64 kB an answer was cut and a picture left out, and nothing in the window said so. Of a longer one it says how much it shows. A capture has 40 MB for long answers and 40 MB for large pictures.
-- The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
-- A capture's log is read only for what is new in it. With 5,000 requests the Network list takes a third of the work it did, and an answer that names an action's requests no longer reads them all again.
-- A flow exported to Maestro YAML and imported again is the same flow. What Maestro's commands do not say of a step, as that a `type` names its field, stands above them in a comment, `# flow: …`, which Maestro passes over.
-- A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB.
 - The colours from blue to violet are on one kind of button alone, the one that begins something where there is nothing yet, as **Start** or **New Simulator…**. A window's main button is one blue, and a button that cannot be pressed is grey: a dimmed **Open** kept its colours and looked ready.
 - **Launch**, **Quit** and **Remove** stand at the end of the chosen app's row. They were at the pane's foot, far from the app they act on.
 - The buttons that are a symbol alone, the Inspector's tabs and the sections of a pane answer the pointer, and the plate under a section slides to the one chosen. With Reduce Motion it is there at once.
 - A device that takes a moment to connect has a spinner alone. A card said "Connecting" over the device, wider than a narrow one, while the window's bar said it too.
 - In **Goals** each act stands at the end of its row, and in **Tools** the fields of a form are of one width.
 - In **AI Clients** a settings file that cannot be edited has **Show in Finder**. What its reader made of it, as "Unexpected end of JSON input", is under the pointer.
+- An answer's body, and a picture, is kept to 4 MB with `bodies`, and the Network window shows, searches and copies all of it. Past 64 kB an answer was cut and a picture left out, and nothing in the window said so. Of a longer one it says how much it shows. A capture has 40 MB for long answers and 40 MB for large pictures.
+- The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
+- A capture's log is read only for what is new in it. With 5,000 requests the Network list takes a third of the work it did, and an answer that names an action's requests no longer reads them all again.
+- A flow exported to Maestro YAML and imported again is the same flow. What Maestro's commands do not say of a step, as that a `type` names its field, stands above them in a comment, `# flow: …`, which Maestro passes over.
+- A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
@@ -100,16 +100,16 @@
 ### Fixed
 
 - `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
-- An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
-- What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
-- An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
-- `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.
-- A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
 - **Performance** and **Steps** in the Inspector, and **Measure Journey**, have their symbols on macOS 13. They stood empty.
 - With a larger text size the paths in the Inspector's Network pane grow as their figures do, and OPTIONS is no longer cut there.
 - In a device's own window its name stands by the window's buttons. A line for a sidebar that window does not have stood between them, and the device's shadow fell upward.
 - With the Network list grouped by endpoint, how long the calls took and how many there were stand under **Duration** and **Started**. Each stood under the column beside its own.
 - A rule written under the list in a low window has the room of all but four requests. Its host and path were scrolled out of sight.
+- An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
+- What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
+- An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
+- `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.
+- A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
 - A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.
