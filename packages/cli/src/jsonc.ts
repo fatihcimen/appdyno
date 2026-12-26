@@ -172,16 +172,28 @@ function cut(text: string, open: number, { members }: Members, i: number) {
     : left;
 }
 
+/**
+ * Why `json` is none, and on which line of its file: `JSON.parse` may quote the text around the place, from 10 characters
+ * before it, and a person's keys stand there.
+ */
+const notJson = (e: unknown, json: string, text: string) =>
+  (e as Error).message.replace(
+    /, (\.{3})?"(.*)"(?:\.{3})? is not valid JSON$/s,
+    (_, cut: string | undefined, quoted: string) =>
+      cut ? ` in line ${text.slice(0, json.indexOf(quoted) + 10).split('\n').length}` : '',
+  );
+
 export function jsonEdit(strict: boolean) {
   /** The file as JSON, or the reason it is not; an empty file is an empty object. */
   function parsed(file: string) {
     const text = file.trim() === '' ? '{}\n' : file;
     const plain = strict ? text : uncommented(text);
+    const json = strict ? text : withoutTrailingCommas(plain);
     let root: unknown;
     try {
-      root = JSON.parse(strict ? text : withoutTrailingCommas(plain));
+      root = JSON.parse(json);
     } catch (e) {
-      throw new Error(`not JSON: ${(e as Error).message}`, { cause: e });
+      throw new Error(`not JSON: ${notJson(e, json, text)}`, { cause: e });
     }
     if (!isObject(root)) throw new Error('not a JSON object');
     return { text, plain, root, open: spaceAfter(plain, 0) };

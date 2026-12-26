@@ -143,6 +143,24 @@ describe('a JSON file', () => {
     expect(() => jsonEdit(true).read('{ "a": 1, }', 'a', 'b')).toThrow('not JSON');
     expect(jsonEdit(false).read('{ "a": { "b": 1 }, }', 'a', 'b')).toBe(1);
   });
+
+  // another server's keys stand in the same file
+  it.each([
+    ['{\n  "env": { "KEY": sk-live-0123456789 }\n}', "Unexpected token 's' in line 2"],
+    ['{\n  "env": { "KEY": "sk-live-0123456789" "B": "" }\n}', 'line 2'],
+    ['{"K":sk-live-0', "Unexpected token 's'"],
+    ['{"K":"sk-live-0', 'line 1'],
+  ])('says where it is not JSON, and nothing of what stands there: %j', (text, where) => {
+    const read = () => jsonEdit(true).read(text, 'a', 'b');
+    expect(read).toThrow('not JSON: ');
+    expect(read).toThrow(where);
+    expect(read).not.toThrow(/sk-|"K/);
+  });
+
+  it('counts the lines of its comments too', () => {
+    const text = '{\n/* one\n   two */\n  "env": { "KEY": sk-live-0123456789 }\n}';
+    expect(() => jsonEdit(false).read(text, 'a', 'b')).toThrow('in line 4');
+  });
 });
 
 describe('a TOML file', () => {
