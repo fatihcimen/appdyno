@@ -81,8 +81,9 @@
 
 ### Düzeltilenler
 
+- Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
-- **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emülatördeki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
+- **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emulator'daki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.
 - Duraklatılmış bir yanıtın başka bir başlığı değiştirildiğinde her `Set-Cookie` ayrı bir başlık olarak kalıyor. Hepsi tek başlıkta birleşiyordu ve uygulama tek, bozuk bir çerez saklıyordu.
 - Ağ penceresinde açık olan istek, süren yakalamanın isteği. Her yakalama isteklerini 0'dan numaralar; kart, yeni isteğin satırı yanında bir önceki yakalamanın aynı numaralı isteğini göstermeyi sürdürüyor, **cURL Olarak Kopyala** ise yenisini kopyalıyordu.
