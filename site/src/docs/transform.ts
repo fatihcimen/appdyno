@@ -57,6 +57,18 @@ const plain = (markdown: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/**
+ * Each table of a rendered page in a frame that scrolls by itself where the page is narrow, so the table keeps being
+ * one to a screen reader. `data-scrolls` is the name the frame has while it does scroll: what the columns hold.
+ */
+export const framed = (html: string) =>
+  html.replace(/<table>[^]*?<\/table>/g, (table) => {
+    const heads = [...table.matchAll(/<th\b[^>]*>([^]*?)<\/th>/g)]
+      .map(([, cell = '']) => cell.replace(/<[^>]+>/g, '').trim())
+      .filter(Boolean);
+    return `<div class="frame" data-scrolls="${heads.join(', ').replaceAll('"', '&quot;')}">${table}</div>`;
+  });
+
 const MAX_DESCRIPTION = 160;
 const cut = (text: string) =>
   text.length <= MAX_DESCRIPTION

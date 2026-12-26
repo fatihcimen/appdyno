@@ -35,6 +35,12 @@ const rest = guides
   .sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
 const pages = (names: string[]) => names.map((name) => `docs/guides/${name}`);
 
+/** Each example that has a page, the shop first. */
+const examples = readdirSync(new URL('../docs/examples/', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `docs/examples/${entry.name}`)
+  .sort();
+
 // the letters Turkish adds are in latin-ext
 const subsets: [string, ...string[]] = ['latin', 'latin-ext'];
 
@@ -84,18 +90,32 @@ export default defineConfig({
       disable404Route: true,
       components: {
         Footer: './src/components/starlight/Footer.astro',
+        Head: './src/components/starlight/Head.astro',
         SocialIcons: './src/components/starlight/SocialIcons.astro',
         Sidebar: './src/components/starlight/Sidebar.astro',
       },
       // code stays on a dark ground in both looks, as the site's own terminal does
-      expressiveCode: { themes: ['starlight-dark'], styleOverrides: { codeBackground: '#0b0e1f' } },
+      expressiveCode: {
+        themes: ['starlight-dark'],
+        styleOverrides: {
+          codeBackground: '#0b0e1f',
+          borderColor: '#252a4d',
+          borderRadius: '10px',
+          frames: {
+            terminalBackground: '#0b0e1f',
+            terminalTitlebarBackground: '#0b0e1f',
+            terminalTitlebarBorderBottomColor: '#252a4d',
+            frameBoxShadowCssValue: 'none',
+          },
+        },
+      },
       customCss: ['./src/styles/docs.css'],
       sidebar: [
         { ...group('start'), items: pages(START) },
         { ...group('devices'), items: pages(DEVICES) },
         { ...group('guides'), items: pages(rest) },
         { ...group('reference'), items: [{ autogenerate: { directory: 'docs/reference' } }] },
-        { ...group('examples'), items: [{ autogenerate: { directory: 'docs/examples' } }] },
+        { ...group('examples'), items: examples },
         { ...group('architecture'), items: ['docs/architecture'] },
         { ...group('upgrading'), collapsed: true, items: pages(upgrades) },
       ],

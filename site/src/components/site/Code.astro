@@ -13,7 +13,7 @@ const { t, text, label } = Astro.props;
 
 {/* a block of text to paste, with a button that copies it whole */}
 <div class="code">
-  <pre><code>{text}</code></pre>
+  <pre data-scrolls={label}><code>{text}</code></pre>
   <button type="button" data-copy={text} data-copied={t.install.copied} aria-label={`${t.install.copy}: ${label}`}
     >{t.install.copy}</button
   >
