@@ -15,9 +15,15 @@ const CODES: Record<string, ErrorCode> = {
   'script timeout': 'TIMEOUT',
 };
 
-/** What says that the session is over, and not this one command: the hub's word for it, or a service's own. */
+/**
+ * What says that the session is over, and not this one command: Appium's own words, for an answer that gives no error of
+ * WebDriver's, or a code of BrowserStack's. No looser: an app's alert is quoted in a refusal, and may say that its own
+ * session timed out.
+ * https://github.com/appium/appium/blob/master/packages/base-driver/lib/protocol/errors.ts (NoSuchDriverError)
+ * https://www.browserstack.com/docs/app-automate/appium/error-codes
+ */
 const OVER =
-  /invalid session id|IDLE_TIMEOUT|SESSION_LIMIT|SO_TIMEOUT|session.{0,40}(terminated|not started|timed out)|terminated because/i;
+  /^A session is either terminated or not started|BROWSERSTACK_(IDLE_TIMEOUT|SESSION_LIMIT_REACHED|SO_TIMEOUT|UI_STOPPED)/;
 
 /** The device's session has ended at the service: `DEVICE_GONE`, which no second try mends. */
 export class SessionOver extends DeviceError {
@@ -34,7 +40,7 @@ export function valueOf({ status, body }: Answer): unknown {
       ? (body as { value?: unknown }).value
       : undefined;
   const said = (saidIn(body) ?? `HTTP ${status}`).split('\n')[0] ?? '';
-  if (OVER.test(`${error ?? ''} ${said}`)) throw new SessionOver(said);
+  if (error === 'invalid session id' || OVER.test(said)) throw new SessionOver(said);
   throw new DeviceError(
     CODES[error ?? ''] ?? 'INTERNAL',
     `the device refused: ${said.slice(0, 400)}`,

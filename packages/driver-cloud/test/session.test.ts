@@ -99,8 +99,27 @@ describe('a session that ends by itself', () => {
       /^DEVICE_GONE: .*ended by BrowserStack: \[BROWSERSTACK_IDLE_TIMEOUT\]/,
     );
     await s.start('bs://app0');
-    fake.end(must(fake.open[0], 'it'), 'lost');
+    const message = '[BROWSERSTACK_UI_STOPPED] The session was manually stopped from the dashboard';
+    fake.trouble.command = { error: 'unknown error', message };
+    expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE: .*UI_STOPPED/);
+    await s.start('bs://app0');
+    fake.end(must(fake.open.at(-1), 'it'), 'lost');
     expect(await refused(s.send('GET', 'source'))).toContain('terminated or not started');
+  });
+});
+
+describe('a refusal while the session runs on', () => {
+  it.each([
+    ['unexpected alert open', 'Modal dialog present with text: Your session has timed out'],
+    ['unknown error', 'Xcode was terminated because of a session of its own'],
+    ['timeout', 'The session of the app was not started in 20000 ms'],
+  ])('is its own, whatever it says of a session: %s, %s', async (error, message) => {
+    const s = session();
+    await s.start('bs://app0');
+    fake.trouble.command = { error, message };
+    expect(await refused(s.send('POST', 'actions'))).toMatch(/^\w+: the device refused: /);
+    expect(await s.send('GET', 'orientation')).toBe('PORTRAIT');
+    expect(fake.open).toHaveLength(1);
   });
 });
 
