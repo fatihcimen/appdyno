@@ -81,6 +81,7 @@
 
 ### Düzeltilenler
 
+- Kütüphaneyi kullanan bir program `close()` sonrasında, bir okuma sürüyor olsa da bitiyor. Okumanın sonraki adımı cihazdaki ajana yeniden bağlanıyor, o bağlantıyı kapatan olmuyor ve program sonsuza dek açık kalıyordu.
 - `until` ve bir `role` ile `swipe_screen`, sözcükleri başka bir role ile geçtiğinde bunu söylüyor. `heading` olarak istenen bir web sayfası başlığı sayfanın sonuna kadar geçiliyor, ekranda durmuş olduğu söylenmeden bulunamadı deniyordu.
 - Android'de `measure_performance` `snapshot`, bir uygulama belleğini ve CPU'sunu okuduğu ana sürecinden başka süreçler de çalıştırdığında bunu söylüyor: bir tarayıcı 187 MB okunuyordu, öteki dört süreci ise bundan fazlasını tutuyordu. Dışarıda bırakıldıklarını hiçbir şey söylemiyordu.
 - Bir okuma, web sayfası ilk ekranının ötesine kaydırıldıktan sonra da sözcüklerini listeliyor. `height: 100%` gibi gövdesi bir ekran boyunda olan bir sayfada, Android'de kendi motoruyla gelen bir tarayıcı yalnızca sayfanın adını veriyor, `until` ile `swipe_screen` de listenin kaymadığını söylüyordu.

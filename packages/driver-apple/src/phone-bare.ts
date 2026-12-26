@@ -174,8 +174,8 @@ export class IosBarePhone extends IosPhoneDevice {
     return Promise.resolve(undefined);
   }
 
-  override close() {
-    super.close();
+  override close(forGood = false) {
+    super.close(forGood);
     this.dropLink();
   }
 

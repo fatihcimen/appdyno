@@ -103,7 +103,7 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
     }
   })();
   const letGo = () => {
-    device.close();
+    device.close(true);
     if (held) release(serial);
     held = false;
   };

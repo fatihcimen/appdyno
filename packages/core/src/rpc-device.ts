@@ -162,6 +162,8 @@ export abstract class RpcDevice extends DeviceActions {
     return was?.pkg === pkg ? was.began : false;
   }
 
+  private closedForGood = false;
+
   /** Counts `close`: what began before one must not connect, as nothing would then close that connection. */
   private closes = 0;
 
@@ -188,6 +190,7 @@ export abstract class RpcDevice extends DeviceActions {
 
   protected ensure(): Promise<RpcClient> {
     if (this.rpc && !this.rpc.closed) return Promise.resolve(this.rpc);
+    if (this.closedForGood) return Promise.reject(closedHere());
     // one that closed while nothing was asked of it: why the next is another (this process lets go of it by `close`)
     if (this.rpc) this.goneWhy ??= this.rpc.closedWhy;
     this.connecting ??= this.connect().finally(() => (this.connecting = undefined));
@@ -366,7 +369,8 @@ export abstract class RpcDevice extends DeviceActions {
   }
 
   /** Closes the connection; what runs on the device stays for the next host. */
-  close() {
+  close(forGood = false) {
+    this.closedForGood ||= forGood;
     this.closes++;
     this.rpc?.close();
     this.rpc = undefined;

@@ -308,6 +308,15 @@ describe('a device through its agent', () => {
       expect((await d.tree()).nodes.length).toBeGreaterThan(0);
       expect(d.connects).toBe(2);
     });
+
+    it('connects for nothing asked after it was closed for good, as by a read of several steps', async () => {
+      const d = new TestDevice([{ 'tree.get': tree }, { 'tree.get': tree }]);
+      await d.open();
+      d.close(true);
+      await expect(d.tree()).rejects.toMatchObject({ code: 'AGENT_UNAVAILABLE' });
+      await expect(d.open()).rejects.toMatchObject({ code: 'AGENT_UNAVAILABLE' });
+      expect(d.connects).toBe(1);
+    });
   });
 
   it('does not ask again for an action: it may have happened', async () => {

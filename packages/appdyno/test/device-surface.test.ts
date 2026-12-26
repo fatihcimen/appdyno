@@ -36,6 +36,14 @@ beforeEach(() => {
 
 const opened = () => openDevice(SERIAL, { app: 'dev.app', share: true });
 
+it('closes the device for good: a read under way opens no connection that would keep the program from ending', async () => {
+  const closed = vi.fn();
+  device.close = closed;
+  const d = await opened();
+  await d.close();
+  expect(closed).toHaveBeenCalledExactlyOnceWith(true);
+});
+
 describe('an element of a read', () => {
   it('names its nearest listed ancestor, its app and its place in the reading order', async () => {
     device.screen = 'settings';
