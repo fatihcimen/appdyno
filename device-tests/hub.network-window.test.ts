@@ -410,10 +410,14 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       await ok('press_key', { key: 'home' });
       await click('networkGo');
       // the request kept above goes with the list, which the window asks about first
-      await within('the question about it', OPENED_MS, Date.now(), (p) =>
-        p.some((x) => x.text === 'Start Without Saving'),
-      );
-      await click('networkStartNow');
+      const asks = (p: Part[]) => p.some((x) => x.text === 'Start Without Saving');
+      await within('the question about it', OPENED_MS, Date.now(), asks);
+      // a sheet takes no click while it slides in: one is sent until it has gone
+      await until('its answer', async () => {
+        poke({ clickOn: 'networkStartNow' });
+        await quiet(500);
+        return !asks(await shown());
+      });
       await within('why, in words a person can act on', LISTED_MS * 5, Date.now(), (p) =>
         p.some((x) => x.text.includes('requests show only from a debuggable build')),
       );

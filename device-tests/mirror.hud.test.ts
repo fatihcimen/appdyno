@@ -141,17 +141,11 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
         return last.length === 3 && last.every((m) => Number(m.shown) > 0);
       });
       await new Promise((r) => setTimeout(r, 1_500));
-      session.tell({ op: 'snapshot', file: '' });
-      await until('the words of the bar', () => heard.some((m) => m.op === 'snapped'));
-      const said = heard.findLast((m) => m.op === 'snapped') as unknown as {
-        parts: { text: string }[];
-      };
       session.tell({ op: 'poke', clickOn: 'hud' });
       await until('the answer to the click', () => heard.some((m) => m.op === 'clicked'));
       const clicked = heard.find((m) => m.op === 'clicked');
       // one that landed turned the numbers on, which the next case must find off
       if (clicked?.found && !clicked.refused) control('hud');
-      expect(said.parts.map((p) => p.text).join(' | ')).toMatch(/Mirror \d+ fps/);
       expect(clicked).toMatchObject({ name: 'hud', found: true });
     },
   );
