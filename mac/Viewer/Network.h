@@ -183,6 +183,8 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 - (void)showEntry:(NSDictionary *)entry reading:(BOOL)reading;
 /// Its parts, as the parent gives them.
 - (void)showParts:(NSDictionary *)parts;
+/// Its parts gone from it, and what it was compared by: real values, which a capture that ended shows no longer.
+- (void)forgetParts;
 /// A capture runs, so that the request can be copied and mocked; and real values show.
 @property(nonatomic) BOOL live, real;
 /// Why it has no headers and bodies to show, where the pane knows: the capture ended, or was started without them.

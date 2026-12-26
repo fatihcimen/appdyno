@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- Real values in the Network window go from every card as the capture ends. A request in a window of its own, and the card beside the list, kept them on screen with **Show Real Values** off.
 - **Update Baseline…** in the Accessibility pane writes the file its question named. Another app that came to the front and was checked while the question was open had its own baseline file written.
 - **Add File…** in the Data pane asks before it replaces a file in an app with more than 2,000 files and folders too. The pane lists the first 2,000, and a file of one name past them was replaced with no question.
 - **Remove…**, **Add File…** and its **Replace** in the Data pane act on what they were asked of. While the question or the file panel was open the app could write its data, and the pane read it again: Remove then did nothing, and a file meant for a folder went to the top one, or to the app that had come in front.

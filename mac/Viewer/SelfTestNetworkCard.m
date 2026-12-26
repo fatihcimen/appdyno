@@ -180,6 +180,59 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVCheckNetworkViews(window, pane, parts);
 }
 
+/// The words of a request's card in the window of its own.
+static NSString *ownText(MVNetworkPane *pane, NSString *key) {
+  for (NSView *view in pane.requestWindows[key].contentView.subviews)
+    if ([view isKindOfClass:MVNetworkDetailView.class]) return [NSString stringWithFormat:@"%@ %@", ((MVNetworkDetailView *)view).head, ((MVNetworkDetailView *)view).text];
+  return @"";
+}
+
+/// Real values go from every card as the capture they showed in ends: the pane's own button no longer says they show, and
+/// a request in a window of its own went on showing them. Asked for again, hidden, where the capture was kept.
+static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSDictionary *of = @{@"id": @41,
+                       @"method": @"GET",
+                       @"url": @"https://a.test/kept",
+                       @"status": @200,
+                       @"ms": @3};
+  NSDictionary *real = @{@"id": @41,
+                         @"kept": @YES,
+                         @"request": of,
+                         @"requestHeaders": @[],
+                         @"responseHeaders": @[@{@"name": @"X-Session", @"value": @"s3cret-of-41"}],
+                         @"responseBody": @"{\"session\":\"s3cret-of-41\"}"};
+  for (NSNumber *kept in @[@YES, @NO]) {
+    [pane show:@{@"op": @"network",
+                 @"capturing": @"probe",
+                 @"since": @1793000000000,
+                 @"bodies": @YES,
+                 @"entries": @[of]}];
+    MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /kept");
+    MVPump(0.1);
+    [pane choose:@"networkRequestWindow"];
+    [pane choose:@"networkReal"];
+    [pane show:@{@"op": @"network", @"detail": real}];
+    BOOL shown = [ownText(pane, @"41") containsString:@"s3cret"] && [pane.detail containsString:@"s3cret"];
+    [sent removeAllObjects];
+    [pane show:@{@"op": @"network",
+                 @"capturing": @NO,
+                 @"was": @"probe",
+                 @"kept": kept,
+                 @"bodies": kept,
+                 @"ways": @[@"probe"],
+                 @"entries": @[of],
+                 @"total": @1}];
+    MVPump(0.05);
+    NSString *left = [NSString stringWithFormat:@"%@ | %@", ownText(pane, @"41"), pane.detail];
+    BOOL asked = [sent containsObject:@{@"op": @"control",
+                                        @"name": @"networkDetail",
+                                        @"id": @41}];
+    MVCheck([NSString stringWithFormat:@"%@: real values go from each card as the capture ends, and what was kept is asked for again, hidden", kept.boolValue ? @"kept" : @"not kept"], shown && !pane.real && ![left containsString:@"s3cret"] && asked == kept.boolValue, [NSString stringWithFormat:@"shown %d, %@, sent %@", shown, left, sent]);
+    [pane.requestWindows[@"41"] close];
+    MVPump(0.05);
+  }
+}
+
 void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSArray<NSDictionary *> *left = @[@{@"id": @41,
                                       @"method": @"GET",
@@ -212,6 +265,7 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
                @"ways": @[@"probe"]}];
   [pane choose:@"networkSave"];
   MVCheck(@"kept: cleared, nothing is left to save", sent.count == 3 && !MVNetworkOffers(pane, @"networkSave") && pane.rows.count == 0, sent.description);
+  checkRealEnds(pane, sent);
 }
 
 /// The words that show under a view.

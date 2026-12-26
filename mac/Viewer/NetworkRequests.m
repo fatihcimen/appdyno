@@ -242,7 +242,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     next[@"came"] = MVNetworkCame(e, _acts);
     open.entry = next;
     [self setOut:open.card key:open.key entry:open.entry];
-    [open.card showEntry:open.entry reading:NO];
+    [open.card showEntry:open.entry reading:_keeps];
     [open askHeld];
     [open follow];
   }
@@ -253,6 +253,14 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   for (MVNetworkRequestWindow *open in _windows.allValues) open.heldAsked = nil;
   if (!_keeps) return;
   for (NSString *key in _windows) [self askWhole:key];
+}
+
+/// Real values go with the capture they showed in, from every card: what was kept of it is asked for again, hidden.
+- (void)hideReal {
+  self.real = NO;
+  [_detailView forgetParts];
+  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card forgetParts];
+  [self askRequests];
 }
 
 - (void)closeRequests {

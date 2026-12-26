@@ -350,6 +350,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Each window's request as the list now has it, its messages followed; asked for whole again, as real values show or hide.
 - (void)followRequests;
 - (void)askRequests;
+- (void)hideReal;
 - (void)closeRequests;
 - (void)requestClosed:(NSString *)key;
 /// The request that key names, as its own window has it where the list no longer does.
