@@ -100,6 +100,19 @@ describe('a device service in the tools', () => {
     expect(fake.open).toEqual([]);
   });
 
+  it('ends every billed session at once, before a device here is waited for', async () => {
+    const { ctx, call } = server();
+    await call('use_device', { device: 'emulator-5554' });
+    const slow = { leaves: true, leave: () => new Promise((r) => setTimeout(r, 1_500)) };
+    Object.assign((await ctx.session()).device, slow);
+    for (const device of [PIXEL, 'browserstack:Samsung Galaxy S25-15.0'])
+      await call('manage_app', { action: 'install', path: buildFile('shop.apk'), device });
+    expect(fake.open).toHaveLength(2);
+    const ends = ctx.end();
+    await vi.waitFor(() => expect(fake.open).toEqual([]), { timeout: 1_000 });
+    await ends;
+  });
+
   it('turns the screen and leaves nothing to put back once the device was given back', async () => {
     const { call } = server();
     await call('use_device', { device: PIXEL });
