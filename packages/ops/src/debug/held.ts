@@ -189,18 +189,20 @@ export const once = (ctx: ServerContext, s: Session, app: string, ask: Ask) =>
     }
   });
 
+const onAnother = (app: string) =>
+  new DeviceError(
+    'INVALID_ARGUMENT',
+    `the debugger is on ${app}, and only one app of a device is in it at a time`,
+    `debug_app detach with app ${app} lets that one go`,
+  );
+
 /** `forNow`: for one ask, and so by this process, whoever asks. */
 async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false) {
   const { serial } = s.device;
   const now = held(serial);
   if (now?.app === app) return now;
   // a read of one app takes no other's breakpoints away
-  if (now && forNow)
-    throw new DeviceError(
-      'INVALID_ARGUMENT',
-      `the debugger is on ${now.app}, and only one app of a device is in it at a time`,
-      'debug_app detach lets that one go; then ask again',
-    );
+  if (now && forNow) throw onAnother(now.app);
   if (now) {
     checkApp(ctx.policy, now.app);
     await letGo(serial);
@@ -218,9 +220,10 @@ async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false
   return heldOn(serial, app);
 }
 
-/** Lets the app go, if one is debugged there: which it was. */
-export async function letGo(serial: string) {
+/** Lets the app go, if one is debugged there: which it was. With `app`, that one alone. */
+export async function letGo(serial: string, app?: string) {
   const now = held(serial);
+  if (now && app !== undefined && now.app !== app) throw onAnother(now.app);
   if (!now) {
     // one that ended by itself has nothing left to let go of
     endedOn(serial);
