@@ -43,10 +43,13 @@ export function oneOf<E extends Touchable>(hits: E[], index?: number): E | undef
   const placed = [...boxed.values()];
   const words = (e: E) => (e.whole ?? e.label).length;
   // a panel that takes a touch and is named by every row inside it, as a list's frame, holds a row's words among others':
-  // the row they name is meant, not the panel's middle, and two such rows are two targets
+  // the row they name is meant, not the panel's middle, and two such rows are two targets; the only row of such a list
+  // has all of its words, and is known by its place: as wide as the frame, whose middle is clear of it
+  const alone = (a: E, o: E) =>
+    words(a) === words(o) && a.rect.width >= o.rect.width * 0.9 && !holds(a.rect, o);
   const meant = (o: E): E | undefined => {
     const rows = placed.filter(
-      (a) => inside(a, o) && a.flags.includes('clickable') && words(a) < words(o),
+      (a) => inside(a, o) && a.flags.includes('clickable') && (words(a) < words(o) || alone(a, o)),
     );
     const [row, ...more] = rows.filter((a) => !rows.some((b) => inside(a, b)));
     if (!row) return o;
