@@ -95,7 +95,7 @@ Under an AA standard, a missed AAA criterion is named `advisory` and not counted
 | `contrast-pref-ignored`, `bold-pref-ignored`, `dark-unchanged` | best practice         | with `contrast`, `bold` or `dark`: under 0.1 % of the app window's pixels changed, the system's bars left out, for a person                                                     |
 | `layout-not-mirrored`, `clipped-long-text`                     | best practice         | a flow's `audit settings=rtl` or `long`: elements that kept their side right to left; a text cut in long pseudo-text                                                            |
 
-A finding's `rule` is its rule's id, as this table has it; a finding of iOS's own audit has `apple:` and the check's type, as `apple:hitRegion`.
+A finding's `rule` is its rule's id, as this table has it; a finding of iOS's own audit has `apple:` and the check's type, as `apple:hitRegion`. What that audit calls too small to tap and the tree gives no tap, as a sentence's own text, is a person's to decide.
 
 On iOS the system's own audit runs as well, and its findings join the list. In `scan.json`, a criterion that a rule tested and found nothing against says that further testing is needed: a pass is never claimed.
 

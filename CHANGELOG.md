@@ -106,6 +106,16 @@
 
 - An AVD made lean whose RAM you changed afterwards started with its sound and its window too, though they need no set amount. Now only its memory is as on a full one, and `appdyno emulator features` says why.
 - A note in the Mac app that nearly fit on a line could lose its last words. It has the line they need.
+- A read says what a web page holds and the accessibility tree does not also where the page gives it no id, as a button that is only a picture. Any listed element with no id of its own kept all such lines out.
+- On iOS a tap far down a long web page reaches the link it names. Once a page has been scrolled, iOS 27.2 tells each of its elements a thousandth further down than it is drawn: 72 pt at 71,000 of a long article, where the tap opened another link and the answer said `tapped` with the first one's name. A read, the accessibility check and typing have the places as drawn.
+- iOS's own audit names texts of a sentence as too small to tap, as a full stop between two links. `check_screen` leaves one that takes no tap to a person: it said that the text failed 2.5.8.
+- On iOS `web_elements`, `web_measure` and what a read adds from a page say where things are on the screen in an app whose web view runs on under its bars, as a browser's does. Each place was too high by the bars' height, so a tap there met something else.
+- A read on iOS has a text longer than the screen, at the part of it that shows. A long post that filled the screen was left out with no word, and a swipe that moved it said `no change seen`, or with `until` that the list did not move.
+- The rows of an iOS menu that scrolls are listed only where the menu shows them, and `swipe_screen` with `until` brings the next ones. A row past the menu's end was listed below it: a tap on it closed the menu, and the answer said `tapped`.
+- A read of a very long web page on iOS has the words on the screen. Of a page of more than 5,000 elements it gave the browser's own buttons and a heading, with nothing to say that the rest was cut.
+- On iOS a tap, a link or a launch that opens a web page of one paragraph, as an episode's notes, is answered once the page has settled. It waited 10 s for more to come, and said `the web page was still loading` with the paragraph listed below.
+- A tap on a web link that runs on under a button of the app's own bar says so: `whose middle is … which may take the touch`. The bar's button took it, and the answer named the link alone.
+- On an iPhone in a language other than English, a bar is no longer listed by its kind, as a text `Araç Çubuğu` at the top of a screen in Turkish.
 - `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
 - **Performance** and **Steps** in the Inspector, and **Measure Journey**, have their symbols on macOS 13. They stood empty.
 - With a larger text size the paths in the Inspector's Network pane grow as their figures do, and OPTIONS is no longer cut there.
@@ -133,16 +143,6 @@
 - What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
 - `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.
-- A read says again what a web page holds and the accessibility tree does not where the page gives it no id, as a button that is only a picture. Any listed element with no id of its own kept all such lines out.
-- On iOS a tap far down a long web page reaches the link it names. Once a page has been scrolled, iOS 27.2 tells each of its elements a thousandth further down than it is drawn: 72 pt at 71,000 of a long article, where the tap opened another link and the answer said `tapped` with the first one's name. A read, the accessibility check and typing have the places as drawn.
-- iOS's own audit names texts of a sentence as too small to tap, as a full stop between two links. `check_screen` leaves one that takes no tap to a person: it said that the text failed 2.5.8.
-- On iOS `web_elements`, `web_measure` and what a read adds from a page say where things are on the screen in an app whose web view runs on under its bars, as a browser's does. Each place was too high by the bars' height, so a tap there met something else.
-- A read on iOS has a text longer than the screen, at the part of it that shows. A long post that filled the screen was left out with no word, and a swipe that moved it said `no change seen`, or with `until` that the list did not move.
-- The rows of an iOS menu that scrolls are listed only where the menu shows them, and `swipe_screen` with `until` brings the next ones. A row past the menu's end was listed below it: a tap on it closed the menu, and the answer said `tapped`.
-- A read of a very long web page on iOS has the words on the screen. Of a page of more than 5,000 elements it gave the browser's own buttons and a heading, with nothing to say that the rest was cut.
-- On iOS a tap, a link or a launch that opens a web page of one paragraph, as an episode's notes, is answered once the page has settled. It waited 10 s for more to come, and said `the web page was still loading` with the paragraph listed below.
-- A tap on a web link that runs on under a button of the app's own bar says so: `whose middle is … which may take the touch`. The bar's button took it, and the answer named the link alone.
-- On an iPhone in a language other than English, a bar is no longer listed by its kind, as a text `Araç Çubuğu` at the top of a screen in Turkish.
 - A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.

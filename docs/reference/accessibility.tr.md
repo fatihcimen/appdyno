@@ -95,7 +95,7 @@ Bir AA standardında kaçırılan bir AAA ölçütü `advisory` diye adlandırı
 | `contrast-pref-ignored`, `bold-pref-ignored`, `dark-unchanged` | iyi uygulama          | `contrast`, `bold` ya da `dark` ile: sistem çubukları dışarıda bırakılarak uygulama penceresinin piksellerinin 0,1 %'inden azı değişti, bir kişiye kalır                                        |
 | `layout-not-mirrored`, `clipped-long-text`                     | iyi uygulama          | bir flow'un `audit settings=rtl` ya da `long` satırı: sağdan sola kendi tarafında kalan öğeler; uzun sahte metinde kesilen bir metin                                                            |
 
-Bir bulgunun `rule` alanı, bu tablodaki gibi, kuralının kimliğidir; iOS'un kendi denetiminin bir bulgusunda `apple:` ve denetimin türü vardır: `apple:hitRegion`.
+Bir bulgunun `rule` alanı, bu tablodaki gibi, kuralının kimliğidir; iOS'un kendi denetiminin bir bulgusunda `apple:` ve denetimin türü vardır: `apple:hitRegion`. O denetimin dokunmak için fazla küçük bulduğu, ağacın ise dokunulabilir göstermediği bir öğe, bir cümlenin kendi metni gibi, bir insanın kararına kalır.
 
 iOS'ta sistemin kendi denetimi de çalışır ve bulguları listeye katılır. `scan.json` içinde, bir kuralın sınayıp aykırı bir şey bulmadığı ölçüt daha fazla sınama gerektiğini söyler: geçtiği hiçbir zaman iddia edilmez.
 
