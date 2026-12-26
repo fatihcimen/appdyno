@@ -68,7 +68,9 @@ Bir crash breakpoint istemez: uygulamada bir hata ayıklayıcı varken uygulama,
 | `continue`               | uygulama çalışmayı sürdürür, breakpoint'leri kalır                        |
 | `detach`                 | hata ayıklayıcı gider, uygulama çalışmayı sürdürür                        |
 
-`evaluate` ve `--when` uygulamanızın içinde kod çalıştırır; bu kod içinde duranı değiştirebilir ya da gönderebilir. Her hata ayıklayıcı için bir kez bir kişiye sorulur, `--allow-data-loss` önceden izin verir, `--locked` reddeder: bkz. [Önce kişiye sorulanlar](approvals.tr.md).
+`evaluate` ve `--when` uygulamanızın içinde kod çalıştırır; bu kod içinde duranı değiştirebilir ya da gönderebilir. Bir simulator'ın uygulaması bu Mac'te çalışır, bu yüzden kod orada bu Mac'in dosyalarını da sizin gibi okuyabilir ve değiştirebilir.
+
+Her hata ayıklayıcı için bir kez bir kişiye sorulur. Bir simulator'da `--allow-build`, bir iPhone'da `--allow-data-loss all` önceden izin verir, `--locked` reddeder: bkz. [Önce kişiye sorulanlar](approvals.tr.md) ve [Ayrıntılarıyla güvenlik](security-details.tr.md#hata-ayıklayıcı).
 
 ## Uygulama dururken
 

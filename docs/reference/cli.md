@@ -194,14 +194,13 @@ What the server may touch:
 
 What goes ahead without asking a person:
 
-| flag                        | variable                            | what it does                                                                            |
-| --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all` |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values          |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | `manage_app build_and_run`, for a project in a folder the server may write in           |
-| `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | a phone of [BrowserStack or TestMu](../guides/cloud-phones.md), billed by the minute    |
-| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                              |
-| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                |
+| flag                        | variable                            | what it does                                                                                                                                        |
+| --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all`                                                             |
+| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values                                                                      |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | what runs on this Mac: `manage_app build_and_run`, for a project in a folder the server may write in, and `debug_app evaluate` in a simulator's app |
+| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                                                                                          |
+| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                                                                            |
 
 In CI, use `virtual`. `all` covers real phones: with `--allow-power all`, a touch on a phone's power-off, emergency-call or erase screen goes ahead with nobody asked. Give it only for a test phone that holds nothing you need.
 

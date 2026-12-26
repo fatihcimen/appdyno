@@ -26,16 +26,17 @@ The request for the simulator's helper is a download of a public file. GitHub se
 
 ## What listens, and for whom
 
-| part                       | where it listens                                      | who gets in                                                                  |
-| -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| the MCP server             | nowhere: it speaks over stdio                         | the client that started it                                                   |
-| `--http`                   | this Mac's loopback                                   | a request with the token, compared in constant time, and no foreign `Origin` |
-| the Android agent          | an abstract unix socket on the device, reached by adb | a connection with its launch token                                           |
-| the runner on a simulator  | `127.0.0.1` on this Mac                               | a connection with its launch token                                           |
-| the runner on an iPhone    | the phone's loopback, reached over USB                | a connection with its launch token. For a paired phone see [Wi-Fi](#wi-fi)   |
-| an emulator's picture      | that emulator's own gRPC port                         | whoever has its token, kept in a file only your user can read                |
-| a network capture's proxy  | this Mac's loopback, while the capture runs           | see [the network proxy](#appdynos-network-proxy)                             |
-| the card iPhone over Wi-Fi | one address of this Mac's, while the card is on       | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
+| part                           | where it listens                                         | who gets in                                                                  |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| the MCP server                 | nowhere: it speaks over stdio                            | the client that started it                                                   |
+| `--http`                       | this Mac's loopback                                      | a request with the token, compared in constant time, and no foreign `Origin` |
+| the Android agent              | an abstract unix socket on the device, reached by adb    | a connection with its launch token                                           |
+| the runner on a simulator      | `127.0.0.1` on this Mac                                  | a connection with its launch token                                           |
+| the runner on an iPhone        | the phone's loopback, reached over USB                   | a connection with its launch token. For a paired phone see [Wi-Fi](#wi-fi)   |
+| an emulator's picture          | that emulator's own gRPC port                            | whoever has its token, kept in a file only your user can read                |
+| a network capture's proxy      | this Mac's loopback, while the capture runs              | see [the network proxy](#appdynos-network-proxy)                             |
+| the debugger of a command line | a socket in a temporary folder, while an app is debugged | your user alone                                                              |
+| the card iPhone over Wi-Fi     | one address of this Mac's, while the card is on          | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
 
 The Android agent runs as the shell user. The window's viewer gets its token by its standard input, so the token is not in a list of processes.
 
@@ -163,8 +164,21 @@ Where a client on this Mac cannot ask, the Mac app shows a sheet with Allow Once
 - It builds only a project inside [the folders a tool writes in](#reading-and-writing-files).
 - `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), or `allowBuild: true` for `connect`, lets it build unasked: still only there, and not at all under `--allow-apps`.
 - `--allow-data-loss` and `--allow-power` do not allow it. They say what may happen to a device, not what may run on this Mac.
+- `--allow-build` also allows an expression in a simulator's app ahead: see [The debugger](#the-debugger).
 
 A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` asks, and `appdyno test` runs them with nothing asked. `fresh clear` empties an app's data: `run_flow` asks, and `appdyno test` says so and does it.
+
+## The debugger
+
+`debug_app` puts Xcode's own debugger, LLDB, on an app built for debugging. `--allow-apps` holds it as it holds any other call.
+
+- **What it reads.** The values of the variables where the app stopped, whatever they are. A value listed in `APPDYNO_SECRETS` is hidden, and so is one that looks like a credential. Any other password, token or name in a variable is shown as it is.
+- **What it runs.** `evaluate`, and `break` with `when`, run your agent's code in the app. LLDB's own commands are not taken there, as one of them opens a shell on this Mac.
+- **On a simulator that code runs on this Mac.** A simulator's app is a process of this Mac, and nothing keeps it to its container: in a test, an expression read and wrote a file outside it. So the limits on [reading and writing files](#reading-and-writing-files) do not hold it.
+- **Who allows it.** A person, once for each debugger. The yes ends with that debugger, and counts for no other app or device. Ahead, it is `--allow-build` on a simulator, as for a project's build, and `--allow-data-loss all` on an iPhone. `--locked` refuses it.
+- **What it leaves on the disk.** Which app is debugged, by which process, and the breakpoint it stands at, in the state folder's `debug/`. No value, and no words of the app.
+- **On a command line** a process of its own holds the debugger between commands. It listens on a socket in a temporary folder that only your user can open.
+- **A server that is killed leaves no app stopped.** A small process beside the debugger sees the server go, ends the debugger and lets the app run on.
 
 ## Wi-Fi
 
