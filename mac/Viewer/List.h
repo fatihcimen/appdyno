@@ -32,6 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, nullable) NSButton *press;
 @property(nonatomic) BOOL pressStays;
 @property(nonatomic, nullable) NSView *rest;
+/// Where its words end at the most, in a row whose end may hold what is done to it.
+@property(nonatomic, weak, nullable) NSLayoutConstraint *wordsEnd;
 - (void)choose:(BOOL)chosen;
 - (void)hover:(BOOL)over;
 @end
@@ -61,6 +63,8 @@ extern const CGFloat MVRowInset;
   BOOL _measuring;
   /// Whether the heights are being told: a fit asks them, which can measure a row and tell again within it.
   BOOL _telling;
+  /// What is done to the row chosen, which stands at its end.
+  NSView *_acts;
   /// What a row does as it is opened, where a list's rows open.
   void (^_opens)(MVRow *row);
 }
@@ -106,6 +110,13 @@ NSString *MVRowLooks(MVRow *row);
 - (void)lineClicked:(nullable id)sender;
 - (NSView *)hostCell:(MVRow *)row;
 - (NSView *)lineCell:(MVRow *)row;
+@end
+
+/// What is done to a row, on the row itself: one view of a pane's, at the end of the row chosen and in none while none is.
+@interface MVList (Acts)
+- (void)giveActs:(NSView *)acts;
+/// Moved to the row chosen now, or to its cell made again.
+- (void)moveActs;
 @end
 
 /// The hub's sidebar.
