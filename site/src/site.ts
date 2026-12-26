@@ -3,6 +3,8 @@ export const SITE = 'https://appdyno.dev';
 export const REPO = 'https://github.com/fatihcimen/appdyno';
 export const NPM = 'https://www.npmjs.com/package/appdyno';
 export const RELEASES = `${REPO}/releases`;
+/** The Mac app itself, of the latest release: each has its disk image under this name, from 1.6.2 on. */
+export const MAC_APP = `${RELEASES}/latest/download/Appdyno-arm64.dmg`;
 /**
  * The image a share of the landing page shows: the repository's own, served with the docs' images.
  * Each of the site's is its size.

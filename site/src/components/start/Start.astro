@@ -4,7 +4,7 @@ import { home } from '../../i18n/home/index.ts';
 import { words } from '../../i18n/index.ts';
 import { start } from '../../i18n/start/index.ts';
 import Page from '../../layouts/Page.astro';
-import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
+import { INSTALL, MAC_APP, pathIn, type Lang } from '../../site.ts';
 import Code from '../site/Code.astro';
 import Install from '../site/Install.astro';
 
@@ -108,7 +108,7 @@ const LIBRARY = [
           <p>{s.mac.text} {s.mac.needs}</p>
           <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
           <p class="links">
-            <a href={`${RELEASES}/latest`}>{s.mac.download}</a>
+            <a href={MAC_APP}>{s.mac.download}</a>
             <a href={doc('/mac/')}>{s.mac.link}</a>
           </p>
         </div>

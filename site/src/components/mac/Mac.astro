@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import { words } from '../../i18n/index.ts';
 import { mac } from '../../i18n/mac/index.ts';
 import Page from '../../layouts/Page.astro';
-import { RELEASES, pathIn, type Lang } from '../../site.ts';
+import { MAC_APP, pathIn, type Lang } from '../../site.ts';
 import Install from '../site/Install.astro';
 import { PICTURES, RECORDINGS } from './pictures.ts';
 
@@ -29,7 +29,7 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
       <div class="get">
         <h2 class="said">{m.get}</h2>
         <p>
-          <a class="btn" href={`${RELEASES}/latest`}>
+          <a class="btn" href={MAC_APP}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"></path></svg>
             {m.download}
           </a>
