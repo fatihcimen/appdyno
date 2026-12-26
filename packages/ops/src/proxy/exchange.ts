@@ -5,6 +5,7 @@ import type { Writable } from 'node:stream';
 import {
   BODY_CAP,
   sleep,
+  type NetworkControl,
   type NetworkEntry,
   type NetworkFail,
   type NetworkRule,
@@ -14,6 +15,7 @@ import { answered, failBefore } from './answer.js';
 import { requestSet, setHeaders } from './change.js';
 import { holding, holds, wentWith } from './hold.js';
 import { DOWN, Link } from './link.js';
+import { forward, lengthOf, letGo, readSent, textSent } from './sent.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
 import {
@@ -29,13 +31,6 @@ import {
   type ServerAnswer,
 } from './wire.js';
 
-/** A request's body whole: one no longer than the cap, as its length said. */
-async function whole(req: IncomingMessage) {
-  const parts: Buffer[] = [];
-  for await (const chunk of req as AsyncIterable<Buffer>) parts.push(chunk);
-  return Buffer.concat(parts);
-}
-
 /**
  * A request's first line, with what the app spoke to the proxy for it; and where it asks for a stream of events, that it
  * is one from its start, as its server may say so only later.
@@ -49,41 +44,6 @@ function begin(
   p.folder.line({ begin: b.n, at: b.started, method: b.method, url: b.url, proto });
   if (/text\/event-stream/i.test(valueOf(headers, 'accept') ?? ''))
     p.folder.line({ stream: b.n, at: b.started });
-}
-
-/**
- * A request's body read whole before it goes, where `read` says: none where it does not; null where the app went
- * before its body had all come, which its last line then says.
- */
-async function readFirst(p: ProxyState, req: IncomingMessage, begun: Begun, read: boolean) {
-  const sent = read ? await whole(req).catch(() => undefined) : undefined;
-  if (!read || sent) return sent;
-  p.folder.line(
-    lastLine(begun, { status: 0, bytes: 0, error: 'the app closed the connection before the end' }),
-  );
-  return null;
-}
-
-/** A request's body as it goes to its server: what was read first whole, else in parts, kept to the cap as they pass. */
-function forward(
-  req: IncomingMessage,
-  out: Writable,
-  request: Side,
-  keep: boolean,
-  length: number,
-) {
-  if (request.body) return void out.end(request.body);
-  let size = 0;
-  req.on('data', (chunk: Buffer) => {
-    if (keep && size < BODY_CAP)
-      request.body = Buffer.concat([
-        request.body ?? Buffer.alloc(0),
-        chunk.subarray(0, BODY_CAP - size),
-      ]);
-    size += chunk.length;
-    request.size = Math.max(size, length);
-  });
-  req.pipe(out);
 }
 
 /** How a request ended, as its last line in the log has it. */
@@ -124,15 +84,6 @@ export const lastLine = (
   ...(unasked && { unasked }),
 });
 
-/** Whether a request sends a body no rule can look in: longer than is kept, of no stated length, or compressed. */
-function unreadable(req: IncomingMessage, res: ServerResponse, length: number) {
-  if (length > BODY_CAP) return true;
-  if (length > 0)
-    return (req.headers['content-encoding'] ?? 'identity').trim().toLowerCase() !== 'identity';
-  const stream = streamOf(res);
-  return stream ? !stream.endAfterHeaders : req.headers['transfer-encoding'] !== undefined;
-}
-
 /** What a rule or the throttle did, as the log names it. */
 export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undefined) =>
   lost
@@ -150,6 +101,43 @@ export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undef
               : rule?.hold
                 ? 'held'
                 : rule && 'delayed';
+
+/**
+ * What of a request's body is read before it goes, and the rule that takes it: `sent` where all of it came, else `head`,
+ * a part whose rest is still to come, which goes on before it and which no rule changes or holds. None where the app
+ * went before its body had all come, which its last line then says.
+ */
+async function ruled(
+  p: ProxyState,
+  c: NetworkControl,
+  q: {
+    req: IncomingMessage;
+    res: ServerResponse;
+    begun: Begun;
+    requestHeaders: Record<string, string>;
+    url: URL;
+  },
+) {
+  const { req, res, begun, url } = q;
+  const book = p.book(c);
+  const asks = {
+    method: begun.method,
+    url,
+    header: (name: string) => valueOf(q.requestHeaders, name),
+  };
+  try {
+    const first = await readSent(req, res, { asked: book.looksIn(asks), keeps: c.bodies });
+    const read = { ...asks, body: textSent(req, res, first) };
+    const unasked = read.body === undefined ? book.unasked(read) : undefined;
+    const rule = book.take(read);
+    const [sent, head] = first?.ended ? [first.body, undefined] : [undefined, first?.body];
+    return { rule, unasked, sent, head };
+  } catch {
+    const error = 'the app closed the connection before the end';
+    p.folder.line(lastLine(begun, { status: 0, bytes: 0, error }));
+    return undefined;
+  }
+}
 
 /**
  * One request of the app, as the probe takes one: a line as it starts; its body read first where it is kept or a rule
@@ -180,20 +168,12 @@ export async function exchange(
   const begun = { n, started, method, url: url.href };
   const requestHeaders = headersOf(raw);
   begin(p, begun, requestHeaders, h2 ? 'h2' : 'h1');
-  const length = Number(req.headers['content-length'] ?? 0);
-  const book = p.book(c);
-  const read = (c.bodies || book.readsBody) && length > 0 && length <= BODY_CAP;
-  let sent = await readFirst(p, req, begun, read);
-  if (sent === null) return;
-  const unread = unreadable(req, res, length);
-  const asks = {
-    method,
-    url,
-    header: (name: string) => valueOf(requestHeaders, name),
-    body: unread ? undefined : sent?.toString('utf8'),
-  };
-  const unasked = unread ? book.unasked(asks) : undefined;
-  const rule = book.take(asks);
+  const length = lengthOf(req);
+  const first = await ruled(p, c, { req, res, begun, requestHeaders, url });
+  if (!first) return;
+  const { rule, unasked, head } = first;
+  let { sent } = first;
+  const passed: Buffer[] = [];
   const lost = Link.lost(c.throttle);
   const unruled = !rule && c.unmatched === 'fail';
   let fail: NetworkFail | undefined = lost ? 'reset' : unruled ? 'offline' : rule?.fail;
@@ -222,7 +202,10 @@ export async function exchange(
     if (ended) return;
     ended = true;
     const detail = c.bodies
-      ? p.folder.keep(request, { ...response, body: Buffer.concat(kept), size: received })
+      ? p.folder.keep(
+          { ...request, body: request.body ?? Buffer.concat(passed) },
+          { ...response, body: Buffer.concat(kept), size: received },
+        )
       : undefined;
     const said = { error, how, rule, to, detail, unset, unasked };
     p.folder.line(lastLine(begun, { status: status ?? 0, bytes: received, ...said }));
@@ -314,6 +297,7 @@ export async function exchange(
       end(`the rule's file is not there: ${String(rule.bodyFile)}`);
       return;
     }
+    await letGo(req);
     answerWith(rule.status, { ...rule.headers, 'Content-Length': String(text.length) });
     if (text.length > 0) await pass(text);
     return res.end(() => end());
@@ -355,6 +339,10 @@ export async function exchange(
     }
     end(e.message);
   });
+  if (request.body) return void out.end(request.body);
   // a body that was not read first is kept as it goes, to the cap
-  forward(req, out, request, c.bodies, length);
+  forward(req, out, head, {
+    passed: c.bodies ? passed : undefined,
+    sized: (bytes) => (request.size = Math.max(bytes, length)),
+  });
 }

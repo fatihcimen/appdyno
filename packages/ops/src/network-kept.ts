@@ -1,4 +1,4 @@
-import { BODY_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { BODY_CAP, packedAs, SENT_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { NOT_TRUSTED } from './proxy/tunnel.js';
 
 /**
@@ -37,10 +37,7 @@ const valueOf = (headers: Record<string, string> = {}, name: string) =>
     .trim();
 
 /** What an app sent its body compressed by; none where it was sent as it is. */
-export function packedBy({ requestHeaders }: NetworkDetail) {
-  const by = valueOf(requestHeaders, 'content-encoding');
-  return by && by.toLowerCase() !== 'identity' ? by : undefined;
-}
+export const packedBy = ({ requestHeaders }: NetworkDetail) => packedAs(requestHeaders);
 
 /**
  * The body a request was sent with, where its text can be sent again: whole, and not compressed, as what is kept of
@@ -81,9 +78,9 @@ export function lacking(
     side === 'request'
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]
       : [d.responseBody, d.responseBodySize, d.responseHeaders];
-  // an answer is opened as it is kept; what an app sent is kept as it was sent
-  const packed = side === 'request' ? packedBy(d) : undefined;
-  if (text !== undefined && packed) return `its request body was sent as ${packed}`;
+  // an answer is opened as it is kept, and what an app sent is said to be where it was
+  const packed = side === 'request' && !d.requestOpened ? packedBy(d) : undefined;
+  if (packed && (text !== undefined || size)) return `its request body was sent as ${packed}`;
   const first = (kept: number) =>
     `the first ${kept} B of its ${side} body${size === undefined ? '' : `'s ${size}`} were kept`;
   if (text === undefined) {
@@ -103,7 +100,8 @@ export function lacking(
  */
 function isCut(text: string, size: number | undefined) {
   const kept = Buffer.byteLength(text);
-  const full = kept > BODY_CAP - 4 && kept <= BODY_CAP && size !== undefined && size !== kept;
+  const at = (cap: number) => kept > cap - 4 && kept <= cap;
+  const full = (at(BODY_CAP) || at(SENT_CAP)) && size !== undefined && size !== kept;
   return (size ?? 0) > kept || full;
 }
 
