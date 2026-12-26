@@ -1,5 +1,8 @@
+import { LONG_CAP, type NetworkDetail } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
+import { harAgain } from '../src/network-har-again.js';
 import { harOf } from '../src/network-har.js';
+import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 import { shop } from './shop-har.js';
 
 const JSON_TYPE = 'application/json';
@@ -83,5 +86,42 @@ describe('a check of absent in a HAR file with fields missing', () => {
     );
     for (const has of ['request: token=x', 'response: error=x', 'header: X-Debug=1'])
       expect(await absent(file, has), has).toMatch(/^CHECK_FAILED: 1 request could not be looked/);
+  });
+});
+
+/** What is hidden in a body changes its length, and a body cut at the most a capture keeps is told by its length. */
+describe('a body kept in part and saved to a HAR file', () => {
+  const clean = (t: string) => redactNetwork(DEFAULT_POLICY, t);
+  const body = (long: number) => {
+    const start = `{"token":"${'t'.repeat(40)}","pad":"`;
+    return start + 'x'.repeat(long - start.length);
+  };
+  const saved = async (detail: Partial<NetworkDetail>) => {
+    const e = { id: 0, method: 'POST', url: 'https://api.test/pay', status: 200, ms: 10 };
+    const headers = { 'Content-Type': JSON_TYPE };
+    const d = { requestHeaders: headers, responseHeaders: headers, ...detail };
+    return JSON.stringify(await harOf([e], () => Promise.resolve(d), clean));
+  };
+
+  it('is still said to be a part, where its size is that of what came compressed', async () => {
+    const file = await saved({
+      requestBodySize: 0,
+      responseBody: body(LONG_CAP),
+      responseBodySize: 90_000,
+    });
+    expect(await absent(file, 'response: declined')).toMatch(/^CHECK_FAILED: 1 request could not/);
+  });
+
+  it('is still said to be a part, where what hides a value is longer than it', async () => {
+    const short = `{"pins":[${'{"pin":"1"},'.repeat(5_000)}`;
+    const file = await saved({
+      requestBody: short,
+      requestBodySize: short.length + 10,
+      responseBodySize: 0,
+    });
+    expect(await absent(file, 'request: declined')).toMatch(/^CHECK_FAILED: 1 request could not/);
+    const again = await harAgain(shop(file).har, new Set([0]), clean);
+    const back = JSON.stringify({ log: { entries: again.entries } });
+    expect(await absent(back, 'request: declined')).toMatch(/^CHECK_FAILED: 1 request could not/);
   });
 });
