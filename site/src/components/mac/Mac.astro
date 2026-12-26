@@ -385,12 +385,12 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     color: var(--shop-link);
     font-weight: 700;
   }
-  /* as many phones on it as the page is wide for */
+  /* as many phones on it as the page is wide for: the ones past them begin under the plank */
   .row {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-around;
-    column-gap: var(--s-4);
+    gap: 24px var(--s-4);
     height: 236px;
     margin-top: var(--s-7);
     overflow: hidden;
@@ -429,7 +429,8 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
   @media (max-width: 900px) {
     .top,
     .head,
-    .pair {
+    .pair,
+    .last {
       grid-template-columns: minmax(0, 1fr);
     }
   }

@@ -53,10 +53,12 @@ const KINDS = [0, 1, 2, 3] as const;
     padding: 0;
     list-style: none;
   }
+  /* the planks of a row in one line, however many lines a name takes */
   .shelf li {
     display: grid;
-    align-content: start;
-    gap: var(--s-3);
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
     color: var(--ink-2);
   }
   .shelf li > span {
@@ -67,6 +69,7 @@ const KINDS = [0, 1, 2, 3] as const;
     position: relative;
     display: grid;
     grid-template-columns: var(--device);
+    align-content: end;
     justify-items: center;
     color: var(--slip-ink);
   }
