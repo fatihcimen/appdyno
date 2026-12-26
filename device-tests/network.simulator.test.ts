@@ -296,7 +296,9 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     expect(after.text).not.toContain('in flight');
     const id = Number(/^(\d+) GET .*\/hang 200 (\d+) ms 4 B$/m.exec(after.text)?.[1]);
     const one = await ok('capture_network', { action: 'read', id });
-    expect(one.text.split('\n')[1]).toMatch(
+    const [, came, measured] = one.text.split('\n');
+    expect(came).toMatch(/^\d+ ms after tapped @\w+ "Fetch", by time alone$/);
+    expect(measured).toMatch(
       /^http\/1\.1, connection (reused|new), (dns \d+ ms, )?(connect \d+ ms, )?wait \d+ ms, receive \d+ ms, 4 B on the wire, 127\.0\.0\.1 \(the probe's own connection, not the app's\)$/,
     );
   }, 120_000);
