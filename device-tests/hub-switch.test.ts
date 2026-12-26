@@ -165,7 +165,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
     }, READY_MS);
 
     afterAll(async () => {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       link?.kill();
       await done;
       // Simctl's own, each step of it bounded in time

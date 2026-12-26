@@ -228,7 +228,7 @@ export class SimulatorMirror implements Mirror {
 
   /** Keys where the keyboard has them; anything else by the simulator's pasteboard, as a person would. */
   private async type(text: string) {
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+    // oxlint-disable-next-line typescript/no-misused-spread -- a key types one code point
     const keys = [...text].map(usageOf);
     if (keys.every((k) => k !== undefined)) {
       await this.keyboardFor(true);

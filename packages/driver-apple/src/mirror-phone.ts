@@ -364,7 +364,7 @@ export class PhoneMirror implements Mirror {
       this.keysOnly = true;
       this.say(NOT_TRUE);
     }
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+    // oxlint-disable-next-line typescript/no-misused-spread -- a key types one code point
     const keyless = [...letters.s].some((c) => !usageOf(c));
     await (keyless ? this.paste(letters.s) : this.handle?.input({ kind: 'text', s: letters.s }));
   }
@@ -398,7 +398,7 @@ export class PhoneMirror implements Mirror {
       this.tap = undefined;
       // a paste's own wait lets touches past, as one of them is what answers the phone
       const pasted =
-        // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+        // oxlint-disable-next-line typescript/no-misused-spread -- a key types one code point
         (this.keysOnly || !this.runner) && [...e.s].some((c) => !usageOf(c));
       if (!pasted) this.waiting++;
       this.typing = this.typing
@@ -432,7 +432,7 @@ export class PhoneMirror implements Mirror {
     this.dropPipe();
     if (!handle) return;
     this.stopProved = await handle.stop();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- an open while it stopped holds one again
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- an open while it stopped holds one again
     if (!this.handle) this.dark = false;
   }
 

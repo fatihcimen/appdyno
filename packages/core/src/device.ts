@@ -287,7 +287,7 @@ export type Device = {
    * `toFront`: the system gave the link to the screen in front with no new start, as Android says of a link equal to
    * the one that started the app's task, which reaches no activity then, and of one an activity on top takes anew.
    */
-  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- a driver whose links ask nothing answers nothing
+  // oxlint-disable-next-line typescript/no-invalid-void-type -- a driver whose links ask nothing answers nothing
   openUrl(url: string, pkg?: string): Promise<{ answered?: string; toFront?: true } | void>;
   launch(pkg: string): Promise<void>;
   /** Before `open`, when a first call is to launch this app: `launch` then takes up what began here. */

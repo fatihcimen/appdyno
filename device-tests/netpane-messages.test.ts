@@ -113,7 +113,7 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
 
   afterAll(async () => {
     await call('capture_network', { action: 'stop' }).catch(() => undefined);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     web.close();

@@ -87,7 +87,7 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: pnpm install --frozen-lockfile
-      # on both: eslint and its typescript-eslint run on the Node a contributor has
+      # on both: oxlint and prettier start on the Node a contributor has
       - run: pnpm lint
       - run: pnpm typecheck
       # but the viewer's self test, which has a runner of its own, below

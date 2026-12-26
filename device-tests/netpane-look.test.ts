@@ -163,7 +163,7 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
 
   afterAll(async () => {
     for (const answer of held) answer();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     web.close();

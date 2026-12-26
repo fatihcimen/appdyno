@@ -49,7 +49,7 @@ const crash = async (call: Call, button: string, shows: RegExp) => {
   await call('tap_screen', { selector: { id: button } });
   for (let i = 0; i < 40; i++) {
     const { data } = await call('read_logs', { source: 'crashes', since });
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a refusal's data has no reports
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- a refusal's data has no reports
     if (data.reports?.some((r) => shows.test(`${r.reason}\n${String(r.detail)}`))) return since;
     await sleep(500);
   }
@@ -58,7 +58,7 @@ const crash = async (call: Call, button: string, shows: RegExp) => {
 
 const report = async (call: Call, since: string, symbols?: string) => {
   const r = await call('read_logs', { source: 'crashes', since, ...(symbols && { symbols }) });
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a refusal's data has no reports
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- a refusal's data has no reports
   return { ...r, report: r.data.reports?.[0] };
 };
 
