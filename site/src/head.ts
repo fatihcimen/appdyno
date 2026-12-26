@@ -1,5 +1,5 @@
 import { words } from './i18n/index.ts';
-import { ANALYTICS, SHARE_IMAGE, SITE, shareImageOf, type Lang, type ShareKind } from './site.ts';
+import { ANALYTICS, SHARE, SITE, shareImageOf, type Lang, type ShareKind } from './site.ts';
 
 type Tag = { tag: 'meta' | 'script'; attrs: Record<string, string | boolean> };
 
@@ -24,8 +24,8 @@ export const shareHead = (lang: Lang, kind: ShareKind): Tag[] => {
   const image = SITE + shareImageOf(lang, kind);
   return [
     { tag: 'meta', attrs: { property: 'og:image', content: image } },
-    { tag: 'meta', attrs: { property: 'og:image:width', content: String(SHARE_IMAGE.width) } },
-    { tag: 'meta', attrs: { property: 'og:image:height', content: String(SHARE_IMAGE.height) } },
+    { tag: 'meta', attrs: { property: 'og:image:width', content: String(SHARE.width) } },
+    { tag: 'meta', attrs: { property: 'og:image:height', content: String(SHARE.height) } },
     { tag: 'meta', attrs: { property: 'og:image:alt', content: words[lang].share[kind].alt } },
     { tag: 'meta', attrs: { name: 'twitter:image', content: image } },
   ];
