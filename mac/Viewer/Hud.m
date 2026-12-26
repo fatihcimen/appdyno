@@ -22,10 +22,10 @@ MVLiveState MVStateOf(NSString *field, double value) {
 }
 
 MVLiveState MVFramesState(NSDictionary *sample) {
-  double drawn = [sample[@"framesDrawn"] doubleValue];
-  id late = sample[@"jankyFrames"];
-  if (drawn <= 0 || ![late isKindOfClass:NSNumber.class]) return MVLiveNeutral;
-  double share = [late doubleValue] / drawn;
+  id drawn = sample[@"framesDrawn"], late = sample[@"jankyFrames"];
+  // counts come from a device: one of another kind, or no number, is a count not given
+  if (![drawn isKindOfClass:NSNumber.class] || !([drawn doubleValue] > 0) || ![late isKindOfClass:NSNumber.class]) return MVLiveNeutral;
+  double share = [late doubleValue] / [drawn doubleValue];
   return share <= kLateWatch ? MVLiveGood : share <= kLatePoor ? MVLiveWarning
                                                                : MVLiveCritical;
 }
