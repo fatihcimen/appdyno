@@ -82,7 +82,7 @@ An id the capture does not have is refused with `NOT_FOUND`.
 
 Every answer, every HAR it saves and the Mac app's Network pane hide:
 
-- by name: `Authorization`, `Cookie` and `Set-Cookie`, and a header or field whose name ends in a word for a credential, as `access_token`, `X-Api-Key` or `client_secret`
+- by name: `Authorization`, `Cookie` and `Set-Cookie`, and a header or field whose name ends in a word for a credential, as `access_token`, `X-Api-Key` or `client_secret`. In a JSON body all that such a field holds is hidden, an object or a list too, and in JSON that a text of the body holds
 - by value, whatever its name: a `Bearer` token, a JWT, a payment card's number and an e-mail address
 
 An order's number, a timestamp and a phone number stay. The rules by value hold for a network capture alone: `read_logs` and `read_screen` still show an e-mail address.

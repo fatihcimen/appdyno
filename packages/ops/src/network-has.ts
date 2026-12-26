@@ -49,7 +49,7 @@ export function hidesUnder(key: PathKey | undefined, value: unknown, clean: Clea
   const name = `${list ? '[' : '{'}${key}`;
   const was = known.get(name);
   if (was !== undefined) return was;
-  const hides = clean(JSON.stringify({ [key]: list ? ['a'] : { a: 'a' } })).endsWith(':•••}');
+  const hides = clean(JSON.stringify({ [key]: list ? ['a'] : { a: 'a' } })).endsWith(':"•••"}');
   known.set(name, hides);
   return hides;
 }

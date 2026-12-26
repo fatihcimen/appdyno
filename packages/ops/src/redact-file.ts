@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { projectRoot } from './flow/prepare.js';
-import { namedHidden, type Hidden } from './hidden-values.js';
+import { namedHidden, type Named } from './hidden-values.js';
 
 /** The project's list of headers and fields whose values a network capture hides: a name a line, a note after `#`. */
 const REDACT_FILE = join('.appdyno', 'redact');
@@ -15,7 +15,7 @@ const MAX_BYTES = 64 * 1024;
  * `APPDYNO_SECRETS_FILE` unread would show what was to be hidden and so stops the start, this one only ever hides
  * more than a server with none does.
  */
-export function projectHidden(dir = process.cwd()): Hidden {
+export function projectHidden(dir = process.cwd()): Named {
   const file = join(projectRoot(dir), REDACT_FILE);
   try {
     const found = statSync(file);

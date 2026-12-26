@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
 import { must, SETTINGS_APP } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
-import { shapesHidden, type Hidden } from './hidden-values.js';
+import {
+  CREDENTIAL,
+  credentialKey,
+  credentialsHidden,
+  MIXED,
+  NO_CREDENTIAL,
+} from './hidden-json.js';
+import { shapesHidden, type Hidden, type Named } from './hidden-values.js';
 import { ToolError } from './tool.js';
 
 /** What this server may do; set by its command line, never by a tool call. */
@@ -24,7 +31,7 @@ export type Policy = {
    * What hides, in what a network capture shows, the value of each header and field the project's `.appdyno/redact`
    * lists, read once as the server starts: a file, as the allow lists are flags, that no call changes.
    */
-  named?: Hidden;
+  named?: Named;
   /** What loses data goes ahead with no question asked: on simulators and emulators, or on every device. */
   allowDataLoss?: 'virtual' | 'all';
   /** An input on the system's own power, emergency or erase controls goes ahead with no question asked, as above. */
@@ -256,17 +263,6 @@ export function checkCreate(policy: Policy) {
 }
 
 /**
- * A word that names a credential, which may end a longer key, all but a bare `pass`, `otp` or `pin`, which `bypass`,
- * `spin` end too; `pwd` with a path is a working directory.
- */
-const CREDENTIAL =
-  '(?<![a-z])(?:pass|otp|pin)|pass(?:word|wd|phrase)|pwd(?!\\W*/)|secret(?:[_-]?key(?:[_-]?base)?)?|token|credentials?|signature|api[_ -]?key|access[_-]?key|private[_-]?key|session[_-]?id|jwt';
-
-/** A value of such a key that is none: a literal, a fetch's `credentials` mode, a count of three digits at most. */
-const NO_CREDENTIAL =
-  '(?!(?:true|false|null|undefined|include|omit|same-origin|\\d{1,3})(?:[\\s,;&"\'}\\])]|$))';
-
-/**
  * What a log may hold that nobody listed: tokens by their shape or by the word in front of them, which may end a longer
  * key (`access_token`, `accessToken`, `client_secret`, `secret_key_base`). A quoted value is hidden to its closing
  * quote, past any it holds as `\"`, an object to its closing brace (`"token": {"value": …}`); a header's unquoted value
@@ -283,14 +279,14 @@ const LOG_SECRETS: Hidden = [
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g, '•••'],
   [
     new RegExp(
-      `(${CREDENTIAL})(["']?\\s*[:=]\\s*)(?:(["'])(?:\\\\.|(?!\\3)[^\\r\\n])*\\3?|\\{[^{}\\r\\n]*\\}|${NO_CREDENTIAL}[^\\s,;&"'}\\])]+)`,
+      `(${CREDENTIAL})(["']?\\s*[:=]\\s*)(?:(["'])(?:\\\\.|(?!\\3)[^\\r\\n])*\\3?|\\{[^{}\\r\\n]*\\}|(?!(?:${NO_CREDENTIAL})(?:[\\s,;&"'}\\])]|$))[^\\s,;&"'}\\])]+)`,
       'gi',
     ),
     '$1$2$3•••$3',
   ],
   // an error's name, upper case and underscores, is what a log is read for
   [
-    /((?<![\w-])(?:[Cc]ode|CODE|[Ss]ig|SIG)["']?\s*[:=]\s*)(["']?)(?![A-Z0-9_]*_[A-Z0-9_]*(?![\w~+/-]))(?=[\w~+/-]*\d)(?=[\w~+/-]*[A-Za-z])[\w~+/-]{16,}=*\2/g,
+    new RegExp(`((?<![\\w-])(?:[Cc]ode|CODE|[Ss]ig|SIG)["']?\\s*[:=]\\s*)(["']?)${MIXED}\\2`, 'g'),
     '$1$2•••$2',
   ],
   [/\bAIza[\w-]{35}(?![\w-])/g, '•••'],
@@ -300,6 +296,9 @@ const LOG_SECRETS: Hidden = [
   [/(:\/\/[^\s/:@]+:)[^\s/@]+@/g, '$1•••@'],
 ];
 
+/** A credential's key in a body that is JSON, where the project's list names no more of them. */
+const KEY = credentialKey();
+
 /** A text with each rule's matches hidden, one rule after another. */
 const hidden = (rules: Hidden, s: string) =>
   rules.reduce((acc, [re, to]) => acc.replace(re, to), s);
@@ -308,13 +307,16 @@ const hidden = (rules: Hidden, s: string) =>
 export const redactLog = (policy: Policy, s: string) => hidden(LOG_SECRETS, redact(policy, s));
 
 /**
- * As `redactLog`, and hides what the project's own list names and what is a secret by its shape, a card's number and
- * an e-mail address: for a captured request's address, headers and bodies alone, which hold what a person sent to a
- * server. A log, a screen, a web page's text and an app's data keep `redactLog`'s rules: an agent that typed an
- * address in a form must read it back there.
+ * As `redactLog`, and hides all that a credential's key holds in a body that is JSON (`credentialsHidden`), what the
+ * project's own list names and what is a secret by its shape, a card's number and an e-mail address: for a captured
+ * request's address, headers and bodies alone, which hold what a person sent to a server. A log, a screen, a web page's
+ * text and an app's data keep `redactLog`'s rules: an agent that typed an address in a form must read it back there.
  */
-export const redactNetwork = (policy: Policy, s: string) =>
-  shapesHidden(hidden(policy.named ?? [], redactLog(policy, s)));
+export const redactNetwork = (policy: Policy, s: string) => {
+  const { named = [] } = policy;
+  const json = credentialsHidden(redact(policy, s), named.key ?? KEY);
+  return shapesHidden(hidden(named, hidden(LOG_SECRETS, json)));
+};
 
 /** Hides every secret in a text shown to the agent. */
 export const redact = (policy: Policy, s: string) =>
