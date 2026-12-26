@@ -515,8 +515,9 @@ describe('the table of words', () => {
     expect(source('List.m')).toMatch(/MVContentText\(row\.title \?: @"",/);
     expect(source('List.m')).toMatch(/MVContentText\(\[row\.detail /);
     // what the parent sends under these keys is an app's, a device's or an op's, with names in it
+    // by its key, or in Swift by `Told`'s own way of reading one
     const content =
-      /MVWord\(\[?\w*\[@"(label|app|url|done|reason|detail|symbolicated|file|host|client|serial|model|name|error|at|message|note|line|text|hint|why)"\]/g;
+      /MVWord\((?:\[?\w*\[|\w*\.words\()@"(label|app|url|done|reason|detail|symbolicated|file|host|client|serial|model|name|error|at|message|note|line|text|hint|why)"[\])]/g;
     expect(
       files.flatMap((f) => [...source(f).matchAll(content)].map((m) => `${f}: ${m[0]}`)),
     ).toEqual([]);
@@ -543,7 +544,7 @@ describe('the table of words', () => {
 
   it('is what every control and label on a window says: nothing is written past it', () => {
     const shown =
-      /(?:buttonWithTitle|addItemWithTitle|addButtonWithTitle|labelWithString|initWithTitle):@"([^"]+)"|(?:placeholderString|toolTip|accessibilityLabel|messageText|informativeText) = @"([^"]+)"|(?:MVText|MVWrappedText|MVPaneNote|MVPaneHeading|MVParagraph|MVFormat|MVPlaceButton|MVPlacePrimary|MVWord|caption|note|heading|line|add)\(@"([^"]+)"|\badd:@"([^"]+)"/g;
+      /(?:buttonWithTitle|addItemWithTitle|addButtonWithTitle|labelWithString|initWithTitle|withTitle|(?:NSButton|NSMenuItem)\(title):\s*@"([^"]+)"|(?:placeholderString|toolTip|accessibilityLabel|messageText|informativeText) = @"([^"]+)"|(?:MVText|MVWrappedText|MVPaneNote|MVPaneHeading|MVParagraph|MVFormat|MVPlaceButton|MVPlacePrimary|MVWord|caption|note|heading|line|add)\(\s*@"([^"]+)"|\badd:@"([^"]+)"/g;
     const missed: string[] = [];
     // the app's item in the menu bar says the window's words
     for (const file of [...files, '../App/Menu.m']) {
