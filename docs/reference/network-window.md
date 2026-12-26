@@ -22,7 +22,7 @@ Open the Inspector's Network tab (⌥⌘2) and choose **Start**, or **Open Netwo
 
 [Ways to capture](network-sources.md) says what each sees and what it needs. **What it captures**, in the window, says it for this device.
 
-Requests come in every 3 s. A capture you start here ends when you close the device's window. Nothing after ten seconds? The window names what this way of capturing does not see.
+Requests show as they come, each within about a quarter of a second. A capture you start here ends when you close the device's window. Nothing after ten seconds? The window names what this way of capturing does not see.
 
 ### An iPhone over Wi-Fi
 
