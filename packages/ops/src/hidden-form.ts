@@ -13,8 +13,8 @@ const FIELD = /^content-disposition:[^\r\n]*?;[ \t]*name=(?:"([^"\r\n]*)"|([^\s;
  * part itself, a value that may be one.
  */
 function heldBy(name: string, value: string, key: RegExp) {
-  const read = name.replace(/%5B/gi, '[').replace(/%5D/gi, ']');
-  const parts = read.replace(/\]$/, '').split(/\]?\[/);
+  const read = name.includes('%') ? name.replace(/%5B/gi, '[').replace(/%5D/gi, ']') : name;
+  const parts = read.endsWith(']') ? read.slice(0, -1).split(/\]?\[/) : [read];
   return parts.some((part, i) => {
     key.lastIndex = 0;
     const named = key.exec(`${part}":`);
@@ -94,8 +94,13 @@ export const bracketsHidden = (text: string, key: RegExp) =>
       : field;
   });
 
-/** A quote that is percent-encoded, once or, as in an address in another, a few times: a value of JSON has one. */
-const QUOTE = /%(?:25){0,3}22/g;
+/** A quote that is percent-encoded, once or, as in an address in another, more often: a value of JSON has one. */
+const QUOTE = /%(?:25)*22/g;
+/**
+ * How many times over a value is read, and how much is of all of a text's, in characters, each value counted as some
+ * more: 4 MB of them would hold up an answer for seconds.
+ */
+const [MOST_DEEP, MOST_READ, EACH] = [4, 2_000_000, 40];
 const ESCAPE = /%([\da-f]{2})?|\+/gi;
 /** What a byte that is no letter by itself is read as, a `%` of no byte, and the space a form writes as `+`. */
 const [BYTE, NO_BYTE, PLUS] = [0xe000, '\ue100', '\u00a0'];
@@ -119,9 +124,19 @@ function valueHidden(value: string, clean: (text: string) => string) {
 
 /**
  * A text with what `clean` hides hidden in its percent-encoded values that hold a quote too, so that JSON in an address
- * or a form is read as the server reads it. The mark stands there as it is, by which every reader knows it.
+ * or a form is read as the server reads it. The mark stands there as it is, by which every reader knows it. A value past
+ * what is read of them (`MOST_READ`) is hidden whole, as nobody knows what it holds.
  */
-export function encodedHidden(text: string, clean: (text: string) => string, deep = 3): string {
-  const inner = deep > 0 ? (read: string) => clean(encodedHidden(read, clean, deep - 1)) : clean;
-  return partsChanged(text, QUOTE, (value) => valueHidden(value, inner));
+export function encodedHidden(
+  text: string,
+  clean: (text: string) => string,
+  deep = MOST_DEEP,
+  left = { read: MOST_READ },
+): string {
+  return partsChanged(text, QUOTE, (value) => {
+    const cost = value.length + EACH;
+    if (deep === 0 || cost > left.read) return '•••';
+    left.read -= cost;
+    return valueHidden(value, (read) => clean(encodedHidden(read, clean, deep - 1, left)));
+  });
 }

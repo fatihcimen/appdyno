@@ -268,9 +268,30 @@ describe('JSON percent-encoded in a query or a form', () => {
     expect(bodyKeys(`payload=${value('abc')}&n=1`, clean)).toEqual(['n=1']);
   });
 
-  it('is found in a long text in a moment, whatever that is made of', () => {
-    const of = (text: string) => text.repeat(Math.ceil((1024 * 1024) / text.length));
-    const deep = Array.from({ length: 1_000 }, (_, i) => `%${'25'.repeat(i)}22`).join('');
+  it('has a value hidden whole that is encoded more than four times', () => {
+    let json = '{"city":"Van"}';
+    const at = (value: string) => `https://x.test/in?n=1&v=${value}&m=%22a%22`;
+    for (let deep = 1; deep <= 6; deep++) {
+      json = encodeURIComponent(json);
+      expect(clean(at(json)), `${deep} times`).toBe(at(deep > 4 ? '•••' : json));
+    }
+  });
+
+  it('has each value hidden whole past as much as an answer can wait for', () => {
+    const value = '%7B%22a%22%3A%22abc%22%7D';
+    const shown = clean(`v=${`${value}&v=`.repeat(170_000)}`);
+    const fields = shown.split('&v=');
+    const first = fields.findIndex((field) => field.includes('•••'));
+    expect(first).toBeGreaterThan(20_000);
+    expect(fields.slice(first, -1).every((field) => field === '•••')).toBe(true);
+    // one too long to be read is hidden, and those after it are read
+    const long = encodeURIComponent(`"${'a'.repeat(4 * 1024 * 1024)}"`);
+    expect(clean(`v=${long}&w=%22b%22&x=1`)).toBe('v=•••&w=%22b%22&x=1');
+  });
+
+  it('is found in 4 MB in a moment, whatever that is made of', () => {
+    const of = (text: string) => text.repeat(Math.ceil((4 * 1024 * 1024) / text.length));
+    const deep = Array.from({ length: 2_000 }, (_, i) => `%${'25'.repeat(i)}22`).join('');
     for (const body of [
       `v=${of('%22token%22%3A%7B')}`,
       `{"a":"${of('%22 ')}"}`,
