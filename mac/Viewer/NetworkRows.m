@@ -127,6 +127,9 @@ static void mark(MVRow *row, NSDictionary *e) {
     // still, as it waits for a person: no motion says it is under way
     row.symbol = @"pause.circle.fill";
     row.tint = MVOrange();
+  } else if ([e[@"inFlight"] boolValue] && [e[@"kind"] isKindOfClass:NSString.class]) {
+    // a socket or a stream stands open for as long as the app wants it: nothing is waited for
+    row.symbol = @"dot.radiowaves.left.and.right";
   } else if ([e[@"inFlight"] boolValue]) {
     // motion alone says it is under way, and an hourglass for a person who asked for less motion
     row.symbol = @"hourglass";

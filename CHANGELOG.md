@@ -36,6 +36,7 @@
 
 ### Changed
 
+- The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
 - What a pane of the Inspector is for stands out from its other buttons: **Compare**, **Set**, **Install…**, **Check Now** and **Open Apps** are on a blue tint, one in a pane at most. They looked like every button beside them.
