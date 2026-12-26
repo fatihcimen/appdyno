@@ -1,8 +1,10 @@
-# Quick start
+# Quick start: your agent drives an iOS simulator in five minutes
 
 [Türkçe](quick-start.tr.md)
 
-In five minutes, your coding agent taps through an app in an iOS simulator. You need a Mac with Node 22 or newer, Xcode, and an MCP client, which is the app you talk to your agent in.
+Your coding agent taps through an app in an iOS simulator, five minutes from now.
+
+You need a Mac with Node 22 or newer, Xcode, and an MCP client, which is the app you talk to your agent in.
 
 For another device, start with [an Android emulator](guides/android-emulator.md), [an iPhone](guides/iphone.md) or [an Android phone](guides/android-phone.md).
 
@@ -57,10 +59,10 @@ With no app at hand, use [the shop example](examples/shop/README.md): its checko
 npx -y appdyno doctor
 ```
 
-It says what this Mac is missing and how to fix each thing. [Troubleshooting](guides/clients.md#when-it-does-not-work) goes by the message on your screen.
+It says what this Mac is missing and how to fix each thing. [Troubleshooting](guides/troubleshooting.md) goes by the message on your screen.
 
 ## Next
 
 - [Record what the agent did](guides/flows.md) and replay it with no model.
-- [Catch a failing request](guides/evidence.md#network), or answer it yourself.
+- [Catch a failing request](guides/network.md), or answer it yourself.
 - [Find out whether your app got slower](guides/performance.md).

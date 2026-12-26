@@ -1,8 +1,8 @@
-# Measuring performance
+# Measuring performance: find out whether your app got slower
 
 [Türkçe](performance.tr.md)
 
-appdyno reads performance numbers from the device itself, keeps them, and tells you when an app got slower. This guide goes from a first number to a gate on your pull requests.
+Read launch time, frames, memory and CPU from the device, keep them, and fail the pull request that made the app slower.
 
 **Real measurement needs a real device.** An emulator's or a simulator's numbers are relative to your Mac. Real frame rates, frozen frames, hitches and energy need a phone. A simulator is still good for catching a change between two builds on one machine.
 
@@ -56,7 +56,7 @@ A gate comes to one of three outcomes, and says which on its first line: `PASS` 
 
 ## A journey
 
-To measure a whole path through your app, record a [flow](flows.md) and [run it with `--measure`](flows.md#a-journey-measured-and-gated). Each step gets its own time, so the gate can name the step that got slower. Its runs are kept as the scenario `journey-` and the flow's path in its repository, with `-` for each `/` and no `.flow`.
+To measure a whole path through your app, record a [flow](flows.md) and [run it with `--measure`](../reference/flow-runs.md#a-journey-measured-and-gated). Each step gets its own time, so the gate can name the step that got slower. Its runs are kept as the scenario `journey-` and the flow's path in its repository, with `-` for each `/` and no `.flow`.
 
 ```sh
 appdyno test flows/login.flow --measure --device <id>       # three times, each exit 3: no baseline yet
@@ -64,7 +64,7 @@ appdyno perf baseline --app A --scenario journey-flows-login --last 3
 appdyno test flows/login.flow --measure --device <id>       # exit 1, naming the step
 ```
 
-The run judges each file it measured as `perf compare` would, and exits 1 for one slower and 3 for one the gate could not decide: see [A journey, measured and gated](flows.md#a-journey-measured-and-gated).
+The run judges each file it measured as `perf compare` would, and exits 1 for one slower and 3 for one the gate could not decide: see [A journey, measured and gated](../reference/flow-runs.md#a-journey-measured-and-gated).
 
 ## Tests you already have
 
@@ -89,7 +89,7 @@ The line to read comes after the command's own output: `tests exit 0; 14 spans; 
 
 ## One measure at a time
 
-A measure has this Mac to itself. `appdyno test --measure`, `run_flow` `run` with `iterations`, `measure_performance` with `scenario` or `baseline`, `appdyno measure`, `record_session` `measure` and `appdyno bench` take the host first: one at a time across every appdyno process here, and none while another process runs flow files unmeasured, as `appdyno test` does. Such a run that comes to its next file while another process measures waits there, says whom it waits for, and goes on when the measure ends, unless that measure is the `appdyno measure` that runs it: `appdyno measure -- appdyno test …` names its pid to its command in `APPDYNO_MEASURE_PID`, and the run's files and measures are the measure's own. A measure that waits says what for. It waits two minutes over MCP and 5 minutes on the command line, or what `--wait S` gives; past that it measures nothing and is refused, `inconclusive: host busy`, with what kept the host busy, never with a number read under load. Over MCP a call waits within 45 s of its start all the same, as a client ends a request at 60 s, and is refused so then, saying the same call made again waits again: the host keeps no line. `run_flow` `run` and `test` wait their whole two minutes, as a run lasts as long as its steps. `appdyno test --measure` leaves such a file not run and exits 3; `appdyno measure` does not run your command then, and exits 3 too. Both stay 3 under `--inconclusive pass`, as nothing ran, and exit 1 under `fail`. A person's open session is no such run: a measure does not wait for it, and the noise check still marks a loaded Mac. The lock is `host/measuring.lock` in the state folder, and each run's file is in `host/busy/`. `appdyno test --parallel --measure` measures its files tagged `perf` once its lanes have ended, one device at a time: see [Running in lanes](flows.md#running-in-lanes).
+A measure has this Mac to itself. `appdyno test --measure`, `run_flow` `run` with `iterations`, `measure_performance` with `scenario` or `baseline`, `appdyno measure`, `record_session` `measure` and `appdyno bench` take the host first: one at a time across every appdyno process here, and none while another process runs flow files unmeasured, as `appdyno test` does. Such a run that comes to its next file while another process measures waits there, says whom it waits for, and goes on when the measure ends, unless that measure is the `appdyno measure` that runs it: `appdyno measure -- appdyno test …` names its pid to its command in `APPDYNO_MEASURE_PID`, and the run's files and measures are the measure's own. A measure that waits says what for. It waits two minutes over MCP and 5 minutes on the command line, or what `--wait S` gives; past that it measures nothing and is refused, `inconclusive: host busy`, with what kept the host busy, never with a number read under load. Over MCP a call waits within 45 s of its start all the same, as a client ends a request at 60 s, and is refused so then, saying the same call made again waits again: the host keeps no line. `run_flow` `run` and `test` wait their whole two minutes, as a run lasts as long as its steps. `appdyno test --measure` leaves such a file not run and exits 3; `appdyno measure` does not run your command then, and exits 3 too. Both stay 3 under `--inconclusive pass`, as nothing ran, and exit 1 under `fail`. A person's open session is no such run: a measure does not wait for it, and the noise check still marks a loaded Mac. The lock is `host/measuring.lock` in the state folder, and each run's file is in `host/busy/`. `appdyno test --parallel --measure` measures its files tagged `perf` once its lanes have ended, one device at a time: see [Running in lanes](../reference/flow-runs.md#running-in-lanes).
 
 ## On a pull request
 

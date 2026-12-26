@@ -1,8 +1,10 @@
-# Hızlı başlangıç
+# Hızlı başlangıç: beş dakikada ajanınız iOS simulator'ını kullansın
 
 [English](quick-start.md)
 
-Beş dakikada kod ajanınız bir iOS simulator'ında bir uygulamayı kullanmaya başlar. Node 22 ya da daha yenisi kurulu bir Mac, Xcode ve bir MCP istemcisi, yani ajanınızla konuştuğunuz uygulama gerekir.
+Kod ajanınız beş dakika sonra bir iOS simulator'ında (simülatör) bir uygulamayı kullanıyor olacak.
+
+Node 22 ya da daha yenisi kurulu bir Mac, Xcode ve bir MCP istemcisi, yani ajanınızla konuştuğunuz uygulama gerekir.
 
 Başka bir cihaz için [Android emulator'ından](guides/android-emulator.tr.md), [iPhone'dan](guides/iphone.tr.md) ya da [Android telefondan](guides/android-phone.tr.md) başlayın.
 
@@ -57,10 +59,10 @@ Elinizde bir uygulama yoksa [alışveriş örneğini](examples/shop/README.tr.md
 npx -y appdyno doctor
 ```
 
-Bu Mac'te neyin eksik olduğunu ve her birinin nasıl düzeltileceğini söyler. [Sorun giderme](guides/clients.tr.md#çalışmıyorsa) ekranınızdaki iletiye göre ilerler.
+Bu Mac'te neyin eksik olduğunu ve her birinin nasıl düzeltileceğini söyler. [Sorun giderme](guides/troubleshooting.tr.md) ekranınızdaki iletiye göre ilerler.
 
 ## Sonra
 
 - [Ajanın yaptığını kaydedin](guides/flows.tr.md) ve model olmadan yeniden oynatın.
-- [Başarısız olan bir isteği yakalayın](guides/evidence.tr.md#ağ) ya da onu kendiniz yanıtlayın.
+- [Başarısız olan bir isteği yakalayın](guides/network.tr.md) ya da onu kendiniz yanıtlayın.
 - [Uygulamanız yavaşladı mı, öğrenin](guides/performance.tr.md).

@@ -1,8 +1,8 @@
-# Performansı ölçmek
+# Performansı ölçmek: uygulamanız yavaşladı mı
 
 [English](performance.md)
 
-appdyno performans sayılarını cihazın kendisinden okur, saklar ve bir uygulama yavaşladığında size söyler. Bu rehber ilk sayıdan pull request'leriniz için bir kapıya kadar gider.
+Açılış süresini, kareleri, belleği ve CPU'yu cihazdan okuyun, saklayın ve uygulamayı yavaşlatan pull request'i durdurun.
 
 **Gerçek ölçüm gerçek bir cihaz ister.** Bir emulator'ın ya da simulator'ın sayıları Mac'inize göredir. Gerçek kare hızları, donmuş kareler, takılmalar ve enerji bir telefon ister. Bir simulator yine de tek bir makinede iki build arasındaki bir değişikliği yakalamak için iyidir.
 
@@ -56,7 +56,7 @@ Bir kapı üç sonuçtan birine varır ve hangisi olduğunu ilk satırında söy
 
 ## Bir yolculuk
 
-Uygulamanızın içinden geçen bütün bir yolu ölçmek için bir [flow](flows.tr.md) kaydedin ve [onu `--measure` ile çalıştırın](flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk). Her adım kendi süresini alır, böylece kapı yavaşlayan adımı adıyla söyleyebilir. Çalıştırmaları `journey-` ve flow'un deposundaki yolundan oluşan scenario olarak saklanır; her `/` yerine `-` gelir ve `.flow` düşer.
+Uygulamanızın içinden geçen bütün bir yolu ölçmek için bir [flow](flows.tr.md) kaydedin ve [onu `--measure` ile çalıştırın](../reference/flow-runs.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk). Her adım kendi süresini alır, böylece kapı yavaşlayan adımı adıyla söyleyebilir. Çalıştırmaları `journey-` ve flow'un deposundaki yolundan oluşan scenario olarak saklanır; her `/` yerine `-` gelir ve `.flow` düşer.
 
 ```sh
 appdyno test flows/login.flow --measure --device <id>       # üç kez, her biri 3 ile çıkar: henüz baseline yok
@@ -64,7 +64,7 @@ appdyno perf baseline --app A --scenario journey-flows-login --last 3
 appdyno test flows/login.flow --measure --device <id>       # 1 ile çıkar, adımı adıyla söyler
 ```
 
-Çalıştırma ölçtüğü her dosyayı `perf compare`'in yargılayacağı gibi yargılar; daha yavaş biri için 1, kapının karar veremediği biri için 3 ile çıkar: bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
+Çalıştırma ölçtüğü her dosyayı `perf compare`'in yargılayacağı gibi yargılar; daha yavaş biri için 1, kapının karar veremediği biri için 3 ile çıkar: bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](../reference/flow-runs.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
 
 ## Zaten sahip olduğunuz testler
 
@@ -89,7 +89,7 @@ Okunacak satır komutun kendi çıktısından sonra gelir: `tests exit 0; 14 spa
 
 ## Bir seferde bir ölçüm
 
-Bir ölçüm bu Mac'i yalnız kullanır. `appdyno test --measure`, `iterations` ile `run_flow` `run`, `scenario` ya da `baseline` ile `measure_performance`, `appdyno measure`, `record_session` `measure` ve `appdyno bench` önce host'u alır: buradaki bütün appdyno süreçleri arasında bir seferde biri, ve başka bir süreç `appdyno test` gibi flow dosyalarını ölçmeden çalıştırırken hiçbiri. Böyle bir çalıştırma, başka bir süreç ölçerken sıradaki dosyasına gelirse orada bekler, kimi beklediğini söyler ve ölçüm bitince sürer; o ölçüm onu çalıştıran `appdyno measure` değilse: `appdyno measure -- appdyno test …` komutuna kendi pid'ini `APPDYNO_MEASURE_PID` içinde verir, çalıştırmanın dosyaları ve ölçümleri de o ölçümün kendisinindir. Bekleyen bir ölçüm neyi beklediğini söyler. MCP üzerinden iki dakika, komut satırında 5 dakika ya da `--wait S` ne verirse o kadar bekler; sonrasında hiçbir şey ölçmez ve host'u neyin meşgul tuttuğuyla `inconclusive: host busy` olarak reddedilir, asla yük altında okunmuş bir sayıyla değil. Bir istemci bir isteği 60 s'de bitirdiği için MCP üzerinden bir çağrı yine de başlangıcından sonraki 45 s içinde bekler ve o zaman böyle reddedilir, yeniden yapılan aynı çağrının yeniden bekleyeceğini söyleyerek: host bir sıra tutmaz. `run_flow` `run` ve `test` iki dakikanın tamamını bekler, çünkü bir çalıştırma adımları kadar sürer. `appdyno test --measure` böyle bir dosyayı çalışmamış bırakır ve 3 ile çıkar; `appdyno measure` de o zaman komutunuzu çalıştırmaz ve 3 ile çıkar. Hiçbir şey çalışmadığı için ikisi de `--inconclusive pass` altında 3 kalır, `fail` altında 1 ile çıkar. Bir kişinin açık oturumu böyle bir çalıştırma değildir: bir ölçüm onu beklemez ve gürültü denetimi yüklü bir Mac'i yine işaretler. Kilit durum klasöründeki `host/measuring.lock`, her çalıştırmanın dosyası da `host/busy/` içindedir. `appdyno test --parallel --measure`, `perf` etiketli dosyalarını lane'leri bittikten sonra, bir seferde bir cihazda ölçer: bkz. [Lane'lerde çalıştırmak](flows.tr.md#lanelerde-çalıştırmak).
+Bir ölçüm bu Mac'i yalnız kullanır. `appdyno test --measure`, `iterations` ile `run_flow` `run`, `scenario` ya da `baseline` ile `measure_performance`, `appdyno measure`, `record_session` `measure` ve `appdyno bench` önce host'u alır: buradaki bütün appdyno süreçleri arasında bir seferde biri, ve başka bir süreç `appdyno test` gibi flow dosyalarını ölçmeden çalıştırırken hiçbiri. Böyle bir çalıştırma, başka bir süreç ölçerken sıradaki dosyasına gelirse orada bekler, kimi beklediğini söyler ve ölçüm bitince sürer; o ölçüm onu çalıştıran `appdyno measure` değilse: `appdyno measure -- appdyno test …` komutuna kendi pid'ini `APPDYNO_MEASURE_PID` içinde verir, çalıştırmanın dosyaları ve ölçümleri de o ölçümün kendisinindir. Bekleyen bir ölçüm neyi beklediğini söyler. MCP üzerinden iki dakika, komut satırında 5 dakika ya da `--wait S` ne verirse o kadar bekler; sonrasında hiçbir şey ölçmez ve host'u neyin meşgul tuttuğuyla `inconclusive: host busy` olarak reddedilir, asla yük altında okunmuş bir sayıyla değil. Bir istemci bir isteği 60 s'de bitirdiği için MCP üzerinden bir çağrı yine de başlangıcından sonraki 45 s içinde bekler ve o zaman böyle reddedilir, yeniden yapılan aynı çağrının yeniden bekleyeceğini söyleyerek: host bir sıra tutmaz. `run_flow` `run` ve `test` iki dakikanın tamamını bekler, çünkü bir çalıştırma adımları kadar sürer. `appdyno test --measure` böyle bir dosyayı çalışmamış bırakır ve 3 ile çıkar; `appdyno measure` de o zaman komutunuzu çalıştırmaz ve 3 ile çıkar. Hiçbir şey çalışmadığı için ikisi de `--inconclusive pass` altında 3 kalır, `fail` altında 1 ile çıkar. Bir kişinin açık oturumu böyle bir çalıştırma değildir: bir ölçüm onu beklemez ve gürültü denetimi yüklü bir Mac'i yine işaretler. Kilit durum klasöründeki `host/measuring.lock`, her çalıştırmanın dosyası da `host/busy/` içindedir. `appdyno test --parallel --measure`, `perf` etiketli dosyalarını lane'leri bittikten sonra, bir seferde bir cihazda ölçer: bkz. [Lane'lerde çalıştırmak](../reference/flow-runs.tr.md#lanelerde-çalıştırmak).
 
 ## Bir pull request'te
 

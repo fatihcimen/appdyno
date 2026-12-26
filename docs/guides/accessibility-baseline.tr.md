@@ -1,6 +1,8 @@
-# Erişilebilirlik baseline'ı
+# CI'da erişilebilirlik: baseline ile yalnızca yeni bulgularda başarısız olmak
 
 [English](accessibility-baseline.md)
+
+Ekibinizin bildiği erişilebilirlik bulgularını bir dosyada tutun, CI yalnızca yeni bir bulguda başarısız olsun.
 
 Zaten yayımladığınız bir uygulamanın erişilebilirlik bulguları vardır. Her birinde başarısız olan bir kapı bir hafta içinde kapatılır. Bu rehber, ekibinizin bilinen olarak kabul ettiği bulguları deponun commit ettiği bir dosyada, `.appdyno/a11y-baseline.json`'da tutar; böylece bir flow'un `audit` adımı, onunla birlikte CI da, yalnızca yeni bir bulguda başarısız olur. Aynı dosyadaki muafiyetler bir bulguyu bilerek geçirir; her biri nedeniyle ve isterseniz bittiği günle.
 
