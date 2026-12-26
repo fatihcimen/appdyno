@@ -275,7 +275,8 @@ const COMMANDS: Record<string, { short?: string; steps: (o: Options) => Steps }>
     steps: (o) => {
       wholeScreen(o);
       o.cx.say('the baseline is the flow’s own: run it once with --update-baselines');
-      const tolerance = 100 - (o.number('thresholdPercentage') ?? 95);
+      // 100 - 99.9 is 0.09999999999999432
+      const tolerance = Number((100 - (o.number('thresholdPercentage') ?? 95)).toFixed(3));
       return [step('visual', { name: pictureOf(o), tolerance })];
     },
   },
