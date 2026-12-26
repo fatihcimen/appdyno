@@ -9,7 +9,8 @@ import { windowSends } from '../src/window-sends.js';
 
 /**
  * A pane's Stop reaches the call made under it, and no other: a window's call carries the signal of the stoppable it is
- * made in, and one made under none, as a message of the window is, runs with no signal, as before.
+ * made in, and one made under none, as a message of the window is, runs to its end whatever else is stopped. The signal
+ * it has all the same is the debugger's, which ends a call to an app that stops in it.
  */
 describe("a window's call and a pane's Stop", () => {
   let state: string;
@@ -43,13 +44,13 @@ describe("a window's call and a pane's Stop", () => {
     return { sends, told, waits, read };
   };
 
-  it('runs a call made under no Stop with no signal, as before', async () => {
+  it('runs a call made under no Stop to its end', async () => {
     const { waits, read } = waiting();
     const reading = read();
     await expect.poll(() => waits.length).toBe(1);
-    expect(waits[0]?.signal).toBeUndefined();
     waits[0]?.go();
     expect((await reading).answer.ok).toBe(true);
+    expect(waits[0]?.signal?.aborted).not.toBe(true);
   });
 
   it("ends a call made under a pane's Stop at that Stop, as a client's cancel ends it", async () => {
@@ -75,7 +76,7 @@ describe("a window's call and a pane's Stop", () => {
     await expect.poll(() => waits.map((w) => w.what)).toEqual(['read', 'link']);
     stop.abort();
     expect((await swept).answer.ok).toBe(false);
-    expect(waits[1]?.signal).toBeUndefined();
+    expect(waits[1]?.signal?.aborted).not.toBe(true);
     waits[1]?.go();
     await expect
       .poll(() => told.find((m) => m.name === 'openLink' && 'ok' in m))
