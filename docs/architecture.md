@@ -19,7 +19,7 @@ Everything in TypeScript lives in `packages/`. A package may import only what li
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/package-map.dark.svg">
-  <img src="images/package-map.svg" alt="The package map: appdyno on top; mcp, cli and hub above ops; ops above flows and perf; core and protocol at the bottom; the two drivers named only by the top package">
+  <img src="images/package-map.svg" alt="The package map: appdyno on top; mcp, cli and hub above ops; ops above flows and perf; core and protocol at the bottom; the three drivers named only by the top package">
 </picture>
 
 | package          | what it holds                                                                 |
@@ -28,7 +28,8 @@ Everything in TypeScript lives in `packages/`. A package may import only what li
 | `core`           | The `Device` port, reading a screen, the mirror session, state files.         |
 | `driver-android` | adb, the Android agent, Android's measures.                                   |
 | `driver-apple`   | Simulators and iPhones, the runner, the helpers, Apple's measures.            |
-| `flows`          | The `.flow` format: parse, record, replay, export, import.                    |
+| `driver-cloud`   | Phones of BrowserStack and TestMu, over WebDriver.                            |
+| `flows`          | The `.flow` format: parse, record, replay, export.                            |
 | `perf`           | Records of a measurement, the gate, the dashboard. No device.                 |
 | `ops`            | The tools. Each one is an `Op`: a name, a schema, a handler.                  |
 | `mcp`            | The MCP server, over stdio or Streamable HTTP.                                |

@@ -20,6 +20,8 @@ Hangi çağrılar bir kişinin evet demesini bekler, soru ona nasıl ulaşır ve
 
 Bu bayrakları bir kişi, sunucunun kaydedildiği yerde verir. Bir aracın hiçbir argümanı, adımı ya da dosyası evet yerine geçmez.
 
+[BrowserStack'in ya da TestMu'nun](../guides/cloud-phones.tr.md) bir telefonu dakikayla para tutar. Onun için soru sorulmaz: `--allow-cloud` olmadan başlatılan bir sunucu onu reddeder.
+
 ## Cihazın kendi kontrolleri
 
 Bunlardan birine inen her girdi, hangi araçtan, `run_steps`'ten ya da flow'dan gelirse gelsin sorar:

@@ -92,6 +92,7 @@ Testing and measuring:
 - `ios build --no-fetch` builds the simulator's runner here, in place of fetching it from the release.
 - `bench` runs each `--n` times after three warm-ups, and `--out` keeps the numbers as JSON. It exits 3 when the Mac's load is over `--max-load`, or when another measure keeps the Mac past 5 minutes.
 - `devices` says on stderr which list it could not read, and why. If nothing else is listed, it exits 1.
+- `devices --cloud "pixel 16"` lists what [BrowserStack and TestMu](../guides/cloud-phones.md) offer by those words, and no device of yours.
 
 ## Every flag
 
@@ -143,25 +144,26 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 ### Options of `appdyno test`
 
-| option                     | what it does                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `--device pool:ios`        | takes a free device of [the pool](flow-runs.md#the-pool). `pool:android` and `pool` work too                                          |
-| `--wait S`                 | how long to wait for a device in use. A pool waits 300 s if you do not say; a named device is refused at once                         |
-| `--retries N`              | runs a failed file again: see [Retries](flow-runs.md#retries). With `--fail-on-flaky`, a pass on a retry exits 1                      |
-| `--parallel`               | runs the files on several devices: see [Lanes](flow-runs.md#running-in-lanes). `--each-device` runs every file on each                |
-| `--shard i/n`              | runs one part of the files in a CI job. `--timings` balances the parts by an earlier run                                              |
-| `--video on-failure`       | keeps a [video](flow-runs.md#video) of each file that failed. `always` keeps all                                                      |
-| `--sarif`, `--junit`       | where to write a report for [code scanning](flow-runs.md#code-scanning), and where the JUnit file goes                                |
-| `--pr-body`, `--no-report` | where the pull request text goes, and only `run.json` and JUnit                                                                       |
-| `--no-annotations`         | prints no annotations in a GitHub Actions job                                                                                         |
-| `--no-setup`               | runs each file's own steps alone, on the app as it stands: for a file you are debugging                                               |
-| `--update-baselines`       | saves the [pictures](flow-files.md#pictures) and [accessibility baselines](../guides/accessibility-baseline.md) in place of comparing |
-| `--measure`                | measures each step, and judges it: see [A journey](flow-runs.md#a-journey-measured-and-gated)                                         |
-| `--remeasure N`            | how often an undecided file is measured again: once if you do not say, 3 at most, `0` never                                           |
-| `--record-network`         | saves the server's answers beside the file, as [a recording](flow-network.md#a-runs-network-recorded-and-replayed)                    |
-| `--replay-network`         | runs each file on its recording, with no server                                                                                       |
-| `--scenarios offline,slow` | runs each file once in each [scenario](flow-network.md#scenarios)                                                                     |
-| `--faults`                 | runs each file again with each endpoint [broken](flow-network.md#faults): the first 3, or `--fault-budget`, up to 50                  |
+| option                     | what it does                                                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--device pool:ios`        | takes a free device of [the pool](flow-runs.md#the-pool). `pool:android` and `pool` work too                                                                          |
+| `--install build`          | installs an `.apk`, an `.ipa` or a `.app` on each device before its files: give it once for each platform. [A phone in the cloud](../guides/cloud-phones.md) needs it |
+| `--wait S`                 | how long to wait for a device in use. A pool waits 300 s if you do not say; a named device is refused at once                                                         |
+| `--retries N`              | runs a failed file again: see [Retries](flow-runs.md#retries). With `--fail-on-flaky`, a pass on a retry exits 1                                                      |
+| `--parallel`               | runs the files on several devices: see [Lanes](flow-runs.md#running-in-lanes). `--each-device` runs every file on each                                                |
+| `--shard i/n`              | runs one part of the files in a CI job. `--timings` balances the parts by an earlier run                                                                              |
+| `--video on-failure`       | keeps a [video](flow-runs.md#video) of each file that failed. `always` keeps all                                                                                      |
+| `--sarif`, `--junit`       | where to write a report for [code scanning](flow-runs.md#code-scanning), and where the JUnit file goes                                                                |
+| `--pr-body`, `--no-report` | where the pull request text goes, and only `run.json` and JUnit                                                                                                       |
+| `--no-annotations`         | prints no annotations in a GitHub Actions job                                                                                                                         |
+| `--no-setup`               | runs each file's own steps alone, on the app as it stands: for a file you are debugging                                                                               |
+| `--update-baselines`       | saves the [pictures](flow-files.md#pictures) and [accessibility baselines](../guides/accessibility-baseline.md) in place of comparing                                 |
+| `--measure`                | measures each step, and judges it: see [A journey](flow-runs.md#a-journey-measured-and-gated)                                                                         |
+| `--remeasure N`            | how often an undecided file is measured again: once if you do not say, 3 at most, `0` never                                                                           |
+| `--record-network`         | saves the server's answers beside the file, as [a recording](flow-network.md#a-runs-network-recorded-and-replayed)                                                    |
+| `--replay-network`         | runs each file on its recording, with no server                                                                                                                       |
+| `--scenarios offline,slow` | runs each file once in each [scenario](flow-network.md#scenarios)                                                                                                     |
+| `--faults`                 | runs each file again with each endpoint [broken](flow-network.md#faults): the first 3, or `--fault-budget`, up to 50                                                  |
 
 - In a folder, `test` runs `_setup.flow` before each flow and `_teardown.flow` after it. A file whose name starts with `_` is not a test of its own.
 - It runs a flow's `prepare` commands and the project's `cleanup` without asking, and prints each first: see [Preparing data](flow-files.md#preparing-data).
@@ -195,6 +197,7 @@ What goes ahead without asking a person:
 | `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all` |
 | `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values          |
 | `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | `manage_app build_and_run`, for a project in a folder the server may write in           |
+| `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | a phone of [BrowserStack or TestMu](../guides/cloud-phones.md), billed by the minute    |
 | `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                              |
 | `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                |
 

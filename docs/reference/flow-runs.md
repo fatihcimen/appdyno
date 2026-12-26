@@ -133,7 +133,7 @@ Three things are not painted: text the app draws with no element behind it, a pi
 
 A teardown, a cleanup and a measured file's gate that did not pass have a case of their own, such as `login.flow (teardown)`. What failed the run as a whole is a case of the suite `run`, or `shards` for a missing part.
 
-Each failure's files are named in two forms, as CI systems read different ones: a property `attachment`, and a line `[[ATTACHMENT|path]]` in `system-out`. The path is relative to the folder the command ran in. Each case also has `appdyno.device`, `appdyno.commit` and `appdyno.rerun`.
+Each failure's files are named in two forms, as CI systems read different ones: a property `attachment`, and a line `[[ATTACHMENT|path]]` in `system-out`. The path is relative to the folder the command ran in. Each case also has `appdyno.device`, `appdyno.commit` and `appdyno.rerun`, and one that ran on [a phone in the cloud](../guides/cloud-phones.md) has `appdyno.session`, the page of its session there.
 
 `login.flow (measure)` is a `<failure>` where the gate calls the file slower, and `<skipped message="inconclusive: ...">` where it could not decide.
 

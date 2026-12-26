@@ -16,15 +16,14 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 
 ## Kısaca
 
-| soru                                  | yanıt                                                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Bana ait bir şey bu Mac'ten çıkar mı? | siz kurmadıkça hayır. Telemetri yoktur, bize ait bir servis de yoktur                                                           |
-| Ona dışarıdan bağlanılabilir mi?      | varsayılan olarak hayır. Sunucu, onu başlatan istemciyle stdio üzerinden konuşur ve port açmaz                                  |
-| Bir model onunla ne yapabilir?        | cihazı elinde tutan kişi ne yapabilirse: ekranı okur, dokunur, yazar, uygulama ve bağlantı açar, bir uygulamanın loglarını okur |
-| Önce bana neyi sorar?                 | veri kaybettiren, cihazın gücüne dokunan, arama yapan ya da bir projenin kendi betiklerini çalıştıran her şeyi                  |
-| Model benim yerime evet diyebilir mi? | hayır. Bir araç çağrısının taşıdığı hiçbir şey evet yerine geçmez                                                               |
-| Neyi hiçbir zaman yapmaz?             | bir cihazı yeniden başlatmaz, sıfırlamaz ya da silmez, bir simulator'ı kaldırmaz                                                |
-| Onu nasıl daha sıkı tutarım?          | dokunabileceği cihazların, uygulamaların ve bağlantıların listesiyle, kimsenin izlemediği yerde de [`--locked`](#--locked) ile  |
+- Yeni bir sürüm: paket npm registry'sine yalnızca siz `appdyno update`'i çalıştırırken sorar. Mac uygulaması, menüdeki Güncellemeleri Kendiliğinden Denetle kapalı değilse, bu deponun sürümlerine açıldığında ve günde bir kez sorar ve siz demedikçe hiçbir şey kurmaz. MCP sunucusu bunu hiç yapmaz.
+- adb, Google'dan, yalnızca Google'ın koşullarını kabul ettiğinizde: uygulamanın menü çubuğunda ya da `appdyno tools install adb --accept-license` ile.
+- Bir Android emulator'ı ve bir system image, Google'dan, yalnızca bir kişi Google'ın koşullarına evet dediğinde; emulator'ı ya da image'ı olmayan Apple silicon'lu bir Mac'te `name: android` ile `manage_simulator` `create` ya da hub'ın Yeni Emulator… düğmesi bunu sorar. Her zip `dl.google.com`'dan gelir ve appdyno'nun kendi araç klasörüne açılmadan önce doğrulanır: paketin adını verdiği emulator ve image, paketin sabitlediği sha256'yla ve Google'ın deposunun listelediği sha1'le; Google'ın listesinden seçilen bir image ise o anda HTTPS üzerinden okunan listenin verdiği sha1'le, ve adı yalnızca düz klasör adlarından oluşmalıdır.
+- Bir Android App Bundle'ı cihazın aldığı APK'lara çeviren, 1.18.3'e sabitlenmiş Google bundletool'u. `manage_app install`'a ilk kez bir `.aab` ya da `.apks` verildiğinde, bu Mac'te yoksa ve `APPDYNO_BUNDLETOOL` bir tane göstermiyorsa, önce kişiye sorulur, sonra Google'ın GitHub'daki sürümünden bir kez indirilir, sha256'sıyla doğrulanır ve appdyno'nun kendi araç klasörüne konur; evet gelmezse hiçbir şey indirilmez. `appdyno tools install bundletool` onu önceden indirir. Bu Mac'in kendi Java'sıyla çalışır ve cihazı yalnızca seri numarasıyla, appdyno'nun adb'siyle okur.
+- Android'in trace'lerini okuyan, v60.0'a sabitlenmiş Perfetto trace processor'ı. Bir Android trace'i ona ilk kez ihtiyaç duyduğunda, uygulama bir tane taşımıyor ve `APPDYNO_TRACE_PROCESSOR` bir tane göstermiyorsa, Google'ın GitHub'daki sürümünden bir kez indirilir ve sha256'sıyla doğrulanır. Mac uygulamasının sürüm aramasının dışında kendiliğinden gelen dosyalar bu ve simulator'ın yardımcısıdır.
+- appdyno'nun iOS simulator'ı için yardımcısı; her sürüm onu derler ve GitHub'daki sayfasına ekler. Bir simulator ona ilk kez ihtiyaç duyduğunda ve bu Mac'te hiç yoksa, `github.com/fatihcimen/appdyno/releases` adresinden bir kez indirilir (1 MB'tan küçük) ve yalnızca sha256'sı paketin taşıdığıyla aynıysa kullanılır; değilse paketteki kaynaklardan burada derlenir. İstek, herkese açık bir dosyanın indirilmesidir ve sizden hiçbir şey göndermez: GitHub isteğin geldiği adresi, dosyanın adından da sürümü ve yardımcının kaynaklarını görür. Sunucuda ya da `appdyno ios build`'de `--no-fetch`, ya da `APPDYNO_NO_FETCH=1`, bunu kapatır.
+- Apple'ın ya da Google'ın servisi üzerinden bir `send_push`, bir kişi o servisi `appdyno push setup` ile kurduktan sonra, o servise, bunun için verilen anahtarla imzalanmış olarak gider. Bildirimin içeriği ve cihazın push token'ı bu Mac'ten yalnızca o zaman çıkar.
+- BrowserStack'in ya da TestMu'nun bir telefonu, bir kişi o servisin anahtarlarını ayarlayıp telefonlarından birini adlandırdıktan sonra: onun için verdiği build o şirkete gider, orada yazılan ve görünen her şey o şirketin telefonundadır. [Aşağıya](#buluttaki-bir-telefon) bakın.
 
 **Test cihazı ve test hesapları kullanın.** Sunucuyu gerçek veri tutan bir cihaza yöneltmeyin: ekran neyi gösterirse model onu görür.
 
@@ -62,7 +61,7 @@ Bunları sunucunun kaydedildiği yerde verirsiniz. Hiçbir araç çağrısı onl
 
 **Dosyalar.** Bir araç yalnızca sunucunun çalıştığı klasörde, appdyno'nun araçların yaptıkları için ayırdığı klasörlerde ve `--allow-write` ile eklediğiniz klasörlerde okur ve yazar. Başka her yol `POLICY_DENIED` ile reddedilir, bir bağlantının bu klasörlerin dışına çıkardığı da.
 
-**Sırlar.** Yalnızca metinde gizlenirler. Bir ekran görüntüsü ve bir video ekranı olduğu gibi gösterir; sır listelediyseniz yanıt bunu söyler.
+`--locked`, kimsenin izlemediği bir sunucunun ayarıdır: bir CI job'ı ya da birkaç kişinin kullandığı bir Mac. Sunucu yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` ya da `--allow-write` ile, seçenekle, değişkenle ya da kurulum formuyla verilmiş olsun, başlamayı reddeder. Ardından:
 
 **İstekler.** Bir ağ yakalamasının gösterdikleri, hiçbir şey listelenmeden temizlenir: kimlik bilgileri adlarından, token'lar, kart numaraları ve e-posta adresleri görünüşlerinden. Bkz. [Neler gizlenir](docs/reference/network.tr.md#neler-gizlenir).
 
@@ -144,7 +143,17 @@ Android'de eşleştirme adb'nin kendisinindir ve onu adb saklar.
 
 `appdyno passcode set` ve `set_device` `passcode` bir cihazın parolasını Mac'te oturum Anahtar Zinciri'ne, Linux'ta gizli servise kaydeder. Parola hiçbir zaman bir dosyada, bir ortam değişkeninde ya da bir seçenekte durmaz.
 
-Hiçbir şey onu geri okumaz: yanıtlar, loglar ve raporlar `•••` gösterir. Yalnızca o cihazın kendi kilit ekranına yazılır ve art arda üç yanlış, bir kişi cihazı açana kadar bunu durdurur.
+## Buluttaki bir telefon
+
+BrowserStack ve TestMu kendi telefonlarını, kendi adreslerinde HTTPS üzerinden, bir hesabın anahtarlarını elinde tutana ödünç verir: [kılavuz](docs/guides/cloud-phones.tr.md).
+
+- **Anahtarlar.** Her biri için bir kullanıcı adı ve bir erişim anahtarı; ortamdan, her servisin onlara verdiği adlarla okunur, yalnızca o servise gönderilir ve hiçbir yere yazılmaz. Bir yanıt, bir log, bir rapor ve bir hata yerlerinde `•••` gösterir. Onları elinde tutan hesabı kullanabilir; bu yüzden bir işe secret olarak verin.
+- **Kim kullanabilir.** Bir modelin yönettiği bir sunucu, yalnızca onu başlatan kişi `--allow-cloud` verdiğinde; `--locked` bunu reddeder. `appdyno test` ve bir program, bir kişinin yazdığı adıyla kullanır. `--allow-devices` ve `--allow-apps` orada da her yerdeki gibi geçerlidir; build'in kimliği gönderilmeden önce okunur.
+- **Ne gönderilir.** `manage_app install` ya da `appdyno test --install` komutunun adlandırdığı tek dosya; bir çalıştırmada gitmeden önce söylenir, gittikten sonra da boyutuyla. Serviste 30 gün ya da daha uzun kalır.
+- **Ne görülür.** Servis oturumu filme alır ve filmi oturumun sayfasında tutar. appdyno ondan yazılan metni loglarının dışında bırakmasını ister; bu, metni ekrandan kaldırmaz.
+- **Ne zaman biter.** İş bitince, bir sinyalle durdurulunca, 4 dakika çağrı gelmeyince ve öldürülen bir süreçten 5 dakika sonra servisin kendisi tarafından.
+
+## Kaydedilmiş cihaz parolası
 
 Bir ajana sohbette verdiğiniz bir parola, appdyno'nun değil istemcinizin dökümünde kalır. `appdyno passcode set` onu gizli bir istemde sorar. Dahası: [Kaydedilmiş cihaz parolası](docs/reference/device-settings.tr.md#kaydedilmiş-cihaz-parolası).
 

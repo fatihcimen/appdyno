@@ -20,6 +20,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Gerçek bir iPhone](guides/iphone.tr.md)                 | imzalama dahil, bir iPhone hazırlamak                              |
 | [Gerçek bir Android telefon](guides/android-phone.tr.md) | kabloyla ya da Wi-Fi üzerinden bir telefon hazırlamak              |
 | [Linux](guides/linux.tr.md)                              | bir Android emulator'ını Linux'tan kullanmak                       |
+| [Buluttaki telefonlar](guides/cloud-phones.tr.md)        | BrowserStack'in ya da TestMu'nun gerçek telefonlarında çalıştırmak |
 | [Güncellemek](guides/updating.tr.md)                     | son sürüme geçmek                                                  |
 
 ## Bir iş yapmak

@@ -94,6 +94,8 @@ iOS simulator'ları macOS runner'ı ister. [`perf-gate.yml`](../examples/perf-ga
 
 `macos-latest` üzerinde Xcode 26.6 ve iOS 26.5'teki bir iPhone 17 simulator'ı ile çalıştı. Değişmemiş bir pull request geçti, yavaşlamış olanı kaldı. Kapının çıkış kodunu okuyan iki adım sonradan eklendi ve henüz bir runner'da çalışmadı.
 
+Gerçek telefonlarda, Linux runner'ından da çalıştırmak için [Buluttaki gerçek telefonlar](cloud-phones.tr.md#github-actionsta) sayfasını okuyun.
+
 ## Raporu saklayın
 
 Klasörü, çalıştırma geçse de geçmese de yükleyin:

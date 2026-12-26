@@ -32,7 +32,7 @@ Belgeler: **[appdyno.dev](https://appdyno.dev/tr/)**. [Hızlı başlangıç](htt
 
 <p align="center"><sub>Gerçek bir çalıştırma: çağrıları bir MCP istemcisi yapıyor, hub telefonu gösteriyor. Alttaki şerit o çağrılardan çiziliyor, her biri aldığı süreyle.</sub></p>
 
-appdyno, yapay zekâ ile mobil uygulama testi için açık kaynak bir araçtır. Ajan ekranı öğeler halinde okur, dokunur, yazar ve kaydırır; her yanıt, ardından gelen ekranı gösterir. Her şey Mac'inizde çalışır; bulut da telemetri de yoktur.
+appdyno, yapay zekâ ile mobil uygulama testi için açık kaynak bir araçtır. Ajan ekranı öğeler halinde okur, dokunur, yazar ve kaydırır; her yanıt, ardından gelen ekranı gösterir. Her şey Mac'inizde çalışır; kendi bulutu da telemetrisi de yoktur.
 
 ## Hızlı başlangıç
 
@@ -88,12 +88,13 @@ Push bildirimi de gönderir, deep link açar; karanlık modu, yazı boyutunu, di
   <img src="docs/images/devices.tr.svg" alt="Her cihazda ne çalışır: iOS simulator'ı, iPhone, Android emulator'ı ve Android telefon, ekranı okumaktan biyometriye ve ağa kadar satır satır">
 </picture>
 
-| cihaz                                                                      | gerekenler                                                                              |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [iOS simulator'ı](https://appdyno.dev/tr/docs/guides/ios-simulator/)       | Xcode. Hesap da imzalama da gerekmez                                                    |
-| [iPhone](https://appdyno.dev/tr/docs/guides/iphone/)                       | Xcode ve Geliştirici Modu. Ölçmek için ve iOS 26 ile öncesinde bir geliştirme imzası da |
-| [Android emulator'ı](https://appdyno.dev/tr/docs/guides/android-emulator/) | `adb`                                                                                   |
-| [Android telefon](https://appdyno.dev/tr/docs/guides/android-phone/)       | `adb` ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi                        |
+| cihaz                                                                      | gerekenler                                                                                            |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [iOS simulator'ı](https://appdyno.dev/tr/docs/guides/ios-simulator/)       | Xcode. Hesap da imzalama da gerekmez                                                                  |
+| [iPhone](https://appdyno.dev/tr/docs/guides/iphone/)                       | Xcode ve Geliştirici Modu. Ölçmek için ve iOS 26 ile öncesinde bir geliştirme imzası da               |
+| [Android emulator'ı](https://appdyno.dev/tr/docs/guides/android-emulator/) | `adb`                                                                                                 |
+| [Android telefon](https://appdyno.dev/tr/docs/guides/android-phone/)       | `adb` ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi                                      |
+| [Buluttaki bir telefon](https://appdyno.dev/tr/docs/guides/cloud-phones/)  | BrowserStack'te ya da TestMu'da bir hesap. Okumak, dokunmak ve flow çalıştırmak için: ölçüm ve ağ yok |
 
 iPhone'un canlı görüntüsü deneyseldir: Apple'ın belgelenmemiş, değişebilecek servislerine dayanır.
 
