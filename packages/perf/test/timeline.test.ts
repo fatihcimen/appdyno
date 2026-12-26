@@ -278,7 +278,7 @@ type Moment = {
 
 describe('a moment', () => {
   const moment =
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the page's own script, run here as the page runs it
+    // oxlint-disable-next-line typescript/no-implied-eval -- the page's own script, run here as the page runs it
     (new Function(`${MOMENT}; return moment;`) as () => (t: Timeline, at: number) => Moment)();
 
   it('finds the slow frame, and what happened during it', () => {
@@ -356,7 +356,7 @@ describe('a moment', () => {
       t: number,
     ) => number;
     const videoSeconds =
-      // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the page's own script, run here as the page runs it
+      // oxlint-disable-next-line typescript/no-implied-eval -- the page's own script, run here as the page runs it
       (new Function(`${MOMENT}; return videoSeconds;`) as () => Seconds)();
 
     it('is its distance from the first frame', () => {

@@ -141,9 +141,7 @@ describe('launches cancelled', () => {
       },
     } as unknown as PerfDevice;
     const run = () =>
-      stoppable(o.signal.signal, () =>
-        launch(d, 'dev.app', { repeats: 5, compile: 'verify' as CompileMode }),
-      );
+      stoppable(o.signal.signal, () => launch(d, 'dev.app', { repeats: 5, compile: 'verify' }));
     return { run, sent };
   };
 

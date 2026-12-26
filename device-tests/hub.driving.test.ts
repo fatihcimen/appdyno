@@ -136,9 +136,9 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
   }, 300_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await agent?.close();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     rmSync(home, { recursive: true, force: true });

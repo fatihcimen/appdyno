@@ -61,7 +61,7 @@ export const CLICKS_REFUSED =
 
 let refused = false;
 // every window's answers, as each suite reads them: a click refused ends its waits at once, where they ran out in silence
-// eslint-disable-next-line @typescript-eslint/unbound-method -- called below on the viewer it was asked of
+// oxlint-disable-next-line typescript/unbound-method -- called below on the viewer it was asked of
 const onMessage = ViewerProcess.prototype.onMessage;
 ViewerProcess.prototype.onMessage = function (this: ViewerProcess, listener) {
   onMessage.call(this, (m: ViewerMessage) => {

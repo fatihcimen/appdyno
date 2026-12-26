@@ -235,7 +235,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: pnpm build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-      # and on the oldest Node that engines lets in, as eslint and its typescript-eslint run on the Node a contributor has.
+      # and on the oldest Node that engines lets in, as oxlint and prettier start on the Node a contributor has.
       # On the check's two Macs they took 7 of the 28 minutes main and a release wait for it, and say the same
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

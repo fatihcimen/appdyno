@@ -1,12 +1,18 @@
 /**
+ * Every field of T there.
+ * @template T
+ * @typedef {{ [K in keyof T]-?: NonNullable<T[K]> }} Whole
+ */
+
+/**
  * A tap's answer, with the settle and the read a run asked for: it cannot go on without them.
  * @template T
  * @param {T & { settle?: unknown }} r
- * @returns {{ [K in keyof T]-?: NonNullable<T[K]> }}
+ * @returns {Whole<T>}
  */
 export function answered(r) {
   if (!r.settle) throw new Error('a tap came back with no settle');
-  return /** @type {any} */ (r);
+  return /** @type {Whole<T>} */ (/** @type {unknown} */ (r));
 }
 
 /**

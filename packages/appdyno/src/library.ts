@@ -33,7 +33,7 @@ export type Tools = Record<
   { args: Record<string, unknown>; data: Record<string, unknown> }
 >;
 
-// eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- the build puts an interface in Tools' place, whose keys are names
+// oxlint-disable-next-line typescript/no-duplicate-type-constituents -- the build puts an interface in Tools' place, whose keys are names
 export type ToolName = keyof Tools & string;
 
 export type ConnectOptions = {

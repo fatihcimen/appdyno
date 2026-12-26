@@ -66,8 +66,8 @@ export const only = (/** @type {string} */ commit) =>
 const commitsOf = (r, at) => [
   [at, r.tree],
   ...(r.reruns ?? []).map(
-    (x) =>
-      /** @type {[string, string | undefined]} */ (x.commit ? [x.commit, x.tree] : [at, r.tree]),
+    /** @returns {[string, string | undefined]} */
+    (x) => (x.commit ? [x.commit, x.tree] : [at, r.tree]),
   ),
 ];
 

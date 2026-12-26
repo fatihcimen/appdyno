@@ -190,9 +190,9 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
   }, 240_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await agent?.close();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- as above
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- as above
     link?.send({ op: 'quit' });
     await done;
     await endSession(ctx);

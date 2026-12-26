@@ -37,6 +37,7 @@ export const productOf = (to) => (from, product) =>
  */
 export function nightHere(facts, commit) {
   const files = existsSync(NIGHTS) ? readdirSync(NIGHTS).filter((f) => f.endsWith('.json')) : [];
+  /** @type {Night[]} */
   const nights = [];
   for (const f of files) {
     try {

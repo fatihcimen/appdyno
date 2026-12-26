@@ -109,7 +109,7 @@ describe.runIf(UDID)('a push token typed in a window, on a simulator', () => {
   });
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await session?.stop('the test ended');
     device.close();
     vi.unstubAllEnvs();

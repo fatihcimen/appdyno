@@ -116,7 +116,7 @@ export abstract class RpcDevice extends DeviceActions {
   abstract tree(opts?: TreeOptions): Promise<Tree>;
 
   /** Whether the device can be asked to `wait`; where not, the caller polls. */
-  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- a simulator's own reads its state
+  // oxlint-disable-next-line typescript/class-literal-property-style -- a simulator's own reads its state
   protected get waits() {
     return true;
   }
