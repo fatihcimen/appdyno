@@ -89,10 +89,12 @@ import XCTest
     }
 
     /// The app in front by XCTest's private list, as public XCUI tells only of an app it is named; with an alert the
-    /// home screen app may come along, and the app under it is what is read.
+    /// home screen app may come along, and the app under it is what is read. With iOS's accessibility service gone
+    /// XCTest fails the list, which ended this test and so the runner: none is in front then, and the read says why.
     func inFront() -> (XCUIApplication, String)? {
         guard let client = KeyedSnapshot.ask(XCUIDevice.shared, "accessibilityInterface"),
-              let apps = KeyedSnapshot.ask(client, "activeForegroundApplications") as? [XCUIApplication]
+              let listed = IssueTrap.answer({ KeyedSnapshot.ask(client, "activeForegroundApplications") }),
+              let apps = listed as? [XCUIApplication]
         else { return nil }
         for app in apps {
             if let id = KeyedSnapshot.ask(app, "bundleID") as? String, id != Device.springboardId { return (app, id) }

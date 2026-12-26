@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, describe, expect, it } from 'vitest';
@@ -133,7 +133,15 @@ async function windowOn(device: Device) {
   const poke = (m: Record<string, unknown>) => session.tell({ op: 'poke', ...m });
   const flowSaid = () =>
     told.filter((m) => m.op === 'flow').at(-1) as
-      { on: boolean; starting: boolean; lines: string[]; file?: string } | undefined;
+      | {
+          on: boolean;
+          starting: boolean;
+          lines: string[];
+          file?: string;
+          steps?: { ran?: string }[];
+          run?: { state: string; at?: number; detail?: string };
+        }
+      | undefined;
   const size = () => {
     assert(device.hello, 'its hello');
     return device.hello.screen;
@@ -210,6 +218,8 @@ async function windowOn(device: Device) {
     push,
     startRecording,
     stopRecording,
+    /** A flow's file as File › Open… gives it to the window. */
+    openFlow: (file: string) => flow.onWindow({ op: 'control', name: 'openFlow', file }),
     close: async () => {
       // a test that failed half way leaves a recording running
       await onOwnDesktop(() => flow.end());
@@ -462,6 +472,51 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
       expect(text).toMatch(/^long_press .*text="Product \d+"/m);
       expect(text).toMatch(/^press_key home/m);
       await replay(await device(), file);
+    },
+    LONG_MS,
+  );
+
+  it.runIf(serial && name !== 'iPhone')(
+    'goes on from the step a replay failed at, on the screen as a person left it',
+    async () => {
+      const file = join(home, 'go-on.flow');
+      writeFileSync(
+        file,
+        [
+          `app ${APP}`,
+          'launch',
+          `open_link "${FORM}"`,
+          'tap id=name_input',
+          'type "Ada"',
+          `assert id=result check=text equals="Sent: Ada" timeoutMs=1000`,
+          'assert id=name_input',
+          '',
+        ].join('\n'),
+      );
+      const w = await windowOn(await device());
+      try {
+        w.openFlow(file);
+        await until('its steps', () => w.flowSaid()?.lines.length === 6);
+        for (const name of ['tabSteps', 'stepsRecording', 'replayFlow']) {
+          w.poke({ clickOn: name });
+          await pause(400);
+        }
+        const run = () => w.flowSaid()?.run;
+        await until('the replay failed', () => run()?.state === 'failed', LONG_MS / 2);
+        expect(run()).toMatchObject({ at: 5 });
+        // the person does what the flow left out, and the run goes on from there
+        await w.click('submit');
+        w.poke({ clickOn: 'replayFrom' });
+        await until('the rest passed', () => run()?.state === 'passed');
+        const ran = w.flowSaid()?.steps?.map((s) => s.ran);
+        expect(ran?.slice(4)).toEqual(['passed', 'passed']);
+        expect(
+          (await w.screen()).list.some((e) => e.label === 'Sent: Ada'),
+          'the app was not started again',
+        ).toBe(true);
+      } finally {
+        await w.close();
+      }
     },
     LONG_MS,
   );

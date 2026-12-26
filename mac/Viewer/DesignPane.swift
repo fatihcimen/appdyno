@@ -66,6 +66,8 @@ extension String {
     choose.toolTip = MVWord(fileWords)
     let needs = MVPaneNote("A Figma link needs a token, saved in Settings › Figma. A frame's file needs none.")
     let settings = MVPlaceButton("Open Settings…", "designSettings", self, #selector(openSettings))
+    // the column was made empty: what it is made with takes its width, and what comes later has to be told
+    needs.setContentHuggingPriority(.init(1), for: .horizontal)
     for part in [needs, MVPaneFoot([], [settings])] { token.addArrangedSubview(part) }
     list.setAccessibilityLabel(MVWord("Design differences"))
     list.setContentHuggingPriority(.init(1), for: .vertical)

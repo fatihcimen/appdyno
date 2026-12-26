@@ -49,7 +49,7 @@ extension Device {
             // XCTest's wait runs the main run loop, where the news of the process comes; a sleep would hold it out
             while job?.over != true, Date() < end, !own.wait(for: .runningForeground, timeout: 0.1) {}
             guard own.state != .notRunning, let again = try? KeyedSnapshot.of(own) ?? own.snapshot() else {
-                throw AgentError("APP_NOT_RUNNING", "the screen could not be read: \(error.localizedDescription)")
+                throw screenUnread(error.localizedDescription)
             }
             return again
         }

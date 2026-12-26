@@ -4,6 +4,7 @@
 #import "NetworkPane.h"
 #import "Open.h"
 #import "Place.h"
+#import "Recent.h"
 #import "RunPage.h"
 #import "Words.h"
 
@@ -18,9 +19,11 @@
   });
 }
 
+/// A file chosen here or dropped on the window, listed in File › Open Recent as one opened from the menu is.
 - (void)take:(NSString *)file {
-  if ([file.pathExtension.lowercaseString isEqual:@"har"]) [self openHar:file];
-  else MVOpenPage(file);
+  if (![file.pathExtension.lowercaseString isEqual:@"har"]) return MVOpenPage(file);
+  [MVRecentFiles opened:file];
+  [self openHar:file];
 }
 
 - (void)takeDrops {

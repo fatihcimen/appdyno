@@ -39,6 +39,9 @@ function clientFrames(socket: Socket, each: (opcode: number, payload: Buffer) =>
   });
 }
 
+/** A payment the server below refuses, by a code only its body has. */
+export const DECLINED = { path: '/v1/declined', code: 'CARD_DECLINED_DEMO' };
+
 /**
  * A server on this Mac for the fixture's Network screen: JSON on any path, 200 kB on `/big`, a stream of events on
  * `/events` that sends two and stays open until `endStreams`, and a WebSocket that echoes each message and can say one
@@ -62,6 +65,11 @@ export async function talkServer() {
     if (req.url?.startsWith('/big')) {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '200000' });
       return res.end('x'.repeat(200_000));
+    }
+    // what went wrong is in the body alone, as many a server says it: neither the address nor the status has it
+    if (req.url?.startsWith(DECLINED.path)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, code: DECLINED.code }));
     }
     // a request that names a state in its query is answered with it, so that two of one path differ by a value
     const state = new URL(req.url ?? '/', 'http://here').searchParams.get('state');

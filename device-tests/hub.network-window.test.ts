@@ -6,7 +6,7 @@ import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { opCaller, SIM_FIXTURE, type Call } from './helpers.js';
-import { screenSays, talkServer } from './net-servers.js';
+import { DECLINED, screenSays, talkServer } from './net-servers.js';
 import { androidProvider, Simctl, simulatorProvider } from './workspace.js';
 import { untilWithin } from './until.js';
 
@@ -17,7 +17,9 @@ import { untilWithin } from './until.js';
  * it was answered; chosen, its answer's body and headers show beside the list within theirs. Judged by the words the
  * window shows and where, as its snapshot with no file says them: nothing of the screen is captured. Closed and opened
  * again, the window still lists it. Made again for another state, the two compared stand side by side in a sheet, with
- * what an agent's read with diff gives. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
+ * what an agent's read with diff gives. A request written in the window goes from this Mac to the server the app
+ * called, and one kept stays past Clear List. A code only an answer's body has finds its request while the capture
+ * runs, and after its stop. APPDYNO_NETWINDOW_SHOTS names a folder for a picture of each state and the times.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? process.env.APPDYNO_IOS_UDID ?? '';
 const android = !!process.env.APPDYNO_ANDROID_SERIAL;
@@ -29,6 +31,8 @@ const LISTED_MS = 6_000;
 /** A chosen request's parts are one read of what the capture kept. */
 const OPENED_MS = 3_000;
 const PATH = '/v1/orders/4217';
+/** A path the app never asks for: only a request written in the window does. */
+const WRITTEN = '/v1/written';
 
 const until = untilWithin(60_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -57,6 +61,13 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
     poke({ clickOn: name });
     await until(`a click on ${name}`, () => told.slice(from).some((m) => m.op === 'clicked'));
     expect(told.slice(from).find((m) => m.op === 'clicked')?.found, name).toBeTruthy();
+  };
+  /** Words in a field of the window, by its name, as a person types them: they must stand there. */
+  const type = async (field: string, value: string) => {
+    const from = told.length;
+    poke({ field, value });
+    await until(`words in ${field}`, () => told.slice(from).some((m) => m.op === 'clicked'));
+    expect(told.slice(from).find((m) => m.op === 'clicked')?.found, value).toBeTruthy();
   };
   /** Every word the Network window shows and where; a picture of it too where one is asked for, by `name`. */
   const shown = async (name = '') => {
@@ -168,6 +179,10 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
         () => sent.some((m) => m.op === 'network' && m.capturing === 'probe'),
         120_000,
       );
+      await within('it waiting for the first request', LISTED_MS, Date.now(), (p) =>
+        p.some((x) => x.text === 'Waiting for the first request'),
+      );
+      await shown('waiting');
       const host = android ? '10.0.2.2' : '127.0.0.1';
       const url = `http://${host}:${String(web.port)}${PATH}?state=open`;
       expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
@@ -264,5 +279,127 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
       if (shots) appendFileSync(join(shots, 'network-window-times.txt'), `${line}\n`);
     },
     6 * LIVE_MS,
+  );
+
+  it(
+    'answers the app by a rule made of a request in its form, and no longer once the rule is gone',
+    async () => {
+      const host = android ? '10.0.2.2' : '127.0.0.1';
+      const url = `http://${host}:${String(web.port)}${PATH}?state=open`;
+      type Entry = { id?: number; url?: string };
+      const entry = sent
+        .filter((m) => m.op === 'network' && m.stage === serial && Array.isArray(m.entries))
+        .flatMap((m) => m.entries as Entry[])
+        .find((e) => e.url === url);
+      expect(entry?.id, 'the request to make it of').toBeTypeOf('number');
+      poke({ request: String(entry?.id) });
+      poke({ choose: 'networkMockFrom' });
+      await within('the form of its rule', OPENED_MS, Date.now(), (p) =>
+        p.some((x) => x.text === 'Save'),
+      );
+      await type('networkRuleStatus', '201');
+      await shown('rule');
+      const from = sent.length;
+      await click('networkRuleSave');
+      await until('the rule, told as made', () =>
+        sent.slice(from).some((m) => 'text' in m && String(m.text).startsWith('Rule added')),
+      );
+      expect((await screenSays(ok, url, 'fetch', /fetched 201 \d+/)).said).toMatch(/^fetched 201/);
+      await within('its answer in the list', LISTED_MS, Date.now(), (p) =>
+        inRow(p, ['201', 'GET', PATH]),
+      );
+      await shown('ruled');
+      // the same rule as an agent sees it, and taken out by one
+      await ok('capture_network', { action: 'mock', rules: [] });
+      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      poke({ request: '' });
+    },
+    2 * LIVE_MS,
+  );
+
+  it(
+    'sends a request written here from this Mac, to an address the app has called',
+    async () => {
+      const host = android ? '10.0.2.2' : '127.0.0.1';
+      poke({ choose: 'networkNew' });
+      await within('the form of a new request', OPENED_MS, Date.now(), (p) =>
+        p.some((x) => x.text === 'Send'),
+      );
+      await type('networkHeldUrl', `http://${host}:${String(web.port)}${WRITTEN}?from=mac`);
+      await shown('new');
+      await click('networkNewSend');
+      await until('the server asked for it', () => web.seen.includes(`GET ${WRITTEN}?from=mac`));
+      await within('its answer in the list', LISTED_MS, Date.now(), (p) =>
+        inRow(p, ['200', 'GET', WRITTEN]),
+      );
+      await shown('new-sent');
+      poke({ request: '' });
+    },
+    LIVE_MS,
+  );
+
+  it(
+    'keeps a request past Clear List, and lists what the app asks after it from the first',
+    async () => {
+      type Listed = { pins?: number[]; entries?: { id?: number; url?: string }[] };
+      const lists = () => sent.filter((m) => m.op === 'network' && m.stage === serial) as Listed[];
+      const id = lists()
+        .flatMap((m) => m.entries ?? [])
+        .find((e) => e.url?.includes(WRITTEN))?.id;
+      expect(id, 'the request to keep').toBeTypeOf('number');
+      poke({ request: String(id) });
+      poke({ choose: 'networkPin' });
+      await until('it kept', () => lists().some((m) => m.pins?.includes(id ?? -1)));
+      poke({ request: '' });
+      await click('networkClear');
+      const has = (p: Part[], path: string) => p.some((x) => x.text === path);
+      await within(
+        'it alone in the list',
+        LISTED_MS,
+        Date.now(),
+        (p) => [WRITTEN, 'Kept'].every((text) => has(p, text)) && !has(p, PATH),
+      );
+      await shown('kept');
+      const url = `http://${android ? '10.0.2.2' : '127.0.0.1'}:${String(web.port)}${PATH}?state=open`;
+      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      await within(
+        'the next request beside it',
+        LISTED_MS,
+        Date.now(),
+        (p) => has(p, WRITTEN) && listed(p),
+      );
+    },
+    LIVE_MS,
+  );
+
+  it(
+    'finds a request by a code only its body has, while the capture runs and once it was stopped',
+    async () => {
+      const host = android ? '10.0.2.2' : '127.0.0.1';
+      const url = `http://${host}:${String(web.port)}${DECLINED.path}`;
+      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      const seek = (value: string) => type('networkFilter', value);
+      const has = (p: Part[], path: string) => p.some((x) => x.text === path);
+      const alone = (p: Part[]) => has(p, DECLINED.path) && !has(p, PATH);
+      const both = (p: Part[]) => has(p, DECLINED.path) && has(p, PATH);
+      await within('it in the list with the others', LISTED_MS, Date.now(), both);
+      await seek(DECLINED.code);
+      await within('it alone, found as the capture runs', LISTED_MS, Date.now(), alone);
+      await shown('sought');
+      await seek('');
+      await within('the others again', OPENED_MS, Date.now(), both);
+
+      const from = sent.length;
+      await click('networkGo');
+      await until('the stop', () =>
+        sent.slice(from).some((m) => m.op === 'network' && m.capturing === false),
+      );
+      await within('the list as it was', LISTED_MS, Date.now(), both);
+      await seek(DECLINED.code);
+      await within('it alone, found once it was stopped', LISTED_MS, Date.now(), alone);
+      await shown('sought-stopped');
+      await seek('');
+    },
+    2 * LIVE_MS,
   );
 });

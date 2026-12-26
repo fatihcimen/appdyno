@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,9 @@ import { androidProvider, Simctl, simulatorProvider } from './workspace.js';
 /**
  * One request answered 401, 500 and then 201, kept in a file and given back in that order, by the probe in the fixture
  * on an emulator (APPDYNO_ANDROID_SERIAL) or a simulator (APPDYNO_IOS_UDID): each answer once with nothing let out after
- * the last, over a start of the app in between; and with the network left on, the last from then on.
+ * the last, over a start of the app in between; and with the network left on, the last from then on. And the same three
+ * attempts looked into while the capture runs: one found by what its answer said, compared with the one before it, and
+ * two of them saved.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const emulator = process.env.APPDYNO_ANDROID_SERIAL ?? '';
@@ -28,13 +30,19 @@ async function payServer() {
   let asked = 0;
   const web = createServer((_, res) => {
     const status = STATUSES[asked++] ?? 418;
-    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.writeHead(status, {
+      'Content-Type': 'application/json',
+      'X-Trace-Id': `trace-0${String(asked)}`,
+    });
     res.end(JSON.stringify({ status }));
   });
   await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
   return {
     port: (web.address() as AddressInfo).port,
     asked: () => asked,
+    anew: () => {
+      asked = 0;
+    },
     close: () => {
       web.closeAllConnections();
       web.close();
@@ -108,5 +116,31 @@ describe.skipIf(!serial)("a request's answers given back in the order it got the
     const again = [await paid(), await paid(), await paid(), await paid()];
     expect(again).toEqual([401, 500, 201, 201].map((s) => `fetched ${String(s)}`));
     expect(web.asked(), 'what reached the server').toBe(STATUSES.length);
+    await ok('capture_network', { action: 'stop' });
+  }, 240_000);
+
+  it('are looked into while the capture runs: by a trace ID, against the attempt before, and two saved', async () => {
+    web.anew();
+    await ok('capture_network', { action: 'start', via: 'probe', app: APP, bodies: true });
+    for (const _ of STATUSES) await paid();
+    const read = (args: Record<string, unknown>) =>
+      ok('capture_network', { action: 'read', contains: '/v1/pay', ...args });
+    const all = (await read({})).data.entries as { id: number; status?: number }[];
+    expect(all.map((e) => e.status)).toEqual(STATUSES);
+    const [first, second, third] = all.map((e) => e.id);
+
+    const found = await read({ has: 'trace-02' });
+    expect(found.text).toContain('[in its response headers]');
+    expect((found.data.entries as { id: number }[]).map((e) => e.id)).toEqual([second]);
+
+    const differs = await ok('capture_network', { action: 'read', id: second, diff: first });
+    expect(differs.text).toContain(`${String(first)} → ${String(second)}: `);
+    expect(differs.text).toContain('401 → 500');
+
+    await ok('capture_network', { action: 'read', ids: [first, third], save: 'two.har' });
+    const saved = JSON.parse(readFileSync(join(dir, 'appdyno-network/two.har'), 'utf8')) as {
+      log: { entries: { response: { status: number } }[] };
+    };
+    expect(saved.log.entries.map((e) => e.response.status)).toEqual([401, 201]);
   }, 240_000);
 });
