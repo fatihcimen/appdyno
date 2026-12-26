@@ -405,3 +405,22 @@ it('says on a device with no debugger what reads a crash there', async () => {
   expect(r.data).toMatchObject({ code: 'UNSUPPORTED' });
   expect(r.text).toContain('read_logs');
 });
+
+it("tells what was thrown in the stop's own answer alone, its secrets hidden", async () => {
+  const { call, device, lldb } = await open();
+  await call('debug_app', { action: 'break', at: 'throw' });
+  lldb().answers.exceptionInfo = () => ({
+    details: { message: 'Objective-C Throw: "token=abc123def"' },
+  });
+  lldb().stop({ reason: 'exception', description: 'Objective-C Throw' }, [
+    libFrame('objc_exception_throw'),
+    ...STACK,
+  ]);
+  const stop = await call('debug_app', { action: 'wait' });
+  expect(stop.text).toContain('is stopped at Objective-C Throw: "token=•••');
+  // neither the file another process reads nor the refusal of a tap holds an app's own words
+  expect(JSON.stringify(debugged.read(device.serial))).not.toContain('token');
+  expect((await call('tap_screen', { selector: { text: 'Form' } })).text).toMatch(
+    /^APP_STOPPED: \S+ is stopped at Objective-C Throw: it answers nothing/,
+  );
+});

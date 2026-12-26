@@ -161,18 +161,25 @@ describe('a throw and a fatal error', () => {
       libFrame('-[NSException raise]'),
       ownFrameAt('pay()', 'Pay.swift', 7),
     ]);
-    expect(await debug.waitStop(1_000)).toMatchObject({ what: 'Objective-C Throw: "bad thing"' });
+    expect(await debug.waitStop(1_000)).toMatchObject({
+      what: 'Objective-C Throw',
+      said: '"bad thing"',
+    });
   });
 
   it.each([
-    ['breakpoint', 'Fatal error: Index out of range'],
-    ['exception', 'EXC_BAD_ACCESS (code=1, address=0x0)'],
+    ['breakpoint', 'Fatal error: Index out of range', 'Fatal error', 'Index out of range'],
+    ['exception', 'EXC_BAD_ACCESS (code=1, address=0x0)', 'EXC_BAD_ACCESS (code=1, address=0x0)'],
   ])(
     'stops at a crash with no breakpoint set, and lets go to go on (%s)',
-    async (reason, description) => {
+    async (reason, description, what, said?: string) => {
       const { lldb, debug } = await attached();
       lldb.stop({ reason, description });
-      expect(await debug.waitStop(1_000)).toMatchObject({ why: 'fatal', what: description });
+      expect(await debug.waitStop(1_000)).toMatchObject({
+        why: 'fatal',
+        what,
+        ...(said && { said }),
+      });
       // the app would stop at the same instruction for ever: only without its debugger does it crash as it would have
       expect(await debug.go()).toMatchObject({ letGo: true });
       expect(lldb.closed).toBe(1);

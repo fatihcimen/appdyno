@@ -1,7 +1,15 @@
 import { AT_THROW, pause, type DebugStacks, type DebugStop, type Debugger } from '@appdyno/core';
 import { z } from 'zod';
 import { ToolError } from '../tool.js';
-import { breaksLine, lookLines, stacksText, stopLine, stopLines, variableLine } from './words.js';
+import {
+  breaksLine,
+  lookLines,
+  stacksText,
+  stopLine,
+  stopLines,
+  stopWords,
+  variableLine,
+} from './words.js';
 
 /** Between two looks at a main thread in the app's own code, which tell one held from one at work. */
 const LATER_MS = 300;
@@ -63,7 +71,7 @@ export function checkAsk({ action, at, expression }: Ask) {
 const stoppedOf = (stop: DebugStop): z.infer<typeof Stopped> => {
   const f = stop.frames.find((x) => x.own && x.line !== undefined) ?? stop.frames[0];
   return {
-    at: stop.what,
+    at: stopWords(stop),
     ...(f && { frame: f.name }),
     ...(f?.file && { line: `${f.file}:${f.line ?? '?'}` }),
   };

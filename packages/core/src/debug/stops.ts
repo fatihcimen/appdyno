@@ -31,15 +31,18 @@ export async function stopOf(
   throws: DebugTarget['throws'],
   words: () => Promise<string | undefined>,
 ): Promise<DebugStop | undefined> {
-  const said = b.description ?? b.reason ?? 'it stopped';
+  const what = b.description ?? b.reason ?? 'it stopped';
   const at = { thread: b.threadId ?? 1, frames, since: Date.now() };
   if (b.reason === 'step') return { why: 'step', what: 'a step', ...at };
   if (hit.length > 0) return { why: 'breakpoint', what: `breakpoint ${hit.join(', ')}`, ...at };
-  if (!/\bThrow\b/i.test(said)) return { why: 'fatal', what: said, ...at };
-  const filter = THROWN.find(([language]) => language.test(said))?.[1];
+  if (!/\bThrow\b/i.test(what)) {
+    const [, kind = what, said] = /^(Fatal error): ([^]+)$/.exec(what) ?? [];
+    return { why: 'fatal', what: kind, ...(said && { said }), ...at };
+  }
+  const filter = THROWN.find(([language]) => language.test(what))?.[1];
   // the first frame is the runtime's own call that throws
   if (!frames.slice(1, 1 + (filter ? (throws[filter] ?? 1) : 1)).some((f) => f.own))
     return undefined;
-  const thrown = /"[\s\S]*"/.exec((await words()) ?? '')?.[0];
-  return { why: 'throw', what: thrown ? `${said}: ${thrown}` : said, ...at };
+  const said = /"[\s\S]*"/.exec((await words()) ?? '')?.[0];
+  return { why: 'throw', what, ...(said && { said }), ...at };
 }

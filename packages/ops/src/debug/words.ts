@@ -29,9 +29,12 @@ export const lookLines = ({ frame, variables }: DebugLook) => [
   ...(variables.length > 0 ? variables.map((v) => `  ${variableLine(v)}`) : ['  no variables']),
 ];
 
+export const stopWords = ({ what, said }: Pick<DebugStop, 'what' | 'said'>) =>
+  said ? `${what}: ${said}` : what;
+
 /** Where the app stopped, in a line. */
-export const stopLine = (app: string, stop: Pick<DebugStop, 'what'>) =>
-  `${app} is stopped at ${stop.what}`;
+export const stopLine = (app: string, stop: Pick<DebugStop, 'what' | 'said'>) =>
+  `${app} is stopped at ${stopWords(stop)}`;
 
 export const WAY_ON =
   'debug_app continue lets it run on, detach ends the debugging; over, into, out, variables and evaluate look on from here';

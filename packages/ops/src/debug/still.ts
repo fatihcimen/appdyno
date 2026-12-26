@@ -29,10 +29,10 @@ const ASKS: Readonly<Record<string, 'read' | 'touch' | 'change'>> = {
 };
 
 /** Said at once, in place of a wait that ends in a time-out or a word that the app is not running. */
-function appStopped({ app, stop, by }: Standing, sent: boolean) {
+function appStopped({ app, stop: { what }, by }: Standing, sent: boolean) {
   const e = new DeviceError(
     'APP_STOPPED',
-    `${stopLine(app, stop)}${by ? `, in the debugger of another appdyno (process ${by.pid})` : ''}: it answers nothing until it runs on`,
+    `${stopLine(app, { what })}${by ? `, in the debugger of another appdyno (process ${by.pid})` : ''}: it answers nothing until it runs on`,
     by ? 'debug_app continue or detach there lets it run on' : WAY_ON,
   );
   e.sent = sent;
