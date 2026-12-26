@@ -4,6 +4,8 @@
 
 What `set_device` can change on each device, how each change is read back, and how it is put back.
 
+What a simulator or an emulator goes without to be lean, such as widgets, Siri or sound, is no setting of `set_device` and does not go back by itself: see [Single features on or off](virtual-devices.md#single-features-on-or-off).
+
 ## Set, read and put back
 
 ```sh

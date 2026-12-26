@@ -45,22 +45,21 @@ Kapalı olanlar: Siri ve konuşma, widget'lar ve Canlı Etkinlikler, Apple Intel
 
 Değiştirmek için:
 
-| istediğiniz                            | komut                                                           |
-| -------------------------------------- | --------------------------------------------------------------- |
-| tam bir simulator                      | `appdyno manage-simulator create --name "iPhone 17 Pro" --full` |
-| kendi simulator'ınızı hafifletmek      | `appdyno simulator lean <udid>`                                 |
-| bütün hizmetleri geri almak            | `appdyno simulator lean <udid> --undo`                          |
-| yalnızca tam olanları yapan bir sunucu | ortamında `APPDYNO_FULL_SIMULATORS=1`                           |
+| istediğiniz                            | komut                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| tam bir simulator                      | `appdyno manage-simulator create --name "iPhone 17 Pro" --full`              |
+| Siri'si ve widget'ları açık bir tane   | `appdyno manage-simulator create --name "iPhone 17 Pro" --keep siri,widgets` |
+| kendi simulator'ınızı hafifletmek      | `appdyno simulator lean <udid>`                                              |
+| bütün hizmetleri geri almak            | `appdyno simulator lean <udid> --undo`                                       |
+| yalnızca tam olanları yapan bir sunucu | ortamında `APPDYNO_FULL_SIMULATORS=1`                                        |
 
 Bir değişiklik bir sonraki açılıştan itibaren geçerlidir. Hub'da tam bir simulator için Yeni Simulator'da Daha hafif seçeneğinin işaretini kaldırın. Şimdilik yalnızca iOS 27'nin bir listesi vardır; başka bir sürümün simulator'ı tam yapılır.
 
-Widget'lar ve Canlı Etkinlikler hafif bir simulator'da görünmez, sizin uygulamanızınkiler de. Biri üzerinde çalışmak için simulator'ı tam yapın ya da yalnızca o hizmeti açın:
+Widget'lar ve Canlı Etkinlikler hafif bir simulator'da görünmez, sizin uygulamanızınkiler de. Biri üzerinde çalışmak için yalnızca o özelliği açın ve simulator'ı yeniden başlatın:
 
 ```sh
-xcrun simctl spawn <udid> launchctl enable system/com.apple.chronod
+appdyno simulator features <udid> --on widgets
 ```
-
-Bu, widget'lar içindir; Canlı Etkinlikler için `com.apple.liveactivitiesd` kullanın.
 
 Yine de macOS 26.7.3'te bir iOS 27 simulator'ı, sistemin bir hatası yüzünden gerekenin birkaç katı bellek kullanır. macOS 27.3 ya da bir iOS 26 simulator'ı bundan kaçınır; `appdyno doctor` sizinkinde olduğunda bunu söyler.
 
@@ -82,6 +81,44 @@ Uygulama geçişlerini ve warm launch'ları ölçmek için tam bir tane yapın: 
 | önceki hâline döndürmek        | `appdyno emulator lean <avd> --undo`                    |
 
 `APPDYNO_FULL_SIMULATORS=1` emulator'ları da tam yapar, `APPDYNO_EMULATOR_ARGS` ise hafif olanın bayraklarının yerine geçer. Android Studio'nun başlattığı bir AVD, Android Studio'nun başlattığı gibi çalışır.
+
+### Özellikleri tek tek açmak ya da kapatmak
+
+Hafif bir cihazda kapalı olan her şeyin bir adı vardır; onu açık tutabilir ya da sonradan açabilirsiniz.
+
+| bir simulator'da | kapalıyken                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `siri`           | Siri yanıt vermez, dikte ve Kestirmeler çalışmaz                                                 |
+| `media`          | News, Hava Durumu, Kitaplar, Müzik, TV, Shazam ve Game Center'ın kayıtlı oyunları çalışmaz       |
+| `health`         | HealthKit uygulamaya veri vermez, Sağlık uygulaması yüklenmeyi bitirmez                          |
+| `widgets`        | widget'lar boş kalır, uygulamanızınkiler de; Canlı Etkinlikler ve duvar kâğıdı galerisi görünmez |
+| `maps`           | Haritalar adım adım yol tarifi vermez ve eşzamanlama yapmaz                                      |
+| `home`           | HomeKit ve CarPlay çalışmaz                                                                      |
+| `intelligence`   | Apple Intelligence, Image Playground, çeviri ve fotoğraf çözümlemesi çalışmaz                    |
+| `mail`           | Mail, Exchange hesapları ve FaceTime aramaları çalışmaz                                          |
+| `family`         | Bul, Aile Paylaşımı, Acil SOS ve Ekran Süresi sınırları çalışmaz                                 |
+| `finance`        | Cüzdan'ın siparişleri ve finans kayıtları çalışmaz                                               |
+
+| bir emulator'da | kapalıyken                                                                           |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `memory`        | bir uygulama arka plandan daha geç döner ve Android orada daha az uygulama tutar     |
+| `sound`         | cihazın çaldığı hiçbir ses bu Mac'te duyulmaz                                        |
+| `window`        | cihazı yalnızca appdyno'nun penceresi gösterir ve cihaz panosunu bu Mac'le paylaşmaz |
+
+| istediğiniz                                              | komut                                                       |
+| -------------------------------------------------------- | ----------------------------------------------------------- |
+| bir cihazda her özelliğin durumu                         | `appdyno simulator features <udid>`                         |
+| birini açmak, birini kapatmak                            | `appdyno simulator features <udid> --on widgets --off siri` |
+| kendi simulator'ınızı bazıları açık kalarak hafifletmek  | `appdyno simulator lean <udid> --keep siri,widgets`         |
+| aynısı bir emulator'da                                   | `appdyno emulator features <avd> --on sound`                |
+| bir sunucunun yaptığı her cihazda bazılarını açık tutmak | ortamında `APPDYNO_KEEP_FEATURES=siri,sound`                |
+
+- Hub'da bir cihaz yaparken Daha hafif'in altındaki **Açık Kalacakları Seç** bölümünü açın. Var olan bir cihaz için satırının menüsünden ya da Cihaz menüsünden **Daha Hafif…** seçin.
+- Bir değişiklik bir sonraki başlatmadan itibaren geçerlidir. O zamana kadar çalışan bir cihazın özelliği bunu söyler: `on from its next boot`.
+- Neyin açık olduğu cihazdan okunur, bu yüzden başka yerde yapılan bir değişiklik de görünür. Bir kopya, kaynağında ne varsa ona sahiptir.
+- Cihaz verilmeden `features` yalnızca adları listeler; `--json` ikisini de JSON olarak verir. Bir program `deviceFeatures` ve `setDeviceFeatures` çağırır: bkz. [Kütüphane](library.tr.md#bir-cihazın-özellikleri).
+- İkisi ölçüldü: `widgets` kapalıyken, Haritalar'ın bir servisiyle birlikte, yaklaşık 1,9 GB, `memory` kapalıyken 0,5-0,9 GB kazandırır. Diğerlerinin tek başına ne kazandırdığı ölçülmedi.
+- `memory`, ölçüldüğü RAM miktarında kapanır. Bir AVD'ye sonradan başka bir miktar verirseniz `memory` açık olur ve `features` nedenini söyler; `sound` ve `window` kapalı kalır.
 
 ### Bir iOS runtime'ı ya da bir Android system image'ı edinmek
 
