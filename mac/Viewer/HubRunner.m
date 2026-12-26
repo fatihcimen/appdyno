@@ -25,6 +25,8 @@ static NSUInteger stepsDone(NSString *said) {
   NSTextField *_lines, *_says, *_noTeam, *_using;
   MVAccentButton *_build;
   NSPopUpButton *_teams;
+  /// The team the last look found in use.
+  NSString *_inUse;
   NSView *_teamRow, *_usingRow;
   MVWaitView *_wait;
   NSDictionary *_guide;
@@ -93,7 +95,8 @@ static NSString *teamSaid(NSDictionary *team) {
 /// Xcode's teams by their names, each holding its id; the one in use chosen and said, which with one team is that one.
 - (void)showTeams:(NSArray<NSDictionary *> *)teams kept:(id)kept {
   NSArray<NSString *> *ids = [teams valueForKey:@"id"] ?: @[];
-  if (![[_teams.itemArray valueForKey:@"representedObject"] isEqual:ids]) {
+  BOOL others = ![[_teams.itemArray valueForKey:@"representedObject"] isEqual:ids];
+  if (others) {
     [_teams removeAllItems];
     for (NSDictionary *team in teams) {
       [_teams addItemWithTitle:teamSaid(team)];
@@ -103,7 +106,9 @@ static NSString *teamSaid(NSDictionary *team) {
   NSDictionary *used = teams.count == 1 ? teams[0] : nil;
   for (NSDictionary *team in teams)
     if ([kept isKindOfClass:NSString.class] && [team[@"id"] isEqual:kept]) used = team;
-  if (used) [_teams selectItemAtIndex:[_teams indexOfItemWithRepresentedObject:used[@"id"]]];
+  // the place is looked at again every few seconds: one a person has just picked stays, for Use This Team to send
+  if (used && (others || ![used[@"id"] isEqual:_inUse])) [_teams selectItemAtIndex:[_teams indexOfItemWithRepresentedObject:used[@"id"]]];
+  _inUse = used[@"id"];
   NSString *name = [used[@"name"] isKindOfClass:NSString.class] && [used[@"name"] length] ? used[@"name"] : used[@"id"];
   _usingRow.hidden = !used;
   if (used) _using.stringValue = MVFormat(@"Using %@", @[name]);
