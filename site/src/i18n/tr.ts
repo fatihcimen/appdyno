@@ -49,7 +49,7 @@ export const tr: Words = {
     copied: 'Kopyalandı',
     copyLabel: 'Komutu kopyala',
     needs:
-      'Node 22 ya da daha yenisi kurulu bir Mac’te. appdyno’yu hangi MCP istemcilerinize ekleyeceğini sorar.',
+      'Node 22 ya da daha yenisi olan bir Mac’te. Hangi yapay zekâ uygulamanıza bağlanacağını sorar. Aradaki dil MCP: ajanlara araç vermenin açık standardı.',
   },
   verdict: {
     label: 'Sonuç',

@@ -2,112 +2,132 @@
 export const en = {
   hero: {
     title: 'Give your AI agent a phone.',
-    sub: 'In the example shop it buys three bags of coffee, finds the crash in discount(forQuantity:), and once that is fixed proves that the order goes through: $41.33.',
-    where:
-      'It drives real iOS and Android apps on simulators, emulators and real phones, from your Mac. Open source.',
-    broke: {
-      what: 'Three bags in the cart, then Place order. Its cause:',
-      proof: 'discount(forQuantity:)',
+    sub: 'Ask it to try your app. It taps through on a simulator or a real phone, shows you what broke and why, and leaves a test behind.',
+    route: 'Using {names}? Paste this in a terminal:',
+    mac: 'Download the Mac app',
+    macNeeds: 'Free and open source. The Mac app needs Apple silicon and macOS 13.5 or newer.',
+  },
+  // the example app a visitor can play with, and what a slip of paper beside it says as they do
+  shop: {
+    name: 'The example shop, to play with',
+    back: 'Back',
+    open: 'Open Shop again',
+    slips: {
+      start: [
+        'Go on, break it.',
+        'Put three bags of coffee beans in the cart and place the order.',
+      ],
+      cart: ['{count} in the cart.', 'Three of the same thing is where it gets interesting.'],
+      ready: ['Three. Perfect.', 'Now open the cart, check out and place the order.'],
+      placed: ['{price}. That one works.', 'Now try three bags of the same thing.'],
+      dead: [
+        'You broke it!',
+        'Three of one thing is more than the discount list knows, and the app dies.',
+      ],
+      fixed: ['{price}, and still standing.', 'The same three bags, with the fix in.'],
     },
-    fixed: { what: 'After the fix, the same taps as a test:', proof: 'Order placed: $41.33' },
-    route: 'For your AI client, in a terminal:',
-    mac: 'Download for Mac',
-    macNeeds: 'Apple silicon, macOS 13.5 or newer',
-    demo: 'Watch the run',
-    pause: 'Pause the run',
-    play: 'Play the run',
-    shot: 'A real run: an MCP client taps through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under it, drawn from the calls, lists each with its time, and the last answer: APP_NOT_RUNNING, Fatal error: Index out of range.',
-    caption:
-      'A real run, not a mock-up: an MCP client drives the shop example on an iPhone 17 Pro simulator (iOS 27.2) in the hub. Each call’s time is the one the run measured.',
-    recorded: 'Recorded with appdyno 1.6.0.',
+    watch: 'Now watch an agent find it',
+    model: 'A model of our example app, with its real prices, discounts and bug.',
   },
   loop: {
-    title: 'From one prompt to a test that keeps the bug out.',
-    sub: 'The shop example’s checkout bug, as an agent meets it. Every line is from the real run or the example’s own files.',
-    play: 'Play it in the playground',
-    example: 'Read the shop example',
-    steps: [
-      { name: 'Open', what: 'You ask; the agent opens the app on the simulator.' },
-      { name: 'Act', what: 'Three bags into the cart. Each tap answers with the settled screen.' },
-      { name: 'Break', what: 'Place order takes the app down, and the same answer says so.' },
-      { name: 'Evidence', what: 'The app’s last log lines come with the answer.' },
-      { name: 'Cause', what: 'The crash report names the function.' },
-      { name: 'Flow', what: 'The same taps, saved as a file you commit.' },
-      { name: 'Replay', what: 'It runs again with no model, here or in CI.' },
-      { name: 'Verdict', what: 'Fails until the fix, then passes.' },
-    ],
+    title: 'By hand, seven taps. With an agent, one sentence.',
+    sub: 'The same bug, found by an agent. This is a recorded run on an iPhone simulator, with the time each call took.',
     prompt: 'Open dev.appdyno.shop, buy three bags of coffee beans, and tell me what breaks.',
+    asked: 'You asked',
+    did: 'It did',
+    sum: '{calls} calls',
+    notes: {
+      ask: [
+        'Say it your way',
+        'No script and no selectors. The agent reads the screen and works out the taps.',
+      ],
+      act: [
+        'It taps, then looks',
+        'Every tap answers with the screen it led to, so the next one is not a guess.',
+      ],
+      died: [
+        'The tap that breaks it says so',
+        'You get the crash in that same answer, with the last lines of the log.',
+      ],
+      cause: [
+        'The crash report names the function',
+        'That is enough for the agent to open your code and fix it.',
+      ],
+    },
     cause: 'discount(forQuantity:), called from total(of:)',
+    recording: 'Play the recording',
+    stop: 'Stop the recording',
+    shot: 'A real run: an MCP client taps through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under it, drawn from the calls, lists each with its time, and the last answer: APP_NOT_RUNNING, Fatal error: Index out of range.',
+    times: 'Recorded with appdyno 1.6.0 on an iPhone 17 Pro simulator, iOS 27.2, on 2026-12-18.',
+  },
+  keep: {
+    title: 'What the agent did once is a test you keep.',
+    sub: 'The same taps, saved as a text file in your repository. It runs again with no AI, on your Mac or in CI, and fails until the bug is gone.',
+    switch: 'Put the fix in',
     fix: 'The fix: discounts[min(quantity, discounts.count - 1)]',
     placed: 'Order placed: $41.33',
-    times:
-      'Call times as the strip under the README’s recording shows them: appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-18. Timed in that run, not on this page.',
+    before: 'The app still dies at Place order. That is the test doing its job.',
+    after: 'Three bags, $41.33. If the bug ever comes back, this is what tells you.',
+    again: 'Buy three bags again, with the fix in',
+    more: 'How flows work',
   },
-  outcomes: {
-    title: 'Debug, test, measure, automate.',
-    sub: 'One server and its {tools} tools: the same calls from an agent, the command line and the library.',
-    debug: {
-      name: 'Debug',
-      title: 'See why it broke, in the answer that broke it.',
-      text: 'A tap that takes the app down answers with the crash and its last log lines. The rest of the evidence is one call away.',
-      points: [
-        ['read_logs', 'the app’s log and its crash reports, by source'],
-        [
-          'capture_network',
-          'requests on a simulator, Android and an iPhone: mocked, held, sent again or made to fail',
-        ],
-        [
-          'read_screen views',
-          'the view tree, headed by SwiftUI, UIKit, Compose, Flutter, React Native or a web view',
-        ],
-        ['inspect_app', 'a web view’s elements and computed style, a React Native app’s dev menu'],
-      ],
-      link: 'Evidence',
-    },
-    test: {
-      name: 'Test',
-      title: 'What the agent did once is a test you keep.',
-      text: 'A flow is a plain file of steps. It replays with no model, on another device or on several at once, and fails where the app does.',
-      notes: [
-        ['stop, launch', 'a clean start, every run'],
-        ['tap text=', 'the taps the agent made, by what the screen says'],
-        ['assert', 'what passing means: the order placed, at its price'],
-        ['audit', 'a screen judged by WCAG 2.2; a baseline fails CI only on a new finding'],
-      ],
-      exports:
-        'Each run leaves a verdict, a page to read, JUnit, a pull request’s summary and, on a failure, the screen, the view tree and the log.',
-      link: 'Flows',
-      a11y: 'Accessibility baseline',
-    },
-    measure: {
-      name: 'Measure',
-      title: 'Numbers from the platform’s own tools, kept with their raw output.',
-      text: 'Launch, frames, memory, CPU, network bytes and energy. A baseline is kept in the repository, and a gate says one of three things.',
-      gate: [
-        ['PASS', 'exit 0', 'no slower than its baseline, within its budget'],
-        ['REGRESSION', 'exit 1', 'slower than its baseline, or over its budget'],
-        ['INCONCLUSIVE', 'exit 3', 'could not decide, and says what would'],
-      ],
-      table: 'Open-source apps, each as its repository builds it',
-      link: 'Measuring performance',
-      more: 'Every figure and how it was measured',
-    },
-    automate: {
-      name: 'Automate',
-      title: 'The same flows in CI, on a pool of devices.',
-      text: 'appdyno test runs a folder of flows in lanes, retries what is flaky, and writes what a pipeline reads.',
-      outputs: [
-        ['verdict.txt', 'the verdict and its counts on the first line'],
-        ['index.html', 'one page for the run, failures first'],
-        ['junit.xml', 'a suite per device, a case per file'],
-        ['pr.md', 'the summary for a pull request'],
-      ],
-      link: 'CI and releases',
-    },
+  asks: {
+    title: 'What would you ask it?',
+    sub: 'These all work today. Copy one and try it on your own app.',
+    copy: 'Copy the question',
+    items: [
+      {
+        ask: 'Why did it crash?',
+        answer:
+          'You get the crash, the log lines around it and the name of the function it died in.',
+        tools: ['read_logs', 'read_screen'],
+        link: ['Collecting evidence', '/docs/guides/evidence/'],
+      },
+      {
+        ask: 'Checkout failed. What did the server say?',
+        answer:
+          'It records the app’s requests, shows what changed since the last try, and can stand in for the server: a 500, a slow reply, an empty list.',
+        tools: ['capture_network'],
+        link: ['Collecting evidence', '/docs/guides/evidence/'],
+      },
+      {
+        ask: 'Did launch get slower?',
+        answer:
+          'It measures launch, scrolling, memory and energy with Apple’s and Google’s own tools, then compares them with a baseline you keep. When a few samples cannot settle it, it says so.',
+        tools: ['measure_performance', 'compare_performance'],
+        link: ['Measuring performance', '/docs/guides/performance/'],
+      },
+      {
+        ask: 'Could someone using VoiceOver buy this?',
+        answer:
+          'It checks the screen against WCAG 2.2, points at the element, and names the API to change.',
+        tools: ['check_screen'],
+        link: ['Accessibility baseline', '/docs/guides/accessibility-baseline/'],
+      },
+      {
+        ask: 'Run checkout on every device I have.',
+        answer:
+          'Saved tests run side by side with no AI. You get one page with the failures first, plus JUnit and a summary for the pull request.',
+        tools: ['appdyno test'],
+        link: ['CI and releases', '/docs/reference/ci/'],
+      },
+    ],
+    all: 'See all {tools} tools',
+  },
+  mac: {
+    title: 'Watch it work. Take over any time.',
+    sub: 'The Mac app shows every simulator, emulator and phone in one window. Click, type and scroll in it while the agent does the same.',
+    points: [
+      ['See what the app is doing', 'Frames, CPU and memory, as they happen.'],
+      ['Read every request', 'Headers and bodies. Change an answer, hold it or slow it down.'],
+      ['Connect your AI apps', 'It finds the ones on your Mac and sets them up for you.'],
+    ],
+    more: 'Tour the Mac app',
+    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB',
   },
   devices: {
-    title: 'On the devices you already have.',
-    sub: 'What each one needs, and a guide that gets it ready.',
+    title: 'It runs on the devices you already have.',
+    sub: 'Each has a guide that gets it ready.',
     kinds: [
       ['iOS simulator', 'Xcode. No account and no signing.', '/docs/guides/ios-simulator/'],
       [
@@ -131,43 +151,22 @@ export const en = {
       'iOS devices, the live window and the Mac app need a Mac.',
     ],
   },
-  mac: {
-    title: 'A Mac app for the person in the room.',
-    sub: 'Every device on this Mac in one window you can touch while the agent drives it.',
-    points: [
-      ['Every device, live', 'Simulators, emulators and phones, driven by mouse and keyboard.'],
-      ['Performance as it happens', 'Frames, CPU and memory, read live.'],
-      ['The app’s network', 'Each request with its headers and body; mock, hold or slow it.'],
-      ['Your AI clients', 'It adds appdyno to each MCP client on this Mac.'],
-    ],
-    more: 'See the Mac app',
-    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB',
-  },
   trust: {
-    title: 'Measured, local, open.',
-    measured: {
-      name: 'Measured',
-      text: 'Every figure says what it was run on, and when.',
-      link: 'All the benchmarks',
-    },
-    local: {
-      name: 'Local',
-      items: [
-        'Runs on your Mac: no cloud, no telemetry, no network listener by default.',
-        'You decide which devices, apps and links it may touch.',
-        'A person approves anything that loses data. No tool erases a device.',
-      ],
-      link: 'Security policy',
-    },
-    open: {
-      name: 'Open',
-      text: 'MIT licensed. Every release lists each change.',
-      link: 'Changelog',
-    },
+    title: 'It stays on your Mac.',
+    items: [
+      'No cloud, no account and no telemetry.',
+      'You decide which devices, apps and links it may touch.',
+      'A person approves anything that loses data. No tool erases a device.',
+    ],
+    security: 'Security policy',
+    speed: 'How long a call takes',
+    benchmarks: 'All the benchmarks',
+    news: 'What is new',
+    changelog: 'Changelog',
   },
   close: {
-    title: 'One command to a first real answer.',
-    sub: 'Restart your client, start a simulator or plug in a phone, and ask.',
+    title: 'Your turn.',
+    sub: 'Paste this, restart your AI app, start a simulator or plug in a phone, and ask:',
     ask: 'Open my app, go through checkout, and tell me what breaks.',
   },
   faq: {
@@ -178,15 +177,19 @@ export const en = {
         a: 'An open-source MCP server, command line, TypeScript library and Mac app that lets an AI agent drive, test and measure iOS and Android apps on simulators, emulators and real phones.',
       },
       {
-        q: 'Which AI clients can use it?',
-        a: 'Any MCP client that starts a local server. {tested} were each connected and tested; {untried} and others should work and were not tried. npx -y appdyno install finds the clients on your Mac and adds appdyno to the ones you pick.',
+        q: 'What is MCP, and which AI apps can use appdyno?',
+        a: 'MCP is the open standard AI apps use to reach tools on your computer. Any app that can start a local MCP server can use appdyno. {tested} were each connected and tested; {untried} and others should work and were not tried. npx -y appdyno install finds the ones on your Mac and adds appdyno to those you pick.',
       },
       {
         q: 'What do I need to run it?',
         a: 'A Mac, or Linux for Android alone, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
       },
       {
-        q: 'Does a replayed test need the model?',
+        q: 'Do I have to change my app?',
+        a: 'No. appdyno drives the app as it is installed, by what is on the screen. A few things, such as reading an Android app’s requests from inside it, take a debuggable build.',
+      },
+      {
+        q: 'Does a saved test need the AI?',
         a: 'No. A flow is a file of steps: appdyno test runs it with no model, on any device, and in CI.',
       },
       {
@@ -195,7 +198,7 @@ export const en = {
       },
       {
         q: 'Is it free, and where does my data go?',
-        a: 'appdyno is free and open source under the MIT license. It runs on your Mac, with no cloud and no telemetry.',
+        a: 'appdyno is free and open source under the MIT license. It runs on your Mac and sends nothing anywhere itself. What the agent reads, such as the text on the screen or a log, goes to the AI app you use, as anything you show it does.',
       },
       {
         q: 'Can an agent erase my phone?',

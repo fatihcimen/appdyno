@@ -17,10 +17,14 @@ export const clientsOf = (lang: Lang) => {
   return { tested, untried, names: tested.split(',').map((name) => name.trim()) };
 };
 
-/** Words with `{tested}` and `{untried}` in them, given the names the README has for each. */
+/** Words with `{tested}` and `{untried}` in them, given the names the README has for each, and `{names}`, any one of the tested. */
 export const withClients = (lang: Lang, words: string) => {
-  const { tested, untried } = clientsOf(lang);
-  return words.replaceAll('{tested}', tested).replaceAll('{untried}', untried);
+  const { tested, untried, names } = clientsOf(lang);
+  const either = new Intl.ListFormat(lang === 'en' ? 'en-GB' : lang, { type: 'disjunction' }).format(names);
+  return words
+    .replaceAll('{tested}', tested)
+    .replaceAll('{untried}', untried)
+    .replaceAll('{names}', either);
 };
 
 /** How a client is set up by hand: a command to run, or a file and what goes in it, and how to check it worked. */

@@ -1,0 +1,193 @@
+---
+import type { Words } from '../../i18n/index.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { FLOW, REPLAY } from '../../shop.ts';
+import { pathIn, type Lang } from '../../site.ts';
+import Verdict from '../site/Verdict.astro';
+
+interface Props {
+  lang: Lang;
+  t: Words;
+  h: HomeWords;
+}
+const { lang, t, h } = Astro.props;
+const { keep } = h;
+---
+
+{/* The run as a test: the example's own flow, and a switch that puts the fix in, here and in the phone at the top. */}
+<section class="section keep" id="keep">
+  <div class="wrap grid">
+    <div class="side">
+      <h2 data-perch>{keep.title}</h2>
+      <p class="sub">{keep.sub}</p>
+      <a href={pathIn(lang, '/docs/guides/flows/')}>{keep.more}</a>
+    </div>
+    <div class="test" data-keep data-before={keep.before} data-after={keep.after} data-expected={t.verdict.expected} data-passed={t.verdict.passed}>
+      <pre><code>{FLOW.map((line, i) => <span class:list={{ judged: i === FLOW.length - 1 }}>{line + '\n'}</span>)}</code></pre>
+      <p class="cmd">$ {REPLAY}</p>
+      <div class="result">
+        <label class="switch">
+          <input type="checkbox" role="switch" data-fix />
+          <span class="track" aria-hidden="true"></span>
+          <span>{keep.switch}</span>
+        </label>
+        <div class="came" role="status">
+          <Verdict t={t} state="expected" id="kept" />
+          <p data-why>{keep.before}</p>
+        </div>
+        <p class="fixed" data-fixed hidden><code>{keep.fix}</code> <a href="#shop">{keep.again}</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  import { FIX, HOP } from '../mascot/signals.ts';
+
+  const keep = document.querySelector<HTMLElement>('[data-keep]');
+  const verdict = keep?.querySelector<HTMLElement>('#kept');
+  const why = keep?.querySelector('[data-why]');
+  const fixed = keep?.querySelector<HTMLElement>('[data-fixed]');
+  keep?.querySelector<HTMLInputElement>('[data-fix]')?.addEventListener('change', (event) => {
+    const on = (event.target as HTMLInputElement).checked;
+    const state = on ? 'passed' : 'expected';
+    keep.toggleAttribute('data-on', on);
+    if (verdict) {
+      verdict.dataset['state'] = state;
+      verdict.querySelector('use')?.setAttribute('href', `#v-${state}`);
+      const word = verdict.querySelector('.word');
+      if (word) word.textContent = keep.dataset[state] ?? '';
+    }
+    if (why) why.textContent = (on ? keep.dataset['after'] : keep.dataset['before']) ?? '';
+    if (fixed) fixed.hidden = !on;
+    document.dispatchEvent(new CustomEvent(FIX, { detail: on }));
+    if (on) document.dispatchEvent(new CustomEvent(HOP));
+  });
+</script>
+
+<style>
+  .keep {
+    background: var(--sunken);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: center;
+  }
+  .side {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+  }
+  .sub {
+    font-size: var(--t-lede);
+    color: var(--ink-2);
+  }
+  .test {
+    background: var(--paper);
+    border-radius: var(--r-3);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  pre {
+    margin: 0;
+    padding: var(--s-5);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: var(--t-small);
+    line-height: 1.75;
+    color: var(--ink-2);
+  }
+  pre span {
+    display: block;
+  }
+  .judged {
+    width: max-content;
+    padding-inline: 6px;
+    margin-inline: -6px;
+    border-radius: 5px;
+    background: var(--expected-tint);
+    color: var(--expected);
+    font-weight: 700;
+    transition: background-color var(--d-2) var(--ease), color var(--d-2) var(--ease);
+  }
+  [data-on] .judged {
+    background: var(--ok-tint);
+    color: var(--ok);
+  }
+  .cmd {
+    padding: var(--s-3) var(--s-5);
+    background: var(--term);
+    color: var(--term-ink);
+    font: 400 var(--t-micro) / 1.6 var(--f-mono);
+    overflow-wrap: anywhere;
+  }
+  .result {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-5);
+  }
+  .came {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+    color: var(--ink-2);
+  }
+  .fixed {
+    display: grid;
+    gap: var(--s-2);
+    color: var(--ink-2);
+    font-size: var(--t-small);
+    overflow-wrap: anywhere;
+  }
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-3);
+    width: max-content;
+    min-height: 44px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 52px;
+    height: 32px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .track {
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: var(--ink-3);
+    transition: background-color var(--d-2) var(--ease);
+  }
+  .track::after {
+    content: '';
+    display: block;
+    width: 26px;
+    height: 26px;
+    margin: 3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 4px rgb(0 0 0 / 25%);
+    transition: translate var(--d-2) var(--ease);
+  }
+  input:checked + .track {
+    background: light-dark(#0b6b48, #2f9f74);
+  }
+  input:checked + .track::after {
+    translate: 20px 0;
+  }
+  input:focus-visible + .track {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

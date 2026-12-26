@@ -53,11 +53,14 @@ export const CATALOG = [
   ...app.matchAll(/Product\(id: \d+, name: "([^"]+)", cents: ([\d_]+)\)/g),
 ].map(([, name = '', cents = '0']) => ({ name, cents: Number(cents.replaceAll('_', '')) }));
 
+/** The percent the app takes off a line by its quantity: a line of more has none, which is the example's bug. */
+export const DISCOUNTS = (/let discounts = \[([\d, ]+)\]/.exec(app)?.[1] ?? '')
+  .split(',')
+  .map(Number);
+
 /** Where the checkout delivers, the two lines its form shows. */
 export const DELIVER = [
   ...(/Section\("Deliver to"\) \{([^}]+)\}/.exec(app)?.[1] ?? '').matchAll(/Text\("([^"]+)"\)/g),
 ].map(([, line = '']) => line);
 
-/** A price as the app writes it, in dollars as the US writes them. */
-export const priceOf = (cents: number) =>
-  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export { priceIn as priceOf } from './components/shop/price.ts';

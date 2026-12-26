@@ -12,105 +12,115 @@ const { devices: d } = h;
 
 {/* Where it runs: each kind of device with what it needs and its guide, and the limits in the same place. */}
 <section class="section devices" id="devices">
-  <div class="wrap grid">
+  <div class="wrap">
     <div class="head">
       <h2 data-perch>{d.title}</h2>
       <p>{d.sub}</p>
     </div>
-    <div>
-      <dl>
-        {
-          d.kinds.map(([name, needs, guide]) => (
-            <div>
-              <dt>
-                <a href={pathIn(lang, guide ?? '/docs/')}>{name}</a>
-              </dt>
-              <dd>{needs}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      <p class="note">{d.versions} {d.linux}</p>
+    <ul class="kinds">
+      {
+        d.kinds.map(([name, needs, guide], i) => (
+          <li>
+            <a href={pathIn(lang, guide ?? '/docs/')}>
+              <svg viewBox="0 0 64 104" aria-hidden="true" class:list={{ real: i % 2 }}>
+                <rect x="3" y="3" width="58" height="98" rx={i < 2 ? 14 : 9} />
+                {i < 2 ? <path d="M24 12h16" /> : <circle cx="32" cy="12" r="2" />}
+                {i % 2 ? <path d="M22 60l7 7 14-15" /> : <path d="M20 44h24v16H20zM27 67h10M32 60v7" />}
+              </svg>
+              <b>{name}</b>
+            </a>
+            <span>{needs}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="foot">
+      <p>{d.versions} {d.linux}</p>
+      <div>
+        <h3>{d.limits}</h3>
+        <ul>{d.limitItems.map((item) => <li>{item}</li>)}</ul>
+      </div>
     </div>
-    <aside class="limits">
-      <h3>{d.limits}</h3>
-      <ul>{d.limitItems.map((item) => <li>{item}</li>)}</ul>
-    </aside>
   </div>
 </section>
 
 <style>
-  .grid {
+  .kinds {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-    gap: 0 var(--s-8);
-  }
-  .head {
-    margin-bottom: var(--s-5);
-  }
-  dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-6);
     margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  dl div {
+  .kinds li {
     display: grid;
-    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
-    gap: var(--s-1) var(--s-5);
-    padding-block: var(--s-4);
-    border-top: 1px solid var(--line);
-  }
-  dl div:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-  dt {
-    font-weight: 700;
-  }
-  dt a {
-    color: var(--ink);
-    text-decoration-color: var(--line-strong);
-  }
-  dd {
-    margin: 0;
-    color: var(--ink-2);
-  }
-  .note {
-    margin-top: var(--s-4);
-    color: var(--ink-3);
-    font-size: var(--t-small);
-  }
-  .limits {
-    grid-column: 2;
-    margin-top: var(--s-6);
-    padding: var(--s-5);
-    border: 1px solid var(--line);
-    border-radius: var(--r-2);
-    background: var(--surface);
-  }
-  .limits h3 {
-    font-size: var(--t-body);
-    font-family: var(--f-ui);
-    font-weight: 700;
-    letter-spacing: 0;
-    margin-bottom: var(--s-2);
-  }
-  .limits ul {
-    margin: 0;
-    padding-left: 1.1em;
-    display: grid;
+    align-content: start;
     gap: var(--s-2);
     color: var(--ink-2);
+  }
+  .kinds a {
+    display: grid;
+    gap: var(--s-4);
+    color: var(--ink);
+    font-size: 1.125rem;
+    text-decoration-color: var(--line-strong);
+  }
+  .kinds svg {
+    width: 64px;
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate var(--d-2) var(--ease), rotate var(--d-2) var(--ease);
+  }
+  .kinds svg.real {
+    fill: var(--shop);
+    stroke: var(--shop-ink);
+  }
+  .kinds a:hover svg {
+    translate: 0 -6px;
+    rotate: -4deg;
+  }
+  .foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    gap: var(--s-5) var(--s-8);
+    margin-top: var(--s-7);
+    color: var(--ink-2);
     font-size: var(--t-small);
   }
+  .foot h3 {
+    margin-bottom: var(--s-2);
+    font: 700 var(--t-body) / 1.4 var(--f-ui);
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+  .foot ul {
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+    padding-left: 1.1em;
+  }
   @media (max-width: 900px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
+    .kinds {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .limits {
-      grid-column: 1;
+    .foot {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  @media (max-width: 560px) {
-    dl div {
+  @media (max-width: 480px) {
+    .kinds {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .kinds a {
+      grid-template-columns: 44px 1fr;
+      align-items: center;
+    }
+    .kinds svg {
+      width: 40px;
     }
   }
 </style>
