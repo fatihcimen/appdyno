@@ -133,6 +133,19 @@ describe('appdyno test on phones of a device service', () => {
     expect(fake.sessions.size).toBe(0);
   });
 
+  it.each(['--measure', '--record-network', '--replay-network', '--faults'])(
+    'sends no build and starts no session for %s, which no phone there does',
+    async (flag) => {
+      const { code } = await start(flag, '--device', PIXEL, '--install', apk).ended;
+      expect(code).toBe(1);
+      expect(JSON.stringify(record().cases[0])).toMatch(
+        new RegExp(`${flag}[^"]*: BrowserStack gives a phone's touches`),
+      );
+      expect(fake.uploads).toEqual([]);
+      expect(fake.sessions.size).toBe(0);
+    },
+  );
+
   it('gives the device back at a Ctrl-C, in the middle of a file', async () => {
     flow('sign-in.flow', 'assert text="Never there" timeoutMs=15000');
     const { p, ended } = start('--device', PIXEL, '--install', apk);

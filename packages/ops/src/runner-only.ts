@@ -2,7 +2,7 @@ import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
 /** Why a phone of a device service does not do `what`, where the session's device is one. */
-const notInCloud = (s: Session, what: string) =>
+export const notInCloud = (s: Session, what: string) =>
   s.device.cloud &&
   new ToolError(
     `${what}: ${s.device.cloud.service} gives a phone's touches, page source and pictures alone`,

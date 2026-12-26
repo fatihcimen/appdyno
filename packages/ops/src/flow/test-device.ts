@@ -4,6 +4,7 @@ import type { RunCase } from '@appdyno/flows';
 import { installApp } from '../app-install.js';
 import type { ServerContext } from '../context.js';
 import { redact } from '../policy.js';
+import { notInCloud } from '../runner-only.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import { openLane } from './lane.js';
@@ -39,6 +40,21 @@ export function checkBuilds(builds: string[]) {
   }
 }
 
+type Asked = Pick<TestOptions, 'iterations' | 'network' | 'scenarios' | 'faults'>;
+
+/** What a run asks of all its files that a phone of a device service never does: refused before a session is paid for. */
+function checkAsked(s: Session, o: Asked) {
+  const flag = o.iterations
+    ? 'measure'
+    : o.network
+      ? `${o.network}-network`
+      : o.scenarios
+        ? 'scenarios'
+        : o.faults !== undefined && 'faults';
+  const refused = flag && notInCloud(s, `--${flag} is not for this phone`);
+  if (refused) throw refused;
+}
+
 /** The run's build on its device, by the same operation as `manage_app install`; where it goes to another company, said before it does. */
 async function installBuild(ctx: ServerContext, s: Session, builds: string[], log: Log) {
   const { serial, platform, cloud } = s.device;
@@ -59,12 +75,13 @@ async function installBuild(ctx: ServerContext, s: Session, builds: string[], lo
 /** A run's device, opened, with the run's build on it: what kept either from being done fails the device's files. */
 export async function openDevice(
   ctx: ServerContext,
-  { lane, install = [] }: Pick<TestOptions, 'lane' | 'install'>,
+  { lane, install = [], ...asked }: Pick<TestOptions, 'lane' | 'install'> & Asked,
   device: string | undefined,
   log: Log,
 ): Promise<{ s?: Session; openError?: Error }> {
   try {
     const s = await (lane ? openLane(ctx, device) : device ? ctx.use(device) : ctx.session());
+    checkAsked(s, asked);
     if (install.length > 0 || s.device.cloud) await installBuild(ctx, s, install, log);
     return { s };
   } catch (e) {
