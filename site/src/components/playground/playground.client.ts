@@ -1,5 +1,6 @@
 import { ENDS } from '../../verdict.ts';
 import { BROKE, HOP } from '../mascot/signals.ts';
+import { msIn } from '../shop/price.ts';
 import { TOUCH, partsOf, type Job, type Line, type Step } from './jobs.ts';
 
 /**
@@ -64,7 +65,7 @@ if (data && panel) {
       if (line.ms) {
         const ms = document.createElement('span');
         ms.className = 'ms';
-        ms.textContent = `${line.ms.toLocaleString('en-US')} ms`;
+        ms.textContent = msIn(line.ms, document.documentElement.lang);
         p.append(ms);
       }
     } else p.textContent = line.kind === 'ask' ? `› ${line.text}` : line.text;
@@ -226,12 +227,12 @@ if (data && panel) {
         tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
     }
-    const kind = $('[data-kind]');
-    if (kind) {
+    // said beside the verdict, and again under the counter, where it is said in full
+    for (const kind of document.querySelectorAll<HTMLElement>('[data-kind]')) {
       kind.dataset['kind'] = job.kind;
       kind.textContent = said.kinds[job.kind];
     }
-    const source = $('[data-source]');
+    const source = document.querySelector('[data-source]');
     if (source) source.textContent = said.sources[job.kind];
     const prompt = $('[data-prompt]');
     if (prompt) prompt.textContent = job.prompt;

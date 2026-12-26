@@ -43,16 +43,16 @@ export const en = {
   },
   sources: {
     recording:
-      'A recording. Call times are as the strip under the README’s recording shows them, timed in that run, not on this page: appdyno 1.6.0 on an iPhone 17 Pro simulator with iOS 27.2, 2026-12-18.',
+      'A real run, with the times its calls took: appdyno 1.6.0 on an iPhone 17 Pro simulator with iOS 27.2, 2026-12-18.',
     example:
-      'Played from the shop example’s own files: its flow, its fix and the total the flow checks. Not a recording, and no time is shown.',
+      'Made from the shop example’s own files: its flow, its fix and the total the flow checks. It was not recorded, so no time is shown.',
     illustrative:
-      'Illustrative. An app of yours stands in, as the shop example has no links, push or network of its own. The calls are appdyno’s, the answers are shortened from the docs, and no time is shown.',
+      'An app of yours stands in, as the shop example has no links, push or network of its own. The calls are appdyno’s, the answers are shortened from the docs, and no time is shown.',
   },
   legend: 'What a job can come to',
   meaning: {
     running: 'still going: no verdict yet',
-    passed: 'every check held',
+    passed: 'every check passed',
     crash: 'the app died where the steps say, and the evidence came with it',
     expected: 'a test failed where the bug is, as it must until the fix',
     regression: 'worse than the baseline the repository keeps',

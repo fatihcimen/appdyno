@@ -10,7 +10,6 @@ interface Props {
 }
 const { w, start } = Astro.props;
 const [beans] = CATALOG;
-const back = (to: string) => `‹ ${to}`;
 // what the order says once placed, as the flow checks it
 const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 ---
@@ -18,7 +17,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 {/* The device's screen, drawn: the shop example's screens as its source lays them out, and an app of yours where the shop has none. The script shows one at a time. */}
 <div class="phone" data-phone data-screen={start} role="img" aria-label={w.phone}>
   <div class="glass" aria-hidden="true">
-    <div class="bar"><span>9:41</span><span class="island"></span><span class="dots">●●●</span></div>
+    <div class="bar"><span>9:41</span><span class="island"></span><span class="battery"></span></div>
 
     <section data-is="catalog">
       <p class="tool"><span></span><b data-tap="Cart (3)">{w.shop.cart} (<span data-count>0</span>)</b></p>
@@ -28,7 +27,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
           CATALOG.map(({ name, cents }) => (
             <li data-tap={name}>
               <span>{name}</span>
-              <span class="dim">{priceOf(cents)} ›</span>
+              <span class="dim go">{priceOf(cents)}</span>
             </li>
           ))
         }
@@ -36,7 +35,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="product">
-      <p class="tool"><span>{back(w.shop.title)}</span><b data-tap="Cart (3)">{w.shop.cart} (<span data-count>0</span>)</b></p>
+      <p class="tool"><span class="back">{w.shop.title}</span><b data-tap="Cart (3)">{w.shop.cart} (<span data-count>0</span>)</b></p>
       <h4>{beans?.name}</h4>
       <div class="center">
         <p class="price">{priceOf(beans?.cents ?? 0)}</p>
@@ -46,18 +45,18 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="cart">
-      <p class="tool"><span>{back(beans?.name ?? '')}</span><span></span></p>
+      <p class="tool"><span class="back">{beans?.name ?? ''}</span><span></span></p>
       <h4>{w.shop.cart}</h4>
       <ul class="rows">
         <li><span>{beans?.name}</span><span class="dim">× <span data-count>0</span></span></li>
       </ul>
       <ul class="rows">
-        <li class="link" data-tap="Checkout"><span>{w.shop.checkout}</span><span class="dim">›</span></li>
+        <li class="link" data-tap="Checkout"><span>{w.shop.checkout}</span><span class="dim go"></span></li>
       </ul>
     </section>
 
     <section data-is="checkout">
-      <p class="tool"><span>{back(w.shop.cart)}</span><span></span></p>
+      <p class="tool"><span class="back">{w.shop.cart}</span><span></span></p>
       <h4>{w.shop.checkout}</h4>
       <p class="group">{w.shop.deliver.toUpperCase()}</p>
       <ul class="rows">{DELIVER.map((line) => <li>{line}</li>)}</ul>
@@ -67,7 +66,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="placed">
-      <p class="tool"><span>{back(w.shop.cart)}</span><span></span></p>
+      <p class="tool"><span class="back">{w.shop.cart}</span><span></span></p>
       <h4>{w.shop.checkout}</h4>
       <p class="group">{w.shop.deliver.toUpperCase()}</p>
       <ul class="rows">{DELIVER.map((line) => <li>{line}</li>)}</ul>
@@ -93,7 +92,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
     <section data-is="y-product">
       <p class="tool">
-        <span>‹</span>
+        <span class="back"></span>
         <span class="icon-button" data-flag><svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"></path></svg></span>
       </p>
       <h4>{w.yours.product}</h4>
@@ -155,9 +154,32 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     border-radius: 12px;
     background: #000;
   }
-  .dots {
-    font-size: 6px;
-    letter-spacing: 1px;
+  .battery {
+    width: 22px;
+    height: 11px;
+    padding: 1px;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    background: linear-gradient(90deg, currentColor 70%, transparent 70%) content-box;
+  }
+  .back,
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .back::before,
+  .go::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 0 1.8px 1.8px;
+    rotate: 45deg;
+  }
+  .go::after {
+    border-color: #b9b9c2;
+    rotate: 225deg;
   }
   section {
     display: none;

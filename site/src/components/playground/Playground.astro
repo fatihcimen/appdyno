@@ -58,15 +58,31 @@ const said = {
     </div>
 
     <section class="wrap job" id="job" role="tabpanel" aria-labelledby={`tab-${first.id}`} data-panel>
+      <div class="prompt" data-prompt-bar>
+        <p><span class="said">{w.prompt}: </span><span data-prompt>{first.prompt}</span></p>
+        <button
+          type="button"
+          data-copy={first.prompt}
+          data-copied={w.controls.copied}
+          aria-label={w.controls.copy}
+          data-prompt-copy>{w.controls.copy}</button
+        >
+        <span class="said" role="status" data-said></span>
+      </div>
+
       <div class="controls">
         <div class="buttons" role="group" aria-label={w.controls.label}>
           <button type="button" class="play" data-play>{w.controls.play}</button>
           <button type="button" data-step>{w.controls.step}</button>
           <button type="button" data-again>{w.controls.again}</button>
         </div>
-        <div role="status">
-          <span class="said">{t.verdict.label}:</span>
-          <Verdict t={t} state="idle" id="verdict" />
+        <div class="came">
+          {/* where the job comes from stands beside what it came to, so neither is read without the other */}
+          <span class="kind" data-kind={first.kind}>{w.kinds[first.kind]}</span>
+          <span role="status">
+            <span class="said">{t.verdict.label}:</span>
+            <Verdict t={t} state="idle" id="verdict" />
+          </span>
         </div>
       </div>
 
@@ -86,17 +102,6 @@ const said = {
       </div>
 
       <div class="console">
-        <div class="prompt" data-prompt-bar>
-          <p><span class="said">{w.prompt}: </span><span data-prompt>{first.prompt}</span></p>
-          <button
-            type="button"
-            data-copy={first.prompt}
-            data-copied={w.controls.copied}
-            aria-label={w.controls.copy}
-            data-prompt-copy>{w.controls.copy}</button
-          >
-          <span class="said" role="status" data-said></span>
-        </div>
         <ol class="stages" aria-label={w.stages.label} data-stages>
           {
             STAGES.map((stage) => (
@@ -219,6 +224,7 @@ const said = {
   .shop :global(:focus-visible) {
     outline-color: var(--shop-link);
   }
+  .shop .prompt :global(:focus-visible),
   .shop .controls :global(:focus-visible),
   .shop .console :global(:focus-visible) {
     outline-color: var(--term-call);
@@ -227,8 +233,8 @@ const said = {
   .job {
     display: grid;
     grid-template-columns: var(--w) minmax(0, 1fr);
-    grid-template-areas: 'stand controls' 'stand console';
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'stand prompt' 'stand controls' 'stand console';
+    grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: var(--s-7);
     padding-block: var(--s-6) 26px;
   }
@@ -248,9 +254,25 @@ const said = {
     align-items: center;
     justify-content: space-between;
     gap: var(--s-3);
-    padding: var(--s-4) var(--s-5);
+    padding: var(--s-3) var(--s-5) var(--s-4);
     background: var(--term-raised);
-    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
+  .came {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+    color: var(--term-ink);
+    font-size: var(--t-small);
+  }
+  /* a job that was not recorded says so in its look too */
+  .kind {
+    padding-bottom: 1px;
+    border-bottom: 1px solid var(--term-dim);
+  }
+  .kind[data-kind='illustrative'] {
+    border-bottom-style: dashed;
+    color: var(--term-time);
   }
   .buttons {
     display: flex;
@@ -297,24 +319,29 @@ const said = {
     overflow: hidden;
   }
   .prompt {
+    grid-area: prompt;
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--s-4);
-    padding: var(--s-4) var(--s-5) var(--s-3);
-    color: var(--term-dim);
+    padding: var(--s-4) var(--s-5) var(--s-1);
+    background: var(--term-raised);
+    border-radius: var(--r-3) var(--r-3) 0 0;
+    color: var(--term-ink);
     transition: color var(--d-2) var(--ease);
   }
   .prompt p {
     flex: 1;
-    font-weight: 600;
+    font: 700 1.125rem / 1.35 var(--f-ui);
+    text-wrap: balance;
   }
   .prompt[data-sent] {
     color: var(--term-ask);
   }
   .prompt button {
     flex: none;
-    min-height: 36px;
-    padding: 0 var(--s-3);
+    min-height: 44px;
+    padding: 0 var(--s-4);
     font: 600 var(--t-micro) / 1 var(--f-ui);
     color: var(--term-ink);
     background: transparent;
@@ -323,7 +350,7 @@ const said = {
     cursor: pointer;
   }
   .prompt button:hover {
-    background: var(--term-raised);
+    background: var(--term);
   }
   .prompt button[data-done] {
     color: var(--term-ok);
@@ -337,7 +364,7 @@ const said = {
     flex-wrap: wrap;
     gap: 0 var(--s-1);
     margin: 0;
-    padding: 0 var(--s-5) var(--s-3);
+    padding: var(--s-3) var(--s-5);
     border-bottom: 1px solid var(--term-line);
     font-size: var(--t-micro);
     color: var(--term-dim);
@@ -523,9 +550,15 @@ const said = {
     }
     .job {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'controls' 'now' 'stand' 'console';
+      grid-template-areas: 'prompt' 'controls' 'now' 'stand' 'console';
       grid-template-rows: none;
       padding-block: var(--s-3) var(--s-6);
+    }
+    .prompt {
+      padding: var(--s-3) var(--s-3) 0;
+    }
+    .prompt p {
+      font-size: 1rem;
     }
     .controls {
       padding: var(--s-3);
@@ -562,7 +595,6 @@ const said = {
       margin: 0;
       border-radius: var(--r-3);
     }
-    .prompt,
     .stages,
     .log,
     .end,
