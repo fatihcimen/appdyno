@@ -188,6 +188,27 @@ describe("a window's Data pane", () => {
     pane.end();
   });
 
+  it('tells the file or the rows asked for last, and none asked for before them that came later', async () => {
+    const { data, pane, said, told, control, top } = paneOn();
+    writeFileSync(join(top, 'Documents', 'slow.txt'), 'slow');
+    const copyOut = data.copyOut.bind(data);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    data.copyOut = async (app, paths, to) => {
+      if (paths[0]?.endsWith('slow.txt')) await held;
+      await copyOut(app, paths, to);
+    };
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    control({ name: 'dataOpen', path: 'Documents/slow.txt' });
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    expect(await said('opened')).toMatchObject({ opened: 'Documents/notes.json' });
+    release();
+    await pause(100);
+    expect(told).toEqual([]);
+    pane.end();
+  });
+
   it('hides the values of an app that came in front after real ones were asked for another', async () => {
     const { pane, said, control, front } = paneOn();
     control({ name: 'dataRead', part: 'files' });

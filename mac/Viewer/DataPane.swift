@@ -76,6 +76,9 @@ extension MVDataPart {
   private final var opened: Set<String> = []
   /// The row chosen, by its key.
   @objc(_chosen) final var chosen: String?
+  /// The row last chosen in the part shown, by its key, still so while the part is read again: its file or its table is
+  /// what is to be shown.
+  private final var awaited: String?
   final var app: String?
   private final var appName = ""
   /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
@@ -194,6 +197,7 @@ extension MVDataPart {
 
   func choosePart(_ part: MVDataPart) {
     shown = part
+    awaited = nil
     if told.has(part) {
       showPart(part)
       return
@@ -256,6 +260,7 @@ extension MVDataPart {
     opened = []
     tree.expanded = []
     chosen = nil
+    awaited = nil
   }
 
   /// A row a person chose, by a click or an arrow key; none leaves Save and Add File to the whole data.
@@ -278,6 +283,7 @@ extension MVDataPart {
   /// Save, Add File and a query act on, and opens as its triangle or a double-click opens it.
   private final func chose(_ key: String) {
     chosen = key
+    awaited = key
     editRow.isHidden = true
     nameTargets()
     switch DataRow(key) {
@@ -301,8 +307,9 @@ extension MVDataPart {
     case let .line(line): showLine(MVSentence(line))
     case let .closed(owner): showShut(owner)
     case let .read(part): showRead(part)
-    case let .opened(opened): showOpened(opened)
-    case let .found(found):
+    // one that comes once another row or part is chosen is not what the pane shows now
+    case let .opened(opened) where awaited == "f:\(opened.path)": showOpened(opened)
+    case let .found(found) where found.isQuery ? part == .sql : awaited == found.key:
       grid.show(found.table)
       gridNote.stringValue = found.says
       card.isHidden = true
@@ -312,7 +319,7 @@ extension MVDataPart {
       container = path
       if reveals { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
     case let .act(words, isRefused): showAct(words, isRefused: isRefused, message)
-    case nil: break
+    case .opened, .found, nil: break
     }
   }
 
