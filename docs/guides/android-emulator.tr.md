@@ -2,7 +2,7 @@
 
 [English](android-emulator.md)
 
-appdyno, bir yapay zekâ ajanının Android emulator'ını kullanmasını sağlayan bir MCP sunucusudur: ekranı öğeler halinde okur, dokunur, yazar, kaydırır ve uygulamayı ölçer. Bu sayfa onu sıfırdan kurar.
+Bir yapay zekâ ajanı bir Android emulator'ındaki (emülatör) uygulamayı MCP üzerinden okusun, kullansın ve ölçsün. Bu sayfa onu sıfırdan kurar.
 
 ## Gerekenler
 
@@ -47,7 +47,7 @@ appdyno read-screen  # ekranda ne var
 
 ## Linux'ta
 
-MCP sunucusu, komut satırı ve kütüphane Android'i Linux'tan da kullanır. Orada bir emulator KVM ister: her adım [Linux'ta](../../README.tr.md#linuxta) bölümündedir.
+MCP sunucusu, komut satırı ve kütüphane Android'i Linux'tan da kullanır. Orada bir emulator KVM ister: her adım [Bir Android uygulamasını Linux'tan test etmek](linux.tr.md) sayfasındadır.
 
 ## Sırada
 

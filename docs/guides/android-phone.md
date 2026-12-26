@@ -2,7 +2,7 @@
 
 [Türkçe](android-phone.tr.md)
 
-appdyno is an MCP server that lets an AI agent drive a real Android phone, on a cable or over Wi-Fi: it reads the screen as elements, taps, types and swipes, and measures the app on the phone itself. This page gets a phone ready.
+Let an AI agent read, tap and measure an app on a real Android phone, on a cable or over Wi-Fi. This page gets the phone ready.
 
 ## What you need
 
@@ -27,15 +27,27 @@ appdyno is an MCP server that lets an AI agent drive a real Android phone, on a 
 
    > Open my app, go through checkout, and tell me what breaks.
 
-appdyno installs its own agent on the device the first time it is used. A Xiaomi asks on its screen before each new install, and appdyno answers that one question for an install it started: [Reaching a phone](../reference/tools.md#reaching-a-phone).
+appdyno installs its own agent on the device the first time it is used.
 
 ## Over Wi-Fi
 
-Pair once, on the phone under Wireless debugging, Pair device with pairing code:
+Pair once. On the phone open Wireless debugging, then Pair device with pairing code, and type what it shows:
 
 ```sh
 appdyno pair <address> <code>
 ```
+
+From adb 37 and Android 17 a paired phone joins by itself on a network it trusts. On older ones, `appdyno doctor` lists each paired phone that is near and not connected, with the `adb connect` that joins it.
+
+## Questions the phone asks at an install
+
+| phone                                            | what happens                                                                                                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Xiaomi, Redmi, POCO                              | it asks before each new install and says no by itself after 10 s. appdyno taps yes, only for an install it started; `--no-install-consent` leaves it to you |
+| the same, with **Install via USB** off           | it refuses at once, `PERMISSION_REQUIRED`. Turn the switch on; HyperOS can ask for a Mi account first                                                       |
+| Samsung                                          | it asks nothing of its own                                                                                                                                  |
+| any, Play Protect asks to send the app to Google | appdyno answers no: a private build is not sent                                                                                                             |
+| any, a Play Protect warning                      | appdyno leaves it to you and quotes it, unless the server runs with `--accept-install-warnings`                                                             |
 
 ## What differs on a phone
 

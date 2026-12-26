@@ -2,7 +2,7 @@
 
 [Türkçe](android-emulator.tr.md)
 
-appdyno is an MCP server that lets an AI agent drive an Android emulator: it reads the screen as elements, taps, types and swipes, and measures the app. This page sets it up from nothing.
+Let an AI agent read, tap and measure an app on an Android emulator, by MCP. This page sets it up from nothing.
 
 ## What you need
 
@@ -47,7 +47,7 @@ appdyno read-screen  # what is on the screen
 
 ## On Linux
 
-The MCP server, the command line and the library drive Android from Linux. An emulator there needs KVM: [On Linux](../../README.md#on-linux) has each step.
+The MCP server, the command line and the library drive Android from Linux. An emulator there needs KVM: [Test an Android app from Linux](linux.md) has each step.
 
 ## Next
 

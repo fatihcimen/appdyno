@@ -2,7 +2,7 @@
 
 [English](ios-simulator.md)
 
-appdyno, bir yapay zekâ ajanının iOS simulator'ını kullanmasını sağlayan bir MCP sunucusudur: ekranı öğeler halinde okur, dokunur, yazar, kaydırır ve uygulamayı ölçer. Bu sayfa onu sıfırdan kurar.
+Bir yapay zekâ ajanı bir iOS simulator'ındaki (simülatör) uygulamayı MCP üzerinden okusun, kullansın ve ölçsün. Bu sayfa onu sıfırdan kurar.
 
 ## Gerekenler
 
@@ -23,7 +23,7 @@ appdyno, bir yapay zekâ ajanının iOS simulator'ını kullanmasını sağlayan
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
-appdyno'nun yardımcısını gerektiren ilk işlem, sürümün derlediği yardımcıyı, 1 MB'tan küçük, sürümün GitHub'daki sayfasından indirir ve yalnızca sha256'sı paketin taşıdığıyla aynıysa kullanır. Kullanamazsa bir tane derler; bu birkaç dakika sürer. `appdyno ios build` bunu önceden yapar.
+En uzun süren ilk işlemdir: appdyno simulator için yardımcısını, 1 MB'tan küçük, bir kez indirir. Bkz. [Yardımcı](#yardımcı).
 
 ## Kontrol etmek
 
@@ -46,6 +46,25 @@ appdyno read-screen  # ekranda ne var
 ## Bir simulator neleri yapamaz
 
 Bir simulator Mac'in ağını kullanır; bu yüzden uçak modu, Wi-Fi ve mobil veri reddedilir, gelen arama ve pil düzeyi de. Her biri nedeniyle birlikte reddedilir; tablonun tamamı [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir) bölümündedir.
+
+## Yardımcı
+
+appdyno bir simulator'ı küçük bir yardımcı uygulamayla, runner ile okur ve kullanır. Yardımcı, sürümün GitHub'daki sayfasından gelir ve yalnızca sha256'sı paketin taşıdığıyla aynıysa kullanılır. Önceden almak için:
+
+```sh
+appdyno ios build
+```
+
+Şu durumlarda appdyno yardımcıyı bunun yerine sizin Xcode'unuzla derler, bu ilk seferde birkaç dakika sürer, ve nedenini tek satırda söyler:
+
+- indirme başarısız olur ya da sha256'sı farklıdır
+- Mac Intel işlemcilidir
+- Xcode'unuz sürümünkinden birden fazla ana sürüm uzaktadır
+- indirilen yardımcı başlamaz
+
+Ağdan hiçbir şey istememek için sunucuda ya da `appdyno ios build`'de `--no-fetch` kullanın ya da `APPDYNO_NO_FETCH=1` ayarlayın. `appdyno doctor` buradaki yardımcının indirildiğini mi derlendiğini mi söyler.
+
+GitHub indirmenin geldiği adresi ve dosyanın adını görür. Sizden hiçbir şey gönderilmez.
 
 ## Sırada
 
