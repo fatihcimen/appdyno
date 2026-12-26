@@ -6,6 +6,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCard.h"
+#import "Toast.h"
 #import "Viewer.h"
 #import "Words.h"
 
@@ -218,8 +219,23 @@ static void checkSought(MVNetworkPane *pane, NSDictionary *parts) {
   MVCheck(@"value: the list is searched for one as it was sent, and one like a request's number, or with nothing in it, by its quotes too", [words isEqual:(@[@"https:\\/\\/a.test\\/x", @"\\u0130zmir", @"\"#1042\"", @"\"\"", @"1.50"])], [words componentsJoinedByString:@" | "]);
 }
 
-/// A body of 300 kB, more than a capture keeps and a file may hold: opened and looked in within a hitch, as a tree and as
-/// its text; and every word over it whole in the window at its least size, what is looked for in it too.
+/// A body as long as a capture keeps one, of `shape`: a list of many values, one text in one line, or many lines.
+static NSString *longBody(NSString *shape, NSUInteger size) {
+  BOOL list = [shape isEqual:@"list"], one = [shape isEqual:@"value"];
+  NSMutableString *made = [NSMutableString stringWithString:list ? @"{\"items\":[" : one ? @"{\"note\":\""
+                                                                                         : @""];
+  NSDictionary<NSString *, NSString *> *pieces = @{@"list": @"{\"id\":%d,\"name\":\"item %d\",\"tags\":[\"a\",\"b\"]}", @"line": @"item %d of %d, güzel 漢字 👩‍👩‍👧 ", @"value": @"item %d of %d, güzel 漢字 👩‍👩‍👧 ", @"lines": @"a log's line of item %d of %d\n"};
+  for (int i = 0; made.length < size - 80; i++) {
+    if (list && i) [made appendString:@","];
+    [made appendString:[pieces[shape] stringByReplacingOccurrencesOfString:@"%d" withString:@(i).stringValue]];
+  }
+  [made appendString:list ? @"]}" : one ? @"\"}"
+                                        : @""];
+  return made;
+}
+
+/// A long body, whatever it holds: opened and looked in within a hitch, as a tree and as its text; and every word over
+/// it whole in the window at its least size, what is looked for in it too.
 static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
   NSArray<NSString *> *found = MVNetworkCutIn(^(MVNetworkPane *fresh) {
     bodyOn(fresh, json).words = @"price";
@@ -228,10 +244,8 @@ static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
   MVBodyView *body = answerOf(pane);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   double most = 0;
-  for (NSNumber *size in @[@(64 * 1024), @(300 * 1024)]) {
-    NSMutableString *made = [NSMutableString stringWithString:@"{\"items\":["];
-    for (int i = 0; made.length < size.unsignedIntegerValue - 80; i++) [made appendFormat:@"%@{\"id\":%d,\"name\":\"item %d\",\"price\":%d.5,\"tags\":[\"a\",\"b\"]}", i ? @"," : @"", i, i, i % 90];
-    [made appendString:@"]}"];
+  for (NSArray *one in @[@[@"list", @64], @[@"list", @300], @[@"list", @1024], @[@"list", @4096], @[@"value", @4096], @[@"line", @4096], @[@"lines", @4096]]) {
+    NSString *made = longBody(one[0], [one[1] unsignedIntegerValue] * 1024);
     for (NSString *mode in @[@"networkTree", @"networkText"]) {
       [pane show:@{@"op": @"network", @"detail": with(json, @"{\"short\":1}")}];
       [MVFindControl(body, mode) performClick:nil];
@@ -241,7 +255,7 @@ static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
         [pane show:@{@"op": @"network", @"detail": large}];
       });
       steps[1] = MVNetworkTimed(pane.home, ^{
-        body.words = @"item 777";
+        body.words = @"777";
       });
       // a letter every value holds: the most a search marks
       steps[2] = MVNetworkTimed(pane.home, ^{
@@ -250,13 +264,23 @@ static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
       steps[3] = MVNetworkTimed(pane.home, ^{
         [body find:NSTextFinderActionPreviousMatch];
       });
-      for (int i = 0; i < 4; i++) most = MAX(most, steps[i]);
-      [said addObject:[NSString stringWithFormat:@"%lu kB %@: opened in %.1f ms, one value found in %.1f, a letter in every value in %.1f, its last in %.1f", (unsigned long)made.length / 1024, mode, steps[0], steps[1], steps[2], steps[3]]];
+      for (int i = 0; i < 4; i++) most = MAX(most, steps[i] / ([one[1] doubleValue] > 1024 ? 250 : 100));
+      [said addObject:[NSString stringWithFormat:@"%@ kB %@ %@: opened in %.1f ms, one value found in %.1f, a letter in every value in %.1f, its last in %.1f", one[1], one[0], mode, steps[0], steps[1], steps[2], steps[3]]];
       body.words = @"";
     }
   }
   [MVFindControl(body, @"networkTree") performClick:nil];
-  MVJudgeTime(@"speed: a JSON body of 64 kB and one of 300 open as a tree and as their text, and are looked in, each within a hitch", most < 100, [said componentsJoinedByString:@"; "]);
+  MVJudgeTime(@"speed: a body of up to a megabyte opens as a tree and as its text, and is looked in, each within a hitch of 100 ms, and one of 4 MB, in one value, one line or many, within 250", most < 1, [said componentsJoinedByString:@"; "]);
+}
+
+/// A photo as a phone takes one, of `wide` pixels, as base64: noise, so that it stays as long as a photo does.
+static NSString *photo(int wide) {
+  int high = wide * 3 / 4;
+  NSMutableData *dots = [NSMutableData dataWithLength:(NSUInteger)(wide * high * 4)];
+  arc4random_buf(dots.mutableBytes, dots.length);
+  uint8_t *dot = dots.mutableBytes;
+  NSBitmapImageRep *made = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:&dot pixelsWide:wide pixelsHigh:high bitsPerSample:8 samplesPerPixel:3 hasAlpha:NO isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:wide * 4 bitsPerPixel:32];
+  return [[made representationUsingType:NSBitmapImageFileTypeJPEG properties:@{NSImageCompressionFactor: @0.3}] base64EncodedStringWithOptions:0];
 }
 
 /// A picture in place of a text: drawn, named by what its bytes are; one not kept, or that does not draw, says why.
@@ -273,18 +297,38 @@ static void checkPicture(MVWindow *window, MVNetworkPane *pane, NSDictionary *pa
   MVBodyPicture *picture = (MVBodyPicture *)MVViewNamed(body, @"networkPicture");
   MVLook(window, @"request-picture");
   MVCheck(@"picture: one a capture kept stands in place of the text, named by what its bytes are and its size", MVStands(picture, body) && picture.image && treeOf(pane).hiddenOrHasHiddenAncestor && [body.kind isEqual:@"PNG · 1 × 1 · 68 B"], body.kind);
+  // laid out before the card has its size
+  MVBodyView *bare = [MVBodyView new];
+  [bare showParts:drawn of:@{}];
+  bare.needsLayout = YES;
+  [bare layoutSubtreeIfNeeded];
+  NSRect none = MVViewNamed(bare, @"networkPicture").frame;
+  MVCheck(@"picture: with no room for it, it has a place all the same", fabs(NSMinX(none)) < 1000 && fabs(NSMinY(none)) < 1000, NSStringFromRect(none));
   MVBodyPicture *alone = [MVBodyPicture new];
   BOOL gif = [alone showBase64:@"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"] && [alone.said isEqual:@"GIF · 1 × 1"];
   BOOL junk = ![alone showBase64:@"bm90IGEgcGljdHVyZQ=="] && !alone.image && !alone.said.length;
   MVCheck(@"picture: another kind is named by its bytes, and bytes that are no picture draw nothing", gif && junk, alone.said);
+  // a large one is decoded out of the pass that shows it, the one before it gone at once, and one shown since stays
+  NSString *large = photo(1200);
+  drawn[@"responseImage"] = large;
+  drawn[@"responseBodySize"] = @(large.length * 3 / 4);
+  [pane show:@{@"op": @"network", @"detail": drawn}];
+  BOOL named = !picture.image && [body.kind hasPrefix:@"JPEG · 1200 × 900 · "];
+  MVPumpUntil(5, ^{ return (BOOL)(picture.image != nil); });
+  BOOL came = picture.image != nil && !picture.hidden;
+  [alone showBase64:large];
+  [alone showBase64:dot];
+  MVPump(0.5);
+  MVCheck(@"picture: a photo's kind and size stand at once, the photo as soon as it is decoded, never over one shown after it", named && came && alone.image.size.width == 1, [NSString stringWithFormat:@"%@ | %d %d %@", body.kind, named, came, alone.image]);
   drawn[@"responseImage"] = @"bm90IGEgcGljdHVyZQ==";
+  drawn[@"responseBodySize"] = @68;
   [pane show:@{@"op": @"network", @"detail": drawn}];
   NSString *junked = body.shown;
   [drawn removeObjectForKey:@"responseImage"];
-  drawn[@"responseBodySize"] = @(70 * 1024);
+  drawn[@"responseBodySize"] = @(5 * 1000 * 1000);
   [pane show:@{@"op": @"network", @"detail": drawn}];
   [pane.home layoutIfNeeded];
-  NSString *want = MVFormat(@"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", @[@"72 KB"]);
+  NSString *want = MVFormat(@"A picture of %@, not kept whole: one of 4 MB or less is kept to be shown here", @[@"5.0 MB"]);
   MVCheck(@"picture: one past what a capture keeps whole, or that does not draw, says so in its place", picture.hidden && [body.shown isEqual:want] && [junked hasPrefix:MVFormat(@"A picture of %@", @[@"68 B"])], body.shown);
   NSMutableArray<NSString *> *found = [NSMutableArray arrayWithArray:MVNetworkCutIn(^(MVNetworkPane *fresh) {
                                                         bodyOn(fresh, drawn);
@@ -295,6 +339,41 @@ static void checkPicture(MVWindow *window, MVNetworkPane *pane, NSDictionary *pa
            bodyOn(fresh, drawn);
          })];
   MVCheck(@"picture: what is said of one, drawn or not kept, stands whole in the window at its least size, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
+}
+
+/// A body kept in part says how much of it shows, by its size, and Copy says how much it copied. One with a line too long
+/// to set out in time says so as its text, which ends there: its tree, its search and Copy have the whole of it.
+static void checkPart(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
+  NSMutableDictionary *cut = [with(parts, @"{\"items\":[{\"price\":3},{\"pri") mutableCopy];
+  cut[@"responseBodySize"] = @9000000;
+  cut[@"responseBodyKept"] = @4194304;
+  [pane show:@{@"op": @"network", @"detail": cut}];
+  MVPump(0.1);
+  MVBodyView *body = answerOf(pane);
+  MVLook(window, @"request-part");
+  NSString *first = MVFormat(@"first %@ shown", @[@"4.2 MB"]);
+  MVCheck(@"part: a body kept in part says how much beside its size, as a JSON cut there reads as broken", [body.kind isEqual:[@[MVWord(@"Text"), @"9.0 MB", first] componentsJoinedByString:@" · "]], body.kind);
+  NSButton *copy = (NSButton *)MVFindControl(body, @"networkCopyBody");
+  [copy performClick:nil];
+  MVCheck(@"part: Copy copies what was kept, and says that it is a part", [copied() isEqual:cut[@"responseBody"]] && [MVToastOf(pane.home).words isEqual:MVFormat(@"Only the first %@ was copied", @[@"4.2 MB"])], [NSString stringWithFormat:@"%@ | %@", copied(), MVToastOf(pane.home).words]);
+  NSArray<NSString *> *lost = MVNetworkCutIn(^(MVNetworkPane *fresh) {
+    bodyOn(fresh, cut);
+  });
+  MVCheck(@"part: what it says stands whole in the window at its least size, in English and Turkish", !lost.count, [lost componentsJoinedByString:@" | "]);
+  NSString *line = [@"" stringByPaddingToLength:600000 withString:@"xy" startingAtIndex:0], *whole = [NSString stringWithFormat:@"{\"pad\":\"%@\",\"last\":41}", line];
+  [pane show:@{@"op": @"network", @"detail": with(parts, whole)}];
+  BOOL tree = [body.shown containsString:@"41"] && ![body.kind containsString:@"524"];
+  body.words = @"41";
+  NSString *count = body.count;
+  [MVFindControl(body, @"networkText") performClick:nil];
+  [body find:NSTextFinderActionNextMatch];
+  MVPump(0.1);
+  BOOL text = [body.kind hasSuffix:MVFormat(@"first %@ shown", @[@"524 KB"])] && [body.count isEqual:count];
+  [copy performClick:nil];
+  BOOL all = [copied() isEqual:whole] && [MVToastOf(pane.home).words isEqual:MVWord(@"Copied")];
+  body.words = @"";
+  [MVFindControl(body, @"networkTree") performClick:nil];
+  MVCheck(@"part: a value in too long a line ends the text there, which says so; the tree, the search and Copy have all of it", tree && text && all && ![body.kind containsString:@"524"], [NSString stringWithFormat:@"%d %d %d | %@ | %@ | %@", tree, text, all, body.kind, count, body.count]);
 }
 
 void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
@@ -316,6 +395,7 @@ void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   checkSought(pane, parts);
   checkLoad(pane, json);
   checkPicture(window, pane, parts);
+  checkPart(window, pane, parts);
   [pane show:@{@"op": @"network", @"detail": parts}];
   pane.onSend = sends;
 }
