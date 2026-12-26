@@ -179,6 +179,33 @@ pre {
   flex: none;
 }
 
+/* what opens under its own line: a plus at the line's end, which turns to a cross while it is open */
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '+';
+  content: '+' / '';
+  flex: none;
+  width: 24px;
+  color: var(--link);
+  font: 500 1.75rem / 24px var(--f-ui);
+  text-align: center;
+  transition: rotate var(--d-2) var(--ease);
+}
+details[open] > summary::after {
+  rotate: 45deg;
+}
+
 /* a line that says where a figure or a picture came from */
 .provenance {
   font-size: var(--t-micro);

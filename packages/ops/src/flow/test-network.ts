@@ -9,6 +9,7 @@ import { requestsFrom } from '../network-check.js';
 import { captureDetail } from '../network-detail.js';
 import { harText } from '../network-from.js';
 import { harOf } from '../network-har.js';
+import { isCut } from '../network-kept.js';
 import {
   answersOf,
   inTurnSaid,
@@ -176,11 +177,7 @@ export async function withNetwork(
     ours,
     async (id) => {
       const d = many ? many.get(id) : await detail(id);
-      if (
-        d?.responseBody !== undefined &&
-        (d.responseBodySize ?? 0) > Buffer.byteLength(d.responseBody)
-      )
-        cut++;
+      if (d?.responseBody !== undefined && isCut(d.responseBody, d.responseBodySize)) cut++;
       return d;
     },
     clean,

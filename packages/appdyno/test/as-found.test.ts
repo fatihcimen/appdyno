@@ -224,6 +224,21 @@ describe('what a device suite left of its device', () => {
     ]);
   });
 
+  it('of a simulator that still boots is not read, as it says `unknown` of each', async () => {
+    const none = () => Promise.resolve({});
+    const booting = (_: string, args: string[]) =>
+      Promise.resolve(args.includes('ui') ? 'unknown\n' : 'en_US\n');
+    const was = (await readState(UDID, booting, none)) ?? {};
+    const now = (await readState(UDID, () => Promise.resolve('light\n'), none)) ?? {};
+    expect(
+      changed(
+        { ...was, AppleLocale: 'x', AppleLanguages: 'x' },
+        { ...now, AppleLocale: 'x', AppleLanguages: 'x' },
+      ),
+    ).toEqual([]);
+    expect(await readState(UDID, () => Promise.resolve('unknown\n'), none)).toBeUndefined();
+  });
+
   it('of a simulator holds its record of an orientation, which no command reads', async () => {
     const run = () => Promise.resolve('x');
     const was = (await readState(UDID, run, () => Promise.resolve({}))) ?? {};

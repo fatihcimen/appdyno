@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import {
+  isFunctionLike,
+  isPropertyAssignment,
+  isVariableDeclaration,
+  type JSDocSignature,
+  type Node,
+  type SignatureDeclaration,
+} from 'typescript/ast';
+import { API } from 'typescript/sync';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '../../..');
 const packages = join(root, 'packages');
@@ -16,25 +24,33 @@ const LONGER: Record<string, string> = {};
 
 type Fn = { name: string; lines: number };
 
+// one process of the compiler reads every file
+const api = new API();
+afterAll(() => {
+  api.close();
+});
+
 /** What a function is called: by its own name, or what it was given to. */
-function nameOf(n: ts.SignatureDeclaration): string {
-  const own = n.name?.getText();
+function nameOf(n: SignatureDeclaration | JSDocSignature): string {
+  const own = 'name' in n ? n.name?.getText() : undefined;
   if (own) return own;
   const p = n.parent;
-  return ts.isVariableDeclaration(p) || ts.isPropertyAssignment(p) ? p.name.getText() : '(no name)';
+  return isVariableDeclaration(p) || isPropertyAssignment(p) ? p.name.getText() : '(no name)';
 }
 
 /** Each function of a file with a body, nested ones too: a closure counts by itself and in what holds it. */
 function functionsIn(text: string): Fn[] {
-  const file = ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true);
+  const retained = api.createSourceFile('x.ts', text);
+  const file = retained.sourceFile;
   const lineOf = (at: number) => file.getLineAndCharacterOfPosition(at).line;
   const found: Fn[] = [];
-  const visit = (n: ts.Node) => {
-    if (ts.isFunctionLike(n) && 'body' in n && n.body)
+  const visit = (n: Node) => {
+    if (isFunctionLike(n) && 'body' in n && n.body)
       found.push({ name: nameOf(n), lines: lineOf(n.getEnd()) - lineOf(n.getStart()) + 1 });
-    ts.forEachChild(n, visit);
+    n.forEachChild(visit);
   };
   visit(file);
+  retained.dispose();
   return found;
 }
 

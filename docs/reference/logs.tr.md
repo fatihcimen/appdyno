@@ -1,0 +1,72 @@
+# Uygulama logları, crash'ler ve bildirimler
+
+[English](logs.md)
+
+`read_logs` her cihazda ne döndürür, nasıl süzülür ve bir release build'in crash'ine adlar nasıl konur.
+
+```sh
+appdyno read-logs
+appdyno read-logs --contains "checkout" --since 5m --level warn
+appdyno read-logs --source crashes
+```
+
+`since` verilmezse son işlemin başladığı andan okur; bu yüzden bir dokunuşun tetiklediği de içindedir. Sırlar gizlenir.
+
+## Loglar ve crash'ler
+
+### Hangi log okunur
+
+| cihaz     | ne okur                                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android   | uygulamanın sürecinin ve en son ölen sürecin logcat'i                                                                                              |
+| simulator | simulator'ın logu. `debug` altında uygulamanın kendi satırları, Apple'ın çatılarının ise yalnızca hataları                                         |
+| iPhone    | oturumun ilk `launch_app` ya da `read_logs` çağrısından itibaren uygulamanın satırları. Uygulamanın public işaretlemediği metin `<private>` okunur |
+
+Bir iPhone'da log izlenmeye başlamadan öncesi okunamaz. Bir uygulamanın ilk satırlarını almak için onu `launch_app` ile başlatın.
+
+### Satırlar nasıl gösterilir
+
+Gün ve süreç gibi her satırın yinelediği, ilk satırın altında bir kez söylenir. Hiç değişmeden yeniden gelen satır sayısıyla bir kez yazılır: `… asked of a link not open ×4`. Birkaç satırlık bir mesaj bütün tutulur; `limit` hiçbirini ortasından kesmez.
+
+### Süzme: `contains` ve `since`
+
+`contains`, büyük küçük harfe bakmadan sözcüklerini içeren satırları tutar. `since` bir zaman ya da ne kadar önce olduğudur: `30s`, `5m`, `2h`.
+
+### Crash'ler
+
+`source: crashes`, uygulamanın crash kayıtlarının bir özetini ve bütün raporun yolunu verir.
+
+| cihaz     | ne okur                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| Android   | crash'ler, ANR'ler ve nedeniyle her çıkış, `SIGNALED status 9` gibi. Sonlandırılan bir uygulama çökmüş değildir |
+| simulator | o simulator için bu Mac'in DiagnosticReports'u                                                                  |
+| iPhone    | o uygulama için telefonun crash raporları ve bellek yüzünden sonlandırılıp sonlandırılmadığı                    |
+
+macOS bir uygulamanın aynı crash'inden günde yaklaşık 25 rapor saklar, sonrasını yazmaz. Yanıt bu sınıra ulaşıldığını söyler: sonrakinin saklanması için `<process>-*.ips` dosyalarını `~/Library/Logs/DiagnosticReports` dışına taşıyın.
+
+Bellek yüzünden sonlandırılan bir iPhone uygulaması crash raporu bırakmaz. iOS kendi raporunu yazdıysa yanıt bunu söyler: `killed for memory: per-process-limit, 3072 MB, in front`. iOS bunu her seferinde yazmaz.
+
+### Bir release build için semboller
+
+Bir release build'in yığınında adların yerinde adresler vardır. `symbols` adları geri koyar:
+
+| platform | `symbols` ile verin                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| iOS      | `.dSYM`'i ya da onu tutan bir klasörü                                                            |
+| Android  | sembolleri duran kitaplıkların klasörünü, build'in `merged_native_libs/.../out/lib` klasörü gibi |
+
+Aynı build olmalıdır. Değilse yanıt hangi build kimliğini istediğini ve hangisini bulduğunu söyler.
+
+Android, art arda gelen crash'lerden az rapor saklar. Bir crash rapor bırakmadıysa yanıt bunu söyler.
+
+### Bildirimler
+
+`source: notifications`, Android'de uygulamanın gönderdiği ve hâlâ gösterdiği bildirimleri listeler: zaman, kanal, önem, başlık ve metin. `contains` ve `limit` daraltır. Yalnızca test edilen uygulamanınkiler okunur.
+
+```
+1 notification of dev.appdyno.fixture from the notification manager's dump
+dismissed ones are not kept: Android keeps them only with notification history on, a setting of the person
+shown 2026-11-21T16:55:42.402Z fixture_orders importance 3: "Order shipped" Box #42 arrives tomorrow
+```
+
+Bir simulator'da ve bir iPhone'da okunacak böyle bir liste yoktur. Bir flow'da `notification contains=` adımı birini bekler: [Flow dosyaları](flow-files.tr.md#bakan-ve-bekleyen-adımlar).

@@ -3,13 +3,12 @@ import { isIP } from 'node:net';
 import { join } from 'node:path';
 import {
   captureFolder,
+  endFolder,
   safeName,
   stateDir,
   folderDetail,
   folderDetails,
-  probeEntries,
-  probeUnseen,
-  readLog,
+  readCaptured,
   unreadLog,
   writeControl,
   type NetworkAnswer,
@@ -119,8 +118,8 @@ export function ownProxyStarted(
 }
 
 const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {
-  const text = await readLog(h);
-  return { entries: probeEntries(text), ...probeUnseen(text) };
+  const { entries, unseen } = await readCaptured(h);
+  return { entries, ...(unseen && { unseen }) };
 };
 
 /**
@@ -135,7 +134,7 @@ export const ownProxy: Required<
   async stop(h) {
     const answer = await read(h).catch(unreadLog);
     closeOwnProxy(h);
-    rmSync(String(h.dir), { recursive: true, force: true });
+    endFolder(h);
     return answer;
   },
   control: (h, control) => writeControl(String(h.dir), control),

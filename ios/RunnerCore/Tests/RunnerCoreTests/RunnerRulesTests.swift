@@ -184,4 +184,17 @@ final class RunnerRulesTests: XCTestCase {
                            c["comes"] as? Bool, c["why"] as? String ?? "")
         }
     }
+
+    func testAScreenUnreadAsAccessibilityIsGoneIsNoAppThatEnded() {
+        let gone = screenUnread("Error getting main window kAXErrorServerNotFound")
+        XCTAssertEqual(gone.code, "INTERNAL")
+        XCTAssertEqual(gone.message, "the screen could not be read: iOS's accessibility service does not answer "
+            + "(Error getting main window kAXErrorServerNotFound)")
+        XCTAssertEqual(gone.hint, "it comes back some seconds after the home screen restarts; if it does not, "
+            + "restart the simulator or the iPhone")
+        let ended = screenUnread("Application dev.appdyno.fixture is not running")
+        XCTAssertEqual(ended.code, "APP_NOT_RUNNING")
+        XCTAssertEqual(ended.message, "the screen could not be read: Application dev.appdyno.fixture is not running")
+        XCTAssertNil(ended.hint)
+    }
 }

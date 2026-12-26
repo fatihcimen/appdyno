@@ -19,7 +19,7 @@ const links = [
 ---
 
 <nav class:list={['site', where]} aria-label={t.nav.label}>
-  {links.map(([name, path]) => <a href={pathIn(lang, path)}>{name}</a>)}
+  {links.map(([name, path]) => <a href={pathIn(lang, path)} class:list={{ start: path === '/start/' }}>{name}</a>)}
 </nav>
 
 <style>
@@ -37,6 +37,18 @@ const links = [
   }
   .site a:hover {
     color: var(--sl-color-white);
+  }
+  /* the one thing to do is filled, as in the site's own header */
+  .site .start {
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    background: #3358f0;
+    color: #fff;
+    font-weight: 600;
+  }
+  .site .start:hover {
+    background: #2745d2;
+    color: #fff;
   }
   .header {
     margin-inline-end: 0.5rem;

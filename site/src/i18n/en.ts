@@ -2,28 +2,28 @@
  * own words are in a file of its own, as `home.ts`. */
 export const en = {
   meta: {
-    title: 'appdyno: give your AI agent an iOS or Android device',
+    title: 'appdyno: mobile MCP server for iOS and Android apps',
     description:
-      'An open-source MCP server, command line, TypeScript library and Mac app. Your coding agent drives iOS and Android apps on simulators, emulators and real phones, reproduces crashes, measures performance and turns bugs into regression tests.',
+      'Let your AI coding agent drive, test and measure iOS and Android apps on simulators, emulators and real phones. Open source, on your own machine.',
     locale: 'en_US',
     other: 'Türkçe',
   },
   // a share's image for each part of the site: the lines on it, and what it shows
   share: {
     landing: {
-      kind: '',
-      lines: ['Let an AI agent drive, test and', 'measure your iOS and Android app.'],
-      alt: 'The appdyno dragon and name beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
+      title: 'Give your AI agent a phone.',
+      said: 'It taps through your iOS or Android app and shows you what broke, and why.',
+      alt: 'A coffee shop’s counter on a yellow wall: the appdyno dragon stands on a phone with the shop example’s list, beside a till whose slip says to go on and break it',
     },
     guides: {
-      kind: 'Guides',
-      lines: ['Connect a client, drive a device,', 'replay flows and gate in CI.'],
-      alt: 'The appdyno dragon and name over the word Guides, beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
+      title: 'Guides',
+      said: 'Connect a client, get a device ready, keep a flow and run it in CI.',
+      alt: 'The word Guides beside a coffee shop’s counter: the appdyno dragon stands on a phone with the shop example’s list, beside a till',
     },
     reference: {
-      kind: 'Reference',
-      lines: ['Every tool, command and call,', 'and what each device can do.'],
-      alt: 'The appdyno dragon and name over the word Reference, beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
+      title: 'Reference',
+      said: 'Every tool, command and call, and what each kind of device can do.',
+      alt: 'The word Reference beside a coffee shop’s counter: the appdyno dragon stands on a phone with the shop example’s list, beside a till',
     },
   },
   nav: {
@@ -45,7 +45,9 @@ export const en = {
     copy: 'Copy',
     copied: 'Copied',
     copyLabel: 'Copy the command',
-    needs: 'On a Mac with Node 22 or newer. It asks which of your MCP clients to add appdyno to.',
+    copyAsk: 'Copy the question',
+    needs:
+      'On a Mac with Node 22 or newer. It asks which of your AI apps to connect. They talk to it over MCP, the open standard for giving agents tools.',
   },
   // what a run came to, said in a word and a glyph, never in colour alone
   verdict: {
@@ -66,6 +68,8 @@ export const en = {
     wake: 'Wake the dragon',
   },
   footer: {
+    /** What a screen reader calls the site's links under a page of the docs. */
+    more: 'More of the site',
     tagline: 'Open source, MIT. Runs on your Mac, with no cloud and no telemetry.',
     npm: 'npm',
     github: 'GitHub',
@@ -92,7 +96,7 @@ export const en = {
   },
   notFound: {
     title: 'Page not found',
-    text: 'There is no page at this address.',
+    text: 'There is no page at this address. The dragon says it didn’t do it.',
     home: 'Home',
     docs: 'Docs',
   },
@@ -102,8 +106,8 @@ export const en = {
     guides: 'Guides',
     reference: 'Reference',
     examples: 'Examples',
-    architecture: 'How it works',
     upgrading: 'Upgrading',
+    maintainers: 'For maintainers',
   },
 };
 

@@ -13,6 +13,8 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__str
   NSTextView *text = scroll.documentView;
   text.identifier = identifier;
   text.accessibilityLabel = MVWord(label);
+  // asked for, it lays the text out from then on: the newer layout takes up to seconds for a key in one long line
+  (void)text.layoutManager;
   text.richText = NO;
   text.allowsUndo = YES;
   // Smart punctuation and spelling corrections can change JSON or a header value.

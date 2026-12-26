@@ -22,16 +22,16 @@ import { EXIT, exitAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf
 import type { ServerContext } from '../context.js';
 import { watchMemory } from '../device-memory.js';
 import { isPoolName } from '../pool.js';
-import type { Session } from '../session.js';
 import type { Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
 import type { FlowRunner } from './runner.js';
 import { freshSaid } from './fresh.js';
-import { countedOf, laneQueue, laneValues, openLane } from './lane.js';
+import { countedOf, laneQueue, laneValues } from './lane.js';
 import { cleanupsSaid, preparedCommand } from './prepare.js';
 import type { Shard } from './shard.js';
 import { readsOf } from './shared.js';
 import { fileRunner, flowFor, type FileOptions, type FileRun } from './test-file.js';
+import { checkBuilds, giveBackAfter, openDevice } from './test-device.js';
 import { checkFaults, faultSweep, type FaultItem } from './test-faults.js';
 import { planOf, scenariosOf, type RunItem } from './test-plan.js';
 import {
@@ -54,6 +54,8 @@ export type TestOptions = FileOptions &
     files: string[];
     /** In order; none: the context's default device. */
     devices: string[];
+    /** The builds put on each device before its files, one for each platform; none: the app is there already. */
+    install?: string[];
     artifacts: string;
     /** Each file runs once in each scenario, a case each: see `scenariosOf`. */
     scenarios?: string[];
@@ -111,9 +113,11 @@ export function checkTest(
     | 'eachDevice'
     | 'scenarios'
     | 'faults'
+    | 'install'
   >,
 ) {
   checkFaults(o);
+  checkBuilds(o.install ?? []);
   if (o.scenarios && (o.network || o.iterations))
     throw new ToolError(
       `--scenarios runs each file on a scenario's rules: it goes without ${o.network ? `--${o.network}-network` : '--measure'}`,
@@ -311,17 +315,7 @@ export async function runTests(
     // a part with no file opens no device
     const asked = files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined];
     for (const [at, device] of asked.entries()) {
-      let s: Session | undefined;
-      let openError: Error | undefined;
-      try {
-        s = o.lane
-          ? await openLane(ctx, device)
-          : device
-            ? await ctx.use(device)
-            : await ctx.session();
-      } catch (e) {
-        openError = e as Error;
-      }
+      const { s, openError } = await openDevice(ctx, o, device, log);
       // a default device that would not open is still the one a run again is for
       const serial =
         s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
@@ -426,6 +420,7 @@ export async function runTests(
         entry.memMb = memMb;
         saveRecord(o.artifacts, record());
       }
+      if (s) await giveBackAfter(ctx, s, cases, log);
     }
   } finally {
     busy?.end();

@@ -2,11 +2,11 @@ import { rmSync } from 'node:fs';
 import {
   captureFolder,
   doneInTime,
+  endFolder,
   Folder,
   folderDetail,
   folderDetails,
-  probeEntries,
-  readLog,
+  readCaptured,
   reportProgress,
   unreadLog,
   type NetworkAnswer,
@@ -152,7 +152,8 @@ export class PhoneTraceNetwork implements NetworkSource {
         'read or stop again lists its requests once it is saved',
       );
     await rec.read;
-    return { entries: probeEntries(await readLog(h)) };
+    const { entries } = await readCaptured(h);
+    return { entries };
   }
 
   detail = folderDetail;
@@ -204,7 +205,7 @@ export class PhoneTraceNetwork implements NetworkSource {
       return unreadLog(e);
     } finally {
       recordings.delete(dir);
-      rmSync(dir, { recursive: true, force: true });
+      endFolder(h);
     }
   }
 }

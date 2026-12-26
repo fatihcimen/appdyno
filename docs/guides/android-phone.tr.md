@@ -2,7 +2,7 @@
 
 [English](android-phone.md)
 
-appdyno, bir yapay zekâ ajanının gerçek bir Android telefonu kabloyla ya da Wi-Fi üzerinden kullanmasını sağlayan bir MCP sunucusudur: ekranı öğeler halinde okur, dokunur, yazar, kaydırır ve uygulamayı telefonun kendisinde ölçer. Bu sayfa bir telefonu hazırlar.
+Bir yapay zekâ ajanı gerçek bir Android telefondaki uygulamayı kabloyla ya da Wi-Fi üzerinden okusun, kullansın ve ölçsün. Bu sayfa telefonu hazırlar.
 
 ## Gerekenler
 
@@ -27,19 +27,31 @@ appdyno, bir yapay zekâ ajanının gerçek bir Android telefonu kabloyla ya da 
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
-appdyno ilk kullanımda cihaza kendi ajanını kurar. Xiaomi her yeni kurulumda ekranda sorar, appdyno da yalnızca kendi başlattığı kurulumda bu tek soruyu yanıtlar: [Bir telefona ulaşmak](../reference/tools.tr.md#bir-telefona-ulaşmak).
+appdyno ilk kullanımda cihaza kendi ajanını kurar.
 
 ## Wi-Fi üzerinden
 
-Telefonda Kablosuz hata ayıklama altında, eşleme koduyla cihaz eşleştirmeyi seçerek bir kez eşleştirin:
+Bir kez eşleştirin. Telefonda Kablosuz hata ayıklamayı, sonra eşleme koduyla cihaz eşleştirmeyi açın ve gösterdiğini yazın:
 
 ```sh
 appdyno pair <address> <code>
 ```
 
+adb 37 ve Android 17'den başlayarak eşleştirilmiş bir telefon güvendiği bir ağda kendiliğinden bağlanır. Daha eskilerde `appdyno doctor`, yakında olup bağlı olmayan her eşleştirilmiş telefonu, onu bağlayan `adb connect` komutuyla listeler.
+
+## Telefonun kurulumda sorduğu sorular
+
+| telefon                                                          | ne olur                                                                                                                                                                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Xiaomi, Redmi, POCO                                              | her yeni kurulumdan önce sorar ve 10 s sonra kendiliğinden hayır der. appdyno yalnızca kendi başlattığı bir kurulumda evet'e dokunur; `--no-install-consent` bunu size bırakır |
+| aynıları, **USB ile yükle** kapalıyken                           | hemen reddeder, `PERMISSION_REQUIRED`. Anahtarı açın; HyperOS önce bir Mi hesabı isteyebilir                                                                                   |
+| Samsung                                                          | kendine ait bir soru sormaz                                                                                                                                                    |
+| herhangi biri, Play Protect uygulamayı Google'a göndermeyi sorar | appdyno hayır der: özel bir build gönderilmez                                                                                                                                  |
+| herhangi biri, bir Play Protect uyarısı                          | sunucu `--accept-install-warnings` ile çalışmıyorsa appdyno uyarıyı size bırakır ve aktarır                                                                                    |
+
 ## Telefonda farklı olanlar
 
-- **Push.** Firebase Messaging içeren debuggable bir build, push'u gerçek bir FCM mesajı olarak alır; Firebase projesi de anahtarı da gerekmez. Başka her build yalnızca `tapped` alır ve yanıt gerisinin ne gerektirdiğini söyler: [Push bildirimleri](../reference/tools.tr.md#push-bildirimleri).
+- **Push.** Firebase Messaging içeren debuggable bir build, push'u gerçek bir FCM mesajı olarak alır; Firebase projesi de anahtarı da gerekmez. Başka her build yalnızca `tapped` alır ve yanıt gerisinin ne gerektirdiğini söyler: [Push bildirimleri](../reference/push-and-links.tr.md#push-bildirimleri).
 - **Cihaz koşulları.** Yavaş ağ, Android 13 ve sonrasında bir telefonun indirmeleri için geçerlidir. Parmak izi, gelen arama, SMS ve sensörler yalnızca emulator'a aittir.
 - **Uygulama verisi.** `transfer_files` debuggable bir build'in verisini indirir ve değiştirir.
 - **Reddedilenler.** Her biri nedeniyle birlikte reddedilir: [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir).

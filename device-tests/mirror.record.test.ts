@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, describe, expect, it } from 'vitest';
@@ -97,6 +97,7 @@ async function windowOn(device: Device) {
   const binary = await viewerBinary();
   const hardware = await device.hardware();
   const told: Record<string, unknown>[] = [];
+  const said: Record<string, unknown>[] = [];
   const measures = windowMeasures(ctx, device);
   const controls = windowControls(
     device,
@@ -119,6 +120,7 @@ async function windowOn(device: Device) {
     look: windowLook(hardware),
     press: (name) => controls.press(name),
     onWindow: (m) => {
+      said.push(m);
       if (!flow.onWindow(m) && !sends.onWindow(m)) controls.onWindow(m);
     },
     onInput: (e) => flow.input(e),
@@ -133,7 +135,15 @@ async function windowOn(device: Device) {
   const poke = (m: Record<string, unknown>) => session.tell({ op: 'poke', ...m });
   const flowSaid = () =>
     told.filter((m) => m.op === 'flow').at(-1) as
-      { on: boolean; starting: boolean; lines: string[]; file?: string } | undefined;
+      | {
+          on: boolean;
+          starting: boolean;
+          lines: string[];
+          file?: string;
+          steps?: { ran?: string }[];
+          run?: { state: string; at?: number; detail?: string };
+        }
+      | undefined;
   const size = () => {
     assert(device.hello, 'its hello');
     return device.hello.screen;
@@ -200,6 +210,8 @@ async function windowOn(device: Device) {
     session,
     sendsWhenStill: device.mirror.sendsWhenStill === true,
     told,
+    /** What the window said by this name, in order. */
+    asked: (op: string) => said.filter((m) => m.op === op),
     poke,
     flowSaid,
     screen,
@@ -210,11 +222,18 @@ async function windowOn(device: Device) {
     push,
     startRecording,
     stopRecording,
+    /** A flow's file as File › Open… opens it: its pane shown first, in an Inspector that may be closed. */
+    openFlow: (file: string) => {
+      poke({ pane: 1 });
+      flow.onWindow({ op: 'control', name: 'openFlow', file });
+    },
     close: async () => {
       // a test that failed half way leaves a recording running
       await onOwnDesktop(() => flow.end());
       await controls.end();
       await session.stop('done');
+      // as the hub closes a closed window's device: the agent undoes a window's turn once its last host has gone
+      device.close();
     },
   };
 }
@@ -467,6 +486,49 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
   );
 
   it.runIf(serial && name !== 'iPhone')(
+    'goes on from the step a replay failed at, on the screen as a person left it',
+    async () => {
+      const file = join(home, 'go-on.flow');
+      writeFileSync(
+        file,
+        [
+          `app ${APP}`,
+          'launch',
+          `open_link "${FORM}"`,
+          'tap id=name_input',
+          'type "Ada"',
+          `assert id=result check=text equals="Sent: Ada" timeoutMs=1000`,
+          'assert id=name_input',
+          '',
+        ].join('\n'),
+      );
+      const w = await windowOn(await device());
+      try {
+        w.openFlow(file);
+        await until('its steps', () => w.flowSaid()?.lines.length === 6);
+        await pause(400);
+        w.poke({ clickOn: 'replayFlow' });
+        const run = () => w.flowSaid()?.run;
+        await until('the replay failed', () => run()?.state === 'failed', LONG_MS / 2);
+        expect(run()).toMatchObject({ at: 5 });
+        // the person does what the flow left out, and the run goes on from there
+        await w.click('submit');
+        w.poke({ clickOn: 'replayFrom' });
+        await until('the rest passed', () => run()?.state === 'passed');
+        const ran = w.flowSaid()?.steps?.map((s) => s.ran);
+        expect(ran?.slice(4)).toEqual(['passed', 'passed']);
+        expect(
+          (await w.screen()).list.some((e) => e.label === 'Sent: Ada'),
+          'the app was not started again',
+        ).toBe(true);
+      } finally {
+        await w.close();
+      }
+    },
+    LONG_MS,
+  );
+
+  it.runIf(serial && name !== 'iPhone')(
     "writes a person's Push pane send, turn and drag along no axis as steps, and replays them",
     async () => {
       const d = await device();
@@ -541,6 +603,37 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
         expect(said()?.contrast.join()).toMatch(/contrast/i);
         const after = await w.element((e) => e.id === 'a11y_faint', 'the faint text');
         expect(after.rect).toEqual(faint.rect);
+      } finally {
+        await w.close();
+      }
+    },
+    LONG_MS,
+  );
+
+  it.runIf(serial)(
+    'copies the selector of what Select Element is clicked on, and gives the app the next touch, not that one',
+    async () => {
+      const d = await device();
+      await restart(d);
+      const w = await windowOn(d);
+      try {
+        await open(w, FORM);
+        const send = await w.element((e) => e.id === 'submit', 'Send');
+        const sent = async () => (await w.screen()).list.some((e) => e.label.startsWith('Sent:'));
+        w.poke({ control: 'selectElement' });
+        await until(
+          'the window asking what is under it',
+          () => w.asked('inspect').at(-1)?.on === true,
+        );
+        w.poke(w.place(send));
+        await until('its selector copied', () => w.told.some((m) => m.op === 'copyText'));
+        expect(w.told.find((m) => m.op === 'copyText')?.text).toBe('id=submit');
+        await pause(1_000);
+        expect(await sent()).toBe(false);
+        // it was for one click: with nothing pressed to end it, the next is a touch as before
+        await until('the window asking no more', () => w.asked('inspect').at(-1)?.on === false);
+        await w.click('submit');
+        await w.element((e) => e.label.startsWith('Sent:'), 'what the app sent');
       } finally {
         await w.close();
       }

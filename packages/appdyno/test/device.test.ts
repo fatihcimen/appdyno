@@ -82,7 +82,7 @@ describe('appdyno/device', () => {
     expect(tap?.args[0]).toEqual({ kind: 'tap', x: 540, y: 350 });
     expect(tap?.args[1]).toMatchObject({ before: expect.any(String) as string, settle: {} });
     const shown = readFileSync(
-      new URL('../../../docs/reference/library.md', import.meta.url),
+      new URL('../../../docs/reference/library-device.md', import.meta.url),
       'utf8',
     );
     const example = readFileSync(new URL('../examples/device.ts', import.meta.url), 'utf8');

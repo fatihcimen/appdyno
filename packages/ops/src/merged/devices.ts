@@ -14,11 +14,14 @@ export const listDevices = ({
       "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: true: only the device in use, with OS, screen, agent version and the app in front. To pick one: use_device; one not running: manage_simulator.",
     words: {
       selected: 'only the device in use, in full',
+      cloud: 'instead, BrowserStack and TestMu phones, as pixel 16',
     },
-    input: z.object({ selected: z.boolean().optional() }).strict(),
+    input: z
+      .object({ selected: z.boolean().optional(), cloud: z.string().max(100).optional() })
+      .strict(),
     annotations: READ,
     parts: [all, one],
-    pick: ({ selected }) => [selected ? one : all, {}],
+    pick: ({ selected, cloud }) => (selected ? [one, {}] : [all, { cloud }]),
   });
 
 /** A fixed place as a caller writes it: 41.01,28.98. */

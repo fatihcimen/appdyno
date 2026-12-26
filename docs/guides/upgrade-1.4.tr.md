@@ -1,8 +1,10 @@
-# 1.3'ten 1.4'e geçiş
+# 1.3'ten 1.4'e geçiş: kapının çıkış kodu ve yeni sorular
 
 [English](upgrade-1.4.md)
 
-1.4.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.3 ile kurulmuş bir düzenin karşılaşabileceği şeyler şunlardır: kapının 3 ile çıkışı, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalog. Bu sayfa, karşılaşacağınız sırayla, her birini anlatır.
+Sürüm 1.4.0 hiçbir şeyin adını değiştirmez. 1.3 ile kurulmuş bir düzenin karşılaşabilecekleri, sırasıyla burada.
+
+28 araç adlarını, komutlarını ve argümanlarını korur, yeni olan hiçbir şey zorunlu değildir. Farklı olan, kapının 3 ile çıkışı, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalogdur.
 
 ## Kısaca
 
@@ -42,7 +44,7 @@ Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değiş
 ## Artık reddedilenler
 
 - Bir oturum en çok 4 cihaz tutar: beşinci bir `use_device`, tutulanlar sayılarak `INVALID_ARGUMENT` ile reddedilir; 1.3 istendiği kadar cihaz açıyordu.
-- Xcode birden çok ekibin profillerini tuttuğunda iPhone runner'ı artık aralarından seçilen biriyle imzalanmaz: ekibi `signing: { team }` ile, `APPDYNO_IOS_TEAM` ile ya da onu saklayan `appdyno ios team <id>` ile adlandırın. Adımlar [Bir ekiple imzalamak](clients.tr.md#bir-ekiple-imzalamak) bölümünde.
+- Xcode birden çok ekibin profillerini tuttuğunda iPhone runner'ı artık aralarından seçilen biriyle imzalanmaz: ekibi `signing: { team }` ile, `APPDYNO_IOS_TEAM` ile ya da onu saklayan `appdyno ios team <id>` ile adlandırın. Adımlar [Bir ekiple imzalamak](iphone.tr.md#bir-ekiple-imzalamak) bölümünde.
 - Ayrıştırılamayan bir `budgets.json` ölçülen bir flow'u başarısız kılar.
 - `run_flow` `export`, listelenmiş bir sırrı olduğu gibi tutan bir flow'u, adımını ve `SECRET_1`'i söyleyerek reddeder: onu `secret SECRET_1` ile `${SECRET_1}` olarak yazın.
 - `transfer_files` `push`, `manage_app` `install`, `read_logs` `symbols` ve bir `dsym` yalnızca bir aracın okuduğu yerden ya da `~/Library/Developer/Xcode`'dan, bir paket ise `~/Downloads`'dan da okur: başka bir klasördeki bir paket `POLICY_DENIED` ile reddedilir; onu projeye taşıyın ya da klasörünü `--allow-write` ile verin. `compare_performance`, yol olan bir `app`, `scenario` ya da `deviceClass`'ı reddeder.

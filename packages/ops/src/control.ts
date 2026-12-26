@@ -22,6 +22,7 @@ import { clipboardOp } from './clipboard.js';
 import { keepProject } from './builds-found.js';
 import { makeEmulator } from './emulator-create.js';
 import { heldText, holder } from './claims.js';
+import { billed, giveBack } from './cloud.js';
 import type { ServerContext } from './context.js';
 import { refuseOwnInside } from './data-inside.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
@@ -166,7 +167,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           return done(`${pkg}: ${state}`, { state });
         }
         case 'install':
-          return installApp(policy, s, { path, files, fresh });
+          return billed(s, await installApp(policy, s, { path, files, fresh }));
         case 'build_and_run': {
           if (!path) throw new ToolError('build_and_run needs path', 'INVALID_ARGUMENT');
           // an Xcode project builds for an iOS device alone
@@ -416,6 +417,8 @@ function simulatorOp(ctx: ServerContext) {
           'give name alone',
         );
       const device = name ?? given;
+      const cloud = action === 'shutdown' && device ? await giveBack(ctx, device) : undefined;
+      if (cloud) return cloud;
       const mine = readState(startedFile(), Started) ?? [];
       if (action === 'list') return listVirtual(ctx, mine);
       if (action === 'create') return createVirtual(ctx, device);

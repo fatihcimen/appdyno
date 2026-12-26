@@ -42,6 +42,18 @@ describe('what a body is asked for', () => {
     expect(bodyHas('name=Grace&city=Van', bodyMatch('name=Grace'))).toBe(true);
     expect(bodyHas('name=Ada&city=Van', bodyMatch('name=Grace'))).toBe(false);
     expect(bodyHas(undefined, bodyMatch('a'))).toBe(false);
+    // JSON cut or broken has no paths to read, and its words are no value of it
+    for (const cut of [
+      '{"note":"n=1","n":2',
+      '[{"note":"n=1"},',
+      ' {\n "note": "n=1"',
+      '{"note":"n=1"}}',
+    ])
+      expect(bodyHas(cut, bodyMatch('n=1')), cut).toBe(false);
+    expect(bodyHas('{"note":"n=1","n":2', bodyMatch('"n=1"'))).toBe(true);
+    // a line of a log begins with a bracket too
+    expect(bodyHas('[INFO] n=1', bodyMatch('n=1'))).toBe(true);
+    expect(bodyHas('[2026-12-26] n=1', bodyMatch('n=1'))).toBe(true);
   });
 });
 

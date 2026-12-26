@@ -87,6 +87,9 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
   private final var key: String?
   private final var source: NSString?
+  /// What the body is, as its kind and size; and how much of it was kept, in bytes, where that is a part.
+  private final var kinds: [String] = []
+  private final var part = 0.0
   private final var body: JsonBody?
   private final var lines = CodeLines("")
   private final var shape: CodeLines?
@@ -164,12 +167,21 @@ private final class PathLine: MVBarButton, MVShowsWords {
     let none = (text?.length ?? 0) > 0 || pictured ? "" : MVNetworkBodyNone(parts, entry, answer)
     var kind = pictured ? [picture.said] : [body != nil ? "JSON" : MVWord("Text")]
     kind.append(MVNetworkSize(size > 0 ? size : Double(text?.length ?? 0)))
+    part = pictured ? 0 : (parts[answer ? "responseBodyKept" : "requestBodyKept"] as? NSNumber)?.doubleValue ?? 0
     if answer, MVNetworkEndOf(entry) == .cut { kind.insert(MVWord("Cut off"), at: 0) }
-    what.stringValue = none.isEmpty ? kind.joined(separator: " · ") : ""
+    kinds = none.isEmpty ? kind : []
     why.say(none, on: self)
     drawn = pictured
     if changed || reshaped { stand(keeps: same) } else { seed() }
+    sayWhat()
     needsLayout = true
+  }
+
+  /// What it is, with how much of it shows where that is a part: of one kept in part, or that has too long a line.
+  private final func sayWhat() {
+    let laid = reads && mode != .tree ? code.part : 0, first = laid > 0 ? laid : part
+    let shows = first > 0 && !kinds.isEmpty ? [MVFormat("first %@ shown", [MVNetworkSize(first)])] : []
+    what.stringValue = (kinds + shows).joined(separator: " · ")
   }
 
   /// The picture's bytes drawn, in place of a text it has none of.
@@ -216,6 +228,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
     chose(keeps && reads ? mode == .tree ? tree.chosen : mode == .text ? code.chosen : nil : nil)
     for (one, chip) in chips { chip.state = one == mode ? .on : .off }
     seed(anew: true, keeps: keeps)
+    sayWhat()
     needsLayout = true
   }
 
@@ -383,7 +396,9 @@ extension MVBodyView {
     for view in [tree, code] where view.superview != nil { view.frame = rest }
     if picture.superview != nil {
       picture.isHidden = !drawn
-      picture.frame = rest.insetBy(dx: side, dy: side)
+      // inset by more than it is, a rectangle has no place at all, and AppKit is told of an endless one
+      let hasRoom = rest.width > 2 * side && rest.height > 2 * side
+      picture.frame = hasRoom ? rest.insetBy(dx: side, dy: side) : NSRect(origin: rest.origin, size: .zero)
     }
     why.stand(in: rest)
   }
@@ -398,8 +413,10 @@ extension MVBodyView {
 extension MVBodyView {
   @objc private func copyBody() {
     guard let source else { return }
-    MVCopyText(mode == .shape ? searched.text as String : source as String, MVPlaceBoard())
-    MVAnnounce(MVWord("Copied"))
+    let shaped = mode == .shape, isPart = !shaped && part > 0
+    MVCopyText(shaped ? searched.text as String : source as String, MVPlaceBoard())
+    let said = isPart ? MVFormat("Only the first %@ was copied", [MVNetworkSize(part)]) : MVWord("Copied")
+    _ = MVToast(window, said, nil, nil)
   }
 
   @objc private func copyPath() {

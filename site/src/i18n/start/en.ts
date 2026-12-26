@@ -1,17 +1,17 @@
 /** The getting-started page's words in English. `tr.ts` has the same keys, held to them by `StartWords`. */
 export const en = {
-  title: 'Get started with appdyno: an AI client, the command line, the library or the Mac app',
+  title: 'Install appdyno: MCP server, command line, library, Mac app',
   crumb: 'Get started',
   description:
-    'Install appdyno for {tested} or any MCP client, for the command line, as a TypeScript library or as the Mac app, then get a device ready and check it.',
+    'Add appdyno to {names}, or use it from the command line, TypeScript or the Mac app, then get a device ready.',
   heading: 'Get started',
-  sub: 'Pick how you will use it. Each way needs a Mac, or Linux for Android alone, and a device to drive.',
-  choose: 'How will you use appdyno?',
+  sub: 'Three steps, a couple of minutes. You need Node 22 or newer on a Mac, or on Linux for Android alone, and a device to drive.',
+  other: 'Without an AI client',
+  otherSub: 'The same tools, from a terminal, from TypeScript or from a window.',
   ways: {
-    client: { name: 'In an AI client', hint: '{tested} or any MCP client' },
-    cli: { name: 'From the command line', hint: 'appdyno doctor, test, perf and more' },
-    library: { name: 'As a library', hint: 'in a TypeScript project' },
-    mac: { name: 'With the Mac app', hint: 'every device in one window, no terminal needed' },
+    cli: 'From the command line',
+    library: 'From TypeScript',
+    mac: 'With the Mac app',
   },
   client: {
     steps: [
@@ -19,35 +19,27 @@ export const en = {
       'Restart the client.',
       'Start a simulator or an emulator, or connect a phone, and ask:',
     ],
-    dry: 'The change, shown first and written nowhere:',
+    first: 'First time with this device? Get it ready',
+    dry: 'To see what it would change, and change nothing:',
     ask: 'List the devices, then open my app and tell me what is on the screen.',
-    each: 'Client by client',
+    each: 'Or set your client up by hand',
+    works: 'Tested with {every}. {untried} and others should work and were not tried.',
     any: 'Any other client: add this to its server list.',
-    clients: 'Which clients, and what was tried',
-    guide: 'Every client, step by step',
+    guide: 'The steps for each client',
   },
   cli: {
-    install: 'Installs the appdyno command:',
-    then: 'Then, on a device:',
-    lines: [
-      ['appdyno doctor', 'what is here, what is missing, and how to fix it'],
-      ['appdyno devices', 'what is connected'],
-      ['appdyno read-screen', 'what is on the screen'],
-      ['appdyno test flows/', 'every flow in a folder, to one verdict'],
-    ],
-    link: 'The command line, in full',
+    text: 'Every tool as a command, and flows that run in CI with no model.',
+    link: 'Everything the command line does',
   },
   library: {
-    install: 'In a TypeScript project:',
-    link: 'The library, in full',
+    text: 'Typed calls to every tool, for your own scripts and tests.',
+    link: 'Everything the library does',
   },
   mac: {
-    brew: 'By Homebrew:',
-    dmg: 'Or with no terminal: download the .dmg from the releases and drag it to Applications.',
-    needs: 'Apple silicon, macOS 13.5 or newer. It carries its own Node.',
-    then: 'Then open AI Clients in its sidebar, choose Add beside the one you use, and restart that client. Add to PATH in the menu bar gives your terminal the appdyno command.',
-    download: 'Download the latest release',
-    link: 'The Mac app, in full',
+    text: 'Every device in one window, no terminal needed. It connects the AI clients you choose.',
+    needs: 'Apple silicon, macOS 13.5 or newer.',
+    download: 'Or download the .dmg',
+    link: 'A tour of the Mac app',
   },
   device: {
     title: 'Get a device ready',
@@ -56,59 +48,6 @@ export const en = {
   check: {
     title: 'Check',
     sub: 'One command says what this Mac has, what it is missing, and how to fix it.',
-  },
-  journeys: {
-    title: 'Then, by what you do',
-    items: [
-      [
-        'An iOS developer',
-        [
-          ['An iOS simulator', '/docs/guides/ios-simulator/'],
-          ['A real iPhone', '/docs/guides/iphone/'],
-          ['Evidence', '/docs/guides/evidence/'],
-        ],
-      ],
-      [
-        'An Android developer',
-        [
-          ['An Android emulator', '/docs/guides/android-emulator/'],
-          ['A real Android phone', '/docs/guides/android-phone/'],
-          ['Evidence', '/docs/guides/evidence/'],
-        ],
-      ],
-      [
-        'QA',
-        [
-          ['Flows', '/docs/guides/flows/'],
-          ['Accessibility baseline', '/docs/guides/accessibility-baseline/'],
-          ['The shop example', '/docs/examples/shop/'],
-        ],
-      ],
-      [
-        'Performance',
-        [
-          ['Measuring performance', '/docs/guides/performance/'],
-          ['Performance, in full', '/docs/reference/perf/'],
-          ['Benchmarks', '/benchmarks/'],
-        ],
-      ],
-      [
-        'CI',
-        [
-          ['CI and releases', '/docs/reference/ci/'],
-          ['Flows in CI', '/docs/guides/flows/'],
-          ['Command line', '/docs/reference/cli/'],
-        ],
-      ],
-      [
-        'An MCP user',
-        [
-          ['Connecting a client', '/docs/guides/clients/'],
-          ['Tools', '/docs/reference/tools/'],
-          ['Playground', '/playground/'],
-        ],
-      ],
-    ] as [string, [string, string][]][],
   },
   help: {
     title: 'If something is off',

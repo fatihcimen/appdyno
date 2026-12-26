@@ -30,9 +30,13 @@ describe("a picture a capture keeps, for a person's window", () => {
       responseImage: DOT.toString('base64'),
       responseBodySize: DOT.length,
     });
-    // the proxy keeps a body's first 64 kB: one longer came cut, and would not draw
+    // a photo is seldom 64 kB: one is kept to 4 MB, and one that came cut would not draw
+    const photo = Buffer.alloc(300_000);
+    expect(
+      kept(f, dir, none, { ...png, body: photo, size: photo.length }).responseImage,
+    ).toHaveLength(400_000);
     const cut = kept(f, dir, none, { ...png, size: 70 * 1024 });
-    const large = Buffer.alloc(70 * 1024);
+    const large = Buffer.alloc(4 * 1024 * 1024 + 1);
     const past = kept(f, dir, none, { ...png, body: large, size: large.length });
     const svg = kept(f, dir, none, {
       headers: {},
@@ -60,6 +64,15 @@ describe("a picture a capture keeps, for a person's window", () => {
     for (let i = 0; i < 330; i++) last = kept(f, dir, none, picture);
     expect(last).not.toHaveProperty('responseImage');
     expect(last).not.toHaveProperty('note');
+    // the long ones have 40 MB, which leaves the short ones theirs
+    const g = new Folder(dir, 'long');
+    const photo = { ...picture, body: Buffer.alloc(4 * 1024 * 1024), size: 4 * 1024 * 1024 };
+    const photos = Array.from({ length: 11 }, () => kept(g, dir, none, photo));
+    expect(photos.map((d) => 'responseImage' in d)).toEqual([
+      ...Array<boolean>(10).fill(true),
+      false,
+    ]);
+    expect(kept(g, dir, none, picture)).toHaveProperty('responseImage');
     const json = Buffer.from('{"ok":true}');
     const after = kept(f, dir, none, {
       headers: {},

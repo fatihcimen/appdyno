@@ -73,7 +73,7 @@ export function unarchive(bytes: Buffer): Archived {
     const keys = v['NS.keys'];
     if (Array.isArray(keys) && Array.isArray(list)) {
       return Object.fromEntries(
-        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a dictionary's keys are its strings
+        // oxlint-disable-next-line typescript/no-base-to-string -- a dictionary's keys are its strings
         keys.map((k, i) => [String(value(k)), value(list[i])]),
       );
     }

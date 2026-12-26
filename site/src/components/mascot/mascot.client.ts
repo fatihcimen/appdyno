@@ -12,6 +12,7 @@ const parts = {
 };
 /** The buttons that send it to rest: one in a corner of the window, one at the page's foot. */
 const rests = [...document.querySelectorAll<HTMLButtonElement>('.mascot-rest')];
+const corner = rests.find((rest) => rest.classList.contains('corner'));
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 /** A visitor who asked for no motion or for less data gets the picture, and nothing is fetched. */
@@ -38,13 +39,32 @@ const remember = (off: boolean) => {
 // what the buttons say now, kept here too: a storage refused would forget it
 let asleep = false;
 
+/** What of the dragon is in the window now: the box it runs in, or its picture. */
+const seen = new Set<Element>();
+/** The corner's button stands by what it is about: the dragon as it runs, or the picture of the one at rest. */
+const follow = () => {
+  const about = asleep ? parts.still : parts.layer;
+  corner?.toggleAttribute('data-away', !about || !seen.has(about));
+};
+const sight = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries)
+    if (isIntersecting) seen.add(target);
+    else seen.delete(target);
+  follow();
+});
+for (const part of [parts.layer, parts.still]) if (part) sight.observe(part);
+
 /** Shows the buttons, or not, and what a press of one would do. */
 const show = (shown: boolean, off = resting()) => {
   asleep = off;
   for (const rest of rests) {
+    const words = (off ? rest.dataset['wake'] : rest.dataset['rest']) ?? '';
     rest.hidden = !shown;
-    rest.textContent = (off ? rest.dataset['wake'] : rest.dataset['rest']) ?? '';
+    rest.textContent = words;
+    if (rest === corner) rest.title = words;
+    rest.toggleAttribute('data-off', off);
   }
+  follow();
 };
 
 let scene: Promise<{ close: () => void } | undefined> | undefined;

@@ -57,6 +57,22 @@ const plain = (markdown: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/**
+ * Each table of a rendered page in a frame that scrolls by itself where the page is narrow, so the table keeps being
+ * one to a screen reader. `data-scrolls` is the name the frame has while it does scroll: what the columns hold. A
+ * corner with nothing in it is a cell: it heads no column.
+ */
+export const framed = (html: string) =>
+  html.replace(/<table>[^]*?<\/table>/g, (table) => {
+    const heads = [...table.matchAll(/<th\b[^>]*>([^]*?)<\/th>/g)]
+      .map(([, cell = '']) => cell.replace(/<[^>]+>/g, '').trim())
+      .filter(Boolean);
+    return `<div class="frame" data-scrolls="${heads.join(', ').replaceAll('"', '&quot;')}">${table.replace(/<th\b([^>]*)>\s*<\/th>/g, '<td$1></td>')}</div>`;
+  });
+
+/** A shortcut's return key as a sign of the text: browsers draw it as an emoji where nothing says otherwise. */
+export const keysOf = (md: string) => md.replaceAll('↩', '↩\uFE0E');
+
 const MAX_DESCRIPTION = 160;
 const cut = (text: string) =>
   text.length <= MAX_DESCRIPTION
@@ -74,7 +90,7 @@ export const pageOf = (text: string, file: string, pages: ReadonlySet<string>) =
     .slice(heading.index + heading[0].length)
     .replace(/^\s*\[(?:Türkçe|English)\]\([^)]+\.md\)\s*$/m, '');
   const body = outsideCode(rest, (prose) =>
-    prose
+    keysOf(prose)
       .replace(
         PICTURE,
         (_, dark: string, light: string, alt: string) =>
@@ -85,7 +101,7 @@ export const pageOf = (text: string, file: string, pages: ReadonlySet<string>) =
   ).trim();
   const first = rest
     .split(/\n\s*\n/)
-    .find((p) => /^\s*[\p{L}*`[]/u.test(p) && !/^\s*\[.*\]: /.test(p));
+    .find((p) => /^\s*(?!\d+\. )[\p{L}\p{N}*`[]/u.test(p) && !/^\s*\[.*\]: /.test(p));
   return {
     title: plain(heading[1]),
     description: cut(plain(first ?? heading[1])),

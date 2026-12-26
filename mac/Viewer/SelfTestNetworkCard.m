@@ -117,7 +117,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [pane show:@{@"op": @"network", @"detail": notSet}];
   MVCheck(@"card: its head says what of the rule it could not set", [card.head containsString:MVFormat(@"Not set: %@", @[MVSentence(@"its body has no data.title")])], card.head);
   // a rule passed over, as it asks what a body holds that could not be read
-  NSString *passed = MVWord(@"A rule could not look in its body: over 64 KB, compressed or of no stated length");
+  NSString *passed = MVWord(@"A rule could not look in its body: over 4 MB, or sent in a way that cannot be read whole");
   NSDictionary *unasked = @{@"id": @9,
                             @"method": @"POST",
                             @"url": @"https://a.test/y",

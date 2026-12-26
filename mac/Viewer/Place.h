@@ -176,6 +176,8 @@ NSTextField *MVCodeText(NSString *text);
 /// sharpest screen, at the size in points it says it is; and its own size in pixels. A phone's screen or a photo decoded
 /// whole is many times what such a view shows. Nil where it holds none.
 NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable pixels);
+/// How large a picture is in pixels as it stands, read from how its bytes begin; zero where they are no picture's.
+CGSize MVPictureSize(NSData *bytes);
 /// Where a copy goes: nowhere a person would meet it, for a window kept behind for a test.
 NSPasteboard *MVPlaceBoard(void);
 void MVPlaceBehind(BOOL behind);

@@ -4,11 +4,10 @@ import { join } from 'node:path';
 import {
   captureFolder,
   DartHttp,
+  endFolder,
   folderDetail,
   folderDetails,
-  probeEntries,
-  probeUnseen,
-  readLog,
+  readCaptured,
   run,
   unreadLog,
   writeControl,
@@ -21,7 +20,6 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { probeHead } from './probe.js';
 import { HeldLaunches, NETWORK_PROBE } from './sim-held.js';
 import { helperBinary } from './simhelper.js';
 import { simDartVm } from './sim-dart-vm.js';
@@ -128,11 +126,10 @@ export class SimulatorNetwork implements NetworkSource {
 
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
     if (h.via === 'dart') return this.dart.read(h);
-    const text = await readLog(h);
-    const entries = probeEntries(text);
-    const unseen = probeUnseen(text);
-    if (bare) return { entries, ...unseen };
-    const lacks = h.app ? await this.outside(String(h.app), text) : undefined;
+    const { entries, unseen, pid } = await readCaptured(h);
+    const seen = { entries, ...(unseen && { unseen }) };
+    if (bare) return seen;
+    const lacks = h.app ? await this.outside(String(h.app), pid) : undefined;
     const notes = [
       ...(!entries.some((e) => !e.inFlight)
         ? ['no request has finished in the app since the probe went in']
@@ -140,16 +137,14 @@ export class SimulatorNetwork implements NetworkSource {
       ...(lacks ? [lacks] : []),
     ];
     return {
-      entries,
+      ...seen,
       ...(notes.length > 0 && { note: notes.join('; ') }),
       ...(lacks && { lacks }),
-      ...unseen,
     };
   }
 
   /** What a read says where the app runs as another process than the one the probe last went into. */
-  private async outside(app: string, text: string) {
-    const probed = probeHead(text).pid;
+  private async outside(app: string, probed: number | undefined) {
     const pid = await this.simctl.pid(this.udid, app).catch(() => undefined);
     return probed !== undefined && pid !== undefined && pid !== probed
       ? `${app} runs as a process the probe is not in: its requests since are not seen`
@@ -162,7 +157,7 @@ export class SimulatorNetwork implements NetworkSource {
     if (h.app) this.holds.drop(String(h.app), PROBE);
     const answer = await this.read(h).catch(unreadLog);
     // with its folder gone the probe in a running app does nothing more: no rule, no delay, no file
-    if (h.dir) rmSync(String(h.dir), { recursive: true, force: true });
+    if (h.dir) endFolder(h);
     else rmSync(String(h.log), { force: true });
     return {
       ...answer,

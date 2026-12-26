@@ -61,13 +61,13 @@
   outline-offset: 2px;
 }
 .mascot-rest {
-  min-height: 24px;
-  padding: 3px 10px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  color: var(--ink-3);
-  font: 400 12px var(--f-mono);
+  color: var(--ink-2);
+  font: 500 var(--t-micro) var(--f-ui);
   cursor: pointer;
 }
 .mascot-rest:hover {
@@ -78,4 +78,30 @@
   right: max(12px, env(safe-area-inset-right, 0px));
   bottom: max(12px, env(safe-area-inset-bottom, 0px));
   z-index: 6;
+  /* a round button with a sign, so that little of the page is under it: its words are its name, and come up over it */
+  display: grid;
+  place-content: center;
+  width: 44px;
+  padding: 0;
+  font-size: 0;
+  line-height: 0;
+  transition:
+    opacity var(--d-2) var(--ease),
+    visibility var(--d-2);
+}
+.mascot-rest.corner::before {
+  content: '';
+  width: 13px;
+  height: 15px;
+  background: linear-gradient(90deg, currentColor 36%, transparent 36% 64%, currentColor 64%);
+}
+.mascot-rest.corner[data-off]::before {
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  translate: 2px 0;
+}
+/* and it goes with the dragon: where neither it nor its picture is in the window there is nothing to send to rest */
+.mascot-rest.corner[data-away]:not(:focus-visible) {
+  opacity: 0;
+  visibility: hidden;
 }

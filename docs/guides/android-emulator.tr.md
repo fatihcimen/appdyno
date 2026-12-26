@@ -2,7 +2,7 @@
 
 [English](android-emulator.md)
 
-appdyno, bir yapay zekâ ajanının Android emulator'ını kullanmasını sağlayan bir MCP sunucusudur: ekranı öğeler halinde okur, dokunur, yazar, kaydırır ve uygulamayı ölçer. Bu sayfa onu sıfırdan kurar.
+Bir yapay zekâ ajanı bir Android emulator'ındaki (emülatör) uygulamayı MCP üzerinden okusun, kullansın ve ölçsün. Bu sayfa onu sıfırdan kurar.
 
 ## Gerekenler
 
@@ -23,7 +23,7 @@ appdyno, bir yapay zekâ ajanının Android emulator'ını kullanmasını sağla
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
-Makinede `adb` yoksa `appdyno tools install adb --accept-license` Google'ın platform-tools paketini indirir ve Google'ın koşullarını kabul ettiğinizi söyler. Android SDK'sı olmayan Apple silicon'lu bir Mac'te ajanınızdan bir emulator oluşturmasını isteyin: appdyno önce size sorar, sonra Google'ın emulator'ını ve bir Android 16 image'ını, 2,3 GB, sha256'larıyla doğrulayarak indirir; Java ve Android Studio gerekmez. Gerisi [Bir simulator ya da emulator başlatmak](../reference/tools.tr.md#bir-simulator-ya-da-emulator-başlatmak) bölümündedir.
+Makinede `adb` yoksa `appdyno tools install adb --accept-license` Google'ın platform-tools paketini indirir ve Google'ın koşullarını kabul ettiğinizi söyler. Android SDK'sı olmayan Apple silicon'lu bir Mac'te ajanınızdan bir emulator oluşturmasını isteyin: appdyno önce size sorar, sonra Google'ın emulator'ını ve bir Android 16 image'ını, 2,3 GB, sha256'larıyla doğrulayarak indirir; Java ve Android Studio gerekmez. Gerisi [Bir simulator ya da emulator başlatmak](../reference/virtual-devices.tr.md#bir-simulator-ya-da-emulator-başlatmak) bölümündedir.
 
 appdyno ilk kullanımda cihaza kendi ajanını kurar.
 
@@ -47,7 +47,7 @@ appdyno read-screen  # ekranda ne var
 
 ## Linux'ta
 
-MCP sunucusu, komut satırı ve kütüphane Android'i Linux'tan da kullanır. Orada bir emulator KVM ister: her adım [Linux'ta](../../README.tr.md#linuxta) bölümündedir.
+MCP sunucusu, komut satırı ve kütüphane Android'i Linux'tan da kullanır. Orada bir emulator KVM ister: her adım [Bir Android uygulamasını Linux'tan test etmek](linux.tr.md) sayfasındadır.
 
 ## Sırada
 

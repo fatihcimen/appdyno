@@ -14,6 +14,8 @@ const PROBE_MS = 60_000;
 /** A screen's first read may start a helper on the device: longer than this, and a person is told so. */
 const SCREEN_MS = 60_000;
 const TAIL = 2_000;
+/** As much of it as a person is shown. */
+const SHOWN = 300;
 
 /**
  * How far a screen is. `free`: a device that could be read, once a person asks for it. `none`: no device is. `noTool`:
@@ -49,11 +51,21 @@ export type ProbeOptions = {
   screenMs?: number;
 };
 
+/** The end of what a server said, for a person: without the stack of calls a crash ends in, as the reason is above it. */
+export const lastWords = (tail: string) =>
+  tail
+    .split('\n')
+    .filter((line) => line.trim() && !/^\s+at |^Node\.js v\d/.test(line))
+    .join('\n')
+    .trim()
+    .slice(-SHOWN);
+
+/** A refusal's words, from the first: it begins with its code and what is wrong. */
 const textOf = (r: CallToolResult) =>
   r.content
     .flatMap((c) => (c.type === 'text' ? [c.text] : []))
     .join('\n')
-    .slice(-TAIL);
+    .slice(0, SHOWN);
 
 type Listed = ReturnType<typeof DevicesOut.parse>['devices'][number];
 const isFree = (d: Listed) =>

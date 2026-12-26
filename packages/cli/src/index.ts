@@ -6,7 +6,7 @@ export {
   type Named,
   type Stdio,
 } from './clients.js';
-export { clientRows, entryCommand, type ClientRow } from './client-state.js';
+export { clientRows, entryCommand, entryEnv, type ClientRow } from './client-state.js';
 export { apply, changedLines, changes, fileOf, install, outcomeFor } from './install.js';
 export { download } from './appcast.js';
 export { appCommand, installCheck, installedBy, manifestOf, serverOf } from './installed.js';

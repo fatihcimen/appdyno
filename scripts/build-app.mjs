@@ -31,8 +31,8 @@ import { wholeMain } from '../packages/appdyno/scripts/bundling.mjs';
 
 /** The runtime, as nodejs.org publishes its digest: the long-term release in active support, which asks no newer macOS. */
 const NODE = {
-  version: 'v26.13.0',
-  sha256: '6f5b3187d9df9fc007e881167905bc7d69ad26450ddc377c83d63256a2495b6e',
+  version: 'v26.15.1',
+  sha256: '6c0bb15defe2f5ce840456c1fbb47a9e53a5783ae6a6da0014b73bb81f0d2d20',
 };
 const NAME = 'Appdyno';
 const WINDOW = 'Appdyno Window';

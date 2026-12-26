@@ -1,10 +1,12 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
 import { docsImages } from './src/docs/images.ts';
 import { SITE_HEAD } from './src/head.ts';
 import { en } from './src/i18n/en.ts';
 import { tr } from './src/i18n/tr.ts';
+import { lastmodOf } from './src/lastmod.ts';
 import { REPO, SITE } from './src/site.ts';
 
 /** A group of the docs' sidebar, named in both languages. */
@@ -33,6 +35,32 @@ const rest = guides
   .sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
 const pages = (names: string[]) => names.map((name) => `docs/guides/${name}`);
 
+/**
+ * The reference as the docs' own index has it: what a user looks up, in its order, and apart from it what only
+ * someone who changes appdyno reads. A page the index does not list is a user's, last.
+ */
+const index = readFileSync(new URL('../docs/README.md', import.meta.url), 'utf8');
+const listed = (text: string) =>
+  [...text.matchAll(/\]\(((?:reference\/)?[a-z-]+)\.md\)/g)].map(([, page = '']) => page);
+const maintainers = listed(
+  index.slice(index.indexOf('## For maintainers')).split(/\n## /)[0] ?? '',
+);
+const reference = [
+  ...new Set([
+    ...listed(index).filter((page) => page.startsWith('reference/')),
+    ...readdirSync(new URL('../docs/reference/', import.meta.url))
+      .filter((file) => file.endsWith('.md') && !file.endsWith('.tr.md'))
+      .map((file) => `reference/${file.slice(0, -3)}`),
+  ]),
+].filter((page) => !maintainers.includes(page));
+const inDocs = (names: string[]) => names.map((name) => `docs/${name}`);
+
+/** Each example that has a page, the shop first. */
+const examples = readdirSync(new URL('../docs/examples/', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `docs/examples/${entry.name}`)
+  .sort();
+
 // the letters Turkish adds are in latin-ext
 const subsets: [string, ...string[]] = ['latin', 'latin-ext'];
 
@@ -50,6 +78,14 @@ export default defineConfig({
     },
   },
   integrations: [
+    // Starlight's own, with the day each page last changed
+    sitemap({
+      i18n: { defaultLocale: 'en', locales: { en: 'en', tr: 'tr' } },
+      serialize: (item) => {
+        const lastmod = lastmodOf(new URL(item.url).pathname);
+        return lastmod ? { ...item, lastmod } : item;
+      },
+    }),
     starlight({
       title: 'appdyno',
       description: en.meta.description,
@@ -74,20 +110,34 @@ export default defineConfig({
       disable404Route: true,
       components: {
         Footer: './src/components/starlight/Footer.astro',
+        Head: './src/components/starlight/Head.astro',
         SocialIcons: './src/components/starlight/SocialIcons.astro',
         Sidebar: './src/components/starlight/Sidebar.astro',
       },
       // code stays on a dark ground in both looks, as the site's own terminal does
-      expressiveCode: { themes: ['starlight-dark'], styleOverrides: { codeBackground: '#0b0e1f' } },
+      expressiveCode: {
+        themes: ['starlight-dark'],
+        styleOverrides: {
+          codeBackground: '#0b0e1f',
+          borderColor: '#252a4d',
+          borderRadius: '10px',
+          frames: {
+            terminalBackground: '#0b0e1f',
+            terminalTitlebarBackground: '#0b0e1f',
+            terminalTitlebarBorderBottomColor: '#252a4d',
+            frameBoxShadowCssValue: 'none',
+          },
+        },
+      },
       customCss: ['./src/styles/docs.css'],
       sidebar: [
         { ...group('start'), items: pages(START) },
         { ...group('devices'), items: pages(DEVICES) },
         { ...group('guides'), items: pages(rest) },
-        { ...group('reference'), items: [{ autogenerate: { directory: 'docs/reference' } }] },
-        { ...group('examples'), items: ['docs/examples/shop'] },
-        { ...group('architecture'), items: ['docs/architecture'] },
+        { ...group('reference'), items: inDocs(reference) },
+        { ...group('examples'), items: examples },
         { ...group('upgrading'), collapsed: true, items: pages(upgrades) },
+        { ...group('maintainers'), collapsed: true, items: inDocs(maintainers) },
       ],
     }),
     docsImages(),

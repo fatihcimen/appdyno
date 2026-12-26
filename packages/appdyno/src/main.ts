@@ -87,7 +87,8 @@ function contextFrom(
   const env = process.env;
   // by the environment, as the runner's products are looked for far from here, and by a window's process too
   if (values['no-fetch']) env.APPDYNO_NO_FETCH = '1';
-  const policy = policyOf(values, env);
+  // a session of a device service ends with the process that began it, as a single command's does at once
+  const policy = { ...policyOf(values, env), ...(oneCall && { allowCloud: false }) };
   const device = values.device ?? env.APPDYNO_SERIAL;
   const app = values.app ?? env.APPDYNO_APP;
   const animations = values.animations ?? env.APPDYNO_ANIMATIONS;
@@ -290,7 +291,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
 commands:
 ${commandList()}
 
-operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines):
+operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines; appdyno run-flow import .maestro --to flows makes flows of Maestro's):
 ${listOf(ops)}`,
     );
     return asked ? 0 : 2;
