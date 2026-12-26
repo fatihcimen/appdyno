@@ -352,8 +352,12 @@ describe("the folder of a HAR's bodies", () => {
 });
 
 describe('rules from a HAR whose answers it does not hold whole', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('say how many are given in part, and how many with no body', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'appdyno-part-'));
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-part-')));
+    // the bodies of its rules go to a folder where the run started
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
     const file = join(dir, 'part.har');
     const of = (path: string, content: object) => ({
       request: { method: 'GET', url: `https://api.test/${path}` },
