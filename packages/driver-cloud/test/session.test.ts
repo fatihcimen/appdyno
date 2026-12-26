@@ -123,6 +123,17 @@ describe('a refusal while the session runs on', () => {
   });
 });
 
+it("is ended at the service where the phone's own server has lost its session", async () => {
+  const s = session();
+  await s.start('bs://app0');
+  // the server on the phone says it in the same words as Appium before it, whose session runs on
+  const message = 'A session is either terminated or not started';
+  fake.trouble.command = { error: 'invalid session id', message };
+  expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE/);
+  expect(await s.end('was let go')).toBeUndefined();
+  expect(fake.open).toEqual([]);
+});
+
 describe('a session that does not start', () => {
   it.each([
     ['[BROWSERSTACK_INVALID_DEVICE] No such device', 'NOT_FOUND'],
