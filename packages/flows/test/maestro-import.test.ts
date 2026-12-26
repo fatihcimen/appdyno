@@ -200,6 +200,23 @@ describe('Maestro import: commands', () => {
     expect(flowOf('- tapOn: ".*left.*"').lines).toEqual(['tap text="left"']);
   });
 
+  it('checks that a text is gone by words that find all its pattern fits, or by no step', () => {
+    const gone = (pattern: string) =>
+      flowOf(`- assertNotVisible: ${JSON.stringify(pattern)}`).lines.at(-1);
+    for (const pattern of ['Error', 'Error$', '^Error$', '(Error)', '.*(Error).*', '.*Error$'])
+      expect(gone(pattern), pattern).toBe('assert text="Error" check=absent');
+    // the words as they stand are what a person means, and Maestro takes them so too
+    for (const words of ['Are you sure?', 'Total (3)', '[Ad 1] $9.99+', '1+1', 'Loading...'])
+      expect(gone(words), words).toBe(`assert text=${JSON.stringify(words)} check=absent`);
+    for (const pattern of ['colou?r', 'Errors?', '.*Errors?.*', 'Lo+l', 'Disney+'])
+      expect(gone(pattern), pattern).toMatch(/^unrecorded .* its \? \* or \+ is of a pattern/);
+    const dot = flowOf('- extendedWaitUntil:\n    notVisible: "Wi.Fi"');
+    expect(dot.lines.at(-1)).toBe('wait_for text="Wi.Fi" gone');
+    expect(dot.notes).toMatchObject([
+      { kind: 'differs', why: expect.stringMatching(/^a dot is a dot here/) as string },
+    ]);
+  });
+
   it('writes the steps a condition holds under its hole, as comments a person may take back', () => {
     const r = flowOf(
       '- runFlow:\n    when:\n      platform: iOS\n      visible: Allow\n    commands:\n      - tapOn: Allow\n- back',

@@ -144,6 +144,19 @@ describe('a flow exported to Maestro YAML and imported again', () => {
       }
   });
 
+  it('keeps its fresh where another file runs it with values, and its steps are read into that one', () => {
+    const files: Record<string, string> = {
+      '/w/a.yaml': 'appId: dev.x\n---\n- runFlow: { file: b.yaml, env: { NAME: Ada } }\n',
+      '/w/b.yaml': toMaestro(parseFlow('app dev.x\nparam NAME\nfresh clear\n\ntype "${NAME}"\n')),
+    };
+    const { flows } = importMaestro({
+      folder: '/w',
+      files: ['/w/a.yaml'],
+      read: (path) => files[path] ?? '',
+    });
+    expect(flows[0]?.text).toContain('\n# from b.yaml\nclear\ntype "Ada"\n');
+  });
+
   it('is read as its commands are where a person has changed them since', () => {
     const yaml = toMaestro(parseFlow('app dev.x\ntype "hi" id=name submit\ntap id=a as=x.y\n'));
     const { text } = imported(

@@ -93,6 +93,21 @@ describe('a gate that asks a pass for samples and a quiet machine', () => {
     expect(outcomeOf(judge(added, { least: 5 }))).toBe('pass');
   });
 
+  it('passes no run that lacks a number its baseline has, however few runs the baseline is of', () => {
+    const both = (id: string) => [
+      ...run(id, FIVE),
+      ...run(id, [300, 301, 302, 303, 304], [], 'launch.ttfd_ms'),
+    ];
+    const base = addToBaseline(KEY, addToBaseline(KEY, undefined, both('b1')), both('b2'));
+    expect(outcomeOf(judge(both('r'), { least: 5, base }))).toBe('pass');
+    const lacking = judge(run('r', FIVE), { least: 5, base });
+    expect(reasonsOf([lacking])).toEqual([
+      'few-samples launch.ttfd_ms in a launch-cold: every run of the baseline has it, and this one does not',
+    ]);
+    // a daily look goes by three runs, as a kind may come and go
+    expect(outcomeOf(judge(run('r', FIVE), { base }))).toBe('pass');
+  });
+
   it("asks no samples of a run's longest start, which has all its starts behind it, and a quiet machine all the same", () => {
     const worst = (noise: Noise[] = []) => run('w', [1010], noise, 'launch.worst_cold_ms');
     const base = ['b1', 'b2', 'b3'].reduce<Baseline | undefined>(
@@ -112,6 +127,25 @@ describe('a gate that asks a pass for samples and a quiet machine', () => {
       'noisy launch.worst_cold_ms',
       'noisy budget launch.worst_cold_ms',
     ]);
+  });
+
+  it('passes over no limit set for this scenario by its name whose number the run lacks', () => {
+    const named = { kind: 'launch.worst_cold_ms', max: 3000, scenario: 'launch-cold' };
+    const without = judge(run('r', FIVE), { rules: [named] });
+    expect(outcomeOf(without)).toBe('pass');
+    const asked = judge(run('r', FIVE), { least: 5, rules: [named] });
+    expect(exitCode([asked])).toBe(3);
+    expect(toText([asked])).toContain(
+      'few-samples budget launch.worst_cold_ms: ? (max 3000), not measured, where a pass is to have it',
+    );
+    // one for every scenario, or for another, is no word of what this one measures
+    for (const scenario of [undefined, 'scroll'])
+      expect(
+        judge(run('r', FIVE), {
+          least: 5,
+          rules: [{ kind: 'launch.worst_cold_ms', max: 3000, ...(scenario && { scenario }) }],
+        }).budgets,
+      ).toEqual([]);
   });
 
   it('holds a budget kept to the same, and one broken to nothing more', () => {

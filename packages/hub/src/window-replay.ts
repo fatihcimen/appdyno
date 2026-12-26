@@ -49,7 +49,7 @@ const MAESTRO = /\.ya?ml$/i;
  */
 function fromMaestro(policy: Policy, file: string) {
   const { flows, notes } = importFlows(policy, { file });
-  const own = flows.find((f) => f.from === resolve(file))?.to;
+  const own = flows.find((f) => f.from === resolve(file) && !f.after)?.to;
   if (own === undefined) throw new Error(`${file}: not a Maestro flow`);
   const before = existsSync(own);
   for (const f of flows) if (!existsSync(f.to)) writeNew(f.to, f.text, false);

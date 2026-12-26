@@ -126,7 +126,8 @@ export type Target = {
   part: boolean;
 };
 
-export function targetOf(o: Options): Target {
+/** The element a command names. `gone`: for a check or a wait that passes where it is not. */
+export function targetOf(o: Options, gone = false): Target {
   const another = BY_ANOTHER.find(o.has);
   if (another)
     throw new NoForm(
@@ -147,7 +148,7 @@ export function targetOf(o: Options): Target {
   if (id === undefined && text === undefined)
     throw new NoForm('it names no text and no id', 'the id or text of the element');
   const literal = (read: string, what: 'text' | 'id') =>
-    flowString(literalOf(read, what, o.cx.say));
+    flowString(literalOf(read, what, o.cx.say, gone));
   return {
     selector: {
       ...(id !== undefined && { id: literal(id, 'id') }),
@@ -163,9 +164,9 @@ export function targetOf(o: Options): Target {
 }
 
 /** A selector of its own, under a command's option. */
-export function under(o: Options, key: string): Target {
+export function under(o: Options, key: string, gone = false): Target {
   const inner = new Options(o.at(key), o.cx, 'text');
-  const target = targetOf(inner);
+  const target = targetOf(inner, gone);
   inner.done();
   return target;
 }

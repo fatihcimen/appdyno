@@ -20,8 +20,8 @@ import { WORD } from './tokens.js';
 
 export type { ImportCounts, ImportNote } from './maestro-body.js';
 
-/** A flow made of a Maestro file: `to` is beside it, by its name. */
-export type ImportedFlow = { from: string; to: string; text: string; steps: number };
+/** A flow made of a Maestro file: `to` is beside it, by its name. `after`: what runs after the file's own, its teardown. */
+export type ImportedFlow = { from: string; to: string; text: string; steps: number; after?: true };
 
 export type MaestroImport = {
   flows: ImportedFlow[];
@@ -79,11 +79,12 @@ class Import {
     const key = `${path} ${like}`;
     const known = this.names.get(key);
     if (known) return known;
-    const taken = new Set(this.names.values());
+    // in any case: a Mac's disk has one file of `Pay.flow` and `pay.flow`
+    const taken = new Set([...this.names.values()].map((n) => n.toLowerCase()));
     const base = join(dirname(path), `${part && !like.startsWith('_') ? '_' : ''}${like}`);
     let name = `${base}.flow`;
     // a.yaml beside a.yml
-    for (let i = 2; taken.has(name); i++) name = `${base}-${i}.flow`;
+    for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base}-${i}.flow`;
     this.names.set(key, name);
     return name;
   }
@@ -182,7 +183,10 @@ class Import {
     ].join('\n');
     // nothing is handed over that a run could not read
     parseFlow(text);
-    this.flows.push({ from: path, to, text, steps: steps.length });
+    this.flows.push({
+      ...{ from: path, to, text, steps: steps.length },
+      ...(to !== this.to(path) && { after: true }),
+    });
   }
 
   /** A file as its flow, with one more for what runs after it, and the files it runs. */

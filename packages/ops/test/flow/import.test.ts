@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -98,6 +99,37 @@ describe('run_flow import', () => {
     expect(existsSync(join(at, 'a.flow'))).toBe(false);
     await call({ file: at, to: at, overwrite: true });
     expect(readFileSync(join(at, 'b.flow'), 'utf8')).toContain('tap text="Sign in"');
+  });
+
+  it('leaves the folder as it was where one of them cannot be written', async () => {
+    const at = maestro({ 'a.yaml': LOGIN, 'parts/sign-in.yaml': SIGN_IN, 'b.yaml': SIGN_IN });
+    const to = join(dir, 'flows', 'made');
+    mkdirSync(to);
+    // where a folder is to be
+    writeFileSync(join(to, 'parts'), 'mine\n');
+    writeFileSync(join(to, 'b.flow'), 'launch\n');
+    const e = await refusal(call({ file: at, to, overwrite: true }));
+    expect(e.message).toContain('_sign-in.flow');
+    expect(readdirSync(to)).toEqual(['b.flow', 'parts']);
+    expect(readFileSync(join(to, 'b.flow'), 'utf8')).toBe('launch\n');
+  });
+
+  it('gives two files whose names differ by their case two flows, as a Mac holds one name of them', async () => {
+    const at = maestro({
+      'Pay.yaml': 'appId: dev.app\n---\n- tapOn: One\n',
+      'pay.yml': 'appId: dev.app\n---\n- tapOn: Two\n',
+    });
+    const to = join(dir, 'flows', 'made');
+    const { data } = await call({ file: at, to });
+    const texts = (data.flows ?? []).map((f) => readFileSync(f, 'utf8'));
+    expect(texts.join('')).toMatch(/One[^]*Two|Two[^]*One/);
+  });
+
+  it('reads no device or pipe a file names, which would never end', async () => {
+    const at = maestro({ 'a.yaml': 'appId: dev.app\n---\n- runFlow: pipe.yaml\n- back\n' });
+    execFileSync('mkfifo', [join(at, 'pipe.yaml')]);
+    const { text } = await call({ file: join(at, 'a.yaml') });
+    expect(text).toContain('pipe.yaml cannot be read: it is no file');
   });
 
   it('refuses a file that is no Maestro flow, one it cannot read, and a folder with none', async () => {

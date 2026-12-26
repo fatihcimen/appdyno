@@ -66,7 +66,7 @@ function shown(target: Target, timeoutMs?: number): Steps {
 }
 
 function notShown(o: Options): Steps {
-  const target = targetOf(o);
+  const target = targetOf(o, true);
   if (target.states.length === 0) return [step('assert', { check: 'absent' }, target.selector)];
   o.cx.say('it has to be there here, in another state: there it may also be gone');
   return checks({ ...target, states: target.states.map(([s, yes]) => [s, !yes]) });
@@ -84,7 +84,7 @@ function waitUntil(o: Options): Steps {
     );
   }
   if (o.has('notVisible')) {
-    const target = under(o, 'notVisible');
+    const target = under(o, 'notVisible', true);
     if (target.states.length > 0)
       throw new NoForm('a wait for an element to leave a state', 'assert <selector> check=enabled');
     steps.push(step('wait_for', { gone: true, timeoutMs }, target.selector));
