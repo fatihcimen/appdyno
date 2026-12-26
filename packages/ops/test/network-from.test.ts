@@ -350,3 +350,34 @@ describe("the folder of a HAR's bodies", () => {
     );
   });
 });
+
+describe('rules from a HAR whose answers it does not hold whole', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('say how many are given in part, and how many with no body', async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-part-')));
+    // the bodies of its rules go to a folder where the run started
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    const file = join(dir, 'part.har');
+    const of = (path: string, content: object) => ({
+      request: { method: 'GET', url: `https://api.test/${path}` },
+      response: { status: 200, content: { mimeType: 'application/json', ...content } },
+    });
+    const text = '{"items":[1,2';
+    const entries = [
+      of('cut', { size: 900, text }),
+      of('left', { size: 900 }),
+      of('whole', { size: 2, text: '{}' }),
+      of('empty', { size: 0 }),
+    ];
+    writeFileSync(file, JSON.stringify({ log: { entries } }));
+    const policy = { ...DEFAULT_POLICY, writeDirs: [dir] };
+    const { notes } = await rulesFromHar(policy, file, {}, (t) => t);
+    expect(notes.slice(1)).toEqual([
+      'the file holds only a part of what these were answered, given as it is: GET api.test/cut',
+      'the file does not hold what these were answered, given with no body: GET api.test/left',
+    ]);
+    const whole = await rulesFromHar(policy, file, { contains: 'whole' }, (t) => t);
+    expect(whole.notes).toHaveLength(1);
+  });
+});

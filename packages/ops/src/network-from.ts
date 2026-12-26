@@ -197,7 +197,7 @@ export async function rulesFromHar(
   }
   // words copied from an answer hold `•••` where the file may have the value: they are looked for as it was shown
   const shown = asked.contains?.includes('•••');
-  const { answers, binary, silent, inOrder, inTurn, lent } = answersOf(
+  const { answers, binary, silent, part, bare, inOrder, inTurn, lent } = answersOf(
     har.log?.entries ?? [],
     clean,
     (r) =>
@@ -232,6 +232,14 @@ export async function rulesFromHar(
     notes: [
       `${lines.length} ${lines.length === 1 ? 'rule' : 'rules'} from ${file}, their bodies in ${dir}`,
       ...(binary > 0 ? [`${binary} bodies are no text: those rules answer with none`] : []),
+      ...(part.length > 0
+        ? [
+            `the file holds only a part of what these were answered, given as it is: ${firstOf(part)}`,
+          ]
+        : []),
+      ...(bare.length > 0
+        ? [`the file does not hold what these were answered, given with no body: ${firstOf(bare)}`]
+        : []),
       ...(answers.some((r) => r.body?.includes('•••'))
         ? ['what was hidden when it was saved (•••) is answered as it is written']
         : []),
