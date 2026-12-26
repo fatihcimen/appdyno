@@ -87,7 +87,8 @@ function contextFrom(
   const env = process.env;
   // by the environment, as the runner's products are looked for far from here, and by a window's process too
   if (values['no-fetch']) env.APPDYNO_NO_FETCH = '1';
-  const policy = policyOf(values, env);
+  // a session of a device service ends with the process that began it, as a single command's does at once
+  const policy = { ...policyOf(values, env), ...(oneCall && { allowCloud: false }) };
   const device = values.device ?? env.APPDYNO_SERIAL;
   const app = values.app ?? env.APPDYNO_APP;
   const animations = values.animations ?? env.APPDYNO_ANIMATIONS;

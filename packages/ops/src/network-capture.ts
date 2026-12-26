@@ -16,6 +16,7 @@ import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { Handle } from './schemas.js';
+import { noWay } from './runner-only.js';
 import type { Session } from './session.js';
 import { restoreCondition } from './conditions-change.js';
 import { ToolError } from './tool.js';
@@ -179,7 +180,7 @@ export async function startOwn(
   bodies: boolean,
 ) {
   const network = s.device.network;
-  if (!network) throw new ToolError(`this device has no ${via} way: use proxy`, 'UNSUPPORTED');
+  if (!network) throw noWay(s, via);
   const way = (await network.paths()).find((p) => p.via === via);
   if (way?.refused) throw new ToolError(way.refused, 'UNSUPPORTED');
   if (bodies && via !== 'probe' && via !== 'trace' && via !== 'dart')

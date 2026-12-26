@@ -39,6 +39,7 @@ export const COMMANDS = {
       'allow-power': value('virtual|all'),
       'allow-write': values('dir'),
       'allow-build': on,
+      'allow-cloud': on,
       locked: on,
       toolsets: value(TOOLSET_NAMES.join(',')),
       'no-home': on,
@@ -76,7 +77,10 @@ export const COMMANDS = {
     flags: { remove: on },
     what: 'from the app: put this appdyno on the PATH of every shell, or take it off',
   },
-  devices: { flags: { json: unsaidOn }, what: 'the connected devices' },
+  devices: {
+    flags: { cloud: value('words'), json: unsaidOn },
+    what: 'the connected devices; --cloud, instead, the phones BrowserStack and TestMu offer whose names hold the words, each as --device takes it',
+  },
   version: { what: 'which version this is' },
   goal: {
     takes: 'reproduce_bug|check_slowdown|make_regression_test',

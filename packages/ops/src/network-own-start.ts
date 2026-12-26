@@ -4,6 +4,7 @@ import { byNow, captures, type Capture } from './network-capture.js';
 import { ownProxy, startOwnProxy } from './network-own.js';
 import { PAIR_HINT, pairedNow } from './network-pair.js';
 import type { Policy } from './policy.js';
+import { notCaptured } from './runner-only.js';
 import type { Session } from './session.js';
 import { setCondition } from './conditions-change.js';
 import { ToolError } from './tool.js';
@@ -17,6 +18,8 @@ export const proxyNow = (s: Session) =>
 
 /** Why appdyno's proxy cannot run for this device from here, if it cannot: what `paths` and `start` both go by. */
 export async function ownProxyRefusal(s: Session, policy: Policy, was: string | Error) {
+  const cloud = notCaptured(s);
+  if (cloud) return cloud;
   if (!s.owner)
     return new ToolError(
       "appdyno's proxy runs in the server's process, and a command line's ends with its command",
