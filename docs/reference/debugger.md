@@ -2,7 +2,7 @@
 
 [Türkçe](debugger.tr.md)
 
-What `debug_app` tells of a running app, how it stops one at a line, and how the app is let go. It needs no Xcode window: Xcode's own debugger, LLDB, runs behind it.
+What `debug_app` tells of a running app, how it stops one at a line, and how it lets it go. Xcode's LLDB runs behind it: no Xcode window is needed.
 
 An agent calls `debug_app`. On a command line it is `appdyno debug`.
 
@@ -88,15 +88,17 @@ The app is never left stopped. It runs on, with no breakpoint in it, as soon as:
 - nobody has asked about the stop for 10 minutes
 - on a command line, no command has used the debugger for 30 minutes
 
-`manage_app` `stop` lets the app go first. From a crash, `continue` lets the crash happen.
+What ends the app lets it go first: `manage_app` `stop`, `install`, `uninstall` and `clear`. From a crash, `continue` lets the crash happen.
+
+`run_steps` and a flow end where the app stopped, and leave it there for you to look at.
 
 ## What it works on
 
-| device        | stacks                                             | breakpoints, values, steps |
-| ------------- | -------------------------------------------------- | -------------------------- |
-| iOS simulator | yes, with the app running                          | yes                        |
-| iPhone        | an app signed for development, stopped for seconds | the same app               |
-| Android       | a debuggable app: Kotlin and Java, no native code  | no. Use Android Studio     |
+| device        | stacks                                                                      | breakpoints, values, steps            |
+| ------------- | --------------------------------------------------------------------------- | ------------------------------------- |
+| iOS simulator | yes, with the app running                                                   | yes                                   |
+| iPhone        | an app signed for development, stopped for seconds (not yet run on a phone) | the same app (not yet run on a phone) |
+| Android       | a debuggable app: Kotlin and Java, no native code (not yet run on a device) | no. Use Android Studio                |
 
 - Names and lines come from a debug build. For a release build on this Mac, its dSYM is enough. Where there are none, the answer says for which library.
 - The first breakpoint takes 5 to 13 seconds, as LLDB reads the app's symbols. What follows takes under 2.
