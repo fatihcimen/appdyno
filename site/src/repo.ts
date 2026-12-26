@@ -123,7 +123,7 @@ export const releases = (lang: Lang, count = 3) =>
   releasesIn(read('CHANGELOG', lang)).slice(0, count);
 
 /** The apostrophe of a word as the site's own words write it: the repository's Markdown keeps the straight one. */
-const curly = (md: string) =>
+export const curly = (md: string) =>
   md.replace(
     /(`[^`]+`|\]\([^)]*\))|(?<=[\p{L}\p{N}`])'(?=\p{L})/gu,
     (_, kept?: string) => kept ?? '’',

@@ -1,5 +1,5 @@
 ---
-import { HEADINGS, inline, readmeTable, releases, told } from '../../repo.ts';
+import { HEADINGS, curly, inline, readmeTable, releases, told } from '../../repo.ts';
 import { anchorOfRelease } from '../../feed.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { REPO, pathIn, type Lang } from '../../site.ts';
@@ -13,7 +13,7 @@ const { trust } = h;
 const speed = readmeTable(lang, HEADINGS.speed[lang]);
 // two calls of the README's speed table, reading the screen and a tap, and a row for each kind of device
 const calls = speed.rows.filter((_, i) => i === 0 || i === 2);
-const devices = speed.head.slice(1).map((device, i) => ({ device, times: calls.map((call) => call[i + 1] ?? '') }));
+const devices = speed.head.slice(1).map((device, i) => ({ device: curly(device), times: calls.map((call) => call[i + 1] ?? '') }));
 const latest = releases(lang)[0];
 const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
 ---

@@ -1,5 +1,5 @@
 ---
-import { inline, type Table as Read } from '../../repo.ts';
+import { curly, inline, type Table as Read } from '../../repo.ts';
 
 interface Props {
   table: Read & { before: string };
@@ -10,14 +10,15 @@ interface Props {
   cards?: boolean;
 }
 const { table, caption, numeric = [], cards = false } = Astro.props;
+const head = table.head.map(curly);
 ---
 
 {/* a table of the README as it stands, its first column as each row's head */}
-<div class:list={['scroll', { cards }]} data-scrolls={table.head.filter(Boolean).join(', ')}>
+<div class:list={['scroll', { cards }]} data-scrolls={head.filter(Boolean).join(', ')}>
   <table>
     <caption>{caption}</caption>
     <thead>
-      <tr>{table.head.map((cell, i) => <th scope="col" class:list={{ num: numeric.includes(i) }}>{cell}</th>)}</tr>
+      <tr>{head.map((cell, i) => <th scope="col" class:list={{ num: numeric.includes(i) }}>{cell}</th>)}</tr>
     </thead>
     <tbody>
       {
@@ -25,7 +26,7 @@ const { table, caption, numeric = [], cards = false } = Astro.props;
           <tr>
             <th scope="row" set:html={inline(first)} />
             {cells.map((cell, i) => (
-              <td class:list={{ num: numeric.includes(i + 1) }} data-on={table.head[i + 1]}><span set:html={inline(cell)} /></td>
+              <td class:list={{ num: numeric.includes(i + 1) }} data-on={head[i + 1]}><span set:html={inline(cell)} /></td>
             ))}
           </tr>
         ))
