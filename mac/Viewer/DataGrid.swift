@@ -65,7 +65,7 @@ private final class GridTable: NSTableView {
 
 @objc @implementation extension MVDataGrid {
   let tableView: NSTableView = GridTable()
-  @nonobjc fileprivate final var table = DataTable()
+  @nonobjc fileprivate(set) final var table = DataTable()
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -91,9 +91,6 @@ private final class GridTable: NSTableView {
 
   @available(*, unavailable)
   public required init?(coder _: NSCoder) { nil }
-
-  var csv: String { table.csv }
-  var tabbed: String { table.tabbed }
 
   var font: NSFont = ownFont {
     didSet {

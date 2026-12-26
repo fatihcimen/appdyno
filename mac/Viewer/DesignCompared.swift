@@ -15,6 +15,8 @@ struct Told {
     default: nil
     }
   }
+  /// Whether it was told to be so; nil where it was not said.
+  func flag(_ key: String) -> Bool? { (all[key] as? NSNumber)?.boolValue }
   func list(_ key: String) -> NSArray { all[key] as? NSArray ?? [] }
   func count(_ key: String) -> Int { (all[key] as? NSNumber).flatMap { Int(exactly: $0.doubleValue.rounded()) } ?? 0 }
 }
