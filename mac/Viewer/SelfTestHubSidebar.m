@@ -4,6 +4,7 @@
 #import "List.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "Style.h"
 #import "Words.h"
 
 static NSArray *bothKinds(void) {
@@ -222,6 +223,63 @@ static void checkKeys(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// The row menu opened on a device, as AppKit opens it.
+static NSMenu *menuOn(MVHub *hub, NSString *title) {
+  MVList *list = listOf(hub);
+  NSPoint at = [list pointOfRow:[list.rows indexOfObject:MVHubRowTitled(hub, title)]];
+  NSMenu *menu = [tableOf(hub) menuForEvent:[NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:at modifierFlags:0 timestamp:0 windowNumber:list.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]];
+  if ([menu.delegate respondsToSelector:@selector(menuNeedsUpdate:)]) [menu.delegate menuNeedsUpdate:menu];
+  return menu;
+}
+
+/// What one item of that menu asks of the parent once the list was told again under it: each deed and the device it is for.
+static NSString *askedUnder(NSString *deed, NSArray<NSDictionary *> *before, NSArray<NSDictionary *> *after) {
+  MVHub *hub = MVOpenHub(NO);
+  [hub show:@{@"devices": before, @"kinds": bothKinds()}];
+  NSMenu *menu = menuOn(hub, @"Charlie");
+  NSArray<NSDictionary *> *kept = MVHubKeepSaid();
+  [hub show:@{@"devices": after, @"kinds": bothKinds()}];
+  NSUInteger told = kept.count;
+  for (NSMenuItem *item in menu.itemArray)
+    if (item.action == NSSelectorFromString(deed) && [hub validateMenuItem:item]) [NSApp sendAction:item.action to:item.target from:item];
+  NSMutableArray<NSString *> *asked = [NSMutableArray array];
+  for (NSDictionary *one in [kept subarrayWithRange:NSMakeRange(told, kept.count - told)])
+    if ([one[@"op"] isEqual:@"hub"]) [asked addObject:[NSString stringWithFormat:@"%@ %@", one[@"action"], one[@"with"] ?: one[@"id"] ?
+                                                                                                                                      : one[@"serial"]]];
+  MVTapEmits(nil);
+  [NSNotificationCenter.defaultCenter postNotificationName:NSMenuDidEndTrackingNotification object:menu];
+  NSWindow *window = hub.room.window;
+  if (window.attachedSheet) [window endSheet:window.attachedSheet];
+  MVPump(0.05);
+  [window orderOut:nil];
+  return [asked componentsJoinedByString:@", "];
+}
+
+/// A device that comes above the row a menu stands open on, or takes its place, changes nothing of whose menu it is: each
+/// item acts on the device it was opened for, and on none once that one has gone. Shut Down shut down the one above.
+static void checkRowMenu(void) {
+  NSDictionary *alpha = MVHubDevice(@"Alpha", @"simulator", @"running"), *bravo = MVHubDevice(@"Bravo", @"simulator", @"running"), *charlie = MVHubDevice(@"Charlie", @"simulator", @"running");
+  NSDictionary *bravoOff = MVHubDevice(@"Bravo", @"simulator", @"stopped"), *charlieOff = MVHubDevice(@"Charlie", @"simulator", @"stopped");
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  void (^want)(NSString *, NSString *, NSArray *, NSArray *) = ^(NSString *deed, NSString *what, NSArray *before, NSArray *after) {
+    for (NSNumber *still in @[@YES, @NO]) {
+      MVHoldStill(still.boolValue);
+      NSString *asked = askedUnder(deed, before, after);
+      if (![asked isEqual:what]) [wrong addObject:[NSString stringWithFormat:@"%@%@: “%@”, not “%@”", deed, still.boolValue ? @" held still" : @"", asked, what]];
+    }
+  };
+  NSArray *two = @[bravo, charlie], *three = @[alpha, bravo, charlie];
+  want(@"shutDownClicked:", @"stop Charlie", two, three);
+  want(@"shutDownClicked:", @"stop Charlie", two, @[alpha, MVHubDevice(@"Delta", @"simulator", @"running"), charlie, bravoOff]);
+  want(@"besideClicked:", @"pair Charlie", two, three);
+  want(@"openClicked:", @"select Charlie, open Charlie", two, three);
+  want(@"lighterClicked:", @"features Charlie", two, three);
+  want(@"startClicked:", @"start Charlie", @[bravoOff, charlieOff], @[alpha, bravoOff, charlieOff]);
+  for (NSString *deed in @[@"shutDownClicked:", @"besideClicked:", @"openClicked:", @"lighterClicked:"]) want(deed, @"", @[alpha, charlie, bravo], @[alpha, bravo]);
+  MVHoldStill(NO);
+  MVCheck(@"sidebar: a row's menu acts on the device it was opened for, whatever comes or goes above it meanwhile, and on none once that has gone", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckHubSidebar(void) {
   checkOrder();
   checkMarks();
@@ -229,4 +287,5 @@ void MVCheckHubSidebar(void) {
   checkNameCut();
   checkPhones();
   checkKeys();
+  checkRowMenu();
 }

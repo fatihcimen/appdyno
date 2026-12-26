@@ -14,7 +14,7 @@
 }
 
 - (void)lighterClicked:(id)sender {
-  [self askLighterOf:[self deviceKeyed:_list.clickedKey]];
+  [self askLighterOf:[self deviceKeyed:_menuKey]];
 }
 
 - (void)lighterShown:(id)sender {

@@ -133,6 +133,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   /// A device asked to start, said so until it runs, and one just made, chosen once it is listed; and one the menu bar's
   /// item chose before the hub listed it, by its serial.
   NSString *_starting, *_made, *_wanted;
+  /// The device a row's menu was opened for, by its id: rows come and go under an open menu.
+  NSString *_menuKey;
   /// When it was asked to start: the room and its row count how long it has taken from here.
   NSDate *_startingSince;
   NSView *_room;
