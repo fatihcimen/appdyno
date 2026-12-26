@@ -434,6 +434,16 @@ describe('what a person can run from the hub', () => {
       writeFileSync(flow, 'open\n');
       const far = recordIn(join(home, 'Downloads'), [`appdyno test '${flow}' --device S`]);
       expect(await why(far)).toContain('is outside the project of');
+      // nor by another name of it, nor for a flow that lies in it with no folder of its own
+      const link = join(elsewhere(), 'home');
+      symlinkSync(home, link);
+      writeFileSync(join(home, 'a.flow'), 'open\n');
+      for (const other of [join(link, 'flows', 'a.flow'), join(home, 'a.flow')]) {
+        const line = `appdyno test '${other}' --device S`;
+        expect(await why(recordIn(join(home, 'Downloads'), [line])), other).toContain(
+          'is outside the project of',
+        );
+      }
       const near = recordIn(join(home, 'flows'), [`appdyno test '${flow}' --device S`]);
       expect(HUB_RUNS.again?.({ folder: near, case: 0 })?.[1]).toBe(flow);
       vi.unstubAllEnvs();

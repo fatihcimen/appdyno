@@ -110,12 +110,15 @@ function refuseOwnCommands(folder: string, flow: string, files: string[]) {
       );
   }
   // a home folder kept in git is no project: what a person downloads lies in it too
-  const project = realpathSync.native(within(root, homedir()) ? own : root);
-  const isOutside = (path: string) => leads(path).some((real) => !within(project, real));
+  const holdsHome = (dir: string) => within(dir, realpathSync.native(homedir()));
+  const [real, near] = [realpathSync.native(root), realpathSync.native(own)];
+  const project = holdsHome(real) ? near : real;
+  const isOutside = (path: string) => leads(path).some((to) => !within(project, to));
   if (isOutside(flow)) throw new Error(`${flow} leads out of its project: ${THERE}`);
-  const outside = isOutside(join(folder, 'run.json'))
-    ? `the run's folder ${folder}`
-    : files.find(isOutside);
+  const outside =
+    holdsHome(project) || isOutside(join(folder, 'run.json'))
+      ? `the run's folder ${folder}`
+      : files.find(isOutside);
   if (outside !== undefined)
     throw new Error(`${outside} is outside the project of ${flow}: ${THERE}`);
 }
