@@ -41,7 +41,7 @@ const NEVER = new RegExp(
 );
 /** The library's own words name its methods, of which `logs`, `screenshot` and `audit` share a name with a tool of then. */
 const LIBRARY =
-  /^(packages\/appdyno\/src\/device-members\.ts|docs\/reference\/library(\.tr)?\.md)$/;
+  /^(packages\/appdyno\/src\/device-members\.ts|docs\/reference\/library-device(\.tr)?\.md)$/;
 // a changelog is what was true then, and the upgrade guide says the old names to say what takes their place
 const HISTORY = /^(CHANGELOG(\.tr)?\.md|docs\/guides\/upgrade-1\.3(\.tr)?\.md)$/;
 
