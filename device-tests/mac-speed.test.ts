@@ -477,10 +477,11 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       await pause(1_500);
       const clicked = new Promise<boolean>((resolve) =>
         must(link, 'the hub').onMessage((m) => {
-          if (m.op === 'clicked' && m.name === 'index:0') resolve(m.found);
+          if (m.op === 'clicked' && m.name === 'app') resolve(m.found);
         }),
       );
-      poke({ clickOn: 'index:0' });
+      // the field of the app its rows run on, which opens nothing
+      poke({ clickOn: 'app' });
       expect(await clicked, 'Tools stands in the room').toBe(true);
       noClickRefused();
       const passes = actionPasses(readProbe(probe));

@@ -172,6 +172,20 @@ static void checkSent(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"changes: the next request opens on the tab a person was at, and one who went on to another stays there", [stays isEqual:@"networkResponse"] && [list.selectedKeys isEqual:@[@"3"]], [NSString stringWithFormat:@"%@ %@", stays, list.selectedKeys]);
 }
 
+/// Two made in one millisecond, as an app sends two at once: the one numbered later is compared with the other.
+static void checkAtOnce(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSArray<NSDictionary *> *both = @[order(21, 7, 200, @"10:05:00.000"), order(22, 8, 200, @"10:05:00.000")];
+  [pane show:listed(both)];
+  [sent removeAllObjects];
+  choose(pane, @"22");
+  [pane show:detailOf(both[1])];
+  NSString *later = asks(sent);
+  [sent removeAllObjects];
+  choose(pane, @"21");
+  [pane show:detailOf(both[0])];
+  MVCheck(@"changes: of two made in one millisecond the later numbered is compared with the other, which has none before it", [later isEqual:@"22<21"] && !asks(sent).length, [NSString stringWithFormat:@"%@ | %@", later, asks(sent)]);
+}
+
 /// What the menu bar's item that compares is called now.
 static NSString *titleOf(MVNetworkPane *pane) {
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
@@ -246,6 +260,7 @@ void MVCheckNetworkChanges(void) {
   checkNext(pane, sent);
   checkSent(pane, sent);
   checkTwo(pane, sent);
+  checkAtOnce(pane, sent);
   MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   [pane leaveHome];
 }

@@ -252,7 +252,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     });
     expect(slow.said).toMatch(/^failed: The request timed out/);
     expect(slow.ms).toBeLessThan(4_000);
-    // an upload longer than what is kept goes on whole, and is not held to be kept
+    // an upload goes on whole, and is kept whole: an answer shows how it starts, and says so
     expect(upload.text).toContain('{"got":100000}');
     const whole = async (part: string) => {
       const read = await ok('capture_network', { action: 'read', contains: part });
@@ -263,7 +263,9 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
       out(one.text);
       return one.text;
     };
-    expect(await whole('/size')).toContain('request body: 100000 B, not text or not kept');
+    expect(await whole('/size')).toContain(
+      'request body (100000 B, its first 4000 characters; save has it all):\naaaa',
+    );
     // and the probe has those added headers with the request: it lists them, a credential hidden
     const asked = await whole('/headers');
     expect(asked).toContain('  X-Fixture-Config: on');

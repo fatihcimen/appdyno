@@ -203,6 +203,18 @@ void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray
   checkSaid(pane);
   MVLook(window, @"compare-hidden");
   MVNetworkChooseTab(card, tab);
+  // the window made wider with another tab shown: its rows are placed as it is opened again, not on each step of a drag
+  NSRect was = pane.home.frame;
+  double placed = NSWidth(rows.frame);
+  [pane.home setFrame:NSInsetRect(was, -120, 0) display:NO];
+  [pane.home layoutIfNeeded];
+  double hidden = NSWidth(rows.frame);
+  MVNetworkChooseTab(card, @"networkChanges");
+  [pane.home layoutIfNeeded];
+  double opened = NSWidth(rows.frame), sight = NSWidth(rows.enclosingScrollView.contentView.bounds);
+  MVCheck(@"compare: a tab out of sight is placed as it is opened, and then as wide as the card is", hidden == placed && opened > placed && fabs(opened - sight) < 1, [NSString stringWithFormat:@"%.0f, hidden %.0f, opened %.0f in %.0f", placed, hidden, opened, sight]);
+  [pane.home setFrame:was display:NO];
+  MVNetworkChooseTab(card, tab);
   MVCheck(@"compare: another tab is read on the same two rows", !rowsIn(pane) && [list.selectedKeys isEqual:(@[@"8", @"9"])], [NSString stringWithFormat:@"%@, %@", card.tab, list.selectedKeys]);
   MVTestTurkish(YES);
   NSString *turkish = alone().shown;

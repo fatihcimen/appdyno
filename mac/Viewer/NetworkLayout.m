@@ -117,8 +117,12 @@ static NSString *const kUnderKept = @"networkCardUnder";
 }
 
 - (void)keepRoom {
+  if (self.beside && !self.beside.hidden) [self.window layoutIfNeeded];
+  [self keepLine];
+}
+
+- (void)keepLine {
   if (_split.subviews.count < 2 || !self.beside || self.beside.hidden) return;
-  [self.window layoutIfNeeded];
   if (_split.vertical == self.cardUnder) return [self giveRoom];
   CGFloat at = [self lineAt], to = MAX(MIN(at, self.lineMost), self.lineLeast);
   if (fabs(to - at) > 0.5) [self setLine:to];

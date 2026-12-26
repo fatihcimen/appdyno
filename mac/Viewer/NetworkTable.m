@@ -49,7 +49,8 @@ static const double kHostHigh = 26;
     _table.style = NSTableViewStylePlain;
     _table.rowHeight = rowHigh();
     _table.intercellSpacing = NSMakeSize(8, 0);
-    _table.backgroundColor = NSColor.clearColor;
+    // the window's own ground, drawn: over none each stripe was blended with what is behind the list
+    _table.backgroundColor = MVPageColor();
     // two chosen are compared
     _table.allowsMultipleSelection = YES;
     _table.allowsEmptySelection = YES;
@@ -95,7 +96,7 @@ static const double kHostHigh = 26;
     // where even the path is at its least, the columns past the window's edge are scrolled to
     self.hasHorizontalScroller = YES;
     self.autohidesScrollers = YES;
-    self.drawsBackground = NO;
+    self.backgroundColor = MVPageColor();
     MVTakeTextSizes(self);
   }
   return self;
@@ -203,7 +204,7 @@ static const double kHostHigh = 26;
   [_table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
     if (at < 0 || (NSUInteger)at >= self->_shown.count) return;
     MVRow *row = self->_shown[(NSUInteger)at];
-    [self label:view row:row];
+    [self label:(MVNetworkRowView *)view row:row];
     if (row.header) {
       MVNetworkGroupCell *group = view.numberOfColumns ? [view viewAtColumn:0] : nil;
       if ([group isKindOfClass:MVNetworkGroupCell.class]) [group show:row];
@@ -327,17 +328,18 @@ static const double kHostHigh = 26;
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
   // used again, with the cells in it, as a row scrolls out of sight or the list is read again
   NSString *kind = _shown[(NSUInteger)at].header ? @"networkGroupRow" : @"networkRow";
-  NSTableRowView *view = [table makeViewWithIdentifier:kind owner:self] ?: [MVNetworkRowView new];
+  MVNetworkRowView *view = [table makeViewWithIdentifier:kind owner:self] ?: [MVNetworkRowView new];
   view.identifier = kind;
   [self label:view row:_shown[(NSUInteger)at]];
   return view;
 }
 
 /// What a screen reader has of a row, and what it offers to do to it.
-- (void)label:(NSTableRowView *)view row:(MVRow *)row {
+- (void)label:(MVNetworkRowView *)view row:(MVRow *)row {
   view.accessibilityLabel = row.says ?: row.title;
-  if ([view isKindOfClass:MVNetworkRowView.class]) ((MVNetworkRowView *)view).taken = row.key && [_taken containsObject:row.key];
-  if (self.rowActions && !row.header) view.accessibilityCustomActions = self.rowActions(row);
+  view.taken = row.key && [_taken containsObject:row.key];
+  NSArray<NSAccessibilityCustomAction *> * (^offers)(MVRow *) = row.header ? nil : self.rowActions;
+  view.offers = offers ? ^{ return offers(row); } : nil;
 }
 
 /// The mark leads the row wherever a person moves the others.

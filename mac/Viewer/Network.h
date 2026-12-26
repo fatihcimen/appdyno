@@ -26,6 +26,9 @@ NSString *MVNetworkFigures(NSDictionary *entry);
 /// the errors inside an answer whose status is good; and why one never had an answer.
 NSString *_Nullable MVNetworkAside(NSDictionary *entry);
 NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
+/// Where the request of a key stands in a list, by its number and not by its number written out: a list of thousands is
+/// looked through several times for each request a person opens.
+NSUInteger MVNetworkPlaceOf(NSArray<NSDictionary *> *entries, NSString *_Nullable key);
 /// How many of the rows failed.
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
@@ -85,6 +88,9 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @interface MVNetworkRowView : NSTableRowView
 /// The rule open would take this request.
 @property(nonatomic) BOOL taken;
+/// What a screen reader is offered to do to it, asked for as it asks: made with each row, it was a part of every pass that
+/// listed rows, for the few who hear them.
+@property(nonatomic, copy, nullable) NSArray<NSAccessibilityCustomAction *> * (^offers)(void);
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that
