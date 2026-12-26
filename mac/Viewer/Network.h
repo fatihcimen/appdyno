@@ -26,6 +26,9 @@ NSString *MVNetworkFigures(NSDictionary *entry);
 /// the errors inside an answer whose status is good; and why one never had an answer.
 NSString *_Nullable MVNetworkAside(NSDictionary *entry);
 NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
+/// Where the request of a key stands in a list, by its number and not by its number written out: a list of thousands is
+/// looked through several times for each request a person opens.
+NSUInteger MVNetworkPlaceOf(NSArray<NSDictionary *> *entries, NSString *_Nullable key);
 /// How many of the rows failed.
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.

@@ -33,9 +33,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (nullable NSDictionary *)entryOf:(nullable NSString *)key {
-  NSUInteger at = [_entries indexOfObjectPassingTest:^BOOL(NSDictionary *one, NSUInteger i, __unused BOOL *stop) {
-    return [one isKindOfClass:NSDictionary.class] && [MVNetworkKey(one, i) isEqual:key];
-  }];
+  NSUInteger at = MVNetworkPlaceOf(_entries, key);
   return at == NSNotFound ? nil : _entries[at];
 }
 

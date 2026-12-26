@@ -156,7 +156,25 @@ struct Listed {
   var endpoint: String? { entry["endpoint"] as? String }
   /// The request it was sent again from, by its key.
   var origin: String? { (entry["again"] as? NSNumber)?.stringValue }
-  private var number: Int { (entry["id"] as? NSNumber)?.intValue ?? 0 }
+  /// Its number, which the request on a card has as the words of its key.
+  private var number: Int { numbered?.intValue ?? 0 }
+  var numbered: NSNumber? {
+    let own = entry.object(forKey: "id" as NSString)
+    if let number = own as? NSNumber { return number }
+    guard let words = own as? String, let number = Int(words), String(number) == words else { return nil }
+    return NSNumber(value: number)
+  }
+
+  /// Whether it is the request of a number, or of a key where either has none: each number of a list of thousands
+  /// written out as a key was most of what opening one request took.
+  func isOne(_ number: NSNumber?, _ key: String?) -> Bool {
+    if let number, let own = entry.object(forKey: "id" as NSString) as? NSNumber { return own.isEqual(to: number) }
+    return self.key == key
+  }
+
+  func isOf(_ endpoint: NSString) -> Bool {
+    (entry.object(forKey: "endpoint" as NSString) as? NSString)?.isEqual(to: endpoint as String) == true
+  }
 
   private static let reads = [Date.ISO8601FormatStyle(includingFractionalSeconds: true), Date.ISO8601FormatStyle()]
 
@@ -182,18 +200,21 @@ struct Listed {
 /// from, then the earlier ones of its endpoint, the latest first.
 @_cdecl("MVNetworkEarlier")
 func networkEarlier(_ entry: NSDictionary, _ entries: NSArray) -> NSArray {
-  let shown = Listed(entry: entry)
+  let shown = Listed(entry: entry), number = shown.numbered, key = shown.key
+  let from = entry["again"] as? NSNumber, endpoint = shown.endpoint as NSString?
   var origin: Listed?, others: [Listed] = []
   for case let one as NSDictionary in entries {
     let other = Listed(entry: one)
-    if other.key == shown.key { continue }
-    if other.key == shown.origin {
+    if other.isOne(number, key) { continue }
+    if let from, other.isOne(from, from.stringValue) {
       origin = other
-    } else if let endpoint = shown.endpoint, other.endpoint == endpoint, other.isBefore(shown) {
+    } else if let endpoint, other.isOf(endpoint), other.isBefore(shown) {
       others.append(other)
     }
   }
-  let sorted = others.sorted { $1.isBefore($0) }
+  // a capture lists them as they were made, which one look at each tells: a file's may stand in any order
+  let areInOrder = zip(others, others.dropFirst()).allSatisfy { $0.isBefore($1) }
+  let sorted = areInOrder ? others.reversed() : others.sorted { $1.isBefore($0) }
   return ([origin].compactMap { $0 } + sorted).map(\.entry) as NSArray
 }
 
