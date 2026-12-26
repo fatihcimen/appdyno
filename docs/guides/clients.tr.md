@@ -1,136 +1,62 @@
-# İstemci bağlamak
+# appdyno'yu kod ajanınıza bağlamak: istemci istemci
 
 [English](clients.md)
 
-appdyno, Mac'inizde, kullandığı telefonun ya da simulator'ın yanında çalışır. İstemci ise sizin konuştuğunuz uygulamadır, örneğin Claude Code ya da Cursor; appdyno'ya MCP, yani Model Context Protocol ile ulaşır. Bu sayfa ikisini nasıl bağlayacağınızı istemci istemci anlatır, ayrıca hiçbir şey kurulu değilken bir telefonu nasıl hazırlayacağınızı gösterir. Her istemcinin neler sunduğu 2026-11-04'te kendi belgelerinden okundu. Bunlar sık değişir: bir menünün yeri değiştiyse istemcinin kendi sayfasına güvenin. Telefon ayarları stok Android ve iOS'taki adlarıyla anılır; bir üretici ya da bir sürüm onlara başka adlar verebilir.
+appdyno'yu ajanınızla konuştuğunuz uygulamaya ekleyin, Claude Code ya da Cursor gibi. Uygulama onu sonra MCP üzerinden kendisi başlatır.
 
-İstemcilerin çoğu appdyno'yu Mac'inizde kendisi başlatır ve appdyno kurulduktan sonra bunun için ağ gerekmez. Tek istisna: Mac uygulaması olmadan, ilk Android trace'i kendi trace processor'ını bir kez indirir. Tarayıcıda çalışan bir istemci ise Mac'inizde hiçbir şey başlatamaz. Zor olan durum budur.
+| istemci                                     | appdyno'ya nasıl ulaşır                                         | nereden başlanır                                                              |
+| ------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Claude Code, Claude Desktop                 | Mac'inizde çalıştırır                                           | [Claude Code](#claude-code), [Claude Desktop](#claude-desktop)                |
+| Codex, ChatGPT masaüstü uygulaması          | Mac'inizde çalıştırır                                           | [Codex ve ChatGPT masaüstü uygulaması](#codex-ve-chatgpt-masaüstü-uygulaması) |
+| Cursor, VS Code, Devin Desktop, Antigravity | Mac'inizde çalıştırır                                           | [İstemci istemci](#i̇stemci-istemci)                                           |
+| Gemini CLI, Zed, opencode, Cline            | Mac'inizde çalıştırır                                           | [İstemci istemci](#i̇stemci-istemci)                                           |
+| Tarayıcıda ChatGPT                          | sizin çalıştırdığınız bir tünelle, Business, Enterprise, Edu'da | [Tarayıcıda ChatGPT](#tarayıcıda-chatgpt)                                     |
+| Tarayıcıda, telefonda, Cowork'te Claude     | sizin çalıştırdığınız bir tünelle                               | [Tarayıcıda Claude](#tarayıcıda-claude)                                       |
 
-| istemci                                     | appdyno'ya nasıl ulaşır                                    | başlangıç noktası                                |
-| ------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
-| Claude Code, Claude Desktop                 | Mac'inizde çalıştırır                                      | [Bu Mac'teki istemciler](#bu-macteki-istemciler) |
-| Codex, ChatGPT masaüstü uygulaması          | Mac'inizde çalıştırır                                      | [Bu Mac'teki istemciler](#bu-macteki-istemciler) |
-| Cursor, VS Code, Devin Desktop, Antigravity | Mac'inizde çalıştırır                                      | [Bu Mac'teki istemciler](#bu-macteki-istemciler) |
-| Gemini CLI, Zed, opencode, Cline            | Mac'inizde çalıştırır                                      | [Bu Mac'teki istemciler](#bu-macteki-istemciler) |
-| Tarayıcıda ChatGPT                          | sizin çalıştırdığınız bir tünel; Business, Enterprise, Edu | [Tarayıcıda ChatGPT](#tarayıcıda-chatgpt)        |
-| Tarayıcıda, telefonda, Cowork'te Claude     | sizin çalıştırdığınız bir tünel                            | [Tarayıcıda Claude](#tarayıcıda-claude)          |
+Ardından bir cihaz hazırlayın: [iOS simulator'ı](ios-simulator.tr.md), [Android emulator'ı](android-emulator.tr.md), [iPhone](iphone.tr.md) ya da [Android telefon](android-phone.tr.md).
 
-Sonra cihazınızı hazırlayın: [Android](#android-telefon-veya-emulator), [iPhone veya simulator](#iphone-veya-simulator). Bir şey ters giderse [Çalışmıyorsa](#çalışmıyorsa) bölümüne bakın.
+Her istemcinin menüleri, kendi belgelerinin 2026-11-04'te adlandırdığı gibidir. Bir menü yer değiştirdiyse istemcinin kendi sayfasına güvenin.
 
-## appdyno'yu kurmak
-
-Çoğu kişi için Mac uygulaması yeterlidir, terminal gerektirmez. npm paketi CI ve geliştiriciler içindir. İkisi de aynı kodu çalıştırır.
-
-### Mac uygulaması
-
-Apple silicon işlemcili, macOS 13.5 ya da üstü bir Mac gerekir. Node gerekmez, uygulamanın kendisi de Xcode istemez: kendi Node'unu, Android ajanını ve penceresini içinde taşır. Bir iOS simulator'ı ya da bir iPhone yine de Xcode, Android de adb ister; ikisi de aşağıda.
+## appdyno'yu istemcinize eklemek
 
 ```sh
-brew install --cask fatihcimen/appdyno/appdyno
+npx -y appdyno install --dry-run  # neyi değiştireceğini gösterir
+npx -y appdyno install            # hangi istemciler diye sorar; --yes hepsini seçer
 ```
 
-Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip açın ve Appdyno'yu Applications klasörüne sürükleyin. Ardından:
+Bu Mac'teki istemcileri bulur, her birinin dosyasında yalnızca appdyno'nun kendi girdisini değiştirir ve yanında bir yedek bırakır. Bir istemci için söylediği:
 
-1. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta hub'ın odası ilk üç adımla bir karşılama gösterir, her biri onu yapan düğmeyle; nerede yaparsanız yapın, yapılınca işaretlenir: bir cihaz çalıştırın, yapay zekâ istemcinizi bağlayın, bir istem deneyin. Atla onu kaldırır, Yardım → Hoş geldiniz yeniden gösterir.
-2. Cihazlarınızı bir yapay zekâ istemcisi kullansın istiyorsanız kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. O istemciyi yeniden başlatın ve ondan cihazları listelemesini isteyin. Uygulama istemci olmadan da çalışır.
-
-**İlk açılış.** Bir sürüm Developer ID ile imzalıdır ve Apple'ın noter onayından geçmiştir, bu yüzden çift tıklamayla açılır. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın.
-
-**Noter onayından geçmemiş bir derleme**, örneğin bir kaynak kopyasından yapılıp başka bir Mac'e taşınmış olan, çift tıklamayla açılmaz. macOS 15 ve üstünde macOS uygulamayı doğrulayamadığını söyler: Done'a tıklayın, ardından System Settings, Privacy & Security bölümünde aşağı inip Open Anyway'e tıklayın ve parolanızı girin. macOS 13 ve 14'te uygulamaya Control ile tıklayıp Open'ı seçin ve onaylayın. İkisi de yalnızca bir kez sorulur.
-
-**Android** için adb gerekir ve uygulama onu içinde taşımaz: Google'ın koşulları buna izin vermez ve içinde LGPL kod vardır. Menü çubuğundaki Android için adb'yi Edinin, Google'ın koşullarını kabul ettiğinizde Google'ın kendi platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular. Android Studio ya da `ANDROID_HOME` size zaten adb sağlıyorsa uygulama onu kullanır ve bu öğe görünmez.
-
-**Menü çubuğunda**, PATH'e Ekle `/usr/local/bin/appdyno` konumuna bir bağlantı koyarak `appdyno` komutunun her terminalde çalışmasını sağlar, macOS parolanızı sorabilir. Tüm Yapay Zekâ İstemcilerine Ekle neyi değiştireceğini gösterir ve `appdyno install` ile aynı işi yapar. Uygulamayı taşırsanız istemcileriniz ve bağlantı bir sonraki açılışta onu izler.
-
-### npm paketi
-
-Bir Mac ya da yalnızca Android için Linux (bkz. [Linux'ta](../../README.tr.md#linuxta)) ve Node 22 ya da üstü gerekir. `node --version` ile bakın; "command not found" derse [nodejs.org](https://nodejs.org/) adresinden LTS sürümünü kurun.
-
-```sh
-npm install -g appdyno     # appdyno komutunu kurar
-appdyno doctor             # nelerin kurulu olduğunu, neyin eksik olduğunu söyler
+```text
+Gemini CLI: added to /Users/you/.gemini/settings.json
+restart a client for it to see the change
 ```
 
-`npx -y appdyno install`, önce hiçbir şey kurmadan appdyno'yu istemcilerinize ekler; ama o zaman her istemci her açılışta npm'e son sürümü sorar ve onu doğrulamadan alır: bkz. [appdyno'yu güncel tutmak](#appdynoyu-güncel-tutmak). appdyno'yu kaynak koddan derlemek için bkz. [CONTRIBUTING.tr.md](../../CONTRIBUTING.tr.md).
+İstemciyi yeniden başlatın: çoğu listesini yalnızca açılırken okur. Sonra ondan cihazları listelemesini isteyin.
+
+`npx -y appdyno install --remove` girdiyi çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
+
+Node 22 ya da üstü gerekir. Node yoksa kendi Node'unu taşıyan ve istemcileri tek tıklamayla ekleyen [Mac uygulamasını](mac-app.tr.md) kullanın.
 
 ## appdyno'yu güncel tutmak
 
-Yeni bir sürüme `appdyno update` ile geçilir. Komut satırı ve MCP sunucusu kendiliğinden sürüm aramaz, çünkü arama bir ağ çağrısıdır ve appdyno telemetri içermez. Mac uygulaması arar, aşağıda anlatıldığı gibi.
+`npx -y appdyno` ile bir istemci her açılışta npm'e son sürümü sorar. Ne zaman değişeceğini kendiniz seçmek için appdyno'yu bir kez kurun; istemci artık o kurulumu çalıştırır:
 
 ```sh
-appdyno update --check     # kurulu sürüm, son sürüm, ne olacağı; hiçbir şeyi değiştirmez
-appdyno update             # son sürümü doğrular, sonra ona geçer
+npm install -g appdyno
+appdyno update             # önce doğrulayarak son sürüme geçer
 ```
 
-Mac'inizde bir şey değişmeden önce doğrulama yapılır ve bunu atlayan bir seçenek yoktur. Tam sürüm geçici bir klasöre kurulur, betiklerinin hiçbiri çalıştırılmaz ve `npm audit signatures` onu orada denetler. npm'in, yalnızca bir bağımlılık için değil o sürümün kendisi için bir provenance attestation doğrulamış olması ve bu attestation'ın sürümün appdyno'nun kendi deposundan derlendiğini söylemesi gerekir. Aksi halde sürüm bir kod ve bir ipucuyla reddedilir, sizin sürümünüz yerinde kalır.
+Gerisi [Güncellemek](updating.tr.md) sayfasındadır.
 
-Bunun için npm 11.12 ya da üstü gerekir, appdyno'yu pnpm kurmuş olsa bile: eski sürümler hangi paketi doğruladığını söylemez. Node 22 daha eski bir npm ile gelir, bu yüzden önce `npm install -g npm@latest` çalıştırın.
+## İstemci istemci
 
-Ardından appdyno'yu hangi araç kurduysa onunla yükseltir. npm doğruladığı tarball'ı kendi önbelleğinden kurar; pnpm'e tam o sürüm ve npm'in kendi registry'si (`npm config get registry`) söylenir; pnpm'in kendi ayarlarındaki bir mirror'a sorulmaz. Hangisi olduğunu, sürümü ve klasörüyle birlikte `appdyno doctor` gösterir.
-
-| neyle kuruldu                | `appdyno update`                                                  |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `npm install -g`, her prefix | npm ile, o prefix içinde, az önce doğruladığı kopyadan yükseltir  |
-| `pnpm add -g`                | pnpm ile, tam o sürüme yükseltir; pnpm onu yeniden indirir        |
-| Mac uygulaması               | uygulamayı değiştirir: aşağıya bakın                              |
-| başka bir paket yöneticisi   | reddeder: o yöneticiyle yükseltin                                 |
-| tek seferlik `npx`           | reddeder: aşağıya bakın                                           |
-| kaynak kod                   | reddeder: `git pull`, ardından `pnpm install && pnpm build`       |
-| başka bir şey                | reddeder: kuran araçla yükseltin ya da `npm install -g` ile kurun |
-
-Başarısız bir kurulum eski sürümü çalışır halde bırakır. `update` hiçbir zaman daha eski bir sürüme geçmez, npm registry'sindeki `latest` bir ön sürümü gösterse bile ön sürüme de geçmez.
-
-**Mac uygulaması** kendini aynı güvenceyle günceller: penceresinin Appdyno menüsündeki ya da menü çubuğundaki simgesinin Güncellemeleri Denetle komutuyla veya `appdyno update` ile. Açıldığında, sonra saate göre günde bir kez yeni sürüm arar; bir gün geçtikten en geç bir saat sonra ya da Mac uyandığında. Daha yeni bir sürümü penceresinde bir kez önerir: siz Kur ve Yeniden Başlat'a tıklamadan hiçbir şey kurulmaz. Elle sorulduğunda güncel olduğunuzu ve disk imajından çalışan bir kopyanın neden güncellenemediğini de söyler. Ayarlar › Genel'deki Güncellemeleri kendiliğinden denetle aramayı kapatır. Appdyno Hakkında, sürümü ve kopyanın nasıl güncellendiğini gösterir. Arama yalnızca birazdan anlatılan küçük, imzalı dosyayı okur ve sizden hiçbir şey göndermez. Her sürüm, appcast denen küçük bir dosya yayımlar. Bu dosya, açık yarısı uygulamanızda bulunan bir anahtarla imzalıdır ve uygulama başka hiçbir şeye inanmaz: dosyanın gösterdiği disk imajını indirir, hash'ini ve boyutunu denetler, uygulamanın yanına açar, kod imzasını, aynı imzacıdan gelen aynı program olduğunu ve imzalanan sürüm olduğunu denetler. İkisini ancak bundan sonra değiştirir. Bunlardan biri başarısız olursa uygulamanız olduğu gibi kalır, güncelleme anahtarı olmadan yapılmış bir build ise güncellemeyi hiç kabul etmez. Ardından uygulamayı yeniden açın.
-
-**`npx -y appdyno mcp` çalıştıran bir istemci.** npx her açılışta npm registry'sine sorar ve yukarıdaki denetimlerin hiçbiri olmadan son sürüme kendiliğinden geçer. appdyno global olarak kuruluysa npx onun yerine o kurulumu çalıştırır. Bu yüzden bir kez `npm install -g appdyno` çalıştırın: istemcilerinizin çalıştırdığı sürüm artık yalnızca siz `appdyno update` çalıştırdığınızda değişir.
-
-**Güncellemeden sonra.** Çalışan bir MCP sunucusu, istemcisi onu yeniden başlatana kadar eski kodla devam eder, bu yüzden istemciyi yeniden başlatın. Android ajanı ve iOS runner için bir şey gerekmez: ikisi de bir sonraki bağlantıda hash'lerine göre değişir. Yeni bir iOS runner içeren sürüm onu simulator'da ilk kullanımda bir kez indirir ya da derler, derleme birkaç dakika sürer; ayrıntısı [aşağıda](#iphone-veya-simulator).
-
-## Bu Mac'teki istemciler
-
-`appdyno install`, bu Mac'teki istemcileri bulur ve seçtiklerinize appdyno'yu ekler. Yalnızca o tek girdiyi değiştirir, dosyanın yanına yedek bırakır, `--dry-run` ile hiçbir şey yazmaz.
-
-```sh
-appdyno install --dry-run  # neyi değiştireceğini gösterir
-appdyno install            # hangilerine ekleneceğini sorar; --yes hepsini seçer
-```
-
-Ardından istemciyi yeniden başlatın: çoğu listeyi yalnızca açılışta okur. `appdyno install --remove` girdiyi kaldırır.
-
-Bulunamayan bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin. Hepsi aynı komutu çalıştırır:
+Hepsi aynı komutu çalıştırır:
 
 ```json
 { "command": "npx", "args": ["-y", "appdyno", "mcp"] }
 ```
 
-Seçenekler `args` dizisinin sonuna eklenir. Örneğin `"--device", "emulator-5554"` ya da `"--allow-apps", "com.example.app"`. Bkz. [Sunucu seçenekleri](../reference/cli.tr.md#sunucu-seçenekleri).
-
-### Hub'dan
-
-Hub'ın kenar çubuğunun üstündeki **+** menüsünde duran **Telefon Bağla**, telefonu USB hata ayıklama ya da Güven adımlarından tek tek, telefonun söylediğine göre geçirir. Yalnızca elinizdeki telefonun gerektirdiğini sorar, bitince Yapay Zekâ İstemcileri'ni önerir. **Araçlar** bu sunucuyu tek seferde tüm istemcilere ekler: Tüm Yapay Zekâ İstemcilerine Ekle önce satırları gösterir.
-
-Hub'ın kenar çubuğundaki **Yapay Zekâ İstemcileri**, buradaki her istemciyi gerçek durumuyla listeler:
-
-| ne der                                           | anlamı                                                                             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Son çağrı, ne zaman olduğuyla                    | burada gerçekten bir araç çağırdı. Şu an çalışıp çalışmadığı bilinmez              |
-| Eklendi, yeniden başlatın                        | girdisi yerinde, henüz çağrı gelmedi                                               |
-| Eklenmedi                                        | bu Mac'te var, appdyno'ya ait bir şey yok                                          |
-| Ayar dosyası düzenlenemiyor                      | `install` okuyamadığı dosyaya dokunmaz, nedenini söyler                            |
-| Bu Mac'te kurulu değil                           | burada dosyası ya da klasörü yok ve Bu Mac'te Yok altında listelenir: bir kez açın |
-| Tarayıcıda çalışır: burada eklenecek bir şey yok | bkz. [Tarayıcıdaki istemciler](#tarayıcıdaki-istemciler)                           |
-
-**Ekle** ve **Kaldır**, `appdyno install` kodunu kullanır. Önce satırların tam hali görünür, ikinci tıklamaya kadar hiçbir şey yazılmaz. Yalnızca o girdi değişir, dosyanın yanında yedek kalır. **Geri Al** yalnızca o girdiyi, seçenekleriyle birlikte eski haline döndürür; yedeği geri yüklemez, çünkü istemci o arada dosyasını yazmış olabilir.
-
-**Test Et** dört şeyi sırayla denetler ve her birini bulduğu anda kendi satırında söyler: Appdyno istemcinin ayar dosyasında kayıtlı mı, o kaydın çalıştırdığı başlayıp araçlarını listeliyor mu, istemci en son ne zaman araç çağırdı ve okuyabileceği boşta bir cihaz var mı. Buraya kadar cihazları yalnızca listeler, hiçbirine dokunmaz. O cihazın adının yanındaki **Ekranını Oku**, yalnızca o ekranı istemcinin kendi sunucusuna okutur; bu da cihaza giden yolun bütünüyle çalıştığını gösterir. Cihaz, kenar çubuğunda en son seçtiğinizdir; o boşta değilse çalışan ve kimsenin tutmadığı bir simulator ya da emulator'dır, seçmediğiniz bir telefon asla değildir. Bir adım başarısız olursa Test Et hangisi olduğunu ve sırada ne yapılacağını söyler. Kendi çağrıları istemcinin çağrısı sayılmaz. Tarayıcıdaki bir istemci için bu Mac'teki sunucudan araçlarını ister ve ekran okumaz, çünkü bir çağrı sunucuyu istemcinizden alırdı.
-
-Dock'tan açılan istemci, Dock'un verdiği kısa `PATH` ile denenir; bir komutu adıyla çalıştıran kayıt orada denenmeden başarısız sayılır ve yanında, komutun tam yolunu ve Node'lu bir `PATH` yazan Güncelle durur. Terminalden başlayan bir istemci terminalinizin `PATH`'i ile denenir: uygulama onu bir kez giriş kabuğunuza sorar, böylece Homebrew'un, nvm'in, mise'ın, Volta'nın ya da Bun'ın koyduğunu bulur. Yine bulamadığı bir komutu adıyla ve nerelere baktığıyla söyler.
-
-Bunu nasıl bilir: sunucu her istemci için verdiği adı ve sürümü, stdio mu HTTP mi kullandığını ve son çağrısının zamanını `~/Library/Caches/appdyno/clients` altında tutar; gönderdiği hiçbir şeyi tutmaz. Listede olmayan bir istemci de çağırdığında kendi satırını alır. Adlar, çağrı yapılabilen yerlerde istemcinin kendi çağrısından okundu: bkz. [Neyle denendi](#neyle-denendi). Bir istemciyi kaldırmak çağrılarını da unutturur.
-
-İstemcinin verdiği ad, bir cihazı yönetirken durum kapsülünde de görünür.
-
-Kenar çubuğundaki **Yardım** ya da command-?, en son önünüzde açık olan cihaz ve uygulamayla doldurulmuş, hedefe göre istemler sunar; her biri cihaza ne yaptığını söyler.
+Seçenekler `args`'ın sonuna yazılır, `"--device", "emulator-5554"` ya da `"--allow-apps", "com.example.app"` gibi: bkz. [Sunucu seçenekleri](../reference/cli.tr.md#sunucu-seçenekleri).
 
 ### Claude Code
 
@@ -383,113 +309,9 @@ Claude'un sayfaları bir konuda çelişiyor. Yardım makalesi sabit token için 
 
 Bir araç çağrısının yaklaşık 240 saniyesi, bir yanıtın yaklaşık 150.000 karakteri vardır. Claude'un kendi MCP tünelleri, sunucuda OAuth isteyen bir Enterprise önizlemesidir, dolayısıyla appdyno için bir yol değildir.
 
-## Android telefon veya emulator
-
-Android cihazlarla konuşan `adb` aracı gerekir.
-
-1. Kurun. İki yol var: adb'yi appdyno'nun baktığı yere koyan [Android Studio](https://developer.android.com/studio) ya da `appdyno tools install adb --accept-license` ile Google'ın platform-tools paketi; bu seçenek Google'ın koşullarını kabul ettiğinizi söyler.
-2. Telefonda geliştirici seçeneklerini açın: Ayarlar, Telefon hakkında, **Derleme numarası**na (bazı telefonlarda Yapım numarası) yedi kez dokunun. Xiaomi'de bu **OS sürümü**dür.
-3. Ayarlar, Geliştirici seçenekleri altında **USB hata ayıklama**yı açın. Xiaomi'de **USB ile yükle** ve **USB hata ayıklama (Güvenlik ayarları)** da açılmalı.
-4. Kabloyu takın. Telefonun kilidini açın, sorduğu soruya **İzin ver** deyin.
-5. Kontrol: `appdyno devices` telefonu `device` olarak listeler. `unauthorized`, sorunun yanıtlanmadığı anlamına gelir: telefona bakın. Liste boşsa kablo büyük olasılıkla yalnızca şarj kablosudur.
-6. Bir kontrol daha: `appdyno doctor --serial <serial>`.
-
-Telefon yok mu? Android Studio'nun Device Manager'ında sanal bir cihaz oluşturup başlatın. `appdyno devices` onu `emulator-5554` olarak listeler.
-
-appdyno ilk kullanımda cihaza kendi ajanını kurar. Xiaomi her yeni kurulumda ekranda sorar, appdyno da yalnızca kendi başlattığı kurulumda bu tek soruyu yanıtlar. Bkz. [Bir telefona ulaşmak](../reference/tools.tr.md#bir-telefona-ulaşmak).
-
-## iPhone veya simulator
-
-App Store'dan [Xcode](https://apps.apple.com/app/xcode/id497799835) kurun, bir kez açıp sorduklarını onaylayın. Bulunduğunu görmek için `appdyno doctor` çalıştırın.
-
-**Simulator için başka bir şey gerekmez**: ne hesap ne imzalama. Xcode'un Simulator uygulamasıyla açın ya da istemcinizden başlatmasını isteyin. appdyno'nun yardımcısını gerektiren ilk işlem, sürümün derlediği yardımcıyı (1 MB'tan küçük) sürümün GitHub'daki sayfasından indirir ve yalnızca sha256'sı paketin taşıdığıyla aynıysa kullanır. Mac'te hiç yardımcı yokken bu ilk yanıt 5 s'de geldi; yardımcı indirilmeyip derlendiğinde, Xcode'u onu daha önce derlemiş bir Mac'te 21 s'de. Hiç derlememiş bir Mac'te birkaç dakika sürer.
-
-Sürümün yardımcısı kullanılamıyorsa appdyno yardımcıyı derler ve nedenini tek satırda söyler: indirme başarısız olur ya da sha256'sı farklıdır, Mac Intel'dir, Xcode'u sürümünkinden birden fazla ana sürüm uzaktadır ya da indirilen yardımcı başlamaz. Xcode 26.5'in derlediği Xcode 27.2 altında, 27.2'nin derlediği 26.5 altında çalıştı. Sunucuda ya da `appdyno ios build`'de `--no-fetch`, ya da `APPDYNO_NO_FETCH=1`, ağdan hiçbir şey istemez ve derler. `appdyno doctor` buradaki yardımcının indirildiğini mi derlendiğini mi söyler.
-
-İndirme, herkese açık bir dosyanın indirilmesidir ve sizden hiçbir şey göndermez: GitHub isteğin geldiği adresi, dosyanın adından da sürümü ve yardımcının kaynaklarını görür. Telemetri değildir; yardımcı zaten buradaysa hiçbir şey gönderilmez. Yardımcıyı önceden almak için:
-
-```sh
-appdyno ios build
-```
-
-**iPhone** biraz daha fazlasını ister, çünkü telefon yalnızca o telefon için imzalanmış kodu çalıştırır.
-
-1. Kabloyla bağlayın, kilidi açın, sorduğu soruya **Güven** deyin.
-2. Telefonda: Ayarlar, Gizlilik ve Güvenlik, **Geliştirici Modu**, açın. Telefon yeniden başlar ve onay ister. Bu anahtar, telefon Xcode'a bir kez bağlandıktan sonra görünür.
-
-iOS 27 ve sonrasında bu kadarı yeter. Kendisi için imzalanmış bir runner yoksa telefon, üzerine hiçbir şey kurulmadan sürülür: ekranı resminden okunur, telefonun kendi giriş hizmetleriyle dokunulur ve ilk yanıt bunu söyler. Bir okuma, runner'ın 0,1 s'sine karşı yaklaşık 1,5 s sürer; ölçüm için runner gerekir: bkz. [Hiçbir şey kurulmadan bir iPhone](../reference/tools.tr.md#her-platform-neyi-yapabilir). Runner için, ve iOS 26 ile öncesinde:
-
-3. Xcode'da: Settings, Accounts, +, Apple kimliğinizle giriş yapın. Parolayı Xcode saklar; appdyno onu hiç görmez.
-4. `appdyno ios build`. Runner'ı derler ve kabloya bağlı her iPhone için Xcode'un tuttuğu ekiple imzalar, hangisi olduğunu da söyler. Birden çok ekip varsa seçmenizi ister: bkz. [Bir ekiple imzalamak](#bir-ekiple-imzalamak).
-5. İstemcinizden ekranı okumasını isteyin. İlk seferde telefonun kilidi açık kalsın. Geliştiriciye güvenilmediğini söylerse: telefonda Ayarlar, Genel, VPN ve Aygıt Yönetimi, geliştirici, **Güven**.
-6. Kontrol: `appdyno doctor` telefonu uyarısız listeler.
-
-### İmzalama ne demek
-
-appdyno telefona küçük bir test uygulaması, yani runner yükler. iOS onu ancak Apple'dan gelen iki şeyle çalıştırır:
-
-- **kimlik**: geliştirme sertifikanız ve giriş anahtar zincirindeki özel anahtarı
-- **provisioning profile**: kimliği, bu telefonu ve uygulama kimliğini adıyla yazan bir dosya
-
-appdyno kurulu bir profili ya da Xcode'un daha önce appdyno için yaptığı bir profili bulur. Anahtar zincirinin revoked ya da expired diye listelediği bir kimliği ve süresi dolmuş bir profili atlar; geriye hiçbiri kalmazsa yanıtı atladığı her birini nedeniyle söyler. Uyan yoksa, telefon için bir uygulama derlediğinizde Xcode'un yaptığı gibi, ekibin hesabıyla bir tane yapmasını Xcode'dan ister. `appdyno doctor` yalnızca okur: ilk oturumun ne yapacağını söyler, hiçbir şey yapmaz.
-
-### Bir ekiple imzalamak
-
-Runner'ı imzalayan ekip, bu sırayla: bir programın verdiği (`signing: { team }`), `APPDYNO_IOS_TEAM`, ya da sizin seçtiğiniz:
-
-```sh
-appdyno ios team             # saklanan ekip ve Xcode'un tuttuğu ekipler, kimlikleriyle
-appdyno ios team ABCDE12345  # bundan sonra bununla imzala
-appdyno ios team --forget
-```
-
-Bunların hiçbiri yoksa appdyno, Xcode hesaplarının tuttuğu tek ekibi kullanır, bunu bir kez söyler ve saklar. Birden çok ekip varsa asla tahmin etmez: yanıt kimliklerini listeler ve seçmenizi ister. Bir ekibin kimliği 10 karakterdir; `appdyno ios team` onları listeler, adlarını değil. appdyno'yu başlatan istemci kabuğunuzun değişkenlerini görmez: bir değişken girdinin `env` alanına yazılır.
-
-Xcode runner'ın profilini bu telefon için yapar ve telefonu ekibe kaydeder. appdyno profili ekibin kendi uygulama kimliğiyle, `dev.appdyno.runner.` ve küçük harfle ekip kimliğiyle ister, çünkü bir uygulama kimliği tek bir ekibindir: ücretli bir ekibin Xcode'u bunun yerine bir yıl süren wildcard ekip profilini verdi; ücretsiz bir Personal Team'inki 7 gün sürer. Bir oturum telefonu açtığında profilin bir günden az süresi kalmışsa appdyno onu Xcode'dan yeniden ister; daha yenisi gelirse runner'ı yeniden imzalar ve bunu tek satırda söyler, gelmezse hâlâ imzalayan profille devam eder, nedenini söyler ve bir sonraki oturumda yeniden ister. Xcode hesabın sınırlarından birine, örneğin ücretsiz ekibin 7 günde 10 yeni uygulama kimliğine takılırsa, yanıt Xcode'un satırını aktarır ve sınırın ne olduğunu söyler. Ücretsiz bir ekibin runner'ı ilk kez başlarken telefon, geliştiricisine güvenene kadar onu reddedebilir: yanıt nerede güvenileceğini söyler, Telefon Bağla da adımı gösterir.
-
-Bu, iOS 27.2'deki bir iPhone'da ücretli bir ekiple çalıştırıldı: profili Xcode yaptı, onunla imzalanan runner yanıt verdi, bir yenileme de Xcode'a yeniden sordu. Ücretsiz bir Apple kimliği henüz denenmedi, süresinin gerçekten sonuna yaklaşmış bir profil de.
-
-### Ücretli Apple Developer hesabıyla, wildcard profil
-
-Xcode'da hesap gerektirmeyen yol budur.
-
-1. Xcode, Settings, Accounts, ekibiniz, Manage Certificates, +, **Apple Development**.
-2. [developer.apple.com](https://developer.apple.com/account/resources/devices/list) adresinde Devices altına telefonun kimliğini ekleyin.
-3. Identifiers altına **Wildcard** türünde, `*` değerli bir App ID ekleyin.
-4. Profiles altına **iOS App Development** ekleyin, wildcard kimliği, sertifikanızı ve telefonu seçin. İndirip çift tıklayın.
-5. Kontrol: `appdyno doctor`.
-
-Telefona birden çok ekibin profili uyuyorsa, ekibini `appdyno ios team` ile belirtene kadar hiçbiri alınmaz.
-
-### Profili kendiniz belirtmek
-
-Derleme makinesi ya da birden çok profil olan bir Mac için:
-
-```sh
-export APPDYNO_IOS_PROFILE=/path/to/runner.mobileprovision
-export APPDYNO_IOS_KEYCHAIN=/path/to/build.keychain-db
-export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
-```
-
-Böyle belirtilen bir profil olduğu gibi kullanılır, hiç yeniden yapılmaz: bir saatten az süresi kaldığında hiçbir şey imzalamaz ve yanıt bunu söyler.
-
-## Hedefler
-
-Üç hedef, bir ajana gereken çağrıları sırasıyla MCP prompt'ları olarak verir: `reproduce_bug`, `check_slowdown` ve `make_regression_test`. Prompt gösteren bir istemci bunları appdyno altında listeler. Birini istemek o hedefi kullanılan cihazda, ya da `device`'ın adını verdiği cihazda açar, `app`'in adını verdiği uygulamayı `use_device` gibi seçer ve adımlarıyla yanıt verir: her çağrı argümanları doldurulmuş olarak, adımın bittiğini ne gösterdiği ve hangi adımların bir kişiye ait olduğu. `app` uygulamayı, `measure` `check_slowdown`'ın neyi ölçtüğünü (`launch`, `scroll` ya da bir `.flow` dosyası), `flow` da `make_regression_test`'in üzerinde çalıştığı dosyayı adlandırır: bu ikisinin her biri yalnızca kendininkiyle başlar. Bir prompt araç listesinde yer almaz, bu yüzden hiç istemeyen bir istemci bunun için hiçbir şey ödemez. `--toolsets` ile başlatılan bir sunucu, araçlarını listelediği her hedefi sunar: `reproduce_bug` `core`, `device`, `evidence` ve `network` gruplarını, `check_slowdown` `device`, `evidence` ve `perf` gruplarını, `make_regression_test` de `core`, `device` ve `evidence` gruplarını ister.
-
-Prompt'u olmayan bir istemci aynı metni komut satırından alır:
-
-```sh
-appdyno goal reproduce_bug --device emulator-5554
-appdyno goal check_slowdown --measure launch --app com.example.shop
-appdyno goal make_regression_test --flow flows/checkout.flow
-```
-
-Bir hedef ürettiklerini projede bir klasörde, `appdyno-repro`, `appdyno-perf` ya da `appdyno-test` içinde başladığı zamanın adıyla tutar; projeye yazamadığı yerde appdyno'nun durum klasöründe. Bir adım, bıraktığı şey orada olduğunda biter ve bu cihazdan ve klasörden okunur: çalışan bir flight recorder, flow olarak okunan bir `repro.flow`, flow son değiştiğinden beri geçen iki çalıştırma. Hiçbir adım biri bitti dediği için işaretlenmez; yalnızca bir kişinin sözü olan adımlar, CI komutunu almak gibi, böyledir. Bir cihazda aynı anda bir hedef açıktır: başka birini ya da aynısını başka bir `flow`, `measure` veya `app` ile istemek hiçbir şey açmaz ve neyin açık olduğunu söyler. Aynısını yeniden istemek onunla devam eder, biten adımları işaretli olarak; `new`'i `yes` yapmak (komut satırında `--new`) açık olanı kapatır ve istenen hedefi başlatır. Reproduce a bug, klasörüne bir `record_session` `write` ile biter; bu, yeniden üretmenin sayfasını ve `run.json`'unu yazar (bkz. [Kanıt](evidence.tr.md)); böylece bir ajanın bıraktığı klasör, bir kişinin hub'da İncele ve Paylaş ile bıraktığının aynısıdır. **Bu değişiklik uygulamayı yavaşlattı mı?**, çalıştırmalarını hedefi üstlenen sunucunun baseline'larına, projesindeki `.appdyno/perf`'e ya da `APPDYNO_PERF_DIR`'in gösterdiği yere göre değerlendirir: hub'ın Karşılaştır ve Nedenini Bul düğmeleri onları, hub nereden açılmış olursa olsun, orada okur.
-
-Bir adım bir cihazın yaptığı bir şeyi adlandırdığında metin, [Araçların nasıl test edildiği](../reference/tools-tested.tr.md) sayfasının o tür cihazda bunun bir çalıştırmasını kaydedip kaydetmediğini söyler, "the flight recorder: verified on an emulator, 2026-11-17" gibi; ya da kodun desteklediğini ve henüz bir çalıştırma kaydedilmediğini, "the flight recorder: supported, not yet run on an iPhone" gibi.
-
 ## Çalışmıyorsa
+
+Bir cihazla, telefonla ya da araçla ilgili bir ileti [Sorun giderme](troubleshooting.tr.md) sayfasındadır. Bir istemcinin appdyno'ya ulaşmasını engelleyenler buradadır.
 
 ### Uygulama npx'i veya adb'yi bulamıyor
 
@@ -519,24 +341,19 @@ Yapay Zekâ İstemcileri'ndeki Ekle ve Güncelle bunu Dock'tan açılan bir iste
 
 ### Diğer durumlar
 
-| gördüğünüz                                                | anlamı ve yapılacak                                                                                                                                                                                                         |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| istemci araç göstermiyor, hata da vermiyor                | yeniden başlatın, çoğu listeyi bir kez okur. Sonra loguna bakın ve `appdyno doctor` çalıştırın                                                                                                                              |
-| `no connected device this server may drive`               | `appdyno devices` hiçbir cihaz listelemiyor ya da `--allow-devices` onu dışarıda bırakıyor                                                                                                                                  |
-| `more than one device this server may drive`              | istemcinize hangi cihazı kullanacağını söyleyin ya da girdiye `--device` ekleyin                                                                                                                                            |
-| `is held by pid ...`                                      | o cihazı başka bir program kullanıyor. Durdurun ya da `--share` kullanın                                                                                                                                                    |
-| `no signing for the iPhone runner`                        | bkz. [iPhone veya simulator](#iphone-veya-simulator)                                                                                                                                                                        |
-| `DEVICE_LOCKED`                                           | `list_devices` bir parolanın kayıtlı olduğunu söylüyorsa `set_device unlock`; değilse kişiden telefonun kilidini açmasını ya da parolasını vermesini isteyin ve onu `set_device passcode` ile kaydedin. Asla tahmin etmeyin |
-| iOS'ta ilk çağrı hata veriyor ya da zaman aşımına uğruyor | runner hâlâ derleniyor, istemci vazgeçti: `appdyno ios build` çalıştırıp yeniden deneyin                                                                                                                                    |
-| Codex'te çağrı 60 saniyede kesiliyor                      | [girdiye](#codex-ve-chatgpt-masaüstü-uygulaması) `tool_timeout_sec` ekleyin                                                                                                                                                 |
-| ChatGPT'de çağrı 120 saniyede kesiliyor                   | Secure MCP Tunnel'ın sınırı, artırılamaz: daha kısa bir işlem seçin ya da masaüstü uygulamasını kullanın                                                                                                                    |
-| Claude'da çağrı 4 dakika civarında kesiliyor              | barındırılan sürümün sınırı. Daha kısa bir işlem seçin ya da Claude Code kullanın                                                                                                                                           |
-| HTTP sunucusunda `401`                                    | token yok ya da yanlış. Token gönderemeyen istemcide token adreste olmalı                                                                                                                                                   |
-| `403 requests from ... are not accepted`                  | bir web sayfası ya da bu sunucuya ait olmayan `Origin` başlığı gönderen bir istemci. Değeri sunucunun logunda yazar                                                                                                         |
-| `409 this server serves one client at a time`             | iletide adı geçen başka bir istemci tutuyor. Son çağrısından 10 dakika bekleyin ya da sunucuyu yeniden başlatın                                                                                                             |
-| `address already in use`                                  | port dolu: başka bir port seçin                                                                                                                                                                                             |
-| bağlayıcı eklenmiyor ya da araç görmüyor                  | `curl -i -X POST https://<your tunnel>/mcp` 401 vermeli. Başka bir yanıt, tünelin sunucuya ulaşmadığını gösterir                                                                                                            |
-| bağlayıcı çalışıyordu, artık çalışmıyor                   | sunucu üretilmiş bir token ile yeniden başladı ya da tünelin adresi değişti. `APPDYNO_HTTP_TOKEN` saklayın, adlandırılmış tünel kullanın                                                                                    |
+| gördüğünüz                                                | anlamı ve yapılacak                                                                                                                      |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| istemci araç göstermiyor, hata da vermiyor                | yeniden başlatın, çoğu listeyi bir kez okur. Sonra loguna bakın ve `appdyno doctor` çalıştırın                                           |
+| iOS'ta ilk çağrı hata veriyor ya da zaman aşımına uğruyor | runner hâlâ derleniyor, istemci vazgeçti: `appdyno ios build` çalıştırıp yeniden deneyin                                                 |
+| Codex'te çağrı 60 saniyede kesiliyor                      | [girdiye](#codex-ve-chatgpt-masaüstü-uygulaması) `tool_timeout_sec` ekleyin                                                              |
+| ChatGPT'de çağrı 120 saniyede kesiliyor                   | Secure MCP Tunnel'ın sınırı, artırılamaz: daha kısa bir işlem seçin ya da masaüstü uygulamasını kullanın                                 |
+| Claude'da çağrı 4 dakika civarında kesiliyor              | barındırılan sürümün sınırı. Daha kısa bir işlem seçin ya da Claude Code kullanın                                                        |
+| HTTP sunucusunda `401`                                    | token yok ya da yanlış. Token gönderemeyen istemcide token adreste olmalı                                                                |
+| `403 requests from ... are not accepted`                  | bir web sayfası ya da bu sunucuya ait olmayan `Origin` başlığı gönderen bir istemci. Değeri sunucunun logunda yazar                      |
+| `409 this server serves one client at a time`             | iletide adı geçen başka bir istemci tutuyor. Son çağrısından 10 dakika bekleyin ya da sunucuyu yeniden başlatın                          |
+| `address already in use`                                  | port dolu: başka bir port seçin                                                                                                          |
+| bağlayıcı eklenmiyor ya da araç görmüyor                  | `curl -i -X POST https://<your tunnel>/mcp` 401 vermeli. Başka bir yanıt, tünelin sunucuya ulaşmadığını gösterir                         |
+| bağlayıcı çalışıyordu, artık çalışmıyor                   | sunucu üretilmiş bir token ile yeniden başladı ya da tünelin adresi değişti. `APPDYNO_HTTP_TOKEN` saklayın, adlandırılmış tünel kullanın |
 
 ## Neyle denendi
 

@@ -1,136 +1,62 @@
-# Connecting a client
+# Connect appdyno to your coding agent, client by client
 
 [Türkçe](clients.tr.md)
 
-appdyno runs on your Mac, beside the phone or simulator it drives. A client is the app you talk to, such as Claude Code or Cursor, and it reaches appdyno by MCP, the Model Context Protocol. This page says how to join the two, client by client, and how to get a phone ready from nothing. What each client offers was read from its own documentation on 2026-11-04. They change often, so if a menu has moved, trust the client's page. Phone settings are named as stock Android and iOS name them; a maker or a version may name them otherwise.
+Add appdyno to the app you talk to your agent in, such as Claude Code or Cursor. The app then starts it by itself, over MCP.
 
-Most clients start appdyno themselves on your Mac, and once it is installed that needs no network. There is one exception: without the Mac app, the first Android trace downloads its trace processor, once. A client that lives in a browser cannot start anything on your Mac, and that is the hard case.
+| client                                      | how it reaches appdyno                         | start at                                                                |
+| ------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| Claude Code, Claude Desktop                 | runs it on your Mac                            | [Claude Code](#claude-code), [Claude Desktop](#claude-desktop)          |
+| Codex, the ChatGPT desktop app              | runs it on your Mac                            | [Codex and the ChatGPT desktop app](#codex-and-the-chatgpt-desktop-app) |
+| Cursor, VS Code, Devin Desktop, Antigravity | runs it on your Mac                            | [Client by client](#client-by-client)                                   |
+| Gemini CLI, Zed, opencode, Cline            | runs it on your Mac                            | [Client by client](#client-by-client)                                   |
+| ChatGPT in a browser                        | a tunnel you run, on Business, Enterprise, Edu | [ChatGPT in a browser](#chatgpt-in-a-browser)                           |
+| Claude in a browser, on a phone, in Cowork  | a tunnel you run                               | [Claude in a browser](#claude-in-a-browser)                             |
 
-| client                                      | how it reaches appdyno                         | start at                                      |
-| ------------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
-| Claude Code, Claude Desktop                 | runs it on your Mac                            | [Clients on this Mac](#clients-on-this-mac)   |
-| Codex, the ChatGPT desktop app              | runs it on your Mac                            | [Clients on this Mac](#clients-on-this-mac)   |
-| Cursor, VS Code, Devin Desktop, Antigravity | runs it on your Mac                            | [Clients on this Mac](#clients-on-this-mac)   |
-| Gemini CLI, Zed, opencode, Cline            | runs it on your Mac                            | [Clients on this Mac](#clients-on-this-mac)   |
-| ChatGPT in a browser                        | a tunnel you run, on Business, Enterprise, Edu | [ChatGPT in a browser](#chatgpt-in-a-browser) |
-| Claude in a browser, on a phone, in Cowork  | a tunnel you run                               | [Claude in a browser](#claude-in-a-browser)   |
+Then get a device ready: [an iOS simulator](ios-simulator.md), [an Android emulator](android-emulator.md), [an iPhone](iphone.md) or [an Android phone](android-phone.md).
 
-Then get your device ready: [Android](#an-android-phone-or-emulator), [iPhone or simulator](#an-iphone-or-a-simulator). If something fails, see [When it does not work](#when-it-does-not-work).
+Each client's menus are as its own documentation named them on 2026-11-04. If a menu has moved, trust the client's page.
 
-## Install appdyno
-
-The Mac app is for most people, and needs no terminal. The npm package is for CI and for developers. Both run the same code.
-
-### The Mac app
-
-You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node, and the app itself needs no Xcode: it carries its own Node, the Android agent and its window. An iOS simulator or an iPhone still needs Xcode, and Android needs adb, as below.
+## Add appdyno to your client
 
 ```sh
-brew install --cask fatihcimen/appdyno/appdyno
+npx -y appdyno install --dry-run  # shows what it would change
+npx -y appdyno install            # asks which clients; --yes takes all of them
 ```
 
-Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications. Then:
+It finds the clients on this Mac and changes only appdyno's own entry in each file, with a backup beside it. This is what it says for one client:
 
-1. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, the hub's room shows a welcome with the three first steps, each with the button that does it and a tick once it is done, wherever you did it: run a device, connect your AI client, try a prompt. Skip puts it away, and Help → Welcome shows it again.
-2. If you want an AI client to drive your devices, open AI Clients in the sidebar and choose Add beside the one you use. Restart that client, and ask it to list the devices. The app works without one.
-
-**The first open.** A release is signed with a Developer ID and notarized by Apple, so a double click opens it. macOS asks once whether to open an app from the internet: click Open.
-
-**A build that is not notarized**, such as one made from a checkout and copied to another Mac, will not open with a double click. On macOS 15 and later macOS says it could not verify the app: click Done, then open System Settings, Privacy & Security, scroll down, click Open Anyway and enter your password. On macOS 13 and 14, Control-click the app, choose Open, and confirm. Either is asked once.
-
-**Android** needs adb, which the app does not carry: Google's terms keep it out, and it holds LGPL code. In the menu bar, Get adb for Android downloads Google's own platform-tools, 16 MB, and checks them against a pinned hash, once you accept Google's terms. If Android Studio or `ANDROID_HOME` already gives you adb, the app uses that, and the item does not appear.
-
-**In the menu bar**, Add to PATH makes `appdyno` work in every terminal, with a link at `/usr/local/bin/appdyno`, and macOS may ask for your password. Add to All AI Clients shows what it would change and does what `appdyno install` does. If you move the app, your clients and the link follow it the next time you open it.
-
-### The npm package
-
-You need a Mac, or Linux for Android alone (see [On Linux](../../README.md#on-linux)), and Node 22 or newer. Check with `node --version`; if it says "command not found", install the LTS from [nodejs.org](https://nodejs.org/).
-
-```sh
-npm install -g appdyno     # installs the appdyno command
-appdyno doctor             # says what is here and what is missing
+```text
+Gemini CLI: added to /Users/you/.gemini/settings.json
+restart a client for it to see the change
 ```
 
-`npx -y appdyno install` adds appdyno to your clients with nothing installed first, but then every client start asks npm for the latest release, unverified: see [Keep appdyno current](#keep-appdyno-current). To build appdyno from a checkout, see [CONTRIBUTING.md](../../CONTRIBUTING.md).
+Restart the client: most read their list only when they start. Then ask it to list the devices.
+
+`npx -y appdyno install --remove` takes the entry out. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
+
+You need Node 22 or newer. With no Node, use [the Mac app](mac-app.md), which carries its own and adds the clients with a click.
 
 ## Keep appdyno current
 
-`appdyno update` moves to a newer release. The command line and the MCP server never look for one by themselves, as a look is a network call and appdyno has no telemetry. The Mac app looks, as below.
+With `npx -y appdyno`, a client asks npm for the latest release at each start. To choose yourself when it changes, install appdyno once; the client then runs that install:
 
 ```sh
-appdyno update --check     # what is installed, what is latest, what would happen; changes nothing
-appdyno update             # verifies the latest release, then upgrades to it
+npm install -g appdyno
+appdyno update             # moves to the latest release, verified first
 ```
 
-It verifies before anything on your Mac changes, and there is no flag to skip this. The exact version goes into a temporary folder with none of its scripts run, and `npm audit signatures` checks it there. npm must have verified a provenance attestation for that release itself, not only for a dependency, and the attestation must say the release was built from appdyno's own repository. Otherwise the release is refused, with a code and a hint, and your version stays.
+[Updating](updating.md) has the rest.
 
-This takes npm 11.12 or newer, even if pnpm installed appdyno, because older versions do not say which package they verified. Node 22 comes with an older one, so run `npm install -g npm@latest` first.
+## Client by client
 
-It then upgrades with whatever installed appdyno. npm installs the tarball it verified, from its own cache; pnpm is told that exact version and npm's own registry (`npm config get registry`), so a mirror of pnpm's own settings is not asked. `appdyno doctor` shows which, with the version and the folder.
-
-| installed with               | `appdyno update`                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| `npm install -g`, any prefix | upgrades with npm, in that prefix, from the copy it just verified               |
-| `pnpm add -g`                | upgrades with pnpm, to that exact version, which pnpm downloads again itself    |
-| the Mac app                  | replaces the app: see below                                                     |
-| another package manager      | refuses: upgrade it with that manager                                           |
-| a one-off `npx`              | refuses: see below                                                              |
-| a source checkout            | refuses: `git pull`, then `pnpm install && pnpm build`                          |
-| anything else                | refuses: upgrade it with what installed it, or install it with `npm install -g` |
-
-A failed install leaves the old version working. `update` never moves to an older version, and never to a prerelease, even when the registry's `latest` points at one.
-
-**The Mac app** updates itself with the same guarantee, with Check for Updates in the Appdyno menu of its window or in its item in the menu bar, or `appdyno update`. It looks for one when it opens, then once a day by the clock, an hour at most after a day has passed or as the Mac wakes, and offers a newer release once, on its window: nothing is installed until you click Install and Restart. Asked by hand, it also says when you are up to date, and why it cannot update a copy run from its disk image. Check for updates automatically, in Settings › General, turns the look off. About Appdyno says the version and how the copy is updated. The look reads only the small signed file described next, and sends nothing of yours. A release publishes a small file, its appcast, signed with a key whose public half is in your app. The app believes nothing else: it downloads the disk image that file names, checks its hash and size, unpacks it beside the app, and checks its code signature, that it is the same program from the same signer, and that it is the version signed. Only then does it swap the two. If any of this fails, your app stays as it was, and a build made with no update key refuses to update at all. Open the app again afterwards.
-
-**A client that runs `npx -y appdyno mcp`.** npx asks the registry at each start and moves to the latest release by itself, with none of the checks above. If appdyno is installed globally, npx runs that install instead. So run `npm install -g appdyno` once: what your clients run then changes only when you run `appdyno update`.
-
-**After an update.** A running MCP server keeps the old code until its client restarts it, so restart the client. The Android agent and the iOS runner need nothing: each is replaced by its hash at the next connection, and a release with a new iOS runner fetches it once on first use on a simulator, or builds it, which takes a few minutes, as [below](#an-iphone-or-a-simulator) says.
-
-## Clients on this Mac
-
-`appdyno install` finds the clients on this Mac and adds appdyno to the ones you pick. It changes that one entry, keeps a backup beside the file, and writes nothing with `--dry-run`.
-
-```sh
-appdyno install --dry-run  # shows what it would change
-appdyno install            # asks which; --yes takes all of them
-```
-
-Restart the client after this: most read their list only when they start. `appdyno install --remove` takes the entry out.
-
-A client that is not found has not created its folder yet: open it once, or add the entry by hand as below. Every one of them runs the same thing:
+Every one of them runs the same command:
 
 ```json
 { "command": "npx", "args": ["-y", "appdyno", "mcp"] }
 ```
 
-Flags go at the end of `args`. For example `"--device", "emulator-5554"`, or `"--allow-apps", "com.example.app"`. See [Server options](../reference/cli.md#server-options).
-
-### From the hub
-
-**Connect a Phone**, in the **+** menu over the hub's sidebar, takes a phone through USB debugging or Trust, one step at a time, by what the phone itself says. It asks only what the phone in your hand needs, and offers AI Clients when it is done. **Tools** adds this server to every client at once: Add to All AI Clients shows the lines first.
-
-**AI Clients** in the hub's sidebar lists every client here, each as it truly stands:
-
-| it says                                | what that means                                                                  |
-| -------------------------------------- | -------------------------------------------------------------------------------- |
-| Last call, with when                   | it has really called a tool here. Whether it runs now is not known               |
-| Added, restart it                      | its entry is there and no call has come yet                                      |
-| Not added                              | it is on this Mac, with nothing of appdyno's                                     |
-| Its settings file cannot be edited     | `install` will not touch a file it cannot read, and says why                     |
-| Not installed on this Mac              | it has no file or folder here, and is listed under Not on This Mac: open it once |
-| Runs in a browser: nothing to add here | see [Clients in a browser](#clients-in-a-browser)                                |
-
-**Add** and **Remove** go by the code of `appdyno install`. The exact lines show first, and nothing is written until the second click. Only that entry changes, and a backup stays beside the file. **Undo** takes that one entry back, flags and all, and does not restore the backup, as a client may have written its file since.
-
-**Test** checks four things in turn, each on a line of its own as it is found: Appdyno is in the client's settings file, what that entry runs starts and lists its tools, when the client last called a tool, and which device is free for it to read. Up to there it only lists the devices and touches none. **Read Its Screen**, beside that device's name, has the client's own server read that one screen, which shows that the whole way to a device works. The device is the one you last chose in the sidebar; otherwise a simulator or an emulator that runs and that nobody holds, never a phone you did not choose. Where a step fails, Test says at which one and what to do next. Its own calls do not count as the client's. For a client in a browser it asks the server on this Mac for its tools and reads no screen, as a call would take the server from your client.
-
-A client opened from the Dock is tried with the short `PATH` the Dock gives it, and an entry that runs a command by name is said to fail there, untried, with Update beside it, which writes the command's full path and a `PATH` with Node. A client a terminal starts is tried with your terminal's `PATH`: the app asks your login shell for it once, so it finds what Homebrew, nvm, mise, Volta or Bun put there. A command it still cannot find is said by name, with where it looked.
-
-How it knows: the server keeps, for each client, the name and version it gave, whether it came over stdio or HTTP, and the time of its last call, in `~/Library/Caches/appdyno/clients`, and nothing it sent. A client that is not in this list still gets a row of its own once it has called. The names were read from each client's own call where one could be made: see [What this was tried on](#what-this-was-tried-on). Taking a client out forgets its calls.
-
-The name a client gave is also what the status capsule says while it drives a device.
-
-**Help** in the sidebar, or command-?, has prompts by goal, filled with the device and app you last had in front, each saying what it does to the device.
+Flags go at the end of `args`, as `"--device", "emulator-5554"` or `"--allow-apps", "com.example.app"`: see [Server options](../reference/cli.md#server-options).
 
 ### Claude Code
 
@@ -383,113 +309,9 @@ Claude's pages disagree on one point. Its help article shows a **Request headers
 
 A tool call has about 240 seconds, and an answer about 150,000 characters. Claude's own MCP tunnels are an Enterprise preview that needs OAuth on the server, so they are not a way in for appdyno.
 
-## An Android phone or emulator
-
-You need `adb`, Android's tool for talking to a device.
-
-1. Install it. Either [Android Studio](https://developer.android.com/studio), which puts it where appdyno looks, or Google's platform-tools, by `appdyno tools install adb --accept-license`, which says you accept Google's terms.
-2. On the phone, turn on developer options: Settings, About phone, tap **Build number** seven times. On a Xiaomi it is **OS version**.
-3. In Settings, Developer options, turn on **USB debugging**. On a Xiaomi turn on **Install via USB** and **USB debugging (Security settings)** too.
-4. Connect the cable. Unlock the phone, and answer **Allow** on the question it asks.
-5. Check: `appdyno devices` lists the phone as `device`. `unauthorized` means the question was not answered: look at the phone. An empty list usually means a charge-only cable.
-6. Check again: `appdyno doctor --serial <serial>`.
-
-No phone? Create a virtual device in Android Studio's Device Manager and start it. `appdyno devices` lists it as `emulator-5554`.
-
-appdyno installs its own agent on the device the first time it is used. A Xiaomi asks on its screen before each new install, and appdyno answers that one question for an install it started. See [Reaching a phone](../reference/tools.md#reaching-a-phone).
-
-## An iPhone or a simulator
-
-Install [Xcode](https://apps.apple.com/app/xcode/id497799835) from the App Store, open it once, and accept what it asks. Run `appdyno doctor` to confirm it was found.
-
-**A simulator needs nothing more**, no account and no signing. Open one with Xcode's Simulator app, or ask your client to boot one. The first action that needs appdyno's helper fetches the one its release built, under 1 MB, from the release's page on GitHub, and uses it only if its sha256 is the one the package carries. With no helper on the Mac, that first answer came in 5 s, and in 21 s when the helper was built instead, on a Mac whose Xcode had built it before; one that never has takes a few minutes.
-
-appdyno builds the helper, and says why in one line, where the release's cannot be used: the download fails or has another sha256, the Mac is an Intel one, its Xcode is more than one major version from the release's, or the fetched helper does not start. One built by Xcode 26.5 ran under Xcode 27.2, and one built by 27.2 under 26.5. `--no-fetch` on the server or on `appdyno ios build`, or `APPDYNO_NO_FETCH=1`, asks the network for nothing and builds. `appdyno doctor` says whether the helper here was fetched or built.
-
-The fetch is a download of a public file and sends nothing of yours: GitHub sees the address it comes from, and the release and the helper's sources in the file's name. It is not telemetry, and nothing is sent when the helper is already here. To get the helper ahead of time:
-
-```sh
-appdyno ios build
-```
-
-**An iPhone** needs a little more, because a phone only runs code signed for that phone.
-
-1. Connect it by cable, unlock it, and answer **Trust** on the question it asks.
-2. On the phone: Settings, Privacy & Security, **Developer Mode**, on. The phone restarts and asks you to confirm. The switch appears after the phone has been connected to Xcode once.
-
-On iOS 27 and later that is all. With no runner signed for it, the phone is driven with nothing installed on it: its screen is read from its picture and touched by its own input services, and the first answer says so. A read takes about 1.5 s where the runner takes 0.1 s, and measuring needs the runner: see [An iPhone with nothing installed](../reference/tools.md#what-each-platform-can-do). For the runner, and on iOS 26 and earlier:
-
-3. In Xcode: Settings, Accounts, +, and sign in with your Apple ID. Xcode keeps its password; appdyno never sees it.
-4. `appdyno ios build`. It builds the runner and signs it for each iPhone on a cable, with the team Xcode holds, and says which. With more than one team it asks you to choose: see [Signing by a team](#signing-by-a-team).
-5. Ask your client to read the screen. The first time, keep the phone unlocked. If it says the developer is not trusted: on the phone, Settings, General, VPN & Device Management, the developer, **Trust**.
-6. Check: `appdyno doctor` lists the phone with no warning.
-
-### What signing means
-
-appdyno puts a small test app on the phone, the runner. iOS runs it only with two things, both from Apple:
-
-- an **identity**: your development certificate, with its private key in the login keychain
-- a **provisioning profile**: a file that names the identity, this phone, and the app id
-
-appdyno finds a profile that is installed, or one Xcode made for appdyno before. It passes over an identity the keychain lists as revoked or expired, and a profile that has expired; where nothing is left, its answer names each one passed over and why. Where none fits, it asks Xcode to make one with the team's account, as Xcode does when you build an app for the phone. `appdyno doctor` only reads: it says what the first session would make, and makes nothing.
-
-### Signing by a team
-
-The team that signs the runner is, in this order: the one a program gives (`signing: { team }`), `APPDYNO_IOS_TEAM`, or the one you chose:
-
-```sh
-appdyno ios team             # the kept team, and the teams Xcode holds, by their ids
-appdyno ios team ABCDE12345  # sign with this one from now on
-appdyno ios team --forget
-```
-
-With none of these, appdyno uses the only team Xcode's accounts hold, says so once, and keeps it. With several, it never guesses: the answer lists their ids and asks you to choose. A team's id has 10 characters; `appdyno ios team` lists them, and none of their names. A client that starts appdyno does not see your shell's variables, so a variable goes in the entry's `env`.
-
-Xcode makes the runner's profile for this phone, and registers the phone with the team. appdyno asks for it under the team's own app id, `dev.appdyno.runner.` and the id in lower case, as an app id is one team's: a paid team's Xcode gave its wildcard team profile instead, which lasts a year, and a free Personal Team's lasts 7 days. When a session opens the phone and its profile has less than a day left, appdyno asks Xcode for it again; with a newer one it signs the runner anew and says so in one line, and with none it goes on with the one that still signs, says why, and asks at the next session. Where Xcode meets one of the account's limits, as a free team's 10 new app ids in 7 days, the answer quotes Xcode's line and says what the limit is. The first time a free team's runner starts, the phone may refuse it until you trust its developer: the answer says where, and Connect a Phone shows the step.
-
-This was run with a paid team, on an iPhone on iOS 27.2: Xcode made the profile, the runner signed with it answered, and a renewal asked Xcode again. A free Apple ID has not been tried yet, nor a profile really near its end.
-
-### With a paid Apple Developer account, a wildcard profile
-
-The way that needs no account in Xcode.
-
-1. Xcode, Settings, Accounts, your team, Manage Certificates, +, **Apple Development**.
-2. At [developer.apple.com](https://developer.apple.com/account/resources/devices/list), under Devices, add the phone's id.
-3. Under Identifiers, add an App ID, type **Wildcard**, `*`.
-4. Under Profiles, add **iOS App Development**, choose the wildcard id, your certificate and the phone. Download it and double-click it.
-5. Check: `appdyno doctor`.
-
-If profiles of more than one team fit the phone, none is taken until you name its team with `appdyno ios team`.
-
-### Naming a profile yourself
-
-For a build machine, or a Mac with several:
-
-```sh
-export APPDYNO_IOS_PROFILE=/path/to/runner.mobileprovision
-export APPDYNO_IOS_KEYCHAIN=/path/to/build.keychain-db
-export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
-```
-
-A profile named this way is used as it is and never made again: with less than an hour left it signs nothing, and the answer says so.
-
-## Goals
-
-Three goals give an agent the calls it needs in order, as MCP prompts: `reproduce_bug`, `check_slowdown` and `make_regression_test`. A client that shows prompts lists them under appdyno. Asking for one opens that goal on the device in use, or on the one its `device` names, selects the `app` it names as `use_device` does, and answers with its steps: each call with its arguments filled in, what shows the step done, and which steps are a person's. `app` names the app, `measure` what `check_slowdown` measures (`launch`, `scroll`, or a `.flow` file), and `flow` the file `make_regression_test` works on: each of these two begins only with its own. A prompt is not in the list of tools, so a client that never asks for one pays nothing for it. A server started with `--toolsets` offers each goal whose tools it lists: `reproduce_bug` takes `core`, `device`, `evidence` and `network`, `check_slowdown` `device`, `evidence` and `perf`, and `make_regression_test` `core`, `device` and `evidence`.
-
-A client with no prompts gets the same text from the command line:
-
-```sh
-appdyno goal reproduce_bug --device emulator-5554
-appdyno goal check_slowdown --measure launch --app com.example.shop
-appdyno goal make_regression_test --flow flows/checkout.flow
-```
-
-A goal keeps what it makes in a folder of the project, `appdyno-repro`, `appdyno-perf` or `appdyno-test`, under the time it began, or in appdyno's state directory where it may not write in the project. A step is done when what it leaves is there, read from the device and the folder: a flight recorder running, `repro.flow` that reads as a flow, two runs that passed since the flow last changed. Nothing ticks a step because someone said it was done, but the steps that are a person's word, as taking the command for CI. A device has one goal open at a time: asking for another, or for the same one on another `flow`, `measure` or `app`, opens nothing and says what is open. Asking for the same one again goes on with it, its done steps marked, and `new` set to `yes` (`--new` on the command line) closes what is open and begins the goal asked for. Reproduce a bug ends on `record_session` `write` into its folder, which writes the reproduction's page and its `run.json` (see [Evidence](evidence.md)), so the folder an agent leaves is the one a person's Review and Share leaves in the hub. **Did this change slow it down?** holds its runs to the baselines of the server that took the goal up, `.appdyno/perf` in its project or where `APPDYNO_PERF_DIR` says: the hub's Compare and Find Why read them there, wherever the hub was opened from.
-
-Where a step names something a device does, the text says whether [How the tools were tested](../reference/tools-tested.md) records a run of it on that kind of device, as "the flight recorder: verified on an emulator, 2026-11-17", or the code supports it and no run is recorded yet, as "the flight recorder: supported, not yet run on an iPhone".
-
 ## When it does not work
+
+A message about a device, a phone or a tool is in [Troubleshooting](troubleshooting.md). What stops a client from reaching appdyno is here.
 
 ### An app cannot find npx or adb
 
@@ -519,24 +341,19 @@ Add and Update in AI Clients do this for a client opened from the Dock, from the
 
 ### Everything else
 
-| what you see                                  | what it means, and what to do                                                                                                                                                                |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the client lists no tools, and shows no error | restart it: most read their list once. Then look in its log, and run `appdyno doctor`                                                                                                        |
-| `no connected device this server may drive`   | `appdyno devices` lists none, or `--allow-devices` shuts it out                                                                                                                              |
-| `more than one device this server may drive`  | ask your client to use the device you mean, or add `--device` to the entry                                                                                                                   |
-| `is held by pid ...`                          | another program drives that device. Stop it, or use `--share`                                                                                                                                |
-| `no signing for the iPhone runner`            | see [An iPhone or a simulator](#an-iphone-or-a-simulator)                                                                                                                                    |
-| `DEVICE_LOCKED`                               | `set_device unlock` where `list_devices` says a passcode is saved; else ask the person to unlock the phone, or to give its passcode, and save it with `set_device passcode`. Never guess one |
-| a first call on iOS fails or times out        | the runner is still building and the client gave up: run `appdyno ios build`, then try again                                                                                                 |
-| a call stops at 60 seconds in Codex           | add `tool_timeout_sec` [to its entry](#codex-and-the-chatgpt-desktop-app)                                                                                                                    |
-| a call stops at 120 seconds in ChatGPT        | the Secure MCP Tunnel's limit. It cannot be raised: use something shorter, or the desktop app                                                                                                |
-| a call stops at about 4 minutes in Claude     | the hosted limit. Use something shorter, or Claude Code                                                                                                                                      |
-| `401` on the HTTP server                      | no token, or the wrong one. A client that sends none needs the token in the address                                                                                                          |
-| `403 requests from ... are not accepted`      | a web page or a client that sent an `Origin` header not of this server. It is in the server's log                                                                                            |
-| `409 this server serves one client at a time` | another client holds it, as the message says. Wait 10 minutes from its last call, or restart the server                                                                                      |
-| `address already in use`                      | the port is taken: pick another                                                                                                                                                              |
-| a connector will not add, or sees no tools    | `curl -i -X POST https://<your tunnel>/mcp` should give 401. Anything else means the tunnel is not reaching the server                                                                       |
-| a connector worked and now fails              | the server restarted with a generated token, or the tunnel's address changed. Keep `APPDYNO_HTTP_TOKEN`, use a named tunnel                                                                  |
+| what you see                                  | what it means, and what to do                                                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| the client lists no tools, and shows no error | restart it: most read their list once. Then look in its log, and run `appdyno doctor`                                       |
+| a first call on iOS fails or times out        | the runner is still building and the client gave up: run `appdyno ios build`, then try again                                |
+| a call stops at 60 seconds in Codex           | add `tool_timeout_sec` [to its entry](#codex-and-the-chatgpt-desktop-app)                                                   |
+| a call stops at 120 seconds in ChatGPT        | the Secure MCP Tunnel's limit. It cannot be raised: use something shorter, or the desktop app                               |
+| a call stops at about 4 minutes in Claude     | the hosted limit. Use something shorter, or Claude Code                                                                     |
+| `401` on the HTTP server                      | no token, or the wrong one. A client that sends none needs the token in the address                                         |
+| `403 requests from ... are not accepted`      | a web page or a client that sent an `Origin` header not of this server. It is in the server's log                           |
+| `409 this server serves one client at a time` | another client holds it, as the message says. Wait 10 minutes from its last call, or restart the server                     |
+| `address already in use`                      | the port is taken: pick another                                                                                             |
+| a connector will not add, or sees no tools    | `curl -i -X POST https://<your tunnel>/mcp` should give 401. Anything else means the tunnel is not reaching the server      |
+| a connector worked and now fails              | the server restarted with a generated token, or the tunnel's address changed. Keep `APPDYNO_HTTP_TOKEN`, use a named tunnel |
 
 ## What this was tried on
 
