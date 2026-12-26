@@ -82,7 +82,7 @@ describe("a window's Views pane", () => {
     expect(answer).toMatchObject({ op: 'answer', name: 'views', ok: true, platform: 'ios' });
     // when it read, which the pane says
     expect(Math.abs(Number(answer?.read) - Date.now())).toBeLessThan(3_000);
-    expect((answer?.views as unknown[]).length).toBe(3);
+    expect((answer?.views as unknown[] | undefined)?.length).toBe(3);
     const picture = String(answer?.picture);
     expect(statSync(picture).mode & 0o777).toBe(0o600);
     // hidden from view, it reads nothing
@@ -182,7 +182,7 @@ describe("a window's Views pane", () => {
         framework: 'Flutter',
         screen: { w: 1080, h: 2400 },
       });
-      expect((answer?.widgets as { type: string }[])[0]).toEqual({
+      expect((answer?.widgets as { type: string }[] | undefined)?.[0]).toEqual({
         type: 'FixtureApp',
         source: 'main.dart:13',
       });

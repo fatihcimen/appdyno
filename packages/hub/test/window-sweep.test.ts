@@ -410,7 +410,9 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
       notRestored: [],
     });
     // the text cut at 2.0, where it stands on the picture: the screen's other texts kept their size, for a person
-    expect((done?.issues as Told[]).find((f) => f.rule === 'clipped-at-200')).toMatchObject({
+    expect(
+      (done?.issues as Told[] | undefined)?.find((f) => f.rule === 'clipped-at-200'),
+    ).toMatchObject({
       variant: 'text 2.0',
       outcome: 'failed',
       rect: { x: 0, y: 100 / 2400, w: 1, h: 100 / 2400 },
@@ -472,7 +474,9 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
       // a check with settings is judged against the picked file
       const swept = await t.ended({ name: 'auditSweep', settings: ['text'], baseline: file });
       expect(swept).toMatchObject({ sweep: 'done', ok: true });
-      expect((swept?.issues as Told[]).find((f) => f.rule === 'clipped-at-200')).toMatchObject({
+      expect(
+        (swept?.issues as Told[] | undefined)?.find((f) => f.rule === 'clipped-at-200'),
+      ).toMatchObject({
         baseline: 'new',
       });
       // none in appdyno's own state folder, though the hub writes in a folder of it
