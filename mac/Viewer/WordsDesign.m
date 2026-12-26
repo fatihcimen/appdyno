@@ -6,10 +6,10 @@ const MVWordRow MVWordTableDesign[] = {
     // the pane's own, and what the parent tells it as DESIGN_SAY has them
     {"Design", "Tasarım"},
     {"Compare with Design…", "Tasarımla Karşılaştır…"},
+    {"Compare with a design", "Bir tasarımla karşılaştırın"},
     {"Figma frame link or frame file", "Figma çerçevesinin bağlantısı ya da dosyası"},
     {"Compares the screen shown with the frame", "Gösterilen ekranı çerçeveyle karşılaştırır"},
     {"Paste a Figma link or choose a frame's file first", "Önce bir Figma bağlantısı yapıştırın ya da bir çerçeve dosyası seçin"},
-    {"Choose a Frame File…", "Bir Çerçeve Dosyası Seç…"},
     {"Compares the screen shown with the same frame again", "Gösterilen ekranı aynı çerçeveyle yeniden karşılaştırır"},
     {"Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON", "Çerçeve dosyası seçer: Figma'nın JSON'u ya da XML'i, appdyno'nun JSON'u"},
     {"Paste a Figma link here, or drop it on the device.", "Bir Figma bağlantısını buraya yapıştırın ya da cihazın üzerine bırakın."},

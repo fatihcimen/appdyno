@@ -39,9 +39,7 @@ extension String {
   var onSend: (([AnyHashable: Any]) -> Void)?
   var onMark: (([AnyHashable: Any]?) -> Void)?
   var onCompare: (([AnyHashable: Any]?) -> Void)?
-  let head = MVPaneHead(
-    saying: "Paste a Figma link here, or drop it on the device.", refresh: "designAgain", target: nil,
-    action: #selector(again))
+  let head = MVPaneHead(saying: "", refresh: "designAgain", target: nil, action: #selector(again))
   @objc(_list) final let list = MVList()
   final let card = DesignCard()
   private let field = MVSendField("designFrame", frameWords, frameWords, NSNull(), #selector(compareTyped))
@@ -49,6 +47,13 @@ extension String {
   /// Where a link needs a token and none is saved: the words, and Open Settings… beside them.
   private let token = MVPaneStack([], 6)
   private let notes = MVPaneNote("")
+  /// Before the first comparison: what the pane is for, in the middle of its room.
+  @nonobjc private lazy var none: NSView = {
+    let none = MVEmptyState(name: "designNone", symbol: "ruler", acts: [], inPane: true)
+    none.say(
+      MVWord("Compare with a design"), words: MVWord("Paste a Figma link here, or drop it on the device."))
+    return none.room()
+  }()
   @nonobjc private var shown: DesignCompared?
   /// What was last asked to be compared, which Refresh compares again.
   private var asked: String?
@@ -60,9 +65,7 @@ extension String {
     for control in [head.refresh, field, compareButton] as [NSControl?] { control?.target = self }
     head.refresh?.toolTip = MVWord("Compares the screen shown with the same frame again")
     field.delegate = self
-    let choose = MVSymbolButton(
-      named: "designChoose", symbol: "folder", size: 14, label: "Choose a Frame File…", target: self,
-      action: #selector(chooseFile))
+    let choose = MVPlaceButton("Choose File…", "designChoose", self, #selector(chooseFile))
     choose.toolTip = MVWord(fileWords)
     let needs = MVPaneNote("A Figma link needs a token, saved in Settings › Figma. A frame's file needs none.")
     let settings = MVPlaceButton("Open Settings…", "designSettings", self, #selector(openSettings))
@@ -75,9 +78,10 @@ extension String {
     offerOnRows()
     notes.maximumNumberOfLines = 0
     notes.isSelectable = true
-    for later in [token, list, card, notes] { later.isHidden = true }
-    let asks = [head, MVFieldPlate(field, nil), MVPaneFoot([], [choose, compareButton]), token]
-    let stack = MVPaneFill(self, asks + [list, card, notes, MVPaneGap()], 10)
+    for later in [token, head, list, card, notes] { later.isHidden = true }
+    // what came of it stands under what was asked, so that neither the field nor Compare moves as it comes
+    let asks = [MVFieldPlate(field, nil), MVPaneFoot([choose], [compareButton]), token, head]
+    let stack = MVPaneFill(self, asks + [none, list, card, notes, MVPaneGap()], 10)
     card.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
     card.act(self)
     registerForDraggedTypes([.fileURL, .URL, .string])
@@ -135,10 +139,17 @@ extension String {
     field.stringValue = design
     asked = design
     enableCompare()
+    begin()
     head.band.sending(MVWord("Comparing with the design"))
     head.refresh?.busy = true
     sayToken()
     MVPaneSend(self, ["op": "control", "name": "designCompare", "design": design])
+  }
+
+  /// A comparison was asked for, here or by what the parent says of one: the head tells of it from now on.
+  private final func begin() {
+    head.isHidden = false
+    none.isHidden = true
   }
 
   private func chooseFile() {
@@ -231,6 +242,7 @@ extension String {
       posted(answer)
       return
     }
+    begin()
     if answer["ok"] != nil { head.refresh?.busy = false }
     guard (answer["ok"] as? NSNumber)?.boolValue == true, let now = DesignCompared(answer["compared"]) else {
       head.show(answer)
