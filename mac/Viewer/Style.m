@@ -245,6 +245,7 @@ NSTextField *MVWrappedText(NSString *text, MVStyle style) {
 NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says) {
   // what a Mac below 14 has in place of each newer one: a tab, a tile or a menu's item with nothing on it says nothing
   NSString *older = @{
+    @"accessibility": @"figure.arms.open",
     @"cable.connector.slash": @"cable.connector",
     @"gauge.with.dots.needle.33percent": @"gauge.medium",
     @"gauge.with.dots.needle.67percent": @"speedometer",
