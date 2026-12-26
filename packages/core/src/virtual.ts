@@ -1,6 +1,7 @@
 import { statfs } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Platform } from '@appdyno/protocol';
+import type { DeviceFeatures, LeanAsk, LeanFeature } from './lean.js';
 
 /** A simulator or emulator that can be started, whatever its state. */
 export type Startable = {
@@ -12,7 +13,7 @@ export type Startable = {
   model?: string;
   /** Once stopped, this Mac's tools could not start it again: an emulator of another SDK or AVD folder. */
   bootable?: false;
-  /** Made lean: the services a test device does not use are off in it. */
+  /** Lean: services a test device does not use are off in it. */
   lean?: true;
   /** When it was made, in ms since 1970, by its folder on this Mac: the newest is the one a person made last. */
   made?: number;
@@ -40,6 +41,8 @@ export type VirtualCatalog = {
     bytes?: number;
     lean?: true;
   }[];
+  /** What one of a system that says `lean` may have off, each to be kept on by its name. */
+  features?: readonly LeanFeature[];
   /** The bytes free on the disk the systems are kept on, where the driver read them. */
   free?: number;
   /** Why the systems to download are not all listed: a list that could not be read, as offline. */
@@ -65,7 +68,7 @@ export async function freeAt(dir: string): Promise<number> {
 
 /**
  * `fetch`: the person said yes to the system's `fetch`, which is downloaded only then. `full`: a simulator with every
- * service on, where one is made lean otherwise.
+ * service on, where one is made lean otherwise; `keep`: the features that stay on where it is made lean.
  */
 export type NewDevice = {
   name: string;
@@ -73,6 +76,7 @@ export type NewDevice = {
   system: string;
   fetch?: boolean;
   full?: boolean;
+  keep?: readonly string[];
 };
 
 /** Starting and stopping the virtual devices of a driver. */
@@ -92,6 +96,10 @@ export type VirtualDevices = {
   fetchSystem?(id: string): Promise<void>;
   /** Makes one and answers its id; with no `system` on the newest that runs the model, where a driver can tell. */
   create?(device: NewDevice): Promise<string>;
+  /** What one device may have off, and how each stands on it, read from the device. */
+  features?(id: string): Promise<DeviceFeatures>;
+  /** Turns them on and off as asked, a person's own device too, never by itself; answers how each stands then. */
+  setFeatures?(id: string, ask: LeanAsk): Promise<DeviceFeatures>;
   /** What a person runs to remove one that was made: there is no tool for it here. */
   removedBy?(id: string): string;
   /**

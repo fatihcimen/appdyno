@@ -52,6 +52,7 @@ export * from './view-depth.js';
 export * from './view-origin.js';
 export * from './view-planes.js';
 export * from './virtual.js';
+export * from './lean.js';
 export * from './frames.js';
 export * from './measure.js';
 export * from './measure-source.js';
