@@ -239,11 +239,19 @@ static void checkOffRefused(MVDataPane *pane) {
   };
   NSString *on = all();
   [pane showReal:NO];
+  // the file chosen would not open: no word on the read under way
   [pane show:@{@"op": @"answer",
                @"name": @"data",
                @"ok": @NO,
+               @"text": @"the file is gone"}];
+  NSUInteger still = pane.rows.count;
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"ok": @NO,
+               @"unread": @YES,
                @"text": @"the device is gone"}];
   NSString *off = all();
+  MVCheck(@"data: a file refused as real values go off is not taken for the part's own read", still > 0 && !pane.rows.count, [NSString stringWithFormat:@"%lu rows, then %lu", still, pane.rows.count]);
   MVCheck(@"data: real values turned off go though the read that hides them is refused", [on componentsSeparatedByString:@"fixture-real"].count == 4 && ![off containsString:@"fixture-real"], [NSString stringWithFormat:@"on: %@; off: %@", on, off]);
 }
 

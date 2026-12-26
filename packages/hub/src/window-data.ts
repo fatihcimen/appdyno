@@ -218,6 +218,12 @@ async function readOrShut(
   }
 }
 
+/**
+ * Why something was not done. A part's own read says `unread` beside it: the pane tells that from the refusal of an act,
+ * as real values it shows are then not hidden by any read.
+ */
+const refusal = (e: unknown) => ({ ok: false, text: e instanceof Error ? e.message : String(e) });
+
 /** The apps' data as the device reads it, where it can. */
 function dataOf(device: Device): AppData {
   const own = device.apps.data;
@@ -257,8 +263,8 @@ export function windowData(
   const shown = (key: string, value: string) =>
     real || !hiddenPref(policy, key, value) ? cut(value) : '•••';
 
-  const refused = (e: unknown) =>
-    tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
+  const refused = (e: unknown) => tell(refusal(e));
+  const unread = (e: unknown) => tell({ ...refusal(e), unread: true });
 
   const data = () => dataOf(device);
 
@@ -333,7 +339,7 @@ export function windowData(
   };
   const screens = settledScreens(
     o.latest,
-    () => void read(shownPart, true).catch(refused),
+    () => void read(shownPart, true).catch(unread),
     () => reading || o.recording() || o.measuring(),
   );
 
@@ -421,7 +427,7 @@ export function windowData(
       if (watched && !m.on) real = false;
       if (watched) screens.on(m.on);
       const done = watched ? (m.on ? read('files') : Promise.resolve()) : act?.(m);
-      void done?.catch(refused);
+      void done?.catch(watched || (m.op === 'control' && m.name === 'dataRead') ? unread : refused);
       return true;
     },
 
