@@ -22,14 +22,32 @@ function heldBy(name: string, value: string, key: RegExp) {
   });
 }
 
+/** A text that is a form from its start, and what stands between two of its fields: a line's end where each has its own. */
+const FORM = /^[^\s&=?#/"<>{}]*=/;
+const NEXT = /([&\n])(?=[^\s&=?#/"<>{}]*=)/;
+
+/** A form's body with the value of each field that is a credential's hidden to the next field, whatever it holds. */
+function fieldsHidden(text: string, key: RegExp) {
+  if (!FORM.test(text)) return text;
+  return text
+    .split(NEXT)
+    .map((field) => {
+      const at = field.indexOf('=') + 1;
+      const value = field.slice(at);
+      if (at === 0 || !heldBy(field.slice(0, at - 1), value.trim(), key)) return field;
+      return `${field.slice(0, at)}•••${value.endsWith('\r') ? '\r' : ''}`;
+    })
+    .join('');
+}
+
 /**
- * A text with each value that stands under a credential's key hidden, of a body that is JSON (`credentialsHidden`) or a
- * form sent in parts: there a part's whole value to the next part, or to the end of a form that was cut, and in a part
+ * A text with each value that stands under a credential's key hidden, of a body that is JSON (`credentialsHidden`), a form
+ * (`fieldsHidden`) or one sent in parts: there a part's whole value to the next part, or to the end of a form that was cut, and in a part
  * that is JSON as in such a body. `key`: as `credentialKey` makes it.
  */
 export function partsHidden(text: string, key: RegExp) {
   const line = FIRST_LINE.exec(text)?.[1];
-  if (line === undefined) return credentialsHidden(text, key);
+  if (line === undefined) return credentialsHidden(fieldsHidden(text, key), key);
   return `\n${text}`
     .split(`\n${line}`)
     .map((part) => {

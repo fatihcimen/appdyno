@@ -139,6 +139,49 @@ describe('a field named in brackets', () => {
   });
 });
 
+/** A HAR may give a form by its fields alone, each value as it was typed. */
+describe('the fields of a form', () => {
+  const typed = [
+    'my pass phrase',
+    "a)b'c,d;e}",
+    'a&b',
+    'a&b=c',
+    '-----BEGIN KEY-----\nTUlJ\nQUJD==\n-----END KEY-----',
+  ];
+
+  it.each(typed)('are each hidden to their end in what is read of a HAR: %j', (value) => {
+    for (const name of ['password', 'user[password]', 'X-User', 'Client Secret', 'token[0]']) {
+      const params = [
+        { name: 'city', value: 'New York' },
+        { name, value },
+        { name: 'note', value: 'a & b' },
+      ];
+      const { requestBody = '' } = detailOf({ request: { postData: { params } } });
+      const shown = clean(requestBody);
+      expect(shown).toBe(`city=New York&${name.replace(' ', '%20')}=•••&note=a & b`);
+    }
+  });
+
+  it('are left where they are no credential’s, and JSON in one is read as it is', () => {
+    for (const text of [
+      'city=New York&token=null&pin=12\r\n',
+      'q=a&b&c=d e',
+      'level=info user Ada\nn=1',
+      '=&=&a',
+      'https://x.test/?a=b c',
+    ])
+      expect(clean(text)).toBe(text);
+    const json = '{\n "token": {"a": ["abc"]},\n "n": 1\n}';
+    expect(clean(`n=1&v=${json}`)).toBe('n=1&v={\n "token": "•••",\n "n": 1\n}');
+  });
+
+  it('are hidden to the line’s end where each has its own', () => {
+    expect(clean('API_KEY=a b\r\nCITY=New York\nSECRET=c d\n')).toBe(
+      'API_KEY=•••\r\nCITY=New York\nSECRET=•••',
+    );
+  });
+});
+
 /** As most write a query's value, as iOS does, a form, one with its hex in lower case, and a browser. */
 const WRITINGS: Record<string, (text: string) => string> = {
   whole: encodeURIComponent,

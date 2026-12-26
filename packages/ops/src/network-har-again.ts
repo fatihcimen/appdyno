@@ -1,6 +1,14 @@
 import { wholeSize } from './network-kept.js';
 import { messagesAgain } from './network-messages.js';
-import { detailOf, eachEntry, PHASES, queryOf, reasonOf, type HarEntry } from './network-har.js';
+import {
+  detailOf,
+  eachEntry,
+  fieldOf,
+  PHASES,
+  queryOf,
+  reasonOf,
+  type HarEntry,
+} from './network-har.js';
 
 type Clean = (text: string) => string;
 type Pair = { name?: string; value?: string };
@@ -9,6 +17,12 @@ type Pair = { name?: string; value?: string };
 const pairOf = ({ name = '', value = '' }: Pair, clean: Clean, joint: string) => ({
   name,
   value: clean(`${name}${joint}${value}`).slice(name.length + joint.length),
+});
+
+/** A form's field so, a credential's value hidden to its end. */
+const fieldHidden = (field: Pair, clean: Clean) => ({
+  ...pairOf(field, clean, '='),
+  ...(clean(fieldOf(field)).endsWith('=•••') && { value: '•••' }),
 });
 
 /**
@@ -44,7 +58,7 @@ function again(e: HarEntry, clean: Clean) {
           postData: {
             mimeType: sent.mimeType,
             ...(sentText === undefined
-              ? { params: (sent.params ?? []).map((p) => pairOf(p, clean, '=')) }
+              ? { params: (sent.params ?? []).map((p) => fieldHidden(p, clean)) }
               : { text: sentText }),
           },
         }),
