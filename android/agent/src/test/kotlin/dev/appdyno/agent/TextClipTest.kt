@@ -53,6 +53,20 @@ class TextClipTest {
     }
 
     @Test
+    fun aRowPlacedPastItsFrameByItsOwnFreeRoomIsNotCut() {
+        // names centred under their icons, each shown whole, as Compose places them: from the free room of the wider row
+        // they were laid out in, so that their ends run out of their frames
+        val name = listOf(floatArrayOf(121f, 2257f, 140f, 2291f), null, null, null)
+        assertEquals(0, TextClip.hidden("Home", name, floatArrayOf(60f, 2257f, 140f, 2291f)))
+        val longer = listOf(752f, 771.6f, 787.9f, 799.2f, 808.5f, 814f).zipWithNext { l, r -> floatArrayOf(l, 2257f, r, 2291f) }
+        assertEquals(0, TextClip.hidden("Activity", longer + listOf(null, null, null), floatArrayOf(706f, 2257f, 814f, 2291f)))
+        // a row cut at the same edge has no such room before it
+        assertEquals(3, TextClip.hidden("Activity", line(5) + listOf(null, null, null), floatArrayOf(0f, 10f, 45f, 30f)))
+        // nor does what is missing fit in a margin
+        assertEquals(6, TextClip.hidden("Deliveries", line(4) + List(6) { null }, floatArrayOf(-12f, 10f, 36f, 30f)))
+    }
+
+    @Test
     fun onlyLocatedCharactersAreCounted() {
         assertEquals(0, TextClip.hidden("abc", line(1)))
     }
