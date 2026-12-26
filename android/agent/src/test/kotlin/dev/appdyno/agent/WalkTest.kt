@@ -1,0 +1,79 @@
+package dev.appdyno.agent
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WalkTest {
+    private class N(val name: String, val shows: Boolean, vararg val kids: N)
+
+    private fun shown(name: String, vararg kids: N) = N(name, true, *kids)
+
+    private fun hidden(name: String, vararg kids: N) = N(name, false, *kids)
+
+    /** The names a walk of `root` took, in their order, and whether it was cut. */
+    private fun walked(root: N, maxNodes: Int = 5_000, maxDepth: Int = 128, late: () -> Boolean = { false }): Pair<List<String>, Boolean> {
+        val names = mutableListOf<String>()
+        val cut = walk(
+            listOf(root),
+            WalkLimits(maxDepth, maxNodes, late),
+            { it.kids.isNotEmpty() },
+            {
+                names += it.name
+                it.shows
+            },
+            { level -> level.flatMap { it.kids.toList() } },
+        )
+        return names to cut
+    }
+
+    /** A long article: `sections` past the screen, each of a paragraph with links, and the one on it, a caption's link deepest. */
+    private fun article(sections: Int): N {
+        val past = Array(sections) { i -> hidden("s$i", hidden("p$i", hidden("a$i"), hidden("b$i"))) }
+        return shown("page", *past, shown("section", shown("figure", shown("caption", shown("link")))))
+    }
+
+    @Test
+    fun `what shows is read before the limit is spent on what does not`() {
+        val (names, cut) = walked(article(100), maxNodes = 150)
+        assertTrue(cut)
+        assertEquals(150, names.size)
+        assertEquals(listOf("section", "figure", "caption", "link"), names.filter { it in setOf("section", "figure", "caption", "link") })
+    }
+
+    @Test
+    fun `a tree within the limits is read whole, the shown in their order`() {
+        val (names, cut) = walked(article(3))
+        assertFalse(cut)
+        assertEquals(1 + 3 * 4 + 4, names.toSet().size)
+        assertEquals(names.size, names.toSet().size)
+        assertEquals(listOf("page", "s0", "s1", "s2", "section"), names.take(5))
+    }
+
+    /** A page's dialog may hang under a box of no height, which does not show, and a fixed bar under a header scrolled away. */
+    @Test
+    fun `what shows under what does not is read, and what it holds before the rest`() {
+        val portal = hidden("portal", hidden("wrapper", shown("dialog", shown("title"), shown("button", shown("word")))))
+        val past = Array(60) { i -> hidden("s$i", hidden("p$i", hidden("a$i", hidden("b$i")))) }
+        val (names, cut) = walked(shown("page", portal, *past), maxNodes = 190)
+        assertTrue(cut)
+        assertTrue(names.containsAll(listOf("dialog", "title", "button", "word")))
+    }
+
+    @Test
+    fun `the depth limit leaves out what is deeper, shown or not, and says so`() {
+        val (names, cut) = walked(shown("page", hidden("s", hidden("p")), shown("section", shown("deep"))), maxDepth = 2)
+        assertEquals(listOf("page", "s", "section"), names)
+        assertTrue(cut)
+        assertFalse(walked(shown("page", shown("leaf")), maxDepth = 2).second)
+    }
+
+    @Test
+    fun `a walk whose time is over keeps what it read and says it was cut`() {
+        var asked = 0
+        val (names, cut) = walked(article(3), late = { ++asked > 1 })
+        assertTrue(cut)
+        assertEquals(listOf("page", "s0", "s1", "s2", "section"), names.take(5))
+    }
+}

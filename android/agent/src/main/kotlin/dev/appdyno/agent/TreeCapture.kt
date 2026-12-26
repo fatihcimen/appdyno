@@ -180,7 +180,7 @@ object Slide {
  * answers on its UI thread; a busy app interrupts the default prefetch after almost every node, so the
  * walk asks for uninterruptible breadth-first prefetch (one call returns a node and its next descendants)
  * and reads the children of a tree level in parallel (a read of an app that would not go quiet yields to it
- * instead). The cache is cleared first: an in-place screen swap does not always invalidate it.
+ * instead), those of what shows first (`walk`). The cache is cleared first: an in-place screen swap does not always invalidate it.
  */
 class TreeCapture(private val automation: Automation) {
 
@@ -249,49 +249,38 @@ class TreeCapture(private val automation: Automation) {
         val inWindow = ArrayList<Rect?>()
         val tagged = ArrayList<Pair<Int, AccessibilityNodeInfo>>()
         val nodes = ArrayList<CNode>(512)
-        var truncated = false
-        var level: List<Triple<AccessibilityNodeInfo, Int, Int>> = roots.map { (n, w) -> Triple(n, -1, w) }
-        var depth = 0
-        while (level.isNotEmpty()) {
-            val indices = IntArray(level.size)
-            for ((i, item) in level.withIndex()) {
-                if (nodes.size >= maxNodes) {
-                    truncated = true
-                    break
-                }
-                indices[i] = nodes.size
-                onNode?.invoke(nodes.size, item.first)
+        val truncated = walk(
+            roots.map { (n, w) -> Held(n, -1, w) },
+            WalkLimits(maxDepth, maxNodes) { SystemClock.uptimeMillis() - start > budgetMs },
+            { it.node.childCount > 0 },
+            { item ->
+                val n = item.node
+                item.index = nodes.size
+                onNode?.invoke(item.index, n)
                 // a local field of the node, no call to the app: one read tells a test tag and Compose's own nodes
-                val extra = item.first.availableExtraData
-                if (item.first.viewIdResourceName == null && TEST_TAG in extra) tagged += nodes.size to item.first
-                nodes += copy(item.first, item.second, item.third, windows[item.third], inWindow).also { it.flags = it.flags or composeFlag(extra) }
-            }
-            if (truncated || ++depth >= maxDepth || SystemClock.uptimeMillis() - start > budgetMs) {
-                truncated = truncated || level.any { it.first.childCount > 0 }
-                break
-            }
-            level = children(level, indices, prefetch, failedReads)
-        }
+                val extra = n.availableExtraData
+                if (n.viewIdResourceName == null && TEST_TAG in extra) tagged += item.index to n
+                val copied = copy(n, item.parent, item.window, windows[item.window], inWindow).also { it.flags = it.flags or composeFlag(extra) }
+                nodes += copied
+                copied.flags and Flags.VISIBLE != 0
+            },
+            { children(it, prefetch, failedReads) },
+        )
         val unplaced = toRest(windows, nodes, display, inWindow)
         return Capture(windows, nodes, truncated || failedReads.get() > 0, SystemClock.uptimeMillis() - start, display, unplaced, tagged)
     }
 
-    private class Want(val node: AccessibilityNodeInfo, val child: Int, val parent: Int, val window: Int)
+    /** A node the walk holds, its parent's index and its window's; `index`: its own, once it is taken. */
+    private class Held(val node: AccessibilityNodeInfo, val parent: Int, val window: Int) {
+        var index = -1
+    }
 
-    private fun children(
-        level: List<Triple<AccessibilityNodeInfo, Int, Int>>,
-        indices: IntArray,
-        prefetch: Int,
-        failedReads: AtomicInteger,
-    ): List<Triple<AccessibilityNodeInfo, Int, Int>> {
-        val wanted = ArrayList<Want>()
-        for ((i, item) in level.withIndex()) {
-            for (c in 0 until item.first.childCount) wanted += Want(item.first, c, indices[i], item.third)
-        }
+    private fun children(level: List<Held>, prefetch: Int, failedReads: AtomicInteger): List<Held> {
+        val wanted = level.flatMap { item -> (0 until item.node.childCount).map { item to it } }
         // a node the app cannot give (a web view rebuilding its virtual tree) is left out, not fatal
-        val read: (Want) -> AccessibilityNodeInfo? = { w ->
+        val read: (Pair<Held, Int>) -> AccessibilityNodeInfo? = { (of, child) ->
             try {
-                if (Build.VERSION.SDK_INT >= 33) w.node.getChild(w.child, prefetch) else w.node.getChild(w.child)
+                if (Build.VERSION.SDK_INT >= 33) of.node.getChild(child, prefetch) else of.node.getChild(child)
             } catch (_: RuntimeException) {
                 failedReads.incrementAndGet()
                 null
@@ -302,11 +291,7 @@ class TreeCapture(private val automation: Automation) {
         } else {
             pool.invokeAll(wanted.map { Callable { read(it) } }).map { it.get() }
         }
-        val out = ArrayList<Triple<AccessibilityNodeInfo, Int, Int>>(got.size)
-        for ((i, child) in got.withIndex()) {
-            if (child != null) out += Triple(child, wanted[i].parent, wanted[i].window)
-        }
-        return out
+        return got.mapIndexedNotNull { i, child -> child?.let { Held(it, wanted[i].first.index, wanted[i].first.window) } }
     }
 
     /**
