@@ -125,7 +125,7 @@
 - `appdyno simulator lean` ve `--undo`, bir simulator'ın `disabled.plist` dosyasında `defaults write` ile kendi kapattığınız servisleri kapalı bırakıyor. O komut dosyayı başka bir biçimde bırakıyor; dosya boş sayılıp üzerine yazıldığı için servisler yeniden açılıyordu.
 - Kaydet'e iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.
 - Veri panelindeki gerçek değerler, **Gerçek Değerleri Göster**'i kapattığınızda, örneğin telefon çıkarıldığı için uygulamanın verisi yeniden okunamasa da gidiyor. Listede ve değerin alanında kalıyorlardı.
-- Pencerede kaydedilen bir akış, form kendiliğinden sonraki ekrana geçtiğinde, cihazın kendi klavyesinde yazdığınızın yerine alanın eski metnini artık yazmıyor. Yazılanın kaydedilmediğini söylüyor.
+- Pencerede kaydedilen bir akış, form kendiliğinden sonraki ekrana geçtiğinde, cihazın kendi klavyesinde yazdığınızın yerine alanın eski metnini artık yazmıyor. Yazılanın kaydedilmediğini söylüyor. İki alanın kimliği aynıysa ilkine yazılanı da yazıyor. Onu okuduğunu söylüyor, ama dışarıda bırakıyordu.
 - Cihaz çerçevesindeki bir düğme, örneğin Kilitle ya da ses düğmesi, işaretçi üzerinden kaydırılıp bırakılınca artık basılmış sayılmıyor. İşaretçi nerede olursa olsun basılıyordu.
 - **Ekranı Kayda Al**'a iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.
 - Veri paneli, ekran değiştikçe uygulamanın verisini yeniden okurken filtrenizi, seçtiğiniz satırı ve yazmakta olduğunuz değeri koruyor. Yeni bir şey bulan her okuma üçünü de siliyordu.
