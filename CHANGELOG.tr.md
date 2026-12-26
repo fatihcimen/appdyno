@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Uygulama sertifikasını kabul etmediği için okunmadan geçirilen bir bağlantıda, sunucunun bağlantıyı sıfırlaması uygulamanınkini yalnızca bitiriyor. Proxy önce açık akışa `502 Bad Gateway` yazıyordu, uygulama da bunu sunucusunun bozuk yanıtı olarak okuyordu.
 - Bir iPhone uygulamasının `via: trace` ile yakalamasında, Instruments'ın hiçbir şeyini göstermediği bir gövde için tutulmadı deniyor ve başlıklarındaki boyut veriliyor. Boş sayılıyordu, ve ondan kaydedilen HAR dosyasında `absent` ile yapılan `check` geçiyordu.
 - Bir yakalamadan kaydedilen HAR dosyası, `bodies` olmadan yapılan bir yakalamada olduğu gibi okunmamış bir yanıtın boyutu için bilinmiyor diyor. Boş bir yanıt gibi 0 yazıyordu ve o dosyaya `absent` ile yapılan `check` bundan geçiyordu.
 - Bir JSON gövdesinde, kimlik bilgisi adı taşıyan bir anahtarın tuttuğu her şey gizleniyor: bir ağ yakalamasının yanıtlarında, HAR dosyalarında, Ağ penceresinde ve bir istekten yapılan kuralda. Birkaç satıra yazılmış ya da içinde başkası olan bir nesne, bir liste ve gövdedeki bir metnin içinde duran JSON görünüyordu: `"token": {"value": …}` tek satırda gizli, üç satırda açıktı. Gövde, içindeki `"•••"` ile JSON olarak kalıyor; kaydedilmiş dosya yollarıyla yine sorgulanabiliyor.
