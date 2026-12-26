@@ -3,3 +3,5 @@
 
 /// The Logs pane's lines and its crash reports.
 void MVCheckLogsFed(void);
+/// The Links pane's links and apps.
+void MVCheckLinksFed(void);
