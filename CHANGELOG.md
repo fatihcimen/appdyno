@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A capture by `dart` keeps no text of a body the app's client left compressed, as an answer in br: its bytes were kept as if they were its text, and `check` with `absent` passed on them.
 - `capture_network` `check` on a capture by `dart` no longer passes over a body that is no text and whose length the app's list leaves out, as one sent in chunks: it was taken for no body at all. Its size is now read from the request's full record.
 - On a simulator, an answer in an encoding that iOS does not open, as zstd, keeps no text, and a check says that its body was not kept. Its bytes were kept as if they were its text, and `check` with `absent` passed on them.
 - On a simulator, an event of a stream whose text holds a line separator (U+2028, U+2029 or U+0085) is kept whole. Its text ended there with no word of it, and `check` did not find what came after.

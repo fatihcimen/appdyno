@@ -100,16 +100,23 @@ const typeOf = (h: Record<string, string[]> = {}) =>
     .find(([k]) => k.toLowerCase() === 'content-type')?.[1]
     .join(', ');
 
-/** A body's text to the cap, where its type is text; its size either way. */
+/**
+ * A body's text to the cap, where its type is text; its size either way. One the client left in an encoding has none,
+ * unless its bytes read as text, as those of one that says `utf-8` do.
+ */
 function bodyOf(
   bytes: number[] | undefined,
-  type: string | undefined,
+  side: { headers?: Record<string, string[]>; compressionState?: string } = {},
 ): { size?: number; text?: string } {
   if (!bytes?.length) return {};
-  const text = isText(type)
+  const text = isText(typeOf(side.headers))
     ? new TextDecoder().decode(Uint8Array.from(bytes.slice(0, LONG_CAP))).replace(/�+$/, '')
     : undefined;
-  return { size: bytes.length, ...(text !== undefined && { text }) };
+  const left =
+    side.headers?.['content-encoding'] !== undefined &&
+    !side.compressionState?.endsWith('.decompressed') &&
+    text?.includes('\uFFFD');
+  return { size: bytes.length, ...(text !== undefined && !left && { text }) };
 }
 
 /** A body's size as the list says it, where that is the body's own: none where it came compressed or in chunks. */
@@ -160,8 +167,8 @@ function phasesOf(r: Profiled) {
 /** A request whole: its headers and phases, and its bodies from its full record where that was read, else their sizes. */
 function detailOf(r: Profiled, one?: Profiled): NetworkDetail {
   const of = one ?? r;
-  const sent = one ? bodyOf(one.requestBody, typeOf(one.request?.headers)) : sizeOf(r.request);
-  const got = one ? bodyOf(one.responseBody, typeOf(one.response?.headers)) : sizeOf(r.response);
+  const sent = one ? bodyOf(one.requestBody, one.request) : sizeOf(r.request);
+  const got = one ? bodyOf(one.responseBody, one.response) : sizeOf(r.response);
   const note = phasesOf(of);
   const at = new Date(Math.floor(r.startTime / 1000)).toISOString();
   const messages = [

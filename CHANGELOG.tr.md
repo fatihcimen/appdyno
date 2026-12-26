@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- `dart` ile yapılan bir yakalama, uygulamanın istemcisinin sıkıştırılmış bıraktığı bir gövdenin (br ile gelen bir yanıt gibi) metnini saklamıyor: baytları metniymiş gibi saklanıyor, `absent` ile `check` onlara bakıp onay veriyordu.
 - `dart` ile yapılan bir yakalamada `capture_network` `check`, metin olmayan ve uzunluğu uygulamanın listesinde bulunmayan (parça parça gönderilen gibi) bir gövdeyi artık atlamıyor: böyle bir gövde hiç yokmuş gibi okunuyordu. Boyutu artık isteğin tam kaydından okunuyor.
 - Simülatörde, iOS'un açmadığı bir kodlamadaki (zstd gibi) yanıtın metni saklanmıyor, `check` de gövdesinin saklanmadığını söylüyor. Baytları metniymiş gibi saklanıyor, `absent` ile `check` onlara bakıp onay veriyordu.
 - Simülatörde, metninde satır ayırıcı (U+2028, U+2029 ya da U+0085) bulunan bir akış olayı bütünüyle saklanıyor. Metni hiçbir şey denmeden orada bitiyor, `check` de sonrasını bulmuyordu.
