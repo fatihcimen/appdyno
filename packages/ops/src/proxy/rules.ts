@@ -37,6 +37,10 @@ const byHost = (r: NetworkRule) =>
 /** What a rule's uses are counted under: one set anew counts from none. */
 const counterOf = (r: NetworkRule) => `${r.id}-${r.since ?? 0}`;
 
+/** A rule on that asks what a request's body holds, or holds a request, whose body a person may change. */
+const asksBody = (r: NetworkRule) =>
+  !r.off && ((r.has?.length ?? 0) > 0 || r.hold?.at === 'request');
+
 /**
  * The capture's rules as the probe reads them, `NetProbeParts.h`'s `ruleFor` in TypeScript: the first rule on that takes
  * a request wins, by its method in any case, its host in any case with its port where the address names one, its path
@@ -45,11 +49,8 @@ const counterOf = (r: NetworkRule) => `${r.id}-${r.since ?? 0}`;
  */
 export class RuleBook {
   private readonly rules: Compiled[];
-  /**
-   * A rule asks what a request's body holds, or holds a request, whose body a person may change: one that has a length
-   * within the cap is read before the rules are.
-   */
-  readonly readsBody: boolean;
+  /** Whether any rule does what `asksBody` says. */
+  private readonly readsBody: boolean;
 
   constructor(
     rules: NetworkRule[],
@@ -64,9 +65,7 @@ export class RuleBook {
         return re ? [[name, re] as [string, RegExp]] : [];
       }),
     }));
-    this.readsBody = rules.some(
-      (r) => !r.off && ((r.has?.length ?? 0) > 0 || r.hold?.at === 'request'),
-    );
+    this.readsBody = rules.some(asksBody);
   }
 
   private hostTakes(r: Compiled, url: URL) {
@@ -93,6 +92,13 @@ export class RuleBook {
         const value = q.header(name);
         return value !== undefined && re.test(value);
       })
+    );
+  }
+
+  /** Whether a rule that may take this request by all else asks what its body holds, or holds it with its body. */
+  looksIn(q: Asked) {
+    return (
+      this.readsBody && this.rules.some((r) => asksBody(r) && this.takesBut(r, q) && !this.spent(r))
     );
   }
 

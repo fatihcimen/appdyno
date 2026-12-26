@@ -1,8 +1,10 @@
-# Mimari
+# Mimari: appdyno'nun parçaları nasıl birleşir
 
 [English](architecture.md)
 
-Bu sayfa appdyno'yu değiştirmek üzere olan kişi içindir. Parçaların nasıl birleştiğini ve neden bu biçimde olduklarını anlatır. Okuduktan sonra ihtiyacınız olan klasörü kolayca bulabilmelisiniz.
+appdyno'yu değiştirmek üzere olan kişi için: parçalar nasıl birleşir ve neden bu biçimdedir.
+
+Okuduktan sonra ihtiyacınız olan klasörü kolayca bulabilmelisiniz.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/overview.tr.dark.svg">

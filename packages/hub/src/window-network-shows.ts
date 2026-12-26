@@ -1,4 +1,4 @@
-import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
+import { BODY_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { jsonOf } from '@appdyno/flows';
 import {
   cleanHeaders,
@@ -53,6 +53,10 @@ function compared(
   };
 }
 
+/** A long body an app sent, which is kept whole, as the window draws one: as much of it as of an answer. */
+const drawn = (text: string) =>
+  text.length > BODY_CAP ? text.slice(0, BODY_CAP).replace(/[\uD800-\uDBFF]$/, '') : text;
+
 /**
  * One request in its parts, for a window to set out and name in its own language: what the list says of it, what
  * the session measured, and its headers and bodies where they were kept, cleaned as its lines are.
@@ -79,7 +83,7 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
   ...(d && {
     requestHeaders: cleanHeaders(show, d.requestHeaders),
     responseHeaders: cleanHeaders(show, d.responseHeaders),
-    ...(d.requestBody !== undefined && { requestBody: show(d.requestBody) }),
+    ...(d.requestBody !== undefined && { requestBody: drawn(show(d.requestBody)) }),
     ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
     ...(d.responseBody !== undefined && { responseBody: show(d.responseBody) }),
     ...(d.responseBodySize !== undefined && { responseBodySize: d.responseBodySize }),

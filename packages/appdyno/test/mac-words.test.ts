@@ -10,7 +10,7 @@ const ROW = /\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\}/g;
 
 /**
  * What a person reads in the Mac app is never what an agent or a terminal is given (WR6): no tool's id, no command
- * line's flag, no process id, and none of the words the glossary in docs/reference/mirror.md retired for a person's:
+ * line's flag, no process id, and none of the words the glossary in docs/reference/mirror-details.md retired for a person's:
  * probe, runner, Let Go, Held, Put Back, Read Again, Check Again, Measure Around. Every word a window shows is a row
  * here, as `words.test.ts` holds it, so a row is where one comes back.
  */

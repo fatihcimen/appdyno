@@ -1,8 +1,9 @@
-# The strict lint
+# The strict lint: how the code meets the type-checked rules
 
 [Türkçe](lint.tr.md)
 
 How the code meets typescript-eslint's type-checked rules, which oxlint runs, where a rule leaves a choice.
+
 [CONTRIBUTING](../../CONTRIBUTING.md) says how the lint runs, and when a rule may be turned off for a line.
 
 - A `!` gives way to what the compiler can follow: a destructuring or a loop over entries in place of an index, one

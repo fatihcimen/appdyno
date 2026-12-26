@@ -1,8 +1,18 @@
-# Command line
+# Command line: every appdyno command, flag and variable
 
 [Türkçe](cli.tr.md)
 
-Every tool is also a command, with dashes:
+Look up a command, a flag of the server, or an environment variable.
+
+- [Tools as commands](#tools-as-commands): every tool an agent has, from your terminal
+- [Exit codes](#exit-codes): what a script can rely on
+- [Other commands](#other-commands): install, doctor, test, perf and the rest
+- [Every flag](#every-flag): each command with all it takes
+- [Server options](#server-options): what `appdyno mcp` takes, and its variables
+
+## Tools as commands
+
+Every tool is a command, with dashes for underscores:
 
 ```sh
 appdyno devices
@@ -12,45 +22,80 @@ appdyno tap-screen --help
 appdyno --help
 ```
 
-A tool's `action`, and what else it must be told from a list, are its first words, in the schema's order: `appdyno capture-network stop`, `appdyno record-session video start`. A list is given as its JSON, as `appdyno manage-app install --files '["app.apk","app.dm"]'` installs an APK with its `.dm` together, or as words with commas between them, as `--also surface,battery`. Every tool command also takes `--json '{...}'` for its arguments as JSON, `--out <file>` for where an image goes, and `--device <serial>`, which selects the device for this command and the next ones run in the same folder. `appdyno <command> --help` lists a command's flags. A command prints its answer's text; `appdyno read-screen --raw` prints the tree's elements after it, one JSON line each, as the library's `data.nodes` holds them, and `appdyno read-screen --views` prints the app's native views, headed by the framework that draws them, as [`read_screen` `views`](tools.md#reading-the-screen) says.
+- **An action** is the first word: `appdyno capture-network stop`, `appdyno record-session video start`.
+- **A list** is words with commas between them, `--also surface,battery`, or JSON: `--files '["app.apk","app.dm"]'`.
+- **All arguments at once** go as JSON: `--json '{...}'`.
+- **An image** is written to `--out <file>`.
+- **A device** is chosen with `--device <serial>`. The next commands in the same folder use it too, so two terminals in two folders do not share one.
 
-Exit code 0 means done, 1 means the call was refused, and 2 means the arguments were wrong. `test` and `run-flow test` exit 1 where the run's verdict is FAIL. The performance gate, `perf compare`, `perf budget`, `perf why`, `test --measure`, `test merge` and `measure --gate`, also exits 1 on a regression or a broken budget and 3 on a change it could not decide, which `--inconclusive fail` or `pass` turns into 1 or 0: see [the gate](perf.md#the-gate). The message carries the same hint an MCP answer has: `tap-screen --text OK`, for one, is told where a selector's words go. The selected device and the last screen a diff is made against are kept between commands in a small file in the state directory (`~/Library/Caches/appdyno`), one for each working directory, so two terminals in two folders do not share a device.
+The answer is the text an agent gets, with the same hints. `read-screen` has two more: `--raw` adds the elements, one JSON line each, and `--views` prints the app's [native views](screen.md#a-read-line-by-line).
 
-A command that loses data asks on its terminal first, as [Tools](tools.md#what-asks-the-person-first) lists, and `--yes` answers it. With no terminal and no `--yes` it is refused, unless `APPDYNO_ALLOW_DATA_LOSS` allows it, or `APPDYNO_ALLOW_POWER` for the system's power controls.
+A command that loses data asks in the terminal first, and `--yes` answers it. With no terminal and no `--yes` it is refused, unless `APPDYNO_ALLOW_DATA_LOSS` or `APPDYNO_ALLOW_POWER` allows it. [What asks the person first](tools.md#what-asks-the-person-first) lists them.
+
+## Exit codes
+
+| code | meaning                                                   |
+| ---- | --------------------------------------------------------- |
+| 0    | done                                                      |
+| 1    | refused, a flow failed, or the app got slower             |
+| 2    | the arguments were wrong                                  |
+| 3    | the [performance gate](perf.md#the-gate) could not decide |
+| 130  | stopped with Ctrl-C                                       |
+
+Code 3 comes only from the commands that judge or time: `perf compare`, `perf budget`, `perf why`, `test --measure`, `test merge`, `measure --gate` and `bench`. For the gate, `--inconclusive fail` turns it into 1, and `--inconclusive pass` into 0.
 
 ## Other commands
 
-| command                                                          | what it does                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mcp`                                                            | the MCP server: see [Server options](#server-options)                                                                                                                                                                                                                                                                                                                                                                    |
-| `install [--dry-run] [--yes] [--remove]`                         | adds appdyno to the MCP clients on this Mac, or takes it out                                                                                                                                                                                                                                                                                                                                                             |
-| `update [--check]`                                               | moves to the latest release, verified first: see [Keep appdyno current](../guides/clients.md#keep-appdyno-current)                                                                                                                                                                                                                                                                                                       |
-| `doctor [--serial S]`                                            | what this Mac and that device lack, and how to fix it, an iPhone's readiness read from it; exits 1 where something it needs is missing                                                                                                                                                                                                                                                                                   |
-| `devices`, `version`                                             | the connected devices, with each list that could not be read and why on stderr, exiting 1 where nothing else is listed; which version this is                                                                                                                                                                                                                                                                            |
-| `hub`, `mirror`                                                  | the live window: see [The window and the hub](mirror.md)                                                                                                                                                                                                                                                                                                                                                                 |
-| `pair`                                                           | pairs this Mac with a phone for Wi-Fi, once                                                                                                                                                                                                                                                                                                                                                                              |
-| `ios build [--no-fetch]`                                         | fetches the simulator's iOS runner from the release and builds the iPhone's now, not on first use, and signs the runner for each iPhone on a cable, which is driven by it from then on; `--no-fetch` builds both here                                                                                                                                                                                                    |
-| `ios team [id] [--forget]`                                       | the Apple team that signs the iPhone runner, kept until forgotten; with no id, the kept one and the teams Xcode holds, by their ids: see [An iPhone or a simulator](../guides/clients.md#an-iphone-or-a-simulator)                                                                                                                                                                                                       |
-| `tools install`                                                  | fetches the pinned Perfetto trace processor                                                                                                                                                                                                                                                                                                                                                                              |
-| `tools install adb --accept-license`                             | fetches Google's platform-tools, for a Mac with no `adb`, and says you accept Google's terms                                                                                                                                                                                                                                                                                                                             |
-| `tools install bundletool`                                       | fetches Google's pinned bundletool, by its sha256, which `manage_app install` uses for an `.aab` or an `.apks`; a first install of one asks before it fetches it                                                                                                                                                                                                                                                         |
-| `passcode set\|forget\|status [--device S]`                      | saves a device's passcode from a hidden prompt or a line of standard input, forgets it, or says which devices have one: see [Tools](tools.md#a-saved-device-passcode)                                                                                                                                                                                                                                                    |
-| `figma token [--forget]`, `figma status`, `figma forget --cache` | saves a Figma personal access token from a hidden prompt or a line of standard input in the login Keychain, for `check_screen` to read a frame by its link, to compare the screen with or to judge, and never says it back; `status` says whether one is saved, Figma's last answer and the size of the frames and pictures kept; `forget --cache` deletes those: see [Evidence](../guides/evidence.md#against-a-design) |
-| `push setup apns\|fcm [--forget]`                                | stores a push service's credentials: see [Tools](tools.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                                                                                                                                                                                                                                                                                           |
-| `goal reproduce_bug\|check_slowdown\|make_regression_test`       | a goal's steps for the device and app in use, each call filled in, as its MCP prompt gives them; `--new` begins it again: see [Goals](../guides/clients.md#goals)                                                                                                                                                                                                                                                        |
-| `pool up\|status\|down\|remove`                                  | appdyno's own simulators and emulators for lanes: see [The pool](../guides/flows.md#the-pool)                                                                                                                                                                                                                                                                                                                            |
-| `simulator lean <udid\|name> [--undo]`                           | turns off the services a test device does not use on that simulator, a person's own too, from its next boot, as a simulator appdyno makes has them; `--undo` turns exactly those on again: see [A lean simulator](tools.md#a-lean-simulator)                                                                                                                                                                             |
-| `emulator lean <avd> [--undo]`                                   | that AVD, a person's own too, starts lean from its next start by appdyno, as an emulator appdyno makes does; `--undo` starts it as before; nothing on the device changes: see [A lean emulator](tools.md#a-lean-emulator)                                                                                                                                                                                                |
-| `test`                                                           | replays flows: see [Flows](../guides/flows.md)                                                                                                                                                                                                                                                                                                                                                                           |
-| `test merge\|share\|comment`                                     | one report of several runs' folders, what a folder holds before it is sent, and the pull request text again: see [Splitting a run across CI jobs](../guides/flows.md#splitting-a-run-across-ci-jobs)                                                                                                                                                                                                                     |
-| `timeline`, `flight`                                             | video, touches, frames, requests, the log and memory on one clock, in one file: see [Evidence](../guides/evidence.md)                                                                                                                                                                                                                                                                                                    |
-| `measure -- command`                                             | watches an app with nothing of appdyno's on the device while your own test command runs, and exits with its code, or where that passed, with `--gate`, as the gate: see [Tests you already have](../guides/performance.md#tests-you-already-have)                                                                                                                                                                        |
-| `perf compare\|baseline\|budget\|why\|reference\|comment`        | the performance gate: see [Measuring performance](../guides/performance.md)                                                                                                                                                                                                                                                                                                                                              |
-| `perf functions\|prune\|dashboard\|survey`                       | kept profiles and traces, and the page of every measure: see [Performance](perf.md)                                                                                                                                                                                                                                                                                                                                      |
-| `bench --serial S [--n 50] [--out file] [--max-load N]`          | times reads, taps and typing on an Android device, `--n` times each after three warm-ups; `--out` keeps the results as JSON; exits 3 when the Mac's load is over `--max-load`, 4 by default, or another appdyno process keeps the host past 5 minutes                                                                                                                                                                    |
-| `path [--remove]`                                                | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off                                                                                                                                                                                                                                                                                                                                                  |
+Setting up:
 
-Each command with all its flags, as `appdyno <command> --help` gives them, where `[]` is what may be left out and `...` what may be given again:
+| command                    | what it does                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out                                                  |
+| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                     |
+| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                   |
+| `devices`, `version`       | the connected devices, and which version this is                                                                                                 |
+| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                          |
+| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                   |
+| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                               |
+| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                      |
+| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                       |
+| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                              |
+| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)     |
+| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design) |
+| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                      |
+
+Devices and windows:
+
+| command          | what it does                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `hub`, `mirror`  | open the live window: see [The device window and the hub](mirror.md)                                                        |
+| `pair`           | pairs this Mac with a phone for Wi-Fi, once                                                                                 |
+| `pool`           | makes and keeps simulators and emulators for parallel runs: see [The pool](flow-runs.md#the-pool)                           |
+| `simulator lean` | turns off what a test device does not need, from the next boot: see [A lean simulator](virtual-devices.md#a-lean-simulator) |
+| `emulator lean`  | the same for an AVD: see [A lean emulator](virtual-devices.md#a-lean-emulator)                                              |
+
+Testing and measuring:
+
+| command                      | what it does                                                                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `goal`                       | the steps of a [goal](../guides/goals.md) for the device and app in use. `--new` begins again                                       |
+| `test`                       | replays flows: see [Options of `appdyno test`](#options-of-appdyno-test)                                                            |
+| `test merge`                 | makes one report of several runs: see [Splitting a run](flow-runs.md#splitting-a-run-across-ci-jobs)                                |
+| `test share`, `test comment` | what a report holds before you send it, and the pull request text: see [Sending a report](flow-runs.md#sending-a-report-to-someone) |
+| `measure`                    | watches the app while your own tests run: see [Measure the tests you have](../guides/measure-your-tests.md)                         |
+| `perf`                       | the performance gate, the dashboard and kept traces: see [Performance](perf.md)                                                     |
+| `timeline`, `flight`         | video, touches, frames, requests and log on one page: see [One timeline](perf.md#one-timeline)                                      |
+| `bench`                      | times reads, taps and typing on an Android device                                                                                   |
+
+- `passcode`, `figma token` and `push setup` never take a secret as an argument. A passcode and a Figma token come from a hidden prompt, or from one line of standard input.
+- `figma status` says whether a token is saved, and what the kept frames take on the disk. `figma forget --cache` deletes those.
+- `ios build --no-fetch` builds the simulator's runner here, in place of fetching it from the release.
+- `bench` runs each `--n` times after three warm-ups, and `--out` keeps the numbers as JSON. It exits 3 when the Mac's load is over `--max-load`, or when another measure keeps the Mac past 5 minutes.
+- `devices` says on stderr which list it could not read, and why. If nothing else is listed, it exits 1.
+
+## Every flag
+
+This is what `appdyno <command> --help` prints. `[]` may be left out, and `...` may be given again.
 
 ```text
 appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
@@ -96,102 +141,152 @@ appdyno perf dashboard [--app A] [--out dir] [--open] [--measurements dir]
 appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 ```
 
-`test` and `run-flow run` take `--update-baselines`: each `visual` step of a flow saves its baseline in place of comparing, as [Flows](../guides/flows.md#screenshots-visual-checks-and-settings) says, and each `audit` step whose accessibility baseline is named or there writes what it found into it, as [Accessibility baseline](../guides/accessibility-baseline.md) says. `test` also writes the shapes of each file's JSON answers into the project's `.appdyno/network-baseline.json` where it is there, as [Answers that change shape](../guides/flows.md#answers-that-change-shape) says. A flow whose `visual` step comes after a step flagged `!ambiguous` that acts is refused before its first step, and none of its baselines is saved.
+### Options of `appdyno test`
 
-`test` ends in one verdict and leaves `verdict.txt`, `index.html`, `run.json`, `junit.xml` and `pr.md` in its artifacts folder: see [A run's report](../guides/flows.md#a-runs-report). `--pr-body file` puts the pull request text elsewhere, and `--no-report` writes `run.json` and JUnit alone. `--sarif file` writes a SARIF 2.1.0 log of the steps that failed and the audits' accessibility findings, for GitHub's code scanning, and `test merge` takes it too. In a GitHub Actions job `test` prints a workflow command for each step that failed and each finding an `audit` step's gate counted, 50 at most, which GitHub shows as annotations; `--no-annotations` or `APPDYNO_NO_ANNOTATIONS=1` prints none. [Running flows in CI](../guides/flows.md#running-flows-in-ci) says what each holds and what GitHub does with it.
+| option                     | what it does                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `--device pool:ios`        | takes a free device of [the pool](flow-runs.md#the-pool). `pool:android` and `pool` work too                                          |
+| `--wait S`                 | how long to wait for a device in use. A pool waits 300 s if you do not say; a named device is refused at once                         |
+| `--retries N`              | runs a failed file again: see [Retries](flow-runs.md#retries). With `--fail-on-flaky`, a pass on a retry exits 1                      |
+| `--parallel`               | runs the files on several devices: see [Lanes](flow-runs.md#running-in-lanes). `--each-device` runs every file on each                |
+| `--shard i/n`              | runs one part of the files in a CI job. `--timings` balances the parts by an earlier run                                              |
+| `--video on-failure`       | keeps a [video](flow-runs.md#video) of each file that failed. `always` keeps all                                                      |
+| `--sarif`, `--junit`       | where to write a report for [code scanning](flow-runs.md#code-scanning), and where the JUnit file goes                                |
+| `--pr-body`, `--no-report` | where the pull request text goes, and only `run.json` and JUnit                                                                       |
+| `--no-annotations`         | prints no annotations in a GitHub Actions job                                                                                         |
+| `--no-setup`               | runs each file's own steps alone, on the app as it stands: for a file you are debugging                                               |
+| `--update-baselines`       | saves the [pictures](flow-files.md#pictures) and [accessibility baselines](../guides/accessibility-baseline.md) in place of comparing |
+| `--measure`                | measures each step, and judges it: see [A journey](flow-runs.md#a-journey-measured-and-gated)                                         |
+| `--remeasure N`            | how often an undecided file is measured again: once if you do not say, 3 at most, `0` never                                           |
+| `--record-network`         | saves the server's answers beside the file, as [a recording](flow-network.md#a-runs-network-recorded-and-replayed)                    |
+| `--replay-network`         | runs each file on its recording, with no server                                                                                       |
+| `--scenarios offline,slow` | runs each file once in each [scenario](flow-network.md#scenarios)                                                                     |
+| `--faults`                 | runs each file again with each endpoint [broken](flow-network.md#faults): the first 3, or `--fault-budget`, up to 50                  |
 
-`test` takes `--shard i/n` to run one part of the files in a CI job, the same parts on every machine, and `--timings file` to balance the parts by what each file took on an earlier run: see [Splitting a run across CI jobs](../guides/flows.md#splitting-a-run-across-ci-jobs).
-
-`test --parallel` runs the files in lanes, a process and a device each, and ends in one verdict: `--device pool:ios:3` is three lanes on devices of the pool, `--each-device` runs every file on each device, and with `--measure` the files tagged `perf` (`--measure-tag T`) are measured after the lanes, one device at a time: see [Running in lanes](../guides/flows.md#running-in-lanes). It takes no more lanes than one for each two of this Mac's cores, and `--force` goes past that.
-
-`test` and every tool command take `--device pool:ios`, `pool:android` or `pool`: a free device of appdyno's pool, leased as [`use_device`](tools.md#sharing-a-device) leases one, and waited for in line up to 300 s. `--wait S` gives that wait in seconds, and makes a device named by its serial that another process holds wait as long, where without it that one is refused at once. Each change of place in line is a line on stderr.
-
-`run-flow run` and `run-flow test` take `--devices`, two to 4 connected devices by their serials with commas between them: the file runs on each at the same time and answers a line a device, as [`run_flow`'s `devices`](tools.md#replaying) does, each device held for the command as a tool's `device` holds one at its first use.
-
-`test --measure` judges each file it measured as `perf compare` would: a file the gate calls slower fails the run, exit 1, and one it could not decide exits 3, which `--inconclusive fail` or `pass` turns into 1 or 0. A file it could not decide for want of samples, or under noise, is measured again once first, `--remeasure N` up to 3 times, `0` never; see [A journey, measured and gated](../guides/flows.md#a-journey-measured-and-gated).
-
-`test` takes `--fail-on-flaky` beside `--retries N`: a run with a file that passed only on a retry exits 1 and names each in its last line, where it exits 0 without the flag; see [Flows](../guides/flows.md#retries).
-
-`test` runs a folder's `_setup.flow` before each flow under it and its `_teardown.flow` after, and, given a folder, does not run a file under it whose name starts with `_` as a test. It runs a flow's `prepare` commands and the project's `cleanup` with nothing asked, as the person who ran it ran the project's own commands, and prints each first: see [Preparing data](../guides/flows.md#preparing-data). `--no-setup` runs each file's own steps alone, on the app as it stands, for a file a person set up by hand to debug: no setup, no teardown, no `fresh` and no project `cleanup`. What appdyno itself changed on the device, a setting or added media, is put back all the same.
-
-`test --video on-failure` keeps a video of each file that failed, `always` of every file, made by the device's own recorder and not painted over: see [A run's report](../guides/flows.md#a-runs-report). Ctrl-C ends a run's session, which stops its recording and puts back what it changed, and exits 130.
-
-`test --record-network` writes the answers each file's server gave a go that passed to a HAR beside the file, cleaned, and `--replay-network` runs each file on its own, with no server, a request it does not hold failing: see [A run's network, recorded and replayed](../guides/flows.md#a-runs-network-recorded-and-replayed).
-
-`test --scenarios offline,slow` runs each file once in each scenario, a file of rules in `appdyno-network/` by its name or a `.rules` file by its path, each pair a case named `login.flow@offline`: see [Scenarios](../guides/flows.md#scenarios).
-
-`test --faults` runs each file once clean, then again for each endpoint it called, the first 3 (`--fault-budget N`, up to 50), with a 500, no network, a timeout and a cut JSON body, a case each. It says its plan and what the goes may take first, and a go fails where the app crashed or a screen stuck, went blank or did not change; one whose screen showed the failure, by an alert, a dialog or an error's words, passes: see [Faults](../guides/flows.md#faults).
+- In a folder, `test` runs `_setup.flow` before each flow and `_teardown.flow` after it. A file whose name starts with `_` is not a test of its own.
+- It runs a flow's `prepare` commands and the project's `cleanup` without asking, and prints each first: see [Preparing data](flow-files.md#preparing-data).
+- Ctrl-C ends the run, and puts back what appdyno changed on the device.
+- The pool names and `--wait` work on every tool command. `run-flow run` and `run-flow test` also take `--devices`, 2 to 4 serials with commas between them: the file runs on each at once.
+- With `--update-baselines`, a flow that acts on an `!ambiguous` step before a `visual` step is refused, and none of its pictures is saved. Where the project keeps `.appdyno/network-baseline.json`, the shapes of the JSON answers are saved too: see [Answers that change shape](flow-network.md#answers-that-change-shape).
 
 ## Server options
 
-`appdyno mcp [flags]`. Most flags have an environment variable too, and a few settings have only a variable.
+`appdyno mcp [flags]`. Most flags have a variable too, for a client that sets only the environment.
 
-| flag                        | environment                         | what                                                                                                                                                                                                                                                                                                  |
-| --------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--device S`                | `APPDYNO_SERIAL`                    | adb serial, simulator id or iPhone UDID                                                                                                                                                                                                                                                               |
-| `--app A`                   | `APPDYNO_APP`                       | default app (bundle or package id)                                                                                                                                                                                                                                                                    |
-| `--allow-devices RE`        | `APPDYNO_ALLOW_DEVICES`             | only devices whose serial, UDID or name matches; `manage_simulator` boot and shutdown and `use_device` take a simulator's or emulator's name or a model too                                                                                                                                           |
-| `--allow-apps a,b`          | `APPDYNO_ALLOW_APPS`                | only these apps: a touch, a key or typing that would land in another app, and a link that would open one, is refused                                                                                                                                                                                  |
-| `--allow-urls RE`           | `APPDYNO_ALLOW_URLS`                | only links that match, opened with nothing asked; without it, a web link, a link to Settings and a link the selected app takes open unasked, and any other asks the person                                                                                                                            |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data goes ahead with nothing asked: `virtual` on simulators and emulators, `all` on every device                                                                                                                                                                                           |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | an input on the system's own power, emergency or erase controls goes ahead with nothing asked: `virtual` on simulators and emulators, `all` on every device                                                                                                                                           |
-| `--allow-write DIR`         | `APPDYNO_ALLOW_WRITE`               | a folder a tool call may write in where it names the path, beside the folder the server runs in and the state folder's folders for what tools make; give it again for another folder, and the variable lists folders as `PATH` does                                                                   |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | `manage_app build_and_run` builds a project inside those folders with nothing asked; without it, it asks the person each time                                                                                                                                                                         |
-| `--locked`                  |                                     | for CI and a Mac several people use: starts only with all three allow lists and with none of the other `--allow-` flags, and refuses what loses data, a build, a flow's `prepare` and `cleanup`, `web_eval` and `set_device` `certificate`, asking nobody: see [SECURITY](../../SECURITY.md#--locked) |
-| `--toolsets`                | `APPDYNO_TOOLSETS`                  | lists only these [groups of tools](tools.md#listing-only-some-tools), with a comma between them: `core,network,perf`; left out, every tool                                                                                                                                                            |
-| `--no-home`                 |                                     | block the keys that leave the app, and Settings by any tool; a touch by x,y that goes home only `--allow-apps` holds                                                                                                                                                                                  |
-| `--no-passcode`             | `APPDYNO_NO_PASSCODE=1`             | no device passcode is saved, and none saved unlocks a device; `--locked` is that too: see [Tools](tools.md#a-saved-device-passcode)                                                                                                                                                                   |
-| `--silent`                  | `APPDYNO_SILENT=1`                  | `ask_person`, the app's question and a device waiting for a person play no sound and post no macOS notification, for CI and a shared Mac: a window shows them with no sound, and none is opened for the app's question                                                                                |
-| `--quiet`                   | `APPDYNO_QUIET=1`                   | a device that waits for a person (Face ID, a passcode, an Apple or Google Account, a purchase) tells nobody unasked; the answer still says so. The hub's appdyno menu has the same switch                                                                                                             |
-| `--measurements dir`        |                                     | where measurements are stored (default: `measurements` in the state directory)                                                                                                                                                                                                                        |
-| `--takeover`                |                                     | stop another tool that holds UI automation on Android                                                                                                                                                                                                                                                 |
-| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | `manage_app install` touches no prompt on the phone: a person answers them all                                                                                                                                                                                                                        |
-| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | `manage_app install` passes a Play Protect warning, and always says so and quotes it                                                                                                                                                                                                                  |
-| `--no-fetch`                | `APPDYNO_NO_FETCH=1`                | the simulator's iOS runner is never fetched from the release: it is built on this Mac, and the network is asked for nothing                                                                                                                                                                           |
-| `--share`                   | `APPDYNO_SHARE=1`                   | use a device another process holds                                                                                                                                                                                                                                                                    |
-| `--animations V`            | `APPDYNO_ANIMATIONS`                | `off` sets an Android device's animation scales to 0 while it is driven                                                                                                                                                                                                                               |
-| `--trace-limit-gb N`        | `APPDYNO_TRACE_LIMIT_GB`            | what kept traces and heap dumps may take, 10 by default; older ones go, never what a baseline or a recent run names                                                                                                                                                                                   |
-| `--flight-seconds N`        | `APPDYNO_FLIGHT_SECONDS`            | how long the flight recorder keeps, 30 s by default, from 20 to 120                                                                                                                                                                                                                                   |
-| `--full-urls`               | `APPDYNO_FULL_URLS=1`               | a timeline keeps a request's query too, where a token can ride; a listed secret and what looks like a credential are still hidden                                                                                                                                                                     |
-| `--proxy-address IP`        | `APPDYNO_PROXY_ADDRESS`             | appdyno's network proxy listens on this address of the Mac's too, beside its loopback, for a device a person points there by hand, and takes there only the device `--proxy-client` names; without it, on the loopback alone                                                                          |
-| `--proxy-client IP`         | `APPDYNO_PROXY_CLIENT`              | the address of that device, the one connection the proxy takes on `--proxy-address`, which is refused without it. An iPhone needs neither: the Mac app's card pairs it by a QR ([tools](tools.md#an-iphone-over-wi-fi))                                                                               |
-| `--pool-max N`              | `APPDYNO_POOL_MAX`                  | a lease of a pool name that finds no device of the pool free makes one more like the others, up to N of a platform; without it none is made, nor under `--locked` or `--allow-devices`                                                                                                                |
-| `--http 127.0.0.1:PORT`     |                                     | Streamable HTTP on this Mac's loopback, not stdio: see below. Off unless given, and no variable turns it on                                                                                                                                                                                           |
+What the server may touch:
 
-`virtual` is the value for CI. `all` covers real phones too: with `--allow-power all`, a touch on a phone's power-off, emergency-call or erase screen goes ahead with nobody asked. Give `all` only for a test phone that holds nothing you need.
+| flag                 | variable                | what it does                                                                                                                               |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--device S`         | `APPDYNO_SERIAL`        | the device to use: an adb serial, a simulator's id or an iPhone's UDID                                                                     |
+| `--app A`            | `APPDYNO_APP`           | the app to use, by its bundle or package id                                                                                                |
+| `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES` | only devices whose serial, UDID or name matches                                                                                            |
+| `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`    | only these apps: a touch, a key or a link that would reach another is refused                                                              |
+| `--allow-urls RE`    | `APPDYNO_ALLOW_URLS`    | only links that match. They open without asking                                                                                            |
+| `--allow-write DIR`  | `APPDYNO_ALLOW_WRITE`   | one more folder a tool may write in. The variable takes several, as `PATH` does                                                            |
+| `--no-home`          |                         | blocks the keys that leave the app, and Settings                                                                                           |
+| `--no-passcode`      | `APPDYNO_NO_PASSCODE=1` | saves no device passcode, and unlocks no device with one                                                                                   |
+| `--toolsets`         | `APPDYNO_TOOLSETS`      | lists only these [groups of tools](tools.md#listing-only-some-tools), as in `core,network,perf`                                            |
+| `--locked`           |                         | for CI and a shared Mac: refuses instead of asking, and starts only with all three allow lists: see [SECURITY](../../SECURITY.md#--locked) |
 
-Settings that have only a variable:
+What goes ahead without asking a person:
 
-| environment                   | what                                                                                                                                                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APPDYNO_HTTP_TOKEN`          | the token `--http` asks for, 32 characters or more: generated and printed if not set                                                                                                                     |
-| `APPDYNO_STATE_DIR`           | the state directory: `~/Library/Caches/appdyno` by default, and on Linux `$XDG_STATE_HOME/appdyno`, else `~/.local/state/appdyno`                                                                        |
-| `APPDYNO_TRACES_DIR`          | where traces are written, whatever the state directory: its `traces` folder by default. `perf prune` and the server's own prune go by the state directory's and leave this one alone                     |
-| `APPDYNO_TOOLS_DIR`           | where fetched tools are kept, whatever the state directory: `~/Library/Caches/appdyno/tools` by default, and on Linux `$XDG_CACHE_HOME/appdyno/tools`, else `~/.cache/appdyno/tools`                     |
-| `APPDYNO_PERF_DIR`            | where baselines and budgets are kept: `.appdyno/perf` in the working directory by default, so they can be committed; the home folder's for a process at the disk's root, as the hub opened from the Dock |
-| `APPDYNO_TRACE_PROCESSOR`     | a `trace_processor_shell` to read Android's traces with, in place of the app's and the pinned one fetched                                                                                                |
-| `APPDYNO_NO_ANNOTATIONS=1`    | `appdyno test` prints no workflow commands in a GitHub Actions job, as `--no-annotations`                                                                                                                |
-| `APPDYNO_SECRETS=a,b`         | values never shown back or put on the clipboard                                                                                                                                                          |
-| `APPDYNO_SECRETS_FILE=path`   | a file with one secret to a line, for one that holds a comma; a file that cannot be read stops the start                                                                                                 |
-| `APPDYNO_FAST_TAP=0`          | the iOS runner taps by XCUI's own tap, which takes about twice as long, in place of XCTest's event synthesizer                                                                                           |
-| `APPDYNO_KEEP_AGENT=1`        | a phone's Android agent stays on it at a session's end, for a faster next start, about 6 s on HyperOS: [the agent's lifecycle](protocol.md#android-agent-lifecycle)                                      |
-| `APPDYNO_ANIMATION_WAIT=0`    | an iOS touch goes out with no wait for the app's animations to end                                                                                                                                       |
-| `APPDYNO_HOST_VIRTUAL=0`      | this Mac is read as no virtual machine, whatever macOS says, for one whose load average does say how busy it is: see [What load keeps out of a baseline](perf.md#the-gate)                               |
-| `APPDYNO_IOS_TEAM`            | the Apple team that signs the iPhone runner, before one kept by `appdyno ios team`: see [Signing by a team](../guides/clients.md#signing-by-a-team)                                                      |
-| `APPDYNO_FULL_SIMULATORS=1`   | a simulator or emulator the server or command makes is full, where it is made lean otherwise: see [A lean simulator](tools.md#a-lean-simulator) and [A lean emulator](tools.md#a-lean-emulator)          |
-| `APPDYNO_IOS_PROFILE`         | a provisioning profile for the iPhone runner, with `APPDYNO_IOS_KEYCHAIN` and `APPDYNO_IOS_KEYCHAIN_PASSWORD`                                                                                            |
-| `APPDYNO_EMULATOR_ARGS`       | the emulator's flags when `manage_simulator` boots one: see [Starting a simulator or emulator](tools.md#starting-a-simulator-or-emulator)                                                                |
-| `APPDYNO_EMULATOR_FIRST_PORT` | where `manage_simulator` starts looking for a free port for an emulator it boots: 5554 by default                                                                                                        |
-| `APPDYNO_ANDROID_AGENT`       | an Android agent `.apk` to install, in place of this checkout's build or the package's                                                                                                                   |
-| `APPDYNO_IOS_PRODUCTS`        | a folder with the iOS runner built for a simulator and its `.xctestrun`, in place of this checkout's build or one fetched or built on first use                                                          |
-| `APPDYNO_IOS_DEVICE_PRODUCTS` | the same for a phone                                                                                                                                                                                     |
+| flag                        | variable                            | what it does                                                                            |
+| --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all` |
+| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values          |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | `manage_app build_and_run`, for a project in a folder the server may write in           |
+| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                              |
+| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                |
 
-`--allow-devices` and `--allow-urls` are JavaScript regular expressions, matched anywhere in the text unless anchored: `--allow-urls 'https://staging.example.com'` lets in `https://staging.example.com.evil.test/` and `evilapp://x?u=https://staging.example.com` too. Anchor it: `--allow-urls '^https://staging\.example\.com/'`, where the `/` ends the host, and `--allow-devices '^emulator-5554$'`; `'^emulator-'` lets in every emulator. A list given empty, by flag or variable, is refused at the start, as it would let in every one, and so is a pattern that matches the empty text, as `"$A|$B"` with one of them unset gives.
+In CI, use `virtual`. `all` covers real phones: with `--allow-power all`, a touch on a phone's power-off, emergency-call or erase screen goes ahead with nobody asked. Give it only for a test phone that holds nothing you need.
 
-Without `--takeover`, a second tool holding UI automation on Android is never stopped. The error names the holder by its pid and command line and gives the exact command to stop it.
+How it behaves:
 
-The server over stdio ends when its client closes stdin, as it does when it dies, when it no longer reads stdout, or at SIGTERM, SIGINT or SIGHUP, and what its session changed on a device goes back, as [Tools](tools.md) says of each. A client may kill it half a second after it asks it to end, as `claude -p` does with SIGINT, SIGTERM 0.1 s later and SIGKILL after that, where an emulator's text size takes seconds to go back. So at its end the server starts `appdyno mcp --put-back-after <pid> --device <serial>` (a flag between appdyno's own processes, not one to type) for each device it changed, apart from its own process group: that process waits for the server to be gone, then puts back what it left there, as any session's start does, lets an Android device's settings reach its disk, logs a `putBackAfter` line to stderr and exits. A check right after the client exits can still read the changed value for some 5 s.
+| flag                    | variable                 | what it does                                                                                     |
+| ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `--silent`              | `APPDYNO_SILENT=1`       | no sound and no macOS notification when a person is needed                                       |
+| `--quiet`               | `APPDYNO_QUIET=1`        | tells nobody that a device waits for Face ID, a passcode or a purchase. The answer still says so |
+| `--share`               | `APPDYNO_SHARE=1`        | uses a device another appdyno process holds                                                      |
+| `--takeover`            |                          | stops another tool that holds UI automation on Android                                           |
+| `--animations off`      | `APPDYNO_ANIMATIONS`     | turns an Android device's animations off while it is driven                                      |
+| `--no-fetch`            | `APPDYNO_NO_FETCH=1`     | builds the simulator's iOS runner on this Mac, and never fetches it                              |
+| `--pool-max N`          | `APPDYNO_POOL_MAX`       | makes one more device when no pool device is free, up to N of a platform                         |
+| `--measurements dir`    |                          | where measurements are kept: `measurements` in the state directory if you do not say             |
+| `--trace-limit-gb N`    | `APPDYNO_TRACE_LIMIT_GB` | what [kept traces](perf.md#kept-traces) may take, 10 if you do not say                           |
+| `--flight-seconds N`    | `APPDYNO_FLIGHT_SECONDS` | how much the [flight recorder](perf.md#the-flight-recorder) keeps, from 20 to 120 s              |
+| `--full-urls`           | `APPDYNO_FULL_URLS=1`    | keeps a request's query in a timeline. Secrets stay hidden                                       |
+| `--proxy-address IP`    | `APPDYNO_PROXY_ADDRESS`  | the network proxy listens on this address of the Mac too, for a device you point at it by hand   |
+| `--proxy-client IP`     | `APPDYNO_PROXY_CLIENT`   | the one device that may connect there. `--proxy-address` is refused without it                   |
+| `--http 127.0.0.1:PORT` |                          | serves over [HTTP](#over-http) in place of stdio. No variable turns it on                        |
 
-`--http` is for a client that cannot start a program on this Mac. It listens on loopback and refuses any other address, and it reaches further only through a tunnel you run: there is no service of ours. **Whoever has the address and the token drives your devices**, and reads and writes files here where a tool takes a path. See [Clients in a browser](../guides/clients.md#clients-in-a-browser) before you open one.
+- An iPhone needs neither proxy flag: the Mac app [pairs it with a QR code](network-sources.md#an-iphone-over-wi-fi).
+- With no `--takeover`, the tool that holds a device is never stopped. The error names it, and gives the command that stops it.
+- `--pool-max` makes nothing under `--locked` or `--allow-devices`.
+- `--no-home` does not see where a touch by x and y goes. `--allow-apps` does, and refuses one that would leave the app.
+- With no `--allow-urls`, a web link, a link to Settings and a link of the selected app open without asking. Any other asks the person.
 
-A request needs the token, as `Authorization: Bearer <token>` on `/mcp`, or as `/mcp/<token>` for a client with no field for a header, and a token in an address shows in a tunnel's logs. A request with an `Origin` other than the server's own is refused with 403. There is a server per POST and no MCP session, because such a client may open one for each tool call and never say it is done. A client is known by the name it gives: once it has called a tool it holds the context of a stdio session until 10 minutes after its last call, when its conditions go back, and another client is refused with a 409 that names it. A broken connection stops its call. A variable sets the token and no flag does, because a flag would show in `ps`.
+### Writing an allow list
+
+`--allow-devices` and `--allow-urls` are JavaScript regular expressions, and they match anywhere in the text. Anchor them, or they let in more than you meant:
+
+| pattern                             | what it lets in                                                                               |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `'https://staging.example.com'`     | also `https://staging.example.com.evil.test/` and `evilapp://x?u=https://staging.example.com` |
+| `'^https://staging\.example\.com/'` | only that host. The `/` ends its name                                                         |
+| `'^emulator-5554$'`                 | that emulator                                                                                 |
+| `'^emulator-'`                      | every emulator                                                                                |
+
+An empty list would let everything in, so the server refuses to start with one. So it does with a pattern that matches the empty text, as `"$A|$B"` does when one of the two is not set.
+
+### Settings that have only a variable
+
+Folders and secrets:
+
+| variable                    | what it sets                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `APPDYNO_STATE_DIR`         | the state directory: `~/Library/Caches/appdyno`. On Linux `$XDG_STATE_HOME/appdyno` or `~/.local/state/appdyno`                      |
+| `APPDYNO_TRACES_DIR`        | where traces are written: `traces` in the state directory. `perf prune` leaves another folder alone                                  |
+| `APPDYNO_TOOLS_DIR`         | where fetched tools are kept: `~/Library/Caches/appdyno/tools`. On Linux `$XDG_CACHE_HOME/appdyno/tools` or `~/.cache/appdyno/tools` |
+| `APPDYNO_PERF_DIR`          | where baselines and budgets are kept: `.appdyno/perf` in the working directory, or in your home folder for the hub                   |
+| `APPDYNO_SECRETS=a,b`       | values never shown back or put on the clipboard                                                                                      |
+| `APPDYNO_SECRETS_FILE=path` | the same from a file, one to a line, for a value with a comma. The server does not start if it cannot read it                        |
+| `APPDYNO_HTTP_TOKEN`        | the token `--http` asks for, 32 characters or more. If not set, one is made and printed                                              |
+
+Devices and builds:
+
+| variable                      | what it sets                                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `APPDYNO_IOS_TEAM`            | the Apple team that [signs the iPhone runner](../guides/iphone.md#signing-by-a-team), before the one `ios team` keeps |
+| `APPDYNO_IOS_PROFILE`         | a provisioning profile for that runner, with `APPDYNO_IOS_KEYCHAIN` and `APPDYNO_IOS_KEYCHAIN_PASSWORD`               |
+| `APPDYNO_FULL_SIMULATORS=1`   | makes new simulators and emulators full, not [lean](virtual-devices.md#a-lean-simulator)                              |
+| `APPDYNO_EMULATOR_ARGS`       | flags for an emulator that `manage_simulator` [starts](virtual-devices.md#starting-a-simulator-or-emulator)           |
+| `APPDYNO_EMULATOR_FIRST_PORT` | the first port to try for such an emulator: 5554                                                                      |
+| `APPDYNO_KEEP_AGENT=1`        | leaves the Android agent on a phone at the end, for a faster next start: about 6 s on HyperOS                         |
+| `APPDYNO_ANIMATION_WAIT=0`    | an iOS touch does not wait for the app's animations to end                                                            |
+| `APPDYNO_FAST_TAP=0`          | the iOS runner taps the slower way, by XCUI. It takes about twice as long                                             |
+| `APPDYNO_HOST_VIRTUAL=0`      | trusts the load of a virtual Mac: see [What load keeps out](perf.md#what-load-keeps-out)                              |
+| `APPDYNO_NO_ANNOTATIONS=1`    | the same as `test --no-annotations`                                                                                   |
+
+A build of your own in place of the package's:
+
+| variable                      | what it sets                                                             |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `APPDYNO_ANDROID_AGENT`       | the Android agent's `.apk`                                               |
+| `APPDYNO_IOS_PRODUCTS`        | a folder with the iOS runner built for a simulator, and its `.xctestrun` |
+| `APPDYNO_IOS_DEVICE_PRODUCTS` | the same for a phone                                                     |
+| `APPDYNO_TRACE_PROCESSOR`     | the `trace_processor_shell` that reads Android's traces                  |
+
+### When the server ends
+
+It ends when its client closes stdin or stops reading, and at SIGTERM, SIGINT or SIGHUP. What it changed on a device then goes back, even if the client kills it. That can take some 5 s, so a check right after may still read the changed value.
+
+### Over HTTP
+
+`--http` is for a client that cannot start a program on this Mac. It is off unless you give it, and it listens only on this Mac. Anything further needs a tunnel that you run.
+
+**Whoever has the address and the token drives your devices**, and reads and writes files here where a tool takes a path. Read [Clients in a browser](../guides/clients.md#clients-in-a-browser) before you open one.
+
+- The token goes in the header, `Authorization: Bearer <token>` on `/mcp`. A client with no field for a header uses `/mcp/<token>`, which shows in a tunnel's logs.
+- It is set by `APPDYNO_HTTP_TOKEN` and not by a flag, as a flag would show in `ps`.
+- One client at a time: once it has called a tool, it holds the server until 10 minutes after its last call. Another is refused with a 409 that names it.
+- A request with another site's `Origin` is refused with 403. A broken connection stops its call.

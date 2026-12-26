@@ -1,8 +1,10 @@
-# Upgrading from 1.3 to 1.4
+# Upgrading from 1.3 to 1.4: the gate's exit code and new questions
 
 [Türkçe](upgrade-1.4.tr.md)
 
-1.4.0 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.3 setup may meet is the gate's exit code 3, a few calls refused or answered otherwise, a few more questions, and a bigger catalog. This page is each of them, in the order you meet it.
+Version 1.4.0 renames nothing. This page is what a 1.3 setup may meet, in the order you meet it.
+
+The 28 tools keep their names, commands and arguments, and whatever is new may be left out. What differs is the gate's exit code 3, a few calls refused or answered otherwise, a few more questions, and a bigger catalog.
 
 ## In short
 
@@ -42,7 +44,7 @@ A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: t
 ## Refused now
 
 - A session holds at most 4 devices: a fifth `use_device` is refused `INVALID_ARGUMENT`, naming those held, where 1.3 opened any number.
-- Where Xcode holds profiles of more than one team, the iPhone runner is no longer signed by one picked among them: name the team, by `signing: { team }`, `APPDYNO_IOS_TEAM`, or `appdyno ios team <id>`, which keeps it. [Signing by a team](clients.md#signing-by-a-team) has the steps.
+- Where Xcode holds profiles of more than one team, the iPhone runner is no longer signed by one picked among them: name the team, by `signing: { team }`, `APPDYNO_IOS_TEAM`, or `appdyno ios team <id>`, which keeps it. [Signing by a team](iphone.md#signing-by-a-team) has the steps.
 - A `budgets.json` that does not parse fails a measured flow.
 - `run_flow` `export` refuses a flow that holds a listed secret as it is, naming its step and `SECRET_1`: write it as `${SECRET_1}` with `secret SECRET_1`.
 - `transfer_files` `push`, `manage_app` `install`, `read_logs` `symbols` and a `dsym` read only where a tool reads, or from `~/Library/Developer/Xcode`, and a package from `~/Downloads` too: a package in another folder is refused `POLICY_DENIED`; move it into the project, or give its folder with `--allow-write`. `compare_performance` refuses an `app`, `scenario` or `deviceClass` that is a path.
