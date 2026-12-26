@@ -7,7 +7,7 @@ import { SAID } from './said.ts';
 import { framed, listedIn, pageOf, routeOf, sourceOf } from './transform.ts';
 
 /** The pages of docs/ that git has or would take: what a local build of an example leaves is not one. */
-const pagesIn = (docs: string) =>
+export const pagesIn = (docs: string) =>
   execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '*.md'], {
     cwd: docs,
     encoding: 'utf8',

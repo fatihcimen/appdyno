@@ -83,6 +83,9 @@ const { table, caption, numeric = [] } = Astro.props;
   }
   /* and each row keeps its name in view while its figures pass */
   @media (max-width: 700px) {
+    td:not(.num) {
+      min-width: 10rem;
+    }
     tbody th,
     thead th:first-child {
       position: sticky;
