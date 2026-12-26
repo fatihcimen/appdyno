@@ -262,9 +262,13 @@ describe('ci.sh', () => {
   });
 
   it("keeps a release's evidence of one device it sweeps, and says so before it starts anything", () => {
-    const r = spawnSync('zsh', [ci, '--release-evidence'], { encoding: 'utf8' });
-    expect(r.status).toBe(2);
-    expect(r.stderr).toContain('--release-evidence takes --all-on <serial>');
+    // with no device named it is the steps before one, alone: any other way to name one is refused
+    const id = '00000000-0000-4000-8000-000000000001';
+    for (const other of [['--ios', id], ['--rerun', 'soak'], ['--nightly']]) {
+      const r = spawnSync('zsh', [ci, '--release-evidence', ...other], { encoding: 'utf8' });
+      expect([other, r.status, r.stdout]).toEqual([other, 2, '']);
+      expect(r.stderr).toContain('--release-evidence takes --all-on <serial>');
+    }
     // its soak goes through the same check as every suite, and its run into the evidence, passed or not
     const text = readFileSync(ci, 'utf8');
     expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
@@ -286,15 +290,13 @@ describe('ci.sh', () => {
     );
   });
 
-  it('runs the steps before the devices once a commit, and none of them for a suite run again alone', () => {
+  it('runs the steps before the devices once a commit, for a suite run again alone too', () => {
     const text = readFileSync(ci, 'utf8');
     // the run that passed them is asked for by a release's sweep and a night's soak alone, where the tree is as committed
     expect(text).toMatch(
       /\nif \(\(evidence \|\| soaking\)\); then\n[^]*?mjs ready \|\| exit 2\n[^]*?\n {2}gate_run=\$\(mise exec -- node \S+release-evidence\.mjs gate \$head\)\n/,
     );
-    expect(text).toContain(
-      '\nif [[ -z $smoke && -z $rerun && -z $gate_run ]]; then\n  step install ',
-    );
+    expect(text).toContain('\nif [[ -z $smoke && -z $gate_run ]]; then\n  step install ');
     // a later sweep takes a run's gates by its whole commit and its tree as committed, which its record says
     expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
       '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,',
@@ -317,7 +319,7 @@ describe('ci.sh', () => {
     // its soak is run again whole, and with no suite
     expect(swept).toContain('[[ -z $rerun || $rerun == soak ]] || return 0');
     expect(text).toMatch(
-      /release-evidence\.mjs rerun \$rerun \$all_on \$head \.ci\/runs\/\$stamp\.json \$gate_run /,
+      /release-evidence\.mjs rerun \$rerun \$all_on \$head \.ci\/runs\/\$stamp\.json \$\{gate_run:-\.ci\/runs\/\$stamp\.json\} /,
     );
   });
 
@@ -626,7 +628,7 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
     // an iPhone signs with the caller's team and installs the caller's fixture
     expect(ran(`APPDYNO_IPHONE_UDID ${IPHONE}`, { APPDYNO_IOS_TEAM: 'T' }).status).toBe(0);
     const text = readFileSync(join(root, 'scripts/ci.sh'), 'utf8');
-    const asked = text.indexOf('\n  release_env $variable $all_on || exit 2\n');
+    const asked = text.indexOf('\n    release_env $variable $all_on || exit 2\n');
     expect(asked).toBeGreaterThan(text.indexOf('release-evidence.mjs ready || exit 2'));
     expect(asked).toBeLessThan(text.indexOf('\n  head=$(git rev-parse HEAD)\n'));
   });

@@ -1,13 +1,14 @@
-// The nights' soaks a Mac keeps for its releases, one file each, made by `scripts/ci.sh --soak <serial>`: written here as
-// one begins and as it ends, and read for a release's sweep and its check.
+// The soaks a Mac keeps for its releases, one file each, a night's of `scripts/ci.sh --soak <serial>` and a sweep's own:
+// written here as one begins and as it ends, and read for the next sweep of a release and for its check.
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { kindOf } from '../../../scripts/device-suites.mjs';
+import { BESIDE_DEVICES } from './release-evidence-commits.mjs';
 import { factsOf, read } from './release-evidence-facts.mjs';
 import { contentOf } from './release-evidence-git.mjs';
 import { atOf } from './release-evidence-rules.mjs';
-import { lastNight, nightProblems, NOT_PRODUCT, SOAK_STEPS } from './release-evidence-soak.mjs';
+import { lastNight, nightProblems, SOAK_STEPS } from './release-evidence-soak.mjs';
 
 /**
  * @typedef {import('./release-evidence-rules.mjs').Facts} Facts
@@ -25,7 +26,7 @@ const NIGHTS = join(homedir(), '.appdyno-ci/soaks');
  * @returns {import('./release-evidence-soak.mjs').SameProduct}
  */
 export const productOf = (to) => (from, product) =>
-  (contentOf(from, NOT_PRODUCT) ?? product) === contentOf(to, NOT_PRODUCT);
+  (contentOf(from, BESIDE_DEVICES) ?? product) === contentOf(to, BESIDE_DEVICES);
 
 /**
  * The last night's soak on this Mac of a device and of a commit's product, passed or not. Where one file does not
@@ -47,7 +48,7 @@ export function nightHere(facts, commit) {
       return undefined;
     }
   }
-  return lastNight(nights, facts, contentOf(commit, NOT_PRODUCT));
+  return lastNight(nights, facts, contentOf(commit, BESIDE_DEVICES));
 }
 
 /**
@@ -77,7 +78,7 @@ export function keepNight(serial, commit, stamp, run, clean) {
     ...{ kind, device, os, host },
     at: atOf(stamp),
     commit,
-    product: contentOf(commit, NOT_PRODUCT) ?? '',
+    product: contentOf(commit, BESIDE_DEVICES) ?? '',
     clean,
     steps: run?.steps.filter((s) => SOAK_STEPS.includes(s.step)) ?? [],
     ...(run?.soak && { soak: run.soak }),

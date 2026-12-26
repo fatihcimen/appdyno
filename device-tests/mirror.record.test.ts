@@ -215,6 +215,8 @@ async function windowOn(device: Device) {
       await onOwnDesktop(() => flow.end());
       await controls.end();
       await session.stop('done');
+      // as the hub closes a closed window's device: the agent undoes a window's turn once its last host has gone
+      device.close();
     },
   };
 }

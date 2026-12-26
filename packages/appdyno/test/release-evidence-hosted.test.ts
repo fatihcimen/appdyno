@@ -232,6 +232,12 @@ describe('evidence whose lint, types and unit tests are of GitHub', () => {
       `release evidence: ${EMULATOR.device}: ${going}\n`,
     );
     r.commit('the evidence');
+    // nor are they named anew: GitHub is waited for, and nothing is run again here
+    const early = await run(r, 'regate');
+    expect([early.status, early.stderr]).toEqual([
+      2,
+      `release evidence: ${gate.file} does not answer for this commit's gates: ${going}\n`,
+    ]);
 
     Object.assign(github, { runs: [], jobs: {} });
     hosts(head, but('viewer-self-test', 'failure'));
@@ -313,10 +319,9 @@ describe("what GitHub's jobs and this Mac's step hold between them", () => {
   const jobs = jobsOf(workflow('ci.yml'));
   const text = (name: string) => must(jobs[name], name);
 
-  it('is each of the three steps, whole: the check but for the self test, which has a job of its own', () => {
+  it('is each of the three steps, whole: the unit tests on a Mac too, the self test in a job of its own', () => {
     for (const s of HOSTED_STEPS.filter((x) => x !== 'unit'))
-      for (const j of ['check', 'linux-unit'])
-        expect(text(j)).toContain(`      - run: pnpm ${s}\n`);
+      expect(text('linux-unit')).toContain(`      - run: pnpm ${s}\n`);
     const self = 'packages/core/test/viewer-self-test.test.ts';
     expect(text('check')).toContain(`      - run: pnpm test --exclude ${self}\n`);
     expect(text('viewer-self-test')).toContain(`      - run: pnpm vitest run ${self}\n`);
@@ -376,12 +381,13 @@ mkdir -p "$APPDYNO_SOAK_OUT" && cp "$HOME/.tools/soak.json" "$HOME/.tools/soak-m
       ...{ mise: MISE, sysctl: 'echo "{ 0.50 0.50 0.50 }"', ps: ':', swift: 'exit 0' },
       ...{ df: 'echo; echo "disk 1 1 99999999 1%"', 'xcode-select': 'echo /none' },
     });
-    const sweep = async () => {
+    const sweep = async (device = ['--all-on', EMU]) => {
       r.write('calls', '');
-      const args = ['scripts/ci.sh', '--release-evidence', '--all-on', EMU];
+      const args = ['scripts/ci.sh', '--release-evidence', ...device];
       const done = await beside('zsh', args, r.dir, { ...r.env, PATH: `${tools}:${r.env.PATH}` });
       const steps = done.stdout.match(/^ok {3}\S+/gm)?.map((l) => l.slice(5)) ?? [];
-      return { ...done, gates: steps.slice(0, steps.indexOf('fixture-install')) };
+      const gates = device.length ? steps.slice(0, steps.indexOf('fixture-install')) : steps;
+      return { ...done, gates };
     };
     const head = r.commit('ci.sh');
     hosts(head);
@@ -400,15 +406,37 @@ mkdir -p "$APPDYNO_SOAK_OUT" && cp "$HOME/.tools/soak.json" "$HOME/.tools/soak-m
     expect(whole.stderr).toContain('run here: GitHub has no run of it');
     expect([...whole.gates].sort()).toEqual([...GATES].sort());
     expect(kept(r).runs[0]).not.toHaveProperty('hosted');
-  }, 60_000);
 
-  it('asks at once, for a sweep that has no gates of its commit, and for no rerun, night or plain run', () => {
+    // a unit test alone changed: the devices stand, and the steps before them run with no device
+    r.write('packages/core/test/next.test.ts', '\n');
+    hosts(r.commit('a unit test'));
+    const alone = await sweep([]);
+    expect([alone.status, alone.stderr]).toEqual([0, '']);
+    expect([...alone.gates].sort()).toEqual([...HERE].sort());
+    expect(readFileSync(join(r.dir, 'calls'), 'utf8')).not.toContain('device-tests/');
+    expect((await run(r, 'regate')).status).toBe(0);
+    expect(kept(r).runs[0]?.gate).toMatchObject({ hosted: { run: RUN, passed: HOSTED_JOBS } });
+
+    // a device test changed, on a commit nothing was built of: run alone, it runs what is built for it first
+    r.write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL, mended\n');
+    const mended = r.commit('a device test');
+    hosts(mended);
+    const rerun = await sweep(['--rerun', 'android', '--all-on', EMU]);
+    expect([rerun.status, rerun.stderr]).toEqual([0, '']);
+    expect([...rerun.gates].sort()).toEqual([...HERE].sort());
+    const [run_] = kept(r).runs;
+    expect(run_?.gate).toMatchObject({ commit: mended, hosted: { passed: HOSTED_JOBS } });
+    expect(run_?.reruns).toMatchObject([{ of: 'android', commit: mended }]);
+    expect(run_?.reruns?.[0]?.steps.map((s) => s.step)).toEqual(['fixture-install']);
+    r.commit('the evidence');
+    expect((await run(r, 'check')).stderr).toBe('release evidence: no sweep of a simulator\n');
+  }, 90_000);
+
+  it('asks at once, for a sweep or a rerun that has no gates of its commit, and for no night or plain run', () => {
     const ci = readFileSync(join(root, 'scripts/ci.sh'), 'utf8');
     const asked = ci.indexOf('release-evidence.mjs hosted $head)');
     const block = ci.slice(ci.lastIndexOf('\n  if ', asked), asked);
-    expect(block).toMatch(
-      /^\n {2}if \(\(evidence\)\) && \[\[ -z \$rerun && -z \$gate_run \]\]; then\n/,
-    );
+    expect(block).toMatch(/^\n {2}if \(\(evidence\)\) && \[\[ -z \$gate_run \]\]; then\n/);
     expect(asked).toBeGreaterThan(ci.indexOf('release-evidence.mjs gate $head)'));
     expect(asked).toBeLessThan(ci.indexOf('\n  preflight '));
   });
