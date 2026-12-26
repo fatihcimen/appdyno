@@ -46,7 +46,7 @@ function judged(platform: 'ios' | 'android', elements: UiElement[]) {
     { ...CONTEXT, platform, unit: platform === 'ios' ? 'pt' : 'dp', elements },
   );
   return Object.fromEntries<string>(
-    scan.issues.map((f) => [f.label, [f.outcome, f.confidence, f.class].join(' ')]),
+    scan.issues.map((f) => [f.label ?? '', [f.outcome, f.confidence, f.class].join(' ')]),
   );
 }
 
