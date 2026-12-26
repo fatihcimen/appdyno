@@ -190,6 +190,7 @@ try {
       'dist/index.js',
       'dist/index.d.ts',
       'dist/library-features.d.ts',
+      'dist/library-import.d.ts',
       'dist/replay-types.d.ts',
       'dist/device.js',
       'dist/device.d.ts',
