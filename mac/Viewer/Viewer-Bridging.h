@@ -1,10 +1,12 @@
 // What the window's Swift reads of its Objective-C.
 #import "Activity.h"
+#import "AuditPane.h"
 #import "Choices.h"
 #import "DataGrid.h"
 #import "DataPane.h"
 #import "Defaults.h"
 #import "DesignPane.h"
+#import "DeviceSaid.h"
 #import "EmptyState.h"
 #import "Figma.h"
 #import "FirstRun.h"
