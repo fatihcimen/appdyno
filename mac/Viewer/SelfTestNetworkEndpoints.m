@@ -97,6 +97,61 @@ static void checkWhole(MVNetworkPane *pane, MVNetworkTable *list) {
   [pane show:MVNetworkProbing(calls())];
 }
 
+/// Where the last ink of a part of the table stands, from the table's left: its figures' own right end. Ink is what
+/// differs from the part's top at the same place, so a ground or the line between two columns' names is none.
+static double inkEnds(NSView *drawn, NSRect box, NSView *table) {
+  NSBitmapImageRep *rep = [drawn bitmapImageRepForCachingDisplayInRect:box];
+  [drawn cacheDisplayInRect:box toBitmapImageRep:rep];
+  double scale = rep.pixelsWide / NSWidth(box);
+  for (NSInteger x = rep.pixelsWide - 1; x >= 0; x--)
+    for (NSInteger y = rep.pixelsHigh / 5; y < rep.pixelsHigh * 4 / 5; y++) {
+      NSColor *at = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *top = [[rep colorAtX:x y:rep.pixelsHigh / 5] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      if (fabs(at.alphaComponent - top.alphaComponent) + fabs(at.greenComponent * at.alphaComponent - top.greenComponent * top.alphaComponent) > 0.35) return NSMinX([drawn convertRect:box toView:table]) + (x + 1) / scale;
+    }
+  return -1;
+}
+
+/// The figures of a column end under one another: its name's, a request's, and those of the row over an endpoint's calls,
+/// how long under Duration and how many under Started.
+static void checkEnds(MVNetworkPane *pane, MVNetworkTable *list) {
+  [pane.home setContentSize:NSMakeSize(1240, 760)];
+  NSMutableArray<NSDictionary *> *begun = [NSMutableArray array];
+  for (NSDictionary *one in calls()) {
+    NSMutableDictionary *e = [one mutableCopy];
+    e[@"at"] = [NSString stringWithFormat:@"2026-12-19T16:00:%02ld.812Z", [e[@"id"] integerValue]];
+    [begun addObject:e];
+  }
+  [pane show:MVNetworkProbing(begun)];
+  [pane choose:@"networkByEndpoint"];
+  [list closeAll:NO];
+  [pane.home layoutIfNeeded];
+  NSTableView *table = list.tableView;
+  NSInteger group = -1, row = -1;
+  for (NSUInteger i = 0; i < list.shown.count; i++)
+    if ([list.shown[i].line isEqual:@"/v2/orders/{id}"] && list.shown[i].header && group < 0) group = (NSInteger)i;
+  if (group >= 0) row = group + 1;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  // with the list as wide as the window, and beside the card of a request
+  for (NSString *open in @[@"", @"2"])
+    for (NSString *key in @[@"ms", @"at"]) {
+      [pane chooseRequest:open];
+      [pane.home layoutIfNeeded];
+      NSView *over = group < 0 ? nil : [table viewAtColumn:0 row:group makeIfNecessary:YES];
+      NSInteger column = [table columnWithIdentifier:key];
+      NSView *cell = row < 0 ? nil : [table viewAtColumn:column row:row makeIfNecessary:YES];
+      if (!cell || !over) {
+        [wrong addObject:@"no row"];
+        break;
+      }
+      NSRect box = [table rectOfColumn:column];
+      NSRect inGroup = NSIntersectionRect([over convertRect:NSMakeRect(NSMinX(box), NSMinY([table rectOfRow:group]), NSWidth(box), NSHeight([table rectOfRow:group])) fromView:table], over.bounds);
+      double name = inkEnds(table.headerView, [table.headerView headerRectOfColumn:column], table), figure = inkEnds(cell, cell.bounds, table), whole = inkEnds(over, inGroup, table);
+      if (name < 0 || figure < 0 || whole < 0) [wrong addObject:[key stringByAppendingString:@" has no ink"]];
+      if (fabs(figure - name) > 1.5 || fabs(figure - whole) > 1.5) [wrong addObject:[NSString stringWithFormat:@"%@%@: name %.1f, figure %.1f, endpoint %.1f", key, open.length ? @" by a card" : @"", name, figure, whole]];
+    }
+  MVCheck(@"endpoints: the figures of a column end under its name, and an endpoint's own over those of its calls", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 /// With no mouse: down to a closed row, into it, and out again; and what a card shows follows.
 static void checkByKeys(MVNetworkPane *pane, MVNetworkTable *list) {
   [list closeAll:YES];
@@ -152,5 +207,6 @@ void MVCheckNetworkEndpoints(void) {
   checkWhole(pane, list);
   checkByKeys(pane, list);
   checkMenu(pane, list, menu);
+  checkEnds(pane, list);
   [pane leaveHome];
 }

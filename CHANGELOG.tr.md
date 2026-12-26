@@ -90,6 +90,7 @@
 - Denetçi'deki **Performans** ile **Adımlar** ve **Akışı Ölç** macOS 13'te simgeleriyle görünüyor. Simgelerinin yeri boştu.
 - Daha büyük bir metin boyutunda Denetçi'nin Ağ panelindeki yollar da sayılar gibi büyüyor, OPTIONS da orada artık kesilmiyor.
 - Bir cihazın kendi penceresinde cihazın adı pencere düğmelerinin yanında duruyor. Aralarında, o pencerede olmayan bir kenar çubuğunun çizgisi vardı; cihazın gölgesi de yukarı düşüyordu.
+- Ağ listesi endpoint'e göre gruplandığında çağrıların ne kadar sürdüğü **Süre**'nin, kaç tane oldukları **Başlangıç**'ın altında duruyor. Her biri yandaki sütunun altındaydı.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
 - **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emülatördeki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.

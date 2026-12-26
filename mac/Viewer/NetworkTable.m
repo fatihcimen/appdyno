@@ -347,10 +347,12 @@ static const double kHostHigh = 26;
 
 - (void)tableViewColumnDidMove:(NSNotification *)note {
   [_widths moved];
+  if (_groups.grouping) MVNetworkDrawGroups(_table);
 }
 
 - (void)tableViewColumnDidResize:(NSNotification *)note {
   [_widths resized:note.userInfo[@"NSTableColumn"]];
+  if (_groups.grouping) MVNetworkDrawGroups(_table);
 }
 
 /// A double click on a column's edge: as wide as its widest words.
