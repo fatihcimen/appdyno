@@ -48,8 +48,11 @@ static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
 /// another language beside it, leaves a title less than it was measured at, and the line that wrapped had no room.
 - (void)setFrameSize:(NSSize)size {
   [super setFrameSize:size];
-  if (self.widest <= 0 || size.width < 1 || fabs(self.preferredMaxLayoutWidth - MIN(size.width, self.widest)) < 0.5) return;
-  self.preferredMaxLayoutWidth = MIN(size.width, self.widest);
+  if (self.widest <= 0) return;
+  // its words have the frame less its insets: measured at the whole of it, words that nearly fit lost their last line
+  CGFloat given = MIN(NSWidth([self alignmentRectForFrame:(NSRect){.size = size}]), self.widest);
+  if (given < 1 || fabs(self.preferredMaxLayoutWidth - given) < 0.5) return;
+  self.preferredMaxLayoutWidth = given;
   [self invalidateIntrinsicContentSize];
 }
 
