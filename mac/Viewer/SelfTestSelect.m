@@ -96,10 +96,27 @@ void MVCheckSelect(void) {
   [pane chooseClick:@"assert"];
   [stage handle:@"copyText" message:@{@"text": @"text=\"Send\""}];
   MVCheck(@"select: what a person chooses in the Flow pane takes its place", [screen.clickDoes isEqual:@"assert"] && selectItem(window).state == NSControlStateValueOff, screen.clickDoes);
+  // Assert chosen there before it: the click wrote a check into the recording, and copied nothing
+  [window control:item];
+  [sent removeAllObjects];
+  click(screen);
+  MVCheck(@"select: chosen after Assert in the Flow pane, a click copies and asserts nothing", sent.count == 1 && [sent[0][@"as"] isEqual:@"copy"] && selectItem(window).state == NSControlStateValueOn, sent.description);
+  // another pane chosen meanwhile ends it: the mark went on after the pointer, and the device's screen was read for it
+  [window showPane:MVPaneLogs];
+  MVCheck(@"select: leaving the Flow pane with it on ends it whole, with no element read any more", !screen.inspects && !screen.clickDoes && selectItem(window).state == NSControlStateValueOff && [sent.lastObject isEqual:@{@"op": @"inspect",
+                                                                                                                                                                                                                              @"on": @NO}],
+          sent.description);
+  [window showPane:MVPaneFlow];
   [pane chooseClick:@""];
   [window control:item];
   [window giveBackBar];
   MVCheck(@"select: a device that leaves the room touches again as it comes back", !screen.clickDoes && !pane.clickDoes, screen.clickDoes);
+  // a page of the app's hides the picture, and keeps the device behind it
+  NSView *room = screen.superview;
+  room.hidden = YES;
+  BOOL dimmed = !selectItem(window).enabled;
+  room.hidden = NO;
+  MVCheck(@"select: it is dimmed while a page hides the picture", dimmed && selectItem(window).enabled, nil);
   // with the stream down there is no picture to select on
   [window setStatus:@{@"state": @"offline"}];
   MVCheck(@"select: it is dimmed while no picture comes", !selectItem(window).enabled, nil);

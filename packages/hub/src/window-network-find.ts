@@ -19,12 +19,12 @@ type Finds = Pick<
 > & { found?: unknown[] };
 
 /** The most requests a search tells past the list: as many as the list itself holds. */
-const MOST_FOUND = 200;
+export const MOST_FOUND = 200;
 /** How many of a Flutter app's requests are read at once: its app is asked for each. */
 const ASKED_AT_ONCE = 100;
 
 const NUMBER = /^#\d+$/;
-const wordsOf = (words: string) => words.trim().split(/\s+/).map(fold);
+export const wordsOf = (words: string) => words.trim().split(/\s+/).map(fold);
 
 /** What a request is known by without its headers and bodies, as the window's rows are matched by the same words. */
 const lineOf = (e: NetworkEntry) =>
@@ -39,6 +39,35 @@ const lineOf = (e: NetworkEntry) =>
   ]
     .filter(Boolean)
     .join(' ');
+
+/**
+ * Which of a capture's requests hold every word asked, each in its line or where `held` says; with `failed`, of those
+ * that failed. `known` is whether each word was found somewhere: one no request holds may be a word the window alone
+ * knows, as its own language has it, and it narrows by that itself.
+ */
+export function hitsOf<E extends NetworkEntry & { id: number }>(
+  all: E[],
+  asked: string[],
+  held: Record<string, unknown>[],
+  clean: (text: string) => string,
+  failed = false,
+) {
+  const lines = all.map((e) => {
+    const raw = fold(lineOf(e));
+    // what is hidden finds nothing, and is taken out only of a line that has a word
+    const shown = asked.some((w) => raw.includes(w)) ? fold(clean(lineOf(e))) : '';
+    return asked.map((w, i) =>
+      // `#12` is that request alone, and no part of 120
+      NUMBER.test(w) ? w === `#${e.id}` : shown.includes(w) || held[i]?.[e.id] !== undefined,
+    );
+  });
+  const known = asked.flatMap((_, i) => (lines.some((has) => has[i]) ? [i] : []));
+  const any = known.length > 0 || asked.length === 0;
+  const hits = all.filter(
+    (e, at) => any && (!failed || wentWrong(e)) && known.every((i) => lines[at]?.[i]),
+  );
+  return { hits, known: known.length === asked.length };
+}
 
 /**
  * What a person looks for in a capture that runs: in each request's address and status, and in its headers and bodies
@@ -79,21 +108,7 @@ export function paneFind(device: Device, clean: (text: string) => string) {
       going: () => sought === mine,
     }).catch(() => null);
     const held: Record<number, HeldIn>[] = inside?.inside ?? [];
-    const lines = all.map((e) => {
-      const raw = fold(lineOf(e));
-      // what is hidden finds nothing, and is taken out only of a line that has a word
-      const shown = asked.some((w) => raw.includes(w)) ? fold(clean(lineOf(e))) : '';
-      return asked.map((w, i) =>
-        // `#12` is that request alone, and no part of 120
-        NUMBER.test(w) ? w === `#${e.id}` : shown.includes(w) || held[i]?.[e.id] !== undefined,
-      );
-    });
-    // a word no request holds may be one the window alone knows, as its own language has it: it narrows by that itself
-    const known = asked.flatMap((_, i) => (lines.some((has) => has[i]) ? [i] : []));
-    const hits = all.filter(
-      (e, at) =>
-        known.length > 0 && (!failed || wentWrong(e)) && known.every((i) => lines[at]?.[i]),
-    );
+    const { hits, known } = hitsOf(all, asked, held, clean, failed);
     const found = hits.slice(-MOST_FOUND).map((e) => shownEntry(e, clean));
     const listed = [data.entries, data.inFlight].flatMap(
       (of) => (of as NetworkEntry[] | undefined) ?? [],
@@ -102,7 +117,7 @@ export function paneFind(device: Device, clean: (text: string) => string) {
     return {
       sought: mine,
       found,
-      ...(known.length === asked.length && { matched: hits.length }),
+      ...(known && { matched: hits.length }),
       ...(inside === null && { unread: true }),
       ...(inside && {
         inside: held.map((of) =>

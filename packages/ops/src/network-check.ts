@@ -305,13 +305,22 @@ export async function checkedIn(
   const has = w.has === undefined ? undefined : hasOf(w.has, clean, false);
   const n = absent ? 0 : count;
   if (n === undefined) {
-    const { fit, first, ...rest } = await lookFor(from, w, has, 1);
+    const { fit, first, unsure, ...rest } = await lookFor(from, w, has, 1);
     const found = shownOf(fit[0] ?? (await missed(from, rest, w, has, clean)));
     // there before the check began, with nothing said of what came before: it may be an older one than was meant
     const old = first && w.after === undefined && w.file === undefined && found.id !== undefined;
     const age = Date.now() - Date.parse(found.at ?? '');
     const before = `${age >= 0 ? `${since(age)} ` : ''}before this check; after: ${found.id ?? 0} waits for a newer one`;
-    const t = `found: ${line(found, true)}${old ? `, ${before}` : ''}`;
+    // the newest are looked in first, and the look ends at the one that fits: each that may is newer than it
+    const [newer] = unsure;
+    const t = [
+      `found: ${line(found, true)}${old ? `, ${before}` : ''}`,
+      ...(newer
+        ? [
+            `${unsure.length === 1 ? 'a newer one' : `${unsure.length} newer ones`} could not be looked in whole: ${named([newer.e], clean)}: ${newer.why}`,
+          ]
+        : []),
+    ].join('\n');
     return reply(t, { done: t, entries: [found], source });
   }
   const counted = await awaitCount(from, w, has, n, clean);

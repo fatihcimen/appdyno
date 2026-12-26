@@ -71,7 +71,7 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 
 /// A socket's or a stream's messages, with the words they are sought by over them.
 @interface MVMessagesPage : NSView <MVTakesTextSize, MVCardPage>
-/// The messages as the parent gave them last; and whether a capture that keeps them runs.
+/// The messages as the parent gave them last; and whether what keeps them can be read, a capture or a file.
 @property(nonatomic, copy, nullable) NSDictionary *said;
 @property(nonatomic) BOOL live;
 /// They are asked for again: the words they are sought by changed.

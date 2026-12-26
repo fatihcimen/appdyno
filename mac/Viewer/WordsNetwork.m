@@ -44,6 +44,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"An edited body cannot start with @. The editor accepts text only.", "Düzenlenen gövde @ ile başlayamaz. Düzenleyici yalnızca metin kabul eder."},
     {"That address is not a URL", "Bu adres bir URL değil"},
     {"Each header is a line of its own, as Name: value", "Her başlık Ad: değer biçiminde, ayrı bir satırda olmalı"},
+    {"Two headers have the same name. Only one of them can be sent.", "İki başlığın adı aynı. Yalnızca biri gönderilebilir."},
+    {"A header with no value cannot be sent. Give it a value or remove it.", "Değeri olmayan başlık gönderilemez. Bir değer yazın ya da başlığı silin."},
     {"The method and the status cannot be empty", "Yöntem ve durum boş bırakılamaz"},
     // a request sent again from this Mac, from its card, and the question a method that may change things asks
     {"Repeat", "Yinele"},
@@ -119,6 +121,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"No response yet", "Henüz yanıt yok"},
     {"Already open in this window", "Zaten bu pencerede açık"},
     {"Copied without headers or body. They were not saved.", "Başlıklar ve gövde olmadan kopyalandı. Bunlar kaydedilmemişti."},
+    {"Copied without the body. It was not saved as it was sent.", "Gövde olmadan kopyalandı. Gövde, gönderildiği haliyle kaydedilmemişti."},
     // a capture this window stopped, which it keeps whole
     {"This capture has ended. You can still read, compare, copy and save its requests.", "Yakalama bitti. İsteklerini okuyabilir, karşılaştırabilir, kopyalayabilir ve kaydedebilirsiniz."},
     {"You can still copy. Mocking, pausing and repeating require an active capture.", "Kopyalama hâlâ çalışır. Sahtelemek, duraklatmak ve yinelemek için etkin bir yakalama gerekir."},

@@ -224,6 +224,21 @@ describe('a mock step', () => {
     expect(set(['data', 'items', 1], 2)).toEqual({ unset: 'its body has no data.items[1]' });
     expect(set(['data', 'team', 'name'], 'x')).toEqual({ unset: 'its body has no data.team.name' });
     expect(setIn('<html>', [{ path: ['a'], value: 1 }])).toEqual({ unset: 'its body is not JSON' });
+    // every number beside it stays as it was written, one too long for a double among them, and one put there too
+    const ids = '{"id":1234567890123456789,"price":1.50,"title":"A"}';
+    expect(setIn(ids, [{ path: ['title'], value: 'B' }])).toEqual({
+      body: '{"id":1234567890123456789,"price":1.50,"title":"B"}',
+    });
+    const [long] = mockRule({ target: 'a.test', set: ['id=9007199254740993'] }).set?.fields ?? [];
+    expect(long && setIn(ids, [long])).toEqual({
+      body: '{"id":9007199254740993,"price":1.50,"title":"A"}',
+    });
+    expect(set(['data', 'items', 0, 'n', 'x'], 1)).toEqual({
+      unset: 'its body has no data.items[0].n.x',
+    });
+    expect(setIn(ids, [{ path: ['id', 'x'], value: 1 }])).toEqual({
+      unset: 'its body has no id.x',
+    });
     // what every object shares is no path's
     expect(set(['__proto__', 'polluted'], 1)).toEqual({
       unset: 'its body has no __proto__.polluted',

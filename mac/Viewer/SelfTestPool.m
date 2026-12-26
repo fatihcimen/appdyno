@@ -5,6 +5,7 @@
 #import "RunPage.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -54,6 +55,15 @@ static void picture(NSWindow *window, NSString *name) {
 static BOOL sheetOn(NSWindow *window, BOOL up) {
   for (int i = 0; i < 40 && (window.attachedSheet != nil) != up; i++) MVPump(0.05);
   return (window.attachedSheet != nil) == up;
+}
+
+static MVWaitView *_Nullable waitUnder(NSView *view) {
+  if ([view isKindOfClass:MVWaitView.class]) return (MVWaitView *)view;
+  for (NSView *sub in view.subviews) {
+    MVWaitView *found = waitUnder(sub);
+    if (found) return found;
+  }
+  return nil;
 }
 
 static NSString *wordsOf(MVHub *hub) {
@@ -133,12 +143,15 @@ static void checkNoTarget(MVHub *hub, MVToolsPane *tools) {
   [tools showPool:@{}];
   MVPump(0.1);
   NSString *unread = wordsOf(hub);
+  MVWaitView *wait = waitUnder(tools.poolPane.view);
+  MVCheck(@"pool: not read yet, it shows a spinner, as every wait does", [wait.words isEqual:MVWord(@"Reading the pool")] && wait.indicator.style == NSProgressIndicatorStyleSpinning, wait.words);
   NSString *busy = notWaiting(hub, @"pool-up", @"Reading the pool");
   MVCheck(@"pool: not read yet, it says so, and never that it has no device", [unread containsString:MVWord(@"Reading the pool")] && ![unread containsString:MVWord(@"The pool has no device yet.")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", unread]);
   NSMutableDictionary *bare = [empty() mutableCopy];
   bare[@"bases"] = @[];
   [tools showPool:bare];
   MVPump(0.1);
+  MVCheck(@"pool: once it is read nothing of it turns", !waitUnder(tools.poolPane.view), nil);
   NSString *none = wordsOf(hub);
   busy = notWaiting(hub, @"pool-up", @"Nothing to copy");
   MVCheck(@"pool: with nothing to copy, it says what a first device needs, and Boot waits for it", [none containsString:MVWord(@"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.")] && !busy, [NSString stringWithFormat:@"%@: %@", busy ?: @"Boot waits", none]);

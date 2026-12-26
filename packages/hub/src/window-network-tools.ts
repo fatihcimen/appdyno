@@ -6,6 +6,8 @@ import { captures, wayOf, openHar, shownEntry, type HarFile, type Policy } from 
 import { capturedApart } from './window-network-apart.js';
 import { type CopyForm } from './window-network-copy.js';
 import { endedMeanwhile } from './window-network-ended.js';
+import { hitsOf, MOST_FOUND, wordsOf } from './window-network-find.js';
+import type { KeptSearch } from './window-network-har.js';
 import { networkSaves, SAVED, type SaveTo } from './window-network-save.js';
 import { type Comparing, NO_REQUEST, networkShows, type Whole } from './window-network-shows.js';
 
@@ -36,12 +38,11 @@ function keptCapture(serial: string) {
       const at = kept?.places.get(id);
       const one = at === undefined ? undefined : await kept?.file?.whole(at);
       const listed = kept?.listed.get(id);
-      return (
-        one &&
-        (listed?.timings
-          ? { entry: listed, detail: one.detail }
-          : { entry: listed ?? { ...one.entry, id }, detail: one.detail, timings: one.timings })
-      );
+      // a socket still open as the capture ended is in its list, and in no HAR
+      if (!one) return listed && { entry: listed, detail: undefined };
+      return listed?.timings
+        ? { entry: listed, detail: one.detail }
+        : { entry: listed ?? { ...one.entry, id }, detail: one.detail, timings: one.timings };
     },
     /** What the stop wrote to `keptFile`, kept with the list it told: its requests stay whole, and Save HAR saves them. */
     keep: async (data: Record<string, unknown>, entries: NetworkEntry[], bodies: boolean) => {
@@ -58,17 +59,28 @@ function keptCapture(serial: string) {
         ),
       };
     },
-    /** One of its requests as a list has it; and where some of them are in its file, all of them or none. */
+    /** One of its requests as a list has it; and where those of some ids are in its file, none where one is not of it. */
     entry: (id: number) => {
       const at = kept?.places.get(id);
       return kept?.listed.get(id) ?? (at === undefined ? undefined : kept?.file?.entries[at]);
     },
     placesOf: (ids: readonly number[]) => {
-      const places = ids.flatMap((id) => kept?.places.get(id) ?? []);
-      return places.length === ids.length ? places : undefined;
+      if (ids.some((id) => !kept?.places.has(id) && !kept?.listed.has(id))) return undefined;
+      return ids.flatMap((id) => kept?.places.get(id) ?? []);
     },
-    /** The file it is kept in, and the id of the request at each place there, where it has headers and bodies. */
-    keptSearch: () => (kept?.bodies ? { file: keptFile, ids: kept.file?.ids ?? [] } : undefined),
+    /** The file it is kept in, and the id of the request at each place there. */
+    looked: () => kept && { file: keptFile, ids: kept.file?.ids ?? [] },
+    /** Every request of it, as its list had it where it had it, in their order. */
+    all: () => {
+      const { listed, places, file } = kept ?? {};
+      const past = [...(places ?? [])].flatMap(([id, at]) => {
+        const e = listed?.has(id) ? undefined : file?.entries[at];
+        return e ? [{ ...e, id }] : [];
+      });
+      return [...past, ...[...(listed ?? [])].map(([id, e]) => ({ ...e, id }))].sort(
+        (a, b) => a.id - b.id,
+      );
+    },
     /** The requests of the capture that is kept, as its list had them. */
     keptEntries: () => (kept ? [...kept.listed.values()] : undefined),
     /** Whether a stopped capture is kept, and with its headers and bodies. */
@@ -99,7 +111,11 @@ export function networkTools(
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
 ) {
-  const { clean, showWhole, showCopied, showCompared } = networkShows(policy, tell, answer);
+  const { clean, showWhole, showMessages, showCopied, showCompared } = networkShows(
+    policy,
+    tell,
+    answer,
+  );
   const stopped = keptCapture(device.serial);
   const saves = networkSaves(policy, answer);
 
@@ -156,6 +172,7 @@ export function networkTools(
       withRequest(id, (w) => showWhole(id, w, real, w.timings ? { timings: w.timings } : {})),
     /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */
     showWhole,
+    showMessages,
 
     /** The request as code that makes it again, in the form asked. */
     copy: (id: number, form: CopyForm, real = false) =>
@@ -180,14 +197,37 @@ export function networkTools(
     keep: stopped.keep,
     kept: stopped.kept,
     keptEntries: stopped.keptEntries,
-    keptSearch: stopped.keptSearch,
+    /** What a search looks in of the capture that is kept, `lists` telling what a person cleared from its list. */
+    keptSearch: (lists: (id: number) => boolean, failed = false): KeptSearch | undefined => {
+      const looked = stopped.looked();
+      return (
+        looked && {
+          ...looked,
+          failed,
+          found: (words, inside) => {
+            const all = stopped.all().filter((e) => lists(e.id));
+            const asked = words.trim() ? wordsOf(words) : [];
+            const { hits, known } = hitsOf(all, asked, inside, clean, failed);
+            const list = hits.slice(-MOST_FOUND).map((e) => shownEntry(e, clean));
+            const { entries: found } = capturedApart(device.serial, undefined, { entries: list });
+            return { found, ...(known && { matched: hits.length }) };
+          },
+        }
+      );
+    },
     forget: stopped.forget,
 
     /**
      * A socket's or a stream's messages by the op an agent reads them with, `words` choosing among them as its
-     * `contains` does: the latest the op gives, cleaned as an agent's.
+     * `contains` does: the latest the op gives, cleaned as an agent's. Of a capture that was stopped, as it was kept.
      */
     async messages(id: number, words?: string) {
+      if (!captures.read(device.serial) && stopped.kept()) {
+        await withRequest(id, (w) => {
+          showMessages(id, w, words);
+        });
+        return;
+      }
       const contains = words?.trim();
       const { answer: said, data } = await op({
         action: 'read',
@@ -229,7 +269,7 @@ export function networkTools(
     async saveSome(to: SaveTo, ids: readonly number[]) {
       if (!captures.read(device.serial) && stopped.kept()) {
         const places = stopped.placesOf(ids);
-        if (places) await saves.someOf(stopped.keptFile, places, to);
+        if (places) await saves.someOf(stopped.keptFile, places, to, ids.length);
         else answer({ ok: false, text: NO_REQUEST });
         return;
       }

@@ -240,14 +240,24 @@ export function paneCapture(
 ) {
   const { serial } = device;
   const appOf = appNames(device);
-  let ours = false;
+  /** When the capture this window started began: one an agent began since is not this window's to stop. */
+  let mine: number | undefined;
   /** The capture the pane was last told runs: one that went meanwhile, by an agent's stop, is told as ended. */
   let shown: Capture | undefined;
   let reading = false;
   /** A read asked for while one was under way: it runs once that one ends, with what was asked meanwhile. */
   let again = false;
-  /** The last request a person cleared the list to: a read gives what came after it. */
-  let cleared: number | undefined;
+  /** The last request a person cleared the list to, of the capture it was cleared in: the next numbers its own anew. */
+  let cleared: { since: number | undefined; id: number } | undefined;
+  const clearedOf = (since: number | undefined) =>
+    cleared?.since === since ? cleared?.id : undefined;
+  /** Whether a request is one the list of that capture has or had, as those before a clear are not. */
+  const listsOf = (since: number | undefined) => (id: number) => {
+    const to = clearedOf(since);
+    return to === undefined || id > to || keeps.stays(id);
+  };
+  /** When the capture this window stopped last began. */
+  let stopped: number | undefined;
   /** Counts the starts and stops: a read begun before one says nothing once it ends, of a capture it did not read. */
   let turn = 0;
   const looks = pace(() => read());
@@ -262,6 +272,7 @@ export function paneCapture(
       if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await waysOf(device)) });
       return;
     }
+    keeps.begin(c.since);
     // a trace has nothing to read until it stops, and a read would refuse
     if (c.via === 'trace') {
       tell({
@@ -280,10 +291,11 @@ export function paneCapture(
     }
     reading = true;
     const at = turn;
+    const after = clearedOf(c.since);
     try {
       const { answer: said, data } = await op({
         action: 'read',
-        ...(cleared !== undefined && { after: cleared }),
+        ...(after !== undefined && { after }),
       });
       if (!data) {
         if (!(await endedMeanwhile(serial))) answer(said);
@@ -291,10 +303,8 @@ export function paneCapture(
       }
       const list = listOf(c, data, madeBy(c.by, o.named));
       // what this read looked for is said with what it found: the window's search is done once it hears its own
-      const lists = (id: number) => cleared === undefined || id > cleared || keeps.stays(id);
-      const found = { ...(await appOf(c)), ...(await finds.among(c, data, lists)) };
+      const found = { ...(await appOf(c)), ...(await finds.among(c, data, listsOf(c.since))) };
       const holds = takesRules(c) ? await held.now(list.entries as NetworkEntry[]) : {};
-      keeps.begin(c.since);
       await keeps.refresh(list.entries as Listed[]);
       // a start or a stop came while this was read: it read a capture the pane no longer shows, so it is read again
       if (at !== turn) again = true;
@@ -349,7 +359,7 @@ export function paneCapture(
     });
     // what the op says it sees is the pane's to say, in its own words
     answer(said.ok ? { ok: true, text: 'Capture started' } : await refused(device, said, front));
-    if (said.ok) ours = true;
+    if (said.ok) mine = captures.read(serial)?.since;
     // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
     // in for what the pane asks of it
     cleared = undefined;
@@ -363,14 +373,14 @@ export function paneCapture(
   const stop = async (save?: string, saved?: Saved) => {
     const was = captures.read(serial);
     // a stop lists the whole capture: what came since a person cleared the list is counted before it goes
-    const since =
-      cleared === undefined ? undefined : (await op({ action: 'read', after: cleared })).data;
+    const after = clearedOf(was?.since);
+    const since = after === undefined ? undefined : (await op({ action: 'read', after })).data;
     const { answer: said, data } = await op({
       action: 'stop',
       ...(save && { save, overwrite: true }),
     });
-    ours = false;
-    shown = undefined;
+    mine = shown = undefined;
+    stopped = was?.since;
     turn += 1;
     // a stop refused once it took all back, or one that could not read the log: the capture has ended, and the list
     // the pane holds stays as it was read, with why there is no more of it
@@ -387,7 +397,8 @@ export function paneCapture(
     const able = await waysOf(device);
     // the next capture began while this one was put away: the pane has that one, which this one's end would hide
     if (captures.read(serial)) return data;
-    const { entries: told, ...counts } = endedAt(data, since, cleared);
+    const { entries: told, ...counts } = endedAt(data, since, after);
+    keeps.begin(was?.since);
     await keeps.refresh(told);
     tell(
       keeps.joined({
@@ -404,7 +415,10 @@ export function paneCapture(
 
   /** The list emptied for a person: what the capture holds stays, and a read gives what comes after. */
   const clear = async () => {
-    cleared = (await newestOf(device, captures.read(serial))) ?? cleared;
+    const c = captures.read(serial);
+    // nothing comes after one that ended: what a person kept is all that is left of it
+    const id = c ? ((await newestOf(device, c)) ?? clearedOf(c.since)) : Infinity;
+    if (id !== undefined) cleared = { since: c ? c.since : stopped, id };
     await read();
   };
 
@@ -421,7 +435,9 @@ export function paneCapture(
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */
     quiet: looks.quiet,
+    /** Whether a request of the capture this window stopped is one its list had. */
+    listed: (id: number) => listsOf(stopped)(id),
     /** Whether this window started the capture there is, which it stops as it closes. */
-    ours: () => ours,
+    ours: () => mine !== undefined && captures.read(serial)?.since === mine,
   };
 }

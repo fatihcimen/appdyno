@@ -272,9 +272,10 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   _entry = _parts = nil;
   [_changes forget];
   [self.messages forget];
-  // a request opened to send again is no request of another source that has its id, nor is a new one of its app
+  // a request opened to send again is no request of another source that has its id, nor is what was typed into it
   _repeating = nil;
-  _writes = NO;
+  [_held removeFromSuperview];
+  _held = nil;
 }
 
 - (void)showParts:(NSDictionary *)parts {
@@ -343,7 +344,8 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   if ((_parts || [tab isEqual:kChanges]) && ![self noneIn:kChanges]) [_changes ask];
   if (!none) {
     NSView<MVCardPage> *page = [self page:tab];
-    self.messages.live = _live;
+    // a file, or a capture that was kept past its stop, holds them too, and has why nothing acts on its requests
+    self.messages.live = _live || _offWhy;
     page.listWords = _listWords ?: @"";
     [page showParts:_parts ?: @{} of:_entry];
   }

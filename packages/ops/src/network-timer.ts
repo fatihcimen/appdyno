@@ -15,7 +15,7 @@ const MIN_EVERY_MS = 1_000;
 const UNEVEN = 0.15;
 /** The share of an address's requests, while its beat lasts, that keep it: under this some fall on any beat. */
 const MOST = 0.6;
-/** Requests that may stand between a beat's first two, as those an action sends, and the newest of an address read. */
+/** Requests that may stand between a beat's first two, as those an action sends, and the newest a beat is sought in. */
 const BETWEEN = 2;
 const NEWEST = 200;
 /** How far apart two waits from an action to its request are, where the action is what sends it. */
@@ -38,6 +38,15 @@ function beatOf(first: Ask, second: Ask, after: Ask[]) {
     if (off(a) <= gap * UNEVEN && (!near || off(a) < off(near))) near = a;
   }
   return near ? [...beat, near] : beat;
+}
+
+/** A beat whole: with those of the `older` requests that keep it, found by the same steps the other way. */
+function sinceBegun(beat: Ask[], older: Ask[]) {
+  const [first, second] = beat;
+  if (!first || !second) return beat;
+  const back = (a: Ask): Ask => ({ ...a, at: -a.at });
+  const before = beatOf(back(second), back(first), older.toReversed().map(back)).slice(2);
+  return [...before.toReversed().map(back), ...beat];
 }
 
 /** The longest beat among an address's requests, the oldest first. */
@@ -99,11 +108,13 @@ export function timersIn(asks: Ask[], began: number[]): Timer[] {
   }
   return [...by].flatMap(([key, all]) => {
     const timers: Timer[] = [];
-    let left = all.toSorted((a, b) => a.at - b.at).slice(-NEWEST);
+    const sorted = all.toSorted((a, b) => a.at - b.at);
+    let [older, left] = [sorted.slice(0, -NEWEST), sorted.slice(-NEWEST)];
     for (;;) {
-      const beat = longestOf(left);
-      if (!isTimer(beat, left, began))
+      const newest = longestOf(left);
+      if (!isTimer(newest, left, began))
         return timers.toSorted((a, b) => (a.ids[0] ?? 0) - (b.ids[0] ?? 0));
+      const beat = sinceBegun(newest, older);
       const [first, last] = [beat[0]?.at ?? 0, beat.at(-1)?.at ?? 0];
       timers.push({
         key,
@@ -112,7 +123,11 @@ export function timersIn(asks: Ask[], began: number[]): Timer[] {
         last,
         ids: beat.slice(1).map((a) => a.id),
       });
-      left = left.filter((a) => !beat.includes(a));
+      const on = new Set(beat.map((a) => a.id));
+      [older, left] = [older, left].map((some) => some.filter((a) => !on.has(a.id))) as [
+        Ask[],
+        Ask[],
+      ];
     }
   });
 }

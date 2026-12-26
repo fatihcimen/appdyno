@@ -91,7 +91,7 @@ import AppKit
   }
 
   @objc func showOnlyValue(_: Any?) {
-    act(#selector(showOnlyValue)) { body, at in onOnly?(body.copied(at)) }
+    act(#selector(showOnlyValue)) { body, at in onOnly?(body.sought(at)) }
   }
 
   @objc func answerWithValue(_: Any?) {

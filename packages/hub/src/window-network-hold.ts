@@ -17,6 +17,8 @@ export const HIDDEN_SENT = 'Hidden values cannot be sent. Turn on Show Real Valu
 export const NOT_URL = 'That address is not a URL';
 export const FILE_BODY = 'An edited body cannot start with @. The editor accepts text only.';
 export const NOT_HEADER = 'Each header is a line of its own, as Name: value';
+export const SAME_NAME = 'Two headers have the same name. Only one of them can be sent.';
+export const NO_VALUE = 'A header with no value cannot be sent. Give it a value or remove it.';
 export const EMPTIED = 'The method and the status cannot be empty';
 export const HELD_MOST = 'A request is paused for 10 minutes at most';
 
@@ -57,17 +59,30 @@ const sent = (text: string) => {
   return text;
 };
 
-/** The headers of an editor, a line each; a line that is none is refused, and an empty one is none. */
-const headersOf = (text: string) =>
-  text
+/**
+ * The headers of an editor, a line each; a line that is none is refused, and an empty one is none. So is a second one of
+ * a name, as a request here has each name once, and the first would go without a word.
+ */
+const headersOf = (text: string) => {
+  const names = new Set<string>();
+  return text
     .split('\n')
     .filter((l) => l.trim())
     .map((l) => {
       const colon = l.indexOf(':');
       const name = l.slice(0, Math.max(colon, 0)).trim();
       if (!name) throw said(NOT_HEADER);
+      if (names.has(name.toLowerCase())) throw said(SAME_NAME);
+      names.add(name.toLowerCase());
       return { name, value: l.slice(colon + 1).trim() };
     });
+};
+
+/** A header as an edit has it: with no value, the edit would take it out. */
+const headerWord = ({ name, value }: { name: string; value: string }) => {
+  if (!value) throw said(NO_VALUE);
+  return `${name}: ${sent(value)}`;
+};
 
 /** A body as an edit has it: typed, it must never become the command line's instruction to read a file. */
 const bodyWord = (body: string) => {
@@ -84,7 +99,7 @@ export function newWords(form: Omit<ViewerControl<'networkNew'>, 'op' | 'name'>)
   return [
     `url=${url}`,
     `method=${method}`,
-    ...headersOf(form.headers ?? '').map((h) => `${h.name}: ${sent(h.value)}`),
+    ...headersOf(form.headers ?? '').map(headerWord),
     ...(form.body ? [bodyWord(form.body)] : []),
   ];
 }
@@ -112,8 +127,7 @@ export function editWords(shown: HeldForm, form: HeldEdit): string[] {
     const lines = headersOf(form.headers);
     const was = (name: string) =>
       shown.headers.find((h) => h.name.toLowerCase() === name.toLowerCase());
-    for (const h of lines)
-      if (was(h.name)?.value !== h.value) words.push(`${h.name}: ${sent(h.value)}`);
+    for (const h of lines) if (was(h.name)?.value !== h.value) words.push(headerWord(h));
     for (const h of shown.headers)
       if (!lines.some((l) => l.name.toLowerCase() === h.name.toLowerCase()))
         words.push(`${h.name}:`);

@@ -9,6 +9,8 @@ NS_ASSUME_NONNULL_BEGIN
 void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// One meaning to a colour in the list, the card and a JSON body, on the flat ground they stand on.
 void MVCheckNetworkInk(MVNetworkPane *pane);
+/// The list as another capture, a HAR or what was kept of a capture takes the place of the one before.
+void MVCheckNetworkNext(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The window by the keyboard, and the menu of a row.
 void MVCheckNetworkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A request sent again from this Mac, as it was and through the card's editor, `editor`, which the checks of a held one

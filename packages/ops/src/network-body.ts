@@ -1,5 +1,5 @@
 import type { NetworkDetail } from '@appdyno/core';
-import { jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
+import { isExact, jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
 import { bodyOf, keyed, sideOf, type Side } from './network-has.js';
 import { ToolError } from './tool.js';
 
@@ -12,8 +12,9 @@ const MAX_KINDS = 4;
 export type Clean = (text: string) => string;
 export const SIDES: readonly Side[] = ['request', 'response'];
 
+/** Whether a value holds others by their keys, which a number kept by its digits does not. */
 export const isObject = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === 'object' && !Array.isArray(v);
+  v !== null && typeof v === 'object' && !Array.isArray(v) && !isExact(v);
 
 const asItIs: Clean = (text) => text;
 

@@ -83,7 +83,7 @@ export async function harFind(
     id++;
     const d = detailOf(e, Infinity);
     if (bare(d)) lacking++;
-    for (const [i, part] of heldIn(d, asked, clean).entries())
+    for (const [i, part] of heldIn(d, asked, clean, !!d.messages).entries())
       if (part) (inside[i] ??= {})[id] = part;
     return false;
   });

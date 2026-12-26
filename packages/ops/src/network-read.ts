@@ -26,22 +26,23 @@ export type Cuts = {
 const cutsIn = ({ path, shape, diff }: Cuts) =>
   path !== undefined || shape === true || diff !== undefined;
 
-/** Those parts of a request, as lines after its own: a value, its bodies' shapes, and what differs from another. */
+/**
+ * Those parts of a request, as it was kept, as lines after its own: a value, its bodies' shapes, and what differs from
+ * another of its list.
+ */
 async function cutLines(
   one: { e: NetworkEntry; d: NetworkDetail | undefined },
-  entries: NetworkEntry[],
-  detail: Detail,
+  { entries, detail, bodies }: { entries: NetworkEntry[]; detail: Detail; bodies: boolean },
   { path, shape, diff }: Cuts,
   { clean, shownOf }: Pick<Answers, 'clean' | 'shownOf'>,
 ) {
   const other = diff === undefined ? undefined : entries.find((e) => e.id === diff);
   if (diff !== undefined && !other) throw new ToolError(`no request ${diff}`, 'NOT_FOUND');
-  const was =
-    other && diff !== undefined ? { e: shownOf(other), d: await detail(diff) } : undefined;
+  const was = other && diff !== undefined ? { e: other, d: await detail(diff) } : undefined;
   return [
-    line(one.e, true),
+    line(shownOf(one.e), true),
     ...partLines(one.d, { path, shape }, clean),
-    ...(was ? diffLines(was, one, clean) : []),
+    ...(was ? diffLines(was, one, clean, bodies) : []),
   ];
 }
 
@@ -96,7 +97,8 @@ export async function readOne(
       'path and shape read a body, and this capture keeps none: start with bodies: true',
       'INVALID_ARGUMENT',
     );
-  const lines = await cutLines({ e, d }, entries, detail, cuts, answers);
+  const from = { entries, detail, bodies: now.bodies === true };
+  const lines = await cutLines({ e: one, d }, from, cuts, answers);
   const to = await saved();
   return reply([...lines, ...(to ? [to] : [])].join('\n'), {
     entries: [e],
@@ -164,9 +166,10 @@ export async function readHar(
         'NOT_FOUND',
       );
     const got = await whole(id, Infinity);
+    const held = { entries: all, detail };
     const e = answers.shownOf(one);
     const [first = '', ...rest] = cutsIn(cuts)
-      ? await cutLines({ e, d: got?.detail }, all, detail, cuts, answers)
+      ? await cutLines({ e: one, d: got?.detail }, { ...held, bodies: true }, cuts, answers)
       : detailLines(e, got?.detail, answers.clean, asked, true);
     const lines = [first, ...(cutsIn(cuts) ? [] : fileTimingLine(got?.timings)), ...rest];
     const saved = await save([one]);

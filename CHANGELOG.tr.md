@@ -80,6 +80,23 @@
 
 ### Düzeltilenler
 
+- Ağ penceresinde açık olan istek, süren yakalamanın isteği. Her yakalama isteklerini 0'dan numaralar; kart, yeni isteğin satırı yanında bir önceki yakalamanın aynı numaralı isteğini göstermeyi sürdürüyor, **cURL Olarak Kopyala** ise yenisini kopyalıyordu.
+- Bir ajanın başlattığı yakalama, cihazın penceresi kapanınca sürüyor. Pencere, kendisinin başlatmadığı bir yakalamayı da bitiriyordu.
+- **Listeyi Temizle** sonrasında başlayan yakalama, isteklerini ilkinden itibaren listeliyor. Temizlenen kadarı onda gizli kalıyordu.
+- `capture_network`, bir HAR dosyasındaki WebSocket mesajlarında da arıyor ve onları gösteriyor. `absent` ile `check`, sözleri taşıyan bir soketi fark etmeden geçiyordu. HAR'ın yalnızca alanlarıyla verdiği bir form da aranıyor.
+- `capture_network` üzerinde `diff` ve Ağ penceresinde **Farklar**, sorguda neyin farklı olduğunu söylüyor; iki kez verilen bir adın her değeri de buna dahil. `?id=1` ve `?id=2` adreslerine giden iki istek arasında fark görünmüyordu. Birbirinden farklı gizli değerlerin farklı olduğu söyleniyor, değerler gizli kalıyor.
+- Gövdeleri saklamayan bir yakalamada `diff`, gövdelerin karşılaştırılmadığını söylüyor. Gövdelerin aynı olduğunu söylüyordu.
+- Aynı anda süren iki istekten önce yapılmış olanı **Farklar** içinde önceki sayılıyor. Önce biten sayılıyor, bu yüzden yeniden deneme öncekinin yerinde durabiliyordu.
+- JavaScript için fazla uzun sayılar `9007199254740993` gibi, rakamlarıyla kalıyor: yanıtın bir değerini değiştiren kural yanındaki sayıları yuvarlıyor, son rakamı farklı iki sayı da aynı sayılıyordu.
+- `capture_network` `send`, sunucunun akışı hiç bitmiyorsa 30 saniyede o ana dek gelenle yanıt veriyor. Hiç yanıt vermiyordu.
+- **Düzenle ve Yinele** ile **cURL Olarak Kopyala**, bütün olarak saklanmamış bir gövdeyi dışarıda bırakıyor ve bunu söylüyor. 64 kB üstündeki gövde kesik gönderiliyordu. Sıkıştırılmış gönderilen bir gövde, nedeni söylenerek reddediliyor; yerine başka baytlar gidiyordu.
+- Düzenleyicide aynı adı taşıyan iki başlık alanın yanında reddediliyor; yalnızca sonuncusu gönderiliyordu. Boş bırakılan bir başlık da reddediliyor; söylenmeden atlanıyordu.
+- İçinde gizli bir değer olan gövde, HAR olarak kaydedildiğinde de bütün sayılıyor. `absent` ile `check` onu kesik sanıyor ve yanıt vermiyordu.
+- Kendi penceresinde gösterilirken duraklatılan bir istek orada düzenlenip gönderilebiliyor. Pencere, süre dolana dek "İçerik okunuyor…" yazısında kalıyordu.
+- **Gerçek Değerleri Göster** açıkken adres, liste ilerledikçe de bütün kalıyor, **Adresi Kopyala** da onu göründüğü gibi kopyalıyor. Gizlenmiş olanı kopyalıyordu.
+- Yapay Zekâ İstemcileri'nde **Test Et** sürerken kaldırılan ya da güncellenen istemcinin satırında yapılan iş ve **Geri Al** kalıyor. Testin sözleri onların yerini alıyordu.
+- **Görünümler**, ölçümün bittiği ekranı okuyor. Ekran değişene dek "Ölçüm sürerken okunmaz" yazısında kalıyordu.
+- Araçlar'da yazılmış bir gösterge panelinin yanında iki Aç düğmesi duruyordu. Paneli yazan düğmenin adı artık **Oluştur**. Bir saniyeden kısa süren çalıştırma "0 sn" demiyor, okunan pool'un yanında da bir bekleme göstergesi dönüyor.
 - Ağ penceresinin altındaki bir ret yazısı pencerenin genişliğini kullanıyor. Denetçi'nin 264 puntosunda satır kırıyor, geniş bir pencerede beş satıra yayılıyordu.
 - Yeni başlayan bir yakalama, bir öncekinin isteklerini listelemiyor. İlk okumaya dek eski liste duruyor, onda seçili bir soket de yeni yakalamadan isteniyordu: pencerenin altında "no request 0: this capture has 0" yazısı kalıyordu.
 - Hâlâ açık bir WebSocket ya da akış, Ağ penceresindeki kartında izleniyor: listedeki gibi "6,1 s süredir açık" yazıyor, **Mesajlar** sekmesi sonradan gelenleri de sayıyor, **Tümü** ile gruplar onu bir kez sayıyor. Kart "0,3 s süredir yolda" yazısında ve o andaki mesajlarda kalıyor, **Tümü** de tek isteğin üstünde 2 gösteriyordu.

@@ -104,6 +104,8 @@ export { hiddenRules, takenBy } from './network-look.js';
 export { detailLines, shownEntry, wentWrong, windowCounts } from './network-answer.js';
 export { HAR_DIR, saveHar } from './network-save.js';
 export { harAgain } from './network-har-again.js';
+export { sentBody } from './network-kept.js';
+export { messagesTold } from './network-messages.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders, CUT_SHORT, harEntries } from './network-har.js';
 export { openHar, type HarFile } from './network-har-file.js';

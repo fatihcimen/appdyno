@@ -116,6 +116,33 @@ describe('a check of a request', () => {
     expect(hidden.message).not.toContain('hunter2');
   });
 
+  it('names a newer request it could not look in whole beside the one it found', async () => {
+    const call = await start();
+    const kept = (body: string, size = body.length): NetworkDetail => ({
+      requestHeaders: {},
+      responseHeaders: {},
+      responseBody: body,
+      responseBodySize: size,
+    });
+    at.probe.entries = [PUT, PUT];
+    at.probe.details = { 0: kept('{"state":"declined"}'), 1: kept('{"items":[', 90_000) };
+    const found = await call('capture_network', {
+      action: 'check',
+      has: 'response: state=declined',
+    });
+    const [line, newer, ...rest] = found.text.split('\n');
+    expect(line).toMatch(/^found: 0 PUT /);
+    expect(newer).toMatch(
+      /^a newer one could not be looked in whole: .*\(id 1\): the first 10 B of its response body's 90000 were kept$/,
+    );
+    expect(rest).toEqual([]);
+    // the newest is the one found: nothing newer to say
+    at.probe.details = { 0: kept('{"items":[', 90_000), 1: kept('{"state":"declined"}') };
+    const newest = await call('capture_network', { action: 'check', has: 'state=declined' });
+    expect(newest.text).not.toContain('newer ones');
+    expect(newest.text).not.toContain('could not be looked in');
+  });
+
   it('refuses a miss with the nearest request and what of it differed', async () => {
     const call = await start(['hunter2']);
     at.probe.entries = [{ ...PUT, method: 'GET', url: 'https://api.test/other', status: 200 }, PUT];

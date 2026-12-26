@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { captures } from '../../src/network-capture.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf, flowsFor } from './harness.js';
@@ -115,6 +115,25 @@ describe('a rule made of an answer', () => {
     ]);
     await call('capture_network', { action: 'mock', unmatched: 'pass' });
     expect(at.probe.told?.unmatched).toBeUndefined();
+  });
+
+  it('begins the turns of a recording again where it is set again, and of no rule that only stays', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    const from = har([
+      entry('GET', 'https://api.test/a', 401),
+      entry('GET', 'https://api.test/a', 200),
+    ]);
+    const since = () => at.probe.told?.rules.map((r) => r.since);
+    const first = await call('capture_network', { action: 'mock', from });
+    const [began] = since() ?? [];
+    expect(began).toEqual(expect.any(Number));
+    vi.advanceTimersByTime(5_000);
+    // the same lines as rules, as a flow's later step gives them: they go on
+    await call('capture_network', { action: 'mock', rules: first.data.added, add: true });
+    expect(since()?.[0]).toBe(began);
+    await call('capture_network', { action: 'mock', from, overwrite: true });
+    expect(since()?.[0]).toBe(Number(began) + 5_000);
   });
 
   it('refuses a file outside the folder, one that is no HAR, one with nothing in it and one with too much', async () => {
