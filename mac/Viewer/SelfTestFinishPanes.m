@@ -13,6 +13,10 @@
 #import "WindowParts.h"
 #import "Words.h"
 
+static BOOL same(NSColor *_Nullable one, NSColor *other) {
+  return one && [MVColorParts(one) isEqual:MVColorParts(other)];
+}
+
 /// Every view of a kind in sight under `view`.
 static NSArray *all(Class kind, NSView *view) {
   NSMutableArray *found = [NSMutableArray array];
@@ -39,6 +43,21 @@ static void checkPoolMark(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// A table's rows, and the room under them, stand on the pane's own ground: in a dark window they were a grey of their own.
+static void checkGridGround(void) {
+  MVDataGrid *grid = [[MVDataGrid alloc] initWithFrame:NSMakeRect(0, 0, 288, 200)];
+  BOOL one = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    __block BOOL here = NO;
+    [[NSAppearance appearanceNamed:look] performAsCurrentDrawingAppearance:^{
+      here = same(grid.backgroundColor, MVPageColor()) && same(grid.tableView.backgroundColor, MVPageColor());
+    }];
+    one = one && here;
+  }
+  MVCheck(@"data: a table's rows stand on the pane's own ground, light and dark", one, MVColorParts(grid.tableView.backgroundColor));
+}
+
 void MVCheckFinishPanes(void) {
   checkPoolMark();
+  checkGridGround();
 }
