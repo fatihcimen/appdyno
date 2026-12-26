@@ -22,17 +22,18 @@ export type Running = {
   page: string;
 };
 
-type Starting = { made: Promise<Running>; giveUp: AbortController };
-
 /**
  * One device's session at its service, which is what costs money: none until a build is installed, one at a time, ended
  * after `idleMs` without a request, and never begun again by itself.
  */
 export class CloudSession {
   private up: Running | undefined;
-  private starting: Starting | undefined;
+  private starting: Promise<Running> | undefined;
   /** A start asked for and not sent yet: an end that comes by then is its end too. */
   private asking: { ended?: string } | undefined;
+  /** One being made as its end came: ended as soon as it is there, whether or not a call still waits for that. */
+  private late:
+    { made: Promise<Running | undefined>; ended: Promise<string | undefined> } | undefined;
   private why = 'has no session yet';
   private inFlight = 0;
   private idle: NodeJS.Timeout | undefined;
@@ -41,6 +42,7 @@ export class CloudSession {
     private readonly http: CloudHttp,
     private readonly device: Wanted,
     private readonly idleMs = IDLE_MS,
+    private readonly madeMs = MADE_MS,
   ) {}
 
   /** The session that runs now; the last one's page stays readable in `last`. */
@@ -60,12 +62,12 @@ export class CloudSession {
     this.asking = asking;
     await this.room();
     if (asking.ended) throw this.none(asking.ended);
-    const giveUp = new AbortController();
-    const starting = { made: this.make(app, giveUp.signal), giveUp };
-    starting.made.catch(() => undefined);
+    const starting = this.make(app);
+    starting.catch(() => undefined);
     this.starting = starting;
     try {
-      const made = await orCancelled(starting.made);
+      const made = await orCancelled(starting);
+      if (this.starting !== starting) throw this.none();
       this.up = made;
       this.last = made;
       this.rest();
@@ -102,7 +104,7 @@ export class CloudSession {
       );
   }
 
-  private async make(app: string, signal: AbortSignal): Promise<Running> {
+  private async make(app: string): Promise<Running> {
     const { service, account } = this.http;
     const answer = await this.http.send('POST', `${service.hub}/session`, {
       body: {
@@ -112,7 +114,6 @@ export class CloudSession {
         },
       },
       ms: START_MS,
-      signal,
       own: true,
     });
     const id = textAt(answer.body, 'value', 'sessionId');
@@ -199,33 +200,44 @@ export class CloudSession {
   /** Ends the session, one being made too; what could not be told ended is said, or nothing where all is over. */
   async end(why: string): Promise<string | undefined> {
     if (this.asking) this.asking.ended = why;
-    const { starting } = this;
+    const { starting, up } = this;
     if (starting) {
       this.starting = undefined;
-      const made = await Promise.race([
-        starting.made.catch(() => undefined),
-        new Promise<'late'>((r) => setTimeout(r, MADE_MS, 'late').unref()),
-      ]);
-      if (made === 'late') {
-        starting.giveUp.abort();
-        this.why = why;
-        return this.mayRun('a session was still being made');
-      }
-      if (made) this.up = made;
+      this.why = why;
+      const made = starting.catch(() => undefined);
+      const late = { made, ended: made.then((m) => m && this.close(m)) };
+      this.late = late;
+      void late.ended.then(() => {
+        if (this.late === late) this.late = undefined;
+      });
     }
-    const { up } = this;
-    if (!up) return undefined;
-    this.over(why);
+    if (up) this.over(why);
+    const [left, still] = await Promise.all([up && this.close(up), this.lateEnd()]);
+    return left ?? still;
+  }
+
+  /** What the end of one still being made came to, which is waited for as long as an end can. */
+  private async lateEnd() {
+    const { late } = this;
+    if (!late) return undefined;
+    const made = await Promise.race([
+      late.made,
+      new Promise<'late'>((r) => setTimeout(r, this.madeMs, 'late').unref()),
+    ]);
+    return made === 'late' ? this.mayRun('a session was still being made') : late.ended;
+  }
+
+  private async close({ id }: Running) {
     const { service } = this.http;
     const ended = await this.http
-      .send('DELETE', `${service.hub}/session/${up.id}`, { ms: END_MS, own: true })
+      .send('DELETE', `${service.hub}/session/${id}`, { ms: END_MS, own: true })
       .then(valueOf)
       .then(
         () => true,
         // one the service ended before is as over
         (e: unknown) => e instanceof SessionOver,
       );
-    return ended ? undefined : this.mayRun(`${service.name} did not say session ${up.id} ended`);
+    return ended ? undefined : this.mayRun(`${service.name} did not say session ${id} ended`);
   }
 
   private mayRun(what: string) {
