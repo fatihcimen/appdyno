@@ -43,7 +43,7 @@ import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
 import { seenAsItFailed, stillUp, type Was } from './failed-at.js';
-import { freshen, startedAgain } from './fresh.js';
+import { cleared, freshen, startedAgain } from './fresh.js';
 import { overWholeWait } from './long-wait.js';
 import { readerAsTheFlowSays } from './reader.js';
 import { afterMock, beforeMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
@@ -280,11 +280,7 @@ export function flowRunner(
       const values = await prepared(ctx, s, st, at, clean);
       return { actMs: Date.now() - t0, values };
     }
-    if (st.action === 'clear') {
-      // asked of the person as the file's own `fresh clear` is
-      await freshen(ctx, s, 'clear', at.prepares, st.args.app as string | undefined);
-      return { actMs: Date.now() - t0 };
-    }
+    if (st.action === 'clear') return cleared(ctx, s, st, at.prepares);
     if (checkedHere(st)) {
       await checkHere(s, st, clean, steps.line);
       const failed = await failedSince(s, t0, '', clean, false);

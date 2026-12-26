@@ -1,4 +1,4 @@
-import { stepsInOrder, type Flow, type Fresh } from '@appdyno/flows';
+import { stepsInOrder, type Flow, type FlowStep, type Fresh } from '@appdyno/flows';
 import { approve } from '../approval.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
@@ -33,6 +33,13 @@ export async function freshen(
   s.leftTheApp();
   s.acted();
   s.forgetProcess();
+}
+
+/** A `clear` step, asked of the person as the file's own `fresh clear` is; its time is the whole of it. */
+export async function cleared(ctx: ServerContext, s: Session, st: FlowStep, byPerson: boolean) {
+  const began = Date.now();
+  await freshen(ctx, s, 'clear', byPerson, st.args.app as string | undefined);
+  return { actMs: Date.now() - began };
 }
 
 /**
