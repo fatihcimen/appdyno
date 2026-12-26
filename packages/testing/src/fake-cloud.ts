@@ -44,6 +44,8 @@ export type CloudTrouble = {
   unheard?: 'dropped' | 'gateway';
   /** How long the plan takes to say what room it has. */
   roomMs?: number;
+  /** The next command to the device fails so, while its session runs on. */
+  command?: { error: string; message: string };
   /** The app does not leave its first screen, so that a flow fails. */
   stuck?: boolean;
 };
@@ -273,6 +275,9 @@ export class FakeCloud {
       this.end(s, 'deleted');
       return { body: { value: null } };
     }
+    const { command } = this.trouble;
+    delete this.trouble.command;
+    if (command) return failed(500, command.error, command.message);
     return this.device(s, method, call, given);
   }
 
