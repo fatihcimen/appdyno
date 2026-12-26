@@ -24,6 +24,7 @@ export default defineConfig({
       '@appdyno/core': src('core'),
       '@appdyno/driver-android': src('driver-android'),
       '@appdyno/driver-apple': src('driver-apple'),
+      '@appdyno/driver-cloud': src('driver-cloud'),
       '@appdyno/flows': src('flows'),
       '@appdyno/perf': src('perf'),
       '@appdyno/ops': src('ops'),
