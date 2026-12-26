@@ -230,7 +230,7 @@ private final class EmptyRoom: NSView {
 
 /// Why a page that lays itself out shows nothing, in the middle of the room it would take, wherever that is: made the
 /// first time there is something to say.
-final class PageNone {
+@MainActor final class PageNone {
   private let mark: String
   private(set) var said = ""
   private var state: MVEmptyState?, room: NSView?
