@@ -84,6 +84,7 @@
 - A read on iOS has a text longer than the screen, at the part of it that shows. A long post that filled the screen was left out with no word, and a swipe that moved it said `no change seen`, or with `until` that the list did not move.
 - The rows of an iOS menu that scrolls are listed only where the menu shows them, and `swipe_screen` with `until` brings the next ones. A row past the menu's end was listed below it: a tap on it closed the menu, and the answer said `tapped`.
 - A read of a very long web page on iOS has the words on the screen. Of a page of more than 5,000 elements it gave the browser's own buttons and a heading, with nothing to say that the rest was cut.
+- On iOS a tap, a link or a launch that opens a web page of one paragraph, as an episode's notes, is answered once the page has settled. It waited 10 s for more to come, and said `the web page was still loading` with the paragraph listed below.
 - A tap on a web link that runs on under a button of the app's own bar says so: `whose middle is … which may take the touch`. The bar's button took it, and the answer named the link alone.
 - On an iPhone in a language other than English, a bar is no longer listed by its kind, as a text `Araç Çubuğu` at the top of a screen in Turkish.
 - A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.

@@ -4,13 +4,20 @@ import { percentage, shown } from './simtree.js';
 
 type Node = Tree['nodes'][number];
 
-/** At most so many named in a web view: its page is yet to come, or a placeholder stands in its place. */
+/**
+ * At most so many named in a web view: its page is yet to come, or a placeholder stands in its place, unless one of them
+ * is a paragraph.
+ */
 const PAGE_TO_COME = 2;
+
+/** A text of so many characters is no placeholder's words, but a page's own: all there is to an episode's notes. */
+const PARAGRAPH = 60;
 
 /**
  * What the first web view shown over half the screen or more names, on the screen or past it, but for its scroll
  * bars; undefined where none is (RunnerCore's `pageNamed`). A page holds what is scrolled out of sight too, so one
- * scrolled to a picture still names its words, where one not in the tree yet names none.
+ * scrolled to a picture still names its words, where one not in the tree yet names none. More than a page to come has
+ * where one is a paragraph: a text, as a page yet to come may be named by its title.
  */
 function pageNamed(nodes: Node[]): number | undefined {
   const area = ([l = 0, t = 0, r = 0, b = 0]: number[]) => (r - l) * (b - t);
@@ -21,7 +28,10 @@ function pageNamed(nodes: Node[]): number | undefined {
     const p = must(nodes[i], 'a node').p;
     return p === at || (p > at && p < i && inWeb(p));
   };
-  return nodes.filter((n, i) => i > at && !!(n.d ?? n.t) && !percentage(n.t) && inWeb(i)).length;
+  const named = nodes.filter((n, i) => i > at && !!(n.d ?? n.t) && !percentage(n.t) && inWeb(i));
+  const paragraph = (n: Node) =>
+    n.c === 'StaticText' && Array.from(n.d ?? n.t ?? '').length >= PARAGRAPH;
+  return named.some(paragraph) ? Infinity : named.length;
 }
 
 /**
