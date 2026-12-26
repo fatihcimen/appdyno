@@ -106,6 +106,27 @@ describe('a breakpoint', () => {
     expect(await debug.waitStop(0)).toBe(stop);
   });
 
+  it('stops where its condition is no expression, and says so', async () => {
+    const { lldb, debug } = await attached();
+    await debug.breakAt({ at: 'Cart.swift:31', when: 'nosuch > 2' });
+    lldb.stop(HIT);
+    // as both lldb-dap 2100 and 2103 were heard to say it, right after the stop
+    for (const output of [
+      'error: stopped due to an error evaluating condition of breakpoint 1.1: "nosuch > 2"\n',
+      "Couldn't parse conditional expression:\n",
+      "error: <user expression 1>:1:1: use of undeclared identifier 'nosuch'\n",
+      '    1 | nosuch > 2\n',
+    ])
+      lldb.tell('output', { category: 'important', output });
+    expect(await debug.waitStop(1_000)).toMatchObject({
+      why: 'breakpoint',
+      what: "breakpoint Cart.swift:31, as its condition could not be evaluated: use of undeclared identifier 'nosuch'",
+    });
+    await debug.go();
+    lldb.stop(HIT);
+    expect(await debug.waitStop(1_000)).toMatchObject({ what: 'breakpoint Cart.swift:31' });
+  });
+
   it('is taken away by its words, and all of them by none', async () => {
     const { lldb, debug } = await attached();
     await debug.breakAt({ at: 'Cart.swift:31' });

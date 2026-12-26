@@ -10,7 +10,7 @@ import {
   type DebugThread,
 } from './frames.js';
 import { lineBefore } from './line-before.js';
-import { isPause, stopOf, type StopBody } from './stops.js';
+import { isPause, stopOf, unreadBy, type StopBody } from './stops.js';
 import type {
   DebugAt,
   DebugBreakpoint,
@@ -45,6 +45,8 @@ export class Debugger {
   private readonly listeners = new Set<() => void>();
   /** Told of the next stop, a pause's among them. */
   private waiting: (() => void)[] = [];
+  /** Why the condition of the breakpoint just met could not be evaluated, as the debugger says beside the stop. */
+  private unread = '';
   /** The app stands still, at a stop of its own or one asked for. */
   private still = false;
   private last: Promise<unknown> = Promise.resolve();
@@ -332,6 +334,7 @@ export class Debugger {
   private told({ event, body }: DebugEvent) {
     if (event === 'module') this.loaded(body as { module?: Record<string, string> });
     else if (event === 'stopped') void this.met(body as StopBody).catch(() => undefined);
+    else if (event === 'output') this.unread = unreadBy(this.unread, body as { output?: string });
     else if (event === 'exited' || event === 'terminated') void this.end('the app ended');
   }
 
@@ -347,6 +350,7 @@ export class Debugger {
   /** The app stopped: where it was asked to, for whoever asked, or of its own, which is told once its stack is read. */
   private async met(b: StopBody) {
     this.still = true;
+    this.unread = '';
     if (!isPause(b)) {
       const thread = b.threadId ?? 1;
       const frames = await this.framesFor(thread);
@@ -360,7 +364,7 @@ export class Debugger {
       if (!stop) {
         // a pause under way has its stop in this one, and lets the app run on itself
         if (this.waiting.length === 0) return this.runOn(thread);
-      } else this.stop = stop;
+      } else this.stop = { ...stop, what: stop.what + this.unread };
     }
     for (const go of this.waiting.splice(0)) go();
     if (!this.stop) return;
