@@ -165,7 +165,15 @@ import AppKit
     MVPaneSend(self, message)
   }
 
-  @objc(save) final func save() { setChosen(value.stringValue) }
+  /// A key whose value is hidden or cut starts with nothing to set: Set asks for one, and empties no value unasked.
+  @objc(save) final func save() {
+    if value.stringValue.isEmpty, case let .key(name, file) = DataRow(chosen),
+      told.prefs?.key(name, in: file)?.isWhole == false {
+      window?.makeFirstResponder(value)
+      return
+    }
+    setChosen(value.stringValue)
+  }
 
   /// A question as a sheet on the window, never modal over the whole app; `then` once the person says yes.
   @objc(ask:about:yes:named:then:)

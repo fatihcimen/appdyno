@@ -64,7 +64,8 @@ extension MVDataPart {
   @objc(_pull) lazy final var pulling = MVPlaceButton("Save All to Desktop", "dataPull", self, #selector(pull))
   @objc(_push) lazy final var pushing = MVPlaceButton("Add File…", "dataPush", self, #selector(push))
   lazy final var fileButtons = newFileButtons()
-  lazy final var value = MVSendField("dataValue", "Value", "The value of the key chosen", self, #selector(save))
+  @objc(_value) lazy final var value = MVSendField(
+    "dataValue", "Value", "The value of the key chosen", self, #selector(save))
   /// Under Value: that a write quits the app first.
   @objc(_writes) final let writes = MVPaneNote("")
   lazy final var editRow = newEditRow()
@@ -296,7 +297,8 @@ extension MVDataPart {
       editRow.isHidden = false
       writes.stringValue = MVFormat("Writing quits %@", [appName])
       guard let key = told.prefs?.key(name, in: file) else { return }
-      value.stringValue = key.value
+      // hidden or cut, it is not the key's own value: Set would write the dots over it
+      value.stringValue = key.isWhole ? key.value : ""
       showText("\(key.name)  ·  \(key.type)\n\n\(key.value)")
     default: break
     }

@@ -101,7 +101,10 @@ async function databasesRead(own: AppData, pkg: string, copying?: (name: string)
   return databases;
 }
 
-/** Each file's preferences as the pane lists them, each value as `shown` gives it, and how many it hid. */
+/**
+ * Each file's preferences as the pane lists them, each value as `shown` gives it, `partial` where that is not the app's
+ * own whole, which no edit may start from; and how many it hid.
+ */
 function shownPrefs(files: PrefsFile[], shown: (key: string, value: string) => string) {
   let hidden = 0;
   const listed = files.map((f) => ({
@@ -109,7 +112,7 @@ function shownPrefs(files: PrefsFile[], shown: (key: string, value: string) => s
     prefs: f.prefs.map((p) => {
       const value = shown(p.key, p.value);
       if (value === '•••') hidden++;
-      return { ...p, value };
+      return { ...p, value, ...(value !== p.value && { partial: true }) };
     }),
   }));
   return { files: listed, hidden };
