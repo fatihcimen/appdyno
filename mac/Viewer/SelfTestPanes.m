@@ -8,6 +8,7 @@
 #import "Place.h"
 #import "SelfTestAudit.h"
 #import "SelfTestNetworkCompare.h"
+#import "SelfTestPanesFed.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -436,6 +437,7 @@ void MVCheckPanes(void) {
   checkLogs(window);
   MVCheckBusyLog(window);
   MVCheckLogFind(window);
+  MVCheckLogsFed();
   checkNetwork(window);
   MVCheckAudit(window, heard(window.inspector.audit));
   checkContent(window);

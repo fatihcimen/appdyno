@@ -153,6 +153,12 @@ export const tr: HomeWords = {
     ],
     versions: 'iOS 17 ve üzeri, Android 8.0 (API 26) ve üzeri.',
     linux: 'Linux’ta sunucu, komut satırı ve kütüphane Android’i kullanır.',
+    cloud: {
+      title: 'Elinizde olmayan bir telefon mu?',
+      text: 'Kendi hesabınızla, flow’lar ve ajan BrowserStack’in ve TestMu’nun gerçek telefonlarında da çalışır.',
+      more: 'Buluttaki telefonlar',
+      guide: '/docs/guides/cloud-phones/',
+    },
     limits: 'Henüz yapamadıkları',
     limitItems: [
       'Bir iPhone’un canlı görüntüsü deneyseldir ve Apple’ın belgelenmemiş servislerine dayanır.',
@@ -161,9 +167,10 @@ export const tr: HomeWords = {
     ],
   },
   trust: {
-    title: 'appdyno verilerinizi hiçbir yere göndermez.',
+    title: 'appdyno verilerinizi kendiliğinden hiçbir yere göndermez.',
     items: [
-      'Bulut yok, hesap yok, telemetri yok. Ajanın okudukları, ona gösterdiğiniz her şey gibi, kullandığınız yapay zekâ uygulamasına gider.',
+      'Kendi bulutu yok, hesap yok, telemetri yok. Ajanın okudukları, ona gösterdiğiniz her şey gibi, kullandığınız yapay zekâ uygulamasına gider.',
+      'Yalnızca BrowserStack’i ya da TestMu’yu kendiniz ayarlar ve bir telefonunu seçerseniz build’iniz o şirkete gider.',
       'Hangi cihaza, uygulamaya ve bağlantıya dokunabileceğine siz karar verirsiniz.',
       'Veri silecek her işlem önce bir insanın onayını bekler. Hiçbir araç cihazınızı sıfırlamaz.',
     ],
@@ -202,12 +209,16 @@ export const tr: HomeWords = {
         a: 'Hayır. Flow, adımlardan oluşan bir dosyadır: appdyno test onu model olmadan, her cihazda ve CI’da çalıştırır.',
       },
       {
+        q: 'Maestro testlerimiz var. Baştan mı yazacağız?',
+        a: 'Hayır. appdyno run-flow import bir klasör Maestro YAML’ını okur ve her test için bir flow yazar. Burada karşılığı olmayan bir komut, çalıştırmanın durduğu ve oraya ne yazılacağını söyleyen bir satır olur; hiçbir şey sessizce atlanmaz.',
+      },
+      {
         q: 'Erişilebilirliği denetler mi?',
         a: 'Evet. Bir ekranı WCAG 2.2’ye göre değerlendirir, her bulgunun ne kadar kesin olduğunu ve neyin ölçüldüğünü söyler, değiştirilecek API’yi adlandırır. Depoda tutulan bir baseline, CI’ı yalnızca yeni bir bulguda başarısız kılar. Hiçbir yanıt uygunluk iddia etmez.',
       },
       {
         q: 'Ücretsiz mi, verilerim nereye gidiyor?',
-        a: 'appdyno ücretsizdir ve MIT lisansıyla açık kaynaktır. Mac’inizde çalışır, verilerinizi kendisi hiçbir yere göndermez. Ajanın okudukları, örneğin ekrandaki yazılar ya da bir log, ona gösterdiğiniz her şey gibi kullandığınız yapay zekâ uygulamasına gider.',
+        a: 'appdyno ücretsizdir ve MIT lisansıyla açık kaynaktır. Mac’inizde çalışır, verilerinizi kendiliğinden hiçbir yere göndermez. Ajanın okudukları, örneğin ekrandaki yazılar ya da bir log, ona gösterdiğiniz her şey gibi kullandığınız yapay zekâ uygulamasına gider. BrowserStack’in ya da TestMu’nun bir telefonunda çalıştırmayı seçerseniz build’iniz o şirkete gider.',
       },
       {
         q: 'Bir ajan telefonumu silebilir mi?',

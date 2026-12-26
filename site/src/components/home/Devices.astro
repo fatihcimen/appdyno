@@ -36,6 +36,10 @@ const KINDS = [0, 1, 2, 3] as const;
     <div class="foot">
       <p>{d.versions} {d.linux}</p>
       <div>
+        <h3>{d.cloud.title}</h3>
+        <p>{d.cloud.text} <a href={pathIn(lang, d.cloud.guide)}>{d.cloud.more}</a></p>
+      </div>
+      <div>
         <h3>{d.limits}</h3>
         <ul>{d.limitItems.map((item) => <li>{item}</li>)}</ul>
       </div>
@@ -110,8 +114,8 @@ const KINDS = [0, 1, 2, 3] as const;
   }
   .foot {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
-    gap: var(--s-5) var(--s-8);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.9fr);
+    gap: var(--s-5) var(--s-7);
     margin-top: var(--s-7);
     color: var(--ink-2);
     font-size: var(--t-small);

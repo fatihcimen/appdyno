@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- Xcode açmadan bir hata ayıklayıcı: `debug_app` ve `appdyno debug`. `stacks`, çalışan uygulamanın her thread'inin ne yaptığını fonksiyonu, dosyası ve satırıyla, bir donmada da ana thread'in takılı kaldığı satırı söyler. `break Cart.swift:31`, bir fonksiyonun adı ya da `throw` uygulamayı orada durdurur, oraya varan dokunuş çağrı yığını ve değişkenlerle yanıt verir; bir crash kendi satırında yakalanır. Ardından `variables`, `evaluate`, `over`, `into`, `out` ve `continue` gelir. Uygulama dururken öteki çağrılar hemen `APP_STOPPED` ile reddedilir ve uygulama her durumda çalışmayı sürdürür: `detach` sonrasında, oturum bitince ya da sunucu öldürülünce. Bir simulator'da ve bir iPhone'daki geliştirme build'lerinde çalışır; Android'de Kotlin ve Java kodunun çağrı yığınlarını okur. Bir crash değerleri olmadan, raporundan okunuyor, bir donma yalnızca dışarıdan görülüyordu.
 - `appdyno install --check`, makinedeki her MCP istemcisinin çalıştırdığını o istemcinin yapacağı gibi başlatır ve yanıt verip vermediğini söyler; `--serial S` ile ardından o cihazın ekranını gerçek bir çağrıyla onun üzerinden okutur. Bir istemciyi yalnızca Mac uygulaması deneyebiliyordu; komut satırında yanlış bir kayıt, istemci yeniden başlatılıp araçsız kalınca anlaşılıyordu.
 - **Maestro testleri flow oluyor.** `appdyno run-flow import .maestro --to flows`, bir klasör dolusu Maestro YAML'ı ya da bir dosyayı çalıştırdığı dosyalarla birlikte okuyup her biri için bir `.flow` yazıyor. `run_flow` bunu `import`, bir program `importMaestro` ile yapıyor; Mac uygulamasında Dosya › **Aç…** böyle bir dosyayı ondan yaptığı flow olarak açıyor. Adımı olmayan bir komut, çalıştırmanın başarısız olduğu bir satır oluyor; dosyayı, satırı ve yerine ne yazılacağını söylüyor, böylece hiçbir test bir parçası eksikken geçmiyor. Maestro YAML'ı okuyan bir şey yoktu, dışa aktarma onu yalnızca yazıyordu. Her komutun neye dönüştüğü [Maestro'dan geçmek](docs/guides/move-from-maestro.tr.md) sayfasında.
 - Flow'larda, uygulamanın verisini bulunduğu yerde silen bir `clear` adımı var; bir kayıt da onu `manage_app` `clear` için yazıyor. Bunu yalnızca ilk adımdan önce `fresh clear` yapıyordu, kayıt da `unrecorded` yazıyordu. Bir araç çağrısı, `fresh clear` gibi, önce kişiye soruyor.
@@ -42,7 +43,7 @@
 
 ### Değişenler
 
-- Araç listesi 28 aracın hepsiyle 35.499 karakter; 46.690'dı. Yaklaşık 11.300 yerine 8.500 token tutuyor. Her araç yine ne zaman kullanılacağını, ne zaman başka bir aracın kullanılacağını, neyi değiştirdiğini ve ne döndürdüğünü, her argüman da adının söylemediğini söylüyor. Bir argümanın tam açıklaması `appdyno <command> --help` çıktısında ve yanlış biçimde verilen argümanın reddinde duruyor. Hiçbir ad, argüman ya da değer değişmedi.
+- Araç listesi 29 araçla 36.712 karakter; 28 araçla 46.690'dı. Yaklaşık 11.300 yerine 8.800 token tutuyor. Her araç yine ne zaman kullanılacağını, ne zaman başka bir aracın kullanılacağını, neyi değiştirdiğini ve ne döndürdüğünü, her argüman da adının söylemediğini söylüyor. Bir argümanın tam açıklaması `appdyno <command> --help` çıktısında ve yanlış biçimde verilen argümanın reddinde duruyor. Hiçbir ad, argüman ya da değer değişmedi.
 - Süzgeçsiz bir `capture_network` `read`, bir MCP istemcisine veri olarak en yeni 50 isteği ya da `limit`'in istediği kadarını veriyor. 200 istek veriyordu; bu, hepsini anlatan 380 token'lık metnin yanında yaklaşık 11.700 token demekti. `limit: 200` onları eskisi gibi veriyor.
 - Bir işlemin yanıtındaki `screen changed` satırı, bir öğenin nasıl yazıldığını artık yinelemiyor. Bunu, farkın alındığı bütün ekran söylüyor.
 - Yanıtın gövdesi ve resimler `bodies` ile 4 MB'a kadar saklanıyor; Ağ penceresi de bunun tamamını gösteriyor, arıyor ve kopyalıyor. Önceden 64 kB'ı aşan yanıt kesiliyor, resim hiç saklanmıyor, pencere de bunu söylemiyordu. Daha uzun olanın ne kadarının gösterildiği yazıyor. Kayıt başına uzun yanıtlara 40 MB, büyük resimlere 40 MB yer var.
@@ -95,6 +96,7 @@
 
 ### Düzeltilenler
 
+- Bir simulator'da uygulama çöktükten hemen sonra `launch_app` onu başlatıyor. Simulator eski süreci henüz temizlerken ara sıra `INTERNAL`, "did not return a process handle" ile başarısız oluyordu; artık bir saniye sonra bir kez daha deniyor.
 - Sıkıştırılmış gelen ve yalnızca bir bölümü saklanan yanıtın eksik olduğu artık biliniyor: metni gelenden uzun olduğu için `mock from=`, `shape` ve `diff` onu bütün sayıyordu. Açılınca 4 MB'ı aşan yanıt da oraya kadar saklanıyor; önceden hiç saklanmıyordu.
 - Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.

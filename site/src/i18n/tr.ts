@@ -38,7 +38,7 @@ export const tr: Words = {
     docs: 'Belgeler',
     github: 'GitHub',
     start: 'Başlayın',
-    tools: '28 aracın tümünü görün',
+    tools: '29 aracın tümünü görün',
   },
   install: {
     copy: 'Kopyala',
@@ -68,7 +68,7 @@ export const tr: Words = {
   footer: {
     /** What a screen reader calls the site's links under a page of the docs. */
     more: 'Sitenin geri kalanı',
-    tagline: 'Açık kaynak, MIT. Mac’inizde çalışır; bulut yok, telemetri yok.',
+    tagline: 'Açık kaynak, MIT. Mac’inizde çalışır; kendi bulutu yok, telemetri yok.',
     npm: 'npm',
     github: 'GitHub',
     changelog: 'Değişiklikler',

@@ -52,6 +52,10 @@ const SEARCHED: Record<string, string> = {
   logcat: 'read_logs',
   anr: 'read_logs',
   crash: 'read_logs',
+  debugger: 'debug_app',
+  breakpoint: 'debug_app',
+  lldb: 'debug_app',
+  hang: 'debug_app',
   'screen mirror': 'show_mirror',
   'network traffic': 'capture_network',
   mock: 'capture_network',
@@ -209,15 +213,15 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  // 35,499, and room for one tool more, of about 1,700: past that, words go before more come
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(37_250);
+  // 36,712, and room for one tool more, of about 1,700: past that, words go before more come
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(38_450);
   // what a client hands its model of it: no title and no hint, which are for the person and the client
   const read = tools.map(({ name, description, inputSchema }) => ({
     name,
     description,
     inputSchema,
   }));
-  expect(JSON.stringify(read).length).toBeLessThanOrEqual(35_050);
+  expect(JSON.stringify(read).length).toBeLessThanOrEqual(36_200);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -382,11 +386,12 @@ const HINTS: Record<string, string> = {
   measure_performance: 'changes',
   compare_performance: 'changes, beyond',
   run_flow: 'changes, beyond',
+  debug_app: 'changes',
 };
 
 it('names every tool verb_noun, and says of each what it does, what comes back and where a neighbour is', () => {
   const ops = Object.values(opsFor(new ServerContext(DEFAULT_POLICY, [])));
-  expect(ops.length).toBeLessThanOrEqual(28);
+  expect(ops.length).toBeLessThanOrEqual(29);
   for (const op of ops) {
     expect(op.name).toMatch(/^[a-z]+(_[a-z]+)+$/);
     expect(op.description, op.name).toMatch(/Returns|fails with/);
@@ -450,7 +455,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
     core: [13, 12_561],
     device: [4, 3_824],
     apps: [4, 5_149],
-    evidence: [4, 6_002],
+    evidence: [5, 7_215],
     network: [1, 3_116],
     perf: [2, 4_902],
   });

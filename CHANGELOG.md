@@ -6,6 +6,7 @@
 
 ### Added
 
+- A debugger, `debug_app` and `appdyno debug`, with no Xcode open. `stacks` says what each thread of the running app does, by function, file and line, and for a hang the line the main thread is held in. `break Cart.swift:31`, a function's name or `throw` stops the app there, and the tap that meets it answers with the stack and the variables; a crash is caught at its line. Then `variables`, `evaluate`, `over`, `into`, `out` and `continue`. While the app stands still other calls are refused at once with `APP_STOPPED`, and it always runs on: after `detach`, at the session's end, or when the server is killed. On a simulator and an iPhone's development builds; on Android the stacks of Kotlin and Java code. A crash was read from its report, with no values, and a hang was seen only from outside.
 - `appdyno install --check` starts what each MCP client on the machine runs, as that client would, and says whether it answered; with `--serial S` it then has that device's screen read through it, by a real call. Only the Mac app could try a client, and from the command line a wrong entry showed once the client was restarted and had no tools.
 - **Maestro tests become flows.** `appdyno run-flow import .maestro --to flows` reads a folder of Maestro YAML, or one file with the files it runs, and writes a `.flow` for each. `run_flow` takes it as `import`, a program as `importMaestro`, and File › **Open…** in the Mac app opens such a file as the flow it makes. A command with no step becomes a line at which a run fails, with the file, the line and what to write instead, so that no test passes with a part missing. Nothing read Maestro YAML; an export only wrote it. [Move from Maestro](docs/guides/move-from-maestro.md) has what becomes of each command.
 - A flow has a `clear` step, which deletes the app's data where it stands, and a recording writes it for `manage_app` `clear`. Only `fresh clear` did, before the first step, and a recording wrote `unrecorded`. A tool call asks the person first, as `fresh clear` does.
@@ -42,7 +43,7 @@
 
 ### Changed
 
-- The list of tools is 35,499 characters, from 46,690, with all 28 tools in it: about 8,500 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back, and each argument what its name does not. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
+- The list of tools is 36,712 characters with its 29 tools, from 46,690 with 28: about 8,800 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back, and each argument what its name does not. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
 - A plain `capture_network` `read` gives an MCP client the latest 50 requests as data, or as many as `limit` asks. It gave 200, about 11,700 tokens beside a text of 380 that tells of them all. `limit: 200` gives them as before.
 - The line `screen changed` of an action's answer no longer repeats how an element is written. The whole screen it differs from says it.
 - An answer's body, and a picture, is kept to 4 MB with `bodies`, and the Network window shows, searches and copies all of it. Past 64 kB an answer was cut and a picture left out, and nothing in the window said so. Of a longer one it says how much it shows. A capture has 40 MB for long answers and 40 MB for large pictures.
@@ -95,6 +96,7 @@
 
 ### Fixed
 
+- `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
 - An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
 - What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
@@ -121,6 +123,7 @@
 - In AI Clients, a client removed or updated while its **Test** runs keeps what was done and **Undo**. The test's words took their place.
 - **Views** reads the screen a measure ended on. It stayed at "Not read while a measure runs" until the screen changed.
 - In Tools, a dashboard that was written showed two buttons named Open. The one that writes it is **Create** now. A run that took no second no longer says "0 s", and a pool being read shows a spinner.
+- In **Tools**, a lane that said something before it had a device is called by that device once it has one. It was called `lane 1` until the run's end.
 - A refusal at the foot of the Network window takes the width the window has. It wrapped at the Inspector's 264 points, in five lines of a wide window.
 - A capture that begins lists none of the requests of the one before. Until its first read the old list stood, and a socket chosen in it was asked of the new capture: "no request 0: this capture has 0" was left at the window's foot.
 - A WebSocket or a stream still open is followed on its card in the Network window: it says "Open for 6.1 s" as the list does, its **Messages** tab counts what came since, and **All** and a group count it once. The card stayed at "In flight for 0.3 s" with the messages of that moment, and **All** said 2 over one request.

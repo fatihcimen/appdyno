@@ -273,6 +273,12 @@ export const LISTED: Record<string, Record<string, string>> = {
     tags: 'flows with any',
     devices: 'run, test: several at once, serials',
   },
+  debug_app: {
+    at: 'Cart.swift:31, a function, or throw; clear: none is all',
+    expression: 'evaluate: as items.count',
+    frame: 'its # in the stack',
+    seconds: 'wait: at most',
+  },
 };
 
 /** An op's arguments as the list has them: `inputSchemaOf`, with the list's words. */

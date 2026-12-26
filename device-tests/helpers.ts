@@ -72,10 +72,11 @@ export function opsOn(
   app: string,
   /** How the person is reached, where a suite watches that. */
   person?: NonNullable<ConstructorParameters<typeof ServerContext>[2]>['person'],
+  policy = SUITE_POLICY,
 ) {
   const measurements = mkdtempSync(join(tmpdir(), 'appdyno-measures-'));
   const perf = mkdtempSync(join(tmpdir(), 'appdyno-perf-'));
-  const ctx = new ServerContext(SUITE_POLICY, [provider], {
+  const ctx = new ServerContext(policy, [provider], {
     device,
     app,
     storage: { measurements, perf },

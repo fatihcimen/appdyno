@@ -173,6 +173,7 @@ Bir kişiyi bekliyor: veri kaybettirecek bir çağrı, bir build, soran bir bağ
 | `INVALID_ARGUMENT`  | çağrı yanlıştı                                           | ipucu hangi girdi olduğunu ve ne aldığını söyler                   |
 | `CANCELLED`         | istemci çağrıyı iptal etti                               | dokunuş gitmiş olabilir: ekranı okuyun                             |
 | `OFFLINE`           | npm'e ya da sabitlenmiş bir aracın sürümüne ulaşılamıyor | çevrimiçi olunca yeniden deneyin                                   |
+| `APP_STOPPED`       | uygulama bir hata ayıklayıcıda duruyor                   | `debug_app` `continue` ya da `detach`                              |
 | `INTERNAL`          | appdyno beklemediği bir biçimde hata verdi               | ekranı okuyun; yinelenirse bildirin                                |
 
 ## Bir sorunu bildirin

@@ -47,7 +47,7 @@ npx -y appdyno install --check --serial S   # ve o cihazı onun üzerinden okutu
 Hiçbir ayarı değiştirmez. appdyno'nun ekli olduğu her istemci için, o istemcinin kendi girdisini istemcinin yapacağı gibi çalıştırır ve araçlarını ister. `--serial` ile ardından yalnızca o cihazın ekranını gerçek bir çağrıyla okutur:
 
 ```text
-ok   Gemini CLI: its server started, lists 28 tools and read the screen of iPhone 17 Pro
+ok   Gemini CLI: its server started, lists 29 tools and read the screen of iPhone 17 Pro
 ```
 
 - Bir sunucu başlamadıysa ya da adını verdiğiniz cihaz okunamadıysa 1 ile çıkar ve nedenini söyler.

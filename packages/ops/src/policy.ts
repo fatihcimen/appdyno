@@ -29,7 +29,10 @@ export type Policy = {
   allowDataLoss?: 'virtual' | 'all';
   /** An input on the system's own power, emergency or erase controls goes ahead with no question asked, as above. */
   allowPower?: 'virtual' | 'all';
-  /** `manage_app build_and_run` runs a project's own build on this Mac with no question asked: `--allow-build`. */
+  /**
+   * `manage_app build_and_run` runs a project's own build on this Mac with no question asked, and `debug_app evaluate`
+   * an expression in a simulator's app, which is a process of this Mac: `--allow-build`.
+   */
   allowBuild?: boolean;
   /** A phone of a device service, billed by the minute, may be driven: `--allow-cloud`. */
   allowCloud?: boolean;

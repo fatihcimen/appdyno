@@ -56,20 +56,20 @@ An answer has `text`, the words an agent would read, `images`, and `data`, the s
 
 Nothing is opened until the first call.
 
-| option         | what it does                                                                       |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `device`       | a serial or a pool name. With none, the only device connected                      |
-| `devices`      | [several devices](#several-devices), each by a short name                          |
-| `app`          | the app the tools act on when a call names none                                    |
-| `waitMs`       | how long to wait for a device that another process holds                           |
-| `share`        | `true` drives a device beside the process that holds it, and holds it against none |
-| `secrets`      | texts no answer shows back                                                         |
-| `allowDevices` | the devices it may drive, a regular expression                                     |
-| `allowUrls`    | the links `open_link` opens, a regular expression                                  |
-| `allowWrite`   | more folders a tool may write a file in                                            |
-| `allowBuild`   | `true` lets it run a project's own build scripts                                   |
-| `policy`       | [the limits in one object](#the-policy-object)                                     |
-| `signing`      | [what signs an iPhone's runner](#signing-an-iphones-runner)                        |
+| option         | what it does                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `device`       | a serial or a pool name. With none, the only device connected                                                |
+| `devices`      | [several devices](#several-devices), each by a short name                                                    |
+| `app`          | the app the tools act on when a call names none                                                              |
+| `waitMs`       | how long to wait for a device that another process holds                                                     |
+| `share`        | `true` drives a device beside the process that holds it, and holds it against none                           |
+| `secrets`      | texts no answer shows back                                                                                   |
+| `allowDevices` | the devices it may drive, a regular expression                                                               |
+| `allowUrls`    | the links `open_link` opens, a regular expression                                                            |
+| `allowWrite`   | more folders a tool may write a file in                                                                      |
+| `allowBuild`   | `true` lets it run a project's own build scripts, and expressions in a simulator's app: both run on this Mac |
+| `policy`       | [the limits in one object](#the-policy-object)                                                               |
+| `signing`      | [what signs an iPhone's runner](#signing-an-iphones-runner)                                                  |
 
 ### Which device
 
@@ -81,12 +81,13 @@ A device named by its serial is not waited for unless you give `waitMs`. `APPDYN
 
 ### What it may do
 
-| what                                            | with no option                                                    | otherwise refused     |
-| ----------------------------------------------- | ----------------------------------------------------------------- | --------------------- |
-| open a link                                     | a web link, and a scheme the selected app says it opens           | `PERMISSION_REQUIRED` |
-| write a file                                    | in the folder the program runs in, and appdyno's state folder     | `POLICY_DENIED`       |
-| `manage_app build_and_run`, a flow's `prepare`  | no. `allowBuild` allows it, for a project in the folders above    | `PERMISSION_REQUIRED` |
-| lose data, or touch the system's power controls | no. A program has no person to ask, and no option allows it ahead | `PERMISSION_REQUIRED` |
+| what                                            | with no option                                                      | otherwise refused     |
+| ----------------------------------------------- | ------------------------------------------------------------------- | --------------------- |
+| open a link                                     | a web link, and a scheme the selected app says it opens             | `PERMISSION_REQUIRED` |
+| write a file                                    | in the folder the program runs in, and appdyno's state folder       | `POLICY_DENIED`       |
+| `manage_app build_and_run`, a flow's `prepare`  | no. `allowBuild` allows it, for a project in the folders above      | `PERMISSION_REQUIRED` |
+| `debug_app evaluate`, and `break` with `when`   | no. `allowBuild` allows it on a simulator, and nothing on an iPhone | `PERMISSION_REQUIRED` |
+| lose data, or touch the system's power controls | no. A program has no person to ask, and no option allows it ahead   | `PERMISSION_REQUIRED` |
 
 The folder the program runs in does not count if it is the disk's root or your home folder. `APPDYNO_ALLOW_WRITE` lists more folders, as `PATH` does.
 
