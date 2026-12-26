@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- Real values shown in the Data pane go as the pane hides, as **Show Real Values** says. Shown again on Preferences or Databases, the pane still had them in its list, with the box off, and in the field the value of the key chosen before.
 - **Set** in the Data pane no longer writes `•••`, or the first 200 characters of a long value, over an app's preference. The value's field was filled with what the list showed, so that Set pressed with nothing typed lost the app's own. For a value hidden or cut it starts empty, and Set waits until you type.
 - The Data pane shows the file or table you chose last. While a big file was still being copied from the device you could choose another, and the first one's text or rows then stood under the second one's name.
 - **Open Link** and **Send Push** in the Mac app go to the app you pick where two have one name, as a build and its debug build. The field shows that app's id. Whichever was picked, both went to the first in the list.

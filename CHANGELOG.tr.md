@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Veri panelinde gösterilen gerçek değerler, **Gerçek Değerleri Göster**'in söylediği gibi, panel gizlenince gidiyor. Panel Tercihler ya da Veritabanları açıkken yeniden gösterilince kutu kapalıyken bile listede duruyorlardı, alanda da önceki anahtarın değeri kalıyordu.
 - Veri panelindeki **Yaz**, uygulamanın bir tercihinin üstüne artık `•••` ya da uzun bir değerin ilk 200 karakterini yazmıyor. Değer alanı listede görünenle doluyordu; hiçbir şey yazmadan Yaz'a basmak uygulamanın kendi değerini siliyordu. Gizlenen ya da kısaltılan bir değerde alan boş başlıyor ve Yaz, siz bir şey yazana kadar bekliyor.
 - Veri paneli en son seçtiğiniz dosyayı ya da tabloyu gösteriyor. Büyük bir dosya cihazdan kopyalanırken başka birini seçebiliyordunuz; ilkinin metni ya da satırları ikincisinin adı altında duruyordu.
 - Mac uygulamasında **Bağlantı Aç** ve **Bildirim Gönder**, aynı adı taşıyan iki uygulamadan, örneğin bir build ile debug build'inden, seçtiğinize gidiyor. Alan o uygulamanın kimliğini gösteriyor. Hangisi seçilirse seçilsin ikisi de listedeki ilkine gidiyordu.
