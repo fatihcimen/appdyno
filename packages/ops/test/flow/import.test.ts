@@ -101,6 +101,19 @@ describe('run_flow import', () => {
     expect(readFileSync(join(at, 'b.flow'), 'utf8')).toContain('tap text="Sign in"');
   });
 
+  it('leaves the folder as it was where one of them cannot be written', async () => {
+    const at = maestro({ 'a.yaml': LOGIN, 'parts/sign-in.yaml': SIGN_IN, 'b.yaml': SIGN_IN });
+    const to = join(dir, 'flows', 'made');
+    mkdirSync(to);
+    // where a folder is to be
+    writeFileSync(join(to, 'parts'), 'mine\n');
+    writeFileSync(join(to, 'b.flow'), 'launch\n');
+    const e = await refusal(call({ file: at, to, overwrite: true }));
+    expect(e.message).toContain('_sign-in.flow');
+    expect(readdirSync(to)).toEqual(['b.flow', 'parts']);
+    expect(readFileSync(join(to, 'b.flow'), 'utf8')).toBe('launch\n');
+  });
+
   it('gives two files whose names differ by their case two flows, as a Mac holds one name of them', async () => {
     const at = maestro({
       'Pay.yaml': 'appId: dev.app\n---\n- tapOn: One\n',

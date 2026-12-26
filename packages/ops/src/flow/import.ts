@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import {
   EVERYWHERE,
@@ -75,6 +75,24 @@ function refuseHeld({ flows }: MaestroImport, secrets: string[]) {
   }
 }
 
+/** Writes each flow, and where one cannot be, puts back what stood there: half a folder is no import of it. */
+function writeAll(flows: MaestroImport['flows'], overwrite: boolean | undefined) {
+  const before: { to: string; was: Buffer | undefined }[] = [];
+  try {
+    for (const { to, text } of flows) {
+      const was = existsSync(to) && statSync(to).isFile() ? readFileSync(to) : undefined;
+      if (was) before.push({ to, was });
+      writeNew(to, text, overwrite);
+      if (!was) before.push({ to, was });
+    }
+  } catch (e) {
+    for (const { to, was } of before)
+      if (was) writeFileSync(to, was);
+      else rmSync(to, { force: true });
+    throw e;
+  }
+}
+
 /**
  * Maestro's flows as `.flow` files. With `to`, written there in the folders they stood in, all of them or none; without,
  * only made. What is there stays unless `overwrite`.
@@ -117,7 +135,7 @@ export function importFlows(
       'INVALID_ARGUMENT',
       'nothing was written; to names another folder',
     );
-  for (const f of flows) writeNew(f.to, f.text, o.overwrite);
+  writeAll(flows, o.overwrite);
   return { ...made, flows, base };
 }
 
