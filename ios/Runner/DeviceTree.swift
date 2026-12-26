@@ -111,22 +111,21 @@ extension Device {
         var truncated = false
         var busy = false
         var screen = CGRect.zero
-        var stretched: [StretchedPage] = []
+        var elsewhere = ToldElsewhere()
         func add(_ root: XCUIElementSnapshot, window: Int, frame: (XCUIElementSnapshot) -> CGRect = { $0.frame }) {
             let (all, cut) = levels(root, maxDepth: maxDepth, job: job)
             let room = maxNodes - nodes.count
             truncated = truncated || cut || all.count > room
-            let read = asDrawn(all.map { frame($0.snap) }, parents: all.map(\.parent),
-                               isWebView: all.map { $0.snap.elementType == .webView })
-            stretched += read.pages
+            let frames = elsewhere.drawn(all.map { frame($0.snap) }, parents: all.map(\.parent),
+                                         isWebView: all.map { $0.snap.elementType == .webView })
             let taken = all.count > room
-                ? kept(parents: all.map(\.parent), shown: read.frames.map { Device.shows($0, on: screen) }, limit: room)
+                ? kept(parents: all.map(\.parent), shown: frames.map { Device.shows($0, on: screen) }, limit: room)
                 : Array(all.indices)
             // where each one taken stands among the read's
             var places: [Int: Int] = [:]
             for index in taken {
                 let snap = all[index].snap
-                let node = Device.node(snap, frame: read.frames[index], parent: places[all[index].parent] ?? -1,
+                let node = Device.node(snap, frame: frames[index], parent: places[all[index].parent] ?? -1,
                                        window: window, screen: screen)
                 if snap.elementType == .activityIndicator, node.flags & Flag.visible != 0 { busy = true }
                 places[index] = nodes.count
@@ -144,8 +143,9 @@ extension Device {
         add(snap, window: 0, frame: frame)
         // `exists` answers at once; a snapshot of a missing element waits for it to appear
         let overQuery = springboard.descendants(matching: .any).matching(Device.overTheApp).firstMatch
-        // a read for another's look leaves the alert a touch goes to, the app's shape and pages as the last had them
-        if pkg == nil { (alertFrame, appFrame, pages) = (nil, screen, stretched) }
+        // a read for another's look leaves the alert a touch goes to, the app's shape and what is told elsewhere as the
+        // last had them
+        if pkg == nil { (alertFrame, appFrame, self.elsewhere) = (nil, screen, elsewhere) }
         // by its id: the home screen app as the target is another object, and its alert was read a second time
         if pkg == nil, id != Device.springboardId, overQuery.exists, let over = try? overQuery.snapshot() {
             // a system alert (permission, notification prompt) or sheet alone; Control Center or the power-off screen
@@ -250,9 +250,9 @@ extension Device {
             if Date() >= end { return nil }
             let element = query.element(boundBy: index)
             // what it reads may have gone by now, as a keyboard's does as it closes: a snapshot throws where
-            // a live element's frame ends the runner. A copy XCUI cannot tell of stays shown
+            // a live element's frame ends the runner. A copy XCUI cannot tell of, or looks for elsewhere, stays shown
             guard element.exists, IssueTrap.answer({ element.isHittable }) == false,
-                  let snap = try? element.snapshot() else { continue }
+                  let snap = try? element.snapshot(), elsewhere.inScene(snap.frame) == nil else { continue }
             let place = box(drawn(snap))
             if let copy = idxs.firstIndex(where: { samePlaces([nodes[$0].box], [place]) }), !hidden.contains(copy) {
                 hidden.append(copy)
@@ -261,10 +261,8 @@ extension Device {
         return hidden
     }
 
-    /// The frame of an element read by itself, as the last whole read has it: where its web page draws it.
-    func drawn(_ snap: XCUIElementSnapshot) -> CGRect {
-        pages.reduce(snap.frame) { frame, page in frame == snap.frame ? page.drawn(frame) : frame }
-    }
+    /// The frame of an element read by itself, as the last whole read has it.
+    func drawn(_ snap: XCUIElementSnapshot) -> CGRect { elsewhere.drawn(snap.frame) }
 
     func remember(_ c: Capture) {
         let h = c.hash
