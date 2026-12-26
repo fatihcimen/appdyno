@@ -395,6 +395,52 @@ describe('a commit whose changes since are in the docs alone', () => {
     expect(merged(first, '1.4.0', DOCS, ANDROID).runs.map((r) => r.kind)).toEqual(['android']);
   });
 
+  /** The emulator's sweep of COMMIT, then a simulator's of a commit that changed `file` too. */
+  const besideChange = (file: string) => {
+    const changed = (c: string) => (c === DOCS ? [] : ['CHANGELOG.md', file]);
+    const e = merged(merged(undefined, '1.4.0', COMMIT, ANDROID), '1.4.0', DOCS, swept(), changed);
+    const lacks = problems(e, {
+      version: '1.4.0',
+      now: NOW,
+      since: changed,
+      expected: { simulator: ['ios', 'ios-perf'], android: ['android'] },
+    });
+    return { kinds: e.runs.map((r) => r.kind), lacks, changed };
+  };
+
+  it('keeps it where a device test that sweep never ran changed, or the rules it is judged by, its gates run anew', () => {
+    for (const file of [
+      'device-tests/ios.test.ts',
+      'device-tests/network-byaction.simulator.test.ts',
+      'packages/appdyno/scripts/release-evidence.mjs',
+      'packages/appdyno/scripts/release-evidence-commits.mjs',
+      'packages/appdyno/test/release-evidence.test.ts',
+      'packages/appdyno/test/release-evidence/android-sweep.json',
+    ]) {
+      const { kinds, lacks, changed } = besideChange(file);
+      expect(kinds, file).toEqual(['android', 'simulator']);
+      // lint, types and the unit tests read each of them: the gates are no device's
+      expect(lacks, file).toEqual([
+        `sdk_gphone64_arm64 emulator: since its gates ran on aaaaaaaaaaaa, 1 files changed that ship or are tested: ${file}`,
+      ]);
+      expect(gateRun([gates()], DOCS, NOW, changed), file).toBeUndefined();
+    }
+  });
+
+  it('drops it for a test that sweep ran, the soak, what the device tests share, and any other script or test', () => {
+    for (const file of [
+      'device-tests/android.test.ts',
+      'device-tests/soak.test.ts',
+      'device-tests/soak-mcp.test.ts',
+      'device-tests/net-byaction.ts',
+      'scripts/device-suites.mjs',
+      'packages/appdyno/scripts/hosted-run.mjs',
+      'packages/appdyno/test/device-suites.test.ts',
+      'packages/core/scripts/release-evidence.mjs',
+    ])
+      expect(besideChange(file).kinds, file).toEqual(['simulator']);
+  });
+
   it('drops it for a change of anything else: code, a test, a script, a config, a fixture, the lockfile', () => {
     const first = merged(undefined, '1.4.0', COMMIT, swept());
     for (const file of [

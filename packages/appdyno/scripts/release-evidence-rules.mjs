@@ -300,6 +300,12 @@ export function runProblems(r, since, now, expected, same = () => false) {
       ? gateProblems(gate, since, now)
       : leftOut(r.steps, r.hosted, r.commit ?? '', GATES, 'run')),
   );
+  // its own gates are held to every change, where the devices' part of it stands without some
+  const moved =
+    !gate && r.commit && answers(r, r.commit, since)
+      ? drift('its gates', r.commit, since(r.commit, r.tree))
+      : undefined;
+  if (moved) out.push(moved);
   const ran = new Set(r.suites.map((s) => s.file));
   const missing = expected.filter((f) => !ran.has(f));
   if (missing.length)
