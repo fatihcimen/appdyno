@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { zstdCompressSync } from 'node:zlib';
 import { onMac, probeEntries, type NetworkDetail } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { log } from './proxy-net.js';
@@ -41,14 +42,16 @@ const JSON_TYPE = 'application/json';
 const LIST = Buffer.from(JSON.stringify({ pad: 'x'.repeat(200_000), last: 'é' }));
 const LONGER = Buffer.from(JSON.stringify({ pad: 'y'.repeat(5 * 1024 * 1024) }));
 
-/** What the server answers by its path: a type and a body. */
-const ANSWERS: Record<string, [string, Buffer]> = {
+/** What the server answers by its path: a type, a body and the encoding it says that is in. */
+const ANSWERS: Record<string, [string, Buffer, string?]> = {
   '/dot.png': ['image/png', DOT],
   '/photo.jpg': ['image/jpeg', PHOTO],
   '/large.jpg': ['image/jpeg', LARGE],
   '/icon.svg': ['image/svg+xml', Buffer.from('<svg/>')],
   '/list': [JSON_TYPE, LIST],
   '/longer': [JSON_TYPE, LONGER],
+  '/zstd': [JSON_TYPE, zstdCompressSync('{"name":"Ada"}'), 'zstd'],
+  '/utf-8': [JSON_TYPE, Buffer.from('{"name":"Ada"}'), 'utf-8'],
 };
 
 /**
@@ -59,8 +62,12 @@ describe.runIf(onMac())("the simulator's probe, keeping what came back", () => {
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-probe-image-'));
   const client = join(dir, 'client');
   const server = createServer((req, res) => {
-    const [type, body] = ANSWERS[req.url ?? ''] ?? ['text/plain', Buffer.from('none')];
-    res.writeHead(200, { 'Content-Type': type, 'Content-Length': String(body.length) });
+    const [type, body, by] = ANSWERS[req.url ?? ''] ?? ['text/plain', Buffer.from('none')];
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Content-Length': String(body.length),
+      ...(by && { 'Content-Encoding': by }),
+    });
     res.end(body);
   });
   let port = 0;
@@ -127,6 +134,13 @@ describe.runIf(onMac())("the simulator's probe, keeping what came back", () => {
     expect(large).not.toHaveProperty('note');
     expect(svg).toMatchObject({ responseBody: '<svg/>' });
     expect(svg).not.toHaveProperty('responseImage');
+  });
+
+  it('keeps no text of an answer in an encoding nothing here opened, unless it reads as text', async () => {
+    const [zstd, plain] = await kept(['/zstd', '/utf-8']);
+    expect(zstd).toMatchObject({ responseBodySize: ANSWERS['/zstd']?.[1].length });
+    expect(zstd).not.toHaveProperty('responseBody');
+    expect(plain).toMatchObject({ responseBody: '{"name":"Ada"}' });
   });
 
   it('keeps a text to 4 MB with its size, and to 64 kB once the long ones of a capture fill their room', async () => {
