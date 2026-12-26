@@ -7,3 +7,5 @@ void MVCheckLogsFed(void);
 void MVCheckLinksFed(void);
 /// A goal's steps.
 void MVCheckPathFed(void);
+/// The pool's devices and figures, and a run's lanes.
+void MVCheckPoolFed(void);

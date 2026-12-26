@@ -531,7 +531,9 @@ describe('the table of words', () => {
       'HubTools.m',
       'HubGoals.m',
       'PathPane.swift',
-      'PoolPane.m',
+      'PoolLanes.swift',
+      'PoolPane.swift',
+      'PoolTold.swift',
       'RunSheet.m',
     ].flatMap((file) =>
       [...source(file).matchAll(/@"([A-Z][^"]* [^"]*)"/g)]

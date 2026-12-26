@@ -5,6 +5,7 @@
 #import "RunPage.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "SelfTestPanesFed.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
@@ -363,6 +364,7 @@ static void checkFits(MVHub *hub) {
 }
 
 void MVCheckPool(void) {
+  MVCheckPoolFed();
   MVPlaceBehind(YES);
   gAsked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {
