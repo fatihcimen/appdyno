@@ -88,6 +88,7 @@ BOOL MVSendsFrom(NSInteger pane) {
   _panel.tabbingMode = NSWindowTabbingModeDisallowed;
   // the page the Inspector beside it stands on
   _panel.backgroundColor = MVPageColor();
+  _panel.titlebarAppearsTransparent = YES;
   // a panel is left out of the Window menu unless asked: this one is listed with the app's windows, by its title
   _panel.excludedFromWindowsMenu = NO;
   _panel.contentMinSize = NSMakeSize(MVInspectorWidth, kLeastTall);

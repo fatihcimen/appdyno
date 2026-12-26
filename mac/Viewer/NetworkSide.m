@@ -121,9 +121,9 @@ static const NSUInteger kLatest = 6;
     _none = [[MVEmptyState alloc] initWithName:@"networkSide" symbol:@"network" acts:@[_go, _open] inPane:YES];
     _room = _none.room;
     _foot = MVPaneFoot(@[], @[]);
-    NSView *slack = [NSView new];
-    [slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[_stateRow, _room, _heading, _latest, _foot, _said, slack], 10);
+    // the room takes the height there is while nothing is listed, and the gap once something is: with a claim as strong as
+    // the room's, either had it, and what is said there stood by the tabs in one window and in the middle of another
+    MVPaneFill(self, @[_stateRow, _room, _heading, _latest, _foot, _said, MVPaneGap()], 10);
     [self showPane];
   }
   return self;
