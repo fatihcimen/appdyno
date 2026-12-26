@@ -217,7 +217,7 @@ describe('an emulator on a Mac with no SDK', () => {
     expect((await new AndroidEmulators(adb).catalog())?.systems[0]?.fetch?.parts).toEqual([
       pins.emulator.what,
       pins.image.what,
-      "Google's platform-tools 37.0.1",
+      "Google's platform-tools 37.0.3",
     ]);
   });
 

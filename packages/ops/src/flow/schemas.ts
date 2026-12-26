@@ -12,6 +12,12 @@ export const FlowOut = z.object({
   failed: z.array(z.string()).optional(),
   notRun: z.array(z.string()).optional(),
   flagged: z.array(z.string()).optional(),
+  /** `import`: each flow it wrote, or without `to` would write; the Maestro commands by what became of them; 1 where a file of the folder could not be read. */
+  flows: z.array(z.string()).optional(),
+  commands: z
+    .object({ same: z.number().int(), differs: z.number().int(), none: z.number().int() })
+    .optional(),
+  exitCode: z.number().int().optional(),
   timings: z
     .array(
       z.object({

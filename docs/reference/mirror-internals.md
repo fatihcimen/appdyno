@@ -1,8 +1,10 @@
-# How the window works
+# How the window works: the picture, the input and the wire inside
 
 [Türkçe](mirror-internals.tr.md)
 
-What [The window and the hub](mirror.md) leaves out: how the picture and the input travel, the wire between a window and its parent process, and what was run, on which device and at what load, to hold each claim. A load is the Mac's 1-minute load average. The phones named here are a Samsung Galaxy A52 (SM-A525F, Android 14), a Xiaomi (25078RA3EY, Android 16) and an iPhone 13 Pro Max (iOS 27.2).
+For whoever changes the window: how a device's picture and your input travel, and what was measured.
+
+[The window and the hub](mirror.md) and [The Mac app in detail](mirror-details.md) leave out what is here: how the picture and the input travel, the wire between a window and its parent process, and what was run, on which device and at what load, to hold each claim. A load is the Mac's 1-minute load average. The phones named here are a Samsung Galaxy A52 (SM-A525F, Android 14), a Xiaomi (25078RA3EY, Android 16) and an iPhone 13 Pro Max (iOS 27.2).
 
 ## Where the picture comes from
 

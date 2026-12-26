@@ -121,9 +121,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
         `${String(m.at - begun)} ${who} ${word(m.op)} ${(word(m.stage) || word(m.id) || word(m.serial)).slice(0, 4)} ${word(m.state)}`;
       return [
         ...sent.filter((m) => m.at >= begun && m.op !== 'hub').map((m) => line('hub→', m)),
-        ...told
-          .filter((m) => m.at >= begun && m.op !== 'stats')
-          .map((m) => line('←win', m as unknown as Record<string, unknown> & { at: number })),
+        ...told.filter((m) => m.at >= begun && m.op !== 'stats').map((m) => line('←win', m)),
       ]
         .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]))
         .join('\n');
@@ -167,7 +165,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
     }, READY_MS);
 
     afterAll(async () => {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       link?.kill();
       await done;
       // Simctl's own, each step of it bounded in time

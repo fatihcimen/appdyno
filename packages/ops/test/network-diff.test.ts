@@ -37,6 +37,12 @@ describe('what differs between two requests whose bodies were not kept whole', (
       '0 → 1: no difference in what was kept',
       'response body: the first 5 of 900 B were kept, the rest is not compared',
     ]);
+    // one that came compressed, cut where a capture stops keeping a body
+    const cut = { responseBody: 'x'.repeat(64 * 1024), responseBodySize: 900 };
+    expect(lines(cut, cut)).toEqual([
+      '0 → 1: no difference in what was kept',
+      'response body: the first 65536 B were kept of what 900 B compressed open to, the rest is not compared',
+    ]);
     expect(lines({ responseBodySize: 67 }, { responseBodySize: 67 })).toEqual([
       '0 → 1: no difference in what was kept',
       'response body: no text of its 67 B was kept, so it is not compared',

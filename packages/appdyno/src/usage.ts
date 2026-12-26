@@ -39,6 +39,7 @@ export const COMMANDS = {
       'allow-power': value('virtual|all'),
       'allow-write': values('dir'),
       'allow-build': on,
+      'allow-cloud': on,
       locked: on,
       toolsets: value(TOOLSET_NAMES.join(',')),
       'no-home': on,
@@ -65,8 +66,15 @@ export const COMMANDS = {
     what: "the MCP server over stdio; with --http, on this Mac's loopback behind a token; --toolsets lists only those groups of tools, all of them when it is left out",
   },
   install: {
-    flags: { yes: { type: 'boolean', short: 'y' }, 'dry-run': on, remove: on, moved: unsaidOn },
-    what: 'add this server to the MCP clients on this Mac, or take it out',
+    flags: {
+      yes: { type: 'boolean', short: 'y' },
+      'dry-run': on,
+      remove: on,
+      check: on,
+      serial: under('check', 'S'),
+      moved: unsaidOn,
+    },
+    what: 'add this server to the MCP clients on this Mac, or take it out; --check changes nothing: it starts what each client runs, and with --serial has that device read through it',
   },
   update: {
     flags: { check: on },
@@ -76,7 +84,10 @@ export const COMMANDS = {
     flags: { remove: on },
     what: 'from the app: put this appdyno on the PATH of every shell, or take it off',
   },
-  devices: { flags: { json: unsaidOn }, what: 'the connected devices' },
+  devices: {
+    flags: { cloud: value('words'), json: unsaidOn },
+    what: 'the connected devices; --cloud, instead, the phones BrowserStack and TestMu offer whose names hold the words, each as --device takes it',
+  },
   version: { what: 'which version this is' },
   goal: {
     takes: 'reproduce_bug|check_slowdown|make_regression_test',
@@ -93,6 +104,7 @@ export const COMMANDS = {
     takes: '<dir or files>',
     flags: {
       device: values('S'),
+      install: values('build'),
       param: values('NAME=value'),
       'env-file': value('F'),
       tag: values('T'),

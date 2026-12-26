@@ -98,7 +98,7 @@ describe('a request a person keeps', () => {
     expect((await readAgain(p)).past).toEqual([]);
     Object.assign(p.entries[3] ?? {}, { inFlight: undefined, status: 201 });
     expect((await readAgain(p)).past).toMatchObject([{ id: 3, status: 201 }]);
-    expect((p.list().past?.[0] as NetworkEntry).inFlight).toBeUndefined();
+    expect(p.list().past?.map((e) => (e as NetworkEntry).inFlight)).toEqual([undefined]);
     await p.network.end();
   });
 

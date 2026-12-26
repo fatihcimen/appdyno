@@ -14,12 +14,7 @@ const { faq } = Astro.props.h;
       {
         faq.items.map((item) => (
           <details>
-            <summary>
-              <span>{item.q}</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.6" fill="none" />
-              </svg>
-            </summary>
+            <summary>{item.q}</summary>
             <p>{item.a}</p>
           </details>
         ))
@@ -41,26 +36,8 @@ const { faq } = Astro.props.h;
     border-bottom: 1px solid var(--line);
   }
   summary {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s-4);
     padding-block: var(--s-4);
     font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  summary svg {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    color: var(--ink-3);
-    transition: rotate var(--d-2) var(--ease);
-  }
-  details[open] summary svg {
-    rotate: 45deg;
   }
   details p {
     padding-bottom: var(--s-4);

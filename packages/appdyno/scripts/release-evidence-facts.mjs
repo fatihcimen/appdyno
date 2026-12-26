@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { kindOf } from '../../../scripts/device-suites.mjs';
+import { releaseKindOf } from '../../../scripts/device-suites.mjs';
 
 /** @typedef {import('./release-evidence-rules.mjs').Facts} Facts */
 
@@ -41,7 +41,7 @@ export const read = (path) => (existsSync(path) ? parsed(readFileSync(path, 'utf
  * @returns {Facts}
  */
 export function factsOf(serial, said = probed) {
-  const kind = kindOf(serial);
+  const kind = releaseKindOf(serial);
   const xcode = /Xcode (\S+)\s+Build version (\S+)/.exec(said('xcodebuild', '-version'));
   const host = {
     macOS: said('sw_vers', '-productVersion') || 'unknown',
@@ -65,7 +65,7 @@ export function factsOf(serial, said = probed) {
     const os = rt ? `${rt.name} (${String(rt.buildversion)})` : 'unknown';
     return { kind, device: `${type?.name ?? 'an iOS'} simulator`, os, host };
   }
-  if (kind === 'android') {
+  if (kind === 'android' || kind === 'android-phone') {
     const sdk = process.env.ANDROID_HOME ?? join(homedir(), 'Library/Android/sdk');
     const prop = (/** @type {string} */ p) =>
       said(join(sdk, 'platform-tools/adb'), '-s', serial, 'shell', 'getprop', p);

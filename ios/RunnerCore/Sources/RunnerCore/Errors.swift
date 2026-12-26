@@ -48,6 +48,17 @@ public func synthesized(_ answer: Bool?, _ what: String) throws -> Bool {
     return answer
 }
 
+/// Why no screen was read. iOS's accessibility service gone is the device's own state, not an app's end: on 2 of 23
+/// runs it was still gone 180 s after a region set in Settings restarted a simulator's home screen.
+public func screenUnread(_ why: String) -> AgentError {
+    guard why.contains("kAXErrorServerNotFound") else {
+        return AgentError("APP_NOT_RUNNING", "the screen could not be read: \(why)")
+    }
+    return AgentError("INTERNAL", "the screen could not be read: iOS's accessibility service does not answer (\(why))",
+                      hint: "it comes back some seconds after the home screen restarts; if it does not, "
+                          + "restart the simulator or the iPhone")
+}
+
 /// A failure XCTest recorded during a request: the request's error, if the runner lives through it. It may not: on an
 /// iPhone a live element's frame read after the element went ended this test, whatever `continueAfterFailure` says, so
 /// a request reads by snapshots, which throw.

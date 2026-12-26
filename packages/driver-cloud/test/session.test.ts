@@ -1,0 +1,147 @@
+import { inCall, must } from '@appdyno/core';
+import { CLOUD_KEYS, FakeCloud } from '@appdyno/testing/fake-cloud.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CloudHttp } from '../src/http.js';
+import type { CloudKeys } from '../src/service.js';
+import { CloudSession } from '../src/session.js';
+import { servicesAt } from './services.js';
+
+let fake: FakeCloud;
+beforeEach(async () => {
+  fake = await FakeCloud.start();
+});
+afterEach(() => fake.stop());
+
+const PIXEL = { platform: 'android', model: 'Google Pixel 9', version: '16.0' } as const;
+const session = (
+  name: 'browserstack' | 'testmu' = 'browserstack',
+  o: { keys?: CloudKeys; idleMs?: number } = {},
+) => {
+  const http = new CloudHttp(servicesAt(fake.url)[name], o.keys ?? CLOUD_KEYS);
+  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs);
+};
+const refused = async (p: Promise<unknown>) => {
+  const e = (await p.then(
+    () => new Error('nothing was refused'),
+    (x: unknown) => x,
+  )) as Error & { code?: string; hint?: string };
+  expect(`${e.message} ${String(e.hint)}`).not.toContain(CLOUD_KEYS.key);
+  return `${String(e.code)}: ${e.message}`;
+};
+
+describe.each(['browserstack', 'testmu'] as const)('a session of %s', (name) => {
+  it('is asked for the device, the build and the limits, and says its page', async () => {
+    const s = session(name);
+    const up = await s.start('bs://app0');
+    expect(up.app).toBe('com.example.shop');
+    expect(up.page).toBe(
+      name === 'browserstack'
+        ? 'https://app-automate.browserstack.com/builds/b1/sessions/s1'
+        : 'https://appautomation.lambdatest.com/build',
+    );
+    const { caps } = must(fake.open[0], 'the session');
+    const options = (caps['bstack:options'] ?? caps['LT:Options']) as Record<string, unknown>;
+    expect(options).toMatchObject({ idleTimeout: 300, appiumVersion: '3.9.0' });
+    // what is typed is masked in the logs the service keeps
+    expect(JSON.stringify(options)).toMatch(/[mM]askCommands":(\["setValues"\]|"setValues")/);
+    expect(await s.send('GET', 'window/rect')).toMatchObject({ width: 1080 });
+  });
+
+  it('is ended once, and refuses what comes after without a new one', async () => {
+    const s = session(name);
+    await s.start('bs://app0');
+    expect(await s.end('was ended')).toBeUndefined();
+    expect(fake.open).toEqual([]);
+    expect(await refused(s.send('GET', 'source'))).toMatch(
+      /^DEVICE_GONE: the session of .* was ended/,
+    );
+    expect(await s.end('was ended')).toBeUndefined();
+    expect(fake.sessions.size).toBe(1);
+  });
+
+  it('says that every parallel session is in use, and asks for none', async () => {
+    fake.trouble.running = 2;
+    expect(await refused(session(name).start('bs://app0'))).toMatch(
+      /^DEVICE_CLAIMED: .*all 2 parallel sessions of this account are in use/,
+    );
+    expect(fake.sessions.size).toBe(0);
+  });
+
+  it('says which variables hold a wrong key, and not the key', async () => {
+    const keys = { user: 'someone_else', key: 'wrong' };
+    const said = await refused(session(name, { keys }).start('bs://app0'));
+    expect(said).toMatch(
+      /^PERMISSION_REQUIRED: .*(BROWSERSTACK|LT)_USERNAME and (BROWSERSTACK|LT)_ACCESS_KEY/,
+    );
+    expect(said).not.toContain(keys.key);
+  });
+});
+
+describe('a session that ends by itself', () => {
+  it('is ended here after the idle limit, counted from the last request', async () => {
+    const s = session('browserstack', { idleMs: 120 });
+    await s.start('bs://app0');
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 60));
+      await s.send('GET', 'source');
+    }
+    expect(fake.open).toHaveLength(1);
+    await expect.poll(() => fake.open.length).toBe(0);
+    expect(fake.sessions.get('s1')?.ended).toBe('deleted');
+    expect(await refused(s.send('GET', 'source'))).toContain('without a call');
+  });
+
+  it("is told by the service's own words where its limit or the device ended it", async () => {
+    const s = session();
+    await s.start('bs://app0');
+    fake.end(must(fake.open[0], 'it'), 'idle');
+    expect(await refused(s.send('GET', 'source'))).toMatch(
+      /^DEVICE_GONE: .*ended by BrowserStack: \[BROWSERSTACK_IDLE_TIMEOUT\]/,
+    );
+    await s.start('bs://app0');
+    fake.end(must(fake.open[0], 'it'), 'lost');
+    expect(await refused(s.send('GET', 'source'))).toContain('terminated or not started');
+  });
+});
+
+describe('a session that does not start', () => {
+  it.each([
+    ['[BROWSERSTACK_INVALID_DEVICE] No such device', 'NOT_FOUND'],
+    ['[BROWSERSTACK_ALL_PARALLELS_IN_USE] All parallel tests are in use', 'DEVICE_CLAIMED'],
+    ['[BROWSERSTACK_COULD_NOT_LAUNCH_APP] The app could not be launched', 'INVALID_ARGUMENT'],
+    [`something of ${CLOUD_KEYS.user}:${CLOUD_KEYS.key}`, 'INTERNAL'],
+  ])('is refused by what the service said: %s', async (said, code) => {
+    fake.trouble.start = said;
+    expect(await refused(session().start('bs://app0'))).toMatch(new RegExp(`^${code}: `));
+  });
+
+  it('is ended as it comes, where the client stopped waiting for it', async () => {
+    fake.trouble.startMs = 200;
+    const s = session();
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 50);
+    const said = await refused(inCall({ signal: stop.signal }, () => s.start('bs://app0')));
+    expect(said).toMatch(/^CANCELLED/);
+    expect(fake.sessions.get('s1')?.ended).toBe('deleted');
+  });
+
+  it('is ended where the end comes while it is being made', async () => {
+    fake.trouble.startMs = 200;
+    const s = session();
+    const start = s.start('bs://app0');
+    await new Promise((r) => setTimeout(r, 50));
+    await s.end('was let go');
+    await start.catch(() => undefined);
+    expect(fake.open).toEqual([]);
+    expect(s.running).toBeUndefined();
+  });
+
+  it('says a service that cannot be reached, as a network that is down', async () => {
+    const s = session();
+    await fake.stop();
+    expect(await refused(s.start('bs://app0'))).toMatch(
+      /^OFFLINE: BrowserStack cannot be reached: .*ECONNREFUSED/,
+    );
+    fake = await FakeCloud.start();
+  });
+});

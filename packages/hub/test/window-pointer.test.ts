@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { must } from '@appdyno/core';
 import { type AuditIssue, type AuditResult } from '@appdyno/protocol';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shownSize } from '@appdyno/ops';
@@ -405,7 +406,7 @@ describe('the Accessibility pane', () => {
     expect(done?.counts).toEqual({
       failed: 2,
       person: 0,
-      tested: 55 - (done?.untested as string[]).length,
+      tested: 55 - (must(done, 'the audit').untested as string[]).length,
       criteria: 55,
     });
     expect(done?.untested).toContain('1.2.1');

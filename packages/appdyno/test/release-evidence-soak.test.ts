@@ -135,9 +135,9 @@ describe("a night's soak in a release's sweep", () => {
     expect(must(emu, 'the second run').soak).toBeUndefined();
     const at = must(emu?.night, 'its night').at;
     expect(check.stdout).toContain(
-      `| 100 % of 1312 calls, 30.4 min, passed, the night's | 100 % of 1312 calls`,
+      `| 100 % of 1312 calls, 30.4 min, passed, run earlier | 100 % of 1312 calls`,
     );
-    expect(check.stdout).toContain(`The soak is a night's, of ${at}, on this commit.`);
+    expect(check.stdout).toContain(`The soak ran earlier, at ${at}, on this commit.`);
   });
 
   it('is of the same product: the docs, a test and a workflow may differ, and nothing that ships or that it runs', () => {
@@ -177,8 +177,8 @@ describe("a night's soak in a release's sweep", () => {
 
   it('is 2 days old at most when the tag is checked, and a sweep takes none that would not be by its end', () => {
     for (const [hours, stands] of [
-      [35, true],
-      [37, false],
+      [23, true],
+      [25, false],
       [49, false],
     ] as const) {
       const r = repo();
@@ -186,7 +186,7 @@ describe("a night's soak in a release's sweep", () => {
       expect([hours, taken(r)]).toEqual([hours, stands]);
     }
     const r = repo();
-    released(r, 35);
+    released(r, 23);
     altered(r, (e) => {
       const n = must(e.runs[1]?.night, 'its night');
       n.at = new Date(Date.now() - 49 * HOUR).toISOString();
@@ -194,7 +194,9 @@ describe("a night's soak in a release's sweep", () => {
     const old = r.run('check');
     expect(old.status).toBe(1);
     expect(old.stderr).toMatch(
-      new RegExp(`^release evidence: ${EMU_NAME}: the night's soak ran \\S+, over 2 days ago\\n$`),
+      new RegExp(
+        `^release evidence: ${EMU_NAME}: the earlier soak it names ran \\S+, over 2 days ago\\n$`,
+      ),
     );
   });
 
@@ -242,7 +244,7 @@ describe("a night's soak in a release's sweep", () => {
       { soak: soakFile({ ran: 3 }) },
     ] satisfies Night[]) {
       const r = repo();
-      night(r, 30);
+      night(r, 20);
       expect(taken(r)).toBe(true);
       night(r, 6, o);
       expect(taken(r)).toBe(false);
@@ -252,8 +254,8 @@ describe("a night's soak in a release's sweep", () => {
     }
     // another product's red says nothing of this one, nor does another device's
     const r = repo();
-    night(r, 30);
-    night(r, 20, { facts: SIMULATOR, exit: 1 });
+    night(r, 20);
+    night(r, 15, { facts: SIMULATOR, exit: 1 });
     r.write(MAIN, 'export const broken = 1;\n');
     r.commit('broken');
     night(r, 10, { exit: 1 });
@@ -269,7 +271,7 @@ describe("a night's soak in a release's sweep", () => {
     expect(check.status).toBe(1);
     expect(check.stderr).toMatch(
       new RegExp(
-        `^release evidence: ${EMU_NAME}: a later night's soak, of \\S+, did not pass: step soak failed \\(exit 1\\)\\n$`,
+        `^release evidence: ${EMU_NAME}: a later soak, of \\S+, did not pass: step soak failed \\(exit 1\\)\\n$`,
       ),
     );
     // and it may be run again for that, as one that failed in the sweep may
@@ -283,14 +285,17 @@ describe("a night's soak in a release's sweep", () => {
     const cases: [string, (n: NonNullable<ReturnType<typeof kept>['runs'][0]['night']>) => void][] =
       [
         [
-          "the night's soak is of another device: iPhone 18 Pro simulator",
+          'the earlier soak it names is of another device: iPhone 18 Pro simulator',
           (n) => (n.device = SIM_NAME),
         ],
         [
-          "the night's soak is of other product files",
+          'the earlier soak it names is of other product files',
           (n) => ((n.commit = 'f'.repeat(40)), (n.product = '0')),
         ],
-        ["the night's soak ran on a tree with a change not committed", (n) => (n.clean = false)],
+        [
+          'the earlier soak it names ran on a tree with a change not committed',
+          (n) => (n.clean = false),
+        ],
         ['soak of 12 min, under 30', (n) => (must(n.soak, 'its soak').minutes = 12)],
         ['step soak failed (exit 1)', (n) => (must(n.steps[1], 'its step').exit = 1)],
         ['no soak', (n) => delete n.soak],
@@ -324,7 +329,7 @@ describe("a night's soak in a release's sweep", () => {
 
   it('is mended by one rerun of the soak where it went too old, and stands for nothing it cannot read', () => {
     const r = repo();
-    released(r, 35);
+    released(r, 23);
     altered(r, (e) => {
       const n = must(e.runs[1]?.night, 'its night');
       n.at = new Date(Date.now() - 49 * HOUR).toISOString();

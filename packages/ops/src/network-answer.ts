@@ -47,7 +47,8 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   held: (e) => (e.held?.startsWith('not held') ? e.held : `held, ${e.held ?? 'let go'}`),
 };
 /** Why a rule that asks what a body holds did not look in it. */
-const UNREAD_BODY = 'a body over 64 kB, compressed or of no stated length is not read';
+const UNREAD_BODY =
+  'a body over 4 MB is not read, nor one compressed or sent in parts that could not be read whole';
 export const howOf = (e: NetworkEntry) =>
   `${e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : ''}${e.unasked ? ` [rule ${e.unasked} did not look in its body: ${UNREAD_BODY}]` : ''}`;
 
@@ -310,10 +311,10 @@ export function networkAnswers(ctx: ServerContext) {
     const limit = asked.limit ?? DEFAULT_ENTRIES;
     // a socket or a stream is listed open, as its messages come while it is; what a filter leaves of them, `hits`
     const held = entries
-      .map(shownOf)
-      .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }));
+      .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }))
+      .map(shownOf);
     const hits = held.filter((e) => fits(e, asked));
-    const under = entries.map(shownOf).filter((e) => e.inFlight && !streams(e));
+    const under = entries.filter((e) => e.inFlight && !streams(e)).map(shownOf);
     const flying = flightLine(under);
     // a Flutter app's list holds each request's headers, its bodies kept or not: read with id gives them, as a file's
     const ids = !c || c.bodies === true || c.via === 'dart';
@@ -324,15 +325,17 @@ export function networkAnswers(ctx: ServerContext) {
     const named = folded
       ? (file.named ?? (s && (await operations(s.device.serial, c, hits, captureDetail(s, c)))))
       : undefined;
-    const all = folded ? compactList(hits, (e) => line(e, true), howOf, named) : [];
+    // a person's window has the requests themselves, read again as each comes: no list is written out for it
+    const window = callClient() === WINDOW;
+    const all = folded && !window ? compactList(hits, (e) => line(e, true), howOf, named) : [];
     const { kept, dropped } = folded
       ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(
           hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
           limit,
         );
-    const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     const list = folded ? hits.slice(-MAX_LISTED) : hits.slice(hits.length - kept.length);
+    const told = window ? list.length : all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     const last = hits.at(-1)?.id;
     const withBody = list.filter((e) => e.body).length;
     // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
@@ -360,7 +363,6 @@ export function networkAnswers(ctx: ServerContext) {
     const rules = stopped ? [] : controlLines(c, entries).map((l) => redact(ctx.policy, l));
     // a person's window counts the whole of what it lists the latest of, and is told a log not read apart from a list
     // of none: no agent's answer grows by either
-    const window = callClient() === WINDOW;
     const heard = s && c ? heardOperations(s.device.serial, c.since) : undefined;
     const whole = window
       ? windowCounts(

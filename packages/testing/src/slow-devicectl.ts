@@ -1,6 +1,7 @@
 import type { Devicectl } from '@appdyno/driver-apple';
 
 type ListedPhone = NonNullable<Awaited<ReturnType<Devicectl['listed']>>>;
+type LockState = { passcodeRequired: boolean };
 
 /** A paired phone in Developer Mode, on an iOS the runner takes. */
 export const fine: ListedPhone = {
@@ -11,8 +12,12 @@ export const fine: ListedPhone = {
 /** A device tool whose reads each take a moment, saying when each starts and ends. */
 export function slowDevicectl(
   listed: () => ListedPhone | undefined,
-  lock: () => { passcodeRequired: boolean } = () => ({ passcodeRequired: false }),
-) {
+  lock: () => LockState = () => ({ passcodeRequired: false }),
+): {
+  log: string[];
+  listed: () => Promise<ListedPhone | undefined>;
+  lockState: () => Promise<LockState>;
+} {
   const log: string[] = [];
   const read = <T>(what: string, answer: () => T) => {
     log.push(what);

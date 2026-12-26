@@ -4,15 +4,20 @@
 // rules that answer, fail, delay, change or send elsewhere a request, and how slow the network is. Once control.json is
 // gone the probe does nothing more in this process. An NSURLProtocol sees what the URL loading system loads in the
 // app's process: not background sessions (their requests run in another process), not WKWebView (nor that: it goes
-// through appdyno's proxy beside the probe where the server runs one), not Network.framework (below it). A request has a line when it starts and one when it ends, by one number, so that
-// one still under way shows, and what it cannot see has a line as the app makes it. Its parts are in NetProbeParts.h,
-// what a rule changes of a real answer in NetProbeChange.h, a web view's way through appdyno's proxy beside it
-// in NetProbeRoute.h, a WebSocket task's, which no protocol carries, in NetProbeSockets.h, what each request holds in NetProbeProtocol.h, and what a rule's hold does in NetProbeHold.h.
+// through appdyno's proxy beside the probe where the server runs one), not Network.framework (below it). A request has a
+// line when it starts and one when it ends, by one number, so that one still under way shows, and what it cannot see has
+// a line as the app makes it. Its parts are in NetProbeParts.h, a request's bodies in NetProbeBodies.h, what a rule
+// changes of a real answer in NetProbeChange.h, a web view's way through appdyno's proxy beside it in NetProbeRoute.h, a
+// WebSocket task's, which no protocol carries, in NetProbeSockets.h, what each request holds in NetProbeProtocol.h, and
+// what a rule's hold does in NetProbeHold.h.
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 
 #import "NetProbeChange.h"
 #import "NetProbeParts.h"
+
+// these write by its folder: after it
+#import "NetProbeBodies.h"
 #import "NetProbeRoute.h"
 #import "NetProbeSockets.h"
 
@@ -92,12 +97,14 @@
   NSMutableURLRequest *inner = [self.request mutableCopy];
   [NSURLProtocol setProperty:@YES forKey:kHandled inRequest:inner];
   NSUInteger length = (NSUInteger)MAX(0, [[inner valueForHTTPHeaderField:@"Content-Length"] integerValue]);
-  // an upload by a stream is read, to be kept or for a rule that asks what it holds, only where it says it is no longer than what is kept: a longer one, or
-  // one of no stated length, goes on as it came, untouched, and only its size is known
-  if ((self.keeps || rulesReadBody) && inner.HTTPBodyStream && length > 0 && length <= kBodyCap) inner.HTTPBody = drained(inner.HTTPBodyStream);
+  // an upload by a stream is read, to be kept or for a rule that asks what it holds, only where it says it is no longer
+  // than what is kept: a longer one, or one of no stated length, goes on as it came, untouched, only its size known
+  if ((self.keeps || rulesReadBody) && inner.HTTPBodyStream && length > 0 && length <= kLongCap) inner.HTTPBody = drained(inner.HTTPBodyStream);
   self.sent = inner.HTTPBody;
   NSString *unasked = nil;
-  self.rule = now ? ruleFor(inner, self.sent, &unasked) : nil;
+  BOOL unread = NO;
+  NSData *text = rulesReadBody ? readable(inner, self.sent, &unread) : nil;
+  self.rule = now ? ruleFor(inner, text, unread, &unasked) : nil;
   self.unasked = unasked;
   self.change = [self.rule[@"set"] isKindOfClass:NSDictionary.class] ? self.rule[@"set"] : nil;
   NSDictionary *asked = [self.change[@"request"] isKindOfClass:NSDictionary.class] ? self.change[@"request"] : @{};
@@ -266,7 +273,7 @@
       writeMessage(self.number, @"in", @"event", bytes, text, event, self.keeps);
     });
   }
-  if (self.kept.length < kBodyCap) [self.kept appendData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, kBodyCap - self.kept.length))]];
+  if (self.kept.length < kLongCap) [self.kept appendData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, kLongCap - self.kept.length))]];
   [self pace:data.length
         then:^{
           [self.client URLProtocol:self didLoadData:data];
@@ -309,7 +316,7 @@
     NSMutableDictionary *detail = [NSMutableDictionary dictionary];
     detail[@"requestHeaders"] = sent.allHTTPHeaderFields ?: @{};
     detail[@"responseHeaders"] = self.answer.allHeaderFields ?: @{};
-    keepBody(detail, @"request", self.sent.length > kBodyCap ? [self.sent subdataWithRange:NSMakeRange(0, kBodyCap)] : self.sent, self.sentSize, [self.request valueForHTTPHeaderField:@"Content-Type"]);
+    keepSent(detail, self.sent, self.sentSize, self.request);
     keepBody(detail, @"response", self.kept, self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"]);
     entry[@"detail"] = keepDetail(detail);
   }

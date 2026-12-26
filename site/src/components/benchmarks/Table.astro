@@ -1,21 +1,24 @@
 ---
-import { inline, type Table as Read } from '../../repo.ts';
+import { curly, inline, type Table as Read } from '../../repo.ts';
 
 interface Props {
   table: Read & { before: string };
   caption: string;
   /** Columns past the first that hold numbers, set right and in even figures. */
   numeric?: number[];
+  /** On a phone each row is a card of its own, where a row has words too long to scroll past. */
+  cards?: boolean;
 }
-const { table, caption, numeric = [] } = Astro.props;
+const { table, caption, numeric = [], cards = false } = Astro.props;
+const head = table.head.map(curly);
 ---
 
 {/* a table of the README as it stands, its first column as each row's head */}
-<div class="scroll" role="region" aria-label={caption} tabindex="0">
+<div class:list={['scroll', { cards }]} data-scrolls={head.filter(Boolean).join(', ')}>
   <table>
     <caption>{caption}</caption>
     <thead>
-      <tr>{table.head.map((cell, i) => <th scope="col" class:list={{ num: numeric.includes(i) }}>{cell}</th>)}</tr>
+      <tr>{head.map((cell, i) => <th scope="col" class:list={{ num: numeric.includes(i) }}>{cell}</th>)}</tr>
     </thead>
     <tbody>
       {
@@ -23,7 +26,7 @@ const { table, caption, numeric = [] } = Astro.props;
           <tr>
             <th scope="row" set:html={inline(first)} />
             {cells.map((cell, i) => (
-              <td class:list={{ num: numeric.includes(i + 1) }} set:html={inline(cell)} />
+              <td class:list={{ num: numeric.includes(i + 1) }} data-on={head[i + 1]}><span set:html={inline(cell)} /></td>
             ))}
           </tr>
         ))
@@ -83,11 +86,66 @@ const { table, caption, numeric = [] } = Astro.props;
   }
   /* and each row keeps its name in view while its figures pass */
   @media (max-width: 700px) {
+    td:not(.num) {
+      min-width: 10rem;
+    }
     tbody th,
     thead th:first-child {
       position: sticky;
       left: 0;
       background: var(--surface);
+    }
+  }
+  @media (max-width: 600px) {
+    .cards {
+      overflow: visible;
+      border: 0;
+      background: none;
+    }
+    .cards table,
+    .cards tbody,
+    .cards tr,
+    .cards tbody th {
+      display: block;
+    }
+    /* the heading over the cards says it already */
+    .cards caption {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .cards thead {
+      display: none;
+    }
+    .cards tr {
+      margin-top: var(--s-3);
+      padding: var(--s-4);
+      background: var(--paper);
+      border-radius: var(--r-2);
+      box-shadow: var(--shadow);
+    }
+    .cards tbody th,
+    .cards td {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .cards tbody th {
+      margin-bottom: var(--s-2);
+      font-size: var(--t-body);
+      white-space: normal;
+    }
+    .cards td {
+      font: inherit;
+      display: grid;
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: var(--s-3);
+      padding-top: var(--s-1);
+      text-align: left;
+    }
+    .cards td::before {
+      content: attr(data-on);
+      color: var(--ink-3);
+      font: 400 var(--t-small) / 1.6 var(--f-ui);
     }
   }
 </style>

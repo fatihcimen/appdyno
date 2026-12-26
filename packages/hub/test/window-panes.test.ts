@@ -400,8 +400,7 @@ describe("a window's Network pane", () => {
       .toMatchObject({
         detail: {
           id: 0,
-          lines: expect.arrayContaining(['  Authorization: •••', '{"error":"down"}']) as unknown,
-          // and in its parts, which a window names in its own language: cleaned as the lines are
+          // in its parts, which a window names in its own language: cleaned as an agent's lines are
           request: { method: 'GET', url: 'https://a.test/x', status: 503, ms: 3, how: 'mocked' },
           kept: true,
           requestHeaders: [{ name: 'Authorization', value: '•••' }],
@@ -574,17 +573,16 @@ describe("a window's Network pane", () => {
     const sends = windowSends(t.ctx, t.device, t.session);
     pane.onWindow({ op: 'control', name: 'networkStart', via: 'probe', bodies: true });
     await expect.poll(() => said(t)).toMatchObject({ capturing: 'probe' });
-    const lines = () =>
-      (said(t)?.detail as { lines: string[] } | undefined)?.lines.join('\n') ?? '';
+    const shown = () => JSON.stringify(said(t)?.detail ?? '');
     const SECRETS = ['abcdefgh12345678', 'hunter2', 'sid=xyz', 'tok-0042', 'abc123'];
     // as a window shows it with no choice made
     pane.onWindow({ op: 'control', name: 'networkDetail', id: 0 });
-    await expect.poll(lines).toContain('  Authorization: •••');
-    for (const secret of SECRETS) expect(lines()).not.toContain(secret);
+    await expect.poll(shown).toContain('{"name":"Authorization","value":"•••"}');
+    for (const secret of SECRETS) expect(shown()).not.toContain(secret);
     // the person chose real values: this window gets what was sent
     pane.onWindow({ op: 'control', name: 'networkDetail', id: 0, real: true });
-    await expect.poll(lines).toContain('  Authorization: Bearer abcdefgh12345678');
-    for (const secret of SECRETS) expect(lines()).toContain(secret);
+    await expect.poll(shown).toContain('"value":"Bearer abcdefgh12345678"');
+    for (const secret of SECRETS) expect(shown()).toContain(secret);
     // and what an agent is answered is hidden all the same: the op knows of no such choice
     const { answer: answeredAgent, data } = await sends.call('capture_network', 'capture_network', {
       action: 'read',

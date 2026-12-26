@@ -54,6 +54,7 @@ const kinds = (flag: string, v: unknown) =>
 /** The flags of a line `rerunOf` writes: all Run Again takes from a run's record, which may be of anyone's copy. */
 const AGAIN = new Set([
   'device',
+  'install',
   'env-file',
   'no-setup',
   'no-passcode',
@@ -139,7 +140,10 @@ function again(a: Asked) {
   const values = tokens.flatMap((t) =>
     t.kind === 'option' && (t.name === 'env-file' || t.name === 'scenarios') ? [t.value] : [],
   );
-  const notWhole = [flow, ...values].find((path) => !isAbsolute(path));
+  const builds = tokens.flatMap((t) =>
+    t.kind === 'option' && t.name === 'install' ? [t.value] : [],
+  );
+  const notWhole = [flow, ...values, ...builds].find((path) => !isAbsolute(path));
   if (notWhole !== undefined)
     throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
   refuseOwnCommands(flow, values);

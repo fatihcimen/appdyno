@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SAID } from '../src/docs/said.ts';
-import { linkOf, listedIn, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
+import {
+  framed,
+  keysOf,
+  linkOf,
+  listedIn,
+  pageOf,
+  routeOf,
+  sourceOf,
+} from '../src/docs/transform.ts';
 
 const pages = new Set([
   'README.md',
@@ -19,6 +27,11 @@ test('a file of docs/ has its route in its language', () => {
   assert.equal(routeOf(sourceOf('README.tr.md')), '/tr/docs/');
   assert.equal(routeOf(sourceOf('guides/flows.tr.md')), '/tr/docs/guides/flows/');
   assert.equal(routeOf(sourceOf('examples/shop/README.md')), '/docs/examples/shop/');
+});
+
+test('the return key is drawn as a sign of the text, not as an emoji', () => {
+  assert.equal(keysOf('**Repeat** (⌘↩)'), '**Repeat** (⌘↩\uFE0E)');
+  assert.match(pageOf('# Keys\n\nSend is ⌘↩.', 'guides/flows.md', pages).body, /⌘↩\uFE0E\.$/);
 });
 
 test('a link leads to a page, an image or the file on GitHub', () => {
@@ -123,4 +136,18 @@ test('the index of each language names every guide of a device in a few words', 
       assert.ok(label && label.length <= 30, `guides/${guide}${end}: "${label}"`);
     }
   }
+});
+
+test('a table stands in a frame that can scroll, named by what its columns hold', () => {
+  const table = (head: string) =>
+    `<table><thead><tr>${head}</tr></thead><tbody><tr><td>1</td></tr></tbody></table>`;
+  assert.equal(
+    framed(
+      `<p>a</p>${table('<th></th><th style="text-align:right"><code>tap</code> &amp; type</th>')}`,
+    ),
+    '<p>a</p><div class="frame" data-scrolls="tap &amp;amp; type">'.replace('&amp;amp;', '&amp;') +
+      // a corner with nothing in it heads no column
+      `${table('<td></td><th style="text-align:right"><code>tap</code> &amp; type</th>')}</div>`,
+  );
+  assert.equal(framed('<p>none</p>'), '<p>none</p>');
 });

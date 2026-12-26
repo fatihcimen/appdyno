@@ -1,11 +1,11 @@
 ---
+import { withClients, setupsOf } from '../../clients.ts';
 import { home } from '../../i18n/home/index.ts';
 import { words } from '../../i18n/index.ts';
 import { start } from '../../i18n/start/index.ts';
 import Page from '../../layouts/Page.astro';
-import { setupsOf, withClients } from '../../clients.ts';
-import { HEADINGS, inline, readmeTable } from '../../repo.ts';
-import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
+import { INSTALL, MAC_APP, pathIn, type Lang } from '../../site.ts';
+import Ask from '../site/Ask.astro';
 import Code from '../site/Code.astro';
 import Install from '../site/Install.astro';
 
@@ -17,152 +17,112 @@ const t = words[lang];
 const s = start[lang];
 const h = home[lang];
 const doc = (path: string) => pathIn(lang, path);
-const clients = readmeTable(lang, HEADINGS.clients[lang]);
-const strip = (cell: string) => cell.replaceAll('**', '');
 
 // each tested client's own way in, as the clients guide gives it
 const EACH = setupsOf(lang);
 const ANY = JSON.stringify({ mcpServers: { appdyno: { command: 'npx', args: ['-y', 'appdyno', 'mcp'] } } }, null, 2);
-const LIBRARY = "npm install appdyno\n\nimport { connect } from 'appdyno';";
-const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hint: string }][];
+const LIBRARY = [
+  "import { connect } from 'appdyno';",
+  '',
+  'const device = connect();',
+  "await device.tool('read_screen', {});",
+  'await device.close();',
+].join('\n');
 ---
 
 <Page lang={lang} title={s.title} description={withClients(lang, s.description)} path="/start/" crumb={s.crumb}>
-  <div class="wrap top">
-    <h1>{s.heading}</h1>
-    <p class="sub">{s.sub}</p>
-    <nav aria-label={s.choose}>
-      <p class="choose">{s.choose}</p>
-      <ol class="ways">
+  {/* the three steps on their sheet, on the shop's front: everything a first visit needs is in the first screen */}
+  <section class="front" id="client">
+    <div class="wrap first">
+      <div class="lead">
+        <h1>{s.heading}</h1>
+        <p class="sub">{s.sub}</p>
+        <p class="works">{withClients(lang, s.client.works)}</p>
+      </div>
+      <ol class="sheet">
+        <li>
+          <p>{s.client.steps[0]}</p>
+          <Install t={t} command={INSTALL} />
+          <p class="small">{s.client.dry} <code>npx -y appdyno install <span class="flag">--dry-run</span></code></p>
+        </li>
+        <li><p>{s.client.steps[1]}</p></li>
+        <li>
+          <p>{s.client.steps[2]}</p>
+          <Ask t={t} text={s.client.ask} />
+          <p class="small"><a href="#device">{s.client.first}</a></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="each-h">
+    <div class="wrap grid">
+      <div class="lead">
+        <h2 id="each-h">{s.client.each}</h2>
+        <p><a href={doc('/docs/guides/clients/')}>{s.client.guide}</a></p>
+      </div>
+      <div class="each">
         {
-          ways.map(([id, way]) => (
-            <li>
-              <a href={`#${id}`}>
-                <b>{way.name}</b>
-                <span>{withClients(lang, way.hint)}</span>
-              </a>
-            </li>
+          EACH.map((client) => (
+            <details>
+              <summary>{client.name}</summary>
+              <div class="inside">
+                {client.add && <Install t={t} command={client.add} />}
+                {client.text && <Code t={t} text={client.text} label={client.file} />}
+                <p class="small">
+                  <code>{client.check}</code> ·{' '}
+                  <a href={`${doc('/docs/guides/clients/')}#${client.anchor}`}>{s.client.guide}</a>
+                </p>
+              </div>
+            </details>
           ))
         }
-      </ol>
-    </nav>
-  </div>
+        <details>
+          <summary>{s.client.any}</summary>
+          <div class="inside"><Code t={t} text={ANY} label="JSON" /></div>
+        </details>
+      </div>
+    </div>
+  </section>
 
-  <section class="section way" id="client" aria-labelledby="client-h">
+  <section class="section" aria-labelledby="other-h">
     <div class="wrap grid">
-      <h2 id="client-h">{s.ways.client.name}</h2>
-      <div class="body">
-        <ol class="steps">
-          <li>
-            <p>{s.client.steps[0]}</p>
-            <Install t={t} command={INSTALL} />
-            <p class="small">{s.client.dry} <code>npx -y appdyno install --dry-run</code></p>
-          </li>
-          <li><p>{s.client.steps[1]}</p></li>
-          <li>
-            <p>{s.client.steps[2]}</p>
-            <p class="ask">“{s.client.ask}”</p>
-          </li>
-        </ol>
-
-        <h3>{s.client.each}</h3>
-        <div class="each">
-          {
-            EACH.map((client) => (
-              <details>
-                <summary>{client.name}</summary>
-                <div class="inside">
-                  {client.add && <Install t={t} command={client.add} />}
-                  {client.text && <Code t={t} text={client.text} label={client.file} />}
-                  <p class="small">
-                    <code>{client.check}</code> ·{' '}
-                    <a href={`${doc('/docs/guides/clients/')}#${client.anchor}`}>{s.client.guide} →</a>
-                  </p>
-                </div>
-              </details>
-            ))
-          }
-          <details>
-            <summary>{s.client.any}</summary>
-            <div class="inside"><Code t={t} text={ANY} label="JSON" /></div>
-          </details>
+      <div class="lead">
+        <h2 id="other-h">{s.other}</h2>
+        <p>{s.otherSub}</p>
+      </div>
+      <div class="others">
+        <div id="cli">
+          <h3>{s.ways.cli}</h3>
+          <p>{s.cli.text}</p>
+          <Install t={t} command="npm install -g appdyno" />
+          <p><a href={doc('/docs/reference/cli/')}>{s.cli.link}</a></p>
         </div>
-
-        <h3>{s.client.clients}</h3>
-        <div class="scroll" role="region" aria-label={s.client.clients} tabindex="0">
-          <table>
-            <tbody>
-              {
-                clients.rows.map(([kind = '', names = '', done = '']) => (
-                  <tr>
-                    <th scope="row">{strip(kind)}</th>
-                    <td class="names">{names}</td>
-                    <td set:html={inline(done)} />
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
+        <div id="library">
+          <h3>{s.ways.library}</h3>
+          <p>{s.library.text}</p>
+          <Install t={t} command="npm install appdyno" />
+          <Code t={t} text={LIBRARY} label="TypeScript" />
+          <p><a href={doc('/docs/reference/library/')}>{s.library.link}</a></p>
         </div>
-        <p><a href={doc('/docs/guides/clients/')}>{s.client.guide} →</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section way" id="cli" aria-labelledby="cli-h">
-    <div class="wrap grid">
-      <h2 id="cli-h">{s.ways.cli.name}</h2>
-      <div class="body">
-        <p>{s.cli.install}</p>
-        <Install t={t} command="npm install -g appdyno" />
-        <p>{s.cli.then}</p>
-        <dl class="lines">
-          {
-            s.cli.lines.map(([command, what]) => (
-              <div>
-                <dt>
-                  <code>{command}</code>
-                </dt>
-                <dd>{what}</dd>
-              </div>
-            ))
-          }
-        </dl>
-        <p><a href={doc('/docs/reference/cli/')}>{s.cli.link} →</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section way" id="library" aria-labelledby="library-h">
-    <div class="wrap grid">
-      <h2 id="library-h">{s.ways.library.name}</h2>
-      <div class="body">
-        <p>{s.library.install}</p>
-        <Code t={t} text={LIBRARY} label="TypeScript" />
-        <p><a href={doc('/docs/reference/library/')}>{s.library.link} →</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section way" id="mac" aria-labelledby="mac-h">
-    <div class="wrap grid">
-      <h2 id="mac-h">{s.ways.mac.name}</h2>
-      <div class="body">
-        <p>{s.mac.brew}</p>
-        <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
-        <p>{s.mac.dmg} <a href={`${RELEASES}/latest`}>{s.mac.download} →</a></p>
-        <p class="small">{s.mac.needs}</p>
-        <p>{s.mac.then}</p>
-        <p><a href={doc('/mac/')}>{s.mac.link} →</a></p>
+        <div id="mac">
+          <h3>{s.ways.mac}</h3>
+          <p>{s.mac.text} {s.mac.needs}</p>
+          <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
+          <p class="links">
+            <a href={MAC_APP}>{s.mac.download}</a>
+            <a href={doc('/mac/')}>{s.mac.link}</a>
+          </p>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="section" id="device" aria-labelledby="device-h">
     <div class="wrap grid">
-      <div>
+      <div class="lead">
         <h2 id="device-h">{s.device.title}</h2>
-        <p class="lede">{s.device.sub}</p>
+        <p>{s.device.sub}</p>
       </div>
       <div class="body">
         <dl class="lines">
@@ -182,31 +142,11 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     </div>
   </section>
 
-  <section class="section" id="journeys" aria-labelledby="journeys-h">
-    <div class="wrap">
-      <h2 id="journeys-h">{s.journeys.title}</h2>
-      <dl class="journeys">
-        {
-          s.journeys.items.map(([who, links]) => (
-            <div>
-              <dt>{who}</dt>
-              {links.map(([name, path]) => (
-                <dd>
-                  <a href={doc(path)}>{name}</a>
-                </dd>
-              ))}
-            </div>
-          ))
-        }
-      </dl>
-    </div>
-  </section>
-
   <section class="section" id="check" aria-labelledby="check-h">
     <div class="wrap grid">
-      <div>
+      <div class="lead">
         <h2 id="check-h">{s.check.title}</h2>
-        <p class="lede">{s.check.sub}</p>
+        <p>{s.check.sub}</p>
       </div>
       <div class="body">
         <Install t={t} command="npx -y appdyno doctor" />
@@ -226,55 +166,83 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
 </Page>
 
 <style>
-  .top {
-    padding-block: var(--s-8) var(--s-6);
-    display: grid;
-    gap: var(--s-4);
+  .front {
+    background: var(--shop);
+    color: var(--shop-ink);
+    padding-block: var(--s-8);
   }
-  .sub {
+  .first {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: start;
+  }
+  .front .lead {
+    padding-top: var(--s-5);
+  }
+  .front .sub {
     font-size: var(--t-lede);
-    color: var(--ink-2);
-    max-width: 44rem;
+    color: var(--shop-ink-2);
   }
-  .choose {
-    margin-top: var(--s-4);
-    font-weight: 600;
+  .front .works {
+    color: var(--shop-ink-2);
   }
-  .ways {
+  .flag {
+    white-space: nowrap;
+  }
+  /* a sheet of paper on the counter, its steps numbered in the shop's own face */
+  .sheet {
+    margin: 0;
+    padding: var(--s-6);
     list-style: none;
-    margin: var(--s-3) 0 0;
-    padding: 0;
+    counter-reset: step;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-block: 1px solid var(--line);
-  }
-  .ways li + li {
-    border-left: 1px solid var(--line);
-  }
-  .ways a {
-    display: grid;
-    gap: var(--s-1);
-    height: 100%;
-    padding: var(--s-4);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+    background: var(--paper);
     color: var(--ink);
-    text-decoration: none;
+    border-radius: var(--r-2);
+    box-shadow: 0 24px 40px -28px rgb(10 12 30 / 60%);
   }
-  .ways a:hover {
-    background: var(--sunken);
+  .sheet li {
+    counter-increment: step;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+    padding-left: 56px;
+    min-height: 40px;
+    align-content: center;
   }
-  .ways a:hover b {
+  .sheet li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: -4px;
+    width: 40px;
+    font: 800 2.5rem / 1 var(--f-display);
     color: var(--link);
-  }
-  .ways span {
-    color: var(--ink-3);
-    font-size: var(--t-small);
   }
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: var(--s-5) var(--s-8);
   }
-  .body {
+  .lead {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    color: var(--ink-2);
+  }
+  .lead h2 {
+    color: var(--ink);
+  }
+  .front h1 {
+    color: var(--shop-ink);
+  }
+  .body,
+  .others,
+  .others > div {
     display: grid;
     /* a code block's long line scrolls in its block, and never widens the column */
     grid-template-columns: minmax(0, 1fr);
@@ -282,51 +250,23 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     align-content: start;
     min-width: 0;
   }
-  .body > p,
-  .lede {
+  .others {
+    gap: var(--s-7);
+  }
+  .others > div {
+    gap: var(--s-3);
+  }
+  .others p {
     color: var(--ink-2);
   }
-  .lede {
-    margin-top: var(--s-3);
-  }
-  h3 {
-    margin-top: var(--s-4);
-  }
-  .steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-    display: grid;
-    gap: var(--s-5);
-  }
-  .steps li {
-    counter-increment: step;
-    display: grid;
-    gap: var(--s-3);
-    padding-left: var(--s-7);
-    position: relative;
-  }
-  .steps li::before {
-    content: counter(step);
-    position: absolute;
-    left: 0;
-    top: -2px;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid var(--line-strong);
-    font: 600 var(--t-small) / 1 var(--f-ui);
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
   }
   .small {
-    color: var(--ink-3);
-    font-size: var(--t-small);
-  }
-  .ask {
-    font-style: italic;
     color: var(--ink-2);
+    font-size: var(--t-small);
   }
   details {
     border-top: 1px solid var(--line);
@@ -335,11 +275,8 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     border-bottom: 1px solid var(--line);
   }
   summary {
-    min-height: 48px;
-    display: flex;
-    align-items: center;
+    min-height: 52px;
     font-weight: 600;
-    cursor: pointer;
   }
   .inside {
     display: grid;
@@ -347,32 +284,6 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
     padding-bottom: var(--s-4);
-  }
-  .scroll {
-    min-width: 0;
-    overflow-x: auto;
-  }
-  table {
-    border-collapse: collapse;
-    font-size: var(--t-small);
-  }
-  th,
-  td {
-    text-align: left;
-    vertical-align: top;
-    padding: var(--s-3) var(--s-3) var(--s-3) 0;
-    border-top: 1px solid var(--line);
-  }
-  th {
-    white-space: nowrap;
-  }
-  .names {
-    min-width: 12rem;
-    font-weight: 600;
-  }
-  td:last-child {
-    color: var(--ink-2);
-    min-width: 18rem;
   }
   .lines {
     margin: 0;
@@ -391,23 +302,6 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     margin: 0;
     color: var(--ink-2);
   }
-  .journeys {
-    margin: var(--s-5) 0 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-6);
-  }
-  .journeys div {
-    display: grid;
-    gap: var(--s-2);
-    align-content: start;
-    padding-top: var(--s-3);
-    border-top: 2px solid var(--ink);
-  }
-  .journeys dt {
-    font-weight: 700;
-    margin-bottom: var(--s-1);
-  }
   .help {
     margin: 0;
     padding-left: 1.1em;
@@ -415,58 +309,29 @@ const ways = Object.entries(s.ways) as [keyof typeof s.ways, { name: string; hin
     gap: var(--s-2);
   }
   @media (max-width: 900px) {
+    .first,
     .grid {
       grid-template-columns: minmax(0, 1fr);
     }
-    .ways {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .front {
+      padding-block: var(--s-6);
     }
-    .journeys {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .ways li:nth-child(3) {
-      border-left: 0;
-    }
-    .ways li:nth-child(n + 3) {
-      border-top: 1px solid var(--line);
+    .front .lead {
+      padding-top: 0;
     }
   }
   @media (max-width: 560px) {
-    .ways {
-      grid-template-columns: minmax(0, 1fr);
+    .sheet {
+      padding: var(--s-5) var(--s-4);
     }
-    .ways li + li {
-      border-left: 0;
-      border-top: 1px solid var(--line);
+    .sheet li {
+      padding-left: 40px;
+    }
+    .sheet li::before {
+      font-size: 2rem;
     }
     .lines div {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .journeys {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    /* on a phone each row of the clients' table is a block of its own: what was done, who, and how */
-    table,
-    tbody,
-    tr,
-    th,
-    td {
-      display: block;
-    }
-    tr {
-      padding-block: var(--s-3);
-      border-top: 1px solid var(--line);
-    }
-    th,
-    td {
-      min-width: 0;
-      padding: 0 0 var(--s-1);
-      border: 0;
-      white-space: normal;
-    }
-    .names,
-    td:last-child {
-      min-width: 0;
     }
   }
 </style>

@@ -41,9 +41,9 @@ function callerOf(server: McpServer, ctx: ServerContext) {
       }
     | undefined = ctx.mcpReq.envelope;
   // a 2025 client says who it is and what it can once, in `initialize`, which only these deprecated accessors keep
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- a 2025 client's own, as above
+  // oxlint-disable-next-line typescript/no-deprecated -- a 2025 client's own, as above
   const named = server.server.getClientVersion();
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- a 2025 client's own, as above
+  // oxlint-disable-next-line typescript/no-deprecated -- a 2025 client's own, as above
   const declared = server.server.getClientCapabilities();
   const elicitation = (envelope?.[CLIENT_CAPABILITIES_META_KEY] ?? declared)?.elicitation;
   return {

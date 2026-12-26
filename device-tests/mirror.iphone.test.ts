@@ -138,11 +138,11 @@ describe.runIf(udid)('mirror on an iPhone', () => {
   }, 300_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await session?.stop('the test ended');
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await device?.stopAgent().catch(() => undefined);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     device?.close();
   }, 60_000);
 
@@ -247,7 +247,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
     }, 120_000);
 
     it('with no runner goes by the pasteboard, which gets back what it held', async () => {
-      // eslint-disable-next-line @typescript-eslint/dot-notation -- the mirror's own private switch, which a dot does not reach
+      // oxlint-disable-next-line typescript/dot-notation -- the mirror's own private switch, which a dot does not reach
       device.mirror['keysOnly'] = true;
       pasteboard('copy', 'a person copied this');
       await focus('name_input');
@@ -275,7 +275,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
       session.send({ kind: 'text', s: 'çay' });
       await new Promise((r) => setTimeout(r, 6_000));
       expect(pasteboard('paste')).not.toContain('çay');
-      // eslint-disable-next-line @typescript-eslint/dot-notation -- the mirror's own private switch, which a dot does not reach
+      // oxlint-disable-next-line typescript/dot-notation -- the mirror's own private switch, which a dot does not reach
       device.mirror['keysOnly'] = false;
     }, 120_000);
   });

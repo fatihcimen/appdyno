@@ -39,7 +39,7 @@ const refuse = (why) => {
 };
 
 function adbDir() {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a command that cannot start has no stdout, whatever its types say
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- a command that cannot start has no stdout, whatever its types say
   const onPath = spawnSync('which', ['adb'], { encoding: 'utf8' }).stdout?.trim();
   return [
     process.env.ANDROID_HOME && join(process.env.ANDROID_HOME, 'platform-tools'),
@@ -189,6 +189,7 @@ try {
       'dist/main.js',
       'dist/index.js',
       'dist/index.d.ts',
+      'dist/library-import.d.ts',
       'dist/replay-types.d.ts',
       'dist/device.js',
       'dist/device.d.ts',
@@ -232,7 +233,8 @@ try {
       project,
     ).trim();
     if (
-      names !== 'appdyno connect poolStatus runTests\nappdyno/device aim nameOf openDevice select'
+      names !==
+      'appdyno connect importMaestro poolStatus runTests\nappdyno/device aim nameOf openDevice select'
     )
       throw new Error(`the entry points export: ${names}`);
     return names.replaceAll('\n', '; ');

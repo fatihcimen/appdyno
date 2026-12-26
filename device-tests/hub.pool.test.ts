@@ -126,7 +126,7 @@ describe.runIf(base)('the pool in the hub', () => {
   }, 120_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     // what this run made and a failure left: the pool was empty before it, and only these go

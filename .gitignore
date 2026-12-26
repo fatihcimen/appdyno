@@ -3,6 +3,7 @@ dist/
 site/.astro/
 *.tsbuildinfo
 android/.gradle/
+android/.kotlin/
 android/build/
 android/*/build/
 android/*/.cxx/

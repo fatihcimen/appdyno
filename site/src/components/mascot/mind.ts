@@ -98,6 +98,8 @@ export class Mind {
   #sitUntil = 0;
   #followed = -FOLLOWS;
   #startled = false;
+  /** When it coughs, after the start something broken gave it. */
+  #coughs: number | undefined;
   readonly #random: () => number;
 
   constructor(perch: Perch, traits: Traits) {
@@ -150,7 +152,11 @@ export class Mind {
       this.mode = 'idle';
     }
     if (now < this.#busy) return;
-    if (this.#errand) {
+    if (this.#coughs !== undefined) {
+      this.#coughs = undefined;
+      this.#breathe(now, 'smoke');
+      this.#next = this.#busy + PAUSE;
+    } else if (this.#errand) {
       if (now < this.#errand.landed) return;
       this.#breathe(now, 'fire', this.#errand.aim);
       this.#errand = undefined;
@@ -206,6 +212,18 @@ export class Mind {
     this.deeds.push({ hop: 1.6 });
     this.#busy = now + 0.8;
     this.#next = this.#busy + PAUSE;
+  }
+
+  /** Something broke: it starts, and coughs smoke. */
+  gasp(now: number) {
+    this.rouse(now);
+    if (this.#coughs !== undefined || this.#air) return;
+    this.#goal = undefined;
+    this.#errand = undefined;
+    this.mode = 'idle';
+    this.deeds.push({ hop: 2.2 }, { clip: 'takeoff' });
+    this.#busy = now + 0.7;
+    this.#coughs = this.#busy;
   }
 
   /**

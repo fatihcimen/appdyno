@@ -15,9 +15,9 @@ import { download } from './download.mjs';
  * @type {[string, string, string][]}
  */
 const DMGBUILD = [
-  ['dmgbuild', '1.6.7', '37ee5771c377beb3203d9164aae8046ffed8531c06edf9227f5788b3c599b1bf'],
-  ['ds_store', '1.3.3', 'b92a371efbf1b4ccce2a04d1ed13fceacc4736c81ba09cf5aefb74c088160a35'],
-  ['mac_alias', '2.2.3', '7362b521d2132ef92f606a37abfed5fcd849ceb2f28b6f9743e014b02af92f0d'],
+  ['dmgbuild', '2.0.0', '3d4f33f3a0def7ae2a43701a40aa6ae341f90445433694abd4bc67aab779d2f8'],
+  ['ds_store', '1.3.4', '6d8ae662921846c96b03c244a92aab19a5b4fb3d9cada118fc83cace9250f049'],
+  ['mac_alias', '2.2.4', 'c20f95f75d7f966dd8ea2f84c317d4ff4abee0db9cc8a13b454891c15aa04226'],
 ];
 const PYTHON = '3.14';
 

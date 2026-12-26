@@ -18,3 +18,7 @@ overrides:
   'css-select@<7.0.0': ^7.0.0
   'domutils@<4.1.0': ^4.1.0
   'semver@>=7 <7.8.6': ^7.8.6
+  # the desktop extension's packer names zod 3, which has no patched release, and reads our manifest by zod 4 as well
+  '@anthropic-ai/mcpb>zod': ^4.6.7
+  # Starlight reads Markdown by satteri 0.4, and this one by 0.5 from 8.2 on
+  '@astrojs/starlight>@astrojs/mdx': ~8.1.6

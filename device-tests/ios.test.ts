@@ -171,7 +171,7 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
     await d.stopAgent();
     await d.tap(foundId(await d.read(APP), 'authenticate'), { settle: false, read: 'none' });
     let said = false;
-    for (let end = Date.now() + 10_000; !said && Date.now() < end;) {
+    for (const end = Date.now() + 10_000; !said && Date.now() < end;) {
       // as `screen` does: the read, then the look, which with no runner yet and a sheet come since says nothing, and
       // the next read, with the sheet over the app, brings the runner
       await d.read(APP);

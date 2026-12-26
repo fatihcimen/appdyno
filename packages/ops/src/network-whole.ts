@@ -1,5 +1,6 @@
 import type { NetworkTimings } from '@appdyno/core';
 import { jsonOf } from '@appdyno/flows';
+import { isCut } from './network-kept.js';
 
 /** A body in an answer to here: the rest is in the export. */
 const BODY_CHARS = 4_000;
@@ -7,7 +8,7 @@ const BODY_CHARS = 4_000;
 /** Where the rest of a body is that an answer cuts: past what was kept there is none to read. */
 function restOf(text: string, size: number | undefined) {
   const kept = Buffer.byteLength(text);
-  if ((size ?? 0) > kept) return ` of the ${kept} B kept; save has those`;
+  if (isCut(text, size)) return ` of the ${kept} B kept; save has those`;
   return jsonOf(text) ? '; path gives a value past them, save has it all' : '; save has it all';
 }
 

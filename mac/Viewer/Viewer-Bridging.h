@@ -17,6 +17,7 @@
 #import "NetworkEditor.h"
 #import "NetworkPane.h"
 #import "NetworkScope.h"
+#import "Open.h"
 #import "Paths.h"
 #import "Place.h"
 #import "Recent.h"
