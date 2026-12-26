@@ -16,21 +16,26 @@ const digestOf = (dir: string) =>
 
 /** What this process noted last of each folder: a run writes its record after each file, and one note is enough. */
 const last = new Map<string, string>();
+/** The state file this process could not write: each try may wait seconds for a lock, and a run has many files. */
+let unwritable: string | undefined;
 
 /**
  * Notes the record in `dir` as one made here, in place of what this process noted of it before. No run fails for it: a
  * run that could not be noted is taken for another Mac's, and its files run again from a terminal.
  */
 export function noteRun(dir: string) {
+  const file = runsFile();
+  if (file === unwritable) return;
   try {
     const digest = digestOf(dir);
     const before = last.get(dir);
-    updateState(runsFile(), Runs, (now = []) =>
+    updateState(file, Runs, (now = []) =>
       [digest, ...now.filter((d) => d !== digest && d !== before)].slice(0, KEPT),
     );
     last.set(dir, digest);
   } catch {
     // said by Run Again, where it matters
+    unwritable = file;
   }
 }
 

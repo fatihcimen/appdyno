@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   appendFileSync,
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -117,6 +118,16 @@ describe("a run's file again, of a record this Mac made", () => {
     expect(why(folder)).toContain(FOREIGN);
     expect(existsSync(join(folder, 'run.json'))).toBe(true);
   });
+
+  it('holds a run up once, not after each file, where the state folder takes no writing', () => {
+    const { folder } = own();
+    mkdirSync(state);
+    chmodSync(state, 0o500);
+    const began = Date.now();
+    for (let file = 0; file < 3; file++) noteRun(folder);
+    chmodSync(state, 0o700);
+    expect(Date.now() - began).toBeLessThan(10_000);
+  }, 30_000);
 
   it('is of a merged record where each run merged was made here', () => {
     const { flow, root, folder, line } = own();
