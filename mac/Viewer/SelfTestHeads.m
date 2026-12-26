@@ -25,8 +25,8 @@ static const struct {
 } kHeads[] = {
     {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES, "auditNone", NO},
     {MVPaneViews, "Views", NULL, NULL, NO, "viewsNone", YES},
-    {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone", NO},
-    {MVPaneLogs, "Logs", NULL, NULL, NO, NULL, NO},
+    {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone", YES},
+    {MVPaneLogs, "Logs", NULL, NULL, NO, NULL, YES},
     {MVPanePerf, "Performance", NULL, "dashboard", NO, NULL, NO},
 };
 static const size_t kHeadCount = sizeof kHeads / sizeof kHeads[0];
@@ -156,7 +156,9 @@ static void checkRefused(MVWindow *window, size_t i) {
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   MVWordsCut(band, pane, cut);
   NSRect line = [head.line convertRect:head.line.bounds toView:nil], under = [band convertRect:band.bounds toView:nil];
-  BOOL placed = band.superview == head && !band.isHiddenOrHasHiddenAncestor && NSMaxY(under) <= NSMinY(line) + 0.5;
+  // a pane whose line says nothing yet has the band in its place
+  NSRect in = [head convertRect:head.bounds toView:nil];
+  BOOL placed = band.superview == head && !band.isHiddenOrHasHiddenAncestor && (head.line.hidden ? kHeads[i].silent && fabs(NSMaxY(under) - NSMaxY(in)) < 1 : NSMaxY(under) <= NSMinY(line) + 0.5);
   BOOL whole = [band.said isEqual:words] && !cut.count && ![head.said isEqual:words] && band.tone != MVAnswerDone;
   MVCheck([nameOf(i) stringByAppendingString:@": a refusal is said whole in the band under its line, the line kept"], placed && whole, cut.count ? [cut componentsJoinedByString:@"; "] : band.said);
 }

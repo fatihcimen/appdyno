@@ -8,7 +8,7 @@ enum PoolKind: String, CaseIterable {
 
   /// What the pane calls them, in English.
   var title: String { self == .android ? "Emulators" : "Simulators" }
-  var symbol: String { self == .android ? "candybarphone" : "iphone" }
+  var symbol: String { self == .android ? "smartphone" : "iphone" }
 }
 
 /// A run that holds a device, or waits for one: its tool, since when, and its process.

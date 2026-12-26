@@ -114,11 +114,11 @@ static void checkNone(void) {
   MVTrend *frames = trendOf(pane, @"fps"), *memory = trendOf(pane, @"memoryMb");
   MVCheck(@"performance: a device that cannot be read says why on each card, not that no app is in front", away.hidden && !frames.view.hidden && [frames.why.stringValue hasPrefix:@"This build holds no way"], frames.why.stringValue);
   [pane show:sample(@"dev.app", @{@"cpuPercent": @3})];
-  MVCheck(@"performance: a reading not given and given no reason is a dash that says it was not measured, never 0", [memory.now.stringValue isEqual:@"–"] && !memory.reason.hidden && [memory.why.stringValue isEqual:@"Not measured"] && memory.line.hidden, [NSString stringWithFormat:@"%@, %@", memory.now.stringValue, memory.why.stringValue]);
+  MVCheck(@"performance: a reading not given and given no reason is a dash that says it was not measured, never 0", [memory.now.stringValue isEqual:@"–"] && memory.reason.hidden && [memory.now.toolTip isEqual:@"Not measured"] && memory.line.hidden, [NSString stringWithFormat:@"%@, %@", memory.now.stringValue, memory.now.toolTip]);
   CGFloat (^wide)(NSString *, NSFont *) = ^CGFloat(NSString *digit, NSFont *font) {
     return [digit sizeWithAttributes:@{NSFontAttributeName: font}].width;
   };
-  NSFont *figure = frames.now.font, *minute = frames.minute.font;
+  NSFont *figure = trendOf(pane, @"cpuPercent").now.font, *minute = frames.minute.font;
   MVCheck(@"performance: a reading's digits, and its minute's, are each as wide as another, so a figure that changes each second stays put", wide(@"1", figure) == wide(@"8", figure) && wide(@"1", minute) == wide(@"8", minute) && figure.pointSize == 20, [NSString stringWithFormat:@"1 %.2f and 8 %.2f, its minute's 1 %.2f and 8 %.2f", wide(@"1", figure), wide(@"8", figure), wide(@"1", minute), wide(@"8", minute)]);
   [window close];
 }
@@ -300,6 +300,8 @@ static void checkShortHud(void) {
   MVHud *hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 300)];
   window.contentView = hud;
   hud.hidden = NO;
+  // each with a reading: one with none is a low row
+  [hud show:@{@"sample": @{@"at": @1, @"fps": @58, @"framesDrawn": @58, @"jankyFrames": @1, @"frozenFrames": @0, @"cpuPercent": @72, @"memoryMb": @212, @"networkInKbps": @48}}];
   [window layoutIfNeeded];
   [window display];
   NSScrollView *scroll = nil;
@@ -351,6 +353,8 @@ static void checkOneLook(void) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   if (cards.count != 6) [wrong addObject:@"not six"];
   for (MVTrend *own in MVTrends()) {
+    // one with a reading, as the cards beside the device have
+    own.reads = YES;
     MVTrend *card = nil;
     for (MVTrend *one in cards)
       if ([one.field isEqual:own.field]) card = one;

@@ -232,8 +232,8 @@ NSColor *MVMarkAmber(void);
 @property(nonatomic) BOOL closed;
 /// What a search finds it by beside what it shows: the words for how it stands, in both of the window's languages.
 @property(nonatomic, copy, nullable) NSString *finds;
-/// Its line beneath wraps whole where a cut would leave a name unread; with `chips`, each part between ` · ` is a chip.
-@property(nonatomic) BOOL wraps, chips;
+/// Its line beneath wraps whole where a cut would leave a name unread.
+@property(nonatomic) BOOL wraps;
 /// It waits, since then: its line beneath stands as every wait does, with a spinner, and says how long once past 3 s.
 @property(nonatomic, copy, nullable) NSDate *waitsSince;
 /// What a button at its end says, in English: pressed, it is the list's `onButton`, and chooses nothing.

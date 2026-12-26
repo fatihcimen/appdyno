@@ -103,7 +103,7 @@ static void checkLogs(MVWindow *window) {
                @"none": @YES}];
   [window.nsWindow layoutIfNeeded];
   MVEmptyState *away = [pane valueForKey:@"_away"];
-  MVCheck(@"logs: where no log comes, only its note stands, whole in the pane's middle, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(noLog)] && !pane.head.band.said.length && [about.stringValue isEqual:MVWord(@"The app's log")] && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, away.words.stringValue);
+  MVCheck(@"logs: where no log comes, only its note stands, whole in the pane's middle, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(noLog)] && !pane.head.band.said.length && !about.stringValue.length && about.hidden && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, away.words.stringValue);
   [pane show:@{@"op": @"logs",
                @"lines": @[],
                @"note": @""}];

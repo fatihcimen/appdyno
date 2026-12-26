@@ -7,7 +7,7 @@
 #import "Words.h"
 #import <AVFoundation/AVFoundation.h>
 
-const double MVWelcomeWide = 560, MVWelcomeTall = 240;
+const double MVWelcomeWide = 560, MVWelcomeTall = 240, MVWelcomeLow = 96;
 /// Where the fire leaves the mouth on the stage, from its top left, as scripts/render-dragon.py says of the movie.
 static const NSPoint kMouth = {190, 167};
 /// Where the word stands: from just past the mouth to the stage's edge, its middle a little over the mouth.
@@ -94,14 +94,16 @@ static NSColor *here(NSColor *color) {
 - (void)layout {
   [super layout];
   // whole, where the room gives it less than its own size either way
-  double scale = MIN(1, MIN(self.bounds.size.width / MVWelcomeWide, self.bounds.size.height / MVWelcomeTall));
+  double scale = MIN(1, MIN(self.bounds.size.width / MVWelcomeWide, self.bounds.size.height / (_low ? MVWelcomeLow : MVWelcomeTall)));
   [CATransaction begin];
   [CATransaction setDisableActions:!_glides];
   [CATransaction setAnimationDuration:kGlide];
   [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut]];
   // what stands is centred on the room: the word alone, or the dragon and its word as one
   double word = _dim.bounds.size.width, from = _alone ? kWordLeft : MIN(kDragonLeft, kWordLeft), to = MAX(_alone ? 0 : kDragonRight, kWordLeft + word);
-  _art.position = CGPointMake(NSMidX(self.bounds) + (MVWelcomeWide - from - to) / 2 * scale, NSMidY(self.bounds));
+  // and a word with the stage to itself has its own middle at the stage's
+  double up = _low ? kWordMiddle - MVWelcomeTall / 2 : 0;
+  _art.position = CGPointMake(NSMidX(self.bounds) + (MVWelcomeWide - from - to) / 2 * scale, NSMidY(self.bounds) + up * scale);
   _art.transform = CATransform3DMakeScale(scale, scale, 1);
   [CATransaction commit];
   _glides = NO;
@@ -121,7 +123,7 @@ static NSColor *here(NSColor *color) {
   for (CALayer *old in _art.sublayers.copy) [old removeFromSuperlayer];
   NSURL *movie = movieURL();
   BOOL moves = movie && MVMoves();
-  _alone = !movie;
+  _alone = _low = !movie;
   _placed = NO;
   CGRect all = CGRectMake(0, 0, MVWelcomeWide, MVWelcomeTall);
   if (moves) {

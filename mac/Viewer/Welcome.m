@@ -8,7 +8,7 @@
 #import "WelcomeStage.h"
 #import "Words.h"
 
-static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0, kOverSteps = 24, kUnderHead = 4, kOthersApart = 8;
+static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0, kOverSteps = 24, kUnderHead = 4, kOthersApart = 8, kSkipHigh = 24, kSkipPad = 8;
 
 @interface MVWelcomePage : NSView
 @end
@@ -19,6 +19,8 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
   MVStepper *_steps;
   MVAccentButton *_first, *_clients, *_prompts;
   NSButton *_skip, *_other, *_phone;
+  /// The stage's height with a movie, and with none.
+  NSLayoutConstraint *_tall, *_low;
   NSString *_otherKind;
   /// The other ways to a first device, under its step's words: Return and the filled button are the room's own default's.
   NSStackView *_others;
@@ -28,10 +30,10 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
   if ((self = [super initWithFrame:NSZeroRect])) {
     _hub = hub;
     _stage = [MVWelcomeStage new];
-    _first = MVPlacePrimary(@"New Simulator…", @"welcomeFirst", self, @selector(chose:));
-    _clients = MVPlacePrimary(@"Open AI Clients", @"welcomeClients", self, @selector(chose:));
-    _prompts = MVPlacePrimary(@"Open Help", @"welcomePrompts", self, @selector(chose:));
-    _skip = MVPlaceButton(@"Skip", @"welcomeSkip", self, @selector(skip:));
+    _first = MVPlaceBegin(@"New Simulator…", @"welcomeFirst", self, @selector(chose:));
+    _clients = MVPlaceBegin(@"Open AI Clients", @"welcomeClients", self, @selector(chose:));
+    _prompts = MVPlaceBegin(@"Open Help", @"welcomePrompts", self, @selector(chose:));
+    _skip = [self quietWords:@"Skip" named:@"welcomeSkip" action:@selector(skip:)];
     _other = MVPlaceButton(@"New Emulator…", @"welcomeOther", self, @selector(chose:));
     _phone = MVPlaceButton(@"Connect a Phone", @"welcomePhone", self, @selector(chose:));
     _others = [NSStackView stackViewWithViews:@[_other, _phone]];
@@ -55,13 +57,14 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
     NSLayoutConstraint *middle = [column.centerYAnchor constraintEqualToAnchor:self.safeAreaLayoutGuide.centerYAnchor];
     middle.priority = NSLayoutPriorityDefaultLow;
     // where the room is short, the dragon gives way first, made smaller as a whole: the steps are what a person came for
-    NSLayoutConstraint *tall = [_stage.heightAnchor constraintEqualToAnchor:_stage.widthAnchor multiplier:MVWelcomeTall / MVWelcomeWide];
-    tall.priority = NSLayoutPriorityDefaultHigh - 1;
+    _tall = [_stage.heightAnchor constraintEqualToAnchor:_stage.widthAnchor multiplier:MVWelcomeTall / MVWelcomeWide];
+    _low = [_stage.heightAnchor constraintEqualToConstant:MVWelcomeLow];
+    _tall.priority = _low.priority = NSLayoutPriorityDefaultHigh - 1;
     [_stage setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationVertical];
     [NSLayoutConstraint activateConstraints:@[
       wide,
       middle,
-      tall,
+      _tall,
       [column.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
       [column.widthAnchor constraintLessThanOrEqualToAnchor:self.widthAnchor
                                                    constant:-2 * kSide],
@@ -72,6 +75,22 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
     ]];
   }
   return self;
+}
+
+/// Words to press that ask for nothing: a way past the steps is no step, and beside their buttons a button of its own
+/// looked like the last of them.
+- (MVBarButton *)quietWords:(NSString *)title named:(NSString *)name action:(SEL)action {
+  MVBarButton *words = MVMadeButton(MVBarButton.class, MVWord(title), self, action);
+  words.identifier = name;
+  words.bordered = NO;
+  words.answersPointer = YES;
+  words.attributedTitle = [[NSAttributedString alloc] initWithString:MVWord(title) attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:NSFont.systemFontSize], NSForegroundColorAttributeName: MVQuietColor()}];
+  // room for the plate under the pointer, and the least a pointer is sure to land on
+  [NSLayoutConstraint activateConstraints:@[
+    [words.widthAnchor constraintEqualToConstant:ceil(words.attributedTitle.size.width) + 2 * kSkipPad],
+    [words.heightAnchor constraintEqualToConstant:kSkipHigh],
+  ]];
+  return words;
 }
 
 /// The steps, ticked; the one to do now has the accent and Return, and a step done has its button no more.
@@ -122,6 +141,8 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
 /// it chose it, so the page plays once it stands there.
 - (void)stand {
   [_stage begin];
+  (_stage.low ? _tall : _low).active = NO;
+  (_stage.low ? _low : _tall).active = YES;
   MVSlideIn(_steps, kStepsFrom);
 }
 
