@@ -530,7 +530,7 @@ describe('the table of words', () => {
       'HubConnect.m',
       'HubTools.m',
       'HubGoals.m',
-      'PathPane.m',
+      'PathPane.swift',
       'PoolPane.m',
       'RunSheet.m',
     ].flatMap((file) =>

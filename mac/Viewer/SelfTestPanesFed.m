@@ -2,6 +2,7 @@
 // hold, a list with nothing in it. Each pane stays up, and shows the next message that is right.
 #import "SelfTestPanesFed.h"
 #import "List.h"
+#import "Paths.h"
 #import "SelfTest.h"
 #import "Words.h"
 
@@ -114,4 +115,30 @@ void MVCheckLinksFed(void) {
          @"suggested": @[link]});
   NSArray<NSString *> *titles = [pane.rows valueForKey:@"title"];
   MVCheck(@"links: fed links and apps with a key missing or of another type, it stays up and lists the next that are right", fed > 300 && [titles isEqual:@[MVWord(@"Recent"), @"dev://a", MVWord(@"This app's links"), @"https://dev.test/*"]] && [pane.rows[3].detail isEqual:MVWord(@"Failed verification: opens in the browser")], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, titles]);
+}
+
+void MVCheckPathFed(void) {
+  MVPathPane *pane = [MVPathPane new];
+  NSDictionary *step = @{@"id": @"replay",
+                         @"title": @"Replay it",
+                         @"done": @NO,
+                         @"optional": @NO,
+                         @"why": @"It is the proof",
+                         @"said": @"flow",
+                         @"act": @"Replay It",
+                         @"command": @"appdyno test",
+                         @"pane": @"flow",
+                         @"seen": @{@"what": @"Replaying", @"verified": @YES, @"date": @"2026-11-18"}};
+  NSUInteger fed = feed(@{@"path": @"reproduce_bug",
+                          @"title": @"Reproduce a bug",
+                          @"dir": @"/x/appdyno-repro",
+                          @"doing": @"record",
+                          @"steps": @[step, step]},
+                        ^(NSDictionary *view) { [pane show:view serial:@"u"]; });
+  [pane show:@{@"path": @"reproduce_bug",
+               @"title": @"Reproduce a bug",
+               @"steps": @[step]}
+      serial:@"u"];
+  NSDictionary *item = pane.items.firstObject;
+  MVCheck(@"goals: fed steps with a key missing or of another type, the pane stays up and shows the next that are right", fed > 300 && pane.items.count == 1 && [item[@"title"] isEqual:@"Replay it"] && [item[@"state"] isEqual:@"now"] && [item[@"detail"] hasSuffix:@"\nappdyno test"], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, item]);
 }

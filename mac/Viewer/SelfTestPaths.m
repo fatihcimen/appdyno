@@ -2,6 +2,7 @@
 // word of the window's own is cut, in English or Turkish, at a narrow width.
 #import "Paths.h"
 #import "SelfTest.h"
+#import "SelfTestPanesFed.h"
 #import "Words.h"
 
 static NSMutableArray<NSDictionary *> *gSent;
@@ -187,6 +188,7 @@ static void checkSteps(MVHub *hub) {
 }
 
 void MVCheckPaths(void) {
+  MVCheckPathFed();
   MVPlaceBehind(YES);
   gSent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
