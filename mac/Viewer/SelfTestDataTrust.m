@@ -31,6 +31,23 @@ static NSDictionary *filesOf(NSString *app, BOOL cut) {
                          @{@"path": @"Documents/a.txt"}, @{@"path": @"Documents/b.txt"}]};
 }
 
+/// Set writes what a person sees and typed: never the dots of a value hidden, nor the start of one cut.
+static void checkMasked(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [pane choosePart:MVDataPrefs];
+  [pane show:prefsOf(@"hello")];
+  NSTextField *value = [pane valueForKey:@"_value"];
+  [pane choose:@"p:dev.app\ngreeting"];
+  NSString *whole = [value.stringValue copy];
+  [pane choose:@"p:dev.app\nauth_token"];
+  NSString *hidden = [value.stringValue copy];
+  [sent removeAllObjects];
+  [NSApp sendAction:@selector(save) to:pane from:nil];
+  NSUInteger unasked = sent.count;
+  value.stringValue = @"new";
+  [NSApp sendAction:@selector(save) to:pane from:nil];
+  MVCheck(@"data: a value hidden is no value to set: its field starts empty, and Set sends only what is typed in it", [whole isEqual:@"hello"] && !hidden.length && !unasked && [sent.lastObject[@"value"] isEqual:@"new"], [NSString stringWithFormat:@"%@ | %@ | %lu %@", whole, hidden, unasked, sent]);
+}
+
 /// An answer that comes late, once another row was chosen, is not shown as that row's.
 static void checkLate(MVDataPane *pane) {
   [pane show:filesOf(@"dev.app", NO)];
@@ -58,6 +75,7 @@ void MVCheckDataTrust(MVWindow *window, MVDataPane *pane) {
   pane.onSend = ^(NSDictionary *message) {
     [sent addObject:message];
   };
+  checkMasked(pane, sent);
   checkLate(pane);
   pane.onSend = send;
 }

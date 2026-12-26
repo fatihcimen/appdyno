@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Veri panelindeki **Yaz**, uygulamanın bir tercihinin üstüne artık `•••` ya da uzun bir değerin ilk 200 karakterini yazmıyor. Değer alanı listede görünenle doluyordu; hiçbir şey yazmadan Yaz'a basmak uygulamanın kendi değerini siliyordu. Gizlenen ya da kısaltılan bir değerde alan boş başlıyor ve Yaz, siz bir şey yazana kadar bekliyor.
 - Veri paneli en son seçtiğiniz dosyayı ya da tabloyu gösteriyor. Büyük bir dosya cihazdan kopyalanırken başka birini seçebiliyordunuz; ilkinin metni ya da satırları ikincisinin adı altında duruyordu.
 - Mac uygulamasında **Bağlantı Aç** ve **Bildirim Gönder**, aynı adı taşıyan iki uygulamadan, örneğin bir build ile debug build'inden, seçtiğinize gidiyor. Alan o uygulamanın kimliğini gösteriyor. Hangisi seçilirse seçilsin ikisi de listedeki ilkine gidiyordu.
 - Bir menünün, sheet'in ya da iletişim kutusunun altında yapılan okuma, her şeyi göstermediğini söylüyor: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. Dokunulabilenleri listeliyor, uygulamanın kendi ekranının hâlâ orada olduğunu ise hiçbir şey söylemiyordu.

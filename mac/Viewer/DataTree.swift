@@ -102,8 +102,11 @@ struct DataFiles {
 struct DataPrefs {
   struct Key {
     let name, type, value: String
+    /// Whether that is its value as the app has it, not hidden and not cut.
+    let isWhole: Bool
 
     init(_ told: Told) {
+      isWhole = told.flag("partial") != true
       name = told.words("key") ?? ""
       type = told.words("type") ?? ""
       value = told.words("value") ?? ""

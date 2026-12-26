@@ -246,6 +246,11 @@ describe("a window's Data pane", () => {
     const read = await said('part');
     expect(read).toMatchObject({ part: 'prefs', hidden: 1 });
     expect(JSON.stringify(read.files)).toContain('"value":"•••"');
+    // one shown hidden or cut is marked, as Set would write what the pane shows of it over the app's own value
+    data.prefsNow[0]?.prefs.push({ key: 'long', type: 'string', value: 'x'.repeat(300) });
+    control({ name: 'dataRead', part: 'prefs' });
+    const [file] = (await said('part')).files as { prefs: { key: string; partial?: true }[] }[];
+    expect(file?.prefs.filter((p) => p.partial).map((p) => p.key)).toEqual(['auth_token', 'long']);
     control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'greeting', value: 'hi' });
     expect((await said('ok')).ok).toBe(true);
     expect(data.prefsNow[0]?.prefs.find((p) => p.key === 'greeting')?.value).toBe('hi');
