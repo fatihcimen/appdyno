@@ -10,6 +10,7 @@ import {
   diedLine,
   diedRefusal,
   diedUnder,
+  pidBefore,
   pidInAnswer,
 } from './app-death.js';
 import type { ServerContext } from './context.js';
@@ -305,9 +306,9 @@ export function stepsOp(
           if (!reads) {
             // only typing stays on its screen: a key after a tap that opened one must reach it, not the transition
             const stays = st.action === 'type_text' && !st.submit && !readsScreen(plan[i + 1]?.st);
-            // a death is told only of an app that was in front; none selected: the one in front as the step began
+            // a death is told only of an app that was in front; none watched: the one in front as the step began
             const fg = front ?? (await inFront());
-            const app = s.appId ?? fg;
+            const app = s.watchedApp ?? fg;
             const up = app !== undefined && fg === app;
             const pidOf = up && s.device.appPid ? app : undefined;
             const opts = !stays
@@ -318,15 +319,12 @@ export function stepsOp(
                   ...(pidOf && { pidOf }),
                 } as const)
               : ({ settle: false, read: 'none', ...(pidOf && { pidOf }) } as const);
-            const pid = up
-              ? ((app === s.appId ? s.appPid : undefined) ??
-                (await s.device.appPid?.(app).catch(() => undefined)))
-              : undefined;
+            const pid = up ? await pidBefore(s, app) : undefined;
             const started = Date.now();
             const x = await attempt(opts);
             const aimed = aimedApp(s);
             s.acted();
-            const looks = s.appId ? up : aimed !== undefined;
+            const looks = s.watchedApp ? up : aimed !== undefined;
             front = looks ? await inFront() : undefined;
             const appDied = looks
               ? await appDeath(

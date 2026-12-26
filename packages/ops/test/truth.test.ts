@@ -257,7 +257,7 @@ describe('changed', () => {
           const t = shown();
           return { ...t, hash: `${t.hash}+${String(reads++)}` };
         };
-      return (await connect(device)).call('launch_app', { app: 'dev.appdyno.fixture' });
+      return (await connect(device)).call('launch_app');
     };
     const named = await turning('activity_indicator');
     expect(named.structuredContent).toMatchObject({ settled: false });

@@ -49,7 +49,7 @@ async function uninstallFirst(policy: Policy, s: Session, app: string) {
   await approve(policy, s, 'manage_app uninstall', app);
   reportProgress(`uninstalling ${app} first, with its data`);
   await s.device.apps.uninstall(app);
-  s.forgetProcess();
+  s.forgetProcess(app);
   return `uninstalled ${app} first, with all it kept on the device`;
 }
 

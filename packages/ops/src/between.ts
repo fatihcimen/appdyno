@@ -40,44 +40,12 @@ const isOpen = (o: Overlay, screen: Screen, clean: Clean) => {
  * step and its target. Empty where nothing does.
  */
 export function overApp(s: Session, screen: Screen, clean: Clean): string {
-  const o = overlayOf(s, screen);
-  return o ? `${isOpen(o, screen, clean)}; ${o.close}; ` : '';
-}
-
-const SYSTEM_WINDOW = 3;
-
-/** Whether `r` takes all the screen has between its bars: nothing of the app shows beside it, as over another page. */
-function fills(r: Rect, { windows }: Tree) {
-  const right = Math.max(...windows.map((w) => w.b[2]));
-  const foot = Math.max(...windows.map((w) => w.b[3]));
-  const bars = windows.filter((w) => w.type === SYSTEM_WINDOW && w.b[0] <= 0 && w.b[2] >= right);
-  const top = Math.max(0, ...bars.flatMap((w) => (w.b[1] <= 0 ? [w.b[3]] : [])));
-  const end = Math.min(foot, ...bars.flatMap((w) => (w.b[3] >= foot ? [w.b[1]] : [])));
-  return r.x <= 0 && r.x + r.width >= right && r.y <= top && r.y + r.height >= end;
-}
-
-/** The most nodes an agent's read takes: a tree cut at it says no more than that, from one that does not count the rest. */
-const MOST_READ = 5_000;
-
-/**
- * That a read is not all there is, a line for each reason: what lies under the app's own sheet or dialog, which no
- * agent lists, and what the read's limit left out. An alert that is asked for as one says it already, and a pad of keys
- * is a keyboard. A node that could not be read cuts a tree too, and is not said.
- */
-export function unlisted(s: Session, screen: Screen, clean: Clean): string[] {
-  const { tree } = screen;
-  const o = alertInFront(s, screen) ? undefined : overlayOf(s, screen);
-  const under =
-    o && o.kind !== 'number pad' && !fills(o.rect, tree)
-      ? [`${isOpen(o, screen, clean)}; what is under it is not listed until it closes`]
-      : [];
-  const read = tree.nodes.length;
-  if (!tree.left && !(tree.truncated && read >= MOST_READ)) return under;
-  const rest = tree.left ? `at least ${tree.left} more were` : 'the rest was';
-  return [
-    ...under,
-    `the read stopped at its limit, after ${read} elements: ${rest} left out, so one not listed here may still be there`,
-  ];
+  // another app's window over it is that app's, said as the app not in front
+  if (s.watchedApp && screen.foreground !== s.watchedApp) return '';
+  const o = s.device.platformScreen.overlay?.(screen.tree, screen.elements);
+  if (!o) return '';
+  const name = firstWords(screen, clean, o.rect);
+  return `${/^[aeiou]/.test(o.kind) ? 'an' : 'a'} ${o.kind} is open over the app${name ? `: ${name}` : ''}; ${o.close}; `;
 }
 
 /** How a wait that found its element but saw it go before it held says so. */

@@ -114,9 +114,9 @@ const GONE_HINT =
 /** What to do about a system alert over the app, in a call and in a flow: answering it puts the app back. */
 const ALERT_HINT = `${ALERT_OPEN}, or in a flow with an alert allow or alert deny step`;
 
-/** The selected app and another in front on `screen`, where the app did not leave by an action of ours. */
+/** The app watched and another in front on `screen`, where the app did not leave by an action of ours. */
 const away = (s: Session, screen: Screen) => {
-  const { appId: app } = s;
+  const { watchedApp: app } = s;
   const front = screen.foreground;
   return app && front && front !== app && !s.leftApp ? { app, front } : undefined;
 };
