@@ -13,3 +13,5 @@ void MVCheckPoolFed(void);
 void MVCheckPushFed(void);
 /// The app's own question, asked in the window's sheet.
 void MVCheckApprovalFed(MVWindow *window);
+/// The sheet a run in lanes starts from, on `window`.
+void MVCheckRunSheetFed(NSWindow *window);
