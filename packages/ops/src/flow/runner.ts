@@ -280,6 +280,11 @@ export function flowRunner(
       const values = await prepared(ctx, s, st, at, clean);
       return { actMs: Date.now() - t0, values };
     }
+    if (st.action === 'clear') {
+      // asked of the person as the file's own `fresh clear` is
+      await freshen(ctx, s, 'clear', at.prepares, st.args.app as string | undefined);
+      return { actMs: Date.now() - t0 };
+    }
     if (checkedHere(st)) {
       await checkHere(s, st, clean, steps.line);
       const failed = await failedSince(s, t0, '', clean, false);

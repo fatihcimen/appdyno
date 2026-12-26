@@ -68,6 +68,8 @@ function commands(st: FlowStep): Yaml[] {
     case 'stop':
       none(st, 'background');
       return a.app ? [{ stopApp: plain(a.app as string) }] : ['stopApp'];
+    case 'clear':
+      return a.app ? [{ clearState: plain(a.app as string) }] : ['clearState'];
     case 'tap':
       return [{ tapOn: targetOf(st) }];
     case 'long_press':

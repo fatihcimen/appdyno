@@ -166,6 +166,8 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
         'manage_app',
         { action: 'stop', ...defined({ app: a.app, background: a.background }) },
       ];
+    case 'clear':
+      return ['manage_app', { action: 'clear', ...defined({ app: a.app }) }];
     case 'tap':
       return ['tap_screen', target];
     case 'long_press':
