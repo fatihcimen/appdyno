@@ -154,10 +154,10 @@ describe("a push to a lean simulator's Live Activity or widget", () => {
   it('says that nothing there shows it, as its service is off, and how to turn it on', async () => {
     const off = ['chronod', 'liveactivitiesd'];
     expect(await pushed('live_activity', ...off)).toEqual([
-      `this simulator's Live Activities are off, so it shows none: appdyno simulator lean ${LEAN} --undo turns them on from its next boot`,
+      `this simulator's Live Activities are off, so it shows none: appdyno simulator features ${LEAN} --on widgets turns that on from its next boot`,
     ]);
     expect(await pushed('widgets', ...off)).toEqual([
-      `this simulator's widgets are off, so it shows none: appdyno simulator lean ${LEAN} --undo turns them on from its next boot`,
+      `this simulator's widgets are off, so it shows none: appdyno simulator features ${LEAN} --on widgets turns that on from its next boot`,
     ]);
   });
 
