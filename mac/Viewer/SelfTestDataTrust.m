@@ -103,6 +103,12 @@ static void checkAsked(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDict
   [pane show:filesOf(@"dev.other", NO)];
   MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"data: Replace puts the file in the folder and the app it asked of, another app's files read meanwhile", [sent.lastObject[@"folder"] isEqual:@"Documents"] && [sent.lastObject[@"app"] isEqual:@"dev.app"], sent.description);
+  [pane show:filesOf(@"dev.app", YES)];
+  [sent removeAllObjects];
+  [pane pushPicked:@"/tmp/appdyno-elsewhere/c.txt"];
+  MVPump(0.2);
+  NSArray<NSString *> *says = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
+  MVCheck(@"data: with files it does not list, one pushed asks before it takes the place of one of its name", [says containsObject:MVFormat(@"Replace %@?", @[@"c.txt"])] && !sent.count, [NSString stringWithFormat:@"%@ | %@", says, sent]);
 }
 
 void MVCheckDataTrust(MVWindow *window, MVDataPane *pane) {
