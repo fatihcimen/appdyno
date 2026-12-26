@@ -26,6 +26,9 @@ extension NSView {
 
   /// What the list's words put in the field: only a person's own stay from one request to the next.
   private var seeded = ""
+  /// The list's words and the text they were looked for in last: the list told again looks for nothing a second time,
+  /// and what a person cleared stays cleared.
+  private var sought: (words: String, text: NSString?)?
 
   init(named name: String, hint: String) {
     super.init(frame: .zero)
@@ -60,7 +63,8 @@ extension NSView {
   /// The words the list was searched by, where a text shown anew has them, in the field: all of them as they stand
   /// together, else the first of them it has. A person's own words stay. Gives whether others stand there now.
   func seed(_ listWords: String, in text: NSString?) -> Bool {
-    guard words == seeded else { return false }
+    guard words == seeded, sought?.words != listWords || sought?.text !== text else { return false }
+    sought = (listWords, text)
     let all = listWords.trimmed, before = words
     let has = { (one: String) in
       !one.isEmpty && text.map { !BodyFind(one, in: $0, most: 1).found.isEmpty } == true
