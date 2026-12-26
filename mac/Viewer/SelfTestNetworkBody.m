@@ -199,6 +199,25 @@ static void checkValue(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   body.words = @"";
 }
 
+/// Show Only Requests With This Value on a row of the tree: the words the list is then searched by.
+static NSString *soughtBy(MVNetworkPane *pane, NSUInteger row) {
+  NSOutlineView *tree = treeOf(pane);
+  [tree selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+  for (NSMenuItem *one in MVJsonTreeItems([tree.enclosingScrollView supplementalTargetForAction:NSSelectorFromString(@"copyValue:") sender:nil]))
+    if ([one.title isEqual:MVWord(@"Show Only Requests With This Value")]) [NSApp sendAction:one.action to:one.target from:one];
+  NSString *words = pane.filter.words;
+  pane.filter.words = @"";
+  return words;
+}
+
+/// A search looks in a body as it was sent: a value goes to it with its escapes as they stand there.
+static void checkSought(MVNetworkPane *pane, NSDictionary *parts) {
+  [pane show:@{@"op": @"network", @"detail": with(parts, @"{\"url\":\"https:\\/\\/a.test\\/x\",\"city\":\"\\u0130zmir\",\"no\":\"#1042\",\"none\":\"\",\"n\":1.50}")}];
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  for (NSUInteger row = 0; row < 5; row++) [words addObject:soughtBy(pane, row)];
+  MVCheck(@"value: the list is searched for one as it was sent, and one like a request's number, or with nothing in it, by its quotes too", [words isEqual:(@[@"https:\\/\\/a.test\\/x", @"\\u0130zmir", @"\"#1042\"", @"\"\"", @"1.50"])], [words componentsJoinedByString:@" | "]);
+}
+
 /// A body of 300 kB, more than a capture keeps and a file may hold: opened and looked in within a hitch, as a tree and as
 /// its text; and every word over it whole in the window at its least size, what is looked for in it too.
 static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
@@ -294,6 +313,7 @@ void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   checkListWords(pane, json);
   [pane show:@{@"op": @"network", @"detail": json}];
   checkValue(pane, sent);
+  checkSought(pane, parts);
   checkLoad(pane, json);
   checkPicture(window, pane, parts);
   [pane show:@{@"op": @"network", @"detail": parts}];

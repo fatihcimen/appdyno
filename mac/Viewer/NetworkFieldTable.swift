@@ -201,5 +201,5 @@ extension FieldTable {
     MVCopyText(acted.compactMap { $0.field?.value }.joined(separator: "\n"), MVPlaceBoard())
   }
 
-  @objc private func showOnly() { if let value = acted.first?.field?.value { onOnly?(value) } }
+  @objc private func showOnly() { if let field = acted.first?.field { onOnly?(field.written ?? field.value) } }
 }

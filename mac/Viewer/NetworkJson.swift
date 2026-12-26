@@ -84,6 +84,15 @@ struct JsonBody {
     let written = written(at)
     return values[at].kind == .text ? jsonUnquoted(written) ?? written : written
   }
+
+  /// What a search finds a value by: a body is looked in as it was sent, a string's escapes as they stand there. An
+  /// empty one, and one that reads as a request's number, as #12, keep their quotes.
+  func sought(_ at: Int) -> String {
+    let written = written(at)
+    if values[at].kind != .text { return written }
+    let own = String(written.dropFirst().dropLast())
+    return own.isEmpty || own.range(of: "^#[0-9]+$", options: .regularExpression) != nil ? written : own
+  }
 }
 
 /// What stands in the place of a value that was hidden, in quotes where it was a string.
