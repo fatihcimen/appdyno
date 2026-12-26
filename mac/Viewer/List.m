@@ -146,9 +146,11 @@ static NSString *identityOf(MVRow *row) {
 
 - (void)setRows:(NSArray<MVRow *> *)rows {
   if (_lines) return [self setLines:rows];
-  if ([self changeWhereDiffers:rows]) return;
-  _rows = [rows copy];
-  [_table reloadData];
+  if (![self changeWhereDiffers:rows]) {
+    _rows = [rows copy];
+    [_table reloadData];
+  }
+  [self moveActs];
 }
 
 - (void)selectKey:(nullable NSString *)key {
@@ -233,7 +235,12 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   return _lines || table.style == NSTableViewStyleSourceList ? [MVRowView new] : nil;
 }
 
+- (void)tableView:(NSTableView *)table didAddRowView:(NSTableRowView *)view forRow:(NSInteger)at {
+  if (at == table.selectedRow) [self moveActs];
+}
+
 - (void)tableViewSelectionDidChange:(NSNotification *)notification {
+  [self moveActs];
   if (self.onSelect && !_still) self.onSelect(self.selected);
 }
 
@@ -326,12 +333,13 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
   NSView *end = press ?: dot;
   stack.translatesAutoresizingMaskIntoConstraints = NO;
   [cell addSubview:stack];
+  NSLayoutConstraint *wordsEnd = [stack.trailingAnchor constraintLessThanOrEqualToAnchor:end ? end.leadingAnchor : cell.trailingAnchor constant:-4];
+  if (!end) cell.wordsEnd = wordsEnd;
   [NSLayoutConstraint activateConstraints:@[
     [icon.widthAnchor constraintEqualToConstant:row.tile ? kTileSide : 18],
     [stack.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
                                         constant:(row.tile ? 8 : 6) + MIN(row.level, kDeepest) * kIndent],
-    [stack.trailingAnchor constraintLessThanOrEqualToAnchor:end ? end.leadingAnchor : cell.trailingAnchor
-                                                   constant:-4],
+    wordsEnd,
     [stack.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
   ]];
   return cell;

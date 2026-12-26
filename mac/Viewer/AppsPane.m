@@ -38,6 +38,22 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
                 }];
 }
 
+/// What is done to an app, at the end of its row while it is chosen, in the ink the row's own words have there.
+@interface MVAppActs : NSStackView
+@property(nonatomic) NSBackgroundStyle backgroundStyle;
+@end
+
+@implementation MVAppActs
+- (void)setBackgroundStyle:(NSBackgroundStyle)style {
+  _backgroundStyle = style;
+  NSColor *ink = style == NSBackgroundStyleEmphasized ? NSColor.alternateSelectedControlTextColor : MVInkColor();
+  NSArray<NSString *> *symbols = @[@"play.fill", @"stop.fill", @"trash"];
+  [self.arrangedSubviews enumerateObjectsUsingBlock:^(NSView *button, NSUInteger at, __unused BOOL *stop) {
+    [(MVSymbolButton *)button paint:symbols[at] color:ink];
+  }];
+}
+@end
+
 @interface MVAppsPane () <NSMenuDelegate, NSMenuItemValidation>
 @end
 
@@ -49,7 +65,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   NSView *_room;
   NSArray<NSDictionary *> *_appList;
   NSSearchField *_filter;
-  NSButton *_launch, *_quit, *_remove, *_choose, *_fresh;
+  NSButton *_choose, *_fresh;
   NSPopUpButton *_builds;
   /// The builds the parent found, nil until it has said; and why it found none, where it says.
   NSArray<NSDictionary *> *_found;
@@ -77,16 +93,10 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _none.waits = YES;
     [_none say:MVWord(@"Reading the apps") words:@""];
     __weak MVAppsPane *weak = self;
-    _apps.onSelect = ^(MVRow *row) {
-      [weak enableAppButtons:row != nil];
-    };
     [_apps openRowsBy:^(MVRow *row) {
       [weak act:@"launch" on:row];
     }];
-    _launch = MVPlaceButton(@"Launch", @"appLaunch", self, @selector(launchApp:));
-    _quit = MVPlaceButton(@"Quit", @"appQuit", self, @selector(quitApp:));
-    _remove = MVPlaceButton(@"Remove…", @"appRemove", self, @selector(removeApp:));
-    [self enableAppButtons:NO];
+    [_apps giveActs:[self acts]];
     _choose = MVPlaceMain(@"Install…", @"appInstall", self, @selector(choose:));
     // a pull-down's first item is its title: the builds are put under it as the menu opens
     _builds = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
@@ -103,13 +113,13 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _room = _none.room;
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     NSStackView *stack = MVPaneFill(self, @[_filter, _apps, _room], 8);
-    // the buttons are the list's, and stand off it, whether it has rows or not
+    // what installs stands off the list, whether it has rows or not
     for (NSView *over in @[_apps, _room]) [stack setCustomSpacing:12 afterView:over];
-    // the first pass shows the filter and the list; the app's buttons, Install with the builds, and Fresh with the answer
+    // the first pass shows the filter and the list; Install with the builds, and Fresh with the answer
     // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
     // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[MVPaneOwnWidth(_fresh), _answer]])
+    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_choose, _builds])], @[MVPaneOwnWidth(_fresh), _answer]])
       [later addObject:^{
         for (NSView *view in part) [stack addArrangedSubview:view];
       }];
@@ -123,7 +133,32 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   return self;
 }
 
-/// What the buttons under the list do, on the row itself: they stand a list away from the app they act on.
+- (NSView *)acts {
+  MVAppActs *acts = [MVAppActs stackViewWithViews:@[
+    [MVSymbolButton buttonNamed:@"appLaunch"
+                         symbol:@"play.fill"
+                           size:12
+                          label:@"Launch"
+                         target:self
+                         action:@selector(launchApp:)],
+    [MVSymbolButton buttonNamed:@"appQuit"
+                         symbol:@"stop.fill"
+                           size:12
+                          label:@"Quit"
+                         target:self
+                         action:@selector(quitApp:)],
+    [MVSymbolButton buttonNamed:@"appRemove"
+                         symbol:@"trash"
+                           size:12
+                          label:@"Remove…"
+                         target:self
+                         action:@selector(removeApp:)],
+  ]];
+  acts.spacing = 0;
+  return acts;
+}
+
+/// The same by name, under a second click.
 - (NSMenu *)rowMenu {
   NSMenu *menu = MVCopyMenu(_apps);
   NSArray *acts = @[
@@ -161,10 +196,6 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 
 - (void)act:(NSString *)action on:(nullable MVRow *)row {
   MVEmitFrom(self, @{@"op": @"app", @"action": action, @"id": row.key ?: @""});
-}
-
-- (void)enableAppButtons:(BOOL)on {
-  _launch.enabled = _quit.enabled = _remove.enabled = on;
 }
 
 - (void)showApps:(NSDictionary *)message {
@@ -214,7 +245,6 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   _room.hidden = rows.count > 0;
   if (!rows.count) [self sayNone:needle];
   [_apps selectKey:chosen];
-  [self enableAppButtons:_apps.selected != nil];
 }
 
 /// The apps are read before anything says there are none; then none of the person's own, or none the filter finds.

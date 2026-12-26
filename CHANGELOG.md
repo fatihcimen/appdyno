@@ -37,6 +37,7 @@
 ### Changed
 
 - The colours from blue to violet are on one kind of button alone, the one that begins something where there is nothing yet, as **Start** or **New Simulator…**. A window's main button is one blue, and a button that cannot be pressed is grey: a dimmed **Open** kept its colours and looked ready.
+- **Launch**, **Quit** and **Remove** stand at the end of the chosen app's row. They were at the pane's foot, far from the app they act on.
 - The buttons that are a symbol alone, the Inspector's tabs and the sections of a pane answer the pointer, and the plate under a section slides to the one chosen. With Reduce Motion it is there at once.
 - A device that takes a moment to connect has a spinner alone. A card said "Connecting" over the device, wider than a narrow one, while the window's bar said it too.
 - In **Goals** each act stands at the end of its row, and in **Tools** the fields of a form are of one width.

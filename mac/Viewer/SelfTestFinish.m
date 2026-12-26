@@ -176,6 +176,38 @@ static void checkPlate(void) {
   [window close];
 }
 
+/// What is done to an app stands at the end of the row chosen, and goes with the choice to another.
+static void checkRowActs(void) {
+  MVList *list = [[MVList alloc] initWithFrame:NSMakeRect(20, 20, 200, 90)];
+  NSView *acts = [NSView new];
+  [acts.widthAnchor constraintEqualToConstant:72].active = [acts.heightAnchor constraintEqualToConstant:24].active = YES;
+  [list giveActs:acts];
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  for (NSString *name in @[@"A very long name of an app of a team's own", @"Second"]) {
+    MVRow *row = [MVRow new];
+    row.key = row.title = name;
+    [rows addObject:row];
+  }
+  list.rows = rows;
+  MVOffscreenWindow *window = windowOf(list);
+  // as wide as a pane makes it, which its one column follows
+  list.frame = NSMakeRect(20, 20, 288, 90);
+  NSTableView *table = (NSTableView *)list.documentView;
+  BOOL none = !acts.window;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSUInteger at = 0; at < 2; at++) {
+    [table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
+    [window layoutIfNeeded];
+    NSRect row = [table rectOfRow:(NSInteger)at], stands = [acts convertRect:acts.bounds toView:table];
+    MVRowCell *cell = [table viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
+    NSRect words = [cell.title convertRect:cell.title.bounds toView:table];
+    if (!acts.window || !NSContainsRect(NSInsetRect(row, -1, -1), stands) || NSMaxX(words) > NSMinX(stands)) [wrong addObject:[NSString stringWithFormat:@"row %@, acts %@, words %@", NSStringFromRect(row), NSStringFromRect(stands), NSStringFromRect(words)]];
+  }
+  [table deselectAll:nil];
+  MVCheck(@"lists: what is done to a row stands at its end while it is chosen, past its words, and nowhere with none", none && !wrong.count && !acts.window, [wrong componentsJoinedByString:@"; "]);
+  [window close];
+}
+
 /// What a pane says with nothing to list stands in the middle of its room, a little over it, whatever else the pane holds.
 static void checkMiddle(void) {
   MVNetworkSide *side = [[MVNetworkSide alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
@@ -192,6 +224,7 @@ static void checkMiddle(void) {
 
 void MVCheckFinish(void) {
   checkMiddle();
+  checkRowActs();
   checkPointer();
   checkPlate();
   checkOwnBar();

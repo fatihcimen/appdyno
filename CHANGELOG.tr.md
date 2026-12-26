@@ -37,6 +37,7 @@
 ### Değişenler
 
 - Maviden mora geçen renkler artık tek bir düğme türünde: henüz hiçbir şey yokken bir şey başlatan düğmede, **Başlat** ya da **Yeni Simulator…** gibi. Bir pencerenin asıl düğmesi tek bir mavi, basılamayan düğme ise gri: soluk bir **Aç** renklerini koruyor ve basılabilir görünüyordu.
+- **Aç**, **Kapat** ve **Kaldır** seçili uygulamanın satırının sonunda duruyor. Panelin altında, işlem yaptıkları uygulamadan uzaktaydılar.
 - Yalnızca simge olan düğmeler, Denetçi'nin sekmeleri ve bir panelin bölümleri imlece yanıt veriyor; bir bölümün altındaki zemin de seçilene kayıyor. Hareketi Azalt açıkken hemen orada duruyor.
 - Bağlanması biraz süren bir cihazda yalnızca dönen bir gösterge var. Cihazın üstünde, dar olanlardan daha geniş bir kart "Bağlanıyor" diyordu; pencerenin çubuğu da aynısını söylüyordu.
 - **Hedefler**'de her işlem satırının sonunda duruyor, **Araçlar**'da bir formun alanları aynı genişlikte.
