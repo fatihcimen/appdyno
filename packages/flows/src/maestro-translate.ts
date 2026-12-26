@@ -19,7 +19,7 @@ import {
 } from './maestro-body.js';
 import { commandOf, copiedChecks, stepsOf } from './maestro-commands.js';
 import { Options, step, wrong, type Cx } from './maestro-options.js';
-import { marked, NameBook, NO_JAVASCRIPT, NoForm, wordsOf } from './maestro-words.js';
+import { flowString, marked, NameBook, NO_JAVASCRIPT, NoForm, wordsOf } from './maestro-words.js';
 import type { Scope, Value } from './maestro-words.js';
 import { conditionOf } from './maestro-when.js';
 import { MARK, plainOf, readMaestro, type MaestroFile, type Y } from './maestro-yaml.js';
@@ -392,14 +392,28 @@ export class Translator {
     const by = only(at.only);
     if (same && own.app === at.flowApp && !(at.only && this.isForBut(own, at.only))) {
       if (!own.outs.some(isStep)) return [{ comment: `${basename(path)} runs nothing`, ...by }];
-      const { fresh } = own;
-      const first = fresh === 'stop' || fresh === 'clear' ? [{ step: step(fresh), ...by }] : [];
-      return [...first, { step: step('run', { file: path }), ...by }, ...this.ending(own, at)];
+      return [
+        ...this.freshOf(own, at),
+        { step: step('run', { file: path }), ...by },
+        ...this.ending(own, at),
+      ];
     }
     const chain = [...at.chain, path];
     const body = this.translate(path, at.values, at.flowApp, at.only, chain);
     at.body.notes.push(...body.notes);
-    return [{ comment: `from ${basename(path)}`, ...by }, ...body.outs, ...this.ending(body, at)];
+    return [
+      { comment: `from ${basename(path)}`, ...by },
+      ...this.freshOf(body, at),
+      ...body.outs,
+      ...this.ending(body, at),
+    ];
+  }
+
+  /** What an exported file's `fresh` makes of its app, as a step where another file runs it. */
+  private freshOf({ fresh, app }: Body, at: Place): Out[] {
+    if (fresh !== 'stop' && fresh !== 'clear') return [];
+    const other = app === at.flowApp ? undefined : flowString(app);
+    return [{ step: step(fresh, { app: other }), ...only(at.only) }];
   }
 
   private translateOwn(path: string, at: Place): Body {
