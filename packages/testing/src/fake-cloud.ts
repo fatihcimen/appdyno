@@ -365,8 +365,6 @@ export class FakeCloud {
     switch (script) {
       case 'mobile: listWindows':
         return ok(s.screen === 'home' ? ANDROID_WINDOWS : ANDROID_WINDOWS.slice(0, 1));
-      case 'mobile: replaceElementValue':
-        return ok(void (s.typed = String(args.text)));
       case 'mobile: getCurrentPackage':
         return ok(SHOP);
       case 'mobile: activeAppInfo':
