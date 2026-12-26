@@ -75,7 +75,8 @@ On a device:
 | iphone-build, iphone-functional               | `--iphone <UDID>`                   | the runner for phones and the iPhone suites                           |
 | ios-build, fixture-release                    | `--all-on <simulator id>`           | the runner, and a stripped Release fixture with its dSYM              |
 | a step for each file                          | `--all-on <serial>`                 | every suite that device can take                                      |
-| soak-fixture, soak                            | `--release-evidence` and `--all-on` | the fixture again, then [the soak](#soak), not on an iPhone           |
+| soak-fixture, soak                            | `--release-evidence` and `--all-on` | the fixture again, then [the soak](#soak), not on a phone             |
+| phone-before, phone-as-found                  | the same, on a phone                | [the phone's apps](#a-persons-own-phone) read, then looked for again  |
 | fixture-install, smoke-android, smoke-summary | `--smoke-android <serial>` alone    | the Android smoke's suites and its `device-summary.md`                |
 
 - `--quick` and `--smoke-android` run only their own steps.
@@ -100,7 +101,7 @@ No device suite runs by itself: each gates on a variable, and every one a run mu
 | `--ios <simulator id>`                          | `ios`, `mcp-stdio`, then `ios-perf`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `--smoke-android <serial>`                      | `android`, `keys` but its Spotlight case, `flows-ci` and `run-report`, in one run                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `--iphone <UDID>`                               | `iphone`, `iphone-mcp`, `iphone-logs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `--all-on <serial>`                             | every file that reads that device's variable, a step each: 76 on Android, 76 on a simulator, 35 on an iPhone                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `--all-on <serial>`                             | every file that reads that device's variable, a step each: 76 on Android, 76 on a simulator, 36 on an iPhone                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | only when named, each by its own gate           | `a11y-fix-bench`, `apple-watch`, `certificate`, `hub-clients-dock`, `hub-look`, `hub.clients`, `hub.connect`, `hub.connect.sim`, `hub.driving`, `hub.paths`, `hub.pool`, `hub.room`, `hub.shared`, `iphone-pair.lan`, `lock.iphone`, `mirror.pair`, `netpane-look`, `netpane-messages`, `netpane-shared`, `passcode.android`, `passcode.iphone`, `pool`, `react-native`, `readme-pictures`, `settings-app.iphone`, `several-devices`, `soak`, `soak-mcp`, `trace-temp`, `views-pane`: their variables are at the head of each file |
 
 - GitHub runs the simulator smoke: 20 cases of `ios`, `keys`, `views.simulator` and `flows-ci`. On Linux it runs the unit suite and the Android smoke. No other device suite runs there, so their rot is seen only on a Mac.
@@ -108,6 +109,16 @@ No device suite runs by itself: each gates on a variable, and every one a run mu
 - On iOS 27 the runner must be at hand, by a signing variable or one `appdyno ios build`. With none, the phone is driven with nothing installed.
 
 `--all-on` takes the kind of device from the id it is given, and asks nothing else of it. It runs what can reach a device you own, so give it no other: its suites install, crash and reset the fixture, and some change settings and put them back.
+
+### A person's own phone
+
+With `--release-evidence`, `--all-on` on a phone runs a list of its own, `ON_A_PHONE` in `scripts/device-suites.mjs`: 19 suites on an Android phone, 12 on an iPhone. Each drives the fixture alone. None opens another app, reads the home or the lock screen, the clipboard or a notification, or changes a setting it does not put back, and `phone-evidence.test.ts` reads their text for it.
+
+- It starts only on a phone that is reached and open: no sweep types a passcode.
+- Before anything is installed, `scripts/phone-found.mjs` reads which apps the phone has. The list stays in `.ci` on this Mac and is deleted at the end.
+- After the last suite it takes off the fixture, the runner and the agent's files, where they were not there before, and looks for each of the person's apps again. One that is gone fails the run, and so does one of ours that stayed.
+- An Android phone gets the fixture by `manage_app install`, as some phones ask on their screen before adb installs anything, and say no by themselves.
+- No soak runs there: half an hour of faults belongs on an emulator.
 
 ### A step that ran nothing
 

@@ -561,8 +561,6 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
       expect(r.status, adb).toBe(2);
       expect(r.stderr).toContain('adb does not reach emulator-5554 as a device');
     }
-    // an iPhone is not asked
-    expect(asked(`preflight APPDYNO_IPHONE_UDID ${IPHONE} ${String(ME)}`).status).toBe(0);
   });
 
   it('refuses a host that stays busy past its wait: a load over 0.7 a core, read in no locale', () => {

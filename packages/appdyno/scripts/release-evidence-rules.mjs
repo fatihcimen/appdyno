@@ -20,8 +20,28 @@ import {
 } from './release-evidence-suites.mjs';
 
 export const FOLDER = 'docs/reference/evidence';
-/** What a release is held to: a sweep of each, and a soak of each, each this young and this long, at this rate. */
-export const NEEDED = ['simulator', 'android'];
+/** The kinds of device a release may sweep, as the check of a tag names one it lacks. */
+export const KINDS = /** @type {const} */ ({
+  simulator: 'a simulator',
+  android: 'an Android device',
+  iphone: 'an iPhone',
+  'android-phone': 'an Android phone',
+});
+/** Those that are a person's own phone: no soak runs there, and the sweep says how it left it. */
+const PHONES = ['iphone', 'android-phone'];
+const LEFT = 'phone-as-found';
+/**
+ * What a release is held to, each this young: a sweep and a soak, this long and at this rate, of a simulator and an
+ * emulator, and of a new minor version a sweep of an iPhone and of an Android phone too. A patch goes out with no phone
+ * at hand, as it is there to be out soon; a phone swept for one is held to its sweep. So from 1.7.0 on: the tags before
+ * it had no such sweep, and are checked as they were.
+ * @param {string} version
+ */
+export const needed = (version) => {
+  const [major = 0, minor = 0, patch] = version.split('.').map(Number);
+  const phones = patch === 0 && (major > 1 || minor >= 7);
+  return phones ? Object.keys(KINDS) : ['simulator', 'android'];
+};
 const DAYS = 7;
 /** The gates a run of ci.sh makes before its devices, by their steps' names: `--smoke-android` runs none of them. */
 const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
@@ -210,9 +230,9 @@ export function problems(e, { version, now, since, expected, same }) {
   if (e.schema !== 1 || e.version !== version)
     return [`${FOLDER}/${version}.json is of ${e.version}, schema ${String(e.schema)}`];
   const out = drifted(e, since);
-  for (const kind of NEEDED)
+  for (const kind of needed(version))
     if (!e.runs.some((r) => r.kind === kind))
-      out.push(`no sweep of ${kind === 'android' ? 'an Android device' : `a ${kind}`}`);
+      out.push(`no sweep of ${KINDS[/** @type {keyof typeof KINDS} */ (kind)]}`);
   for (const r of e.runs)
     out.push(
       ...runProblems(r, since, now, expected[r.kind] ?? [], same).map((p) => `${r.device}: ${p}`),
@@ -250,7 +270,8 @@ export function runProblems(r, since, now, expected, same = () => false) {
       : undefined;
   if (moved) out.push(moved);
   out.push(...suitesProblems(r, since, expected));
-  if (r.kind === 'iphone') return out;
+  if (PHONES.includes(r.kind))
+    return r.steps.some((s) => s.step === LEFT) ? out : [...out, `step ${LEFT} did not run`];
   out.push(...afterRerun(longOf(r, now, same), aloneOf(r, 'soak', since)[0], r));
   return out;
 }
