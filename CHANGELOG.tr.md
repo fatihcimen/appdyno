@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- `appdyno test --record-network`, kaydedilen yanıtlardan kaçının metin olmadığını ya da tutulmadığını söylüyor; yeniden oynatma bunları gövdesiz veriyor. Yalnızca 4 MB'ta kesilenleri sayıyordu, bir resim de yeniden oynatmada hiçbir şey söylenmeden boş geliyordu.
 - Birkaç istek aynı anda gönderildiğinde `capture_network` `send` ve Ağ penceresindeki **Yinele** kendi gönderdikleri istekle yanıt veriyor, her biri kendi yanıtını saklıyor. Birine ötekinin satırı ve durumu söylenebiliyor, aynı milisaniyede başlayan ikisi tek bir gövde saklıyordu.
 - appdyno'nun proxy'si bir WebSocket'in çerçevelerini artık okuyamadığında, gerisini tek bir ikili mesaj olarak listeliyor; `absent` ile yapılan `check` de bir mesajın metin olmadığını söylüyor. O ana kadarki mesajlar hepsi sanılıyor, denetim geçiyordu.
 - Uygulama sertifikasını kabul etmediği için okunmadan geçirilen bir bağlantıda, sunucunun bağlantıyı sıfırlaması uygulamanınkini yalnızca bitiriyor. Proxy önce açık akışa `502 Bad Gateway` yazıyordu, uygulama da bunu sunucusunun bozuk yanıtı olarak okuyordu.

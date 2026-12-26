@@ -218,7 +218,7 @@ A recording starts a capture by the probe before the file's first step, which ke
 
 They are cleaned as a saved HAR is, what names a credential hidden (`•••`), so a login that must return a working token needs a rule of its own; what else the server answered the test's account is there as it was, so look over a recording before it is committed.
 
-An answer the capture kept only in part is replayed so, and the run's line says how many. A file that made no request has a recording of none, and a replay fails each request it makes. A recording that would need more than the 50 rules a replay holds, the file's own `mock` lines among them, is not written.
+An answer the capture kept only in part is replayed so, and one that is no text, or was not kept, with no body: the run's line says how many of each. A file that made no request has a recording of none, and a replay fails each request it makes. A recording that would need more than the 50 rules a replay holds, the file's own `mock` lines among them, is not written.
 
 A recording is of one go, on one device: `--record-network` goes without `--parallel`, `--each-device` and a second `--device`.
 

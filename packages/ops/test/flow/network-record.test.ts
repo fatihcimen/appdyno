@@ -67,6 +67,25 @@ describe("a test run's network, recorded and replayed", () => {
     expect(text).not.toMatch(/s3cr3t|hunter2|v1\/other/);
   });
 
+  it('says how many of the answers it holds no body of, as a replay gives them with none', async () => {
+    at.flowFile(OTHER);
+    at.probe.entries = ['/logo', '/file', '/none'].map((path) => ({
+      ...CART,
+      method: 'GET',
+      url: `https://api.test${path}`,
+    }));
+    const headers = { requestHeaders: {}, responseHeaders: { 'content-type': 'image/png' } };
+    at.probe.details = {
+      0: { ...headers, responseBodySize: 5_000_000 },
+      1: { ...headers, unsaid: ['response'] },
+      2: { ...headers, responseBodySize: 0 },
+    };
+    const { lines } = await testRun('record');
+    expect(lines).toContain(
+      '  flows/a.har: 3 requests recorded, 3 rules on a replay; 2 answers are no text or were not kept, and a replay gives them with no body',
+    );
+  });
+
   it('writes nothing of a go that failed', async () => {
     at.flowFile(`${OTHER}\nassert text="Nowhere" timeoutMs=200`);
     at.probe.entries = [CART];
