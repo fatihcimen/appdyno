@@ -64,7 +64,8 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Flow files](reference/flow-files.md)                         | every step, option and check of a `.flow`                            |
 | [A flow's network](reference/flow-network.md)                 | mock rules, recordings, scenarios and faults                         |
 | [appdyno test](reference/flow-runs.md)                        | reports, exit codes, retries, shards, lanes and the pool             |
-| [Library](reference/library.md)                               | driving a device from TypeScript                                     |
+| [TypeScript library](reference/library.md)                    | the tools, flows and test runs from code                             |
+| [appdyno/device](reference/library-device.md)                 | a screen read and touched from code, with no tool between            |
 | [The window and the hub](reference/mirror.md)                 | start it, shortcuts, two devices, Wi-Fi                              |
 | [The Inspector](reference/inspector.md)                       | performance, logs, data, accessibility and settings beside a device  |
 | [The Network window](reference/network-window.md)             | requests one by one: find, compare, repeat, mock                     |

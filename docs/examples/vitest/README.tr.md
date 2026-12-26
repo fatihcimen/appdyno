@@ -4,7 +4,7 @@
 
 Bir uygulamanın cihaz testlerini, ekibinizin öteki testlerini yazdığı gibi yazın.
 
-Bir uygulamanın testleri, bir ekibin öteki testlerini yazdığı gibi, [Vitest](https://vitest.dev) 5 ile yazılmış: bir fixture cihazı her dosya için bir kez açar ve sonunda bırakır, bir dosya uygulamayı [`appdyno/device`](../../reference/library.tr.md#cihazın-kendisi) ile sürer, bir başkası `.flow` dosyalarını [`runTests`](../../reference/library.tr.md#test-çalıştırmaları) ile çalıştırır. Testler bir okumanın verdiğine `expect` uygular; bir matcher kütüphanesi yoktur. [Denetimler](../../reference/ci.tr.md) sayfasındaki simulator smoke'u bu klasörü her pull request'te, appdyno'yu kurmuş bir projede olduğu gibi çalıştırır.
+Bir uygulamanın testleri, bir ekibin öteki testlerini yazdığı gibi, [Vitest](https://vitest.dev) 5 ile yazılmış: bir fixture cihazı her dosya için bir kez açar ve sonunda bırakır, bir dosya uygulamayı [`appdyno/device`](../../reference/library-device.tr.md) ile sürer, bir başkası `.flow` dosyalarını [`runTests`](../../reference/library.tr.md#test-çalıştırmaları) ile çalıştırır. Testler bir okumanın verdiğine `expect` uygular; bir matcher kütüphanesi yoktur. [Denetimler](../../reference/ci.tr.md) sayfasındaki simulator smoke'u bu klasörü her pull request'te, appdyno'yu kurmuş bir projede olduğu gibi çalıştırır.
 
 ## Çalıştırın
 
