@@ -188,6 +188,27 @@ describe("a window's Data pane", () => {
     pane.end();
   });
 
+  it('tells the file or the rows asked for last, and none asked for before them that came later', async () => {
+    const { data, pane, said, told, control, top } = paneOn();
+    writeFileSync(join(top, 'Documents', 'slow.txt'), 'slow');
+    const copyOut = data.copyOut.bind(data);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    data.copyOut = async (app, paths, to) => {
+      if (paths[0]?.endsWith('slow.txt')) await held;
+      await copyOut(app, paths, to);
+    };
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    control({ name: 'dataOpen', path: 'Documents/slow.txt' });
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    expect(await said('opened')).toMatchObject({ opened: 'Documents/notes.json' });
+    release();
+    await pause(100);
+    expect(told).toEqual([]);
+    pane.end();
+  });
+
   it('hides the values of an app that came in front after real ones were asked for another', async () => {
     const { pane, said, control, front } = paneOn();
     control({ name: 'dataRead', part: 'files' });
@@ -225,6 +246,11 @@ describe("a window's Data pane", () => {
     const read = await said('part');
     expect(read).toMatchObject({ part: 'prefs', hidden: 1 });
     expect(JSON.stringify(read.files)).toContain('"value":"•••"');
+    // one shown hidden or cut is marked, as Set would write what the pane shows of it over the app's own value
+    data.prefsNow[0]?.prefs.push({ key: 'long', type: 'string', value: 'x'.repeat(300) });
+    control({ name: 'dataRead', part: 'prefs' });
+    const [file] = (await said('part')).files as { prefs: { key: string; partial?: true }[] }[];
+    expect(file?.prefs.filter((p) => p.partial).map((p) => p.key)).toEqual(['auth_token', 'long']);
     control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'greeting', value: 'hi' });
     expect((await said('ok')).ok).toBe(true);
     expect(data.prefsNow[0]?.prefs.find((p) => p.key === 'greeting')?.value).toBe('hi');

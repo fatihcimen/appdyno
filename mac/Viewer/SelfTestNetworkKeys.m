@@ -183,6 +183,19 @@ static void checkFind(MVNetworkPane *pane, NSMenu *bar) {
     [pane.home makeFirstResponder:nil];
   }
   MVCheck(@"keys: ⇧⌘F puts the keyboard in the find of the body shown, a text's as a tree's, and ⌘G and ⇧⌘G go to the next and the one before, where there is one", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  // the list is told again about once a second while requests come
+  body.listWords = @"one";
+  [body showParts:parts of:parts[@"request"]];
+  NSString *begun = body.words;
+  field.stringValue = @"";
+  [(id<NSControlTextEditingDelegate>)field.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:field]];
+  [body showParts:parts of:parts[@"request"]];
+  NSString *cleared = body.words;
+  body.listWords = @"two";
+  [body showParts:parts of:parts[@"request"]];
+  MVCheck(@"keys: a body's find begins with the list's words, stays empty once a person cleared it, and takes the list's next ones", [begun isEqual:@"one"] && !cleared.length && [body.words isEqual:@"two"], [@[begun, cleared, body.words] componentsJoinedByString:@" | "]);
+  body.listWords = @"";
+  [body showParts:parts of:parts[@"request"]];
 }
 
 /// The tabs of the card by the menu bar, under the keys a Mac has for them, and only where a card shows some.

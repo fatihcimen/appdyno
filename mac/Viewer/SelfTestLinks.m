@@ -176,6 +176,13 @@ static void checkAppMenu(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
   if (shop >= 0) [menu performActionForItemAtIndex:shop];
   NSTextField *app = [pane valueForKey:@"_app"];
   MVCheck(@"links: an app picked from it stands in the field by its name, and the links its id opens are asked", [app.stringValue isEqual:@"Shop"] && sent.count == 1 && [sent[0][@"name"] isEqual:@"links"] && [sent[0][@"app"] isEqual:@"dev.shop"], [NSString stringWithFormat:@"%@ | %@", app.stringValue, sent]);
+  // a build and its debug build of one name: a link picked for the second opened in the first
+  [pane showApps:@{@"apps": @[@{@"id": @"dev.shop", @"name": @"Shop"}, @{@"id": @"dev.shop.debug", @"name": @"Shop"}]}];
+  menu = [pane valueForKey:@"appMenu"];
+  [sent removeAllObjects];
+  NSInteger debug = [menu indexOfItemWithRepresentedObject:@"dev.shop.debug"];
+  if (debug >= 0) [menu performActionForItemAtIndex:debug];
+  MVCheck(@"links: of two apps of one name the one picked is asked of, by its id", [app.stringValue isEqual:@"dev.shop.debug"] && [sent.lastObject[@"app"] isEqual:@"dev.shop.debug"], [NSString stringWithFormat:@"%@ | %@", app.stringValue, sent]);
 }
 
 void MVCheckLinks(void) {

@@ -86,8 +86,15 @@ static double roomOf(NSArray<NSString *> *words, NSFont *font) {
 }
 
 static NSURL *_Nullable urlOf(MVRow *row) {
-  NSString *url = [row.entry[@"url"] isKindOfClass:NSString.class] ? row.entry[@"url"] : nil;
-  return url ? [NSURL URLWithString:url] : nil;
+  return [NSURL URLWithString:MVNetworkPlain(row.entry[@"url"])];
+}
+
+/// An address's query from its `?` to its end, as it is written: a hidden value in it stands as its dots.
+static NSString *_Nullable queryOf(id _Nullable address) {
+  if (![address isKindOfClass:NSString.class]) return nil;
+  NSString *sent = [address componentsSeparatedByString:@"#"][0];
+  NSUInteger from = [sent rangeOfString:@"?"].location;
+  return from == NSNotFound || from + 1 == sent.length ? nil : [sent substringFromIndex:from];
 }
 
 NSString *MVNetworkHostOf(MVRow *row) {
@@ -360,8 +367,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
     cell.aside = row.aside;
     cell.kept = row.kept;
     // what it asked, where nothing that tells it apart is said there
-    NSString *query = row.aside.length ? nil : urlOf(row).query;
-    cell.query = query.length ? [@"?" stringByAppendingString:query] : nil;
+    cell.query = row.aside.length ? nil : queryOf(e[@"url"]);
     cell.lead = urlOf(row).host ? leadOf(text, [e[@"endpoint"] isKindOfClass:NSString.class] ? e[@"endpoint"] : nil) : 0;
   }
   // all of an address that a column cuts, where the pointer rests, all of a type its server named, and a time to the

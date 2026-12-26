@@ -128,8 +128,7 @@ import AppKit
   }
 
   /// The person's yes is the consent to write it: the parent's policy may still refuse the folder, and says so.
-  func writeBaseline() {
-    guard let file = audit?.baselineFile else { return }
+  func writeBaseline(_ file: String) {
     MVPaneSend(self, ["op": "control", "name": "auditBaselineUpdate", "file": file, "standard": standardChoice])
     update.isEnabled = false
     // its answer comes into the band anew, though it say what the last one said

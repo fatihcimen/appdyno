@@ -292,6 +292,7 @@ void MVCheckData(void);
 @class MVDataPane;
 /// The Data pane with a big app's data, each within a hitch; its search and ⌘F, Copy as CSV, and what a write does.
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane);
+void MVCheckDataTrust(MVWindow *window, MVDataPane *pane);
 /// A query's 5,000 rows shown and scrolled to the last, then their text made Large and Small again: the main thread's
 /// time for each, in ms, and whether each size reached the grid and the files.
 NSDictionary *MVDataGridTimes(MVWindow *window, MVDataPane *pane);

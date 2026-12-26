@@ -36,8 +36,13 @@ struct OfferedApps {
     return (own + listed).first { $0.name == typed }?.id ?? typed
   }
 
-  /// What a field shows of an app: its name, where the device gives one, as its id is not what a person knows it by.
-  func name(of id: String) -> String { (own + listed).last { $0.id == id && $0.name != nil }?.name ?? id }
+  /// What a field shows of an app: its name, where the device gives one, as its id is not what a person knows it by. Of
+  /// two apps of one name, as a build and its debug build, the id, which alone tells which it is.
+  func name(of id: String) -> String {
+    let all = own + listed
+    guard let name = all.last(where: { $0.id == id && $0.name != nil })?.name else { return id }
+    return all.contains { $0.name == name && $0.id != id } ? id : name
+  }
 
   /// The app in front, the person's own, then the rest, each once, `chosen` checked, a pick sent to `target`.
   @MainActor func menu(chosen: String, target: AnyObject, action: Selector) -> NSMenu {

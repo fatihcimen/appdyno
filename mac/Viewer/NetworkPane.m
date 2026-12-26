@@ -226,7 +226,8 @@ static NSArray<NSString *> *namesOf(id said) {
     BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
     [self foot:refused ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
-    if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
+    // what came of a request sent from this Mac, or of a file saved, is no answer to a rule that waits for its own
+    if (m[@"ok"] && !m[@"id"] && !m[@"new"] && !m[@"file"]) [_rules answered:[m[@"ok"] boolValue]];
     if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
     [self offerGo];
@@ -284,7 +285,7 @@ static NSArray<NSString *> *namesOf(id said) {
   else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"] || [m[@"own"] boolValue];
   BOOL ended = _capturing && !capturing;
   if (ended) _stopped = MVNow();
-  if (!capturing && _real) self.real = NO;
+  if (!capturing && _real) [self hideReal];
   // one an agent stopped and began again between two reads is told by its time alone
   NSNumber *since = [m[@"since"] isKindOfClass:NSNumber.class] ? m[@"since"] : nil;
   BOOL began = capturing && (!_capturing || (since && _since && fabs(since.doubleValue / 1000 - _since.timeIntervalSince1970) > 0.001));

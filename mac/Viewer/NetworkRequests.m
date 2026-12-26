@@ -75,7 +75,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   e[@"id"] = _key;
   e[@"pinned"] = @([_pane holds:@[_key]]);
   _entry = e;
-  NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
+  NSURL *url = [NSURL URLWithString:MVNetworkPlain(e[@"url"])];
   _window.title = url.host ? [NSString stringWithFormat:@"%@ %@", [e[@"method"] ?: @"GET" description].uppercaseString, url.path.length ? url.path : @"/"] : MVNetworkRow(e, 0).title;
   _window.subtitle = url.host ?: @"";
 }
@@ -233,8 +233,11 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   for (MVNetworkRequestWindow *open in _windows.allValues) {
     NSDictionary *e = [self entryOf:open.key];
     [self dress:open.card];
-    // one the list has let go stays as it was last read
-    if (!e) continue;
+    // one the list has let go stays as it was last read, less what a capture that ended took with it
+    if (!e) {
+      [open.card showEntry:open.entry reading:_keeps];
+      continue;
+    }
     if (_keeps && [open.entry[@"inFlight"] boolValue] && ![e[@"inFlight"] boolValue]) [self askWhole:open.key];
     NSMutableDictionary *next = [e mutableCopy];
     // what the list hides of its address, its parts gave
@@ -242,7 +245,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     next[@"came"] = MVNetworkCame(e, _acts);
     open.entry = next;
     [self setOut:open.card key:open.key entry:open.entry];
-    [open.card showEntry:open.entry reading:NO];
+    [open.card showEntry:open.entry reading:_keeps];
     [open askHeld];
     [open follow];
   }
@@ -253,6 +256,14 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   for (MVNetworkRequestWindow *open in _windows.allValues) open.heldAsked = nil;
   if (!_keeps) return;
   for (NSString *key in _windows) [self askWhole:key];
+}
+
+/// Real values go with the capture they showed in, from every card: what was kept of it is asked for again, hidden.
+- (void)hideReal {
+  self.real = NO;
+  [_detailView forgetParts];
+  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card forgetParts];
+  [self askRequests];
 }
 
 - (void)closeRequests {

@@ -255,7 +255,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window {
   if ([self whyOff:name on:key]) return;
   NSDictionary *e = [self entryOf:key] ?: [self openedEntry:key];
-  NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
+  NSURL *url = [NSURL URLWithString:MVNetworkPlain(e[@"url"])];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
   if ([name isEqual:@"networkCompare"]) return [self compareOn:key];
   // every one chosen from the list, and from a window of its own that request alone

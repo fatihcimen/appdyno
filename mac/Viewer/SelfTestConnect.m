@@ -135,10 +135,7 @@ static void checkRunner(MVHub *hub) {
                         @"ready": @NO,
                         @"serial": @"00008140-000A",
                         @"steps": @[step(@"trust", YES, YES), step(@"developer-mode", YES, YES), step(@"signing", NO, YES)],
-                        @"teams": @[@{@"id": @"AAAAAAAAAA",
-                                      @"name": @"Test Person (Personal Team)"},
-                                    @{@"id": @"BBBBBBBBBB",
-                                      @"name": @"Test Company"}]};
+                        @"teams": @[@{@"id": @"AAAAAAAAAA", @"name": @"Test Person (Personal Team)"}, @{@"id": @"BBBBBBBBBB", @"name": @"Test Company"}]};
   look(hub, two);
   NSPopUpButton *teams = (NSPopUpButton *)named(hub, @"teams");
   NSArray<NSString *> *titles = teams.itemTitles;
@@ -150,6 +147,9 @@ static void checkRunner(MVHub *hub) {
   kept[@"team"] = @"BBBBBBBBBB";
   look(hub, kept);
   MVCheck(@"connect: the team in use is said by its name, with a tick", [wordsOf(hub) containsString:MVFormat(@"Using %@", @[@"Test Company"])] && [teams.titleOfSelectedItem isEqual:titles[1]], wordsOf(hub));
+  [teams selectItemAtIndex:0];
+  look(hub, kept);
+  MVCheck(@"connect: another team chosen stays chosen as the place looks again, for Use This Team to send", [clicked(hub, @"run:team")[@"team"] isEqual:@"AAAAAAAAAA"], teams.titleOfSelectedItem);
   MVWaitView *wait = (MVWaitView *)named(hub, @"runnerWait");
   [hub showClients:@{@"run": @{@"name": @"runner", @"started": @YES, @"command": @"appdyno ios build"}}];
   MVPump(0.1);

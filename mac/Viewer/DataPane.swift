@@ -64,7 +64,8 @@ extension MVDataPart {
   @objc(_pull) lazy final var pulling = MVPlaceButton("Save All to Desktop", "dataPull", self, #selector(pull))
   @objc(_push) lazy final var pushing = MVPlaceButton("Add File…", "dataPush", self, #selector(push))
   lazy final var fileButtons = newFileButtons()
-  lazy final var value = MVSendField("dataValue", "Value", "The value of the key chosen", self, #selector(save))
+  @objc(_value) lazy final var value = MVSendField(
+    "dataValue", "Value", "The value of the key chosen", self, #selector(save))
   /// Under Value: that a write quits the app first.
   @objc(_writes) final let writes = MVPaneNote("")
   lazy final var editRow = newEditRow()
@@ -77,6 +78,9 @@ extension MVDataPart {
   private final var opened: Set<String> = []
   /// The row chosen, by its key.
   @objc(_chosen) final var chosen: String?
+  /// The row last chosen in the part shown, by its key, still so while the part is read again: its file or its table is
+  /// what is to be shown.
+  private final var awaited: String?
   final var app: String?
   private final var appName = ""
   /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
@@ -173,9 +177,14 @@ extension MVDataPart {
       if !watching {
         realBox.state = .off
         told = DataTold()
+        awaited = nil
+        value.stringValue = ""
+        if !isShut { sayNone(MVWord("Reading the app's data"), waits: true) }
         head.clear()
       }
       MVPaneWatch(self, "data", watching, nil)
+      // shown again, the parent reads the files alone
+      if watching, part != .files, !isShut { read() }
     }
   }
 
@@ -195,6 +204,7 @@ extension MVDataPart {
 
   func choosePart(_ part: MVDataPart) {
     shown = part
+    awaited = nil
     if told.has(part) {
       showPart(part)
       return
@@ -257,6 +267,7 @@ extension MVDataPart {
     opened = []
     tree.expanded = []
     chosen = nil
+    awaited = nil
   }
 
   /// A row a person chose, by a click or an arrow key; none leaves Save and Add File to the whole data.
@@ -279,6 +290,7 @@ extension MVDataPart {
   /// Save, Add File and a query act on, and opens as its triangle or a double-click opens it.
   private final func chose(_ key: String) {
     chosen = key
+    awaited = key
     editRow.isHidden = true
     nameTargets()
     switch DataRow(key) {
@@ -290,7 +302,8 @@ extension MVDataPart {
       editRow.isHidden = false
       writes.stringValue = MVFormat("Writing quits %@", [appName])
       guard let key = told.prefs?.key(name, in: file) else { return }
-      value.stringValue = key.value
+      // hidden or cut, it is not the key's own value: Set would write the dots over it
+      value.stringValue = key.isWhole ? key.value : ""
       showText("\(key.name)  ·  \(key.type)\n\n\(key.value)")
     default: break
     }
@@ -302,8 +315,9 @@ extension MVDataPart {
     case let .line(line): showLine(MVSentence(line))
     case let .closed(owner): showShut(owner)
     case let .read(part): showRead(part)
-    case let .opened(opened): showOpened(opened)
-    case let .found(found):
+    // one that comes once another row or part is chosen is not what the pane shows now
+    case let .opened(opened) where awaited == "f:\(opened.path)": showOpened(opened)
+    case let .found(found) where found.isQuery ? part == .sql : awaited == found.key:
       grid.show(found.table)
       gridNote.stringValue = found.says
       card.isHidden = true
@@ -313,7 +327,7 @@ extension MVDataPart {
       container = path
       if reveals { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
     case let .act(words, isRefused): showAct(words, isRefused: isRefused, message)
-    case nil: break
+    case .opened, .found, nil: break
     }
   }
 

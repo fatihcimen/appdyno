@@ -101,7 +101,10 @@ async function databasesRead(own: AppData, pkg: string, copying?: (name: string)
   return databases;
 }
 
-/** Each file's preferences as the pane lists them, each value as `shown` gives it, and how many it hid. */
+/**
+ * Each file's preferences as the pane lists them, each value as `shown` gives it, `partial` where that is not the app's
+ * own whole, which no edit may start from; and how many it hid.
+ */
 function shownPrefs(files: PrefsFile[], shown: (key: string, value: string) => string) {
   let hidden = 0;
   const listed = files.map((f) => ({
@@ -109,7 +112,7 @@ function shownPrefs(files: PrefsFile[], shown: (key: string, value: string) => s
     prefs: f.prefs.map((p) => {
       const value = shown(p.key, p.value);
       if (value === '•••') hidden++;
-      return { ...p, value };
+      return { ...p, value, ...(value !== p.value && { partial: true }) };
     }),
   }));
   return { files: listed, hidden };
@@ -180,6 +183,20 @@ function partTeller(tell: (m: Record<string, unknown>) => void, quiet: () => boo
     if (!(quiet() && same)) tell(m);
   };
   return Object.assign(teller, { forget: () => told.clear() });
+}
+
+/** Tells what the pane last asked to see, or why not: what it asked before, come later, would stand in its place. */
+function lastAsked(tell: (m: Record<string, unknown>) => void, refused: (e: unknown) => void) {
+  let asked = 0;
+  return async (work: Promise<Record<string, unknown>>) => {
+    const mine = ++asked;
+    try {
+      const m = await work;
+      if (mine === asked) tell(m);
+    } catch (e) {
+      if (mine === asked) refused(e);
+    }
+  };
 }
 
 /**
@@ -321,23 +338,25 @@ export function windowData(
     () => reading || o.recording() || o.measuring(),
   );
 
+  const latest = lastAsked(tell, refused);
+
   /** A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
   const open = async (path: string) => {
     const pkg = await held();
     const hide = (text: string) => (real ? text : redactData(policy, text));
-    tell(await previewFile(data(), pkg, path, join(folder, 'open'), hide));
+    return previewFile(data(), pkg, path, join(folder, 'open'), hide);
   };
 
   /** A query's first rows, or a table's, each cell hidden by its column or its shape unless real values show. */
   const rows = async ({ path, query, table }: { path: string; query?: string; table?: string }) => {
     const pkg = await held();
-    const asked = query ?? `SELECT * FROM "${(table ?? '').replaceAll('"', '""')}"`;
-    const got = await withCopy(data(), pkg, dataPath(path), (file) => queryOf(file, asked));
-    tell({
+    const statement = query ?? `SELECT * FROM "${(table ?? '').replaceAll('"', '""')}"`;
+    const got = await withCopy(data(), pkg, dataPath(path), (file) => queryOf(file, statement));
+    return {
       table: { path, ...(table && { name: table }) },
       ...cellsOf(got.rows, shown),
       more: got.more,
-    });
+    };
   };
 
   /** A person's edit, set here: what a removal asks of them they answered in the pane, and nothing is put back. */
@@ -379,9 +398,9 @@ export function windowData(
 
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
     dataRead: (m) => read((m as Read).part, false, (m as Read).group),
-    dataOpen: (m) => open((m as ViewerControl<'dataOpen'>).path),
-    dataTable: (m) => rows(m as ViewerControl<'dataTable'>),
-    dataQuery: (m) => rows(m as ViewerControl<'dataQuery'>),
+    dataOpen: (m) => latest(open((m as ViewerControl<'dataOpen'>).path)),
+    dataTable: (m) => latest(rows(m as ViewerControl<'dataTable'>)),
+    dataQuery: (m) => latest(rows(m as ViewerControl<'dataQuery'>)),
     dataReal: (m) => {
       real = (m as ViewerControl<'dataReal'>).on;
       return Promise.resolve();

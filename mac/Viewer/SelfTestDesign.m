@@ -291,6 +291,11 @@ static void checkComment(MVWindow *window, MVDesignPane *pane, NSMutableArray<NS
                @"text": @"Figma refused the saved token (403, \"Token expired\")",
                @"hint": @"Make a new token in Figma, then save it in Settings › Figma"}];
   MVCheck(@"design: a refusal is said in the sheet, and the words written stay", pane.commentSheet && [pane.commentWords isEqual:@"Sign up is a lighter blue than the design."], pane.commentWords);
+  // a comparison that was under way lands, and none of its differences is chosen
+  [pane show:MVDesignSaid(3, nil)];
+  [sent removeAllObjects];
+  MVClickControl(sheet, MVFindControl(sheet.contentView, @"designCommentPost"), @"designCommentPost");
+  MVCheck(@"design: Post posts to the node the sheet names, though another comparison landed under it", [sent isEqual:@[asked]], sent.description);
   [pane show:@{@"op": @"answer",
                @"name": @"design",
                @"posted": @YES,

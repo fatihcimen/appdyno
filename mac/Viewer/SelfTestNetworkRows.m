@@ -12,9 +12,19 @@ static NSString *hue(NSColor *color) {
   return [NSString stringWithFormat:@"%.2f %.2f %.2f", plain.redComponent, plain.greenComponent, plain.blueComponent];
 }
 
+/// An address with a hidden value in it is read as one on every Mac: one below 14 escapes nothing by itself, which is asked
+/// for here. What is escaped already stays as it is.
+static void checkHidden(void) {
+  if (@available(macOS 14, *)) {
+    NSURL *url = [NSURL URLWithString:MVNetworkPlain(@"https://a.test:8443/v1/•••/x%20y?token=•••&q={1}|2") encodingInvalidCharacters:NO];
+    MVCheck(@"rows: an address with a hidden value is read as an address, its host and its path, on a Mac below 14 too", [url.host isEqual:@"a.test"] && url.port.intValue == 8443 && [url.path isEqual:@"/v1/•••/x y"], url.absoluteString);
+  }
+}
+
 /// A row for each way a request can stand: its mark and its figures, with nothing that is no figure; its columns, sorted
 /// as a person clicks them; and what a screen reader has of it.
 void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
+  checkHidden();
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSDictionary *> *all = @[
     MVNetworkRequest(1, @"GET", @"https://api.test:8443/v1/items", 200, 23),

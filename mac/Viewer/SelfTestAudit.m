@@ -379,6 +379,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"audit: a check with settings is judged against the baseline file too", [sent.lastObject[@"baseline"] isEqual:file], sent.description);
   checkUpdate(window, pane, sent, file);
+  MVCheckAuditAsked(window, sent, file);
   NSString *written = [NSString stringWithFormat:@"%@ written: 1 put in, 0 taken out", file];
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",
