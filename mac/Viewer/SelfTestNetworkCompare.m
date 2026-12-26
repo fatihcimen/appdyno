@@ -148,8 +148,14 @@ static void checkSaid(MVNetworkPane *pane) {
   showIn(pane, alike);
   NSArray<NSString *> *unsure = pageOf(pane).lines;
   MVCheck(@"compare: two that do not differ say so, those headers that always do left aside, and no more where only a part was saved", none.count == 3 && [none[1] isEqual:@"Same as the earlier one"] && [unsure[1] isEqual:@"No difference in what was saved"], [joined(none) stringByAppendingFormat:@" | %@", joined(unsure)]);
-  // a value hidden on both sides, as a token that changed: its row says why the two read alike
+  // of a capture that keeps no bodies, that nothing differs is said of the rest alone
   alike[@"unsure"] = @[];
+  alike[@"bodiless"] = @YES;
+  showIn(pane, alike);
+  NSString *bodiless = pageOf(pane).shown;
+  MVCheck(@"compare: where the capture keeps no bodies they are said not to be compared, and the two not to be the same", [pageOf(pane).lines[1] isEqual:@"No difference in what was saved"] && [bodiless containsString:@"The bodies were not compared. This capture does not keep them."], bodiless);
+  // a value hidden on both sides, as a token that changed: its row says why the two read alike
+  alike[@"bodiless"] = nil;
   alike[@"headers"] = @[@{@"in": @"request", @"at": @"Authorization", @"was": @"Bearer •••", @"now": @"Bearer •••"}, @{@"in": @"request", @"at": @"Cookie", @"now": @"•••"}];
   alike[@"differ"] = @[@{@"in": @"response",
                          @"at": @"n",

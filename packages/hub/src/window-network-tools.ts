@@ -186,8 +186,11 @@ export function networkTools(
      * What differs between two requests, the earlier first, as an agent's `read` `diff=` finds it and their headers with
      * it: each value hidden unless the person asked otherwise.
      */
-    compare: async (asked: Comparing) =>
-      showCompared(asked, ...(await Promise.all([whole(asked.diff), whole(asked.id)]))),
+    compare: async (asked: Comparing) => {
+      const [was, now] = await Promise.all([whole(asked.diff), whole(asked.id)]);
+      const from = captures.read(device.serial) ?? stopped.kept();
+      showCompared({ ...asked, bodies: from?.bodies === true }, was, now);
+    },
     /** Two requests read elsewhere than the capture, a HAR file's, compared as two of the capture's are. */
     showCompared,
 

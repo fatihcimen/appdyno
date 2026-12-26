@@ -84,11 +84,12 @@ struct Compared {
     if !groups.isEmpty { groups[groups.count - 1].more = (told["more"] as? NSNumber)?.intValue ?? 0 }
     self.groups = groups
     let unsure = (told["unsure"] as? [Any] ?? []).map { "\($0)" }
-    isUnsure = !unsure.isEmpty
+    let isBodiless = (told["bodiless"] as? NSNumber)?.boolValue == true
+    isUnsure = isBodiless || !unsure.isEmpty
     notes = [Self.took(earlier, later)].compactMap { $0 } + unsure.map { side in
       MVWord(side == "request" ? "Only the saved part of the request body was compared."
         : "Only the saved part of the response body was compared.")
-    }
+    } + (isBodiless ? [MVWord("The bodies were not compared. This capture does not keep them.")] : [])
   }
 
   private static func list(_ told: Any?) -> [[AnyHashable: Any]] {

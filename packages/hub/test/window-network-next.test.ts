@@ -235,6 +235,14 @@ describe('two requests of a capture compared', () => {
       diff: 0,
       differ: expect.arrayContaining([{ in: 'status', was: '500', now: '200' }]) as unknown,
     });
+    expect((told as { compare?: unknown }).compare).not.toHaveProperty('bodiless');
+    await p.network.end();
+  });
+
+  it('says that no bodies are compared where the capture keeps none', async () => {
+    const p = running(2, () => ({}), { bodies: false });
+    const told = await p.after(() => p.control({ name: 'networkCompare', id: 1, diff: 0 }));
+    expect((told as { compare?: unknown }).compare).toMatchObject({ unsure: [], bodiless: true });
     await p.network.end();
   });
 });
