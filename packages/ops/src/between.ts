@@ -24,7 +24,7 @@ export function firstWords(screen: Screen, clean: Clean, area?: Rect): string | 
 }
 
 /** What the app in front shows over the rest of its screen; none where nothing does. */
-const overlayOf = (s: Session, screen: Screen) =>
+export const overlayOf = (s: Session, screen: Screen) =>
   // another app's window over it is that app's, said as the app not in front
   s.watchedApp && screen.foreground !== s.watchedApp
     ? undefined
@@ -34,9 +34,6 @@ const isOpen = (o: Overlay, screen: Screen, clean: Clean) => {
   const name = firstWords(screen, clean, o.rect);
   return `${/^[aeiou]/.test(o.kind) ? 'an' : 'a'} ${o.kind} is open over the app${name ? `: ${name}` : ''}`;
 };
-
-/** Where what is open over the app lies; none where nothing is. */
-export const openOver = (s: Session, screen: Screen) => overlayOf(s, screen)?.rect;
 
 /**
  * What the app shows over the rest of its screen, said first where a target was not found there: what stands between a
@@ -84,7 +81,7 @@ export function unlisted(s: Session, screen: Screen, clean: Clean): string[] {
   const { tree } = screen;
   const o = alertInFront(s, screen) ? undefined : overlayOf(s, screen);
   const under =
-    o && o.kind !== 'number pad' && !fills(o.rect, tree)
+    o && !o.whole && o.kind !== 'number pad' && !fills(o.rect, tree)
       ? [`${isOpen(o, screen, clean)}; what is under it is not listed until it closes`]
       : [];
   const read = tree.nodes.length;

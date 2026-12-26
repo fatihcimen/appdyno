@@ -15,7 +15,7 @@ import {
 import type { ActResult, Point } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { SETTLE } from './answers.js';
-import { closedBy, openOver, overApp } from './between.js';
+import { closedBy, overApp, overlayOf } from './between.js';
 import { slowingPath } from './gesture-paths.js';
 import { notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
 import type { Session } from './session.js';
@@ -233,7 +233,7 @@ const scrollTo = async (
       hits.length === 0 &&
       notSwiped(s, screen, a, clean, what, offer(screen.list, a.selector.text), swipes);
     if (shut) throw shut;
-    const box = scrollArea(screen, a, await windowSize(s), vertical, openOver(s, screen));
+    const box = scrollArea(screen, a, await windowSize(s), vertical, overlayOf(s, screen)?.rect);
     if (hits.length > 0) {
       // what is looked for is on the screen though several stand apart that match, as a heading a page gives as three
       // in its row; of a row and its words at one place the one a touch takes is the match, as before
@@ -362,7 +362,7 @@ const scrollBy = async (
   let screen = await s.read();
   const shut = notSwiped(s, screen, a, clean);
   if (shut) throw shut;
-  const box = scrollArea(screen, a, await windowSize(s), vertical, openOver(s, screen));
+  const box = scrollArea(screen, a, await windowSize(s), vertical, overlayOf(s, screen)?.rect);
   const reach = (vertical ? box.height : box.width) * STROKE_REACH;
   const c = strokeCentre(box, a, vertical);
   const most = Math.ceil(a.distance / reach) + 4;
