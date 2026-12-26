@@ -91,6 +91,18 @@ describe('the one element of several matches', () => {
     expect(oneOf([first, inner])).toBe(first);
   });
 
+  it('is the only row of a list whose frame takes a touch: the middle of the frame is clear of it', () => {
+    // a search with one result, whose words are all the frame's words
+    const only = 'Harbour Town North Coast';
+    const frame = el('@frame', only, [0, 328, 1080, 2072], { role: 'tappable' });
+    const row = el('@row', only, [0, 328, 1080, 260], { role: 'tappable' });
+    expect(oneOf([frame, row])).toBe(row);
+    expect(oneOf([row, frame])).toBe(row);
+    // one that has the frame's middle too is reached by a touch on either
+    const card = el('@card', only, [0, 328, 1080, 1400], { role: 'tappable' });
+    expect(oneOf([frame, card])).toBe(frame);
+  });
+
   it('is the text of an icon and the text beside it that say the same on one line, as a search box holds them', () => {
     const icon = el('@icon', 'Search', [60, 330, 90, 90], { role: 'image', flags: [] });
     const words = el('@words', 'Search', [170, 345, 740, 60], { role: 'text', flags: [] });
