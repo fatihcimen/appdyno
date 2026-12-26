@@ -21,12 +21,13 @@ static BOOL matches(NSDictionary *device, NSString *words) {
   return MVHoldsWords([NSString stringWithFormat:@"%@ %@ %@", device[@"name"] ?: @"", device[@"model"] ?: @"", device[@"detail"] ?: @""], words);
 }
 
-/// A simulator's name, and the system it holds, which it carries in brackets.
+/// A simulator's or an emulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name) {
   NSRange open = [name rangeOfString:@" (" options:NSBackwardsSearch];
   if (open.location == NSNotFound || ![name hasSuffix:@")"]) return @[name, @""];
   NSString *inside = [name substringWithRange:NSMakeRange(NSMaxRange(open), name.length - NSMaxRange(open) - 1)];
-  BOOL system = [inside hasPrefix:@"iOS"] || [inside hasPrefix:@"Android"];
+  // an emulator's says the API level it was made with
+  BOOL system = [inside hasPrefix:@"iOS"] || [inside hasPrefix:@"Android"] || [inside hasPrefix:@"API"];
   return system ? @[[name substringToIndex:open.location], inside] : @[name, @""];
 }
 
