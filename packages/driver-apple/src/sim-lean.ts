@@ -257,6 +257,13 @@ export async function setLean(
   ask: LeanAsk = { keep: [] },
 ): Promise<LeanChange> {
   const turns = leanTurns('simulator', ask);
+  // its launchd is up and not to be asked yet, or no more: a store written under it is lost, or told half
+  if (['Booting', 'Shutting Down'].includes(sim.state))
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `${sim.name} is ${sim.state.toLowerCase()}: nothing was changed`,
+      'ask again once it runs or is shut down',
+    );
   const runtime = await runtimeNamed(simctl, sim.runtime);
   const list = leanListOf(sim.runtime);
   const booted = sim.state === 'Booted';
