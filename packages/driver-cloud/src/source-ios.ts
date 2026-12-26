@@ -16,7 +16,7 @@ const NAMED_BY_WORDS = /^(StaticText|Key|Application|Window|Other)$/;
  * WebDriverAgent's page source as the runner would send the screen, in points: one window, of the app its root names, or
  * of `front` where an older one names none. What is hidden is not told, as asking each element costs seconds: an element
  * with a place on the screen counts as shown, as it does for a simulator.
- * https://github.com/appium/appium-xcuitest-driver/blob/master/docs/reference/element-attributes.md
+ * https://appium.github.io/appium-xcuitest-driver/latest/reference/element-attributes/
  */
 export function iosTree(xml: string, front: string | undefined, elapsedMs: number): Tree {
   const elements = elementsOf(xml);

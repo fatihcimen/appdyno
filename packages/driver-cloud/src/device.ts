@@ -428,9 +428,9 @@ export class CloudDevice extends DeviceActions implements Device {
 
 /** Reads that take in a keyboard and a system alert, and wait little for an app that never rests. */
 const SETTINGS: Record<Platform, Record<string, unknown>> = {
-  // https://github.com/appium/appium-uiautomator2-driver/blob/master/docs/reference/settings.md
+  // https://github.com/appium/appium-uiautomator2-driver/tree/master/docs/reference (settings)
   android: { enableMultiWindows: true, waitForIdleTimeout: 500 },
-  // https://github.com/appium/appium-xcuitest-driver/blob/master/docs/reference/settings.md
+  // https://appium.github.io/appium-xcuitest-driver/latest/reference/settings/
   ios: {
     respectSystemAlerts: true,
     waitForIdleTimeout: 1,
