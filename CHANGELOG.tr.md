@@ -82,6 +82,7 @@
 ### Düzeltilenler
 
 - Bir okuma, web sayfası ilk ekranının ötesine kaydırıldıktan sonra da sözcüklerini listeliyor. `height: 100%` gibi gövdesi bir ekran boyunda olan bir sayfada, Android'de kendi motoruyla gelen bir tarayıcı yalnızca sayfanın adını veriyor, `until` ile `swipe_screen` de listenin kaymadığını söylüyordu.
+- `source: crashes` ile `read_logs`, cihaz kaydının tamamını veremeyecek kadar meşgulken bir Android uygulaması için artık 0 crash raporu demiyor. Cihaza 10 s yerine 25 s veriyor ve kayıt yine de yarım kalırsa bunu söylüyor.
 - Uygulamanın kapalı tuttuğu bir düğmeye dokunmak `which is not enabled` diyor. Yanıt değişiklik görülmediğini söylüyor ve yavaş bir tepki bekleniyorsa beklemeyi öneriyordu.
 - `take_screenshot`, bir oynatıcının süresinde olduğu gibi ekran kendiliğinden değiştiğinde yeniden görüntü gönderiyor. Ekrana bakmadan, son görüntüden beri değişmediğini söylüyordu.
 - `set_device` ile `restore`, geri aldığı koşul gibi ekranda bir değişiklik sayılıyor. Ardından gelen `take_screenshot` ekran değişmedi diye reddediliyordu ve hemen sonraki bir dokunuş önceki okumaya göre yapılabiliyordu.
