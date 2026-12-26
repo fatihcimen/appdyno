@@ -489,6 +489,46 @@ describe('gestures, keys, clipboard', () => {
     expect(await tap(form)).toContain('(launcher is, not dev.app)');
   });
 
+  it('watches on the app it watched where a launch started none', async () => {
+    const d = new FakeDevice();
+    let front = 'dev.app';
+    const shown = d.current.bind(d);
+    d.current = () => {
+      const t = shown();
+      for (const w of t.windows) w.pkg = front;
+      return t;
+    };
+    Object.assign(d, {
+      apps: {
+        appState: (a: string) => Promise.resolve(a === 'dev.gone' ? 'not_installed' : 'running'),
+      },
+    });
+    const { call } = await connect(d);
+    const missed = async () =>
+      (await call('tap_screen', { selector: { text: 'Producz' } })).text.split(' (no touch')[0];
+    await call('read_screen');
+    const near = await missed();
+    expect(near).toContain('nearest');
+    d.launch = () => Promise.reject(new DeviceError('TIMEOUT', 'the launch took over 15 s'));
+    const gone = await call('launch_app', { app: 'dev.gone' });
+    expect(gone.text).toContain('NOT_FOUND: dev.gone is not installed on');
+    expect(await missed()).toBe(near);
+    // its end is still looked for
+    front = 'launcher';
+    expect(await missed()).toContain('dev.app is not in front (launcher)');
+    // one that is there and failed to start may be in front or not: neither is said to have left by itself
+    front = 'dev.other';
+    expect((await call('launch_app', { app: 'dev.other' })).text).toContain(
+      'the launch took over 15 s',
+    );
+    expect(await missed()).not.toContain('is not in front');
+    front = 'dev.app';
+    await call('read_screen');
+    expect(await missed()).toBe(near);
+    front = 'launcher';
+    expect(await missed()).toContain('dev.app is not in front (launcher)');
+  });
+
   it('says nothing of an app that is not in front as an action of ours ended it or put another over it', async () => {
     const d = new FakeDevice();
     let front = 'dev.app';

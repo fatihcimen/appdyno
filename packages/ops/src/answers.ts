@@ -339,6 +339,7 @@ async function afterChange(
   maxMs: number = SETTLE.maxMs,
 ) {
   // the app a launch started is the one whose death is looked for, whichever is selected, and from then on
+  if (launched) s.leftTheApp(false, launched);
   const app = launched ?? s.watchedApp;
   const ran = wasInFront || !!launched;
   const started = Date.now();
