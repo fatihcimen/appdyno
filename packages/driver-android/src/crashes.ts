@@ -18,8 +18,11 @@ const DEATHS = /CRASH|ANR|LOW.?MEMORY|SIGNALED|EXCESSIVE|INITIALIZATION|FREEZER/
 
 const TAGS = ['data_app_crash', 'data_app_native_crash', 'data_app_anr'];
 
-/** `dumpsys` with 25 s for its service: at the 10 s it gives unasked, a busy device cuts a record of some megabytes. */
-const DUMPSYS = 'dumpsys -t 25';
+/** What `dumpsys` gives its service: at the 10 s it gives unasked, a busy device cuts a record of some megabytes. */
+const DUMP_S = 25;
+const DUMPSYS = `dumpsys -t ${DUMP_S}`;
+/** The limit of a call of so many dumps: past all of theirs, or it would end before the line that tells of a cut. */
+const dumping = (dumps: number) => ({ timeoutMs: (dumps * DUMP_S + 5) * 1000 });
 /** What a dump cut there ends with, its exit still 0: a report it lacks is no proof that there was none. */
 const CUT = /^\*\*\* SERVICE '(\S+)' DUMP TIMEOUT \(\d+ms\) EXPIRED \*\*\*/m;
 const CUT_NOTE =
@@ -231,11 +234,16 @@ export async function androidCrashes(
   const q = asked.since
     ? { ...asked, since: asked.since + (await stampsAheadOf(adb, serial)) }
     : asked;
-  const exitInfo = await adb.exec(serial, `${DUMPSYS} activity exit-info ${shq(q.app)}`);
+  const exitInfo = await adb.exec(
+    serial,
+    `${DUMPSYS} activity exit-info ${shq(q.app)}`,
+    dumping(1),
+  );
   // one tag per command: given several, dumpsys dropbox looks for entries that are all of them
   const dropbox = await adb.exec(
     serial,
     TAGS.map((t) => `${DUMPSYS} dropbox --print ${t}`).join('; '),
+    dumping(TAGS.length),
   );
   const reports = crashReports(exitInfo, dropbox, q);
   const cut = CUT.exec(`${exitInfo}\n${dropbox}`);

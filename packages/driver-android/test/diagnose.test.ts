@@ -383,13 +383,13 @@ describe('crashes', () => {
   });
 
   it('refuses a record the device cut short, where none of its reports would read as no crash', async () => {
-    const asked: string[] = [];
+    const asked: { command: string; timeoutMs?: number }[] = [];
     // as `dumpsys` ends on a device too busy to write all of it in its time, with 0 as its exit
     const cut = "\n*** SERVICE 'dropbox' DUMP TIMEOUT (10000ms) EXPIRED ***\n\n";
     const adb = (exits: string, dropbox: string) =>
       ({
-        exec: (_serial: string, command: string) => {
-          asked.push(command);
+        exec: (_serial: string, command: string, opts: { timeoutMs?: number } = {}) => {
+          asked.push({ command, ...opts });
           return Promise.resolve(command.includes('exit-info') ? exits : dropbox);
         },
       }) as unknown as Adb;
@@ -405,7 +405,12 @@ describe('crashes', () => {
     expect(some.reports.length).toBeGreaterThan(0);
     expect(some.note).toContain('cut short');
     // more than the 10 s a device gives a dump unasked
-    for (const command of asked) expect(command).toMatch(/dumpsys -t \d\d /);
+    for (const { command, timeoutMs } of asked) {
+      const dumps = [...command.matchAll(/dumpsys -t (\d\d) /g)].map((m) => Number(m[1]) * 1000);
+      expect(dumps.length).toBeGreaterThan(0);
+      // the call outlasts all its dumps, or its own end would come before the line that tells of the cut
+      expect(timeoutMs).toBeGreaterThan(dumps.reduce((a, b) => a + b));
+    }
   });
 
   it('says of a Java crash with no stack that the system kept no report of it, and nothing where it kept one', async () => {
