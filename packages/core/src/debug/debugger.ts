@@ -24,7 +24,7 @@ import type {
 import { typeText, valueText, type DapVariable, type FieldsOf } from './value.js';
 import type { DebugEvent } from './wire.js';
 
-const LIMITS = { holdMs: 10 * 60_000, answerMs: 20_000, stepMs: 10_000 };
+const LIMITS = { firstMs: 5_000, holdMs: 10 * 60_000, answerMs: 20_000, stepMs: 10_000 };
 /** As many calls of a stack as say where it is, and variables as one reads. */
 const FRAMES = 64;
 const VARIABLES = 40;
@@ -49,6 +49,8 @@ export class Debugger {
   private still = false;
   private last: Promise<unknown> = Promise.resolve();
   private hold: NodeJS.Timeout | undefined;
+  /** Set while the app stands still from the attach: nobody may be left to ask, as the command that wanted it ended. */
+  private first: NodeJS.Timeout | undefined;
   private ending: Promise<void> | undefined;
 
   private constructor(
@@ -76,6 +78,7 @@ export class Debugger {
     const d = new Debugger(target, { ...LIMITS, ...limits });
     try {
       await d.start();
+      d.first = setTimeout(() => void d.begin().catch(() => undefined), d.limits.firstMs).unref();
       return d;
     } catch (e) {
       await d.end('it never attached');
@@ -88,6 +91,11 @@ export class Debugger {
     adapter.listen((e) => this.told(e));
     void adapter.ended.then(() => this.end('the debugger ended by itself', false));
     await shakeHands(this.target, this.nextStop());
+  }
+
+  /** Lets an app just attached to run on, where no ask has. */
+  private async begin() {
+    if (this.first) await this.asked(async () => this.first && this.runOn(1));
   }
 
   /** Told of each stop, and of the end. What it returns stops that. */
@@ -145,6 +153,7 @@ export class Debugger {
   /** The app's stop, now or within `ms`: none where it runs on. */
   async waitStop(ms: number): Promise<DebugStop | undefined> {
     this.touch();
+    await this.begin();
     const end = Date.now() + ms;
     while (!this.stop && !this.over && Date.now() < end) {
       let late: NodeJS.Timeout | undefined;
@@ -309,6 +318,8 @@ export class Debugger {
   }
 
   private runsOn() {
+    clearTimeout(this.first);
+    this.first = undefined;
     this.still = false;
     this.stop = undefined;
   }

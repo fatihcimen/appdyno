@@ -51,6 +51,8 @@ export type DebugStacks = {
 export type DebugStep = 'over' | 'into' | 'out';
 
 export type DebugLimits = {
+  /** How long an app just attached to stands still for the first ask. */
+  firstMs?: number;
   /** How long a stop nobody asks about holds the app. */
   holdMs?: number;
   /** How long an answer may take. */
