@@ -6,45 +6,45 @@ export const tr: MacWords = {
   crumb: 'Mac uygulaması',
   description:
     'Her simulator, emulator ve telefon tek pencerede canlı, performansı ve ağı yanında; bir yapay zekâ ajanı kullanırken. Homebrew ya da .dmg ile kurulur.',
-  heading: 'Mac uygulaması',
-  sub: 'Bu Mac’teki her cihaz tek pencerede; ajan kullanırken siz de dokunabilirsiniz, performansı ve ağı yanında.',
+  heading: 'Her simulator ve telefon tek Mac penceresinde',
+  sub: 'Bir ajan cihazı kullanırken siz de dokunun. Uygulamanızın çalışırken neye mal olduğunu ve yaptığı her isteği görün.',
   get: 'Edinin',
   brew: 'Ya da Homebrew ile:',
-  dmg: 'Son sürümün .dmg dosyası: uygulamayı Applications’a sürükleyin.',
+  dmg: 'Uygulamayı Applications’a sürükleyin, menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın.',
   download: 'Mac için indirin',
   needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
-  clients:
-    'Sonra menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın.',
   hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor.',
   hubSource: 'README’nin gösterdiği hub, canlı bir simulator’da alındı.',
+  tour: {
+    title: 'Pencerede neler var',
+    ask: 'Yakından bakmak için bir bölüm seçin',
+    parts: [
+      [
+        'Bu Mac’teki her cihaz',
+        'Simulator’lar, emulator’lar ve telefonlar, her birinin ne yaptığıyla. Buradan başlatın ya da yenisini oluşturun.',
+      ],
+      [
+        'Kim kullanıyor',
+        'Bir yapay zekâ istemcisi çalışırken pencere bunu söyler. Ne o sizi bekler ne siz onu.',
+      ],
+      ['Cihaz, canlı', 'Telefonda olduğu gibi tıklayın, yazın ve kaydırın.'],
+      [
+        'Uygulama ne yapıyor',
+        'Kare hızı, CPU ve bellek anında. Ağ, log’lar ve uygulamanın verisi bir sekme ötede.',
+      ],
+    ],
+  },
   network: {
-    title: 'Uygulamanın ağı, istek istek',
-    text: 'Her istek başlıkları, gövdesi ve süresinin nasıl geçtiğiyle. Seçtiğiniz biri kendi penceresinde açılır, bir başkasıyla karşılaştırılır, cURL, fetch ya da URLSession olarak kopyalanır, sahte bir yanıtla yanıtlanır ya da olduğu gibi veya düzenlenerek yeniden gönderilir.',
+    title: 'Her isteği okuyun',
+    text: 'Başlıkları, gövdesi ve süresinin nereye gittiği. İkisini karşılaştırın, cURL olarak kopyalayın ya da değiştirip yeniden gönderin.',
     shot: 'Ağ penceresi: example.test sunucularına dört istek, biri seçili, JSON gövdesi gösteriliyor ve eylem menüsü açık: Adresi Kopyala, cURL Olarak Kopyala, Yalnızca Bu Host’u Göster, Yinele, Düzenle ve Yinele, Bu Yanıtı Sahtele, Bunun Gibi İstekleri Duraklat ve dahası.',
   },
   rules: {
-    title: 'Yanıtlayan, başarısız kılan, duraklatan ya da yavaşlatan kurallar',
-    text: 'Bir kural istekleri yöntemine, sunucusuna, yoluna ve başka neye uymaları gerektiğine göre alır; sonra bir durum ve gövdeyle yanıtlar, seçtiğiniz bir biçimde başarısız kılar, başka yere gönderir ya da düzenlemeniz için duraklatır. Bir ajanın kurduğu kuralların aynısıdır; hız menüsünde de ajanın adını verdiği kısıtlamalar vardır.',
+    title: 'Sunucunun ne yanıtlayacağına siz karar verin',
+    text: '500 döndürün, bağlantıyı koparın, 3G hızına düşürün ya da isteği durdurup elle düzenleyin. Ajan da aynı kuralları kurar, siz burada görürsünüz.',
     shot: 'Ağ penceresinin Kuralları: pay.example.test’e bir POST’u 503 ile yanıtlayan, bir ajanın kurduğu kural düzenleyicisinde açık; bir feed isteğini çevrimdışı bırakan kural kapalı.',
   },
   selfTest:
     'Uygulamanın kendi öz testinden; example.test sunucularına yapılmış örnek isteklerle çizildi: gerçek trafik yok.',
-  more: {
-    title: 'Ayrıca',
-    items: [
-      [
-        'Kullanan ajan, görünür',
-        'Cihazın üstündeki bir kapsül bir yapay zekâ istemcisinin onu kullandığını söyler; siz de aynı anda dokunabilirsiniz.',
-      ],
-      [
-        'Anında performans',
-        'Kare hızı, CPU ve bellek canlı okunur; Açılışı Ölç, Kaydırmayı Ölç ve Akışı Ölç bir tık uzakta.',
-      ],
-      [
-        'Yapay zekâ istemcileriniz',
-        'Tüm Yapay Zekâ İstemcilerine Ekle, appdyno’yu bu Mac’teki her MCP istemcisine ekler.',
-      ],
-    ],
-  },
   docs: 'Pencere ve hub, eksiksiz',
 };

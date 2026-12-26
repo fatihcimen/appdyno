@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { RELEASES, pathIn, type Lang } from '../../site.ts';
 import { RECORDINGS } from '../mac/pictures.ts';
@@ -9,7 +10,7 @@ interface Props {
 }
 const { lang, h } = Astro.props;
 const { mac } = h;
-// the hub was pictured in each language, from docs/images, which the site serves at /docs/images
+// the hub was pictured in each language, as the README shows it
 const hub = RECORDINGS.hub.files[lang];
 ---
 
@@ -26,7 +27,7 @@ const hub = RECORDINGS.hub.files[lang];
         </p>
       </div>
     </div>
-    <img src={hub} width="1240" height="820" alt={mac.shot} loading="lazy" decoding="async" />
+    <Image src={hub} alt={mac.shot} widths={[640, 828, 1240]} sizes="(max-width: 1280px) calc(100vw - 32px), 1200px" />
     <dl>
       {
         mac.points.map(([name, text]) => (
