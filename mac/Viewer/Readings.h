@@ -5,12 +5,26 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class MVRow;
 
-/// A chart that a person reads a scale in: a reading of 2 % is drawn small, and a flat one under its top.
-@interface MVSpark (Scale)
-/// The least its top stands at: 100 for a share of a core, 60 for a frame rate.
+/// A measure's last readings: a baseline, a line at `usual`, its readings, and a mark where a stutter fell.
+@interface MVSpark : NSView
+/// From its first readings it takes the whole width.
+@property(nonatomic) BOOL fills;
+/// It stands even while nothing has moved: a row that came and went would move all under it.
+@property(nonatomic) BOOL stays;
+@property(nonatomic) double usual;
+/// How many readings it holds: a minute's, unless told.
+@property(nonatomic) NSInteger capacity;
+/// The least its top stands at, so that a reading of 2 % is drawn small: 100 for a share of a core, 60 for a frame rate.
 @property(nonatomic) double least;
 /// The share over its highest reading its top stands at, so that a flat line is not drawn as a full one.
 @property(nonatomic) double room;
+@property(nonatomic, nullable) NSColor *color;
+/// A soft fall of its colour under the line, and a mark at its end.
+@property(nonatomic) BOOL glows;
+- (void)add:(double)value;
+/// The second to come holds a stutter, or does not.
+- (void)mark;
+- (void)pass;
 /// Its readings gone, as when another app comes to the front: one line is one app's.
 - (void)clear;
 @end
