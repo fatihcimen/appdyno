@@ -44,6 +44,57 @@ struct PauseTime {
   return line
 }
 
+extension NSTextField {
+  /// The keyboard put in it with its place at a letter: with all of an address chosen one key would take it away, and a
+  /// long one stood by its end.
+  func takeKeyboard(at place: Int) {
+    window?.makeFirstResponder(self)
+    let range = NSRange(location: place, length: 0)
+    currentEditor()?.selectedRange = range
+    currentEditor()?.scrollRangeToVisible(range)
+  }
+}
+
+/// What the editor is open for, on a line as high for each kind of it. What is paused wears the chip its row and its
+/// card have.
+final class EditorTitle: NSView {
+  let words = MVText("Request paused", .strong)
+  private let ground = ChipGround(), mark = MVInk(symbol: "circle", color: MVQuietColor(), size: 12)
+  private lazy var start = words.leadingAnchor.constraint(equalTo: leadingAnchor)
+
+  init() {
+    super.init(frame: .zero)
+    identifier = NSUserInterfaceItemIdentifier("networkEditorTitle")
+    mark.setAccessibilityElement(false)
+    for part in [ground, mark, words] {
+      part.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(part)
+    }
+    NSLayoutConstraint.activate([
+      heightAnchor.constraint(equalToConstant: 20), start, words.centerYAnchor.constraint(equalTo: centerYAnchor),
+      words.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+      mark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+      mark.widthAnchor.constraint(equalToConstant: 14), mark.centerYAnchor.constraint(equalTo: centerYAnchor),
+      ground.topAnchor.constraint(equalTo: topAnchor), ground.bottomAnchor.constraint(equalTo: bottomAnchor),
+      ground.leadingAnchor.constraint(equalTo: leadingAnchor),
+      ground.trailingAnchor.constraint(equalTo: words.trailingAnchor, constant: 6)
+    ])
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  func show(_ title: String, of paused: NSDictionary?) {
+    let ended = (paused as? [AnyHashable: Any]).map { Ended($0) }, hue = ended?.hue
+    words.stringValue = title
+    words.textColor = hue ?? MVInkColor()
+    ground.hue = hue
+    (ground.isHidden, mark.isHidden) = (hue == nil, hue == nil)
+    mark.paint(ended?.mark ?? "circle", color: hue ?? MVQuietColor())
+    start.constant = hue == nil ? 0 : 24
+  }
+}
+
 final class SendingLine: NSStackView {
   /// Its holder is asked to hold it so many ms longer; and a second passed while it shows.
   var onLonger: ((Double) -> Void)?
