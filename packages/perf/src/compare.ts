@@ -395,15 +395,42 @@ export const rulesFor = (
       (b.deviceClass ?? r.deviceClass) === r.deviceClass,
   );
 
+const limitOf = (b: BudgetRule) =>
+  [b.max !== undefined && `max ${b.max}`, b.min !== undefined && `min ${b.min}`]
+    .filter(Boolean)
+    .join(', ');
+
 export function checkBudgets(records: PerfRecord[], rules: BudgetRule[]): BudgetResult[] {
   return records.flatMap((r) =>
     rulesFor(r, rules).map((b) => ({
       kind: r.kind,
       value: r.value,
       ok: (b.max === undefined || r.value <= b.max) && (b.min === undefined || r.value >= b.min),
-      limit: [b.max !== undefined && `max ${b.max}`, b.min !== undefined && `min ${b.min}`]
-        .filter(Boolean)
-        .join(', '),
+      limit: limitOf(b),
     })),
   );
 }
+
+/**
+ * The limits a project set for this scenario by its name whose number its runs lack, for a gate of a release: nothing
+ * held them, which is no pass. One for every scenario says nothing of what this one measures.
+ */
+export const budgetsLacking = (
+  key: Pick<PerfRecord, 'app' | 'scenario' | 'deviceClass'>,
+  held: string[],
+  rules: BudgetRule[],
+): BudgetResult[] =>
+  rules
+    .filter(
+      (b) =>
+        b.scenario === key.scenario &&
+        !held.includes(b.kind) &&
+        rulesFor({ ...key, kind: b.kind }, [b]).length > 0,
+    )
+    .map((b) => ({
+      kind: b.kind,
+      value: Number.NaN,
+      ok: true,
+      limit: limitOf(b),
+      open: { status: 'few-samples', why: 'not measured, where a pass is to have it' },
+    }));

@@ -129,6 +129,25 @@ describe('a gate that asks a pass for samples and a quiet machine', () => {
     ]);
   });
 
+  it('passes over no limit set for this scenario by its name whose number the run lacks', () => {
+    const named = { kind: 'launch.worst_cold_ms', max: 3000, scenario: 'launch-cold' };
+    const without = judge(run('r', FIVE), { rules: [named] });
+    expect(outcomeOf(without)).toBe('pass');
+    const asked = judge(run('r', FIVE), { least: 5, rules: [named] });
+    expect(exitCode([asked])).toBe(3);
+    expect(toText([asked])).toContain(
+      'few-samples budget launch.worst_cold_ms: ? (max 3000), not measured, where a pass is to have it',
+    );
+    // one for every scenario, or for another, is no word of what this one measures
+    for (const scenario of [undefined, 'scroll'])
+      expect(
+        judge(run('r', FIVE), {
+          least: 5,
+          rules: [{ kind: 'launch.worst_cold_ms', max: 3000, ...(scenario && { scenario }) }],
+        }).budgets,
+      ).toEqual([]);
+  });
+
   it('holds a budget kept to the same, and one broken to nothing more', () => {
     const rules = [{ kind: 'launch.ttid_ms', max: 2000 }];
     const one = { ...judge(run('r', [1100]), { least: 5, rules }), comparisons: [] };
