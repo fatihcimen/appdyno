@@ -19,6 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /// The features of one device, as they stand on it, to be changed and saved.
+NS_SWIFT_UI_ACTOR
 @interface MVLighterSheet : NSObject
 /// Of a device as the hub lists it; it reads until the parent has told how each stands.
 - (instancetype)initWithDevice:(NSDictionary *)device NS_DESIGNATED_INITIALIZER;
