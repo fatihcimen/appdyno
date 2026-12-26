@@ -280,6 +280,10 @@ static void checkLanes(MVHub *hub, MVToolsPane *tools) {
   [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:NULL];
   NSString *page = [folder stringByAppendingPathComponent:@"index.html"];
   for (NSString *file in @[page, [folder stringByAppendingPathComponent:@"run.json"]]) [@"{}" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  // a lane that says something before it leases a device has a row by its number, which kept it to the run's end
+  [tools.poolPane heard:@{@"started": @YES}];
+  [tools.poolPane heard:@{@"text": @"[lane 1] waiting for a device\n[lane 1] C1:\n[C1]   starting a.flow\n"}];
+  MVCheck(@"lanes: a lane's row goes by the device it leased, also where it spoke before", [wordsOf(hub) containsString:@"|C1|starting a.flow"] && ![wordsOf(hub) containsString:@"lane 1"], wordsOf(hub));
   [hub showClients:@{@"run": @{@"name": @"lanes", @"started": @YES, @"command": @"appdyno test /My Flows --parallel --device pool:ios:2"}}];
   // lines come in pieces, a lane's split across two
   [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"[lane 1] C1:\n[C1]   starting a.flow\n[lane 2] C"}}];

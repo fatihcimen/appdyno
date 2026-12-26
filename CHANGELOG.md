@@ -102,6 +102,7 @@
 - In AI Clients, a client removed or updated while its **Test** runs keeps what was done and **Undo**. The test's words took their place.
 - **Views** reads the screen a measure ended on. It stayed at "Not read while a measure runs" until the screen changed.
 - In Tools, a dashboard that was written showed two buttons named Open. The one that writes it is **Create** now. A run that took no second no longer says "0 s", and a pool being read shows a spinner.
+- In **Tools**, a lane that said something before it had a device is called by that device once it has one. It was called `lane 1` until the run's end.
 - A refusal at the foot of the Network window takes the width the window has. It wrapped at the Inspector's 264 points, in five lines of a wide window.
 - A capture that begins lists none of the requests of the one before. Until its first read the old list stood, and a socket chosen in it was asked of the new capture: "no request 0: this capture has 0" was left at the window's foot.
 - A WebSocket or a stream still open is followed on its card in the Network window: it says "Open for 6.1 s" as the list does, its **Messages** tab counts what came since, and **All** and a group count it once. The card stayed at "In flight for 0.3 s" with the messages of that moment, and **All** said 2 over one request.
