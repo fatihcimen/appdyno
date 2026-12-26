@@ -10,7 +10,7 @@ export const readScreen = ({ screen, find }: Pick<Pieces, 'screen' | 'find'>) =>
     name: 'read_screen',
     title: 'Read screen',
     description:
-      'Read the screen as text. Returns each element of the accessibility tree as ref role "label" x,y flags; views: the native view hierarchy instead, a Flutter debug build\'s widgets too, or with selector one view and its constraints. selector: only its matches, with state, value and bounds. Assert: check_element; pixels: take_screenshot; audits, visual diffs: check_screen; inside web views: inspect_app. Rows alike fold under a header; refs hold across scrolls. raw: every node as data.',
+      'Read the screen as text: the accessibility tree, or with views the native view hierarchy. Actions already answer with it: read only what none has shown. Assert or wait: check_element; looks: take_screenshot; a web view: inspect_app. Returns ref role "label" x,y flags, a line each.',
     words: {
       selector: `only these, ${AIM.selector}`,
       raw: 'every node as data',
@@ -28,7 +28,7 @@ export const checkElement = ({ wait_for: wait, assert }: Pick<Pieces, 'wait_for'
   mergeOp({
     name: 'check_element',
     title: 'Check or wait for an element',
-    description: `Assert or wait for one element, touching nothing: that it exists, is absent, has a text, is enabled, checked, selected or focused, or moves; expect: false turns it round. It looks once, or with timeoutMs waits until the check holds, at most ${MAX_WAIT_MS} ms, as after a tap that loads. A look alone is read_screen's, a whole screen check_screen's. Returns one line, the screen too after a wait or with read: full; else fails with CHECK_FAILED, saying what it found.`,
+    description: `Assert or wait for one element, touching nothing: that it exists, is absent, enabled, has a text, moves. Looks once, or with timeoutMs until it holds, at most ${MAX_WAIT_MS}. Only to look: read_screen; the whole screen: check_screen. Returns a line, after a wait the screen too; fails with CHECK_FAILED and what it found.`,
     words: {
       ref: AIM.ref,
       selector: AIM.selector,

@@ -153,8 +153,8 @@ export function definePart<const N extends string, S extends z.ZodObject, O exte
 }
 
 /**
- * What a model reads of each input in the list: what it is, what it goes with, and what is taken where none is given. A
- * limit the schema holds is left out of the list, so the words say it.
+ * What each input is in full: what it goes with, its limits, and what is taken where none is given. The command line's
+ * help prints it, and a refused argument is told it; `listed.ts` has the fewer words a model reads in the list.
  */
 export type Words<S extends z.ZodObject> = { [K in keyof S['shape']]?: string };
 

@@ -10,6 +10,8 @@ import {
   DATA_LOSS_WORDS,
   DEFAULT_POLICY,
   inToolsets,
+  LISTED,
+  listedSchemaOf,
   opsFor,
   ServerContext,
   TOOLSET_NAMES,
@@ -211,7 +213,14 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(46_700);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(32_650);
+  // what a client hands its model of it: no title and no hint, which are for the person and the client
+  const read = tools.map(({ name, description, inputSchema }) => ({
+    name,
+    description,
+    inputSchema,
+  }));
+  expect(JSON.stringify(read).length).toBeLessThanOrEqual(30_470);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -231,26 +240,23 @@ it('keeps the tool catalog within its budget', async () => {
       type: 'string',
       enum: ['diff', 'full', 'none'],
       default: 'diff',
-      description: 'the screen after',
     },
   ]);
-  // an app of its own on these: the one selected, a condition's, and a filter of pages or of kept runs
-  expect(
-    sharedBy('app', ['use_device', 'set_device', 'inspect_app', 'compare_performance']),
-  ).toEqual([{ type: 'string', description: 'default: the selected app' }]);
-  expect(sharedBy('scenario', ['measure_performance'])).toEqual([
+  // an app of its own on these: a locale's
+  expect(sharedBy('app', ['set_device'])).toEqual([{ type: 'string' }]);
+  expect(sharedBy('scenario', ['measure_performance', 'compare_performance'])).toEqual([
     { type: 'string', description: 'kept under this name' },
   ]);
   // what a measure is kept under, what a baseline takes and what the probe does, said where a client reads them
   const measure = tools.find((t) => t.name === 'measure_performance')?.inputSchema.properties as
     Record<string, { description?: string }> | undefined;
-  expect(measure?.scenario?.description).toBe('the name a measure is kept under');
-  expect(measure?.baseline?.description).toBe(
-    "metric launch: 3 runs of the scenario, added to compare_performance's baseline",
+  expect(tools.find((t) => t.name === 'measure_performance')?.description).toContain(
+    'With scenario it judges the run and keeps it for compare_performance.',
   );
+  expect(measure?.baseline?.description).toBe("launch: 3 runs, as compare_performance's baseline");
   // as perf/shared.ts's withProbe has it: two measures put the probe in by themselves
   expect(measure?.probe?.description).toBe(
-    'iOS simulator: scroll and frames put the frame probe in the app (false: not), launch with true; it restarts the app once: open the screen again and call again',
+    'iOS simulator: frame probe, by itself for scroll, frames; restarts the app',
   );
   // a limit stays out of the catalog, but the words of a tool do not deny one
   const typeText = tools.find((t) => t.name === 'type_text');
@@ -263,29 +269,90 @@ it('keeps the tool catalog within its budget', async () => {
     tools.filter((t) => !('device' in (t.inputSchema.properties ?? {}))).map((t) => t.name),
   ).toEqual(['list_devices']);
   expect(sharedBy('device', ['use_device', 'manage_simulator'])).toEqual([
-    { type: 'string', description: 'serial, else selected' },
+    { type: 'string', description: 'serial' },
   ]);
 });
 
+/**
+ * Inputs whose name and type are the whole of it, on every tool that lists them: a model fills them unasked, and one it
+ * gets wrong is refused with the words the list left out. No other goes without a word.
+ */
+const PLAIN = new Set(
+  (
+    'overwrite limit count quality format title body app read env ' +
+    'timeoutS timeoutMs durationMs cpuWindowMs batteryWindowMs ms maxSeconds maxSwipes maxIssues ' +
+    'width x y standard configuration action retries compile dsym js metro ids ' +
+    'dryRun deviceClass envFile'
+  ).split(' '),
+);
+
 it('says of every input what it is, as a model may be shown no more than the list', async () => {
+  const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
   const [a, b] = InMemoryTransport.createLinkedPair();
-  await createServer(opsFor(new ServerContext(DEFAULT_POLICY, [])), () => undefined).connect(a);
+  await createServer(ops, () => undefined).connect(a);
   const client = new Client({ name: 'test', version: '0' });
   await client.connect(b);
   const { tools } = await client.listTools();
   const inputs = tools.flatMap((t) =>
     Object.entries(t.inputSchema.properties ?? {}).map(([name, p]) => ({
       at: `${t.name} ${name}`,
+      tool: t.name,
       name,
       words: (p as { description?: string }).description?.trim() ?? '',
     })),
   );
   // the list is read, not an empty one passed over
   expect(inputs.length).toBeGreaterThan(200);
-  expect(inputs.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
+  // by words of its own, or by its name in what its tool or another of its inputs says
+  const said = Object.fromEntries(
+    tools.map((t) => [
+      t.name,
+      [t.description, ...inputs.flatMap((i) => (i.tool === t.name ? [i.words] : []))].join(' '),
+    ]),
+  );
+  const bare = inputs.filter(
+    (i) => !i.words && !new RegExp(`\\b${i.name}\\b`).test(said[i.tool] ?? ''),
+  );
+  expect(bare.filter((i) => !PLAIN.has(i.name)).map((i) => i.at)).toEqual([]);
+  expect([...PLAIN].filter((name) => !bare.some((i) => i.name === name))).toEqual([]);
+  // and each in full where a person or a refusal reads it: the command line's help, and what a wrong one is told
+  const full = Object.values(ops).flatMap((op) =>
+    Object.entries(op.input.toJSONSchema().properties ?? {}).map(([name, p]) => ({
+      at: `${op.name} ${name}`,
+      name,
+      words: (p as { description?: string }).description?.trim() ?? '',
+    })),
+  );
+  expect(full.map((i) => i.at).sort()).toEqual(inputs.map((i) => i.at).sort());
+  expect(full.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
   // its own name again says nothing of it
   const plain = (words: string) => words.toLowerCase().replace(/^(the|an?) |[^a-z]/g, '');
-  expect(inputs.filter((i) => plain(i.words) === plain(i.name)).map((i) => i.at)).toEqual([]);
+  expect(
+    [...inputs, ...full]
+      .filter((i) => i.words && plain(i.words) === plain(i.name))
+      .map((i) => i.at),
+  ).toEqual([]);
+});
+
+it('lists an input in the full words of its op where the list has none of its own, and names none that is gone', () => {
+  const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
+  for (const [tool, words] of Object.entries(LISTED)) {
+    const op = ops[tool];
+    assert(op, tool);
+    expect(
+      Object.keys(words).filter((k) => !(k in op.input.shape)),
+      tool,
+    ).toEqual([]);
+  }
+  const tap = ops.tap_screen;
+  assert(tap);
+  const words = (op: typeof tap) =>
+    listedSchemaOf(op).properties as Record<string, { description?: string }>;
+  expect(words(tap).ref).toEqual({ type: 'string' });
+  // a tool added after the table was written is listed by its own words, what every tool shares apart
+  const added = words({ ...tap, name: 'added_after' });
+  expect(added.ref?.description).toBe('as read_screen gives it: @k3f9');
+  expect(added.device?.description).toBe('serial');
 });
 
 it("says what a model got wrong by its words: appdyno's own proxy, a devices entry, a flight recorder's actions", () => {
@@ -404,14 +471,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 16_392],
-    device: [4, 5_522],
-    apps: [4, 6_636],
-    evidence: [5, 9_009],
-    network: [1, 4_296],
-    perf: [2, 6_256],
+    core: [13, 11_469],
+    device: [4, 3_744],
+    apps: [4, 4_715],
+    evidence: [4, 5_532],
+    network: [1, 2_943],
+    perf: [2, 4_210],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_922]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 18_600]);
 });
 
 /** A page of the repository, as a reader is given it. */

@@ -262,7 +262,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture, mock and throttle an app's network traffic: read its requests, wait for one, answer or slow them. Call paths first for what each way sees on this device, then start; requests made before start are not there. It runs until stop, which takes back rules, throttle and proxy and drops what was not saved. What a way cannot see is said beside the answer. mock from a .har lets a flow run with no server. The whole device's network is set_device's. It installs no certificate. Returns requests, bounded.",
+        "Capture, mock and throttle an app's network traffic. paths tells what each way sees; then start, act, read: earlier requests are not there. stop takes back rules, throttle and proxy, and drops what save did not keep. With no server: mock from a .har. The whole device's network: set_device. Returns requests, bounded.",
       words: NETWORK_WORDS,
       input: NetworkIn,
       output: NetworkOut,

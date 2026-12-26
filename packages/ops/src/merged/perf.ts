@@ -23,7 +23,7 @@ export const measurePerformance = (
     name: 'measure_performance',
     title: 'Measure performance',
     description:
-      "Measure an app's performance by metric: startup time, jank and slow frames, CPU, or memory leaks. Use it to find what is slow, or to keep runs that compare_performance judges; a whole journey is timed by run_flow, iterations. Open the screen to measure first. launch starts the app anew, so it ends on its first screen; scroll swipes its list; the others record it as it is, or scrolling with direction. Returns numbers, findings and a trace's path; under a scenario it also judges the run.",
+      "Measure an app's performance by metric: startup time, jank and slow frames, CPU, memory leaks. With scenario it judges the run and keeps it for compare_performance. A whole journey: run_flow iterations. Open the screen first: launch starts the app anew, repeats times by mode; scroll swipes its list; the others record it for seconds. Returns numbers, findings and a trace's path.",
     words: {
       metric:
         'scroll: jank of a list; frames: why they were slow, hangs (what); cpu: top functions; heap: leaks, or a dump; snapshot: CPU, memory, frames now (also)',
@@ -84,7 +84,7 @@ export const comparePerformance = ({
     name: 'compare_performance',
     title: 'Performance baseline and gate',
     description:
-      "Performance regression gate: judge the runs measure_performance kept, against a baseline and budgets in .appdyno/perf/. Use it after a change, to learn if the app got slower: keep the good build's runs by baseline, measure the new build under the same scenario, then compare. compare only reads; why and reference replay a flow and restart the app; prune deletes old traces for good. Returns PASS, REGRESSION or INCONCLUSIVE (measure again) with the numbers, or what the action made.",
+      "Performance regression gate: did a change make the app slower? It judges the runs measure_performance kept, by a baseline and budgets. baseline the good build's runs, measure the new build under the same scenario, compare. why and reference replay a flow and restart the app; prune deletes old traces for good. Returns PASS, REGRESSION or INCONCLUSIVE (measure again) with the numbers.",
     words: {
       action:
         "baseline: add the last runs, 3 needed; budget: set kind's max, min, or check them alone; why: a regression's cause; reference: the good build, for why; functions: diff two cpu runs; query: a trace; dashboard: a page",

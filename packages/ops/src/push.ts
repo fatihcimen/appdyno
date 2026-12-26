@@ -49,7 +49,7 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
       name: 'send_push',
       title: 'Send push notification',
       description:
-        'Send the app a push notification, as its server would: a remote notification, rich notification or Live Activity, by APNs or FCM. Use it to test how the app takes one; what the app itself posted is in read_logs, source: notifications. With no type and no content it sends nothing, and lists the types this device takes and their fields. Give title, body, image and data, or payload, not both. Returns what was sent and the screen after; fails with UNSUPPORTED for a type it cannot take.',
+        'Send the app a push notification as its server would, by APNs or FCM, to test how it takes one; those it posted: read_logs. Bare, it sends nothing and lists the types this device takes, with their fields. Returns what was sent and the screen after (read).',
       words: {
         type: 'alert, background, rich, live_activity, tapped, voip, widgets',
         title: 'its title; a title or body alone is an alert',

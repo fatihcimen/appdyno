@@ -13,7 +13,7 @@ export const manageApp = ({
     name: 'manage_app',
     title: 'Manage apps',
     description:
-      "Install, stop, reset and list the apps of a device, set their permissions, or build one and run it. Starting an app is launch_app's, its files and preferences transfer_files'. uninstall and clear delete the app's data for good, so they ask the person first, as do revoke, a build and install with fresh: true. An install over the app, and stop, keep them. Returns the list, the state or what was done; build_and_run the screen after.",
+      'Install, stop, reset and list apps, set their permissions, or build one and run it. To start one: launch_app; its files and preferences: transfer_files. uninstall, clear and fresh delete its data for good and ask the person, as do revoke and a build; stop and an update keep it. Returns the list or state.',
     words: {
       action:
         'clear: its data; suspend, resume, signal, await_exit: on an iPhone; run_job: Android, a job now',
@@ -67,7 +67,7 @@ export const transferFiles = ({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and a device: download or upload an app's data, look into a part of it, or add photos. push replaces all the app's data and stops it, so it asks the person first: pull before it if the old data matters. For one value or table, prefs and sql are quicker. A preference set here goes back at the session's end, as media on Android does. app may be an App Group, group.… Installing an .apk or .ipa is manage_app's. Returns what moved or was read.",
+      "File transfer between this Mac and a device: download or upload an app's data, look into it, or add photos. push replaces all the app's data and asks the person: pull first to keep the old. One value or table: prefs, sql. Preferences go back at the session's end. To install: manage_app. Returns what moved or was read.",
     words: {
       action:
         'pull: all data to folder path; push: folder path in its place; media: photos, videos, vCards at path; list: files, sizes; prefs; sql: tables',
@@ -112,7 +112,7 @@ export const inspectApp = ({
     name: 'inspect_app',
     title: 'Inside an app',
     description:
-      "Reach inside an app where read_screen cannot see: a web view's page, a React Native app's console, or an iPhone with no test runner. web_ is for web views of a simulator or a debuggable Android app, rn_ for a debug app by Metro on this Mac, ax_ for an iPhone by its accessibility service. A native element is tap_screen's. web_click, web_eval, rn_reload and ax_press act on the app, and nothing puts that back. Returns the listing, the value or what was done.",
+      "Reach inside an app where read_screen cannot: web_, a web view's page (simulator, debuggable Android); rn_, a React Native debug app by Metro; ax_, an iPhone with no test runner. A native element: tap_screen. web_click, web_eval, rn_reload and ax_press act on the app, with no undo. Returns the listing or value.",
     words: {
       action:
         'web_elements: the DOM, at tap coordinates; web_measure: box, style; rn_logs: the JS console; ax_press: asks the person',
