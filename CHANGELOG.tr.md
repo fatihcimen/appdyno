@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- `capture_network` `check`, cihaz bir süre appdyno'nun proxy'sine ulaşamadıysa, `after` ile ancak o aradan sonra başlamış bir isteğin ardından geçiyor. Aradan önce başlayıp sonra biten bir istek verildiğinde, uygulamanın o arada sordukları hiçbir listede olmadığı hâlde `absent` ve `count` geçiyordu.
 - `has=path=value`; bir `check`'te, bir `read`'de, bir flow'un `request` adımında ve bir kuralda, programların tam tutamayacağı kadar uzun bir sayıyı da buluyor, 19 haneli bir sipariş numarası gibi: `order.id=1234567890123456789`. Yuvarlanmış sayıyla karşılaştırılıyordu; bir denetim onu hiç bulmuyor, `absent` tam da onu taşıyan istekte geçiyor, bir kural da o isteği almıyordu.
 - Bir yakalamadan kaydedilen HAR dosyası, içindeki değerler gizlendikten sonra da bir gövdenin yalnızca bir parçasının saklandığını söylüyor. Dosya bunu yalnızca gövdenin uzunluğundan anlatıyor, bir değerin gizlenmesi de o uzunluğu değiştiriyordu; o dosyada `absent` ile yapılan bir denetim, hiç saklanmamış olanın üzerinden geçebiliyordu.
 - `capture_network` `check`, bir HAR dosyasında gövdesi ya da başlıkları yazılmamış bir istekten sonuç çıkarmıyor ve neyin eksik olduğunu söylüyor. Dosya boyut vermediğinde, başka bir programın yazdığı ya da `bodies` olmadan yapılmış bir yakalamadan kaydedilen dosyada olduğu gibi, bunlar hiç yokmuş sayılıyor, `absent` ve `count: 0` geçiyordu.
