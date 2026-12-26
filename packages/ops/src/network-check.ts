@@ -231,6 +231,18 @@ async function awaitCount(
       'CHECK_FAILED',
       'contains, method, status or after leaves such requests out; a body is kept to 4 MB',
     );
+  // a saved address has dots where a value was hidden: one asked for that is hidden so may be what stood there
+  const shown = contains && clean(`?${contains}`).slice(1);
+  const masked =
+    shown === contains
+      ? []
+      : scoped.filter((e) => fits(e, { ...w, contains: shown }) && !fits(e, { contains }));
+  if (masked.length > 0)
+    throw new ToolError(
+      `${some(masked.length)} ${masked.length === 1 ? 'has a value of its address' : 'have a value of their address'} hidden, and may have ${shown ?? ''}: ${named(masked, clean)}`,
+      'CHECK_FAILED',
+      'method, status or after leaves such requests out; a capture that runs has the address whole',
+    );
   if (fit.length === n) return { found: fit, beside };
   if (fit.length === 0) return missed(from, { scoped, beside }, w, has, clean);
   throw new ToolError(
