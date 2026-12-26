@@ -84,6 +84,12 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       res.end('plain');
       return;
     }
+    if (req.url === '/long') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.write(`data: one\n\ndata: ${'x'.repeat(1_200_000)}`);
+      setTimeout(() => res.end(' tail\n\ndata: three\n\n'), 200);
+      return;
+    }
     if (req.url === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       res.end('data: {"plan":"free"}\n\n');
@@ -232,6 +238,23 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     expect(lacking(sent, await folderDetail(h, 0), 'request')).toBe(
       'its request body was not kept',
     );
+  });
+
+  it('says an event longer than it holds by its start, and that it was kept in part', async () => {
+    rmSync(join(dir, 'log.jsonl'), { force: true });
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [] }));
+    await promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/long`], {
+      env: { ...process.env, APPDYNO_NET_DIR: dir },
+      timeout: 30_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const h = { via: 'probe' as const, dir, log: join(dir, 'log.jsonl') };
+    const { entries } = await readCaptured(h);
+    const [stream] = entries;
+    if (!stream) throw new Error('no request');
+    const detail = await folderDetail(h, 0);
+    expect(detail?.messages?.map((m) => m.text?.slice(0, 5))).toEqual(['one', 'xxxxx', 'three']);
+    expect(lacking(stream, detail, 'response')).toBe('1 of its 3 messages were kept in part');
   });
 
   it('holds a request longer where a person asks, and lets it go at its new time, no sooner', async () => {

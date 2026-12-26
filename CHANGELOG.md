@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- On a simulator, an event of a stream longer than 1 MB is listed by its start and said to be kept in part. It was left out of the messages and of their count, so that `check` with `absent` passed without it.
 - On a simulator, a request whose body the app sends as a stream of no stated length is no longer read as one that sent nothing: `check` with `absent` passed on what it had not seen, and now says that the body was not kept.
 - `capture_network` `mock` with `from` a HAR file, and a flow's, names the requests whose answer the file holds only a part of, or no body of. A body cut where a capture stops keeping one was answered as if it were all, and one left out as an empty one, with no word of it.
 - `capture_network` `send` and `release` refuse an edit that holds `•••`, which stands in an answer for a value it hides. A header, a query or a body copied from an answer went to the server with those dots in place of the token, and came back as a 401 that said nothing of why. What is not edited goes as the app sent it, as before.
