@@ -61,6 +61,7 @@ private func named(_ found: [String]) -> [String] {
     let question = AuditAsk(
       question: "Update the baseline file?", says: lines.joined(separator: "\n"), act: "Update",
       actName: "auditBaselineWrite", cancelName: "auditBaselineCancel", returns: false)
-    ask(question) { [weak self] in self?.writeBaseline() }
+    // the file it named, and not the one of an app that was checked while it stood
+    ask(question) { [weak self] in self?.writeBaseline(preview.file) }
   }
 }

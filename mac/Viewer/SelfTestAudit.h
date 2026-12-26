@@ -8,5 +8,7 @@ NSDictionary *MVAuditOf(NSUInteger count);
 /// `audit` with its head as the parent gives it, WCAG 2.2 AA's 55 criteria tested on this screen: the tool's own first
 /// line, and its numbers, `fresh` of them new since a baseline file where that is not below 0.
 NSDictionary *MVAuditCounted(NSDictionary *audit, NSUInteger failed, NSUInteger person, NSUInteger tested, NSInteger fresh);
+/// Update writes the file its question named, whatever app is in front by then.
+void MVCheckAuditAsked(MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *file);
 
 NS_ASSUME_NONNULL_END
