@@ -2,6 +2,7 @@
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { INSTALL, pathIn, type Lang } from '../../site.ts';
+import Cups from '../shop/Cups.astro';
 import Ask from '../site/Ask.astro';
 import Install from '../site/Install.astro';
 
@@ -17,6 +18,8 @@ const { lang, t, h } = Astro.props;
 <section class="close">
   <div class="wrap inner">
     <h2 data-perch>{h.close.title}</h2>
+    {/* the shop's cups, on the edge of the page's foot */}
+    <div class="cups" aria-hidden="true"><Cups /><Cups /></div>
     <div class="steps">
       <p>{h.close.sub}</p>
       <Install t={t} command={INSTALL} />
@@ -29,6 +32,7 @@ const { lang, t, h } = Astro.props;
 <style>
   .close {
     padding-block: var(--section);
+    overflow: hidden;
     background: var(--shop);
     color: var(--shop-ink);
   }
@@ -37,6 +41,23 @@ const { lang, t, h } = Astro.props;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     gap: var(--s-6) var(--s-8);
     align-items: start;
+    position: relative;
+  }
+  .cups {
+    position: absolute;
+    left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    bottom: calc(var(--section) * -1);
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .cups :global(svg) {
+    width: 60px;
+    height: 122px;
+  }
+  /* the second stack is two cups lower */
+  .cups :global(svg:last-child) {
+    margin-bottom: -30px;
   }
   h2 {
     font-size: clamp(3rem, 1.6rem + 6vw, 6rem);
@@ -62,6 +83,9 @@ const { lang, t, h } = Astro.props;
   @media (max-width: 900px) {
     .inner {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .cups {
+      display: none;
     }
   }
 </style>

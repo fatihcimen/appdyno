@@ -7,7 +7,7 @@ export const tr: StartWords = {
   description:
     'appdyno’yu {names} için, komut satırı, TypeScript kütüphanesi ya da Mac uygulaması olarak kurun ve bir cihaz hazırlayın.',
   heading: 'Başlayın',
-  sub: 'Üç adım, birkaç dakika. Node 22 ya da daha yenisi olan bir Mac (yalnızca Android için Linux da olur) ve kullanılacak bir cihaz gerekir.',
+  sub: 'Üç adım, birkaç dakika. Node 22 ya da üzeri kurulu bir Mac (yalnızca Android için Linux da olur) ve bir cihaz gerekir.',
   other: 'Yapay zekâ istemcisi olmadan',
   otherSub: 'Aynı araçlar; terminalden, TypeScript’ten ya da bir pencereden.',
   ways: {
@@ -22,24 +22,25 @@ export const tr: StartWords = {
       'Bir simulator ya da emulator başlatın veya bir telefon bağlayın ve sorun:',
     ],
     first: 'Bu cihazı ilk kez mi kullanıyorsunuz? Önce hazırlayın',
-    dry: 'Değişiklik önce gösterilir, hiçbir yere yazılmaz:',
+    dry: 'Hiçbir şeyi değiştirmeden ne yapacağını görmek için:',
     ask: 'Cihazları listele, sonra uygulamamı aç ve ekranda ne olduğunu söyle.',
     each: 'Ya da istemcinizi elle ayarlayın',
-    works: '{every} ile denendi. {untried} ve diğerleri çalışmalı, denenmedi.',
+    works:
+      '{every} ile denendi. {untried} ve diğerlerinin de çalışmasını bekliyoruz, ama henüz denemedik.',
     any: 'Başka bir istemci: bunu sunucu listesine ekleyin.',
-    guide: 'Her istemci, adım adım',
+    guide: 'Her istemci için adımlar',
   },
   cli: {
     text: 'Her araç bir komut; flow’lar CI’da model olmadan çalışır.',
     link: 'Komut satırının tüm ayrıntıları',
   },
   library: {
-    text: 'Her araca tipli çağrılar; kendi betikleriniz ve testleriniz için.',
+    text: 'Her araca tipli çağrılar; kendi script’leriniz ve testleriniz için.',
     link: 'Kütüphanenin tüm ayrıntıları',
   },
   mac: {
     text: 'Her cihaz tek pencerede, terminal gerekmez. Seçtiğiniz yapay zekâ istemcilerini bağlar.',
-    needs: 'Apple silicon, macOS 13.5 ya da daha yenisi.',
+    needs: 'Apple silicon ve macOS 13.5 ya da üzeri gerekir.',
     download: 'Ya da .dmg’yi indirin',
     link: 'Mac uygulamasını gezin',
   },

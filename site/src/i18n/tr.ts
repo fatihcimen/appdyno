@@ -46,7 +46,7 @@ export const tr: Words = {
     copyLabel: 'Komutu kopyala',
     copyAsk: 'Soruyu kopyala',
     needs:
-      'Node 22 ya da daha yenisi olan bir Mac’te. Hangi yapay zekâ uygulamanıza bağlanacağını sorar. Aradaki dil MCP: ajanlara araç vermenin açık standardı.',
+      'Node 22 ya da üzeri kurulu bir Mac’te. Hangi yapay zekâ uygulamanıza bağlanacağını sorar. Bağlantı MCP ile kurulur: yapay zekâ uygulamalarına araç bağlamanın açık standardı.',
   },
   verdict: {
     label: 'Sonuç',
@@ -54,7 +54,7 @@ export const tr: Words = {
     running: 'Çalışıyor',
     passed: 'Geçti',
     crash: 'Çökme yeniden üretildi',
-    expected: 'Beklendiği gibi başarısız',
+    expected: 'Beklenen başarısızlık',
     regression: 'Gerileme bulundu',
     inconclusive: 'Karar verilemedi',
     unsupported: 'Desteklenmiyor',

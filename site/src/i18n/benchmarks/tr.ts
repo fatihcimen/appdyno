@@ -7,14 +7,15 @@ export const tr: BenchWords = {
   description:
     'Dört tür cihazda her çağrının süresi, depolarının derlediği gibi ölçülen açık kaynak uygulamalar ve uzun oturumlar; her biri tarihiyle.',
   heading: 'Ölçümler',
-  sub: 'Her sayının yanında neyin, hangi cihazda ve ne zaman çalıştırıldığı yazar.',
+  sub: 'Bir simulator’ın ekranını okumak {read} sürer. Bir dokunuş {tap} sürer; bunun çoğu uygulamanızın durulmasını beklemektir.',
   speed: { title: 'Bir çağrı ne kadar sürer' },
-  apps: { title: 'Gerçek uygulamalar, ölçülmüş', link: 'Performansı ölçmek' },
+  apps: { title: 'Gerçek uygulamalarda ölçtük', link: 'Performans ölçümü' },
   run: {
-    sub: 'Her çağrı gerçek uzunluğunda. Bir cihaz seçin, sonra çalışmalarını izleyin.',
+    sub: 'Çubuklar gerçek süreyle ilerler. Bir cihaz seçip izleyin.',
     go: 'Gerçek hızında çalıştır',
     device: 'Cihaz',
   },
   method: 'Nasıl çalıştırıldı',
   table: 'Aynı süreler, tablo olarak',
+  long: 'Yarım saat süren oturumlarda ne oldu',
 };

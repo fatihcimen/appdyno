@@ -9,5 +9,7 @@ export const GAUGE = 'appdyno:gauge';
 export const HOP = 'appdyno:hop';
 /** Something broke. */
 export const BROKE = 'appdyno:broke';
+/** Whoever broke the app asked to watch an agent find why. */
+export const WATCH = 'appdyno:watch';
 /** The bug was fixed, or the fix taken out: the event's detail says whether it is in. */
 export const FIX = 'appdyno:fix';

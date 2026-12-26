@@ -25,12 +25,7 @@ const { asks } = h;
       {
         asks.items.map((item, i) => (
           <details name="ask" open={i === 0}>
-            <summary>
-              <span>{item.ask}</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" />
-              </svg>
-            </summary>
+            <summary>{item.ask}</summary>
             <div class="answer">
               <p>{item.answer}</p>
               <p class="by">
@@ -69,30 +64,12 @@ const { asks } = h;
     color: var(--ink);
   }
   summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--s-4);
     padding-block: var(--s-3);
     font: 800 clamp(1.375rem, 1.1rem + 1.3vw, 2.125rem) / 1.18 var(--f-display);
     letter-spacing: -0.02em;
     color: var(--ink-2);
-    cursor: pointer;
-    list-style: none;
     text-wrap: balance;
     transition: color var(--d-1) var(--ease);
-  }
-  summary svg {
-    flex: none;
-    width: 24px;
-    color: var(--link);
-    transition: rotate var(--d-2) var(--ease);
-  }
-  details[open] summary svg {
-    rotate: 45deg;
-  }
-  summary::-webkit-details-marker {
-    display: none;
   }
   summary:hover,
   details[open] summary {

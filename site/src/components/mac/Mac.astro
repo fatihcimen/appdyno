@@ -5,6 +5,7 @@ import { mac } from '../../i18n/mac/index.ts';
 import Page from '../../layouts/Page.astro';
 import { MAC_APP, pathIn, type Lang } from '../../site.ts';
 import Install from '../site/Install.astro';
+import Device from '../shop/Device.astro';
 import { PICTURES, RECORDINGS } from './pictures.ts';
 
 interface Props {
@@ -16,6 +17,9 @@ const m = mac[lang];
 const { files, parts } = RECORDINGS.hub;
 // where each part of the window stands, for the light the tour puts on it
 const places = parts.map(([x, y, w, h], i) => `--x${i + 1}:${x};--y${i + 1}:${y};--w${i + 1}:${w};--h${i + 1}:${h}`).join(';');
+const BREW = 'brew install --cask fatihcimen/appdyno/appdyno';
+/** The phones on the shelf the page ends with. */
+const ROW = [1, 3, 1, 3, 1, 3, 1] as const;
 const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
 ---
 
@@ -34,10 +38,10 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
             {m.download}
           </a>
         </p>
-        <p class="small">{m.needs}</p>
+        <p class="small">{m.dmg} {m.needs}</p>
         <p class="or">{m.brew}</p>
-        <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
-        <p class="small">{m.dmg}</p>
+        <Install t={t} command={BREW} />
+        <p class="small">{m.clients}</p>
       </div>
     </div>
 
@@ -110,6 +114,22 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
         <figcaption class="provenance">{m.selfTest}</figcaption>
       </figure>
     </div>
+  </section>
+
+  {/* the page's close: a shelf of phones, as the title has it, and the ways to get it once more */}
+  <section class="end" aria-labelledby="end">
+    <div class="wrap last">
+      <h2 id="end">{m.end.title}</h2>
+      <div class="ways">
+        <p class="sub">{m.end.sub}</p>
+        <p class="go">
+          <a class="btn" href={MAC_APP}>{m.download}</a>
+          <a href={pathIn(lang, '/start/')}>{t.nav.start}</a>
+        </p>
+        <Install t={t} command={BREW} />
+      </div>
+    </div>
+    <div class="wrap row" aria-hidden="true">{ROW.map((kind) => <Device kind={kind} />)}</div>
   </section>
 </Page>
 
@@ -329,6 +349,53 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
   }
   figcaption {
     margin-top: var(--s-3);
+  }
+  .end {
+    --focus: var(--shop-link);
+    padding-top: var(--section);
+    background: var(--shop);
+    color: var(--shop-ink);
+    overflow: hidden;
+  }
+  .last {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: start;
+  }
+  .last h2 {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .ways {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+  }
+  .go a:not(.btn) {
+    color: var(--shop-link);
+    font-weight: 700;
+  }
+  /* one plank from edge to edge, and as many phones as the page is wide for */
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--s-5);
+    height: 236px;
+    margin-top: var(--s-7);
+    overflow: hidden;
+    background: linear-gradient(var(--counter) 0 0) bottom / 100% 24px no-repeat;
+  }
+  .row :global(svg) {
+    width: 124px;
+    height: 212px;
   }
   /* beside the window where there is room, so that a part and its name are seen together */
   @media (min-width: 1000px) {

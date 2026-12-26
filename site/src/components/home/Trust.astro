@@ -11,8 +11,9 @@ interface Props {
 const { lang, h } = Astro.props;
 const { trust } = h;
 const speed = readmeTable(lang, HEADINGS.speed[lang]);
-// two rows of the README's speed table: reading the screen, and a tap, on each kind of device
-const rows = speed.rows.filter((_, i) => i === 0 || i === 2);
+// two calls of the README's speed table, reading the screen and a tap, and a row for each kind of device
+const calls = speed.rows.filter((_, i) => i === 0 || i === 2);
+const devices = speed.head.slice(1).map((device, i) => ({ device, times: calls.map((call) => call[i + 1] ?? '') }));
 const latest = releases(lang)[0];
 const firstSentence = (text: string) => /^.+?\.(?=\s|$)/.exec(text)?.[0] ?? text;
 const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
@@ -38,25 +39,26 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
     <div class="facts">
       <div>
         <h3>{trust.speed}</h3>
-        <div class="scroll" role="region" aria-label={trust.speed} tabindex="0">
-          <table>
-            <thead>
-              <tr>{speed.head.map((cell) => <th scope="col">{cell}</th>)}</tr>
-            </thead>
-            <tbody>
-              {
-                rows.map(([call, ...cells]) => (
-                  <tr>
-                    <th scope="row">{call}</th>
-                    {cells.map((cell, i) => (
-                      <td data-on={speed.head[i + 1]}>{cell}</td>
-                    ))}
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-        </div>
+        <table>
+          <thead>
+            <tr>
+              <td></td>
+              {calls.map(([call]) => <th scope="col">{call}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {
+              devices.map(({ device, times }) => (
+                <tr>
+                  <th scope="row">{device}</th>
+                  {times.map((time) => (
+                    <td>{time}</td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
         <p class="provenance" set:html={inline(speed.before)} />
         <p><a href={pathIn(lang, '/benchmarks/')}>{trust.benchmarks}</a></p>
       </div>
@@ -159,35 +161,39 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .scroll {
-    max-width: 100%;
-    overflow-x: auto;
-  }
   table {
+    width: 100%;
     border-collapse: collapse;
-    font-size: var(--t-small);
     font-variant-numeric: tabular-nums;
   }
   th,
   td {
-    padding: var(--s-2) var(--s-3);
+    padding: var(--s-2) 0 var(--s-2) var(--s-4);
     text-align: right;
-    white-space: nowrap;
   }
   th:first-child {
     padding-left: 0;
     text-align: left;
+    font-weight: 500;
   }
   thead th {
+    vertical-align: bottom;
+    font-size: var(--t-small);
     font-weight: 500;
     color: var(--ink-3);
+  }
+  /* the README begins a call's name with a small letter, as in the middle of a sentence */
+  thead th::first-letter {
+    text-transform: uppercase;
   }
   tbody tr {
     border-top: 1px solid var(--line);
   }
-  td {
+  tbody td {
     color: var(--ink);
+    font-size: 1.125rem;
     font-weight: 700;
+    white-space: nowrap;
   }
   time {
     color: var(--ink-3);
@@ -198,38 +204,9 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  /* four columns are more than a phone has: each call has its devices under it */
   @media (max-width: 600px) {
     .stays {
       padding-inline: var(--s-5);
-    }
-    .scroll,
-    table,
-    tbody,
-    tbody tr,
-    tbody th,
-    td {
-      display: block;
-      width: 100%;
-    }
-    thead {
-      display: none;
-    }
-    tbody tr {
-      padding-block: var(--s-3);
-    }
-    th:first-child {
-      padding-top: 0;
-    }
-    td {
-      display: flex;
-      justify-content: space-between;
-      padding: var(--s-1) 0;
-    }
-    td::before {
-      content: attr(data-on);
-      color: var(--ink-2);
-      font-weight: 400;
     }
   }
 </style>

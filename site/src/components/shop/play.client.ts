@@ -1,4 +1,4 @@
-import { BROKE, FIX, HOP } from '../mascot/signals.ts';
+import { BROKE, FIX, HOP, WATCH } from '../mascot/signals.ts';
 import { priceIn } from './price.ts';
 import { countOf, dueOf, opened, tap, type Shop, type Tap, type Till } from './till.ts';
 
@@ -7,7 +7,10 @@ import { countOf, dueOf, opened, tap, type Shop, type Tap, type Till } from './t
  * the till beside it prints are drawn from what it says. The dragon hops when an order is placed, and coughs when the app dies.
  */
 
-type Slips = Record<'start' | 'cart' | 'ready' | 'placed' | 'dead' | 'fixed', [string, string]>;
+type Slips = Record<
+  'start' | 'mended' | 'cart' | 'ready' | 'placed' | 'dead' | 'fixed',
+  [string, string]
+>;
 
 for (const play of document.querySelectorAll<HTMLElement>('[data-play]')) {
   const $ = <T extends HTMLElement>(selector: string) => play.querySelector<T>(selector);
@@ -25,7 +28,9 @@ for (const play of document.querySelectorAll<HTMLElement>('[data-play]')) {
     const most = Math.max(0, ...Object.values(now.cart));
     if (most >= shop.discounts.length) return 'ready';
     if (countOf(now.cart)) return 'cart';
-    return now.under.length ? undefined : 'start';
+    if (now.under.length) return undefined;
+    // back at the shop's door with the fix in, there is nothing left to break
+    return now.fixed ? 'mended' : 'start';
   };
 
   let said = '';
@@ -121,6 +126,9 @@ for (const play of document.querySelectorAll<HTMLElement>('[data-play]')) {
     const button = event.target instanceof Element ? event.target.closest('[data-on]') : null;
     if (!(button instanceof HTMLElement)) return;
     go({ on: button.dataset['on'], id: Number(button.dataset['id'] ?? 0) } as Tap);
+  });
+  $('[data-slip-watch]')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent(WATCH));
   });
   // the fix a visitor puts in further down the page is in the phone too
   document.addEventListener(FIX, (event) => {
