@@ -39,7 +39,7 @@ class SettingsScriptTest {
             getprop() { echo $sdk; }
             dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 $front t13068}"; }
             cmd() { echo priority=0; echo com.oem.home/.Launcher; }
-            settings() { echo "settings ${'$'}*" >&3; }
+            settings() { if [ "${'$'}1" = get ]; then echo ${'$'}stands; else echo "settings ${'$'}*" >&3; fi; }
             timeout() { echo "timeout ${'$'}1" >&3; shift; "${'$'}@"; }
             am() { echo "am ${'$'}1 ${'$'}2" >&3; }
             input() { echo "input ${'$'}*" >&3; }
@@ -67,6 +67,17 @@ class SettingsScriptTest {
     fun aTurnUndoneToTheSensorIsPutBackAsBefore() {
         val turn = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
         assertEquals(SettingsScript.restoreTurn(turn), SettingsScript.undoTurn(turn))
+    }
+
+    @Test
+    fun aTurnUnderAHostsIsUndoneOnceThatHostPutItsOwnBack() {
+        val before = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        val found = listOf("user_rotation" to "0", "accelerometer_rotation" to "0")
+        val back = SettingsScript.undoTurnOver(found, before)
+        val puts = listOf("settings put system user_rotation 1", "settings put system accelerometer_rotation 0")
+        assertEquals(puts, ran("stands=0; $back", "dev.appdyno.fixture/.ListActivity"))
+        assertEquals(emptyList<String>(), ran("stands=1; $back", "dev.appdyno.fixture/.ListActivity"))
+        assertEquals("true", SettingsScript.undoTurnOver(listOf("user_rotation" to "1; reboot"), before))
     }
 
     @Test
