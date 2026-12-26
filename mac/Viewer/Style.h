@@ -57,6 +57,7 @@ NSColor *MVRed(void);
 NSColor *MVAgent(void);
 /// What is chosen, and the one thing a person came to press.
 NSColor *MVAccent(void);
+NSColor *MVFill(void);
 NSColor *MVFillFrom(void);
 NSColor *MVFillTo(void);
 /// What stands out on the accent's own gradient, in either look.
@@ -83,10 +84,10 @@ NSColor *MVSurfaceFill(void);
 NSColor *MVRule(double alpha);
 BOOL MVIsDark(NSAppearance *look);
 
-/// A symbol in its own ink: AppKit dims a template in a window behind others, and leaves this as it is.
 /// The system's symbol of that name, and where this Mac's system has none yet, the older one that says the same: asked by
 /// the name alone, a tab, a menu's item and a state's card had nothing on them there.
 NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says);
+/// A symbol in its own ink: AppKit dims a template in a window behind others, and leaves this as it is.
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight);
 /// A symbol drawn by itself: in a window behind others AppKit fades every image in the bar, whatever its ink, and not this.
 @interface MVInk : NSView
@@ -102,11 +103,11 @@ NSString *_Nullable MVLastAnnounced(void);
 /// One small spring for something found: nothing for a person who asked for less motion.
 /// Once, from this scale to its own, about its centre.
 void MVPulse(NSView *view, double scale);
-/// A spring that comes to rest, and where the system has none, below macOS 14, the same move eased.
 /// The curve of what appears, moves or turns on under a person's hand: fast at once, and long in settling.
 CAMediaTimingFunction *MVSettles(void);
 /// The last of its size as it appears, from this scale to its own about its centre, with no bounce.
 void MVComeForward(NSView *view, double scale, double seconds);
+/// A spring that comes to rest, and where the system has none, below macOS 14, the same move eased.
 CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce);
 /// Whether a person has left motion on.
 BOOL MVMoves(void);

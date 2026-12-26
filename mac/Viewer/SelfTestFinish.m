@@ -38,6 +38,42 @@ static void checkShadows(void) {
   MVCheck(@"frame: a device's shadow falls below it, darker on a dark stage", down && ![said[0] isEqual:said[1]], [said componentsJoinedByString:@"; "]);
 }
 
+/// How far the strongest colour a view draws stands from a grey, from 0 to 1: a dark grey with a little blue in it is one
+/// still, where a saturation would call it a colour.
+static double colourOf(NSView *view) {
+  NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
+  [view cacheDisplayInRect:view.bounds toBitmapImageRep:rep];
+  double most = 0;
+  for (NSInteger y = 0; y < rep.pixelsHigh; y += 2)
+    for (NSInteger x = 0; x < rep.pixelsWide; x += 2) {
+      NSColor *at = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      double parts[] = {at.redComponent, at.greenComponent, at.blueComponent};
+      most = MAX(most, (MAX(MAX(parts[0], parts[1]), parts[2]) - MIN(MIN(parts[0], parts[1]), parts[2])) * at.alphaComponent);
+    }
+  return most;
+}
+
+/// A button that cannot be pressed has no colour, whichever kind it is, and one that can has its own.
+static void checkDisabled(void) {
+  NSMutableArray<NSString *> *lit = [NSMutableArray array], *pale = [NSMutableArray array];
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    MVAccentButton *remove = MVPlacePrimary(@"Remove", @"finishRemove", NSApp, @selector(terminate:));
+    remove.hasDestructiveAction = YES;
+    NSDictionary<NSString *, NSButton *> *kinds = @{@"main": MVPlacePrimary(@"Save", @"finishSave", NSApp, @selector(terminate:)),
+                                                    @"tinted": MVPlaceMain(@"Open", @"finishOpen", NSApp, @selector(terminate:)),
+                                                    @"destructive": remove};
+    for (NSString *kind in kinds) {
+      NSButton *button = kinds[kind];
+      button.appearance = [NSAppearance appearanceNamed:look];
+      if (colourOf(button) < 0.1) [pale addObject:kind];
+      button.enabled = NO;
+      double most = colourOf(button);
+      if (most > 0.06) [lit addObject:[NSString stringWithFormat:@"%@ %.2f", kind, most]];
+    }
+  }
+  MVCheck(@"buttons: one that cannot be pressed is plain, whichever kind it is", !lit.count && !pale.count, [NSString stringWithFormat:@"still coloured: %@; pale while pressed: %@", [lit componentsJoinedByString:@", "], [pale componentsJoinedByString:@", "]]);
+}
+
 /// A list of lines at each size of text: its row's words at the pane's size, chosen or not, and its method whole.
 static void checkLines(void) {
   NSMutableArray<NSString *> *small = [NSMutableArray array], *cut = [NSMutableArray array];
@@ -76,5 +112,6 @@ static void checkLines(void) {
 void MVCheckFinish(void) {
   checkOwnBar();
   checkShadows();
+  checkDisabled();
   checkLines();
 }
