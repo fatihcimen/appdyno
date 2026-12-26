@@ -170,6 +170,8 @@ static void keepSent(NSMutableDictionary *detail, NSData *sent, int64_t size, NS
   NSString *type = [request valueForHTTPHeaderField:@"Content-Type"];
   NSData *text = readable(request, sent, &unread);
   if (keepBody(detail, @"request", text, size, type) && text != sent) detail[@"requestOpened"] = @YES;
+  // one that came by a stream of no stated length went on unread: its size is not known either
+  if (!sent && !size && request.HTTPBodyStream) detail[@"unsaid"] = @[@"request"];
 }
 
 /// All an upload's stream holds.
