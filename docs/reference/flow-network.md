@@ -120,7 +120,17 @@ It slows this app alone. `setting network 3g` slows the whole device, as far as 
 
 ## Checking requests
 
-While a capture by the network probe runs, a step's warnings name the requests its action began in one line, by their ids, with those that failed: `requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)`. A request counts as failed when the server refused it (4xx, 5xx) or it failed on its way; one the app itself gave up does not. One that failed under a step and was not its action's, as one begun before it, has a line of its own: `network: POST api.example.com/v1/pay 500 (id 44, before this action)`.
+While a capture by the network probe runs, a step's warnings name the requests its action began, by their ids, and those that failed:
+
+```
+requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
+```
+
+A request counts as failed when the server refused it (4xx, 5xx) or it failed on its way. One the app itself gave up does not. A failed request that the step's action did not begin has a line of its own:
+
+```
+network: POST api.example.com/v1/pay 500 (id 44, before this action)
+```
 
 ### Fail on a broken request: `network strict`
 
@@ -186,7 +196,9 @@ A measured file reads no shapes, as keeping bodies would be in its numbers. A fi
 
 ## A run's network, recorded and replayed
 
-`appdyno test --record-network` runs each file against its server and writes what the server answered to a HAR beside the file: `login.flow` gets `login.har`. `appdyno test --replay-network` then runs each file on its own recording, with no server, as `mock from=login.har unmatched=fail` first in the file would: a request the recording does not hold fails as with no network, named under the step it happened in. So a pull request's job runs the flows where the server cannot be reached, and a change to what the app asks fails there.
+`appdyno test --record-network` runs each file against its server and writes what the server answered to a HAR beside the file: `login.flow` gets `login.har`.
+
+`appdyno test --replay-network` then runs each file on its own recording, with no server, as `mock from=login.har unmatched=fail` first in the file would. A request the recording does not hold fails as with no network, and is named under the step it happened in. So a pull request's job needs no server, and a change to what the app asks fails there.
 
 ```sh
 appdyno test flows/ --record-network     # against the server, once, and again when the API changes
@@ -240,7 +252,11 @@ api.example.com/v1/items* fail=offline
 api.example.com/v1/me delayMs=3000
 ```
 
-`appdyno test flows/ --scenarios offline,slow` runs each file once in each scenario, its rules set before the file's first step, as `mock from=offline.rules` there would, and taken out at its end. Each pair is a case of its own, named `login.flow@offline` in the output, the page, `run.json` and JUnit, and a file run again from the page runs in its scenario. A path names a scenario elsewhere, `--scenarios flows/net/offline.rules`, named by its file's name; two of one name are refused. `--scenarios` goes without `--record-network`, `--replay-network` and `--measure`.
+`appdyno test flows/ --scenarios offline,slow` runs each file once in each scenario. Its rules are set before the file's first step, as `mock from=offline.rules` there would set them, and are taken out at its end.
+
+- Each pair is a case of its own, named `login.flow@offline` in the output, the page, `run.json` and JUnit. Run again from the page, it runs in its scenario.
+- A path names a scenario elsewhere, as `--scenarios flows/net/offline.rules`. It goes by its file's name, and two of one name are refused.
+- `--scenarios` does not go with `--record-network`, `--replay-network` or `--measure`.
 
 In a file, `mock from=slow.rules` brings in a scenario where the flow stands, found from the flow's folder, or else in `appdyno-network/`: the rules of the scenario there go, the run's own among them, and the rest of what the file set stays. A file's own `mock` lines go before a scenario's rules, so a rule of the flow's own wins over it. `capture_network` `mock` with `from` takes a `.rules` file too.
 
@@ -252,7 +268,9 @@ In a file, `mock from=slow.rules` brings in a scenario where the flow stands, fo
 
 The endpoints the clean go called are then taken in the order it first called them: the server's own answers that ended, none a rule made, changed or held, no picture, no stream or socket. An endpoint is a method, a host and a path, a part of the path that is a number, a UUID or a long hex taken as any, as [Answers that change shape](#answers-that-change-shape) names one: `GET api.example.com/v1/items/{id}`.
 
-The first 3 of each file are swept, `--fault-budget N` up to 50. Before the first go the run names the endpoints it takes of each file, and those it does not with why: past the budget, a picture, a stream or a socket, answered by a rule, still open, or failed in the clean go. A critical endpoint left past the budget, as a checkout called last, is not tested until the budget reaches it. A file whose requests could not be read fails, as nothing was tried on it.
+The first 3 of each file are swept, `--fault-budget N` up to 50. An endpoint past the budget, such as a checkout called last, is not tested until the budget reaches it.
+
+Before the first go the run names the endpoints it takes of each file, and those it leaves with the reason: past the budget, a picture, a stream or a socket, answered by a rule, still open, or failed in the clean go. A file whose requests could not be read fails, as nothing was tried on it.
 
 ### The four faults
 
@@ -265,7 +283,15 @@ Each endpoint goes again four times, a fault each, its rule set before the file'
 
 ### How long it takes
 
-The run says its plan before the first go, with the least the goes take, the clean go's time each: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least 1m17s at the clean go's pace`. A go that fails takes longer, as it waits on the step that failed and reads what it left, so once the first go is done the run says what the rest may take at its pace, `about 2m05s more for the 7 goes left, at the first go's pace`, and after the last how long they took, `swept 8 goes in 2m20s`.
+The run says its plan before the first go, with the least time it takes, then what is left after the first, and at the end how long it took:
+
+```
+sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least 1m17s at the clean go's pace
+about 2m05s more for the 7 goes left, at the first go's pace
+swept 8 goes in 2m20s
+```
+
+A go that fails takes longer than the clean one, as it waits on the step that failed and reads what it left.
 
 ### What each go comes to
 
@@ -275,13 +301,22 @@ Each go is then judged against the clean one, the first that holds:
 - **stuck**: from the step that first called the endpoint, a step's screen did not settle where the clean go's did.
 - **held**: the flow passed, and the fault's rule answered a request in it. Where the app asked for none, as it kept the clean go's answer, no fault happened: the go is **not run**, with why, and fails nothing. The table counts these apart.
 - **blank**: the screen the failure left lists nothing.
-- **handled**: the screen shows the failure: an alert or a sheet on iOS, or a dialog on Android, the app's top window narrower than the screen or smaller than another of its own, whatever its words; else a line whose id names an error or a retry, as `cartErrorText` or `retry_button`, whatever the app's language; else a line with an error's words in English or Turkish, whole and in any case, as `error`, `couldn't`, `try again`, `offline`, `no connection` or `timed out`, and "hata", "yüklenemedi", "tekrar dene", "çevrimdışı", "bağlantı yok" or "zaman aşımı". A line the clean go's screens had too shows nothing of the fault. Where a button asks again, it is named beside the failure: `No connection, with "Try again" to try again`.
+- **handled**: the screen shows the failure, by one of these. A line the clean go's screens had too does not count.
+  - An alert or a sheet on iOS, or a dialog on Android, whatever its words. A dialog is told by its window, narrower than the screen or smaller than another of the app's.
+  - A line whose id names an error or a retry, as `cartErrorText` or `retry_button`, whatever the app's language.
+  - A line with an error's words, whole and in any case. In English: `error`, `couldn't`, `try again`, `offline`, `no connection`, `timed out`. In Turkish: "hata", "yüklenemedi", "tekrar dene", "çevrimdışı", "bağlantı yok", "zaman aşımı".
+  - A button that asks again is named beside the failure: `No connection, with "Try again" to try again`.
 - **unchanged**: nothing on the screen shows the failure, and the step that first called the endpoint changed nothing on it, where the clean go's did. A failure the app shows only after that step settled, as a timeout's with no spinner before it, is handled though the step changed nothing.
 - **no error shown**: the flow failed and nothing known as an error stood on the screen. An app's own words, or another language, may say none of those words, so this is a warning, and it names what the clean go's screens never had, for a person to read: `new on the screen: "Brak połączenia"`. The table counts these apart: that nothing broke does not say that a person was told.
 
 ### Where the result is
 
-A crash, a stuck, a blank or an unchanged screen fails the go's case, and the run. Each go is a case of its own, named `list.flow@500 GET api.example.com/v1/items/{id}` in the output, the page, `run.json`, which keeps the endpoint, the fault, the rule, the outcome and its step as the case's `fault`, and JUnit, where its `system-out` opens with them. The rule is in `fault.rules` in the case's folder, a line above it saying what it answered with, and a go run again from the page runs on it, as `--scenarios` does. After the verdict a table has a row each go, with the picture of each broken one:
+A crash, a stuck, a blank or an unchanged screen fails the go's case, and the run. Each go is a case of its own, named `list.flow@500 GET api.example.com/v1/items/{id}` in the output, the page, `run.json` and JUnit.
+
+- `run.json` keeps the endpoint, the fault, the rule, the outcome and its step as the case's `fault`. In JUnit the `system-out` opens with them.
+- The rule is in `fault.rules` in the case's folder, under a line that says what it answered with. A go run again from the page runs on it, as `--scenarios` does.
+
+After the verdict a table has a row each go, with the picture of each broken one:
 
 ```
 faults: 8 goes on 1 file, 4 broken

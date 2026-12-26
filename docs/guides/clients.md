@@ -201,7 +201,13 @@ Look for "MCP" in its settings. If it takes a command, give it the one above. Mo
 
 ## On CI or a shared Mac
 
-Start a server nobody watches with `--locked`: in a CI job, or on a Mac several people use. It is the setting to recommend there. It starts only with the three allow lists, `--allow-devices`, `--allow-apps` and `--allow-urls`, and with none of the flags that let more go ahead unasked. It refuses what loses data, a build, a flow's `prepare`, the project's `cleanup`, `inspect_app` `web_eval` and `set_device` `certificate`, and asks nobody, as a client there may answer a question by itself. [SECURITY](../../SECURITY.md#--locked) says what each part holds.
+Start a server nobody watches with `--locked`: in a CI job, or on a Mac several people use.
+
+- It starts only with the three allow lists, `--allow-devices`, `--allow-apps` and `--allow-urls`, and with none of the flags that let more go ahead unasked.
+- It refuses what loses data, a build, a flow's `prepare`, the project's `cleanup`, `inspect_app` `web_eval` and `set_device` `certificate`.
+- It asks nobody, as a client there may answer a question by itself.
+
+[SECURITY](../../SECURITY.md#--locked) says what each part holds.
 
 ```sh
 appdyno mcp --locked --allow-devices '^emulator-5554$' --allow-apps com.example.app --allow-urls '^example:'
@@ -224,7 +230,9 @@ Before you open a tunnel:
 
 ### The HTTP server
 
-The hub does all of this from AI Clients, under HTTP Server. Start Server runs the same command in a process of its own, from port 8765 or the next free one, and says the address. The token stays hidden until you ask, it goes to the server by its environment, and it is kept in the state folder with mode 0600, so a saved connector goes on working. New Token replaces it, for a token that got out. The server ends with the hub, however the hub ends.
+The hub does all of this from AI Clients, under HTTP Server. Start Server runs the same command from port 8765, or the next free one, and says the address. The server ends with the hub.
+
+The token stays hidden until you ask. It is kept in the state folder with mode 0600, so a saved connector goes on working. If it got out, New Token replaces it.
 
 By hand, `appdyno mcp --http` serves the same tools over MCP's Streamable HTTP. It is off unless you ask for it, and only listens on this Mac:
 
@@ -252,7 +260,9 @@ npx @modelcontextprotocol/inspector --cli "http://127.0.0.1:8765/mcp/$APPDYNO_HT
 
 Then run a tunnel of your choice to `http://127.0.0.1:8765`, and use the HTTPS address it gives you. The tunnel must pass a streamed answer on as it comes: some quick, unnamed tunnels hold it back until it ends, so use a named one.
 
-**One client at a time.** Once a client has called a tool, it holds the server until 10 minutes after its last call. Another client is refused with a 409 that names the holder, at its call even if it connected first, and a client that has only listed the tools holds nothing, so a health check does not get in the way. When the 10 minutes are up, or you stop the server, whatever it changed on the device goes back, as it does when a client on this Mac quits. There is one context, not one per client: a second window of the same client shares it. To drive two devices from two clients, run two servers on two ports.
+**One client at a time.** Once a client has called a tool, it holds the server until 10 minutes after its last call. Another client's call is refused with a 409 that names the holder. A client that has only listed the tools holds nothing, so a health check does not get in the way.
+
+When the 10 minutes are up, or you stop the server, whatever the client changed on the device goes back. A second window of the same client shares its context. To drive two devices from two clients, run two servers on two ports.
 
 If a connection breaks in the middle of a call, the call stops on the device.
 
