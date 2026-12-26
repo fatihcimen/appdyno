@@ -26,17 +26,25 @@
   NSString *known = device[@"id"];
   if (!known || [device[@"kind"] isEqual:@"phone"] || _window.attachedSheet || _asking.opening) return;
   _lighter = [[MVLighterSheet alloc] initWithDevice:device];
-  _lighterOf = known;
+  __weak MVHub *weak = self;
   _lighter.onSave = ^(NSArray<NSString *> *on, NSArray<NSString *> *off) {
-    MVEmit(@{@"op": @"hub", @"action": @"features", @"id": known, @"on": on, @"off": off});
+    [weak askFeatures:@{@"id": known, @"on": on, @"off": off}];
   };
   [_lighter standIn:_window];
-  MVEmit(@{@"op": @"hub", @"action": @"features", @"id": known});
+  [self askFeatures:@{@"id": known}];
 }
 
-/// An answer that comes after its sheet has gone, or for another device's, is none of this one's.
+- (void)askFeatures:(NSDictionary *)of {
+  _lighterAsk = NSUUID.UUID.UUIDString;
+  NSMutableDictionary *ask = [@{@"op": @"hub", @"action": @"features", @"ask": _lighterAsk} mutableCopy];
+  [ask addEntriesFromDictionary:of];
+  MVEmit(ask);
+}
+
+/// An answer that comes after its sheet has gone, or for what was asked before, is none of this one's: a read's that came
+/// after Save closed the sheet as if it were saved.
 - (void)heardFeatures:(NSDictionary *)features {
-  if (_lighter.standing && [features[@"id"] isEqual:_lighterOf]) [_lighter heard:features];
+  if (_lighter.standing && [features[@"ask"] isEqual:_lighterAsk]) [_lighter heard:features];
 }
 
 @end

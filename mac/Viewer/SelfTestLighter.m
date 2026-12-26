@@ -140,6 +140,17 @@ static void checkNew(void) {
   MVTapEmits(nil);
 }
 
+/// The parent's answer to what the sheet asked by the name `ask`, or by nil to what it asked last.
+static void answerTo(MVHub *hub, NSString *_Nullable ask, NSDictionary *told) {
+  NSMutableDictionary *features = [told mutableCopy];
+  features[@"ask"] = ask ?: [hub valueForKey:@"_lighterAsk"];
+  [hub show:@{@"features": features}];
+}
+
+static void answer(MVHub *hub, NSDictionary *told) {
+  answerTo(hub, nil, told);
+}
+
 /// The sheet of `device`, asked for from the menu bar's Device menu.
 static NSView *_Nullable sheetOf(MVHub *hub, NSString *device) {
   [hub choose:device];
@@ -159,11 +170,13 @@ static void checkExisting(void) {
   NSView *sheet = sheetOf(hub, @"up");
   if (!sheet) return MVCheck(@"lighter: a device's sheet stands", NO, nil);
   NSButton *save = MVFindControl(sheet, @"lighterSave"), *allOff = MVFindControl(sheet, @"lighterAllOff");
-  MVCheck(@"lighter: a device's sheet stands at once, asks how each feature stands, and can save nothing yet", [MVHubAsked(@"features").lastObject isEqual:@{@"op": @"hub", @"action": @"features", @"id": @"up"}] && !save.enabled && !allOff.enabled, [MVHubAsked(@"features") description]);
-  [hub show:@{@"features": @{@"id": @"down", @"features": @[feature(@"mail", @"Mail and calls", @"on", NO)]}}];
+  NSDictionary *first = MVHubAsked(@"features").lastObject;
+  MVCheck(@"lighter: a device's sheet stands at once, asks how each feature stands, and can save nothing yet", [first isEqual:(@{@"op": @"hub", @"action": @"features", @"id": @"up", @"ask": first[@"ask"] ?: @""})] && !save.enabled && !allOff.enabled, [MVHubAsked(@"features") description]);
+  answerTo(hub, @"another", @{@"id": @"down",
+                              @"features": @[feature(@"mail", @"Mail and calls", @"on", NO)]});
   MVCheck(@"lighter: what is said of another device is none of this one's", !boxOf(sheet, @"mail"), nil);
   NSArray *stand = @[feature(@"siri", @"Siri and speech", @"on", NO), feature(@"maps", @"Maps", @"off", YES), feature(@"home", @"Home and car", @"part", NO)];
-  [hub show:@{@"features": @{@"id": @"up", @"features": stand}}];
+  answer(hub, @{@"id": @"up", @"features": stand});
   MVPump(0.1);
   NSButton *siri = boxOf(sheet, @"siri"), *maps = boxOf(sheet, @"maps"), *home = boxOf(sheet, @"home");
   MVCheck(@"lighter: on, off and partly on, each box as the device has it", siri.state == NSControlStateValueOn && maps.state == NSControlStateValueOff && home.state == NSControlStateValueMixed && !save.enabled, nil);
@@ -179,7 +192,8 @@ static void checkExisting(void) {
   [save performClick:nil];
   NSDictionary *asked = MVHubAsked(@"features").lastObject;
   MVCheck(@"lighter: Save asks for what was changed and for no other, and the sheet waits", [asked[@"on"] isEqual:@[@"home"]] && [asked[@"off"] isEqual:@[]] && !save.enabled && !siri.enabled && window.attachedSheet, asked.description);
-  [hub show:@{@"features": @{@"id": @"up", @"problem": @{@"said": @"the simulator did not answer", @"fix": @"start it again"}}}];
+  answer(hub, @{@"id": @"up",
+                @"problem": @{@"said": @"the simulator did not answer", @"fix": @"start it again"}});
   MVPump(0.1);
   NSString *problem = ((MVAnswerView *)[[hub valueForKey:@"_lighter"] valueForKey:@"_answer"]).said;
   MVCheck(@"lighter: why it was not saved is said in the sheet, what was changed stays, and it can be saved again", window.attachedSheet && [problem hasPrefix:MVSentence(@"the simulator did not answer")] && home.state == NSControlStateValueOn && save.enabled, problem);
@@ -187,25 +201,63 @@ static void checkExisting(void) {
   [save performClick:nil];
   asked = MVHubAsked(@"features").lastObject;
   MVCheck(@"lighter: Turn All Off asks for those that were not off", [asked[@"off"] isEqual:@[@"siri", @"home"]] && [asked[@"on"] isEqual:@[]], asked.description);
-  [hub show:@{@"features": @{@"id": @"up", @"features": stand}}];
+  answer(hub, @{@"id": @"up", @"features": stand});
   MVPump(0.3);
   MVCheck(@"lighter: saved, the sheet goes", !window.attachedSheet, nil);
   sheet = sheetOf(hub, @"down");
   if (!sheet) return MVCheck(@"lighter: the sheet of a device that is shut down stands", NO, nil);
-  [hub show:@{@"features": @{@"id": @"down", @"features": ten(YES)}}];
+  answer(hub, @{@"id": @"down", @"features": ten(YES)});
   MVPump(0.1);
   NSString *cut = squeezed(sheet, ten(YES));
   MVCheck(@"lighter: of a whole list each line stands whole", !cut, cut);
-  [hub show:@{@"features": @{@"id": @"down", @"features": @[]}}];
+  answer(hub, @{@"id": @"down",
+                @"features": @[]});
   MVPump(0.1);
   MVCheck(@"lighter: a device of a system with no list says so, and has nothing to save", MVFindControl(sheet, @"lighterSave").isHiddenOrHasHiddenAncestor && !MVFindControl(sheet, @"lighterCancel").isHiddenOrHasHiddenAncestor, nil);
   [MVFindControl(sheet, @"lighterCancel") performClick:nil];
   MVPump(0.3);
   MVCheck(@"lighter: Cancel closes it", !window.attachedSheet, nil);
   sheet = sheetOf(hub, @"up");
-  [hub show:@{@"features": @{@"id": @"up", @"problem": @{@"said": @"the simulator did not answer"}}}];
+  answer(hub, @{@"id": @"up",
+                @"problem": @{@"said": @"the simulator did not answer"}});
   MVPump(0.1);
   MVCheck(@"lighter: a device that could not be read offers no change", sheet && MVFindControl(sheet, @"lighterAllOn").isHiddenOrHasHiddenAncestor && MVFindControl(sheet, @"lighterSave").isHiddenOrHasHiddenAncestor, nil);
+  if (window.attachedSheet) [window endSheet:window.attachedSheet];
+  MVPump(0.3);
+  MVTapEmits(nil);
+}
+
+/// A sheet closed and opened again as it was read, and Save pressed before the first read's answer: neither a list nor a
+/// failure of that read is the save's, which says itself what came of it. The list closed the sheet as if it were saved.
+static void checkLate(void) {
+  MVHub *hub = MVOpenHub(NO);
+  [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", @"running")],
+              @"kinds": @[@{@"kind": @"simulator"}]}];
+  NSWindow *window = hub.room.window;
+  (void)MVHubKeepSaid();
+  [MVFindControl(sheetOf(hub, @"up"), @"lighterCancel") performClick:nil];
+  MVPump(0.3);
+  NSString *before = MVHubAsked(@"features").lastObject[@"ask"];
+  NSView *sheet = sheetOf(hub, @"up");
+  NSArray *stand = @[feature(@"home", @"Home and car", @"on", NO)];
+  answer(hub, @{@"id": @"up", @"features": stand});
+  NSButton *home = boxOf(sheet, @"home"), *save = MVFindControl(sheet, @"lighterSave");
+  [home performClick:nil];
+  [save performClick:nil];
+  MVAnswerView *says = [[hub valueForKey:@"_lighter"] valueForKey:@"_answer"];
+  NSMutableArray<NSString *> *took = [NSMutableArray array];
+  for (NSDictionary *late in @[@{@"id": @"up",
+                                 @"problem": @{@"said": @"the simulator did not answer"}},
+                               @{@"id": @"up", @"features": stand}]) {
+    answerTo(hub, before, late);
+    MVPump(0.3);
+    if (window.attachedSheet.contentView != sheet || save.enabled || !says.waiting) [took addObject:late.description];
+  }
+  answer(hub, @{@"id": @"up",
+                @"problem": @{@"said": @"its folder cannot be written"}});
+  MVPump(0.1);
+  BOOL said = window.attachedSheet && save.enabled && [says.said hasPrefix:MVSentence(@"its folder cannot be written")];
+  MVCheck(@"lighter: an answer to what was asked before Save is not taken for the save's, and why it was not saved is said", sheet && home && before.length && !took.count && said, [NSString stringWithFormat:@"took %@; says %@", took, says.said]);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.3);
   MVTapEmits(nil);
@@ -236,12 +288,11 @@ void MVSweepLighter(MVHub *hub, NSWindow *window) {
   // the sheet is a chosen device's, and the sweep comes here from the hub's pages, with none chosen
   [hub choose:@"sim"];
   [hub lighterShown:nil];
-  NSString *known = [hub valueForKey:@"_lighterOf"] ?: @"";
-  [hub show:@{@"features": @{@"id": known, @"features": ten(YES)}}];
+  answer(hub, @{@"features": ten(YES)});
   MVPump(0.1);
   sweep(window, @"sheet: a device's features");
   [hub lighterShown:nil];
-  [hub show:@{@"features": @{@"id": known, @"problem": @{@"said": @"the simulator did not answer", @"fix": @"start it again"}}}];
+  answer(hub, @{@"problem": @{@"said": @"the simulator did not answer", @"fix": @"start it again"}});
   MVPump(0.1);
   sweep(window, @"sheet: a device's features, not read");
 }
@@ -250,4 +301,5 @@ void MVCheckLighter(void) {
   checkWrong();
   checkNew();
   checkExisting();
+  checkLate();
 }

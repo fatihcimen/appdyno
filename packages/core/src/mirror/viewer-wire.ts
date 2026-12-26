@@ -258,7 +258,7 @@ export type ViewerOrder = Staged &
     | FlowTold
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; started?: HubStarted; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
-    /** One device's features by the `id` they were asked for, each as it stands, or the `problem` that kept them. */
+    /** One device's features by the `id` and the `ask` they were asked for, each as it stands, or the `problem` that kept them. */
     | { op: 'hub'; features: Record<string, unknown> }
     /** One made, by its `id`; or its `problem`; or `stopped` at the window's word. Each with the `ask` it came by. */
     | { op: 'hub'; made: Record<string, unknown> }

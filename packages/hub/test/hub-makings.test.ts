@@ -92,7 +92,7 @@ async function hubOn(driver: VirtualDevices) {
 }
 
 describe("the hub's window asking what a device has off", () => {
-  it('is told each feature as it stands, by the id it asked for, and what its own change came to', async () => {
+  it('is told each feature as it stands, by the id and the name it asked by, and what its own change came to', async () => {
     const { driver } = downloads();
     const stands = (state: 'on' | 'off') => ({
       id: 'emulator-5554',
@@ -105,29 +105,29 @@ describe("the hub's window asking what a device has off", () => {
     const features = vi.fn(() => Promise.resolve(stands('on')));
     const setFeatures = vi.fn(() => Promise.resolve(stands('off')));
     const hub = await hubOn({ ...driver, features, setFeatures });
-    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old' });
+    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', ask: 'a' });
     await vi.waitFor(() =>
       expect(hub.told).toContainEqual({
         op: 'hub',
-        features: { ...stands('on'), id: 'Pixel_Old' },
+        features: { ...stands('on'), id: 'Pixel_Old', ask: 'a' },
       }),
     );
     expect(setFeatures).not.toHaveBeenCalled();
-    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', off: ['sound'] });
+    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', off: ['sound'], ask: 'b' });
     await vi.waitFor(() =>
       expect(hub.told).toContainEqual({
         op: 'hub',
-        features: { ...stands('off'), id: 'Pixel_Old' },
+        features: { ...stands('off'), id: 'Pixel_Old', ask: 'b' },
       }),
     );
     expect(setFeatures).toHaveBeenCalledWith('Pixel_Old', { off: ['sound'] });
     // one that cannot is said in the list that asked, not as the window's own trouble
     setFeatures.mockRejectedValueOnce(new Error('its folder cannot be written'));
-    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', on: ['sound'] });
+    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', on: ['sound'], ask: 'c' });
     await vi.waitFor(() =>
       expect(hub.told).toContainEqual({
         op: 'hub',
-        features: { id: 'Pixel_Old', problem: { said: 'its folder cannot be written' } },
+        features: { id: 'Pixel_Old', ask: 'c', problem: { said: 'its folder cannot be written' } },
       }),
     );
     expect(hub.told.filter((m) => m.op === 'note')).toEqual([]);
