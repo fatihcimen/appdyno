@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
-import { readRun, rerunWords } from '@appdyno/ops';
+import { isOwnRun, readRun, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import { COMMANDS } from './usage.js';
@@ -77,23 +77,27 @@ const within = (dir: string, path: string) => !/^\.\.(\/|$)/.test(relative(dir, 
 /** Where a path leads, by both ways one is read: a `..` goes back by its words, or from where the link before it leads. */
 const leads = (path: string) => [realpathSync.native(resolve(path)), realpathSync.native(path)];
 
-/**
- * Refuses a flow's file whose run would do more on this Mac than drive a device. `appdyno test` runs the commands a
- * project's `.appdyno/test.json` names with nothing asked, as a person at a terminal chose the project; a record's
- * project is whatever folder its copy names. The root is the one a run finds: the nearest folder with `.appdyno` or
- * `.git`, or the file's own. The run's `folder`, and each of the `files` it names, is the project's only inside that root,
- * by where it really is: a report from anywhere else may name any flow, build and billed phone.
- */
-function refuseOwnCommands(folder: string, flow: string, files: string[]) {
-  // a folder's files may each have a project of their own
-  if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
-    throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
+/** A flow's own folder, and its project's root as a run finds it: the nearest with `.appdyno` or `.git`, or its own. */
+function rootOf(flow: string) {
   // as a run reads the path: one that goes down and back up is the file it leads to
   const own = dirname(resolve(flow));
   let root = own;
   const marked = (d: string) => existsSync(join(d, '.appdyno')) || existsSync(join(d, '.git'));
   while (!marked(root) && dirname(root) !== root) root = dirname(root);
-  if (!marked(root)) root = own;
+  return { own, root: marked(root) ? root : own };
+}
+
+/**
+ * Refuses a flow's file whose run would do more on this Mac than drive a device. `appdyno test` runs the commands a
+ * project's `.appdyno/test.json` names with nothing asked, as a person at a terminal chose the project; a record's
+ * project is whatever folder its copy names. A file of values is the project's only inside its root, by where it really
+ * is.
+ */
+function refuseOwnCommands(flow: string, values: string[]) {
+  // a folder's files may each have a project of their own
+  if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
+    throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
+  const { root } = rootOf(flow);
   const config = join(root, '.appdyno', 'test.json');
   if (existsSync(config)) {
     let said: unknown;
@@ -109,18 +113,34 @@ function refuseOwnCommands(folder: string, flow: string, files: string[]) {
         `${config} may name commands of the project's own, which run on this Mac: ${THERE}`,
       );
   }
+  const outside = values.find((file) => !within(realpathSync(root), realpathSync(file)));
+  if (outside !== undefined)
+    throw new Error(`${outside} is outside the project of ${flow}: ${THERE}`);
+}
+
+/** Said of a record this Mac did not make: what it names, nobody here chose. */
+const FOREIGN = 'the run was not made on this Mac';
+
+/**
+ * Refuses what a record made elsewhere may name beyond the flow's own project: it may be of a download or a colleague's,
+ * and name any flow, build and billed phone. Its folder and each of the `files` it names lie in the project, by where
+ * they really are.
+ */
+function refuseForeign(folder: string, flow: string, files: string[]) {
+  const { own, root } = rootOf(flow);
   // a home folder kept in git is no project: what a person downloads lies in it too
   const holdsHome = (dir: string) => within(dir, realpathSync.native(homedir()));
   const [real, near] = [realpathSync.native(root), realpathSync.native(own)];
   const project = holdsHome(real) ? near : real;
   const isOutside = (path: string) => leads(path).some((to) => !within(project, to));
-  if (isOutside(flow)) throw new Error(`${flow} leads out of its project: ${THERE}`);
+  if (isOutside(flow))
+    throw new Error(`${FOREIGN}, and ${flow} leads out of its project: ${THERE}`);
   const outside =
     holdsHome(project) || isOutside(join(folder, 'run.json'))
-      ? `the run's folder ${folder}`
+      ? `its folder ${folder}`
       : files.find(isOutside);
   if (outside !== undefined)
-    throw new Error(`${outside} is outside the project of ${flow}: ${THERE}`);
+    throw new Error(`${FOREIGN}, and ${outside} is outside the project of ${flow}: ${THERE}`);
 }
 
 /**
@@ -159,7 +179,10 @@ function again(a: Asked) {
   const notWhole = [flow, ...values, ...builds].find((path) => !isAbsolute(path));
   if (notWhole !== undefined)
     throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
-  refuseOwnCommands(a.folder, flow, [...values, ...builds]);
+  const words = ['test', ...rest, '--artifacts', againIn(a.folder)];
+  refuseOwnCommands(flow, values);
+  if (isOwnRun(a.folder)) return words;
+  refuseForeign(a.folder, flow, [...values, ...builds]);
   // the window's list names a file on a device, and no more is run than a person chose there
   const inScenario = tokens.some((t) => t.kind === 'option' && t.name === 'scenarios');
   const label = inScenario ? c.label.replace(/@[^@/]*$/, '') : c.label;
@@ -168,9 +191,9 @@ function again(a: Asked) {
     tokens.every((t) => t.kind !== 'option' || t.name !== 'device' || t.value === c.device);
   if (!named)
     throw new Error(
-      `${c.rerun} is not the file and device the run's list names, ${c.label} on ${c.device}: ${THERE}`,
+      `${FOREIGN}, and ${c.rerun} is not the file and device its list names, ${c.label} on ${c.device}: ${THERE}`,
     );
-  return ['test', ...rest, '--artifacts', againIn(a.folder)];
+  return words;
 }
 
 /** What Wireless debugging shows, and nothing that would read as anything else. */

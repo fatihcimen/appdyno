@@ -105,7 +105,7 @@
 
 ### Fixed
 
-- **Run Again** on the page of a test run from someone else, as a report in Downloads, is refused, and so is a line for another file or device than its list names. Such a report could start any flow on this Mac whose place it knew, on any device. Run it from a terminal.
+- **Run Again** on the page of a test run that was not made on this Mac is refused where its folder or build lies outside the flow's project, as a report in Downloads does, or its line is for another file or device than its list names. Such a report could start any flow on this Mac whose place it knew, on any device. Run it from a terminal. A run from before 1.7.0 counts as not made on this Mac.
 - A CPU profile of a simulator's app read with macOS's `sample` leaves no file in `/tmp`. Each one left the whole report there, with the app's functions and paths.
 - **Test** in **AI Clients** shows `•••` for a key or a password of the client's settings file in what its server said before it stopped, and for each text of `APPDYNO_SECRETS`. What the server wrote was shown as it was.
 - An MCP client's settings file that is not JSON is refused by the line it breaks at: `not JSON: Unexpected token 's' in line 12`. The message of `appdyno install` and of the Mac app quoted the text around that place, about 20 characters, which could be part of a key another server has there.

@@ -16,6 +16,7 @@ import {
 import { must, onMac } from '@appdyno/core';
 import { ToolError } from '../tool.js';
 import { REPRO_FLOW, sharedFlow } from './repro-flow.js';
+import { isOwnRun, noteRun } from './own-runs.js';
 import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
@@ -105,7 +106,8 @@ export const linksLine = (links: number) =>
 /**
  * Several runs' folders as one, in `out`: lanes of one run or shards of one suite. Their files are copied, and one
  * record, verdict, page, JUnit and pull request text are written over them all. What cannot be one run is refused
- * before anything is written: see `mergeRecords`.
+ * before anything is written: see `mergeRecords`. It is a run of this Mac's where each of them is: a report of a CI job's,
+ * merged here, still says what another machine wrote.
  */
 export function mergeRuns(
   dirs: string[],
@@ -120,6 +122,8 @@ export function mergeRuns(
     if (e instanceof MergeError) throw new ToolError(e.message, 'INVALID_ARGUMENT');
     throw e;
   }
+  // before the first is written over, where `out` is one of them
+  const own = dirs.every(isOwnRun);
   let links = 0;
   for (const [i, dir] of dirs.entries())
     if (resolve(dir) !== resolve(out)) links += copyRun(dir, out, must(records[i], 'its record'));
@@ -130,7 +134,9 @@ export function mergeRuns(
   };
   // for the next run's --timings, which a job finds beside the merged report
   put(join(out, 'timings.json'), `${JSON.stringify(timingsOf(record), null, 1)}\n`);
-  return { record, links, ...writeRun(out, record, o) };
+  const files = writeRun(out, record, o);
+  if (own) noteRun(out);
+  return { record, links, ...files };
 }
 
 /** The kinds a copy can be made without, by the kinds of file each takes away and the evidence that named them. */

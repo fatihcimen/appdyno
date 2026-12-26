@@ -21,6 +21,7 @@ export {
   shareLines,
   zipRun,
 } from './flow/share.js';
+export { isOwnRun, noteRun } from './flow/own-runs.js';
 export { ciLineOf, repoPaths, rerunWords } from './flow/test-record.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
 export { keepRun } from './perf/keep-run.js';

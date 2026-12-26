@@ -26,6 +26,7 @@ import type { Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
 import type { FlowRunner } from './runner.js';
 import { freshSaid } from './fresh.js';
+import { noteRun } from './own-runs.js';
 import { countedOf, laneQueue, laneValues } from './lane.js';
 import { cleanupsSaid, preparedCommand } from './prepare.js';
 import type { Shard } from './shard.js';
@@ -186,6 +187,7 @@ export function endOf(
   log: (line: string) => void,
 ) {
   const { page } = writeRun(o.artifacts, r, o);
+  noteRun(o.artifacts);
   const suites = suitesOf(r, (under) => under);
   const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
   // what failed the run with no case of its own is no file of the count
@@ -307,6 +309,10 @@ export async function runTests(
       contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
     };
   };
+  const keep = () => {
+    saveRecord(o.artifacts, record());
+    noteRun(o.artifacts);
+  };
   const tool = ctx.options.tool ?? 'appdyno';
   // a functional run keeps a measure off this Mac while it runs, and steps aside before a file while another measures
   const busy = o.iterations ? undefined : functionalRun(tool);
@@ -404,7 +410,7 @@ export async function runTests(
         stopped ??=
           stops &&
           `${label} was not cleaned up after (${stops}), and a file after it would start from what it left`;
-        saveRecord(o.artifacts, record());
+        keep();
       };
       // a lane whose device was not put back takes no more of its queue: the other lanes run the rest
       for (const [i, item] of items.entries())
@@ -418,7 +424,7 @@ export async function runTests(
       const memMb = await memory?.stop();
       if (entry && memMb) {
         entry.memMb = memMb;
-        saveRecord(o.artifacts, record());
+        keep();
       }
       if (s) await giveBackAfter(ctx, s, cases, log);
     }

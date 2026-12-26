@@ -105,7 +105,7 @@
 
 ### Düzeltilenler
 
-- Başkasından gelen bir test çalıştırmasının sayfasında, örneğin İndirilenler'deki bir raporda, **Yeniden Çalıştır** reddediliyor; listesinin adlandırdığından başka bir dosya ya da cihaz için yazılmış bir satır da öyle. Böyle bir rapor, yerini bildiği herhangi bir flow'u bu Mac'te herhangi bir cihazda başlatabiliyordu. Onu bir terminalden çalıştırın.
+- Bu Mac'te yapılmamış bir test çalıştırmasının sayfasında **Yeniden Çalıştır**, klasörü ya da build'i İndirilenler'deki bir rapor gibi flow'un projesinin dışındaysa ya da satırı listesinin adlandırdığından başka bir dosya ya da cihaz içinse reddediliyor. Böyle bir rapor, yerini bildiği herhangi bir flow'u bu Mac'te herhangi bir cihazda başlatabiliyordu. Onu bir terminalden çalıştırın. 1.7.0'dan önceki bir çalıştırma bu Mac'te yapılmamış sayılır.
 - Bir simulator uygulamasının macOS'in `sample` komutuyla okunan CPU profili `/tmp` içinde dosya bırakmıyor. Her biri raporun tamamını, uygulamanın işlevleri ve yollarıyla, orada bırakıyordu.
 - **Yapay Zekâ İstemcileri**'ndeki **Test Et**, istemcinin ayar dosyasındaki bir anahtar ya da parola sunucunun kapanmadan önce yazdıklarında geçiyorsa yerine `•••` gösteriyor; `APPDYNO_SECRETS` içindeki her metin için de öyle. Sunucunun yazdığı olduğu gibi gösteriliyordu.
 - JSON olmayan bir MCP istemcisi ayar dosyası, bozulduğu satır söylenerek reddediliyor: `not JSON: Unexpected token 's' in line 12`. `appdyno install` ile Mac uygulamasının iletisi o yerin çevresindeki yaklaşık 20 karakteri alıntılıyordu; bu, dosyadaki başka bir sunucunun anahtarının bir parçası olabiliyordu.

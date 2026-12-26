@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { esc } from '@appdyno/core';
 import { refusedRun, type Evidence, type RunRecord } from '@appdyno/flows';
+import { isOwnRun, noteRun } from './flow/own-runs.js';
 import { REPRO_FLOW, sharedFlow } from './flow/repro-flow.js';
 import { readRun } from './flow/share.js';
 import { contentsOf, saveRecord } from './flow/test-record.js';
@@ -109,7 +110,11 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
     /** When the replay began, where it passed: a crash since then is the bug again. */
     replayed: record?.verdict === 'PASS' ? Date.parse(record.began) : undefined,
     head,
-    /** Its record beside the page, which `test share` and `test comment` read as a run's. */
-    save: () => record && saveRecord(dir, record),
+    /** Its record beside the page, which `test share` and `test comment` read as a run's: this Mac's where the replay is. */
+    save: () => {
+      if (!record) return;
+      saveRecord(dir, record);
+      if (isOwnRun(join(dir, REPLAY))) noteRun(dir);
+    },
   };
 }
