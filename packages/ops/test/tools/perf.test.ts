@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cannot, must, type ActOptions } from '@appdyno/core';
+import { cannot, must, type ActOptions, type MeasureSource } from '@appdyno/core';
 import type { ActParams, Tree } from '@appdyno/protocol';
 import { latestRuns, MIN_SAMPLES, runKeys } from '@appdyno/perf';
 import { assert, describe, expect, it, vi } from 'vitest';
@@ -55,9 +55,11 @@ describe('perf tools', () => {
   it("snapshot: says that an app's other processes are in neither reading", async () => {
     const dev = new FakeDevice();
     const memory = dev.measure.memory.bind(dev.measure);
-    const more = async (...a: Parameters<typeof memory>) => {
-      const m = await memory(...a);
-      return { ...m, value: { ...m.value, others: ['gpu', 'tab_1', 'tab_2', 'tab_3'] } };
+    // a device may name them only where asked, as a simulator does
+    const more: MeasureSource['memory'] = async (_, asked) => {
+      const m = await memory();
+      const others = asked?.others ? ['gpu', 'tab_1', 'tab_2', 'tab_3'] : [];
+      return { ...m, value: { ...m.value, others } };
     };
     Object.defineProperty(dev, 'measure', { value: { ...dev.measure, memory: more } });
     expect(

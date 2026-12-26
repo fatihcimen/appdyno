@@ -76,7 +76,10 @@ export type MemoryReading = {
   graphicsKb?: number;
   /** Android: of `kb`, what is swapped out to compressed memory (zram), which the heaps leave out. */
   swapPssKb?: number;
-  /** Android: the app's other processes at work, by the names after its own, whose memory `kb` leaves out. */
+  /**
+   * The app's other processes at work, whose memory `kb` leaves out: on Android by the names after its own, on a
+   * simulator the services the system runs for it, as a web view's page.
+   */
   others?: string[];
   /** Android's live objects: growing across rounds with no change on screen is a leak signal. */
   viewRootImpl?: number;

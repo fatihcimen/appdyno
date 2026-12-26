@@ -54,6 +54,15 @@ export function parseFootprint(out: string): IosMemory | undefined {
   return { footprintKb: kb, ...(p !== undefined && { peakKb: p }) };
 }
 
+/**
+ * The services at work for one process, by name, from launchd's own list of its domain (`launchctl print pid/<n>`): a
+ * line for each with its process, 0 where none runs, and a name of its own after a service's where several may run.
+ */
+export const parseServices = (out: string) =>
+  [...out.matchAll(/^\s+[1-9]\d*\s+\S+\s+(\S+)$/gm)]
+    .map((m) => (m[1] ?? '').replace(/\.[\dA-F]{8}(-[\dA-F]{4}){3}-[\dA-F]{12}$/, ''))
+    .sort();
+
 /** `ps -o time=` (cumulative CPU, [[hh:]mm:]ss.cc) in ms. */
 export function parseCpuTime(s: string): number {
   const parts = s.trim().split(':').map(Number);
