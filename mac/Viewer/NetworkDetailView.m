@@ -268,7 +268,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 
 - (void)forgetParts {
   _parts = nil;
-  [_changes forget];
+  [_changes untell];
 }
 
 - (void)showParts:(NSDictionary *)parts {

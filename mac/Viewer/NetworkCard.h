@@ -95,6 +95,8 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 /// that is of these.
 - (void)ask;
 - (void)askAgain;
+/// What it said is let go, and is asked for again; the one a person chose to compare with stays.
+- (void)untell;
 - (void)forget;
 @property(nonatomic, copy, nullable) void (^onAsk)(NSString *key);
 - (BOOL)tell:(NSDictionary *)compared;

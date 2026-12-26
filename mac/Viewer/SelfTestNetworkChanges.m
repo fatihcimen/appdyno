@@ -223,6 +223,15 @@ static void checkTwo(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) 
   NSString *real = asks(sent);
   [pane choose:@"networkReal"];
   MVCheck(@"changes: real values shown, or hidden again, are asked for", [real isEqual:@"6<4 real"] && [asks(sent) isEqual:@"6<4 real 6<4"], asks(sent));
+  [against(card) selectItemAtIndex:1];
+  [against(card) sendAction:against(card).action to:against(card).target];
+  NSString *mine = asks(sent).copy;
+  mine = [mine componentsSeparatedByString:@" "].lastObject;
+  [sent removeAllObjects];
+  [pane choose:@"networkReal"];
+  [pane choose:@"networkReal"];
+  NSString *then = asks(sent), *want = [NSString stringWithFormat:@"%@ real %@", mine, mine];
+  MVCheck(@"changes: the one a person chose to compare with stays as real values go off", ![mine isEqual:@"6<4"] && [then isEqual:want], [NSString stringWithFormat:@"%@, then %@", mine, then]);
 }
 
 void MVCheckNetworkChanges(void) {
