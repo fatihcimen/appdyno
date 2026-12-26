@@ -17,7 +17,7 @@ import {
 } from '@appdyno/core';
 import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
-import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
+import { endSession, endSessions, leftHere, sweep, type Taken } from './leftovers.js';
 import { anotherDevice, letGo } from './replaced.js';
 import { inputGuard } from './apps-guard.js';
 import { checkCloud } from './cloud.js';
@@ -337,10 +337,7 @@ export class ServerContext {
    */
   async end(handedOff: string[] = []): Promise<string[]> {
     if (this.options.storage?.remember) return [];
-    const failed: string[] = [];
-    for (const [serial, s] of this.sessions)
-      failed.push(...(await endSession(this, s, handedOff.includes(serial))).failed);
-    return failed;
+    return endSessions(this, [...this.sessions.values()], handedOff);
   }
 
   /** The devices on which this process left what outlives it, as a session's end would put back. */
