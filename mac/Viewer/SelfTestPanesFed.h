@@ -9,3 +9,5 @@ void MVCheckLinksFed(void);
 void MVCheckPathFed(void);
 /// The pool's devices and figures, and a run's lanes.
 void MVCheckPoolFed(void);
+/// The Push pane's types and apps.
+void MVCheckPushFed(void);

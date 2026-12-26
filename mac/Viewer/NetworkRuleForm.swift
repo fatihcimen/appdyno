@@ -284,7 +284,7 @@ extension RuleFormView {
   }
 
   @objc private func offerHosts(_: NSView) {
-    if let plate = host.superview { MVPopAppsMenu(hostMenu, plate) }
+    if let plate = host.superview { popMenu(hostMenu, under: plate) }
   }
 
   @objc private func hostChosen(_ item: NSMenuItem) {
