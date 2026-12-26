@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- `appdyno install --check`, makinedeki her MCP istemcisinin çalıştırdığını o istemcinin yapacağı gibi başlatır ve yanıt verip vermediğini söyler; `--serial S` ile ardından o cihazın ekranını gerçek bir çağrıyla onun üzerinden okutur. Bir istemciyi yalnızca Mac uygulaması deneyebiliyordu; komut satırında yanlış bir kayıt, istemci yeniden başlatılıp araçsız kalınca anlaşılıyordu.
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
 - Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
@@ -82,6 +83,7 @@
 
 ### Düzeltilenler
 
+- Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
 - `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.
 - Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.
