@@ -4,7 +4,7 @@ import dyno from '../../assets/dyno.webp';
 import { withClients } from '../../clients.ts';
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
-import { INSTALL, RELEASES, type Lang } from '../../site.ts';
+import { INSTALL, MAC_APP, type Lang } from '../../site.ts';
 import PlayPhone from '../shop/PlayPhone.astro';
 import Install from '../site/Install.astro';
 
@@ -42,7 +42,7 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
       <Install t={t} command={INSTALL} />
       <p class="needs">{t.install.needs}</p>
       <p class="mac">
-        <a href={`${RELEASES}/latest`}>
+        <a href={MAC_APP}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"></path></svg>
           {h.hero.mac}
         </a>

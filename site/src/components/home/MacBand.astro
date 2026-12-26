@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { HomeWords } from '../../i18n/home/index.ts';
-import { RELEASES, pathIn, type Lang } from '../../site.ts';
+import { MAC_APP, pathIn, type Lang } from '../../site.ts';
 import { RECORDINGS } from '../mac/pictures.ts';
 
 interface Props {
@@ -22,7 +22,7 @@ const hub = RECORDINGS.hub.files[lang];
       <div>
         <p>{mac.sub}</p>
         <p class="go">
-          <a class="btn" href={`${RELEASES}/latest`}>{h.hero.mac}</a>
+          <a class="btn" href={MAC_APP}>{h.hero.mac}</a>
           <a class="more" href={pathIn(lang, '/mac/')}>{mac.more}</a>
         </p>
       </div>
