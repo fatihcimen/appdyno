@@ -6,6 +6,9 @@
 
 ### Eklenenler
 
+- **Maestro testleri flow oluyor.** `appdyno run-flow import .maestro --to flows`, bir klasör dolusu Maestro YAML'ı ya da bir dosyayı çalıştırdığı dosyalarla birlikte okuyup her biri için bir `.flow` yazıyor. `run_flow` bunu `import`, bir program `importMaestro` ile yapıyor. Adımı olmayan bir komut, çalıştırmanın başarısız olduğu bir satır oluyor; dosyayı, satırı ve yerine ne yazılacağını söylüyor, böylece hiçbir test bir parçası eksikken geçmiyor. Maestro YAML'ı okuyan bir şey yoktu, dışa aktarma onu yalnızca yazıyordu. Her komutun neye dönüştüğü [Maestro'dan geçmek](docs/guides/move-from-maestro.tr.md) sayfasında.
+- Flow'larda, uygulamanın verisini bulunduğu yerde silen bir `clear` adımı var; bir kayıt da onu `manage_app` `clear` için yazıyor. Bunu yalnızca ilk adımdan önce `fresh clear` yapıyordu, kayıt da `unrecorded` yazıyordu. Bir araç çağrısı, `fresh clear` gibi, önce kişiye soruyor.
+- Bir flow'daki `wait_for` ve `assert` 10 dakikaya kadar bekliyor, `timeoutMs=600000`; en çok 15 saniyeydi, ilk eşitleme ya da yavaş bir sunucu doğru bir testi bitiriyordu.
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
 - Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
@@ -36,6 +39,7 @@
 
 ### Değişenler
 
+- Maestro YAML olarak dışa aktarılıp yeniden içe aktarılan bir flow aynı flow. Maestro komutlarının bir adım hakkında söylemediği şey, örneğin bir `type` adımının alanı, üstlerinde Maestro'nun atladığı bir yorumda duruyor: `# flow: …`.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.

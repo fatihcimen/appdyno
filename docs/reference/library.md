@@ -10,12 +10,13 @@ npm install --save-dev appdyno
 
 The types stand alone: nothing else has to be installed, zod included.
 
-| you want to                                              | use                                   |
-| -------------------------------------------------------- | ------------------------------------- |
-| call the tools an agent calls, and replay a flow         | [`connect`](#connect)                 |
-| run a folder of flows, as `appdyno test` does            | [`runTests`](#test-runs)              |
-| see which device of the pool is free                     | [`poolStatus`](#the-pools-state)      |
-| read and touch the screen yourself, with no tool between | [`appdyno/device`](library-device.md) |
+| you want to                                              | use                                    |
+| -------------------------------------------------------- | -------------------------------------- |
+| call the tools an agent calls, and replay a flow         | [`connect`](#connect)                  |
+| run a folder of flows, as `appdyno test` does            | [`runTests`](#test-runs)               |
+| make flows of a folder of Maestro tests                  | [`importMaestro`](#tests-from-maestro) |
+| see which device of the pool is free                     | [`poolStatus`](#the-pools-state)       |
+| read and touch the screen yourself, with no tool between | [`appdyno/device`](library-device.md)  |
 
 ## A first program
 
@@ -210,9 +211,29 @@ It answers with a `RunRecord`: the `verdict` and `why`, and for each case its `o
 
 It takes `files`, `connect`'s options but `device`, and these, which are `appdyno test`'s [flags](cli.md#options-of-appdyno-test): `devices`, `artifacts`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` and `timings`. `log` gets each line the command would print.
 
-As the command does, it runs a flow's `prepare` commands and the project's `cleanup`, and clears an app's data for a `fresh clear`, with nothing asked.
+As the command does, it runs a flow's `prepare` commands and the project's `cleanup`, and clears an app's data for a `fresh clear` or a `clear` step, with nothing asked.
 
 [The Vitest example](../examples/vitest/README.md) runs it beside tests that open the device in a fixture.
+
+### Tests from Maestro
+
+`importMaestro` does what `appdyno run-flow import` does, with no device: [Move from Maestro](../guides/move-from-maestro.md).
+
+```ts
+import { importMaestro } from 'appdyno';
+
+/** Writes a folder's Maestro tests as flows, and says each command that has no step. */
+export function move(folder: string, to: string, log: (line: string) => void) {
+  const { flows, notes } = importMaestro({ file: folder, to });
+  for (const n of notes)
+    if (n.kind === 'none') log(`${n.file}:${n.line} ${n.command}: ${n.instead ?? n.why}`);
+  return flows.length;
+}
+```
+
+It takes `file`, a `.yaml` file or a folder, and `to`, the folder to write in. With no `to` it writes nothing. `overwrite` replaces what is there, and `secrets` are texts no flow may hold.
+
+It answers with `flows`, each with its `text`, and with `notes`, a line for each command that is not the same. `counts` has how many are the `same`, how many `differs` and how many have `none`. `refused` has the files it could not read. It throws where there is no Maestro flow, and where a file is in the way.
 
 ### The pool's state
 

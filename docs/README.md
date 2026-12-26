@@ -32,6 +32,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Breaking the network](guides/network-faults.md)           | see what the app does with a server error or no connection  |
 | [Recording by hand](guides/record-a-flow.md)               | click through your app and keep it as a test                |
 | [Flows](guides/flows.md)                                   | record what an agent did, and replay it as a test           |
+| [Move from Maestro](guides/move-from-maestro.md)           | import your YAML tests as flows                             |
 | [Tests in GitHub Actions](guides/flows-ci.md)              | run flows on every pull request                             |
 | [Measuring performance](guides/performance.md)             | find out whether the app got slower                         |
 | [A performance gate in CI](guides/performance-ci.md)       | fail a pull request that makes the app slower               |

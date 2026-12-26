@@ -6,6 +6,9 @@
 
 ### Added
 
+- **Maestro tests become flows.** `appdyno run-flow import .maestro --to flows` reads a folder of Maestro YAML, or one file with the files it runs, and writes a `.flow` for each. `run_flow` takes it as `import`, and a program as `importMaestro`. A command with no step becomes a line at which a run fails, with the file, the line and what to write instead, so that no test passes with a part missing. Nothing read Maestro YAML; an export only wrote it. [Move from Maestro](docs/guides/move-from-maestro.md) has what becomes of each command.
+- A flow has a `clear` step, which deletes the app's data where it stands, and a recording writes it for `manage_app` `clear`. Only `fresh clear` did, before the first step, and a recording wrote `unrecorded`. A tool call asks the person first, as `fresh clear` does.
+- `wait_for` and `assert` in a flow wait up to 10 minutes, `timeoutMs=600000`, where 15 seconds was the most: a first sync or a slow server ended a test that was right.
 - **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
 - With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
 - File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.
@@ -36,6 +39,7 @@
 
 ### Changed
 
+- A flow exported to Maestro YAML and imported again is the same flow. What Maestro's commands do not say of a step, as that a `type` names its field, stands above them in a comment, `# flow: …`, which Maestro passes over.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.
