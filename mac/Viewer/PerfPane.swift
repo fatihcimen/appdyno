@@ -174,23 +174,21 @@ private final class PerfPage: NSView {
     let isRate = card.field == "fps", read = isOthers ? nil : MVReadingOf(sample, card.field, pictureRate)
     let value = read?.doubleValue.finite
     let said = isOthers ? "" : missing(card.field, in: Told(sample))
-    // a reading not given is no 0: a dash, and why, or that it was not measured
-    let why = said.isEmpty && value == nil && !isOthers ? "Not measured" : said
-    card.why.stringValue = why
-    card.reason.isHidden = why.isEmpty
-    // with no number there is nothing to draw, and with one the line says what the words cannot
-    card.line.isHidden = value == nil
+    card.why.stringValue = said
+    card.reason.isHidden = said.isEmpty
+    // a reading not given is no 0: a dash, and why, read where the device says it, and under the pointer that it was
+    // not measured
+    card.reads = value != nil
+    let none = said.isEmpty && value == nil && !isOthers ? MVWord("Not measured") : nil
+    card.now.toolTip = none
+    card.view.toolTip = [none, card.about].compactMap { $0 }.joined(separator: "\n")
     if isRate, !isOthers { sentence.stringValue = sentence(for: value) }
-    guard let value else {
-      card.judged.isHidden = true
-      card.now.stringValue = "–"
-      return
-    }
+    guard let value else { return }
     card.now.stringValue = isRate && value <= 0 ? "Still" : MVReadingWords(value, card.unit)
     // the capsule counts the picture that reaches this Mac, and a device that counts its app's frames is read here; a
     // rate the device counts with a note beside it is its display's, as an iPhone's is, and is no app's
     if isRate {
-      let own = why.isEmpty ? "App frame rate" : "Frame rate"
+      let own = said.isEmpty ? "App frame rate" : "Frame rate"
       card.title.stringValue = sample["fps"] is NSNumber ? own : "Mirror frame rate"
     }
     card.line.pass()
@@ -215,8 +213,8 @@ private final class PerfPage: NSView {
     heldSince = 0
     sentence.stringValue = "Readings wait while a measure runs"
     for card in cards {
-      card.now.stringValue = "–"
-      for part in [card.line, card.reason, card.judged] { part.isHidden = true }
+      card.reads = false
+      card.reason.isHidden = true
     }
     offer(false)
   }

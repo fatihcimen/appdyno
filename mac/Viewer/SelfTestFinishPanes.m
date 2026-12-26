@@ -93,6 +93,36 @@ static void checkLinksFoot(void) {
   [window orderOut:nil];
 }
 
+/// A reading the device has not is one low row, its name and a dash in quiet ink; with one, its figure and its chart.
+static void checkUnread(void) {
+  MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSZeroRect target:NSNull.null];
+  NSWindow *window = windowOf(pane, NSMakeSize(288, 900));
+  NSArray<MVTrend *> *cards = [pane valueForKey:@"_trends"];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  void (^low)(NSString *) = ^(NSString *when) {
+    [window layoutIfNeeded];
+    for (MVTrend *card in cards)
+      if (NSHeight(card.view.frame) != 32 || !same(card.title.textColor, MVQuietColor()) || !same(card.now.textColor, MVQuietColor()) || card.now.font.pointSize != 13 || !card.reason.hidden) [wrong addObject:[NSString stringWithFormat:@"%@ %@: %.0f high", card.field, when, NSHeight(card.view.frame)]];
+  };
+  low(@"before any");
+  [pane show:@{@"sample": @{@"at": @1}}];
+  low(@"with none");
+  BOOL said = [cards[1].view.toolTip containsString:MVWord(@"Not measured")];
+  [pane show:@{@"sample": @{@"at": @2, @"fps": @58, @"cpuPercent": @12, @"memoryMb": @212}}];
+  [window layoutIfNeeded];
+  for (MVTrend *card in cards)
+    if (NSHeight(card.view.frame) < 80 || !same(card.title.textColor, MVInkColor()) || card.now.font.pointSize < 20 || card.line.hidden || ![card.view.toolTip isEqual:card.about]) [wrong addObject:[NSString stringWithFormat:@"%@ read: %.0f high", card.field, NSHeight(card.view.frame)]];
+  [pane showMeasuring:@"Measuring launch 1 of 5"];
+  low(@"as a measure runs");
+  MVCheck(@"performance: a reading not there is one low row, its name and a dash in quiet ink, and stands large once read", !wrong.count && said, [wrong componentsJoinedByString:@"; "]);
+  // what a device says of it is for a person to act on, and stays read
+  [pane showMeasured:@{@"title": @"No measure", @"detail": @"stopped"}];
+  [pane show:@{@"sample": @{@"at": @3, @"fps": @20, @"absent": @{@"cpuPercent": @"Too slow to read each second here"}}}];
+  [window layoutIfNeeded];
+  MVCheck(@"performance: why a device has no reading is still read under its name", !cards[1].reason.hiddenOrHasHiddenAncestor && NSHeight(cards[1].view.frame) > 40, cards[1].why.stringValue);
+  [window orderOut:nil];
+}
+
 /// A mark that asks for care is amber, not the brown that words of it need.
 static void checkAmberMarks(void) {
   MVAuditPane *audit = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
@@ -108,5 +138,6 @@ void MVCheckFinishPanes(void) {
   checkPoolMark();
   checkGridGround();
   checkLinksFoot();
+  checkUnread();
   checkAmberMarks();
 }

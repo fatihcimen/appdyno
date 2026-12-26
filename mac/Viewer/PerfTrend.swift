@@ -5,6 +5,8 @@ import AppKit
 
 private let seconds = 60
 private let chartHigh = 34.0, paneWide = 264.0, noteTakes = 20.0, figureSize = 20.0
+/// A card's room over and under what it holds, what a reading adds to it, and the row of one with none.
+private let cardTall = 8.0, roomier = 2.0, unreadHigh = 16.0, dashSize = 13.0
 
 /// What a line of readings shows: what it means to a person, and the scale it is drawn on.
 private struct Reading {
@@ -46,6 +48,11 @@ private let reasons = [
 @objc @implementation extension MVTrend {
   let field, unit, about: String
   let dot: NSColor
+  /// With no reading its card is one low row, its name and a dash in quiet ink: three tall cards of nothing under heavy
+  /// dashes were the loudest of a pane that had nothing to say yet.
+  var reads = false {
+    didSet { if reads != oldValue { dress() } }
+  }
   let now = MVText("–", .body), title: NSTextField, line = MVSpark()
   // how it stands, in words and a symbol, and its minute summed up: a chart alone says neither
   private final let mark = MVInk(symbol: "circle", color: MVQuietColor(), size: 11)
@@ -56,6 +63,8 @@ private let reasons = [
   let why = MVWrappedText("", .sub)
   let reason: NSView
   let body: NSView
+  private final let column: NSStackView
+  private final let low: NSLayoutConstraint
   var view: NSView
   /// The last minute's readings, which its line under the chart sums up.
   @objc(_seen) private final var seen: [Double] = []
@@ -64,7 +73,6 @@ private let reasons = [
     guard let hue = Reading.all.firstIndex(where: { $0.field == field }) else { return nil }
     let reading = Reading.all[hue]
     (self.field, unit, about) = (reading.field, reading.unit, MVWord(reading.about))
-    now.font = MVRoundedFont(figureSize, .semibold)
     now.alignment = .right
     dot = MVHue(hue)
     title = MVText(reading.title, .callout)
@@ -88,9 +96,24 @@ private let reasons = [
     reason.alignment = .top
     reason.isHidden = true
     self.reason = reason
-    body = MVPlaceColumn([MVPlaceRow(name, [now]), line, judged, reason], 4)
+    let head = MVPlaceRow(name, [now])
+    low = head.heightAnchor.constraint(equalToConstant: unreadHigh)
+    column = MVPlaceColumn([head, line, judged, reason], 4)
+    body = column
     view = body
     super.init()
+    dress()
+  }
+
+  private final func dress() {
+    now.font = reads ? MVRoundedFont(figureSize, .semibold) : .systemFont(ofSize: dashSize)
+    for words in [now, title] { words.textColor = reads ? MVInkColor() : MVQuietColor() }
+    line.isHidden = !reads
+    low.isActive = !reads
+    column.edgeInsets = NSEdgeInsets(top: reads ? roomier : 0, left: 0, bottom: reads ? roomier : 0, right: 0)
+    if reads { return }
+    judged.isHidden = true
+    now.stringValue = "–"
   }
 
   /// A reading taken into its card: how it stands, in words and a symbol, and its last minute's low, high and average.
@@ -137,7 +160,7 @@ private let reasons = [
 @MainActor func paneTrends() -> [MVTrend] {
   let cards = ["fps", "cpuPercent", "memoryMb"].compactMap { MVTrend(field: $0, wide: paneWide) }
   for card in cards {
-    card.view = MVCard(card.body, 10)
+    card.view = MVCard(card.body, cardTall)
     card.view.toolTip = card.about
   }
   return cards

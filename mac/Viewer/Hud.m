@@ -5,7 +5,8 @@
 #import "Wait.h"
 #import "Words.h"
 
-static const double kCardTall = 8, kCardSide = 12, kCardRound = 10;
+/// A card's own body adds the room its figure needs, once it has one.
+static const double kCardTall = 6, kCardSide = 12, kCardRound = 10;
 // a frame this long is seen as a stutter, and marked where it fell
 static const double kStutterMs = 100;
 // the share of frames that may come late: past the first `measure_performance scroll` has a finding, past the second Android vitals calls
@@ -129,8 +130,6 @@ static MVHudCard *grounded(NSView *content) {
 static MVTrend *cardOf(NSString *field) {
   MVTrend *card = [[MVTrend alloc] initWithField:field wide:MVHudWidth - 2 * kCardSide];
   card.minute.hidden = YES;
-  card.now.stringValue = @"\u2013";
-  card.line.hidden = YES;
   NSView *inside = [NSView new];
   MVInsetIn(inside, card.body, NSEdgeInsetsMake(kCardTall, kCardSide, kCardTall, kCardSide));
   card.view = grounded(inside);
@@ -261,11 +260,8 @@ static MVTrend *cardOf(NSString *field) {
     // what a source says of a reading, as the Performance pane says it: a tool's words for its parts are not a person's
     card.why.stringValue = MVReasonOf(sample, card.field);
     card.reason.hidden = !card.why.stringValue.length;
-    card.line.hidden = card.judged.hidden = !value;
-    if (!value) {
-      card.now.stringValue = @"\u2013";
-      continue;
-    }
+    card.reads = value != nil;
+    if (!value) continue;
     // a still screen sends nothing to count, and is no fault
     BOOL still = [card.field isEqual:@"fps"] && value.doubleValue <= 0;
     card.now.stringValue = still ? MVWord(@"Still") : MVReadingWords(value.doubleValue, card.unit);
