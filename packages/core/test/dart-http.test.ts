@@ -1,3 +1,4 @@
+import { brotliCompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HTTP_ANSWERS, servedVm, type Answer } from '@appdyno/testing/dart-vm.js';
 import { DartHttp, type DartVmReach } from '../src/index.js';
@@ -199,6 +200,47 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
       responseBodySize: 33,
     });
     expect(pictured.asked).not.toContain(READ);
+  });
+
+  /** The first request recorded, its answer as `response` has it and `body` of it: what many at once give of it. */
+  const answered = async (response: object, body: Uint8Array) => {
+    const [first] = PROFILE.result.requests;
+    const one = { ...first, response: { ...first?.response, ...response } };
+    const { http } = await served({
+      profile: { ...PROFILE, result: { ...PROFILE.result, requests: [one] } },
+      whole: { ...PROFILE, result: { ...one, responseBody: [...body] } },
+    });
+    return (await http.detailMany(BODIES, [0])).get(0);
+  };
+
+  it('give many at once saying of an answer whose length the list leaves out that it was not kept, its record unread', async () => {
+    const headers = { 'content-type': ['application/octet-stream'] };
+    const [first] = PROFILE.result.requests;
+    const listed = async (response: object) => {
+      const one = { ...first, response: { ...first?.response, contentLength: -1, ...response } };
+      const profile = { ...PROFILE, result: { ...PROFILE.result, requests: [one] } };
+      const { http, asked } = await served({ profile });
+      const d = (await http.detailMany(BODIES, [0])).get(0);
+      expect(asked).not.toContain('ext.dart.io.getHttpProfileRequest');
+      return d;
+    };
+    expect(await listed({ headers })).toMatchObject({ unsaid: ['response'] });
+    // one with no body, or a picture, which holds no words
+    expect(await listed({ headers: {}, statusCode: 204 })).not.toHaveProperty('unsaid');
+    const picture = { 'content-type': ['image/png'] };
+    expect(await listed({ headers: picture })).not.toHaveProperty('unsaid');
+  });
+
+  it('give no text of a body left in an encoding, whose bytes are none', async () => {
+    const headers = { 'content-type': ['application/json'], 'content-encoding': ['br'] };
+    const packed = brotliCompressSync('{"name":"Ada"}');
+    const got = await answered({ contentLength: packed.length, headers }, packed);
+    expect(got).toMatchObject({ responseBodySize: packed.length });
+    expect(got).not.toHaveProperty('responseBody');
+    const said = { 'content-type': ['application/json'], 'content-encoding': ['utf-8'] };
+    expect(await answered({ headers: said }, Buffer.from('{}'))).toMatchObject({
+      responseBody: '{}',
+    });
   });
 
   it('stop with its profiling put back off where it was off, and on where it was on', async () => {

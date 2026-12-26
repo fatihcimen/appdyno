@@ -18,11 +18,12 @@ import { answered, failBefore } from './answer.js';
 import { requestSet, setHeaders } from './change.js';
 import { holding, holds, wentWith } from './hold.js';
 import { DOWN, Link } from './link.js';
-import { forward, lengthOf, letGo, readSent, textSent } from './sent.js';
+import { comesInParts, forward, lengthOf, letGo, readSent, textSent } from './sent.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
 import {
   closeOn,
+  drained,
   FAILED,
   goneOn,
   headersOf,
@@ -203,6 +204,7 @@ export async function exchange(
     type: valueOf(requestHeaders, 'content-type'),
     body: sent,
     size: sent?.length ?? length,
+    part: !sent && comesInParts(req, res),
   };
   /** `unset`: what of a rule's change could not be made, and why. */
   const end = (error?: string, unset?: string) => {
@@ -270,11 +272,7 @@ export async function exchange(
       keptBytes += Math.min(chunk.length, cap - keptBytes);
     }
     await sleep(p.link.passed(DOWN, c.throttle?.down ?? 0, chunk.length) - Date.now());
-    if (!res.write(chunk))
-      await new Promise<void>((r) => {
-        res.once('drain', r);
-        res.once('close', r);
-      });
+    if (!res.write(chunk)) await drained(res);
   };
 
   await sleep((rule?.delayMs ?? 0) + p.link.waitMs(c.throttle, request.size));
@@ -290,6 +288,7 @@ export async function exchange(
     if (go?.body !== undefined) sent = Buffer.from(go.body);
     sentHeaders = headersOf(wentWith(Object.entries(sentHeaders).flat(), go, sent?.length));
     Object.assign(request, { headers: sentHeaders, body: sent, size: sent?.length ?? length });
+    if (sent) request.part = false;
     if (go?.url) target.href = begun.url = go.url;
     method = begun.method = go?.method ?? method;
     fail = go?.fail ?? fail;
@@ -352,5 +351,6 @@ export async function exchange(
   forward(req, out, head, {
     passed: c.bodies ? passed : undefined,
     sized: (bytes) => (request.size = Math.max(bytes, length)),
+    ended: () => (request.part = false),
   });
 }

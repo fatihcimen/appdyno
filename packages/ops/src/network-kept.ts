@@ -49,7 +49,8 @@ export const packedBy = (d: NetworkDetail) => packingOf(d, 'request');
  */
 export function sentBody(d: NetworkDetail) {
   const { requestBody: text, requestBodySize: size = 0 } = d;
-  return text === undefined || size > Buffer.byteLength(text) || packedBy(d) ? undefined : text;
+  const part = size > Buffer.byteLength(text ?? '') || d.unsaid?.includes('request');
+  return part || packedBy(d) ? undefined : text;
 }
 
 /** Of a socket's or a stream's messages, how many were kept, or are no text. */
@@ -62,7 +63,11 @@ function lackingMessages(e: NetworkEntry, d: NetworkDetail) {
   const wordless = kept.filter((m) => m.text === undefined && m.bytes > 0).length;
   if (wordless > 0)
     return `${wordless} of its ${all} messages ${wordless === 1 ? 'is' : 'are'} no text`;
-  const cut = kept.filter((m) => m.type === 'text' && m.bytes > Buffer.byteLength(m.text ?? ''));
+  // an event's size is that of its lines, more than its text's: one as long as the most kept of a message is cut
+  const cut = kept.filter(({ type, bytes, text = '' }) => {
+    const long = Buffer.byteLength(text);
+    return bytes > long && (type === 'text' || (type === 'event' && long > BODY_CAP - 4));
+  });
   return cut.length > 0 ? `${cut.length} of its ${all} messages were kept in part` : undefined;
 }
 
@@ -77,11 +82,19 @@ export function lacking(
   side: 'request' | 'response',
 ): string | undefined {
   if (!d) return 'its headers and bodies were not kept';
-  if (e.kind) return lackingMessages(e, d);
+  if (e.kind) {
+    const said = lackingMessages(e, d);
+    if (said || e.kind === 'ws' || (side === 'response' && d.messages?.length)) return said;
+    if (side === 'request' && e.inFlight && !/^(GET|HEAD)$/.test(e.method ?? 'GET'))
+      return 'its request body is kept once it ends';
+  }
   const [text, size, headers] =
     side === 'request'
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]
       : [d.responseBody, d.responseBodySize, d.responseHeaders];
+  const rows = (d.messages ?? []).filter((m) => m.dir === (side === 'request' ? 'out' : 'in'));
+  if (d.unsaid?.includes(side))
+    return `its ${side} body was ${text === undefined && rows.length === 0 ? 'not kept' : 'kept in part'}`;
   // an answer is opened as it is kept, and what an app sent is said to be where it was
   const packed = side === 'request' && !d.requestOpened ? packedBy(d) : undefined;
   if (packed && (text !== undefined || size)) return `its request body was sent as ${packed}`;
@@ -89,7 +102,6 @@ export function lacking(
   const first = (kept: number) =>
     `the first ${kept} B of its ${side} body${(size ?? 0) > kept ? `'s ${size ?? 0}` : ''} were kept`;
   if (text === undefined) {
-    const rows = (d.messages ?? []).filter((m) => m.dir === (side === 'request' ? 'out' : 'in'));
     if (rows.length > 0 && rows.every((m) => m.text !== undefined))
       return (size ?? 0) > BODY_CAP ? first(BODY_CAP) : undefined;
     return !size || WORDLESS.test(valueOf(headers, 'content-type') ?? '')
@@ -118,6 +130,10 @@ export function keptOf(text: string, size = 0) {
     : `${size} B compressed and the first ${kept} it opens to were kept`;
 }
 
+/** The size a file has beside `written`, a part of a body: one above it where its own would not say that it was cut. */
+const partSize = (size: number, written: string) =>
+  isCut(written, size) ? size : Buffer.byteLength(written) + 1;
+
 /**
  * An answer's size as a HAR has it beside `written`, its text once opened, whatever it came compressed to: of one cut,
  * whose text's size is not known, what came.
@@ -127,9 +143,11 @@ export const openedSize = (
   text: string | undefined,
   written: string | undefined,
 ) =>
-  size === undefined || text === undefined || written === undefined || isCut(text, size)
+  size === undefined || text === undefined || written === undefined
     ? size
-    : Buffer.byteLength(written);
+    : isCut(text, size)
+      ? partSize(size, written)
+      : Buffer.byteLength(written);
 
 /**
  * A body's size as a file has it beside `written`, its text with what must be hidden so: of a text kept whole no more
@@ -140,7 +158,7 @@ export function wholeSize(
   text: string | undefined,
   written: string | undefined,
 ) {
-  if (size === undefined || text === undefined || written === undefined || isCut(text, size))
-    return size;
+  if (size === undefined || text === undefined || written === undefined) return size;
+  if (isCut(text, size)) return partSize(size, written);
   return Math.min(size, Buffer.byteLength(written));
 }

@@ -14,7 +14,7 @@ const typeOf = (req: IncomingMessage) => req.headers['content-type'];
 export const lengthOf = (req: IncomingMessage) => Number(req.headers['content-length'] ?? 0);
 
 /** Whether a body comes though its length is not stated: over HTTP/1 it says so, and an HTTP/2 stream is not ended. */
-function comesInParts(req: IncomingMessage, res: ServerResponse) {
+export function comesInParts(req: IncomingMessage, res: ServerResponse) {
   if (lengthOf(req) > 0) return false;
   const stream = streamOf(res);
   return stream ? !stream.endAfterHeaders : req.headers['transfer-encoding'] !== undefined;
@@ -93,25 +93,25 @@ export const letGo = (req: IncomingMessage) =>
 
 /**
  * A request's body as it goes to its server: what was read of it first, then the rest as it comes. `passed` takes what
- * is kept of it, to the most one is, and `sized` is told how much has gone.
+ * is kept of it, to the most one is, `sized` is told how much has gone, and `ended` that it was all.
  */
 export function forward(
   req: IncomingMessage,
   out: Writable,
   head: Buffer | undefined,
-  { passed, sized }: { passed?: Buffer[] | undefined; sized: (bytes: number) => void },
+  o: { passed?: Buffer[] | undefined; sized: (bytes: number) => void; ended: () => void },
 ) {
   const cap = isText(typeOf(req)) ? LONG_CAP : BODY_CAP;
   let size = 0;
   const pass = (chunk: Buffer) => {
-    if (size < cap) passed?.push(chunk.subarray(0, cap - size));
+    if (size < cap) o.passed?.push(chunk.subarray(0, cap - size));
     size += chunk.length;
-    sized(size);
+    o.sized(size);
   };
   if (head) {
     pass(head);
     out.write(head);
   }
-  req.on('data', pass);
+  req.on('data', pass).once('end', o.ended);
   req.pipe(out);
 }

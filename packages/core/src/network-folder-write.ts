@@ -37,6 +37,10 @@ export function openedSent(body: Buffer, by: string | undefined) {
   return /^(gzip|deflate|br)$/i.test(by) ? opened(body, by) : undefined;
 }
 
+/** A body whose encoding is not known here: as it came where it reads as text, as one that says `utf-8` does; else none. */
+const unopened = (body: Buffer) =>
+  textOf(body, body.length).includes('\uFFFD') ? undefined : body;
+
 /** What a body was compressed by, opened, of a part of it as far as that goes: none past `most`, or where it is not that. */
 function opened(body: Buffer, encoding: string | undefined, most = LONG_CAP) {
   const partial = { finishFlush: constants.Z_SYNC_FLUSH, maxOutputLength: most };
@@ -52,7 +56,7 @@ function opened(body: Buffer, encoding: string | undefined, most = LONG_CAP) {
           maxOutputLength: most,
         });
       default:
-        return body;
+        return unopened(body);
     }
   } catch {
     return undefined;
@@ -84,6 +88,8 @@ export type Side = {
   type?: string | undefined;
   body?: Buffer | undefined;
   size: number;
+  /** It had a body of no stated length, which was not read to its end: `size` is what came of it here. */
+  part?: boolean | undefined;
 };
 
 /**
@@ -180,6 +186,7 @@ export class Folder {
       requestHeaders: request.headers,
       responseHeaders: response.headers,
     };
+    if (request.part) detail.unsaid = ['request'];
     const body = (key: 'request' | 'response', side: Side, body: Buffer | undefined) => {
       detail[`${key}BodySize`] = side.size;
       // a picture whole, or none: what was cut at the cap would not draw. Pictures have room of their own, so that an

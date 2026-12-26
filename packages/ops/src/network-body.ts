@@ -1,6 +1,6 @@
 import type { NetworkDetail } from '@appdyno/core';
 import { isExact, jsonOf, pathKeys, valueAt, type PathKey } from '@appdyno/flows';
-import { bodyOf, keyed, sideOf, type Side } from './network-has.js';
+import { bodyOf, hiddenAt, keyed, sideOf, type Side } from './network-has.js';
 import { isCut, keptOf } from './network-kept.js';
 import { ToolError } from './tool.js';
 
@@ -95,6 +95,11 @@ export function shapePaths(values: unknown[], at: string): Record<string, string
 export const cut = (text: string, most = VALUE_CHARS) =>
   text.length > most ? `${text.slice(0, most)}…` : text;
 
+/** The value at a path as an answer shows it, hidden where any key on its way hides what is under it. */
+export function shownAt(json: unknown, path: PathKey[], clean: Clean, most = VALUE_CHARS) {
+  return hiddenAt(json, path, clean) ? '•••' : shown(path.at(-1), valueAt(json, path), clean, most);
+}
+
 /** A value as an answer shows it: hidden where its key names a credential, which the value alone cannot tell. */
 export function shown(key: PathKey | undefined, value: unknown, clean: Clean, most = VALUE_CHARS) {
   if (value === undefined) return 'none';
@@ -128,7 +133,7 @@ export function valueLine(d: NetworkDetail | undefined, words: string, clean: Cl
   const value = valueAt(json.value, keys);
   return value === undefined
     ? `the ${side} body has no ${rest}: its shape is ${cut(shapeOf(json.value, clean), MAX_CHARS)}`
-    : `${side} ${rest}: ${shown(keys.at(-1), value, clean, MAX_CHARS)}`;
+    : `${side} ${rest}: ${shownAt(json.value, keys, clean, MAX_CHARS)}`;
 }
 
 /** The shape of each body of a request that is JSON, and of one that is not why. */

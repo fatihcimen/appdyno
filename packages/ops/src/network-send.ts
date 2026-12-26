@@ -5,7 +5,7 @@ import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '
 import { approveSend, URLS_AHEAD } from './approval.js';
 import { line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
-import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
+import { EDIT_FORMS, edited, editsOf, noneHidden, type Edits } from './network-edit.js';
 import { packedBy, sentBody } from './network-kept.js';
 import type { Policy } from './policy.js';
 import { fromMac, guardedLookup, isLoopback, serverName } from './proxy/reach.js';
@@ -153,11 +153,12 @@ async function keptRequest(
   const size = d.requestBodySize ?? 0;
   const body = sentBody(d);
   const packed = packedBy(d);
-  if (size > 0 && body === undefined && edits.body === undefined)
+  const part = d.unsaid?.includes('request');
+  if ((size > 0 || part) && body === undefined && edits.body === undefined)
     throw new ToolError(
       packed
         ? `request ${id}'s body was sent as ${packed} (${size} B), and is not kept as it was: give it with body=`
-        : `request ${id}'s body was not kept whole (${size} B: over 4 MB, no text, or come once the capture was full): give it with body=`,
+        : `request ${id}'s body was not kept whole (${part ? 'it stated no length, and was not read to its end' : `${size} B: over 4 MB, no text, or come once the capture was full`}): give it with body=`,
       'INVALID_ARGUMENT',
     );
   const made = edited(
@@ -185,7 +186,7 @@ function newRequest(
   words: string[],
   clean: (text: string) => string,
 ): Made {
-  const href = words.findLast((w) => w.startsWith('url='))?.slice(4) ?? '';
+  const href = noneHidden(words.findLast((w) => w.startsWith('url='))?.slice(4) ?? '');
   const url = URL.canParse(href) ? new URL(href) : undefined;
   if (!url || !/^https?:$/.test(url.protocol))
     throw new ToolError(

@@ -317,7 +317,7 @@
     detail[@"requestHeaders"] = sent.allHTTPHeaderFields ?: @{};
     detail[@"responseHeaders"] = self.answer.allHeaderFields ?: @{};
     keepSent(detail, self.sent, self.sentSize, self.request);
-    keepBody(detail, @"response", self.kept, self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"]);
+    keepBody(detail, @"response", openedAnswer(self.kept, self.answer), self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"]);
     entry[@"detail"] = keepDetail(detail);
   }
   writeEntry(entry);

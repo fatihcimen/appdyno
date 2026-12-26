@@ -240,6 +240,25 @@ const sentIn = ({ text, params = [] }: Posted = {}) =>
     ? params.map(({ name = '', value = '' }) => `${name}=${value}`).join('&')
     : text;
 
+/** What a request of a HAR may have had, of which the file has neither a word nor that there was none. */
+function unsaidIn({ request, response }: HarEntry): NonNullable<NetworkDetail['unsaid']> {
+  const method = request?.method ?? 'GET';
+  const status = response?.status ?? 0;
+  const { params = [], text } = request?.postData ?? {};
+  const sends = !/^(GET|HEAD)$/i.test(method);
+  // one that got no answer had none, nor do these hold a body
+  const answers = status >= 200 && status !== 204 && status !== 304 && !/^HEAD$/i.test(method);
+  const sent = text === undefined && params.length === 0 && (request?.bodySize ?? -1) < 0;
+  const got = response?.content?.text === undefined && (response?.content?.size ?? -1) < 0;
+  // no request and answer have no header between them
+  const headers = [...(request?.headers ?? []), ...(response?.headers ?? [])];
+  return [
+    ...(sends && sent ? (['request'] as const) : []),
+    ...(answers && got ? (['response'] as const) : []),
+    ...(headers.length === 0 ? (['headers'] as const) : []),
+  ];
+}
+
 /** One request of a HAR whole, as a capture's detail holds one: each body's text to 4 MB, or to `cap`. */
 export function detailOf(e: HarEntry, cap = LONG_CAP): NetworkDetail {
   const content = e.response?.content;
@@ -249,6 +268,7 @@ export function detailOf(e: HarEntry, cap = LONG_CAP): NetworkDetail {
   const sentSize = e.request?.bodySize ?? -1;
   const gotSize = content?.size ?? -1;
   const messages = messagesIn(e);
+  const unsaid = unsaidIn(e);
   return {
     requestHeaders: headersOf(e.request?.headers),
     responseHeaders: headersOf(e.response?.headers),
@@ -260,6 +280,7 @@ export function detailOf(e: HarEntry, cap = LONG_CAP): NetworkDetail {
     ...(got.image && { responseImage: got.image }),
     ...(gotSize >= 0 && { responseBodySize: gotSize }),
     ...(messages && { messages }),
+    ...(unsaid.length > 0 && { unsaid }),
   };
 }
 
@@ -351,7 +372,13 @@ export async function harOf(
           headers: cleanHeaders(clean, d?.requestHeaders ?? {}),
           queryString: queryOf(url),
           headersSize: -1,
-          bodySize: wholeSize(d?.requestBodySize, d?.requestBody, sent) ?? -1,
+          // above what is written of one not read to its end, and none said where nothing of it was kept
+          bodySize:
+            (d?.unsaid?.includes('request')
+              ? sent === undefined
+                ? undefined
+                : Buffer.byteLength(sent) + 1
+              : wholeSize(d?.requestBodySize, d?.requestBody, sent)) ?? -1,
           ...(sent !== undefined && {
             // sent compressed, and here as the text that opened to
             postData: {

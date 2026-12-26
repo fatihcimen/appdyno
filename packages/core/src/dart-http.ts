@@ -100,16 +100,23 @@ const typeOf = (h: Record<string, string[]> = {}) =>
     .find(([k]) => k.toLowerCase() === 'content-type')?.[1]
     .join(', ');
 
-/** A body's text to the cap, where its type is text; its size either way. */
+/**
+ * A body's text to the cap, where its type is text; its size either way. One the client left in an encoding has none,
+ * unless its bytes read as text, as those of one that says `utf-8` do.
+ */
 function bodyOf(
   bytes: number[] | undefined,
-  type: string | undefined,
+  side: { headers?: Record<string, string[]>; compressionState?: string } = {},
 ): { size?: number; text?: string } {
   if (!bytes?.length) return {};
-  const text = isText(type)
+  const text = isText(typeOf(side.headers))
     ? new TextDecoder().decode(Uint8Array.from(bytes.slice(0, LONG_CAP))).replace(/�+$/, '')
     : undefined;
-  return { size: bytes.length, ...(text !== undefined && { text }) };
+  const left =
+    side.headers?.['content-encoding'] !== undefined &&
+    !side.compressionState?.endsWith('.decompressed') &&
+    text?.includes('\uFFFD');
+  return { size: bytes.length, ...(text !== undefined && !left && { text }) };
 }
 
 /** A body's size as the list says it, where that is the body's own: none where it came compressed or in chunks. */
@@ -136,6 +143,20 @@ function rowsOf(
 const textual = (r: Profiled) =>
   [typeOf(r.request?.headers), typeOf(r.response?.headers)].some((t) => isText(t) || isProto(t));
 
+/** A type that holds no words to look for, whose size is none a check needs. */
+const WORDLESS = /^(image|audio|video|font)\//i;
+
+/** Whether a side's body may hold words and the list does not say how long it is. */
+const unsized = (side: Profiled['request' | 'response']) =>
+  side?.contentLength !== undefined &&
+  side.contentLength !== 0 &&
+  sizeOf(side).size === undefined &&
+  !WORDLESS.test(typeOf(side.headers) ?? '');
+
+/** Whether an answer of no stated length is told apart from none: its status, or its method, says where it has none. */
+const answered = (r: Profiled) =>
+  unsized(r.response) && r.method !== 'HEAD' && ![204, 304].includes(r.response?.statusCode ?? 0);
+
 /** When each phase the app's client marked came, after the request began. */
 function phasesOf(r: Profiled) {
   const after = (us: number) => `+${String(ms(us - r.startTime))} ms`;
@@ -147,8 +168,8 @@ function phasesOf(r: Profiled) {
 /** A request whole: its headers and phases, and its bodies from its full record where that was read, else their sizes. */
 function detailOf(r: Profiled, one?: Profiled): NetworkDetail {
   const of = one ?? r;
-  const sent = one ? bodyOf(one.requestBody, typeOf(one.request?.headers)) : sizeOf(r.request);
-  const got = one ? bodyOf(one.responseBody, typeOf(one.response?.headers)) : sizeOf(r.response);
+  const sent = one ? bodyOf(one.requestBody, one.request) : sizeOf(r.request);
+  const got = one ? bodyOf(one.responseBody, one.response) : sizeOf(r.response);
   const note = phasesOf(of);
   const at = new Date(Math.floor(r.startTime / 1000)).toISOString();
   const messages = [
@@ -229,7 +250,7 @@ export class DartHttp {
 
   /**
    * Many at once, as a save takes them: one reach and one list, whose headers and phases they take, and the full record,
-   * a call each, read only for one with a body kept as text, `AT_ONCE` at a time.
+   * a call each, read only for one with a body kept as text or sent in a length the list leaves out, `AT_ONCE` at a time.
    */
   detailMany(h: NetworkHandle, ids: number[]): Promise<Map<number, NetworkDetail>> {
     return this.reach(String(h.app), async (vm) => {
@@ -241,10 +262,12 @@ export class DartHttp {
           const r = requests[id];
           if (!r) continue;
           const one =
-            h.bodies && textual(r)
+            h.bodies && (textual(r) || unsized(r.request))
               ? ((await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
               : undefined;
-          got.set(id, detailOf(r, one));
+          // an answer that is no text may be a long download: it is said not to be kept, and not read to know its size
+          const unread = h.bodies && !one && answered(r);
+          got.set(id, { ...detailOf(r, one), ...(unread && { unsaid: ['response'] }) });
         }
       };
       await Promise.all(Array.from({ length: AT_ONCE }, work));

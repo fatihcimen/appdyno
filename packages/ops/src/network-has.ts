@@ -1,11 +1,19 @@
 import { fold, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { bodyHas, bodyMatch, isBrokenJson, jsonOf, valueAt, valueText } from '@appdyno/flows';
+import {
+  bodyHas,
+  bodyMatch,
+  exactJsonOf,
+  isBrokenJson,
+  valueAt,
+  valueText,
+  type PathKey,
+} from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
 import type { Detail } from './network-detail.js';
 import { cleanHeaders } from './network-har.js';
 import { heldIn, type HeldIn } from './network-har-find.js';
 import { lacking } from './network-kept.js';
-import { textsOf } from './network-messages.js';
+import { saidIn, textsOf } from './network-messages.js';
 
 export type Side = 'request' | 'response';
 
@@ -24,6 +32,30 @@ export const bodyOf = (d: NetworkDetail | undefined, side: Side) =>
 export const keyed = (key: string | number | undefined, value: unknown) =>
   typeof key === 'string' ? JSON.stringify({ [key]: value }) : valueText(value);
 
+type Clean = (text: string) => string;
+
+/** What each key hides of what it holds, by what cleans it: a list of thousands asks of the same few keys. */
+const hiding = new WeakMap<Clean, Map<string, boolean>>();
+
+/** Whether a key hides all an object or a list under it holds, as it does in the body itself: none of it is told alone. */
+export function hidesUnder(key: PathKey | undefined, value: unknown, clean: Clean) {
+  const list = Array.isArray(value);
+  if (typeof key !== 'string' || !(list || (typeof value === 'object' && value !== null)))
+    return false;
+  const known = hiding.get(clean) ?? new Map<string, boolean>();
+  hiding.set(clean, known);
+  const name = `${list ? '[' : '{'}${key}`;
+  const was = known.get(name);
+  if (was !== undefined) return was;
+  const hides = clean(JSON.stringify({ [key]: list ? ['a'] : { a: 'a' } })).endsWith(':•••}');
+  known.set(name, hides);
+  return hides;
+}
+
+/** Whether any key on the way to a value hides what is under it. */
+export const hiddenAt = (json: unknown, path: PathKey[], clean: Clean) =>
+  path.some((key, i) => hidesUnder(key, valueAt(json, path.slice(0, i + 1)), clean));
+
 /** The part of a request that holds some words, as an answer names it. */
 const PART: Record<HeldIn, string> = {
   sentHeaders: 'request headers',
@@ -40,8 +72,6 @@ const BEFORE: Partial<Record<HeldIn, string>> = {
   got: 'response',
 };
 export const inPart = (part: HeldIn) => ` [in its ${PART[part]}]`;
-
-type Clean = (text: string) => string;
 
 /** The headers that hold the words, as they are shown: `Name=value` one by its name and all of its value, or a text. */
 function headersHold(d: NetworkDetail, words: string, clean: Clean): HeldIn | undefined {
@@ -70,7 +100,7 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   const rest = word ? has.slice(word[0].length) : has;
   const match = bodyMatch(rest);
   const bodyHolds = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
-    textsOf(e, d, bodyOf(d, side)).some((t) => bodyHas(t, match));
+    textsOf(e, d, side).some((t) => bodyHas(t, match));
   /** By a value's path too, in what is shown of a body: a value it hides is not found there. */
   const byPath = (d: NetworkDetail, side: Side) => {
     const text = match.path && bodyOf(d, side);
@@ -98,13 +128,18 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   /** Why a value may stand in a body though none was read there: what was kept of it, or that it does not read as JSON. */
   const lacks = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
     lacking(e, d, side) ??
-    (match.path && textsOf(e, d, bodyOf(d, side)).some(isBrokenJson)
+    (match.path && textsOf(e, d, side).some(isBrokenJson)
       ? `its ${e.kind ? 'messages begin' : `${side} body begins`} as JSON and ${e.kind ? 'do' : 'does'} not read as it`
       : undefined);
 
   /** Why a request may hold it though nothing kept of it does. */
   const mayHold = (e: NetworkEntry, d: NetworkDetail | undefined) => {
-    if (part === 'header') return d ? undefined : 'its headers and bodies were not kept';
+    if (part === 'header') {
+      if (!d) return 'its headers and bodies were not kept';
+      return d.unsaid?.includes('headers')
+        ? 'its headers were not kept'
+        : hiddenHeader(d, rest, clean);
+    }
     if (part === 'request' || part === 'response') return lacks(e, d, part);
     return lacks(e, d, 'request') ?? lacks(e, d, 'response');
   };
@@ -112,8 +147,8 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   /** What a request that fits in all else has in place of it, for a check that found none. */
   const instead = (e: NetworkEntry, d: NetworkDetail | undefined) => {
     const asked = clean(rest);
-    if (e.kind && part !== 'header') {
-      const said = textsOf(e, d, undefined);
+    const said = saidIn(d);
+    if (part !== 'header' && (e.kind === 'ws' || (e.kind && said.length > 0))) {
       return said.length === 0
         ? 'its messages were not kept, or are no text'
         : `none of its ${said.length} messages kept has ${asked}`;
@@ -127,10 +162,13 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
     const side = part === 'response' ? 'response' : 'request';
     const why = lacks(e, d, side);
     const text = bodyOf(d, side);
-    const json = match.path ? jsonOf(text) : undefined;
+    const json = match.path ? exactJsonOf(text) : undefined;
     const found = json && match.path ? valueAt(json.value, match.path) : undefined;
-    if (found !== undefined)
-      return `its ${side} body has ${clean(keyed(match.path?.at(-1), found)).slice(0, 200)}${elsewhere}`;
+    if (found !== undefined && json && match.path) {
+      const hid = hiddenAt(json.value, match.path, clean);
+      const value = hid ? 'it hidden: •••' : clean(keyed(match.path.at(-1), found));
+      return `its ${side} body has ${value.slice(0, 200)}${elsewhere}`;
+    }
     if (text === undefined)
       return `${why ?? `its ${side} body was not kept, or is no text`}${elsewhere}`;
     return `${why ? `${why}, with no ${asked}` : `its ${side} body has no ${asked}`}${elsewhere}`;
@@ -143,14 +181,24 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
 }
 export type Has = ReturnType<typeof hasOf>;
 
+/** The headers of the name the words begin with, as they are shown. */
+function headersNamed(d: NetworkDetail, words: string, clean: Clean) {
+  const name = /^[^=:]+/.exec(words)?.[0].trim().toLowerCase();
+  return [d.requestHeaders, d.responseHeaders]
+    .flatMap((h) => cleanHeaders(clean, h))
+    .filter((h) => h.name.toLowerCase() === name);
+}
+
+/** That a header asked for by its name is one whose value is hidden: said whatever value was asked for, so as to tell none. */
+function hiddenHeader(d: NetworkDetail, words: string, clean: Clean) {
+  const hidden = headersNamed(d, words, clean).find((h) => h.value.includes('•••'));
+  return hidden && `its ${hidden.name} header is hidden`;
+}
+
 /** What the headers have of the name asked for, or that none is of it. */
 function headersInstead(d: NetworkDetail | undefined, words: string, clean: Clean) {
   if (!d) return 'its headers and bodies were not kept';
-  const name = /^[^=:]+/.exec(words)?.[0].trim().toLowerCase();
-  const own = [d.requestHeaders, d.responseHeaders]
-    .flatMap((h) => cleanHeaders(clean, h))
-    .filter((h) => h.name.toLowerCase() === name)
-    .map((h) => `${h.name}: ${h.value}`);
+  const own = headersNamed(d, words, clean).map((h) => `${h.name}: ${h.value}`);
   return own.length > 0
     ? `its headers have ${own.join(', ').slice(0, 200)}`
     : `its headers have no ${clean(words)}`;

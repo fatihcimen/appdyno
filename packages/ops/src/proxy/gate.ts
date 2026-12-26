@@ -127,7 +127,8 @@ export async function openGate(o: GateOptions): Promise<Gate> {
     }
     const inside = connect({ host: '127.0.0.1', port: to });
     inside.on('error', () => s.destroy());
-    inside.once('close', () => s.destroy());
+    // what it said last may still be on its way to the phone
+    inside.once('close', () => s.destroySoon());
     s.once('close', () => inside.destroy());
     s.pipe(inside).pipe(s);
   });

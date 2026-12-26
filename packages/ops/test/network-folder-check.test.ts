@@ -391,6 +391,12 @@ describe("a read of a capture by appdyno's own proxy", () => {
       const newest = (await readCapture(s, c, true))?.entries.at(-1)?.id ?? 0;
       await expect(none(newest)).resolves.toBeDefined();
       await expect(none(newest - 1)).rejects.toMatchObject({ code: 'CHECK_FAILED' });
+      // one that began before the way was lost and ended after: what is missing came after it too
+      appendFileSync(
+        String(h.log),
+        `\n${lines({ begin: 4, at: at - 60_000, method: 'GET', url }, { at, method: 'GET', url, status: 200, ms: 60_000, n: 4 })}`,
+      );
+      await expect(none(newest + 1)).rejects.toMatchObject({ code: 'CHECK_FAILED' });
       // a capture begun anew has lost nothing
       captures.write('R58M', { ...c, since: 2 });
       expect((await readCapture(s, { ...c, since: 2 }))?.lacks).toBeUndefined();

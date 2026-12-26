@@ -3,6 +3,7 @@ import { parseFlow, throttleWords } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../../src/network-capture.js';
+import { Link } from '../../src/proxy/link.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf, flowsFor } from './harness.js';
 
@@ -147,5 +148,9 @@ describe('a throttle as a step of a flow', () => {
     expect(throttleOf('lossy')).toEqual({ delayMs: [50, 500], down: 0, up: 0, loss: 10 });
     expect(throttleOf('flaky')).toEqual({ delayMs: [0, 0], down: 0, up: 0, loss: 20 });
     expect(throttleOf(' LOSSY ')).toEqual(throttleOf('lossy'));
+    // a wait is drawn in whole milliseconds, which no part of one is
+    const part = throttleOf('delayMs=12.5');
+    expect(part?.delayMs).toEqual([13, 13]);
+    expect(new Link().waitMs(part, 0)).toBeGreaterThan(0);
   });
 });

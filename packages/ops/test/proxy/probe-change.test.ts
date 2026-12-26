@@ -1,13 +1,22 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
-import { folderDetail, holdLonger, listHeld, onMac, probeEntries, sleep } from '@appdyno/core';
+import {
+  folderDetail,
+  holdLonger,
+  listHeld,
+  onMac,
+  probeEntries,
+  readCaptured,
+  sleep,
+} from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { lacking } from '../../src/network-kept.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { log } from './proxy-net.js';
 
@@ -36,6 +45,12 @@ int main(int argc, const char *argv[]) {
         request.HTTPMethod = @"POST";
         [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
         request.HTTPBody = [[NSString stringWithFormat:@"{\"pad\":\"%@\",\"user\":{\"id\":7}}", [@"" stringByPaddingToLength:pad withString:@"x" startingAtIndex:0]] dataUsingEncoding:NSUTF8StringEncoding];
+      }
+      // one that ends in ?stream=<text> is posted with that text by a stream, whose length nothing states
+      if ([@(argv[i]) containsString:@"?stream="]) {
+        request.HTTPMethod = @"POST";
+        [request setValue:@"text/plain" forHTTPHeaderField:@"Content-Type"];
+        request.HTTPBodyStream = [NSInputStream inputStreamWithData:[[@(argv[i]) componentsSeparatedByString:@"?stream="].lastObject dataUsingEncoding:NSUTF8StringEncoding]];
       }
       dispatch_semaphore_t done = dispatch_semaphore_create(0);
       [[session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
@@ -67,6 +82,18 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     if (req.url === '/text') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('plain');
+      return;
+    }
+    if (req.url === '/long') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.write(`data: one\n\ndata: ${'x'.repeat(1_200_000)}`);
+      setTimeout(() => res.end(' tail\n\ndata: three\n\n'), 200);
+      return;
+    }
+    // U+2028 and U+0085, which end no line of a stream
+    if (req.url === '/marks') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end('data: {"said":"one\u2028two\u0085three"}\r\ndata: four\rdata: five\n\n');
       return;
     }
     if (req.url === '/events') {
@@ -200,6 +227,54 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     expect(over?.requestBodySize).toBeGreaterThan(5 * 1024 * 1024);
     expect(odd).toMatchObject({ requestBodySize: json.length });
     for (const d of [over, odd]) expect(d).not.toHaveProperty('requestBody');
+  });
+
+  it('says of a body sent by a stream of no stated length that it was not kept', async () => {
+    rmSync(join(dir, 'log.jsonl'), { force: true });
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [] }));
+    mkdirSync(join(dir, 'bodies'), { recursive: true });
+    await promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/text?stream=hello`], {
+      env: { ...process.env, APPDYNO_NET_DIR: dir },
+      timeout: 30_000,
+    });
+    const h = { via: 'probe' as const, dir, log: join(dir, 'log.jsonl') };
+    const { entries } = await readCaptured(h);
+    const [sent] = entries;
+    if (!sent) throw new Error('no request');
+    expect(lacking(sent, await folderDetail(h, 0), 'request')).toBe(
+      'its request body was not kept',
+    );
+  });
+
+  it('says an event longer than it holds by its start, and that it was kept in part', async () => {
+    rmSync(join(dir, 'log.jsonl'), { force: true });
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [] }));
+    await promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/long`], {
+      env: { ...process.env, APPDYNO_NET_DIR: dir },
+      timeout: 30_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const h = { via: 'probe' as const, dir, log: join(dir, 'log.jsonl') };
+    const { entries } = await readCaptured(h);
+    const [stream] = entries;
+    if (!stream) throw new Error('no request');
+    const detail = await folderDetail(h, 0);
+    expect(detail?.messages?.map((m) => m.text?.slice(0, 5))).toEqual(['one', 'xxxxx', 'three']);
+    expect(lacking(stream, detail, 'response')).toBe('1 of its 3 messages were kept in part');
+  });
+
+  it("keeps all of an event's line, whatever its text holds that is a line's end elsewhere", async () => {
+    rmSync(join(dir, 'log.jsonl'), { force: true });
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [] }));
+    await promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/marks`], {
+      env: { ...process.env, APPDYNO_NET_DIR: dir },
+      timeout: 30_000,
+    });
+    const h = { via: 'probe' as const, dir, log: join(dir, 'log.jsonl') };
+    const detail = await folderDetail(h, 0);
+    expect(detail?.messages?.map((m) => m.text)).toEqual([
+      '{"said":"one\u2028two\u0085three"}\nfour\nfive',
+    ]);
   });
 
   it('holds a request longer where a person asks, and lets it go at its new time, no sooner', async () => {

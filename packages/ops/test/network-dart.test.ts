@@ -191,6 +191,29 @@ describe("capture_network of a Flutter app's own requests", () => {
     }
   });
 
+  it('passes no check of an answer whose length the profile leaves out, as it is not read', async () => {
+    type Side = { contentLength: number; headers: Record<string, string[]> };
+    type Listed = { method: string; request: Side; response: Side };
+    const one = (PROFILE.result.requests as unknown as Listed[])[1];
+    if (!one) throw new Error('a second request');
+    const was = structuredClone(one);
+    const type = { 'content-type': ['application/octet-stream'] };
+    Object.assign(one, {
+      method: 'GET',
+      request: { ...one.request, contentLength: 0, headers: {} },
+      response: { ...one.response, contentLength: -1, headers: type },
+    });
+    try {
+      await call({ action: 'start', via: 'dart', bodies: true });
+      const asks = { contains: '/echo', after: 0, has: 'response: gone', absent: true };
+      await expect(call({ action: 'check', ...asks, timeoutMs: 0 })).rejects.toThrow(
+        /could not be looked in whole, and may have response: gone: .*: its response body was not kept/,
+      );
+    } finally {
+      Object.assign(one, was);
+    }
+  });
+
   it('takes no rule and no throttle: those go by the probe or the proxy', async () => {
     await call({ action: 'start', via: 'dart' });
     await expect(call({ action: 'mock', rules: ['10.0.2.2/echo status=503'] })).rejects.toThrow(

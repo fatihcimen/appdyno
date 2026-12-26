@@ -41,11 +41,25 @@ static BOOL isKept(NSString *type) {
   return isText(type) || isImage(type);
 }
 
-/// Bytes as text: a cut may fall inside a character, and the text then ends at the one before; no UTF-8, as Latin-1.
-static NSString *textOf(NSData *body) {
+/// Bytes as the UTF-8 they are, nil where they are none: a cut may fall inside a character, and the text then ends at the
+/// one before.
+static NSString *utf8Of(NSData *body) {
   NSString *text = nil;
   for (NSUInteger cut = 0; !text && cut < 4 && cut < body.length; cut++) text = [[NSString alloc] initWithData:[body subdataWithRange:NSMakeRange(0, body.length - cut)] encoding:NSUTF8StringEncoding];
-  return text ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
+  return text;
+}
+
+/// Bytes as text: no UTF-8, as Latin-1.
+static NSString *textOf(NSData *body) {
+  return utf8Of(body) ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
+}
+
+/// An answer's body as the session gave it, which it opens of the encodings it knows: one that says another is kept
+/// where it reads as text, as one that says `utf-8` does, and else not at all.
+static NSData *openedAnswer(NSData *body, NSHTTPURLResponse *answer) {
+  NSString *by = [answer valueForHTTPHeaderField:@"Content-Encoding"].lowercaseString;
+  BOOL known = !by.length || [@[@"identity", @"gzip", @"x-gzip", @"deflate", @"br"] containsObject:by];
+  return known || utf8Of(body) ? body : nil;
 }
 
 /// A request's detail, its headers and what is kept of its bodies, in a file beside the log by a name of the process's
@@ -140,28 +154,35 @@ static NSRange blankLine(NSData *data) {
   return first;
 }
 
-/**
- * Each whole event of a stream of server-sent events that `rest` holds, taken out of it: its name where it has one, its
- * data's lines joined, and its size as it came. A comment, or an event with no `data:`, is none. What is held past
- * 1 MB with no event's end is let go.
- */
+/// One event of a stream: its name where it has one, its data's lines joined, and its size as it came. A comment, or an
+/// event with no `data:`, is none.
+static void eventIn(NSData *lines, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
+  NSString *name = nil;
+  NSMutableArray<NSString *> *data = [NSMutableArray array];
+  // these alone end a line of it: a text may hold others, as U+2028
+  NSString *block = [[textOf(lines) ?: @"" stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"] stringByReplacingOccurrencesOfString:@"\r" withString:@"\n"];
+  for (NSString *line in [block componentsSeparatedByString:@"\n"]) {
+    NSRange colon = [line rangeOfString:@":"];
+    NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
+    NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
+    if ([value hasPrefix:@" "]) value = [value substringFromIndex:1];
+    if ([field isEqual:@"event"]) name = value;
+    else if ([field isEqual:@"data"]) [data addObject:value];
+  }
+  if (data.count) each(name, [[data componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], lines.length);
+}
+
+/// Each whole event of a stream of server-sent events that `rest` holds, taken out of it. One past 1 MB with no end yet
+/// is said by its start, and the rest of it let go.
 static void eventsIn(NSMutableData *rest, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
   for (NSRange end = blankLine(rest); end.location != NSNotFound; end = blankLine(rest)) {
-    NSString *block = textOf([rest subdataWithRange:NSMakeRange(0, end.location)]) ?: @"";
+    NSData *event = [rest subdataWithRange:NSMakeRange(0, end.location)];
     [rest replaceBytesInRange:NSMakeRange(0, NSMaxRange(end)) withBytes:NULL length:0];
-    NSString *name = nil;
-    NSMutableArray<NSString *> *data = [NSMutableArray array];
-    for (NSString *line in [block componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
-      NSRange colon = [line rangeOfString:@":"];
-      NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
-      NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
-      if ([value hasPrefix:@" "]) value = [value substringFromIndex:1];
-      if ([field isEqual:@"event"]) name = value;
-      else if ([field isEqual:@"data"]) [data addObject:value];
-    }
-    if (data.count) each(name, [[data componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], end.location);
+    eventIn(event, each);
   }
-  if (rest.length > 1024 * 1024) rest.length = 0;
+  if (rest.length <= 1024 * 1024) return;
+  eventIn(rest, each);
+  rest.length = 0;
 }
 
 /// What the app sent as the detail keeps it: a long text whole while those have room, one sent compressed as its text.
@@ -170,6 +191,8 @@ static void keepSent(NSMutableDictionary *detail, NSData *sent, int64_t size, NS
   NSString *type = [request valueForHTTPHeaderField:@"Content-Type"];
   NSData *text = readable(request, sent, &unread);
   if (keepBody(detail, @"request", text, size, type) && text != sent) detail[@"requestOpened"] = @YES;
+  // one that came by a stream of no stated length went on unread: its size is not known either
+  if (!sent && !size && request.HTTPBodyStream) detail[@"unsaid"] = @[@"request"];
 }
 
 /// All an upload's stream holds.
