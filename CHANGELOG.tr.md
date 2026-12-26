@@ -36,6 +36,7 @@
 
 ### Değişenler
 
+- Maviden mora geçen renkler artık tek bir düğme türünde: henüz hiçbir şey yokken bir şey başlatan düğmede, **Başlat** ya da **Yeni Simulator…** gibi. Bir pencerenin asıl düğmesi tek bir mavi, basılamayan düğme ise gri: soluk bir **Aç** renklerini koruyor ve basılabilir görünüyordu.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
 - Başarısız olan bir yeniden oynatma kaldığı yerden sürüyor: **5. Adımdan Oynat**, başarısız olan adımı ve sonrakileri cihazın bulunduğu ekranda çalıştırıyor. Panel yazılacak bir komut gösteriyordu. Çalıştırmanın söyledikleri **Ayrıntılar** altında duruyor, geçen bir yeniden oynatma da çalıştırdığı adımları sayıyor.

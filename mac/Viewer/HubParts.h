@@ -138,7 +138,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSTextField *_name, *_about;
   /// What the room says while the device chosen starts, in the place of its words.
   MVWaitView *_starts;
-  NSButton *_start, *_new, *_again;
+  MVAccentButton *_start;
+  NSButton *_new, *_again;
   /// Connect a Phone, a click away in the empty room wherever the room's own button does something else.
   NSButton *_phone;
   MVInk *_mark;

@@ -121,7 +121,7 @@ describe('the page and the viewer', () => {
       const decoration = [
         ...many(block, 'hues', 6),
         ...many(block, 'tiles', 6),
-        ...['accent', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
+        ...['accent', 'fill', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
       ];
       for (const state of ['good', 'watch', 'bad'].map((field) => one(block, field)))
         for (const colour of decoration)
@@ -169,15 +169,14 @@ describe('the page and the viewer', () => {
     });
 
     it(`holds white words on the main button, ${look}`, () => {
-      for (const end of ['fillFrom', 'fillTo'])
+      for (const end of ['fill', 'fillFrom', 'fillTo'])
         expect(contrast('#ffffff', one(block, end)), end).toBeGreaterThanOrEqual(4.5);
     });
 
     it(`holds a white symbol on every tile and on the accent's fill, ${look}`, () => {
       for (const colour of [
         ...many(block, 'tiles', 6),
-        one(block, 'fillFrom'),
-        one(block, 'fillTo'),
+        ...['fill', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
       ])
         expect(contrast('#ffffff', colour), colour).toBeGreaterThanOrEqual(3);
     });
