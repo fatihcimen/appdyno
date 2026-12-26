@@ -243,7 +243,7 @@ BrowserStack ve TestMu kendi telefonlarını, kendi adreslerinde HTTPS üzerinde
 - **Anahtarlar.** Her biri için bir kullanıcı adı ve bir erişim anahtarı; ortamdan, her servisin onlara verdiği adlarla okunur, yalnızca o servise gönderilir ve hiçbir yere yazılmaz. Bir yanıt, bir log, bir rapor ve bir hata yerlerinde `•••` gösterir. Onları elinde tutan hesabı kullanabilir; bu yüzden bir işe secret olarak verin.
 - **Kim kullanabilir.** Bir modelin yönettiği bir sunucu, yalnızca onu başlatan kişi `--allow-cloud` verdiğinde; `--locked` bunu reddeder. `appdyno test` ve bir program, bir kişinin yazdığı adıyla kullanır. `--allow-devices` ve `--allow-apps` orada da her yerdeki gibi geçerlidir; build'in kimliği gönderilmeden önce okunur.
 - **Ne gönderilir.** `manage_app install` ya da `appdyno test --install` komutunun adlandırdığı tek dosya; bir çalıştırmada gitmeden önce söylenir, gittikten sonra da boyutuyla. Serviste 30 gün ya da daha uzun kalır.
-- **Ne görülür.** Servis oturumu filme alır ve filmi oturumun sayfasında tutar. appdyno ondan yazılan metni loglarının dışında bırakmasını ister; bu, metni ekrandan kaldırmaz.
+- **Ne görülür.** Servis oturumu filme alır ve filmi oturumun sayfasında tutar. appdyno ondan yazılan metni oturumun metin logunda maskelemesini ister. Film ve Appium logu onu yine de gösterebilir; bu yüzden orada, sayfasında durmaması gereken bir şey yazmayın.
 - **Ne zaman biter.** İş bitince, bir sinyalle durdurulunca, 4 dakika çağrı gelmeyince ve öldürülen bir süreçten 5 dakika sonra servisin kendisi tarafından.
 
 ## Bir cihazda bir CA

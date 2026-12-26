@@ -38,7 +38,7 @@ export const browserstack = (
       sessionName: LISTED_AS,
       appiumVersion: '3.9.0',
       idleTimeout: SERVICE_IDLE_S,
-      // what is typed stays out of the logs the service keeps
+      // what is typed is masked in the session's text log alone: its Appium log and the video show it
       maskCommands: 'setValues',
     },
   }),
