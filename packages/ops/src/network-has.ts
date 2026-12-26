@@ -1,5 +1,13 @@
 import { fold, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { bodyHas, bodyMatch, exactJsonOf, isBrokenJson, valueAt, valueText } from '@appdyno/flows';
+import {
+  bodyHas,
+  bodyMatch,
+  exactJsonOf,
+  isBrokenJson,
+  valueAt,
+  valueText,
+  type PathKey,
+} from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
 import type { Detail } from './network-detail.js';
 import { cleanHeaders } from './network-har.js';
@@ -24,6 +32,30 @@ export const bodyOf = (d: NetworkDetail | undefined, side: Side) =>
 export const keyed = (key: string | number | undefined, value: unknown) =>
   typeof key === 'string' ? JSON.stringify({ [key]: value }) : valueText(value);
 
+type Clean = (text: string) => string;
+
+/** What each key hides of what it holds, by what cleans it: a list of thousands asks of the same few keys. */
+const hiding = new WeakMap<Clean, Map<string, boolean>>();
+
+/** Whether a key hides all an object or a list under it holds, as it does in the body itself: none of it is told alone. */
+export function hidesUnder(key: PathKey | undefined, value: unknown, clean: Clean) {
+  const list = Array.isArray(value);
+  if (typeof key !== 'string' || !(list || (typeof value === 'object' && value !== null)))
+    return false;
+  const known = hiding.get(clean) ?? new Map<string, boolean>();
+  hiding.set(clean, known);
+  const name = `${list ? '[' : '{'}${key}`;
+  const was = known.get(name);
+  if (was !== undefined) return was;
+  const hides = clean(JSON.stringify({ [key]: list ? ['a'] : { a: 'a' } })).endsWith(':•••}');
+  known.set(name, hides);
+  return hides;
+}
+
+/** Whether any key on the way to a value hides what is under it. */
+export const hiddenAt = (json: unknown, path: PathKey[], clean: Clean) =>
+  path.some((key, i) => hidesUnder(key, valueAt(json, path.slice(0, i + 1)), clean));
+
 /** The part of a request that holds some words, as an answer names it. */
 const PART: Record<HeldIn, string> = {
   sentHeaders: 'request headers',
@@ -40,8 +72,6 @@ const BEFORE: Partial<Record<HeldIn, string>> = {
   got: 'response',
 };
 export const inPart = (part: HeldIn) => ` [in its ${PART[part]}]`;
-
-type Clean = (text: string) => string;
 
 /** The headers that hold the words, as they are shown: `Name=value` one by its name and all of its value, or a text. */
 function headersHold(d: NetworkDetail, words: string, clean: Clean): HeldIn | undefined {
@@ -134,8 +164,11 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
     const text = bodyOf(d, side);
     const json = match.path ? exactJsonOf(text) : undefined;
     const found = json && match.path ? valueAt(json.value, match.path) : undefined;
-    if (found !== undefined)
-      return `its ${side} body has ${clean(keyed(match.path?.at(-1), found)).slice(0, 200)}${elsewhere}`;
+    if (found !== undefined && json && match.path) {
+      const hid = hiddenAt(json.value, match.path, clean);
+      const value = hid ? 'it hidden: •••' : clean(keyed(match.path.at(-1), found));
+      return `its ${side} body has ${value.slice(0, 200)}${elsewhere}`;
+    }
     if (text === undefined)
       return `${why ?? `its ${side} body was not kept, or is no text`}${elsewhere}`;
     return `${why ? `${why}, with no ${asked}` : `its ${side} body has no ${asked}`}${elsewhere}`;

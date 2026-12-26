@@ -1,7 +1,7 @@
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { exactJsonOf, isExact, type PathKey } from '@appdyno/flows';
 import { cut, isObject, shown, SIDES, VALUE_CHARS, type Clean } from './network-body.js';
-import { bodyOf, type Side } from './network-has.js';
+import { bodyOf, hidesUnder, type Side } from './network-has.js';
 import { cleanHeaders } from './network-har.js';
 import { isCut, packingOf } from './network-kept.js';
 
@@ -20,7 +20,15 @@ const ALWAYS =
 
 type Whole = { e: NetworkEntry; d: NetworkDetail | undefined };
 type Part = 'address' | 'status' | 'query' | Side;
-type Differs = { in: Part; at: string; key: PathKey | undefined; was: unknown; now: unknown };
+/** `hid`: a key it stands under hides all it holds. */
+type Differs = {
+  in: Part;
+  at: string;
+  key: PathKey | undefined;
+  was: unknown;
+  now: unknown;
+  hid?: boolean;
+};
 
 /**
  * Each place two JSON values of a part differ, by its path, an element of a list against the one of its index. A key
@@ -33,16 +41,18 @@ function differencesBy(clean: Clean) {
     now: unknown,
     at = '',
     key?: PathKey,
+    above = false,
   ): Differs[] => {
+    const hid = above || hidesUnder(key, was, clean) || hidesUnder(key, now, clean);
     if (Array.isArray(was) && Array.isArray(now))
       return Array.from({ length: Math.max(was.length, now.length) }, (_, i) =>
-        differences(part, was[i], now[i], `${at}[${i}]`, i),
+        differences(part, was[i], now[i], `${at}[${i}]`, i, hid),
       ).flat();
     if (isObject(was) && isObject(now))
       return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((k) =>
-        differences(part, was[k], now[k], `${at}.${clean(k)}`, k),
+        differences(part, was[k], now[k], `${at}.${clean(k)}`, k, hid),
       );
-    return alike(was, now) ? [] : [{ in: part, at, key, was, now }];
+    return alike(was, now) ? [] : [{ in: part, at, key, was, now, hid }];
   };
   return differences;
 }
@@ -71,6 +81,10 @@ function typesOf({ was, now }: Differs): [string, string] | undefined {
   const types: [string, string] = [typeOf(was), typeOf(now)];
   return types[0] !== types[1] && textOf(was) === textOf(now) ? types : undefined;
 }
+
+/** One of its two values as it is shown. */
+const valueOf = (x: Differs, v: unknown, clean: Clean, most?: number) =>
+  x.hid && v !== undefined ? '•••' : shown(x.key, v, clean, most);
 
 const placeOf = (e: NetworkEntry, url = e.url ?? '') =>
   `${e.method ?? 'GET'} ${url.split('?')[0] ?? ''}`;
@@ -237,9 +251,7 @@ export function diffLines(was: Whole, now: Whole, clean: Clean, bodies = true) {
     `${id(was.e)} → ${id(now.e)}: ${count === 0 ? `no difference in ${none}` : `${count} differ`}`,
     ...places
       .slice(0, MAX_DIFFS)
-      .map(
-        (x) => `${at(x)}: ${shown(x.key, x.was, clean)} → ${shown(x.key, x.now, clean)}${types(x)}`,
-      ),
+      .map((x) => `${at(x)}: ${valueOf(x, x.was, clean)} → ${valueOf(x, x.now, clean)}${types(x)}`),
     ...(places.length > MAX_DIFFS ? [`${places.length - MAX_DIFFS} more differ`] : []),
     ...whole.map(bodyLine),
     ...(lacking.length > 0
@@ -267,7 +279,6 @@ export function diffLines(was: Whole, now: Whole, clean: Clean, bodies = true) {
  */
 export function whatDiffers(was: Whole, now: Whole, clean: Clean, kept = true) {
   const { places, bodies } = compared(was, now, clean);
-  const value = (x: Differs, v: unknown) => shown(x.key, v, clean, LISTED_CHARS);
   const types = (x: Differs) => {
     const both = typesOf(x);
     return both ? { types: both } : {};
@@ -278,8 +289,8 @@ export function whatDiffers(was: Whole, now: Whole, clean: Clean, kept = true) {
     differ: places.slice(0, MAX_LISTED).map((x) => ({
       in: x.in,
       ...(x.at && { at: x.at.replace(/^\./, '') }),
-      ...(x.was !== undefined && { was: value(x, x.was) }),
-      ...(x.now !== undefined && { now: value(x, x.now) }),
+      ...(x.was !== undefined && { was: valueOf(x, x.was, clean, LISTED_CHARS) }),
+      ...(x.now !== undefined && { now: valueOf(x, x.now, clean, LISTED_CHARS) }),
       ...types(x),
     })),
     ...(places.length > MAX_LISTED && { more: places.length - MAX_LISTED }),
