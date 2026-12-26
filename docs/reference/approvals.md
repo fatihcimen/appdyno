@@ -13,6 +13,7 @@ Which calls wait for a person's yes, how the question reaches them, and which fl
 | placing a call, and typing in a phone app                                                         | it costs money or reaches a person                                   | `--allow-power`               |
 | a language other than English or Turkish for the whole device                                     | the controls above could no longer be known by their words           | `--allow-power`               |
 | `inspect_app` `ax_press` on an iPhone                                                             | it presses by words alone, with no place on the screen               | `--allow-power all`           |
+| `debug_app` `evaluate`, and `break` with `when`                                                   | it runs code in the app, once for each debugger                      | `--allow-data-loss`           |
 | `manage_app` `build_and_run`, a flow's `prepare` step                                             | it runs a project's own scripts on this Mac                          | `--allow-build`               |
 | a link by a scheme the selected app does not take                                                 | it may open anything                                                 | `--allow-urls`                |
 | `capture_network` `send`, but GET, HEAD and OPTIONS                                               | a server may act on it twice                                         | `--allow-urls`                |

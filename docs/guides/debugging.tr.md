@@ -29,6 +29,26 @@ appdyno read-logs --source crashes --symbols build/Release-iphoneos
 
 Sistemin bellek yüzünden sonlandırdığı bir uygulama crash raporu bırakmaz. Bir iPhone'da, iOS nedenini yazdıysa yanıt `killed for memory` der.
 
+Hangi değerlerle çöktüğünü görmek için uygulamaya hata ayıklayıcıyı takın ve onu yeniden çökertin. Uygulama yok olmadan önce o satırda durur:
+
+```sh
+appdyno debug break throw --app com.example.app
+```
+
+Bkz. [Yanlış gittiği yerde durdurmak](../reference/debugger.tr.md#yanlış-gittiği-yerde-durdurmak).
+
+## Uygulama donuyor
+
+Donmuşken sorun. Yanıtın ilk satırı, ana thread'in kodunuzun hangi satırında olduğunu söyler:
+
+```sh
+appdyno debug stacks --app com.example.app
+```
+
+```text
+com.example.app: the main thread is in knownCost() StallScreen.swift:10, which called clock_gettime; it was there all of the 1 s looked at: it is held
+```
+
 ## Bir şey yanlış ama uygulama kapanmadı
 
 Uygulamanın son işlemden beri yazdığı logu okuyun:
@@ -45,6 +65,8 @@ appdyno read-logs --level warn
 | bir Android uygulamasının gösterdiği bildirimler | `--source notifications` |
 
 Yanlış bir ekranın arkasında çoğu zaman başarısız bir istek vardır: onu [Ağ hatalarını ayıklamak](network.tr.md) bulur.
+
+Yanlış bir değer için [uygulamayı bir satırda durdurun](../reference/debugger.tr.md#yanlış-gittiği-yerde-durdurmak) ve değişkenlerini okuyun.
 
 ## Ara sıra oluyor
 
