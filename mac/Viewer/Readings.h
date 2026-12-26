@@ -44,6 +44,8 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, readonly) NSString *field, *unit;
 /// What it means to a person, under the pointer.
 @property(nonatomic, readonly) NSString *about;
+/// Whether it has a reading: with none, its card is one low row of its name and a dash. Set before its figure is.
+@property(nonatomic) BOOL reads;
 /// What stands on its card, and the card.
 @property(nonatomic, readonly) NSView *body;
 @property(nonatomic) NSView *view;
