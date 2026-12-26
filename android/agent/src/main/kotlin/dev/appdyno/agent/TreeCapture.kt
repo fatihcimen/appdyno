@@ -252,7 +252,7 @@ class TreeCapture(private val automation: Automation) {
         val truncated = walk(
             roots.map { (n, w) -> Held(n, -1, w) },
             WalkLimits(maxDepth, maxNodes) { SystemClock.uptimeMillis() - start > budgetMs },
-            { it.node.childCount > 0 },
+            { it.node.childCount },
             { item ->
                 val n = item.node
                 item.index = nodes.size
