@@ -82,6 +82,53 @@ describe("a screen's web lines", () => {
     );
   });
 
+  it('add what the page holds and the tree does not, whether the page gives it an id or not', async () => {
+    const dom = {
+      title: '',
+      url: '',
+      width: 400,
+      elements: [
+        { tag: 'button', text: 'Play the word', x: 10, y: 100, w: 40, h: 40 },
+        { tag: 'button', text: 'Save', selector: '#save', x: 10, y: 200, w: 40, h: 40 },
+        { tag: 'a', text: 'Back', x: 10, y: 300, w: 40, h: 40 },
+      ],
+    };
+    const s = {
+      appId: 'com.example',
+      device: {
+        web: {
+          pages: () => Promise.resolve([{ visible: true }]),
+          evaluate: () => Promise.resolve(dom),
+        },
+      },
+    } as unknown as Session;
+    const list = [
+      { ref: '@a', label: 'Back' },
+      { ref: '@b', label: '', id: 'save' },
+    ];
+    const lines = await webLines(s, { ...screen, list } as unknown as Screen, (t) => t);
+    expect(lines).toBe('not in the accessibility tree:\nweb button "Play the word" 30,220');
+  });
+
+  it('leave out a picture link with no words where the tree has one by its own name at that place', async () => {
+    const icon = (x: number, y: number) => ({ tag: 'a', text: '', x, y, w: 48, h: 48 });
+    const dom = { title: '', url: '', width: 400, elements: [icon(338, 293), icon(38, 593)] };
+    const s = {
+      appId: 'com.example',
+      device: {
+        web: {
+          pages: () => Promise.resolve([{ visible: true }]),
+          evaluate: () => Promise.resolve(dom),
+        },
+      },
+    } as unknown as Session;
+    const list = [
+      { ref: '@a', label: 'Edit section', x: 362, y: 418, flags: ['clickable', 'web'] },
+    ];
+    const lines = await webLines(s, { ...screen, list } as unknown as Screen, (t) => t);
+    expect(lines).toBe('not in the accessibility tree:\nweb a "" 62,717');
+  });
+
   it('place the page where its own words stand, below the bars a web view runs on under', async () => {
     // read on iOS 27.2: the web view fills the screen, and its page begins under a navigation bar's end, at 116
     const at = (type: string, label: string, y: number, height: number, parent: number) => ({
@@ -131,7 +178,10 @@ describe("a screen's web lines", () => {
         },
       },
     } as unknown as Session;
-    const list = ['Istanbul', 'Largest city in Turkey', 'Turkey'].map((label) => ({ label }));
+    const list = ['Istanbul', 'Largest city in Turkey', 'Turkey'].map((label) => ({
+      label,
+      flags: ['web'],
+    }));
     const lines = (of: unknown[]) =>
       webLines(s, { elements: of, list } as unknown as Screen, (t) => t);
     expect(await lines(elements)).toBe(
