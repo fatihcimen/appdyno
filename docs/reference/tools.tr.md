@@ -304,6 +304,8 @@ Biri ötekini tutmayan, tek bir noktadaki dört ya da daha çok öğe, bir liste
 
 Tamamen ekranın dışındaki bir öğenin tuttuğu, ağaç onu nereye koyarsa koysun onunla birlikte dışarıda bırakılır: iOS 27.2, bir tablonun ekranın altındaki satırlarına ekranın tepesinde, görünür denen metinler verir; sözcükleriyle yapılan bir dokunuş orada gerçekte duranın üstüne düşerdi. Yarısından azı ekranda olan da dışarıda bırakılır; ekrandan uzun bir metin, görsel ya da denetim için ekrana sığanın yarısı yeterlidir, noktası da görünen bölümünün ortasıdır. iOS, kaydırılabilen bir menünün her satırını menünün sonundan sonraki yerinde verir: kendisini tutan kutuyla aynı genişlikte ve ondan uzun bir liste, satırlarını yalnızca o kutuda gösterir.
 
+Bir okuma bir ekranın en çok 5.000 öğesini alır. Bundan çoğu olan bir web sayfasında iOS'taki bir okuma, görüneni ve içinde durduğu her şeyi ötekilerden önce tutar.
+
 Unicode'un özel kullanım alanlarından bir karakter, bir React Native uygulamasınınki gibi bir ikon fontunun bir ikon çizdiği yer, bir okuyucuya hiçbir şey söylemez ve bir etiketin ya da metnin sözcüğü değildir: yalnızca böyle karakterlerden oluşan bir metin dışarıda bırakılır, yalnızca biriyle adlandırılmış bir kontrol ise, ikonunun bir ekran okuyucusu için olduğu gibi, adsızdır.
 
 Adlı bir kontrolün kutusunun tam aynısını alan adsız bir kontrol, ağaçta nerede durursa dursun dışarıda bırakılır; bir React Native uygulamasının bir dokunulabiliri, bir ekran okuyucusunun adlandırdığı düğmenin yanına çizmesi gibi: adlı olana bir dokunuş ona bir dokunuştur.

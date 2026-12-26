@@ -83,6 +83,7 @@
 
 - iOS'ta bir okuma, ekrandan uzun bir metni ekranda görünen bölümünün yerinde listeliyor. Ekranı dolduran uzun bir gönderi hiçbir şey söylenmeden dışarıda kalıyordu; onu kaydıran bir hareket `no change seen`, `until` ile de listenin kaymadığını söylüyordu.
 - Kaydırılabilen bir iOS menüsünün satırları yalnızca menünün gösterdiği yerde listeleniyor, sonrakileri `until` ile `swipe_screen` getiriyor. Menünün sonundan sonraki bir satır menünün altında listeleniyordu: ona dokunmak menüyü kapatıyor, yanıt ise `tapped` diyordu.
+- iOS'ta çok uzun bir web sayfasının okuması ekrandaki sözcükleri içeriyor. 5.000'den çok öğesi olan bir sayfada, gerisinin kesildiği söylenmeden yalnızca tarayıcının kendi düğmeleri ve bir başlık geliyordu.
 - Uygulamanın kendi çubuğundaki bir düğmenin altına uzanan bir web bağlantısına dokunmak bunu söylüyor: `whose middle is … which may take the touch`. Dokunuşu çubuğun düğmesi alıyor, yanıt yalnızca bağlantıyı adlandırıyordu.
 - İngilizceden başka bir dildeki iPhone'da çubuklar artık türleriyle listelenmiyor; Türkçe bir ekranın başında `Araç Çubuğu` diye bir metin duruyordu.
 - Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.

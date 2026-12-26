@@ -36,12 +36,16 @@ extension Device {
         return traits & typingTraits != 0 || hasKeyboardFocus(snap)
     }
 
+    static func shows(_ frame: CGRect, on screen: CGRect) -> Bool {
+        frame.width > 0 && frame.height > 0 && frame.intersects(screen)
+    }
+
     /// `frame`: where it is in the screen's space, its own frame but for the home screen app's (`turnedFrame`).
     static func node(_ snap: XCUIElementSnapshot, frame: CGRect, parent: Int, window: Int, screen: CGRect) -> Node {
         let b = box(frame)
         let t = snap.elementType
         var f = 0
-        if frame.width > 0, frame.height > 0, frame.intersects(screen) { f |= Flag.visible }
+        if shows(frame, on: screen) { f |= Flag.visible }
         if clickableTypes.contains(t) { f |= Flag.clickable }
         let editable = editableTypes.contains(t) && (t != .textView || takesTyping(snap))
         if editable { f |= Flag.editable | Flag.focusable }
