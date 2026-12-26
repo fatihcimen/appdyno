@@ -11,6 +11,7 @@ import { captureDetail, type Detail } from './network-detail.js';
 import { hasOf, type Has } from './network-has.js';
 import { CERT_REFUSED, hostsUnread, unreadLine } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
+import { startOf } from './network-ties.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
@@ -275,8 +276,9 @@ export function checked(
   // asked of the device once, at the end of the wait: the app may have started again in it
   const lacks = async () => {
     const last = await readCapture(s, now);
-    const from = last?.entries.find((e) => e.id === w.after)?.at;
-    const past = from !== undefined && Date.parse(from) >= (last?.lacksUntil ?? Infinity);
+    // past the gap is what comes after a request that began past it: one that only ended there may have begun before
+    const from = last?.entries.find((e) => e.id === w.after);
+    const past = from !== undefined && startOf(from) >= (last?.lacksUntil ?? Infinity);
     return past ? undefined : last?.lacks;
   };
   return checkedIn(
