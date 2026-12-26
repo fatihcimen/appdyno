@@ -152,6 +152,9 @@ describe('driving a phone of a service', () => {
       undefined,
     );
     expect(reads()).toBe(had);
+    // the services mask what is sent as keys, and no argument of a script: their logs would show it
+    expect(JSON.stringify(fake.ran)).not.toContain('hunter2');
+    expect(fake.sessions.get('s1')?.typed).toBe('hunter2');
   });
 
   it('pictures the screen as a PNG, and says so whatever was asked', async () => {
