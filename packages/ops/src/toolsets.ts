@@ -25,7 +25,7 @@ export const TOOLSETS = {
   ],
   device: ['manage_simulator', 'set_device', 'ask_person', 'show_mirror'],
   apps: ['manage_app', 'transfer_files', 'send_push', 'inspect_app'],
-  evidence: ['read_logs', 'check_screen', 'record_session', 'run_flow'],
+  evidence: ['read_logs', 'check_screen', 'record_session', 'run_flow', 'debug_app'],
   network: ['capture_network'],
   perf: ['measure_performance', 'compare_performance'],
 } as const satisfies Record<string, readonly OpName[]>;

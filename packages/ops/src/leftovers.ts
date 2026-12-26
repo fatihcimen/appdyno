@@ -1,5 +1,6 @@
-import { isAlive, isThisProcess, must, ownerGone, type Owner } from '@appdyno/core';
+import { isAlive, isThisProcess, must, ownerGone, thisOwner, type Owner } from '@appdyno/core';
 import type { ServerContext } from './context.js';
+import { debugged, holdsHere, letGo } from './debug/held.js';
 import { dropFlightFolder } from './timeline/flight.js';
 import { flowRecordings } from './flow/shared.js';
 import { keptPrefs, prefsBack, prefsHeld } from './data-prefs.js';
@@ -33,6 +34,17 @@ type Leftover = {
 
 /** All of them, in the order they are put back and said. */
 const LEFTOVERS: Leftover[] = [
+  // before all else: an app that stands still answers nothing the others ask
+  {
+    name: 'debugger',
+    state: debugged,
+    ends: {
+      held: (s) => (holdsHere(s.device.serial) ? { owner: thisOwner('appdyno') } : undefined),
+      end: (_, s) => letGo(s.device.serial),
+      done: 'debugger off: the app runs on',
+      inProcess: true,
+    },
+  },
   // each change goes back by its own owner, once what runs has ended
   { name: 'conditions', state: conditions },
   { name: 'preferences', state: keptPrefs },

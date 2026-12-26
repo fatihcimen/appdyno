@@ -46,6 +46,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Measure performance", "Performansı ölç"},
     {"Compare performance", "Performansı karşılaştır"},
     {"Run a flow", "Bir flow çalıştır"},
+    {"Debug the app", "Uygulamada hata ayıkla"},
     // why a call failed, by its code
     {"Took too long", "Çok uzun sürdü"},
     {"Stopped before it ended", "Bitmeden durduruldu"},

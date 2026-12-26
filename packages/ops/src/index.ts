@@ -67,6 +67,7 @@ export {
   saveRecording,
   startRecording,
 } from './flow/shared.js';
+export { holdDebugger } from './debug/holder.js';
 export { handoffDone, handoffRequest } from './mirror/handoff.js';
 export { approvalAnswer, approvalQuestion, askInApp } from './mirror/approval-window.js';
 export { deviceNotice, noticesOn, setNotices } from './mirror/notice.js';

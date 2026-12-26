@@ -75,6 +75,10 @@ export const ASKED = {
     `Send ${method} ${onLine(url)} again from this Mac`,
     'Its server acts on it again as it did the first time: an order, a payment or a message may go twice',
   ],
+  expressions: (app: string) => [
+    `Run expressions in ${app} while it is debugged`,
+    "They run as the app's own code: they can change, send or delete what it holds",
+  ],
   certificate: (who: string, sha256: string, valid: string) => [
     `Trust the CA certificate ${who} (SHA-256 ${sha256}, valid ${valid})`,
     'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back',
@@ -240,6 +244,16 @@ export async function approveCertificate(
     ASKED.certificate(ca.who, ca.sha256, ca.valid),
     'no flag allows it ahead: a person trusts a CA on the device by hand, or says yes where appdyno can ask them',
   );
+}
+
+/**
+ * An expression a debugger evaluates runs in the app, with all the app may do, as a breakpoint's condition does. Asked of
+ * the person once for each debugger, as its question says; allowed ahead as what loses an app's data is.
+ */
+export async function approveExpressions(policy: Policy, s: Session, app: string) {
+  checkLocked(policy, 'debug_app evaluate');
+  if (allows(policy.allowDataLoss, s)) return;
+  await askPerson(s, 'debug_app evaluate', ASKED.expressions(app), AHEAD);
 }
 
 /**

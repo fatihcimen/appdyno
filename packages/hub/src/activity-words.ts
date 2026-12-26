@@ -31,6 +31,7 @@ export const CALL_WORDS: Record<Listed, string> = {
   measure_performance: 'Measure performance',
   compare_performance: 'Compare performance',
   run_flow: 'Run a flow',
+  debug_app: 'Debug the app',
 };
 
 /** Why a call failed, by its code alone: its message may quote the screen, and its hint is said to an agent. */
