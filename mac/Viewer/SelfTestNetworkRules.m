@@ -162,6 +162,8 @@ static void checkPlace(MVWindow *window, MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   [pane show:holding(@[first(), second()], nil)];
   [pane.home setContentSize:NSMakeSize(1240, 760)];
+  // what an answer before this left at the foot goes 4 s after it came: between the two looks, it moved the card by its row
+  [pane foot:@{}];
   [list selectKey:@"7"];
   [pane.home layoutIfNeeded];
   NSView *card = [pane valueForKey:@"_detailView"];

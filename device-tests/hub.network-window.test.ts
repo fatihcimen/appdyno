@@ -268,6 +268,44 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
   );
 
   it(
+    'answers the app by a rule made of a request in its form, and no longer once the rule is gone',
+    async () => {
+      const host = android ? '10.0.2.2' : '127.0.0.1';
+      const url = `http://${host}:${String(web.port)}${PATH}?state=open`;
+      type Entry = { id?: number; url?: string };
+      const entry = sent
+        .filter((m) => m.op === 'network' && m.stage === serial && Array.isArray(m.entries))
+        .flatMap((m) => m.entries as Entry[])
+        .find((e) => e.url === url);
+      expect(entry?.id, 'the request to make it of').toBeTypeOf('number');
+      poke({ request: String(entry?.id) });
+      poke({ choose: 'networkMockFrom' });
+      await within('the form of its rule', OPENED_MS, Date.now(), (p) =>
+        p.some((x) => x.text === 'Save'),
+      );
+      const typed = told.length;
+      poke({ field: 'networkRuleStatus', value: '201' });
+      await until('the status typed', () => told.slice(typed).some((m) => m.op === 'clicked'));
+      await shown('rule');
+      const from = sent.length;
+      await click('networkRuleSave');
+      await until('the rule, told as made', () =>
+        sent.slice(from).some((m) => 'text' in m && String(m.text).startsWith('Rule added')),
+      );
+      expect((await screenSays(ok, url, 'fetch', /fetched 201 \d+/)).said).toMatch(/^fetched 201/);
+      await within('its answer in the list', LISTED_MS, Date.now(), (p) =>
+        inRow(p, ['201', 'GET', PATH]),
+      );
+      await shown('ruled');
+      // the same rule as an agent sees it, and taken out by one
+      await ok('capture_network', { action: 'mock', rules: [] });
+      expect((await screenSays(ok, url, 'fetch', /fetched 200 \d+/)).said).toMatch(/^fetched 200/);
+      poke({ request: '' });
+    },
+    2 * LIVE_MS,
+  );
+
+  it(
     'finds a request by a code only its body has, while the capture runs and once it was stopped',
     async () => {
       const host = android ? '10.0.2.2' : '127.0.0.1';
