@@ -2,7 +2,7 @@
 
 [English](lint.md)
 
-Kod, typescript-eslint'in tipe dayalı kurallarını, kuralın seçim bıraktığı yerlerde nasıl karşılar.
+Kod, typescript-eslint'in oxlint ile çalışan tipe dayalı kurallarını, kuralın seçim bıraktığı yerlerde nasıl karşılar.
 
 [CONTRIBUTING](../../CONTRIBUTING.tr.md) lint'in nasıl çalıştığını ve bir kuralın bir satır için ne zaman kapatılabileceğini söyler.
 

@@ -98,7 +98,7 @@ describe.runIf(onPhone && process.env.APPDYNO_MIRROR_WINDOW === '1')(
     }, 180_000);
 
     afterAll(async () => {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       await session?.stop('the test ended');
       await device.setOrientation(0).catch(() => undefined);
       device.close();

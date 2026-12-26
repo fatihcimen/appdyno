@@ -172,7 +172,7 @@ describe('the helper read in the runner shape', () => {
         { a: 9, l: 'Open', f: [205, 450, 140, 48] },
       ],
     };
-    expect(toTree(app(alert as RawAx), 'com.apple.springboard', SCREEN, 0)).toEqual({
+    expect(toTree(app(alert), 'com.apple.springboard', SCREEN, 0)).toEqual({
       refused: 'alert',
       prompt: {
         words: ['Open in “appdyno fixture”?'],

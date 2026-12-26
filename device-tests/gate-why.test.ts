@@ -114,7 +114,7 @@ const targets: Target[] = [
     cost: (name, ms) => {
       const key = SIM_COSTS[name];
       assert(key, name);
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the cost's own variable: one set to undefined reads "undefined"
+      // oxlint-disable-next-line typescript/no-dynamic-delete -- the cost's own variable: one set to undefined reads "undefined"
       if (ms === undefined) delete process.env[key];
       else process.env[key] = String(ms);
       return Promise.resolve();

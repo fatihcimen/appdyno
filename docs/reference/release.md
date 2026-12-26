@@ -44,7 +44,7 @@ It names no serial and no path of this Mac.
 
 The device's model and OS are read before the first step, while it answers, and kept in the run's record, so a device that dies before the end is still named as it was, and a `--rerun` on it finds its sweep.
 
-A run of another device joins it, on the same commit or on a later one whose changes since are only in `docs/`, `site/`, the changelogs and the READMEs, as the check of a tag reads them; a run again of the same device takes its place; and a run on a commit with any other change starts the file again. Each run names the commit it ran on, and the file the oldest of them.
+A run of another device joins it, on the same commit or on a later one of the same [product](#what-makes-the-devices-run-again). A run again of the same device takes its place, and a run on a commit of another product starts the file again. Each run names the commit it ran on, and the file the oldest of them.
 
 `node packages/appdyno/scripts/release-evidence.mjs show` prints it as a page.
 
@@ -56,13 +56,19 @@ A run's record says its whole commit and whether its tree was as committed, so a
 
 Where one of its own steps before the devices fails, the sweep stops there, before its device suites, with exit 1: its run's record says so in `stopped`, and nothing is written into the evidence, where a run of a device takes the place of its earlier one.
 
-A failed step before the devices is not run again so: after a plain `scripts/ci.sh` passed on the same commit, or on a later one with only the docs changed since, `node packages/appdyno/scripts/release-evidence.mjs regate` names that run in the evidence in place of each sweep's own steps.
+A failed step before the devices is not run again by `--rerun`. After a plain `scripts/ci.sh` passed on the same commit, or on a later one with only the docs changed since, `node packages/appdyno/scripts/release-evidence.mjs regate` names that run in the evidence in place of each sweep's own steps.
 
 ### A suite that failed, again
 
-A sweep that ran its suites is written even where the release's check would refuse it, for a `--rerun` to mend.
+A sweep that ran its suites is written even where the release's check would refuse it, for a `--rerun` to mend. One whose record names another commit, or a tree that changed on the way, is not written, and neither is such a rerun.
 
-`--rerun <suite>` with it runs one suite that device's sweep failed, or `soak` for its soak, alone, with what the sweep puts in place before its suites, and writes the result beside the sweep's own, with the commit it ran on: once a suite, of one that did not pass, on the sweep's commit or on a later one with only the docs changed since.
+`--rerun <suite>` with it runs one suite alone, with what the sweep puts in place before its suites, and writes the result beside the sweep's own, with the commit it ran on. It takes:
+
+- a suite that device's sweep failed
+- a suite whose file changed since, or was written since
+- `soak`, for its soak
+
+It does so once a suite and a state of its file, on the sweep's commit or on a later one of the same product. Where the last run in `.ci/runs` of the steps before the devices is not of that commit, it runs them first, as a sweep does, and the evidence names them: what is built then may be another commit's.
 
 ### Lint, types and unit tests, once on GitHub
 
@@ -82,7 +88,7 @@ So push the release's branch and start that run before the sweep: `gh workflow r
 
 A history replayed without its merges holds each file as it was, in commits of its own, and the devices need not run again for it. So each run, each rerun and each run of the gates names, beside its commit, `tree`: one hash over the path, the mode and the content of every file of that commit but those that may change after a run, `docs/`, `site/`, the changelogs and the READMEs.
 
-A commit that is neither the tagged one nor before it stands for it where the two hashes are the same, for the check, the next sweep's gates, a rerun and the other device's run alike.
+A commit that is neither the tagged one nor before it stands for it where the two hashes are the same, for the check, the next sweep's gates, a rerun and the other device's run alike. Where that content stands further back in the tagged commit's own line, what changed since is read from there, as it is for a commit before the tagged one.
 
 The hash is taken from git, and from the file only where git does not have the commit, as on GitHub, where one that was replaced was never pushed.
 
@@ -90,12 +96,37 @@ One byte of a source, a test, a script, a workflow or the lockfile makes another
 
 Evidence with no `tree`, of before this, stands for its own line of commits alone.
 
+## What makes the devices run again
+
+A device's sweep and soak are of a product, and stand on every later commit of the same one.
+
+These files are not part of the product:
+
+- `docs/`, `site/`, the changelogs and the READMEs, and `.github/`
+- the unit tests in `packages/*/test/`
+- what judges the evidence, `packages/appdyno/scripts/release-evidence*.mjs`
+- each device test by itself
+
+Every other file is, so a change of one starts the evidence again. That includes `scripts/`, the lockfile and the configs, `docs/examples/`, `docs/images/social.png`, `soak.test.ts`, `soak-mcp.test.ts` and what the device tests share.
+
+### A device test that changed
+
+A device test that changed, or was written, after the sweep is run alone by `--rerun <suite>` on each device that takes it, and the check refuses the run until it passed: a fix of one test is one test, and not a sweep.
+
+It has one such run for each state of its file, as a failed suite has one rerun; one the busy host postponed measured nothing, and is not counted.
+
+Where the suite failed before its file was changed, its run alone may skip no more cases than the run that failed did, as a change of one word would clear a case nothing ran again.
+
+### The steps before the devices, on a new commit
+
+The steps before the devices are held to every change but the docs', as `lint`, `typecheck` and `unit` read all of those files: `scripts/ci.sh --release-evidence` with no device runs them on the new commit, those of GitHub's left to it as in a sweep, and `node packages/appdyno/scripts/release-evidence.mjs regate` names that run in the evidence.
+
 ## What the check asks
 
 Before anything is published, `node packages/appdyno/scripts/release-evidence.mjs check` needs this version's evidence:
 
 - a sweep of a simulator and one of an Android device, with every suite each takes and none failed
-- a soak of each, its own or a night's, of 30 minutes or more held to 99 % or more
+- a soak of each, its own or an earlier one's, of 30 minutes or more held to 99 % or more
 - a run of one MCP server on each, of 20 minutes or more held to the same 99 %, with a budget judged, none over and nothing left behind
 - the steps before the devices, each passed: `install`, `format`, `lint`, `lint-native`, `typecheck`, `unit`, `agent`, `build`
 
@@ -121,11 +152,13 @@ The steps before the devices are the sweep's own, or those of the run it names. 
 
 A suite that failed, or a soak, passes where its one rerun passed later, and a suite's rerun passed as many tests as its sweep passed and failed, as a case it skipped there is no pass: both results are in the file and on the page, and a second rerun of a suite is refused.
 
+A suite whose file changed since its sweep passes by its run alone, of the file as it is.
+
 ### How old, and of which commit
 
 All of it is run within the 7 days before the check itself runs, by the clock and not by the commit's date: the tag is pushed within 7 days of the older of the two runs, and a release job run again later than that is refused until the devices are run again.
 
-Each run and each rerun is held so, by its own commit: on the tagged commit, or on an earlier one whose changes since are only in `docs/`, `site/`, the changelogs and the READMEs, so the two sweeps may be of two such commits, as when the first one's evidence is committed before the second runs.
+Each run and each rerun is held so, by its own commit: on the tagged commit, or on an earlier one of the same product, so the two sweeps may be of two such commits, as when the first one's evidence is committed before the second runs.
 
 Of `docs/`, what a device suite reads counts as code: `docs/examples/` and `docs/images/social.png`.
 
@@ -142,7 +175,7 @@ A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on 
 5. The release notes are written, before anything that cannot be taken back.
 6. The disk image and the desktop extension get a build provenance.
 7. `npm publish --provenance --access public`.
-8. The GitHub release is made, then the cask goes to the [Homebrew tap](#the-homebrew-tap).
+8. The GitHub release is made, then the cask goes to the [Homebrew tap](#the-homebrew-tap) and the version to the [MCP registry](#the-mcp-registry).
 
 A run again after a later step failed finds the version on npm, and goes on to the release.
 
@@ -171,6 +204,12 @@ It takes `appdyno.rb` and `SHA256SUMS` from the release, and `scripts/homebrew-t
 A tap that holds that cask already is left as it is, so the job alone can be run again when its push failed.
 
 A rehearsal takes the cask from its own run, holds it to its `SHA256SUMS` the same way, and prints what a tag would write, with nothing pushed.
+
+### The MCP registry
+
+Beside the tap, the `registry` job lists the version in the official MCP registry, by `scripts/mcp-registry.sh`: it waits until npm serves the package, which took 8 minutes for 1.6.1, and publishes `server.json` as the repository itself, by the identity GitHub gives the run and no token.
+
+A version the registry lists already is left as it is, so the job alone can be run again. A rehearsal prints what a tag would publish. It was done by hand before, and 1.6.1 was left out.
 
 ### What the checks job holds
 
