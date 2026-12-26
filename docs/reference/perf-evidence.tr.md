@@ -1,8 +1,10 @@
-# Ölçümler nasıl doğrulandı
+# Ölçümler nasıl doğrulandı: her biri bilinen bir maliyete karşı
 
 [English](perf-evidence.md)
 
-[Performans ölçümü](perf.tr.md) sayfasındaki her ölçümün bilinen bir maliyete karşı ne ölçtüğü, hangi cihazda, hangi gün ve hangi yük altında; yol boyunca neyin denenip bırakıldığı. Buradaki bir sayı okunduğu Mac'e göredir; aksi söylenmedikçe 15 çekirdekli bir M5 Pro. **Fixture**, bu projenin kendi test uygulamasıdır (`dev.appdyno.fixture`) ve istendiğinde bilinen bir maliyet ekler; **host yükü**, Mac'in 1 dakikalık yük ortalamasıdır.
+Her performans ölçümü bilinen bir maliyete karşı ne okudu: hangi cihazda, hangi gün, hangi yük altında.
+
+Ölçümler [performans başvurusunun](perf.tr.md) ölçümleridir. Yolda denenip bırakılanlar da buradadır. Buradaki bir sayı okunduğu Mac'e göredir; aksi söylenmedikçe 15 çekirdekli bir M5 Pro. **Fixture**, bu projenin kendi test uygulamasıdır (`dev.appdyno.fixture`) ve istendiğinde bilinen bir maliyet ekler; **host yükü**, Mac'in 1 dakikalık yük ortalamasıdır.
 
 ## Hücre hücre ne denendi
 

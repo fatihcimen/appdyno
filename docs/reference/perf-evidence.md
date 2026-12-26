@@ -1,8 +1,10 @@
-# How the measures were validated
+# How the measures were validated: each against a known cost
 
 [Türkçe](perf-evidence.tr.md)
 
-What each measure of [Performance measurement](perf.md) read against a known cost, on which device, on which day and at what load, and what was tried and dropped on the way. A number here is relative to the Mac it was read on, an M5 Pro with 15 cores unless said otherwise. The **fixture** is this project's own test app (`dev.appdyno.fixture`), which adds a known cost on request; **host load** is the Mac's 1-minute load average.
+What each performance measure read against a known cost: on which device, on which day and at what load.
+
+The measures are those of the [performance reference](perf.md). What was tried and dropped on the way is here too. A number here is relative to the Mac it was read on, an M5 Pro with 15 cores unless said otherwise. The **fixture** is this project's own test app (`dev.appdyno.fixture`), which adds a known cost on request; **host load** is the Mac's 1-minute load average.
 
 ## What was tried, cell by cell
 
