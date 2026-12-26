@@ -382,6 +382,32 @@ describe('crashes', () => {
     }
   });
 
+  it('refuses a record the device cut short, where none of its reports would read as no crash', async () => {
+    const asked: string[] = [];
+    // as `dumpsys` ends on a device too busy to write all of it in its time, with 0 as its exit
+    const cut = "\n*** SERVICE 'dropbox' DUMP TIMEOUT (10000ms) EXPIRED ***\n\n";
+    const adb = (exits: string, dropbox: string) =>
+      ({
+        exec: (_serial: string, command: string) => {
+          asked.push(command);
+          return Promise.resolve(command.includes('exit-info') ? exits : dropbox);
+        },
+      }) as unknown as Adb;
+    const q = { app: 'dev.appdyno.fixture', limit: 5 };
+    await expect(androidCrashes(adb('', `Drop box contents${cut}`), 'R1', q)).rejects.toMatchObject(
+      {
+        code: 'TIMEOUT',
+        message: expect.stringContaining('dropbox') as string,
+      },
+    );
+    // what came before the cut is told, and that more may be missing
+    const some = await androidCrashes(adb('', DROPBOX + cut), 'R1', q);
+    expect(some.reports.length).toBeGreaterThan(0);
+    expect(some.note).toContain('cut short');
+    // more than the 10 s a device gives a dump unasked
+    for (const command of asked) expect(command).toMatch(/dumpsys -t \d\d /);
+  });
+
   it('says of a Java crash with no stack that the system kept no report of it, and nothing where it kept one', async () => {
     const adb = (dropbox: string) =>
       ({
