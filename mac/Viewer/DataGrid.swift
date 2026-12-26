@@ -58,8 +58,8 @@ struct DataTable {
   }
 }
 
-/// How wide a text is as the system draws it. Its look is the system's own dictionary: a Swift one is made into one again
-/// for each text, and a query's 300 took 4 ms where they take 2.5.
+/// How wide a text is as the system draws it. Its look is the system's own dictionary: a Swift one is made into one
+/// again for each text, and a query's 300 took 4 ms where they take 2.5.
 private func wide(_ text: String, _ look: NSDictionary) -> CGFloat {
   (CFAttributedStringCreate(nil, text as CFString, look) as NSAttributedString?)?.size().width ?? 0
 }
