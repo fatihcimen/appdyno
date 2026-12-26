@@ -27,14 +27,14 @@ static double gSlowSeconds = kSlowSeconds;
 @end
 
 @implementation MVOverlayCard
-- (void)updateLayer {
-  [super updateLayer];
-  if (_wheel) self.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:kWheelGround].CGColor;
-}
-
 - (NSView *)hitTest:(NSPoint)point {
   NSView *hit = [super hitTest:point];
   return [hit isKindOfClass:NSButton.class] ? hit : nil;
+}
+
+- (void)updateLayer {
+  [super updateLayer];
+  if (_wheel) self.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:kWheelGround].CGColor;
 }
 
 /// Its lines wrap at the width the card has: measured at the card's own width, a narrow window's card was as tall as
