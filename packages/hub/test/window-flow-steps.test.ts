@@ -200,7 +200,7 @@ describe("a window's flow, in a person's words", () => {
       // as an agent's export answers it, reaching a person's own file as the window does
       const op = opsFor(windowContext(t.ctx, t.device, ownReach(t.ctx.policy))).run_flow;
       const answer = await op?.handler(op.input.parse({ action: 'export', file }));
-      const yaml = (answer?.blocks[0] as { text: string }).text;
+      const yaml = (answer?.blocks[0] as { text: string } | undefined)?.text;
       const to = join(home, 'Documents', 'chosen.yaml');
       t.flow.onWindow({ op: 'control', name: 'exportFlow', file, to });
       await vi.waitFor(() => expect(t.toasts().at(-1)?.text).toBe('Exported as chosen.yaml'));

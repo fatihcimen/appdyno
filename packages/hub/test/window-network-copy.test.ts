@@ -169,7 +169,7 @@ describe('two requests compared in the Network pane', () => {
       `0 → 1: ${lines.length} differ`,
       ...lines,
       'headers are not compared: read with each id gives them',
-    ]).toEqual((data?.detail as string[]).slice(1));
+    ]).toEqual((data?.detail as string[] | undefined)?.slice(1));
     expect(lines).toContain('response.token: ••• → •••');
     expect(lines).toContain('request.user: "grace" → "ada"');
     for (const secret of SECRETS) expect(JSON.stringify(p.last('compare'))).not.toContain(secret);
