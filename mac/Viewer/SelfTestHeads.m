@@ -20,12 +20,14 @@ static const struct {
   const char *name, *refresh, *primary;
   BOOL trailing;
   const char *none;
+  /// Its line says nothing before the pane has read something, and stands out of sight: only the tab's own word is left.
+  BOOL silent;
 } kHeads[] = {
-    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES, "auditNone"},
-    {MVPaneViews, "Views", NULL, NULL, NO, "viewsNone"},
-    {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone"},
-    {MVPaneLogs, "Logs", NULL, NULL, NO, NULL},
-    {MVPanePerf, "Performance", NULL, "dashboard", NO, NULL},
+    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES, "auditNone", NO},
+    {MVPaneViews, "Views", NULL, NULL, NO, "viewsNone", YES},
+    {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone", NO},
+    {MVPaneLogs, "Logs", NULL, NULL, NO, NULL, NO},
+    {MVPanePerf, "Performance", NULL, "dashboard", NO, NULL, NO},
 };
 static const size_t kHeadCount = sizeof kHeads / sizeof kHeads[0];
 
@@ -49,15 +51,24 @@ static NSString *nameOf(size_t i) {
   return [NSString stringWithFormat:@"head: %s", kHeads[i].name];
 }
 
-/// Its line first in its column, in sight and saying something; its Refresh at that line's end, named for a screen reader,
+/// Its first line as far under the head's top in every pane: 5 points, where Refresh's symbol beside it has its middle.
+static void checkLineHigh(MVPaneHead *head, size_t i) {
+  NSView *line = head.line;
+  NSRect at = [line convertRect:line.bounds toView:nil], in = [head convertRect:head.bounds toView:nil];
+  MVCheck([nameOf(i) stringByAppendingString:@": its first line stands as high as in the other panes"], fabs(NSMaxY(in) - NSMaxY(at) - 5) < 1, [NSString stringWithFormat:@"%.1f under the head's top", NSMaxY(in) - NSMaxY(at)]);
+}
+
+/// Its line first in its column, in sight and saying something, or in none with nothing to say yet; its Refresh at that line's end, named for a screen reader,
 /// or no Refresh at all.
 static void checkHead(MVWindow *window, size_t i) {
   NSView *pane = shown(window, i);
   MVPaneHead *head = headOf(window, kHeads[i].pane);
   NSStackView *column = (NSStackView *)head.superview;
   BOOL first = [column isKindOfClass:NSStackView.class] && column.arrangedSubviews.firstObject == head && [head isDescendantOf:pane];
-  BOOL line = [head.line isDescendantOf:head] && !head.line.isHiddenOrHasHiddenAncestor && head.said.length > 0;
+  BOOL says = !head.line.isHiddenOrHasHiddenAncestor && head.said.length > 0, empty = head.line.hidden && !head.said.length;
+  BOOL line = [head.line isDescendantOf:head] && (kHeads[i].silent ? empty : says);
   MVCheck([nameOf(i) stringByAppendingString:@": the pane wears the head, its line first in its column and saying where it stands"], head && first && line, head.said);
+  if (!kHeads[i].silent) checkLineHigh(head, i);
   NSButton *refresh = head.refresh;
   if (!kHeads[i].refresh) {
     MVCheck([nameOf(i) stringByAppendingString:@": it has no Refresh"], !refresh, refresh.description);

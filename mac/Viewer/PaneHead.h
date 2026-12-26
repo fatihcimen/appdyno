@@ -19,7 +19,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)lead:(NSTextField *)words;
 /// Under the line: what came of an act, or why not, whole. Made the first time it says something.
 @property(nonatomic, readonly) MVAnswerView *band;
-/// The line says `words`, as given: words it says already take no pass of layout.
+/// The line says `words`, as given: words it says already take no pass of layout. Told none, it stands out of sight: a
+/// line that says again what the pane's tab says tells a person nothing.
 - (void)say:(NSString *)words;
 @property(nonatomic, readonly) NSString *said;
 /// The band says it, as `MVAnswerView` does; and says nothing, where it said anything.

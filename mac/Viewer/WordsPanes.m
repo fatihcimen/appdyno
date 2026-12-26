@@ -310,7 +310,6 @@ const MVWordRow MVWordTablePanes[] = {
     {"The picture comes back when the measure ends.", "Ölçüm bitince görüntü geri gelir."},
     // Views, and what the parent and the view probe say of a view's constraints
     {"Views", "Görünümler"},
-    {"The app's views", "Uygulamanın görünümleri"},
     {"No views to show", "Gösterilecek görünüm yok"},
     {"Reads the app's views and the screen once more", "Uygulamanın görünümlerini ve ekranı bir kez daha okur"},
     {"Restart With In-App Capture", "Uygulama İçi Yakalamayla Yeniden Başlat"},
