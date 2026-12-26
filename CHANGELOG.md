@@ -81,6 +81,7 @@
 
 ### Fixed
 
+- `swipe_screen` with `until` and a `role` says when it passed the words with another role. A web page's heading asked for as a `heading` was swiped past to the page's end and told as not found, with nothing to say that it had been on the screen.
 - `measure_performance` `snapshot` on Android says when an app runs more processes than its main one, whose memory and CPU it reads: a browser read 187 MB, and its four others held as much again and more. Nothing said that they were left out.
 - A read lists a web page's words after it was scrolled past its first screen. On a page whose body is one screen tall, as `height: 100%` makes it, a browser with an engine of its own on Android gave the page's name alone, and `swipe_screen` with `until` said that the list did not move.
 - An accessibility check on Android no longer says that a name shown whole is cut. Compose tells the places of a centred text's letters too far to the right, past the end of its own frame, so the names of a tab bar were each listed as `cut at the default size`.

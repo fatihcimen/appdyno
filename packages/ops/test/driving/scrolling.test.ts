@@ -269,6 +269,21 @@ describe('scroll_to', () => {
     expect(d.swipes).toBe(1);
   });
 
+  it('says the words it passed that have another role than the one asked for', async () => {
+    const { call } = await connect(new ListDevice());
+    const until = { text: 'Row 12', role: 'heading' };
+    const passed = 'but text "Row 12" was passed, which has another role';
+    const ended = await call('swipe_screen', { until, maxSwipes: 40 });
+    expect(ended.error).toBe(true);
+    expect(ended.text).toContain(passed);
+    expect(ended.text).toContain('leave the role out');
+    const bound = await call('swipe_screen', { until, direction: 'down', maxSwipes: 5 });
+    expect(bound.text).toContain(passed);
+    const none = { text: 'Row 99', role: 'heading' };
+    const r = await call('swipe_screen', { until: none, maxSwipes: 40 });
+    expect(r.text).not.toContain('another role');
+  });
+
   it('swipes once more for a card the edge cuts to less than half of its neighbours', async () => {
     /** A carousel of 512-wide cards whose rects come clipped to the screen, as Android gives them. */
     class Clipped extends FakeDevice {
