@@ -281,7 +281,7 @@ final class KeptSizeChoice: NSPopUpButton {
     let state = audit == nil ? .waiting : audit?.state, isFailed = state == .failed
     unchecked.waits = state == .waiting || state == .reading
     unchecked.mark(
-      isFailed ? "exclamationmark.triangle" : "accessibility", color: isFailed ? MVOrange() : MVQuietColor())
+      isFailed ? "exclamationmark.triangle" : "accessibility", color: isFailed ? MVMarkAmber() : MVQuietColor())
     switch state {
     case .failed:
       unchecked.say(MVWord("The screen was not checked"), words: MVCapitalized(MVSentence(audit?.why ?? "")))

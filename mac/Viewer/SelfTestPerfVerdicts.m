@@ -29,7 +29,7 @@ static void checkJourneyVerdicts(void) {
                        @"again": @YES,
                        @"detail": @"Could not judge: too few samples, median of 5, loaded Mac"}];
   MVTestTurkish(NO);
-  MVCheck(@"performance: a journey the gate could not decide says why, whole, in orange", [shown().symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(shown().tint) isEqual:MVColorParts(MVOrange())] && shown().wraps && [shown().detail isEqual:@"Karar verilemedi: örnek çok az, 5 ölçümün ortancası, Mac yoğun"], shown().detail);
+  MVCheck(@"performance: a journey the gate could not decide says why, whole, in amber", [shown().symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(shown().tint) isEqual:MVColorParts(MVMarkAmber())] && shown().wraps && [shown().detail isEqual:@"Karar verilemedi: örnek çok az, 5 ölçümün ortancası, Mac yoğun"], shown().detail);
   MVCheck(@"performance: and offers one more go", !again.hidden && MVFindControl(pane, @"measureAgain") != nil, nil);
   [pane showMeasuring:@"Measuring journey 1 of 5"];
   MVCheck(@"performance: which waits while a measure runs", [MVFoundAs(MVFindControl(pane, @"measureAgain"), pane) isEqual:@"waits"], MVFoundAs(MVFindControl(pane, @"measureAgain"), pane));
@@ -70,7 +70,7 @@ static void checkKeptVerdicts(void) {
   MVRow *faster = first(@"Improvement -40 ms", @"improvement", NO);
   BOOL green = [faster.symbol isEqual:@"arrow.down.circle.fill"] && [MVColorParts(faster.tint) isEqual:MVColorParts(MVGreen())];
   MVRow *undecided = first(@"Could not judge: 3 of 5 samples", @"inconclusive", YES);
-  MVCheck(@"performance: a kept run judged faster has a green arrow down, and one that could not be judged a journey's orange question mark", green && [undecided.symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(undecided.tint) isEqual:MVColorParts(MVOrange())], [NSString stringWithFormat:@"%@, %@", faster.symbol, undecided.symbol]);
+  MVCheck(@"performance: a kept run judged faster has a green arrow down, and one that could not be judged a journey's amber question mark", green && [undecided.symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(undecided.tint) isEqual:MVColorParts(MVMarkAmber())], [NSString stringWithFormat:@"%@, %@", faster.symbol, undecided.symbol]);
 }
 
 /// A kept run nothing was called of said its number and when alone: how many samples it is of, and that its Mac was loaded,

@@ -17,6 +17,15 @@ static BOOL same(NSColor *_Nullable one, NSColor *other) {
   return one && [MVColorParts(one) isEqual:MVColorParts(other)];
 }
 
+/// The same in a light window, where a mark's amber and its words' are two.
+static BOOL isAmber(NSColor *_Nullable tint) {
+  __block BOOL is = NO;
+  [[NSAppearance appearanceNamed:NSAppearanceNameAqua] performAsCurrentDrawingAppearance:^{
+    is = same(tint, MVMarkAmber()) && !same(tint, MVOrange());
+  }];
+  return is;
+}
+
 /// Every view of a kind in sight under `view`.
 static NSArray *all(Class kind, NSView *view) {
   NSMutableArray *found = [NSMutableArray array];
@@ -57,7 +66,19 @@ static void checkGridGround(void) {
   MVCheck(@"data: a table's rows stand on the pane's own ground, light and dark", one, MVColorParts(grid.tableView.backgroundColor));
 }
 
+/// A mark that asks for care is amber, not the brown that words of it need.
+static void checkAmberMarks(void) {
+  MVAuditPane *audit = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
+  [audit show:MVAuditOf(3)];
+  MVRow *found = audit.rows.count > 1 ? audit.rows[1] : nil;
+  MVPerfPane *perf = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900) target:NSNull.null];
+  [perf showMeasured:@{@"title": @"No measure", @"detail": @"stopped"}];
+  MVRow *undone = ((MVList *)[perf valueForKey:@"_results"]).rows.firstObject;
+  MVCheck(@"marks: a finding to look at and a measure that did not come are amber, not the brown their words need", isAmber(found.tint) && isAmber(undone.tint), undone.symbol);
+}
+
 void MVCheckFinishPanes(void) {
   checkPoolMark();
   checkGridGround();
+  checkAmberMarks();
 }

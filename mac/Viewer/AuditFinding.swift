@@ -162,8 +162,8 @@ struct AuditFinding {
     // under the pointer, what the row does not show: its id, as an agent names it. Its words and chips wrap whole
     row.help = MVFormat("Finding %@", [id])
     row.symbol = sure.symbol
-    // a failure that is certain is red; one likely, or a person's to check, is orange: each with a symbol of its own
-    row.tint = sure == .certain && isFailed ? MVRed() : MVOrange()
+    // a failure that is certain is red; one likely, or a person's to check, is amber: each with a symbol of its own
+    row.tint = sure == .certain && isFailed ? MVRed() : MVMarkAmber()
     row.key = choice
     return row
   }
