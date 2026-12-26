@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- macOS 13'te Ağ penceresi, içinde gizli bir değer olan `?token=•••` gibi bir adresi de adres olarak okuyor. Öyle bir isteğin listede host'u yoktu, **Yalnızca Bu Host'u Göster** listeyi ona daraltmıyor, **Düzenle ve Yinele** de değiştirdiğiniz adresi kabul etmiyordu.
 - **Figma'da Yorum Yap…** ile yazılan yorum, yazıldığı pencerede adı geçen node'a gönderiliyor. Yorum yazılırken yeni bir karşılaştırma gelirse Gönder hiçbir şey yapmıyor, bir şey de söylemiyordu.
 - **Telefon Bağla** altında seçtiğiniz imzalama ekibi seçili kalıyor. Sayfa üç saniyede bir telefona bakıyor ve her bakışta listeyi kullanılan ekibe geri alıyordu; **Bu Ekibi Kullan** da eskisini gönderiyordu.
 - Ağ penceresindeki gerçek değerler, yakalama bitince her karttan gidiyor. Kendi penceresinde açık bir istek ve listenin yanındaki kart, **Gerçek Değerleri Göster** kapalıyken de onları göstermeyi sürdürüyordu.

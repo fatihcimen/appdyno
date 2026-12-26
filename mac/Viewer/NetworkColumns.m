@@ -86,8 +86,7 @@ static double roomOf(NSArray<NSString *> *words, NSFont *font) {
 }
 
 static NSURL *_Nullable urlOf(MVRow *row) {
-  NSString *url = [row.entry[@"url"] isKindOfClass:NSString.class] ? row.entry[@"url"] : nil;
-  return url ? [NSURL URLWithString:url] : nil;
+  return [NSURL URLWithString:MVNetworkPlain(row.entry[@"url"])];
 }
 
 NSString *MVNetworkHostOf(MVRow *row) {

@@ -75,7 +75,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   e[@"id"] = _key;
   e[@"pinned"] = @([_pane holds:@[_key]]);
   _entry = e;
-  NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
+  NSURL *url = [NSURL URLWithString:MVNetworkPlain(e[@"url"])];
   _window.title = url.host ? [NSString stringWithFormat:@"%@ %@", [e[@"method"] ?: @"GET" description].uppercaseString, url.path.length ? url.path : @"/"] : MVNetworkRow(e, 0).title;
   _window.subtitle = url.host ?: @"";
 }
