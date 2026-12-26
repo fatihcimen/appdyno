@@ -41,9 +41,9 @@ function fieldsHidden(text: string, key: RegExp) {
 }
 
 /**
- * A text with each value that stands under a credential's key hidden, of a body that is JSON (`credentialsHidden`), a form
- * (`fieldsHidden`) or one sent in parts: there a part's whole value to the next part, or to the end of a form that was cut, and in a part
- * that is JSON as in such a body. `key`: as `credentialKey` makes it.
+ * A text with each value that stands under a credential's key hidden, of a body that is JSON (`credentialsHidden`), a
+ * form (`fieldsHidden`) or one sent in parts: there a part's whole value to the next part, or to the end of a form that
+ * was cut, and in a part that is JSON as in such a body. `key`: as `credentialKey` makes it.
  */
 export function partsHidden(text: string, key: RegExp) {
   const line = FIRST_LINE.exec(text)?.[1];
