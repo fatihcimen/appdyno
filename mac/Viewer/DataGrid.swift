@@ -58,6 +58,12 @@ struct DataTable {
   }
 }
 
+/// How wide a text is as the system draws it. Its look is the system's own dictionary: a Swift one is made into one again
+/// for each text, and a query's 300 took 4 ms where they take 2.5.
+private func wide(_ text: String, _ look: NSDictionary) -> CGFloat {
+  (CFAttributedStringCreate(nil, text as CFString, look) as NSAttributedString?)?.size().width ?? 0
+}
+
 /// Each row draws its own lines; the table's are for the room no row takes, where they read as rows that are not there.
 private final class GridTable: NSTableView {
   override func drawGrid(inClipRect _: NSRect) {}
@@ -107,9 +113,11 @@ private final class GridTable: NSTableView {
   /// A column as wide as its name and its first values need, between a narrow one and one a long text would stretch.
   private final func width(of column: Int) -> CGFloat {
     let size = font.pointSize, name = table.columns.indices.contains(column) ? table.columns[column] : ""
-    let wide = { (text: String, font: NSFont) in (text as NSString).size(withAttributes: [.font: font]).width }
-    let values = (0..<min(table.count, measured)).map { wide(table.cell($0, column), font) }
-    let needs = max(wide(name, .systemFont(ofSize: size, weight: .semibold)), values.max() ?? 0)
+    let look = [NSAttributedString.Key.font.rawValue: font] as NSDictionary
+    let strong = [NSAttributedString.Key.font.rawValue: NSFont.systemFont(ofSize: size, weight: .semibold)]
+    let needs = (0..<min(table.count, measured)).reduce(wide(name, strong as NSDictionary)) { most, row in
+      max(most, wide(table.cell(row, column), look))
+    }
     // the narrowest in step with the font; the widest not, so that the grid in the narrowest Inspector, 287 points, can
     // scroll any cell whole into sight: at Large it stood 440 points wide, its words never seen whole
     return min(max(ceil(needs) + pad, narrowest * size / MVDataGridFontSize), widest)
