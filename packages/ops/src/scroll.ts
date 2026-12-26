@@ -43,7 +43,11 @@ const STROKE_MS = 900;
 const STROKE_REST_MS = 200;
 /** A stroke that looks for something need not be so slow: only stop. */
 const SEEK_STROKE_MS = 500;
-/** A list that does not take this many in a row has ended: one stroke alone may land as a screen still arrives. */
+/**
+ * A list that does not take this many in a row has ended: one stroke alone may land as a screen still arrives, or start
+ * on a bar that floats over the list's edge, as a snackbar, and move nothing. So the one after it starts at the list's
+ * middle, and once this many were lost at the edge, all do.
+ */
 const STILL_STROKES = 2;
 
 /** Whether the same things stand in the same places: reads a list that gives a little as one that did not move. */
@@ -205,6 +209,7 @@ const scrollTo = async (
   let screen = await s.read();
   let last: ActResult = { tree: screen.tree };
   let still = 0;
+  let lost = 0;
   const what = showSelector(a.selector);
   // what the swipes brought into view: a pull to refresh at a list's top moves its rows and brings none
   const seen = new Set(screen.list.map((e) => e.label));
@@ -270,19 +275,14 @@ const scrollTo = async (
     const onLine = (e: ScreenElement) => e.rect.y <= cy && cy <= e.rect.y + e.rect.height;
     const dx = vertical ? 0 : Math.round(sign * box.width * SCROLL_REACH);
     const dy = vertical ? Math.round(sign * box.height * SCROLL_REACH) : 0;
+    const fromMiddle = still > 0 || lost >= STILL_STROKES;
+    const start = fromMiddle ? { x: cx, y: cy } : { x: cx - dx, y: cy - dy };
     reportProgress(`scrolling (${swipes + 1} of ${a.maxSwipes})`);
     last = await s.device.act(
       {
         kind: 'gesture',
         // a finger that stops: a list left coasting ran past the row, and on to its end
-        pointers: [
-          slowingPath(
-            { x: cx - dx, y: cy - dy },
-            { x: cx + dx, y: cy + dy },
-            SEEK_STROKE_MS,
-            STROKE_REST_MS,
-          ),
-        ],
+        pointers: [slowingPath(start, { x: cx + dx, y: cy + dy }, SEEK_STROKE_MS, STROKE_REST_MS)],
       },
       { settle: SETTLE, read: 'tree', before: screen.hash },
     );
@@ -301,6 +301,7 @@ const scrollTo = async (
       seen.add(e.label);
     }
     still = moved(screen.list.filter(inner), next.list.filter(inner)) ? 0 : still + 1;
+    if (still > 0 && !fromMiddle) lost++;
     // a read that holds the target has found it, whatever is said of the list
     if (still >= STILL_STROKES && selectIn(next.list, a.selector).length === 0)
       throw new ToolError(
