@@ -199,6 +199,43 @@ describe('an observation', () => {
     ]);
   });
 
+  it("of Apple's audit that a text of a sentence is a small target is a person's, as a text takes no tap", () => {
+    const at = (c: string, b: [number, number, number, number], t: string) => ({
+      type: 'hitRegion' as const,
+      rule: 'XCUIAccessibilityAuditType.hitRegion',
+      message: 'Hit area is too small',
+      b,
+      element: { c, t },
+    });
+    const { scan } = evaluate(
+      {
+        ...OBSERVED,
+        issues: [
+          at('Link', [66, 593, 83, 610], '[c]'),
+          at('StaticText', [79, 595, 84, 614], '.'),
+          at('StaticText', [18, 660, 143, 690], 'Capital city'),
+        ],
+      },
+      {
+        ...CONTEXT,
+        platform: 'ios',
+        unit: 'pt',
+        elements: [
+          { type: 'Other', rect: { x: 0, y: 0, width: 402, height: 874 } },
+          el('Link', [66, 593, 17, 17], { clickable: true, text: '[c]' }),
+          el('StaticText', [79, 595, 5, 19], { text: '.' }),
+          el('StaticText', [18, 660, 125, 30], { text: 'Capital city' }),
+          el('Link', [84, 593, 20, 17], { clickable: true, text: '[d]' }),
+        ],
+      },
+    );
+    expect(scan.issues.map((f) => [f.label, f.outcome, f.confidence, f.class])).toEqual([
+      ['[c]', 'failed', 'likely', 'wcag'],
+      ['.', 'cantTell', 'needs-human', 'wcag'],
+      ['Capital city', 'cantTell', 'needs-human', 'platform'],
+    ]);
+  });
+
   it("of Apple's audit is that engine's, its contrast a person's and an element it names with no label failed", () => {
     const r: AuditResult = {
       engine: 'platform',
