@@ -97,7 +97,9 @@ const OPS: Record<string, ToStep> = {
           {},
           { app: a.app as string | undefined, background: (a.background as boolean) || undefined },
         )
-      : unknownOp('manage_app')(a, {}),
+      : a.action === 'clear'
+        ? stepOf('clear', {}, { app: a.app as string | undefined })
+        : unknownOp('manage_app')(a, {}),
   // photos put in the gallery are a setting of a flow; an app's data moved is no step
   transfer_files: (a) =>
     a.action === 'media'

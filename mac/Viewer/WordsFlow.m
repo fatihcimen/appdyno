@@ -7,6 +7,8 @@ const MVWordRow MVWordTableFlow[] = {
     {"Open the app", "Uygulamayı aç"},
     {"Close the app %@", "%@ uygulamasını kapat"},
     {"Close the app", "Uygulamayı kapat"},
+    {"Clear the data of %@", "%@ uygulamasının verilerini temizle"},
+    {"Clear the app’s data", "Uygulamanın verilerini temizle"},
     {"Tap “%@”", "“%@” öğesine dokun"},
     {"Tap a point of the screen", "Ekranda bir noktaya dokun"},
     {"Touch and hold “%@”", "“%@” öğesine basılı tut"},

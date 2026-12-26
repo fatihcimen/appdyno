@@ -69,6 +69,7 @@ const given =
 const SAYS: Record<Action, (st: FlowStep, target: string | undefined) => Says> = {
   launch: given('app', 'Open the app %@', 'Open the app'),
   stop: given('app', 'Close the app %@', 'Close the app'),
+  clear: given('app', 'Clear the data of %@', 'Clear the app’s data'),
   tap: at('Tap “%@”', 'Tap a point of the screen'),
   long_press: at('Touch and hold “%@”', 'Touch and hold a point of the screen'),
   double_tap: at('Double-tap “%@”', 'Double-tap a point of the screen'),

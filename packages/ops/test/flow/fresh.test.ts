@@ -54,6 +54,19 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     });
     return { ...r, said: lines.join('\n') };
   };
+  /** A server whose person allowed ahead that a virtual device's app loses its data. */
+  const losesData = () =>
+    new ServerContext(
+      { ...DEFAULT_POLICY, allowDataLoss: 'virtual', writeDirs: [tests] },
+      [
+        {
+          list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+          handles: () => true,
+          open: () => device,
+        },
+      ],
+      { app: 'dev.app' },
+    );
   const did = () =>
     device.calls.flatMap((c) =>
       ['launch', 'terminate', 'clearData'].includes(c.name)
@@ -93,21 +106,38 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     expect(e.code).toBe('PERMISSION_REQUIRED');
     expect(e.message).toContain('manage_app clear asks the person first');
     expect(did()).toEqual([]);
-    const allowed = new ServerContext(
-      { ...DEFAULT_POLICY, allowDataLoss: 'virtual', writeDirs: [tests] },
-      [
-        {
-          list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
-          handles: () => true,
-          open: () => device,
-        },
-      ],
-      { app: 'dev.app' },
-    );
+    const allowed = losesData();
     // from step 2: the setup and the app's fresh start come all the same
     write('a.flow', 'app dev.app', 'fresh clear', 'launch', 'open_link "app://two"');
     await callerOf(allowed)('run_flow', { action: 'run', file, from: 2 });
     expect(did()).toEqual(['clearData dev.app', 'app://two']);
+  });
+
+  it('clears where a clear step stands: said first at a terminal, asked for by a tool call', async () => {
+    const file = write('a.flow', 'app dev.app', 'launch', 'clear', 'clear dev.other', 'launch');
+    const r = await test(context());
+    expect(r.passed).toBe(true);
+    const cleared = ['clearData dev.app', 'clearData dev.other'];
+    expect(did()).toEqual(['launch dev.app', ...cleared, 'launch dev.app']);
+    expect(r.said.split('\n').slice(0, 2)).toEqual([
+      'clear: the data of dev.app is cleared by a step of 1 file',
+      'clear: the data of dev.other is cleared by a step of 1 file',
+    ]);
+    device.calls = [];
+    const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));
+    expect(e.code).toBe('PERMISSION_REQUIRED');
+    expect(e.message).toContain('step 2 failed: clear');
+    expect(did()).toEqual(['launch dev.app']);
+  });
+
+  it('writes a clear of a recorded session as that step, and no stop after it', async () => {
+    const call = callerOf(losesData());
+    await call('run_flow', { action: 'record' });
+    await call('manage_app', { action: 'clear' });
+    device.running = false;
+    await call('launch_app');
+    const { text } = await call('run_flow', { action: 'stop' });
+    expect(text).toContain('\nclear\nlaunch\n');
   });
 
   it('makes each iteration of a measured file start so, the warm-up first', async () => {
