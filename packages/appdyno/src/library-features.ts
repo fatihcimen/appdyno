@@ -10,6 +10,8 @@ export type DeviceFeature = {
   state: 'on' | 'off' | 'part';
   /** The device runs the other way still: this holds from its next start. */
   waits?: true;
+  /** Why it is on though it was turned off: the device cannot start so as it is now. */
+  why?: string;
   /** What does not work while it is off. */
   stops: string;
   /** What a device saves with it off, by appdyno's own measurements; `unmeasured`, where it was not measured by itself. */

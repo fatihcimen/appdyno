@@ -136,12 +136,24 @@ function flagsFor(
   return { flags };
 }
 
+/**
+ * The flags of what is off in an AVD, as its config stands now. A RAM a person changed since gives back its memory alone,
+ * with `why`: its mark is left as it is, so the memory goes off again with the RAM it was measured at.
+ */
+function heldBy(config: string, off: Feature[]): { flags: string[]; why?: string } {
+  const all = flagsFor(config, off);
+  if ('flags' in all) return all;
+  const rest = flagsFor(
+    config,
+    off.filter((f) => f.id !== 'memory'),
+  );
+  return { flags: 'flags' in rest ? rest.flags : [], why: all.why };
+}
+
 /** The flags an AVD starts with beside its own: those of what is off in it, while its profile still holds. */
 export function leanStart(avds: string, avd: string) {
-  const off = offIn(avds, avd);
-  if (!off.length) return undefined;
-  const lean = flagsFor(configOf(avds, avd) ?? '', off);
-  return 'flags' in lean ? lean.flags : undefined;
+  const { flags } = heldBy(configOf(avds, avd) ?? '', offIn(avds, avd));
+  return flags.length ? flags : undefined;
 }
 
 /**
@@ -174,7 +186,8 @@ const configNamed = (avds: string, avd: string) => {
 
 /**
  * Turns the features of an AVD off or on again as asked (every one off, where nothing is), a person's too: the file in its
- * folder alone, nothing on the device. `flags`: what it starts with then; `why`: it could not, and nothing changed.
+ * folder alone, nothing on the device. `flags`: what it starts with then; `why`: it could not, and nothing changed. Memory
+ * that was off before and does not hold now refuses no change of another.
  */
 export function setAvdLean(
   avds: string,
@@ -187,16 +200,21 @@ export function setAvdLean(
   const off = FEATURES.filter(
     (f) => (turns.get(f.id) ?? (was.includes(f) ? 'off' : 'on')) === 'off',
   );
-  const lean = off.length ? flagsFor(config, off) : { flags: [] };
-  if ('why' in lean) return { changed: false, ...lean };
+  const asked = off.length
+    ? flagsFor(
+        config,
+        off.filter((f) => f.id !== 'memory' || turns.has(f.id)),
+      )
+    : { flags: [] };
+  if ('why' in asked) return { changed: false, ...asked };
   const changed = off.length !== was.length || off.some((f) => !was.includes(f));
   if (changed) writeMark(avds, avd, off);
-  return { changed, flags: lean.flags };
+  return { changed, flags: heldBy(config, off).flags };
 }
 
 /**
- * The features of an AVD as appdyno starts it next, by its mark; `line`, the command line of its QEMU where it runs, says
- * which of them it runs the other way until then.
+ * The features of an AVD as appdyno starts it next, by its mark and its config; `line`, the command line of its QEMU where
+ * it runs, says which of them it runs the other way until then.
  */
 export function avdFeatures(avds: string, avd: string, line?: string) {
   const config = configNamed(avds, avd);
@@ -204,16 +222,18 @@ export function avdFeatures(avds: string, avd: string, line?: string) {
   const system = `API ${String(apiOfAvd(config) ?? 'unknown')}`;
   if ('why' in can) return { system, features: [], why: can.why };
   const off = offIn(avds, avd);
+  const { flags, why } = heldBy(config, off);
   const words = line?.split(/\s+/);
   return {
     system,
     features: FEATURES.map((f, i): LeanState => {
-      const isOff = off.includes(f);
+      const isOff = flags.includes(f.flag);
       const waits = words !== undefined && words.includes(f.flag) !== isOff;
       return {
         ...(AVD_FEATURES[i] ?? f),
         state: isOff ? 'off' : 'on',
         ...(waits && { waits }),
+        ...(!isOff && off.includes(f) && why !== undefined && { why }),
       };
     }),
   };

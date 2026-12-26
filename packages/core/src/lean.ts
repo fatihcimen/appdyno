@@ -38,6 +38,8 @@ export type LeanState = LeanFeature & {
   state: 'on' | 'off' | 'part';
   /** The device runs the other way still: this holds from its next start. */
   waits?: true;
+  /** Why it is on though it was turned off: the device cannot start so as it is now. */
+  why?: string;
 };
 
 /** The features of one device, read from the device itself; `why`: it can have none of them off. */

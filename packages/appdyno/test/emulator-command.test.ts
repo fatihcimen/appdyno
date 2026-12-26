@@ -9,7 +9,7 @@ let avds = '';
 
 /** An AVD as Android Studio writes one, of this image and RAM. */
 const avd = (name: string, api = '36', ram = 2048) => {
-  mkdirSync(join(avds, `${name}.avd`));
+  mkdirSync(join(avds, `${name}.avd`), { recursive: true });
   writeFileSync(
     join(avds, `${name}.avd/config.ini`),
     `image.sysdir.1=system-images/android-${api}/google_apis/arm64-v8a/\nhw.ramSize=${String(ram)}\n`,
@@ -133,6 +133,17 @@ describe('appdyno emulator features', () => {
       running: false,
       features: [{ state: 'on' }, { state: 'off' }, { state: 'on' }],
     });
+  });
+
+  it('says why the memory stays on, though turned off, where the RAM was changed since', async () => {
+    avd('Pixel_9');
+    await run(['lean', 'Pixel_9']);
+    avd('Pixel_9', '36', 4096);
+    const { out } = await run(['features', 'Pixel_9']);
+    expect(out[1]).toMatch(
+      /^ {2}memory +on +Full memory\. .*\. It was turned off, and stays on as its RAM is 4096 MB, and API 36 was measured lean at 2048 MB$/,
+    );
+    expect(out.slice(2).map((l) => l.trim().split(/\s+/)[1])).toEqual(['off', 'off']);
   });
 
   it('refuses one it cannot change, saying why, and says none of it can be off', async () => {
