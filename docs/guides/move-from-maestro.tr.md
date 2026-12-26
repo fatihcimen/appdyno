@@ -84,7 +84,7 @@ Okunamayan bir dosyanın adı söylenir, ötekiler yazılır ve komut 1 ile çı
 | `waitForAnimationToEnd`                                             | bir yorum: her adım ekranın durulmasını bekler                                           |
 | `startRecording`, `stopRecording`                                   | bir yorum: `appdyno test --video always` her dosyanın videosunu saklar                   |
 
-Yalnızca uçları kalıp olan bir metin, örneğin `"Total.*"`, `text="Total"` olur: bir flow'un metni etiketin bir parçasıyla da eşleşir. `"Are you sure?"` gibi düz sözlerdeki soru işareti ve parantezler olduğu gibi kalır. `optional: true` taşıyan bir adımın burada geçmesi gerekir; bir yorum bunu söyler.
+Yalnızca uçları kalıp olan bir metin, örneğin `"Total.*"`, `text="Total"` olur: bir flow'un metni etiketin bir parçasıyla da eşleşir. `"Are you sure?"` gibi düz sözlerdeki soru işareti ve parantezler olduğu gibi kalır. Bir metnin gittiğini söyleyen denetimde `"Error$"` ve `"(Error)"`, `Error` olur; `"colou?r"` için adım yoktur: işaretlerin kendisini arayan bir denetim, metin görünürken geçerdi. `optional: true` taşıyan bir adımın burada geçmesi gerekir; bir yorum bunu söyler.
 
 ## Neyin adımı yok
 

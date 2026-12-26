@@ -214,8 +214,32 @@ function wordsIn(p: string, what: 'text' | 'id'): string {
   return out;
 }
 
-/** A selector's text or id as words: where they are only a part of the label, `text=` takes them as it does any. */
-export function literalOf(read: string, what: 'text' | 'id', say: (why: string) => void): string {
+/**
+ * A pattern whose match is to be gone, without the marks that are no words, as `(Error)` and `Error$` are Error: with
+ * them in it, a check that it is gone passes while Error shows. One of which a letter may be missing is refused.
+ */
+function goneOf(p: string, say: (why: string) => void): string {
+  const bare = p.replace(/(?<!\\)\$$/, '').replace(/^\((?!\?)([^()|]*)\)$/, '$1');
+  if (/\p{L}[?*+](?=\p{L})|^\S*\p{L}[?*+]$/u.test(bare))
+    throw new NoForm(
+      'its ? * or + is of a pattern, and a check that the words are gone would pass on what it fits',
+      'the words the screen shows',
+    );
+  if (/\p{L}\.(?=\p{L})/u.test(bare))
+    say('a dot is a dot here, where there it stands for any character: gone is what has the dot');
+  return bare;
+}
+
+/**
+ * A selector's text or id as words: where they are only a part of the label, `text=` takes them as it does any. `gone`:
+ * for a check that passes where they are not, see `goneOf`.
+ */
+export function literalOf(
+  read: string,
+  what: 'text' | 'id',
+  say: (why: string) => void,
+  gone = false,
+): string {
   // both are how Maestro matches anyway
   let p = read.replace(/^\(\?[is]+\)/, '');
   // a package's name before an id, which a flow's id leaves out
@@ -225,6 +249,7 @@ export function literalOf(read: string, what: 'text' | 'id', say: (why: string) 
   p = p.replace(LEADS, '').replace(TRAILS, '');
   if (p.startsWith('^')) p = p.replace(/^\^/, '').replace(/(?<!\\)\$$/, '');
   if (leads) p = p.replace(/(?<!\\)\$$/, '');
+  if (gone && what === 'text') p = goneOf(p, say);
   const words = wordsIn(p, what);
   if (!words.trim())
     throw new NoForm('it fits any element', 'the words or the id of the one meant');

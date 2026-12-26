@@ -84,7 +84,7 @@ A file that cannot be read is named, the others are written, and the command exi
 | `waitForAnimationToEnd`                                               | a comment: each step waits for the screen to settle                                |
 | `startRecording`, `stopRecording`                                     | a comment: `appdyno test --video always` keeps a video of each file                |
 
-A text that is a pattern only at its ends, such as `"Total.*"`, becomes `text="Total"`: a flow's text matches a part of a label too. A question mark or brackets in plain words, such as `"Are you sure?"`, stay as they are. With `optional: true` the step has to pass here, and a comment says so.
+A text that is a pattern only at its ends, such as `"Total.*"`, becomes `text="Total"`: a flow's text matches a part of a label too. A question mark or brackets in plain words, such as `"Are you sure?"`, stay as they are. In a check that a text is gone, `"Error$"` and `"(Error)"` become `Error`, and `"colou?r"` has no step: a check for the marks themselves would pass while the text shows. With `optional: true` the step has to pass here, and a comment says so.
 
 ## What has no step
 
