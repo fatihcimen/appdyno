@@ -29,6 +29,8 @@ export type UiElement = {
   editable?: boolean;
   password?: boolean;
   scrollable?: boolean;
+  /** A list whose box is cut to its holder's (`cutLists`): what it holds shows within it alone; set only when true. */
+  cut?: boolean;
   /** Android: a screen reader skips it (not important for accessibility); set only when true. */
   notImportant?: boolean;
   /** Android: a screen reader reads it with its children as one unit; set only when true. */

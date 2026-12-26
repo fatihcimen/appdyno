@@ -2,7 +2,7 @@ import { must } from '../must.js';
 import { familyOf, type Rect, type UiElement } from './elements.js';
 import { echoesOf, withoutPiles } from './echoes.js';
 import type { PlatformScreen, ScreenOptions } from './port.js';
-import { middleIn, onScreen, overlaps } from './shown.js';
+import { middleIn, onScreen, overlaps, partIn } from './shown.js';
 
 type Role =
   | 'button'
@@ -163,11 +163,14 @@ function appTree(
   // what the status bar covers is off the screen for a touch as what is past its edge
   const seen = bars.length ? below(Math.min(...bars.map((b) => b.rect.y))) : win;
   // and so is what of a bar's own screen lies under the bar, which takes the touch: what is the bar's own stays, and a
-  // sheet or a cover over that screen is another's
+  // sheet or a cover over that screen is another's. A list cut to its holder's box shows its rows in that box alone
+  const cuts = elements.some((el) => el.cut);
   const shownIn = (i: number) => {
-    const up = bars.length ? family.ancestors(i) : [];
+    const up = bars.length || cuts ? family.ancestors(i) : [];
     const bar = bars.find((b) => i !== b.i && up.includes(b.parent) && !up.includes(b.i));
-    return bar ? below(bar.rect.y + bar.rect.height) : seen;
+    const area = bar ? below(bar.rect.y + bar.rect.height) : seen;
+    const list = elements[up.find((a) => elements[a]?.cut) ?? -1]?.rect;
+    return list && area && overlaps(list, area) ? partIn(list, area) : area;
   };
   // what an element wholly off the screen holds is off it too, wherever the tree places it, as iOS 27.2 puts the texts
   // of a table's rows below the screen at its top
