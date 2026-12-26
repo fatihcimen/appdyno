@@ -137,11 +137,13 @@ export function windowViews(
 
   /** `quiet`: a read the screen's change asked for, which leaves what the pane shows until it answers. */
   const read = async (quiet = false) => {
-    screens.reading();
+    // refused before the read counts as one: the screen the measure ends on is then read by itself, and told in full
     if (o.measuring()) {
-      tell({ line: VIEWS_SAY.measuring });
+      lastSaid = '';
+      if (!quiet) tell({ ok: false, text: VIEWS_SAY.measuring, views: [] });
       return;
     }
+    screens.reading();
     if (!quiet) tell({ line: VIEWS_SAY.reading });
     const { answer, data, code } = await call(quiet ? '' : 'views', 'read_screen', {
       views: true,
@@ -218,12 +220,14 @@ export function windowViews(
 
   /** The app in front, a person's own, started again with the probe in it, as `launch_app` does for an agent. */
   const probe = async () => {
-    if (o.recording()) {
-      tell({ line: VIEWS_SAY.recording });
-      return;
-    }
-    if (o.measuring()) {
-      tell({ line: VIEWS_SAY.measuring });
+    const busy = o.recording()
+      ? VIEWS_SAY.recording
+      : o.measuring()
+        ? VIEWS_SAY.measuring
+        : undefined;
+    // nothing is under way, and the pane keeps the button that asked: it is pressed again once that ends
+    if (busy) {
+      tell({ ok: false, text: busy, views: [], probe: true });
       return;
     }
     const front = await frontApp(device).catch(() => undefined);

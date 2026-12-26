@@ -344,6 +344,13 @@ void MVCheckViews(NSString *fixtures) {
   [window pokeClick:@"viewsProbe"];
   MVPump(0.1);
   MVCheck(@"views: where the app has no probe, it says so in their place, an app's id as it is, and offers to start it with one", scene.planes == 0 && [none.words.stringValue isEqual:@"dev.app runs without the view probe"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"viewsProbe"}], sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @NO,
+               @"text": @"In-app capture restarts the app: stop the recording first",
+               @"views": @[],
+               @"probe": @YES}];
+  MVCheck(@"views: one refused while a recording runs waits for nothing, and its button stays to be pressed after it", !none.waits && [none.words.stringValue isEqual:MVWord(@"In-app capture restarts the app: stop the recording first")] && MVFindControl(pane, @"viewsProbe") != nil && !MVFindControl(pane, @"viewsProbe").isHiddenOrHasHiddenAncestor, none.words.stringValue);
   // a Flutter app's own widgets after its views, as read_screen views raw gives them
   NSArray *widgets = @[@{@"type": @"HomePage", @"source": @"main.dart:20"},
                        @{@"type": @"ElevatedButton",

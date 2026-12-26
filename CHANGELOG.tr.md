@@ -81,6 +81,7 @@
 ### Düzeltilenler
 
 - Yapay Zekâ İstemcileri'nde **Test Et** sürerken kaldırılan ya da güncellenen istemcinin satırında yapılan iş ve **Geri Al** kalıyor. Testin sözleri onların yerini alıyordu.
+- **Görünümler**, ölçümün bittiği ekranı okuyor. Ekran değişene dek "Ölçüm sürerken okunmaz" yazısında kalıyordu.
 - Araçlar'da yazılmış bir gösterge panelinin yanında iki Aç düğmesi duruyordu. Paneli yazan düğmenin adı artık **Oluştur**. Bir saniyeden kısa süren çalıştırma "0 sn" demiyor, okunan pool'un yanında da bir bekleme göstergesi dönüyor.
 - Ağ penceresinin altındaki bir ret yazısı pencerenin genişliğini kullanıyor. Denetçi'nin 264 puntosunda satır kırıyor, geniş bir pencerede beş satıra yayılıyordu.
 - Yeni başlayan bir yakalama, bir öncekinin isteklerini listelemiyor. İlk okumaya dek eski liste duruyor, onda seçili bir soket de yeni yakalamadan isteniyordu: pencerenin altında "no request 0: this capture has 0" yazısı kalıyordu.
