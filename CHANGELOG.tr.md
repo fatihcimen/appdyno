@@ -82,6 +82,7 @@
 
 ### Düzeltilenler
 
+- Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
 - `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.
 - Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.

@@ -163,6 +163,18 @@ describe('a request body asked for by its value', () => {
     ).toContain('1 not looked in: ');
   });
 
+  it('is taken to its end where a rule answers in place of the server, so that the app hears the answer', async () => {
+    set(['api.test/mocked status=201']);
+    const heard = [];
+    for (let i = 0; i < 10; i++) heard.push((await post('/mocked', order(8 * MB))).status);
+    expect(heard).toEqual(Array.from({ length: 10 }, () => 201));
+    // one that waits for its answer before it sends the rest has it all the same
+    expect(await post('/mocked', order(9), { chunked: true, hangs: 4_000 })).toMatchObject({
+      status: 201,
+      rule: asks,
+    });
+  });
+
   it('is read first for no request that a rule would not take whatever it held', async () => {
     set(['api.test/pay method=PUT has=attempt=2 status=500']);
     expect(await post('/pay', order(MB), { chunked: true })).toEqual({ status: 200 });
