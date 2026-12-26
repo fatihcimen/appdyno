@@ -138,7 +138,12 @@ describe('one request of a HAR file', () => {
     ]);
     const [text, zip, big] = await Promise.all([0, 1, 2].map((id) => harRequest(har, id)));
     expect(text?.detail.responseBody?.length).toBe(4 * 1024 * 1024);
-    expect(zip?.detail).toEqual({ requestHeaders: {}, responseHeaders: {}, responseBodySize: 3 });
+    expect(zip?.detail).toEqual({
+      requestHeaders: {},
+      responseHeaders: {},
+      responseBodySize: 3,
+      unsaid: ['headers'],
+    });
     expect(big?.detail).not.toHaveProperty('responseImage');
     expect(text?.timings).toBeUndefined();
   });

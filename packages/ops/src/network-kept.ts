@@ -91,6 +91,7 @@ export function lacking(
     side === 'request'
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]
       : [d.responseBody, d.responseBodySize, d.responseHeaders];
+  if (text === undefined && d.unsaid?.includes(side)) return `its ${side} body is not in the file`;
   // an answer is opened as it is kept, and what an app sent is said to be where it was
   const packed = side === 'request' && !d.requestOpened ? packedBy(d) : undefined;
   if (packed && (text !== undefined || size)) return `its request body was sent as ${packed}`;
