@@ -1,8 +1,9 @@
 ---
 import { bench } from '../../i18n/benchmarks/index.ts';
 import Page from '../../layouts/Page.astro';
-import { HEADINGS, inline, readmeTable } from '../../repo.ts';
+import { HEADINGS, inline, linked, readmeTable } from '../../repo.ts';
 import { pathIn, type Lang } from '../../site.ts';
+import Speed from './Speed.astro';
 import Table from './Table.astro';
 
 interface Props {
@@ -17,22 +18,25 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
 ---
 
 <Page lang={lang} title={b.title} description={b.description} path="/benchmarks/" crumb={b.crumb}>
-  <div class="wrap top">
-    <h1>{b.heading}</h1>
-    <p class="sub">{b.sub}</p>
-  </div>
+  <section class="front">
+    <div class="wrap top">
+      <h1>{b.heading}</h1>
+      <p class="sub">{b.sub}</p>
+    </div>
+    <div class="wrap">
+      <Speed table={speed} words={b.run} title={b.speed.title} />
+    </div>
+  </section>
 
-  <section class="section" aria-labelledby="speed">
+  <section class="section" aria-label={b.method}>
     <div class="wrap grid">
       <div class="side">
-        <h2 id="speed">{b.speed.title}</h2>
         <h3>{b.method}</h3>
         <p set:html={inline(speed.before)} />
       </div>
       <div class="body">
         <Table table={speed} caption={b.speed.title} numeric={columns(speed.head.length, 1)} />
-        {speed.after.map((paragraph) => <p set:html={inline(paragraph)} />)}
-        <p><a href={doc('/docs/reference/perf/') + (lang === 'en' ? '#speed' : '#hız')}>{b.speed.link} →</a></p>
+        {speed.after.map((paragraph) => <p set:html={linked(paragraph)} />)}
       </div>
     </div>
   </section>
@@ -46,22 +50,30 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
       </div>
       <div class="body">
         <Table table={apps} caption={b.apps.title} numeric={[2, 3]} />
-        {apps.after.map((paragraph) => <p set:html={inline(paragraph)} />)}
-        <p><a href={doc('/docs/guides/performance/')}>{b.apps.link} →</a></p>
+        {apps.after.map((paragraph) => <p set:html={linked(paragraph)} />)}
+        <p><a href={doc('/docs/guides/performance/')}>{b.apps.link}</a></p>
       </div>
     </div>
   </section>
 </Page>
 
 <style>
+  .front {
+    background: var(--shop);
+    color: var(--shop-ink);
+    padding-block: var(--s-7) var(--s-8);
+  }
   .top {
-    padding-block: var(--s-8) var(--s-6);
     display: grid;
     gap: var(--s-3);
+    padding-bottom: var(--s-7);
+  }
+  .front h1 {
+    color: var(--shop-ink);
   }
   .sub {
     font-size: var(--t-lede);
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
     max-width: 46rem;
   }
   .grid {
@@ -74,8 +86,10 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
     gap: var(--s-3);
     align-content: start;
   }
-  .side h3 {
+  .side h2 + h3 {
     margin-top: var(--s-4);
+  }
+  .side h3 {
     font-size: var(--t-body);
     font-family: var(--f-ui);
     letter-spacing: 0;

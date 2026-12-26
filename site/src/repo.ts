@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Lang } from './site.ts';
+import { pagesIn } from './docs/loader.ts';
+import { linkOf } from './docs/transform.ts';
+import { pathIn, type Lang } from './site.ts';
 
 /**
  * What the site shows of the repository's own files, read at each build so a figure on the site is the one the README
@@ -98,15 +100,33 @@ export const allChanges = (lang: Lang) => changesIn(read('CHANGELOG', lang));
 export const releases = (lang: Lang, count = 3) =>
   releasesIn(read('CHANGELOG', lang)).slice(0, count);
 
-/** Markdown's inline code and links in a line, as HTML: code kept, a link as its words. Everything else is escaped. */
-export const inline = (md: string) =>
+/**
+ * Markdown's inline code and links in a line, as HTML: code kept, a link as its words, or as `link` writes it.
+ * Everything else is escaped.
+ */
+export const inline = (md: string, link = (words: string, _to: string) => words) =>
   md
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words: string, to: string) => link(words, to))
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+/** The changelog has a page here too, outside docs/. */
+const CHANGELOG: Readonly<Record<string, string>> = {
+  'CHANGELOG.md': pathIn('en', '/changelog/'),
+  'CHANGELOG.tr.md': pathIn('tr', '/changelog/'),
+};
+
+/** A line of the README with its links, to the site's own pages where they lead to what it shows. */
+export const linked = (md: string) => {
+  const pages = new Set(pagesIn(join(ROOT, 'docs')));
+  return inline(
+    md,
+    (words, to) => `<a href="${CHANGELOG[to] ?? linkOf(to, '../README.md', pages)}">${words}</a>`,
+  );
+};
 
 /** The README's headings of each table the site shows, in each language. */
 export const HEADINGS = {

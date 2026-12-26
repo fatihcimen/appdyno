@@ -5,9 +5,14 @@ export const en = {
   description:
     'How long each call takes on four kinds of device, open-source apps measured as their repositories build them, and long sessions, each with its date.',
   heading: 'Benchmarks',
-  sub: 'Every figure here is read from the README at each build of this site, with what it was run on and when. None is a comparison.',
-  speed: { title: 'How fast a call answers', link: 'Every call, and where its time goes' },
+  sub: 'What was run, on what, and when. The figures are the README’s own, read again each time this site is built.',
+  speed: { title: 'How long a call takes' },
   apps: { title: 'Real apps, measured', link: 'Measuring performance' },
+  run: {
+    sub: 'Each call at its real length. Pick a device, then watch them run.',
+    go: 'Run them at real speed',
+    device: 'Device',
+  },
   method: 'How it was run',
 };
 
