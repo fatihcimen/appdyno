@@ -30,8 +30,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)chooseBaseline:(NSString *)file;
 /// The screen checked under `settings`, each restored after, as a person agreed to.
 - (void)sweep:(NSArray<NSString *> *)settings;
-/// The baseline file written from the screen shown, as a person agreed to.
-- (void)writeBaseline;
+/// That baseline file written from the screen shown, as a person agreed to: the parent refuses one that is no longer the
+/// app's.
+- (void)writeBaseline:(NSString *)file;
 @end
 
 /// What the pane asks a person before it changes the device's settings or writes the baseline file.

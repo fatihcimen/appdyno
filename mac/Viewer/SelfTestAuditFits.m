@@ -279,6 +279,22 @@ static void checkMoreIsMark(void) {
   MVCheck(@"audit: its ⋯ has no arrow beside it, as a toolbar's has none", ((NSPopUpButtonCell *)more.cell).arrowPosition == NSPopUpNoArrow && more.intrinsicContentSize.width < 48, @(more.intrinsicContentSize.width).stringValue);
 }
 
+void MVCheckAuditAsked(MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *file) {
+  MVAuditPane *pane = window.inspector.audit;
+  NSMutableDictionary *before = [MVAuditCounted(MVAuditOf(1), 1, 0, 8, 1) mutableCopy], *after = [before mutableCopy];
+  before[@"baselineFile"] = file;
+  after[@"baselineFile"] = @"/p/another-app.json";
+  [pane show:before];
+  [pane askUpdate:@{@"file": file,
+                    @"added": @[@"f0"]}];
+  // another app comes to the front and is checked while the question stands
+  [pane show:after];
+  [sent removeAllObjects];
+  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
+  MVCheck(@"audit: Update asks for the file its question named, though another app's was checked since", [sent.lastObject[@"file"] isEqual:file], sent.description);
+  [pane show:before];
+}
+
 void MVCheckAuditFits(void) {
   checkMoreIsMark();
   checkHead();

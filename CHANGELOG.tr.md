@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Erişilebilirlik panelindeki **Baseline'ı Güncelle…**, sorusunda adı geçen dosyayı yazıyor. Soru açıkken öne gelip denetlenen başka bir uygulamanın baseline dosyası yazılıyordu.
 - Veri panelindeki **Dosya Ekle…**, 2.000'den çok dosyası ve klasörü olan bir uygulamada da bir dosyayı değiştirmeden önce soruyor. Panel ilk 2.000'ini listeliyor, onların dışında kalan aynı adlı bir dosya sorulmadan değişiyordu.
 - Veri panelinde **Kaldır…**, **Dosya Ekle…** ve onun **Değiştir**'i, soruldukları şeye uygulanıyor. Soru ya da dosya seçme penceresi açıkken uygulama verisini yazabiliyor, panel de onu yeniden okuyordu: Kaldır hiçbir şey yapmıyor, bir klasöre eklenen dosya ise en üstteki klasöre ya da öne gelen uygulamaya gidiyordu.
 - Veri panelinde gösterilen gerçek değerler, **Gerçek Değerleri Göster**'in söylediği gibi, panel gizlenince gidiyor. Panel Tercihler ya da Veritabanları açıkken yeniden gösterilince kutu kapalıyken bile listede duruyorlardı, alanda da önceki anahtarın değeri kalıyordu.
