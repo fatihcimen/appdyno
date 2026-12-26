@@ -13,6 +13,14 @@ export type StopBody = {
 export const isPause = (b: StopBody) =>
   b.reason === 'pause' || /\bSIGSTOP\b/.test(b.description ?? '');
 
+/** What a stop's words end in where the debugger says that it could not evaluate its condition, and then why. */
+export function unreadBy(before: string, { output = '' }: { output?: string }) {
+  if (/^error: stopped due to an error evaluating condition/.test(output))
+    return ', as its condition could not be evaluated';
+  const why = before && /^error: (?:<[^>]*>:\d+:\d+: )?(.+)/.exec(output)?.[1];
+  return why && !before.includes(': ') ? `${before}: ${why}` : before;
+}
+
 /** The languages an adapter names a throw by, and its filter for each. */
 const THROWN: readonly [RegExp, string][] = [
   [/^Swift/i, 'swift_throw'],
