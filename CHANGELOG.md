@@ -36,6 +36,8 @@
 
 ### Changed
 
+- The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
+- A capture's log is read only for what is new in it. With 5,000 requests the Network list takes a third of the work it did, and an answer that names an action's requests no longer reads them all again.
 - A request's body is looked in whole, to 4 MB, by a rule's `has=`, a flow's `request` step and `check`, and kept whole for them with `bodies`. One sent compressed is opened first, and one sent in parts through appdyno's proxy is waited for. Past 64 kB, compressed or in parts, a rule passed over it and a check could not tell. A capture has 20 MB for the long ones, past which each is kept to 64 kB, as an answer always is.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.

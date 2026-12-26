@@ -22,7 +22,7 @@ Denetçi'nin Ağ sekmesini (⌥⌘2) açıp **Başlat**'a basın ya da pencereni
 
 Her yolun neyi gördüğü ve ne istediği [Yakalama yolları](network-sources.tr.md) sayfasındadır. Penceredeki **Neleri yakalar** bunu bu cihaz için söyler.
 
-İstekler 3 s'de bir gelir. Burada başlattığınız yakalama, cihazın penceresini kapatınca biter. On saniye sonra hâlâ bir şey yoksa pencere, bu yolun neyi görmediğini söyler.
+İstekler geldikçe görünür, her biri yaklaşık çeyrek saniye içinde. Burada başlattığınız yakalama, cihazın penceresini kapatınca biter. On saniye sonra hâlâ bir şey yoksa pencere, bu yolun neyi görmediğini söyler.
 
 ### Wi-Fi üzerinden iPhone
 

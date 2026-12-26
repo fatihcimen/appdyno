@@ -36,6 +36,8 @@
 
 ### Değişenler
 
+- Ağ listesi bir isteği, bitişinden sonra yaklaşık çeyrek saniye içinde gösteriyor, duraklatılanı da. Liste 3 s'de bir, duraklatan bir kural varken saniyede bir okunuyordu.
+- Bir yakalamanın günlüğünden yalnızca yeni gelenler okunuyor. 5.000 istekte Ağ listesi eskisinin üçte biri kadar iş yapıyor; bir eylemin isteklerini anan yanıt da artık hepsini baştan okumuyor.
 - Bir kuralın `has=`'i, akışların `request` adımı ve `check`, isteğin gövdesine 4 MB'a kadar bütün olarak bakıyor; `bodies` ile gövde onlar için bütün saklanıyor. Sıkıştırılmış gövde önce açılıyor, appdyno'nun proxy'sinden parça parça geçen gövdenin tamamı bekleniyor. Önceden 64 kB'ı aşan, sıkıştırılmış ya da parça parça gelen gövdeyi kural atlıyor, denetim de sonuç söyleyemiyordu. Uzun gövdeler için kayıt başına 20 MB yer var; bu dolunca her biri, yanıtlarda hep olduğu gibi, 64 kB'a kadar saklanıyor.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
