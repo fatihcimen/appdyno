@@ -1,4 +1,5 @@
-import { LINE_END, type LaunchReading, must, type ProfileEntry } from '@appdyno/core';
+import { LINE_END, type LaunchReading, type ProfileEntry } from '@appdyno/core';
+import { sampleTree, type SampleCall } from './sample-tree.js';
 
 /** The app's first and last counts of `nettop -L`: what it has before the first are not the window's. */
 export function parseNettop(csv: string): { rxBytes: number; txBytes: number } {
@@ -164,33 +165,11 @@ export const exeOf = (report: string) =>
  */
 export function parseSampleApp(report: string, limit = 10): ProfileEntry[] {
   const exe = exeOf(report);
-  const start = report.indexOf('Call graph:');
-  if (!exe || start < 0) return [];
+  if (!exe) return [];
   const own = new Set([exe, `${exe}.debug.dylib`]);
-  const end = report.indexOf('Total number in stack');
-  type N = { depth: number; count: number; symbol: string; image: string; kids: N[] };
-  const roots: N[] = [];
-  const stack: N[] = [];
-  for (const line of report
-    .slice(start, end < 0 ? undefined : end)
-    .split('\n')
-    .slice(1)) {
-    const m = /^([\s+!:|]*?)(\d+)\s+(.+?)(?:\s+\(in ([^)]+)\))?(?:\s+\+\s+\d+.*)?$/.exec(line);
-    if (!m) continue;
-    const node: N = {
-      depth: must(m[1], 'an indent').length,
-      count: Number(m[2]),
-      symbol: must(m[3], 'a symbol').trim(),
-      image: m[4] ?? '',
-      kids: [],
-    };
-    // a depth is never below 0
-    while ((stack.at(-1)?.depth ?? -1) >= node.depth) stack.pop();
-    (stack.at(-1)?.kids ?? roots).push(node);
-    stack.push(node);
-  }
-  const busyOf = new Map<N, number>();
-  const busy = (n: N): number => {
+  const roots = sampleTree(report);
+  const busyOf = new Map<SampleCall, number>();
+  const busy = (n: SampleCall): number => {
     const kids = n.kids.reduce((a, k) => a + k.count, 0);
     const self = Math.max(0, n.count - kids);
     const v = (IDLE.test(n.symbol) ? 0 : self) + n.kids.reduce((a, k) => a + busy(k), 0);
@@ -200,7 +179,7 @@ export function parseSampleApp(report: string, limit = 10): ProfileEntry[] {
   const total = roots.reduce((a, r) => a + busy(r), 0);
   const counts = new Map<string, number>();
   for (const [n, v] of busyOf)
-    if (own.has(n.image) && !compilerThunk(n.symbol))
+    if (own.has(n.image) && n.symbol !== '???' && !compilerThunk(n.symbol))
       counts.set(n.symbol, Math.max(counts.get(n.symbol) ?? 0, v));
   return [...counts]
     .filter(([, v]) => v > 0)
