@@ -46,11 +46,25 @@ const linksOf = (text: string) =>
       ),
   ].map((m) => must(m[1] ?? m[2] ?? m[3], 'a link'));
 
+/**
+ * A link as the page it is written on gives it, one to the site's docs as the file the site makes that page of:
+ * https://appdyno.dev/tr/docs/guides/flows/ is docs/guides/flows.tr.md, so it is held to be there, its heading too.
+ */
+const inRepo = (link: string, page: string) => {
+  const site = /^https:\/\/appdyno\.dev(\/tr)?\/docs(?:\/([^#]*?))?\/?(#.*)?$/.exec(link);
+  if (!site) return link;
+  const end = site[1] ? '.tr.md' : '.md';
+  const name = site[2] ? `docs/${site[2]}` : 'docs/README';
+  const file = existsSync(join(root, `${name}${end}`)) ? `${name}${end}` : `${name}/README${end}`;
+  return relative(dirname(page), file) + (site[3] ?? '');
+};
+
 describe('the docs', () => {
   it('lead only to what is there', () => {
     expect(pages.length).toBeGreaterThan(8);
     const broken = pages.flatMap((page) =>
       linksOf(read(page))
+        .map((link) => inRepo(link, page))
         .filter((link) => !/^[a-z]+:/.test(link))
         .flatMap((link) => {
           const [path, anchor] = link.split('#') as [string, string | undefined];
@@ -70,6 +84,27 @@ describe('the docs', () => {
     const indexOf = (p: string) =>
       read(p.endsWith('.tr.md') ? 'docs/README.tr.md' : 'docs/README.md');
     expect(listed.filter((p) => !indexOf(p).includes(`](${p.replace('docs/', '')}`))).toEqual([]);
+  });
+
+  it('say where a section that moved went, for the site to lead an old address on', () => {
+    const moved = Object.entries(JSON.parse(read('docs/moved.json')) as Record<string, string>);
+    expect(moved.length).toBeGreaterThan(10);
+    const stands = (place: string) => {
+      const [path, anchor] = place.split('#') as [string, string | undefined];
+      const file = join('docs', path);
+      if (!existsSync(join(root, file))) return false;
+      return anchor === undefined || anchorsOf(read(file)).includes(anchor);
+    };
+    expect(moved.filter(([old]) => !old.includes('#') || stands(old)).map(([old]) => old)).toEqual(
+      [],
+    );
+    expect(moved.filter(([, now]) => !stands(now)).map(([old, now]) => `${old}: ${now}`)).toEqual(
+      [],
+    );
+    // each language leads to its own
+    expect(
+      moved.filter(([old, now]) => old.includes('.tr.md#') !== /\.tr\.md(#|$)/.test(now)),
+    ).toEqual([]);
   });
 
   it('are the docs a comment or a script names', () => {
@@ -150,7 +185,10 @@ const numbersOf = (prose: string) =>
 /** Where a page's links lead, a heading by its place in its page; `across` names what the other language's page would. */
 const targetsOf = (page: string, across = false) =>
   linksOf(pairedOf(page))
-    .map((link) => {
+    .map((written) => {
+      const link = inRepo(written, page);
+      // the site's own first page is each language's
+      if (across && link === 'https://appdyno.dev/') return `${link}tr/`;
       if (/^[a-z]+:/.test(link)) return link;
       const [path, anchor] = link.split('#') as [string, string | undefined];
       const file = path ? relative(root, resolve(root, dirname(page), path)) : page;
