@@ -264,6 +264,44 @@ describe('a check of a body kept only in part', () => {
     );
   });
 
+  // the value is told by its path alone, and a body cut has no paths: its words elsewhere in it are no value of it
+  it.each([
+    ['cut', (text: string) => ({ requestBody: text.slice(0, 65_536), requestBodySize: 66_100 })],
+    [
+      'cut by what wrote the file, which says no size',
+      (text: string) => ({ requestBody: text.slice(0, 900) }),
+    ],
+  ])('never takes words of a JSON body %s for the value asked of it', async (_, kept) => {
+    const noted = JSON.stringify({
+      note: 'last try: attempt=3',
+      pad: 'x'.repeat(66_000),
+      attempt: 2,
+    });
+    const said = { ...headers(), requestBody: noted, requestBodySize: noted.length };
+    await expect(check(said, { absent: true })).resolves.toBeDefined();
+    await expect(check(said, { count: 1 })).rejects.toThrow(/its request body has \{"attempt":2\}/);
+    const part = { ...headers(), ...kept(noted) };
+    for (const many of [{}, { count: 1 }, { count: 0 }, { absent: true }])
+      await expect(check(part, many), JSON.stringify(many)).rejects.toThrow(
+        /the first 65536 B of its request body's 66100 were kept|its request body begins as JSON and does not read as it/,
+      );
+    // words that name no path are looked for as they are written, and found where they stand
+    await expect(check(part, { count: 1 }, 'last try')).resolves.toBeDefined();
+  });
+
+  it('never takes words of a message cut for a value of it', async () => {
+    const at = '2026-01-01T00:00:01.000Z';
+    const text = `{"note":"attempt=3","pad":"${'x'.repeat(65_000)}`;
+    const d = {
+      ...headers(),
+      messages: [{ at, dir: 'out' as const, type: 'text' as const, bytes: 70_000, text }],
+    };
+    const of = { kind: 'ws' as const, messages: { in: 0, out: 1 } };
+    await expect(check(d, { count: 1 }, 'attempt=3', of)).rejects.toThrow(
+      /1 of its 1 messages were kept in part/,
+    );
+  });
+
   it('is said of a search too, which cannot tell that such a request lacks it', async () => {
     const detail = () => Promise.resolve(cut);
     const { read } = await searched(
