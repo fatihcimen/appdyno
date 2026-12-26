@@ -148,6 +148,11 @@ export class WatchSimulatorDevice extends IosSimulatorDevice {
     );
   }
 
+  /** Refused before the screen is read: a helper is waited for up to 30 s, and what is under it is the runner's alone. */
+  override audit(): Promise<never> {
+    return Promise.reject(noRunner());
+  }
+
   /** A watch's screen does not turn: refused before any runner is asked to write a turn down. */
   protected override runnerTurn(): RunnerTurn {
     const no = () => Promise.reject(refused("a watch's screen does not turn"));

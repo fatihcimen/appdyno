@@ -7,8 +7,19 @@ import type { Tree } from '@appdyno/protocol';
 import { iosScreen } from '../src/platform-screen.js';
 import { isWatch, type Simctl } from '../src/simctl.js';
 import { overTheApp, overTree, WatchSimulatorDevice } from '../src/sim-watch.js';
+import type * as Helpers from '../src/simhelper.js';
 import { crownRequest } from '../src/simtouch.js';
 import { toTree, type RawAx } from '../src/simtree.js';
+
+// a helper of a simulator that is not there: none is started, and each start is counted
+const { started } = vi.hoisted(() => ({ started: [] as string[] }));
+vi.mock('../src/simhelper.js', async (original) => ({
+  ...(await original<typeof Helpers>()),
+  startSimAx: (udid: string) => {
+    started.push(udid);
+    return Promise.reject(new Error('no such simulator'));
+  },
+}));
 
 const UDID = '11111111-2222-3333-4444-555555555555';
 const SCREEN = { w: 208, h: 248 };
@@ -72,6 +83,8 @@ describe('a watch simulator', () => {
       code: 'UNSUPPORTED',
       message: 'a watch simulator has no runner, and this needs one',
     });
+    // said at once: a read of the screen before it waited up to 30 s for a helper, for an answer known without it
+    expect(started).toEqual([]);
     expect(d.agentUp).toBe(false);
     await expect(d.key('volumeUp')).rejects.toThrow('a watch simulator has no volumeUp key');
     await expect(d.openUrl()).rejects.toThrow('takes no link');
