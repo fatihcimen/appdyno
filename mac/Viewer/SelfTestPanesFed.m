@@ -3,6 +3,7 @@
 #import "SelfTestPanesFed.h"
 #import "List.h"
 #import "SelfTest.h"
+#import "Words.h"
 
 /// What no parent should say under any key.
 static NSArray *oddValues(void) {
@@ -87,4 +88,30 @@ void MVCheckLogsFed(void) {
          @"reports": @[report]});
   NSString *open = ((NSTextView *)[pane valueForKey:@"_report"]).string;
   MVCheck(@"crashes: fed reports with a key missing or of another type, it stays up, and the next that is right opens whole", fed > 150 && pane.crashRows.count == 1 && [pane.crashRows[0].title isEqual:@"SIGABRT"] && [open hasPrefix:@"SIGABRT\n\n2026-11-09 12:00\n\n0 abort"] && [open containsString:@"/tmp/dev.txt"], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, open]);
+}
+
+void MVCheckLinksFed(void) {
+  MVLinkPane *pane = [MVLinkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  void (^show)(NSDictionary *) = ^(NSDictionary *message) {
+    [pane show:message];
+    [pane showApps:message];
+  };
+  NSDictionary *app = @{@"id": @"dev.app", @"name": @"Dev"}, *link = @{@"url": @"https://dev.test/*", @"kind": @"domain", @"state": @"1024"};
+  NSUInteger fed = feed(@{@"op": @"answer",
+                          @"name": @"links",
+                          @"app": @"dev.app",
+                          @"apps": @[app, app],
+                          @"recent": @[@"dev://a", @"dev://b"],
+                          @"suggested": @[link, link],
+                          @"linksWhy": @"it cannot say"},
+                        show);
+  show(@{@"op": @"answer",
+         @"app": @"dev.app",
+         @"apps": @[app],
+         @"recent": @[@"dev://a"],
+         @"suggested": @[link]});
+  NSArray<NSString *> *titles = [pane.rows valueForKey:@"title"];
+  MVCheck(@"links: fed links and apps with a key missing or of another type, it stays up and lists the next that are right", fed > 300 && [titles isEqual:@[MVWord(@"Recent"), @"dev://a", MVWord(@"This app's links"), @"https://dev.test/*"]] && [pane.rows[3].detail isEqual:MVWord(@"Failed verification: opens in the browser")], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, titles]);
 }

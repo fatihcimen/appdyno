@@ -88,17 +88,6 @@ NSMenu *MVAppsMenu(NSString *front, NSArray<NSDictionary *> *own, NSArray<NSDict
   return menu;
 }
 
-NSView *MVAppPlate(NSTextField *field, NSString *name, id target, SEL list) {
-  NSButton *chevron = [MVBarButton buttonWithImage:MVSymbol(@"chevron.down", MVQuietColor(), 11, NSFontWeightSemibold) target:target action:list];
-  chevron.bordered = NO;
-  chevron.identifier = name;
-  chevron.accessibilityLabel = MVWord(@"Choose an app");
-  // the symbol alone is 13 by 8 points, less than a pointer is sure to land on
-  [chevron.widthAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-  [chevron.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-  return MVFieldPlate(field, chevron);
-}
-
 void MVPopAppsMenu(NSMenu *menu, NSView *plate) {
   if (MVPlaceIsBehind() || !menu.numberOfItems) return;
   [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, plate.isFlipped ? NSHeight(plate.bounds) + 4 : -4) inView:plate];

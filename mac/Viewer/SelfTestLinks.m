@@ -1,6 +1,7 @@
 // The Links pane, in the Send panel of a window kept behind: how a person reaches it, what Return sends, and what an answer shows.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestPanesFed.h"
 #import "SelfTestSend.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
@@ -178,6 +179,7 @@ static void checkAppMenu(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent)
 }
 
 void MVCheckLinks(void) {
+  MVCheckLinksFed();
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"links",
