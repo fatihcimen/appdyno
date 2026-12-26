@@ -118,6 +118,12 @@ static NSString *valueAt(id json, NSArray *path) {
   return written ? [[NSString alloc] initWithData:written encoding:NSUTF8StringEncoding] : nil;
 }
 
+/// Whether a body begins as JSON that has keys, `body-match.ts`'s own rule: one that then does not read as JSON was cut or
+/// is broken, and its words are no value of it.
+static BOOL beginsAsJson(NSString *text) {
+  return [text rangeOfString:@"^\\s*(?:\\{\\s*(?:\"|$)|\\[\\s*(?:[\\[{\"]|$))" options:NSRegularExpressionSearch].location != NSNotFound;
+}
+
 /// Whether a body holds all a rule asks of it: the value at a path where the body is JSON, else the words as written.
 static BOOL bodyHolds(NSArray<NSDictionary *> *has, NSData *body) {
   if (!has.count) return YES;
@@ -128,7 +134,7 @@ static BOOL bodyHolds(NSArray<NSDictionary *> *has, NSData *body) {
     NSArray *path = [one[@"path"] isKindOfClass:NSArray.class] ? one[@"path"] : nil;
     if (path && json) {
       if (![valueAt(json, path) isEqual:one[@"equals"]]) return NO;
-    } else if (![one[@"text"] isKindOfClass:NSString.class] || [text rangeOfString:one[@"text"]].location == NSNotFound) return NO;
+    } else if ((path && beginsAsJson(text)) || ![one[@"text"] isKindOfClass:NSString.class] || [text rangeOfString:one[@"text"]].location == NSNotFound) return NO;
   }
   return YES;
 }
