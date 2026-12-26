@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- **Open Link** and **Push** in the Mac app go to the app you pick where two have one name, as a build and its debug build. The field shows that app's id. Whichever was picked, both went to the first in the list.
 - A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
 - A swipe that looks for an element where nothing scrolls says so, `2 swipes moved nothing, and nothing on this screen says it scrolls`, with the dialog that is open over the app or what scrolls elsewhere. It said `the list did not move after 2 swipes, so this is its end`, of a screen with no list.
 - A read cut off at 5,000 elements says so, and on Android how many more there were at least. A long web page's read ended with no word, and what was past it seemed not to be on the page.
