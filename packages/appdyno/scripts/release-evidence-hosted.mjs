@@ -9,7 +9,7 @@
  */
 
 export const HOSTED_STEPS = ['lint', 'typecheck', 'unit'];
-/** The jobs of ci.yml that run them: each step on a Mac, the viewer's self test beside the rest, and all on Linux. */
+/** The jobs of ci.yml that run them: the unit tests on a Mac, the viewer's self test beside them, and all on Linux. */
 export const HOSTED_JOBS = ['check (26)', 'viewer-self-test', 'linux-unit'];
 /**
  * The unit tests that judge a time less strictly on GitHub's shared Macs, by the variable CI: this Mac runs them all the

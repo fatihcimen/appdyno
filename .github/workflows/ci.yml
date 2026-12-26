@@ -87,10 +87,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: pnpm install --frozen-lockfile
-      # on both: eslint and its typescript-eslint run on the Node a contributor has
-      - run: pnpm lint
-      - run: pnpm typecheck
-      # but the viewer's self test, which has a runner of its own, below
+      # lint and types are linux-unit's, on both Nodes. Here the tests, but the viewer's self test, which has a runner of
+      # its own, below
       - run: pnpm test --exclude packages/core/test/viewer-self-test.test.ts
       # before `pnpm build`, which packages it
       - name: Android agent and network probe
@@ -205,9 +203,10 @@ jobs:
           include-hidden-files: true
           retention-days: 30
 
-  # lint, types, the unit suite and the build on Linux, as a person who drives Android from Linux has them. Ubuntu
-  # 24.04 by name: ubuntu-latest moved to 26.04 and back while it was tried, and three tests fail there, as
-  # docs/reference/ci.md says. A step after install runs whatever the one before it said, so a run lists all that fails
+  # lint and types, which no Mac runs, the unit suite and the build on Linux, as a person who drives Android from Linux
+  # has them. Ubuntu 24.04 by name: ubuntu-latest moved to 26.04 and back while it was tried, and three tests fail
+  # there, as docs/reference/ci.md says. A step after install runs whatever the one before it said, so a run lists all
+  # that fails
   linux-unit:
     runs-on: ubuntu-24.04
     # 8 minutes on its trials: a hang ends here, not at GitHub's six hours
@@ -235,6 +234,17 @@ jobs:
       - run: pnpm test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: pnpm build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      # and on the oldest Node that engines lets in, as eslint and its typescript-eslint run on the Node a contributor has.
+      # On the check's two Macs they took 7 of the 28 minutes main and a release wait for it, and say the same
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: pnpm lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
 
   # the Android twin of sim-smoke, on GitHub's Linux runner, as no macOS runner it has can start an emulator: an API 34
