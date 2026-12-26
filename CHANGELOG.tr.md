@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- `capture_network` `check` ve bir flow'un `request` adımı, zstd gibi appdyno'nun açmadığı bir yolla sıkıştırılmış yanıttan sonuç çıkarmıyor, gövdesinin okunamadığını söylüyor. Baytları metin sayılıyor, `absent` ve `count` yanıtta ne olursa olsun geçiyor, istek kartı da bu baytları gösteriyordu.
 - Yakalamayı appdyno'nun proxy'si yaparken, yakalamanın sertifikasını kabul etmeyen bir uygulama, sunucusu bağlantıyı hemen ardından kapatan bir yanıtın sonunu da alıyor. Yanıtın 64 kB'ye kadar olan son parçası, kısa bir yanıtın ise tamamı atılıyor, uygulama da bağlantının koptuğunu görüyordu; yavaş okuyan bir uygulamaya giden WebSocket'in son mesajları da öyle kaybolabiliyordu.
 - Bir menünün, sheet'in ya da iletişim kutusunun altında yapılan okuma, her şeyi göstermediğini söylüyor: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. Dokunulabilenleri listeliyor, uygulamanın kendi ekranının hâlâ orada olduğunu ise hiçbir şey söylemiyordu.
 - Hiçbir şeyin kaymadığı yerde öğe arayan bir kaydırma bunu söylüyor: `2 swipes moved nothing, and nothing on this screen says it scrolls`; uygulamanın üstünde açık duran iletişim kutusunu ya da ekranın başka yerinde kayanı da adlandırıyor. Listesi olmayan bir ekran için `the list did not move after 2 swipes, so this is its end` diyordu.
