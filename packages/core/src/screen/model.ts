@@ -2,6 +2,7 @@ import { must } from '../must.js';
 import { familyOf, type Rect, type UiElement } from './elements.js';
 import { echoesOf, withoutPiles } from './echoes.js';
 import type { PlatformScreen, ScreenOptions } from './port.js';
+import { middleIn, onScreen, overlaps, partIn } from './shown.js';
 
 type Role =
   | 'button'
@@ -53,8 +54,6 @@ const ROLES: Record<string, Role> = {
   shapeableimageview: 'image',
 };
 
-/** Less of an element than this on the screen: a hidden pager page or a scrolled-away carousel item. */
-const MIN_ON_SCREEN = 0.5;
 const MAX_LABEL = 60;
 /** A row this high, in tap units, holds no line of words: one with none is a gap. */
 const GAP = 24;
@@ -101,6 +100,8 @@ type Item = {
   type: string;
   role: Role | 'tappable' | undefined;
   r: { x: number; y: number; w: number; h: number };
+  /** Its middle, where a touch on it goes, on what of it shows. */
+  at: { x: number; y: number };
 };
 
 /**
@@ -126,21 +127,6 @@ export function windowRect(elements: UiElement[], port: PlatformScreen): Rect | 
     return big;
   return port.windowByBars(elements);
 }
-
-const shared = (r: Rect, w: Rect) => ({
-  iw: Math.min(r.x + r.width, w.x + w.width) - Math.max(r.x, w.x),
-  ih: Math.min(r.y + r.height, w.y + w.height) - Math.max(r.y, w.y),
-});
-
-const overlaps = (r: Rect, w: Rect) => {
-  const { iw, ih } = shared(r, w);
-  return iw > 0 && ih > 0;
-};
-
-const onScreen = (r: Rect, w: Rect) => {
-  const { iw, ih } = shared(r, w);
-  return iw > 0 && ih > 0 && (iw * ih) / (r.width * r.height) >= MIN_ON_SCREEN;
-};
 
 /**
  * The app's part of the tree: what the platform says is none of the app's goes, with what it holds but
@@ -177,11 +163,14 @@ function appTree(
   // what the status bar covers is off the screen for a touch as what is past its edge
   const seen = bars.length ? below(Math.min(...bars.map((b) => b.rect.y))) : win;
   // and so is what of a bar's own screen lies under the bar, which takes the touch: what is the bar's own stays, and a
-  // sheet or a cover over that screen is another's
+  // sheet or a cover over that screen is another's. A list cut to its holder's box shows its rows in that box alone
+  const cuts = elements.some((el) => el.cut);
   const shownIn = (i: number) => {
-    const up = bars.length ? family.ancestors(i) : [];
+    const up = bars.length || cuts ? family.ancestors(i) : [];
     const bar = bars.find((b) => i !== b.i && up.includes(b.parent) && !up.includes(b.i));
-    return bar ? below(bar.rect.y + bar.rect.height) : seen;
+    const area = bar ? below(bar.rect.y + bar.rect.height) : seen;
+    const list = elements[up.find((a) => elements[a]?.cut) ?? -1]?.rect;
+    return list && area && overlaps(list, area) ? partIn(list, area) : area;
   };
   // what an element wholly off the screen holds is off it too, wherever the tree places it, as iOS 27.2 puts the texts
   // of a table's rows below the screen at its top; but a web page's element may hold what is drawn outside its box, as a
@@ -206,7 +195,10 @@ function appTree(
     )
       return;
     const shown = seen && shownIn(index);
-    if (el.visible === false || (shown && !onScreen(el.rect, shown)) || covered?.has(index)) return;
+    // what holds others is no content of its own, as a web page's main part, unless a touch on it does something
+    const content = () => !!el.clickable || family.descendants(index).length === 0;
+    if (el.visible === false || covered?.has(index)) return;
+    if (shown && !onScreen(el.rect, shown, content)) return;
     const type = bare(el.type);
     const known = ROLES[type];
     // a selected tab takes no touch, as Android's bottom navigation has it: it is the control its siblings in its row
@@ -226,7 +218,8 @@ function appTree(
         : // what takes typing is a field whatever its type is called, as a web page's text area
           (known ?? (el.editable ? 'textField' : clickable ? ('tappable' as const) : undefined));
     const { x, y, width, height } = el.rect;
-    items.set(index, { el, index, type, role, r: { x, y, w: width, h: height } });
+    const at = middleIn(el.rect, shown);
+    items.set(index, { el, index, type, role, r: { x, y, w: width, h: height }, at });
   });
 
   const descendants = (i: number): Item[] =>
@@ -370,8 +363,8 @@ export function screenElements(
     if (!all && !control && !label && !idOnly && !focused && !i.el.checked) continue;
     // a nameless row no taller than a gap, holding nothing, is the space a list leaves between its rows
     if (!all && i.role === 'cell' && !label && !id && i.r.h <= GAP && !holds()) continue;
-    const x = Math.round(i.r.x + i.r.w / 2);
-    const y = Math.round(i.r.y + i.r.h / 2);
+    const x = Math.round(i.at.x);
+    const y = Math.round(i.at.y);
     const loading =
       !words && (!!i.el.redacted || descendants(i.index).some((d) => !!d.el.redacted));
     // a page's heading, said as one: what the app's own screens call a heading stays as it was read before

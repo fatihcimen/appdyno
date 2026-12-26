@@ -48,7 +48,14 @@ export const renderScreen = (list: ScreenElement[], clean?: (s: string) => strin
  * out: a countdown or a carousel caption keeps ticking on a screen that has settled.
  */
 export const screenStructure = (list: ScreenElement[]) =>
-  list.map((e) => `${e.role}|${e.id ?? ''}|${e.x},${e.y}`).join('\n');
+  list.map((e) => `${e.role}|${e.id ?? ''}|${placeOf(e).join()}`).join('\n');
+
+/**
+ * Where an element stands, by its whole box: a text longer than the screen keeps its point, the middle of what shows of
+ * it, while it scrolls by.
+ */
+export const placeOf = ({ rect: r }: Pick<ScreenElement, 'rect'>) =>
+  [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] as const;
 
 /** Focus comes and goes with taps and keys: a focus-only change is no screen change. */
 const meaningful = (flags: string[]) => flags.filter((f) => f !== 'focused').join();
@@ -61,6 +68,12 @@ export type ScreenDiff = {
   removed: ScreenElement[];
   changed: { now: ScreenElement; was: ScreenElement }[];
 };
+
+/** Whether an element stands elsewhere than it did. */
+export function hasMoved(was: Pick<ScreenElement, 'rect'>, now: Pick<ScreenElement, 'rect'>) {
+  const [a, b] = [placeOf(was), placeOf(now)];
+  return Math.abs(a[0] - b[0]) >= MOVED || Math.abs(a[1] - b[1]) >= MOVED;
+}
 
 /** What the second read shows that the first did not (by ref): added, removed and changed elements. */
 export function diffScreens(prev: ScreenElement[], next: ScreenElement[]): ScreenDiff {
@@ -75,8 +88,7 @@ export function diffScreens(prev: ScreenElement[], next: ScreenElement[]): Scree
       was.label !== e.label ||
       was.value !== e.value ||
       meaningful(was.flags) !== meaningful(e.flags) ||
-      Math.abs(was.x - e.x) >= MOVED ||
-      Math.abs(was.y - e.y) >= MOVED
+      hasMoved(was, e)
     )
       changed.push({ now: e, was });
   }

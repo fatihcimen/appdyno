@@ -204,7 +204,8 @@ export type DrawnLater<E> = (c: E, e: E) => boolean | undefined;
  * (`parent`), nor `e` again in the same box, as a row and the button of its words at its very place are one. None where
  * the list has no order: its place in the list says nothing of what is on top, as a read lists a tree level by level.
  * Nor one that holds the whole list, whose place says nothing either: Flutter gives a dialog's barrier after the dialog,
- * for a screen reader to read it last, under it.
+ * for a screen reader to read it last, under it. Nor of two elements of a web page, which places them as it likes: over
+ * those the app's own bar counts.
  */
 function drawnOver<E extends Touchable>(
   e: E,
@@ -212,8 +213,9 @@ function drawnOver<E extends Touchable>(
   p: Point,
   later?: DrawnLater<E>,
 ): E | undefined {
-  if (e.order === undefined || e.flags.includes('web')) return undefined;
+  if (e.order === undefined) return undefined;
   const after = (c: E, o: E) => later?.(c, o) ?? (c.order ?? -1) > (o.order ?? -1);
+  const web = (o: E) => o.flags.includes('web');
   const whole = (c: E) => list.every((o) => within(o.rect, c.rect));
   let top: E | undefined;
   for (const c of list)
@@ -222,6 +224,7 @@ function drawnOver<E extends Touchable>(
       c.order !== undefined &&
       after(c, e) &&
       (!top || after(c, top)) &&
+      !(web(e) && web(c)) &&
       (c.flags.includes('clickable') || c.role === 'textField') &&
       holds(c.rect, p) &&
       !sameBox(c.rect, e.rect) &&

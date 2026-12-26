@@ -7,10 +7,12 @@ import {
   personNeeded,
   type AlertWords,
   type PlatformScreen,
+  type Rect,
   type UiElement,
   type ActOptions,
   must,
   noteInAnswer,
+  windowRect,
 } from '@appdyno/core';
 import { NODE_FLAGS, type ActResult, type Point, type Tree } from '@appdyno/protocol';
 import { KEY_LAYOUT, keyboardStanding, popoverCloser } from './keyboard-turn.js';
@@ -328,7 +330,9 @@ export const iosScreen: PlatformScreen = {
   kindWords: (el) => {
     const type = bare(el.type);
     const words = (el.label || el.text || '').replace(/\s+/g, '').toLowerCase();
-    return words === type || (type === 'other' && words === 'separator');
+    // in the app's language, as "Sekme Çubuğu": a tab bar, and SwiftUI's toolbar by the id it gives it
+    const itsBar = type === 'tabbar' || (type === 'toolbar' && el.identifier === 'Toolbar');
+    return itsBar || words === type || (type === 'other' && words === 'separator');
   },
 
   /** WebKit gives a heading as an untyped element named by its words, with its level, 1 to 6, as its value. */
@@ -380,6 +384,25 @@ export const iosScreen: PlatformScreen = {
     for (let q: number | undefined = i; q !== undefined; q = elements[q]?.parent)
       if (/^(navigationbar|tabbar|toolbar)$/.test(bare(elements[q]?.type ?? ''))) return false;
     return true;
+  },
+
+  /**
+   * A list as wide as the box that holds it and begun with it, but longer: a menu gives its list the height of all its
+   * rows and draws it down to its panel's end. One that ends where the screen does is drawn on under the safe area.
+   */
+  cutLists(elements) {
+    const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+    const screen = windowRect(elements, iosScreen);
+    const end = (r: Rect) => r.y + r.height;
+    const cut = new Map<number, Rect>();
+    elements.forEach((e, i) => {
+      const [r, box] = [e.rect, elements[e.parent ?? -1]?.rect];
+      if (!e.scrollable || !r || !box || box.height <= 0) return;
+      const begins = near(r.x, box.x) && near(r.y, box.y) && near(r.width, box.width);
+      if (begins && end(r) > end(box) + 1 && !(screen && near(end(r), end(screen))))
+        cut.set(i, box);
+    });
+    return cut;
   },
 
   /** The navigation bars across the screen that begin where the status bar ends, at most as tall as it gets. */

@@ -82,32 +82,55 @@ extension Device {
         id == Device.springboardId ? springboard : XCUIApplication(bundleIdentifier: id)
     }
 
+    /// An element of a snapshot, where its parent stands among them and how deep it is.
+    private struct Pending {
+        let snap: XCUIElementSnapshot
+        let parent: Int
+        let depth: Int
+    }
+
+    /// All that `root` holds, level by level, and whether `maxDepth` or the job's end left some of it out.
+    private func levels(_ root: XCUIElementSnapshot, maxDepth: Int, job: Job?) -> (all: [Pending], cut: Bool) {
+        var queue = [Pending(snap: root, parent: -1, depth: 0)]
+        var head = 0, cut = false
+        while head < queue.count {
+            let pending = queue[head], index = head
+            head += 1
+            if job?.over == true { return (queue, true) }
+            if pending.depth + 1 >= maxDepth { cut = cut || !pending.snap.children.isEmpty; continue }
+            for c in pending.snap.children { queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1)) }
+        }
+        return (queue, cut)
+    }
+
     /// The app in front, or `pkg`'s whichever is in front: that read alone, with no alert of the home screen app's.
     func capture(maxDepth: Int = 128, maxNodes: Int = 5000, job: Job? = nil, pkg: String? = nil) throws -> Capture {
-        struct Pending {
-            let snap: XCUIElementSnapshot
-            let parent: Int
-            let depth: Int
-        }
         let (app, id) = pkg.map { (application($0), $0) } ?? front()
         var windows: [[String: Any]] = []
         var nodes: [Node] = []
         var truncated = false
         var busy = false
         var screen = CGRect.zero
+        var stretched: [StretchedPage] = []
         func add(_ root: XCUIElementSnapshot, window: Int, frame: (XCUIElementSnapshot) -> CGRect = { $0.frame }) {
-            var queue = [Pending(snap: root, parent: -1, depth: 0)]
-            var head = 0
-            while head < queue.count {
-                let pending = queue[head], snap = pending.snap
-                head += 1
-                if nodes.count >= maxNodes || job?.over == true { truncated = true; break }
-                let index = nodes.count
-                let node = Device.node(snap, frame: frame(snap), parent: pending.parent, window: window, screen: screen)
+            let (all, cut) = levels(root, maxDepth: maxDepth, job: job)
+            let room = maxNodes - nodes.count
+            truncated = truncated || cut || all.count > room
+            let read = asDrawn(all.map { frame($0.snap) }, parents: all.map(\.parent),
+                               isWebView: all.map { $0.snap.elementType == .webView })
+            stretched += read.pages
+            let taken = all.count > room
+                ? kept(parents: all.map(\.parent), shown: read.frames.map { Device.shows($0, on: screen) }, limit: room)
+                : Array(all.indices)
+            // where each one taken stands among the read's
+            var places: [Int: Int] = [:]
+            for index in taken {
+                let snap = all[index].snap
+                let node = Device.node(snap, frame: read.frames[index], parent: places[all[index].parent] ?? -1,
+                                       window: window, screen: screen)
                 if snap.elementType == .activityIndicator, node.flags & Flag.visible != 0 { busy = true }
+                places[index] = nodes.count
                 nodes.append(node)
-                if pending.depth + 1 >= maxDepth { if !snap.children.isEmpty { truncated = true }; continue }
-                for c in snap.children { queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1)) }
             }
         }
         let snap = try snapshot(of: app, id: id, job: job, front: pkg == nil)
@@ -121,8 +144,8 @@ extension Device {
         add(snap, window: 0, frame: frame)
         // `exists` answers at once; a snapshot of a missing element waits for it to appear
         let overQuery = springboard.descendants(matching: .any).matching(Device.overTheApp).firstMatch
-        // a read for another's look leaves the alert a touch goes to and the app's shape as its last read had them
-        if pkg == nil { (alertFrame, appFrame) = (nil, screen) }
+        // a read for another's look leaves the alert a touch goes to, the app's shape and pages as the last had them
+        if pkg == nil { (alertFrame, appFrame, pages) = (nil, screen, stretched) }
         // by its id: the home screen app as the target is another object, and its alert was read a second time
         if pkg == nil, id != Device.springboardId, overQuery.exists, let over = try? overQuery.snapshot() {
             // a system alert (permission, notification prompt) or sheet alone; Control Center or the power-off screen
@@ -230,12 +253,17 @@ extension Device {
             // a live element's frame ends the runner. A copy XCUI cannot tell of stays shown
             guard element.exists, IssueTrap.answer({ element.isHittable }) == false,
                   let snap = try? element.snapshot() else { continue }
-            let place = box(snap.frame)
+            let place = box(drawn(snap))
             if let copy = idxs.firstIndex(where: { samePlaces([nodes[$0].box], [place]) }), !hidden.contains(copy) {
                 hidden.append(copy)
             }
         }
         return hidden
+    }
+
+    /// The frame of an element read by itself, as the last whole read has it: where its web page draws it.
+    func drawn(_ snap: XCUIElementSnapshot) -> CGRect {
+        pages.reduce(snap.frame) { frame, page in frame == snap.frame ? page.drawn(frame) : frame }
     }
 
     func remember(_ c: Capture) {

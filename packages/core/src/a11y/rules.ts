@@ -271,7 +271,12 @@ export const A11Y_RULES: readonly A11yRule[] = [
     class: 'wcag',
     source: 'apple-audit',
     targets: clickable,
-    judge: (o) => target(o, true),
+    // Apple's engine names a sentence's own texts too: one the tree gives no tap is a target only if a person says so
+    judge: (o) => {
+      const out = target(o, true);
+      if (out === 'passed' || !o.element || clickable(o.element)) return out;
+      return { ...out, outcome: 'cantTell', confidence: 'needs-human' };
+    },
   },
   {
     id: 'apple:sufficientElementDescription',
