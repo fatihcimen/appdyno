@@ -94,6 +94,41 @@ describe('the flat grounds a list and its words stand on', () => {
   }
 });
 
+/** What the system's own controls wear beside ours, where a person chose no accent of their own. */
+describe('the accent the system wears', () => {
+  const file = '../../../mac/App/Accent.xcassets/AccentColor.colorset/Contents.json';
+  const { colors } = JSON.parse(readFileSync(join(import.meta.dirname, file), 'utf8')) as {
+    colors: { appearances?: unknown[]; color: { components: Record<string, string> } }[];
+  };
+  const worn = (isDark: boolean) => {
+    const parts = must(
+      colors.find((c) => Boolean(c.appearances) === isDark),
+      'a colour for each look',
+    ).color.components;
+    return `#${['red', 'green', 'blue'].map((part) => must(parts[part], part).slice(2)).join('')}`.toLowerCase();
+  };
+
+  it('is the palette in light, and between the accent and the main button in dark', () => {
+    expect(worn(false)).toBe(one(side('kLight'), 'accent'));
+    const [mark, fill] = [one(side('kDark'), 'accent'), one(side('kDark'), 'fill')];
+    expect(distance(worn(true), mark)).toBeLessThan(distance(fill, mark));
+    expect(distance(worn(true), fill)).toBeLessThan(distance(fill, mark));
+  });
+
+  it('holds a white mark, and stands as one on a page and in the sidebar, at 3:1 in either look', () => {
+    for (const isDark of [false, true]) {
+      const block = side(isDark ? 'kDark' : 'kLight');
+      for (const under of [
+        '#ffffff',
+        one(block, 'page'),
+        one(block, 'ground'),
+        one(block, 'surface'),
+      ])
+        expect(contrast(worn(isDark), under), under).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 /** All that a window's words stand on: behind a device, what lies over one, a page or a pane, and a group on it. */
 const GROUNDS = ['ground', 'surface', 'page', 'group'];
 

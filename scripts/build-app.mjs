@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDiskImage } from './build-dmg.mjs';
-import { buildGlassIcon, buildIcns, buildMenuGlyph } from './build-icons.mjs';
+import { ACCENT, buildAccent, buildGlassIcon, buildIcns, buildMenuGlyph } from './build-icons.mjs';
 import { download } from './download.mjs';
 import { infoPlist } from './info-plist.mjs';
 import { codesign, identity, MIN_MACOS, notary, notarytool, sh } from './signing.mjs';
@@ -138,12 +138,13 @@ async function traceProcessorBinary() {
   rmSync(unpacked, { recursive: true, force: true });
 }
 
-/** The app's icon and menu glyph, and the same icon for the helper's Dock tile. */
+/** The app's icon, accent and menu glyph, and the same icon and accent for the helper, whose windows a person sees. */
 function icon() {
   buildGlassIcon(resources, MIN_MACOS);
   buildIcns(join(resources, `${ICON}.icns`));
   buildMenuGlyph(resources);
   mkdirSync(join(helper, 'Contents/Resources'), { recursive: true });
+  buildAccent(join(helper, 'Contents/Resources'), MIN_MACOS);
   copyFileSync(join(resources, `${ICON}.icns`), join(helper, 'Contents/Resources', `${ICON}.icns`));
 }
 
@@ -176,7 +177,7 @@ function assemble() {
   for (const d of [macos, helpers, join(resources, 'bin'), join(resources, 'no-tools')])
     mkdirSync(d, { recursive: true });
   mkdirSync(join(resources, 'licenses'));
-  const about = { name: NAME, version, icon: ICON, minMacos: MIN_MACOS };
+  const about = { name: NAME, version, icon: ICON, minMacos: MIN_MACOS, accent: ACCENT };
   infoPlist(contents, { ...about, identifier: 'dev.appdyno.app', executable: NAME });
   const window = { identifier: 'dev.appdyno.window', executable: 'appdyno-viewer', folder: WINDOW };
   infoPlist(join(helper, 'Contents'), { ...about, ...window });
