@@ -34,9 +34,59 @@ Bir GitHub Actions işinde başarısız her adım ayrıca, flow dosyasındaki sa
 
 ## Android
 
-Android emulator'ları GitHub'ın x86-64 Linux runner'ında çalışır. [Workflow](../reference/ci.tr.md#githubın-linux-runnerında-bir-android-emulatorı) kopyalanmaya hazır: kendi derleme adımınızı, APK'nızın yolunu ve flow klasörünüzü yazın.
+Android emulator'ları GitHub'ın x86-64 Linux runner'ında çalışır. Bu workflow'u kopyalayın; kendi derleme adımınızı, APK'nızın yolunu ve flow klasörünüzü yazın:
 
-Ubuntu 24.04 ve 26.04 üzerinde, bir API 34 emulator'ı ile denendi; başka bir runner'da denenmedi. `macos-latest` arm64'tür ve Android emulator'ı çalıştıramaz.
+```yaml
+name: android-flows
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  flows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IMAGE: system-images;android-34;default;x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # emulator için KVM ve QEMU'sunun onsuz açılmadığı PulseAudio kütüphanesi
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
+      # avdmanager ile emulator için tek bir AVD klasörü: ikisi de varsayılan olarak başka yerlere bakar
+      - run: |
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/avd" >>"$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/avd"
+      - run: |
+          yes | sdkmanager --install emulator "$IMAGE" >/dev/null
+          echo no | avdmanager create avd --name ci --package "$IMAGE" --device pixel_6
+          nohup emulator -avd ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          until [ "$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            sleep 5
+          done
+      - run: adb -s emulator-5554 install -r -g app/build/outputs/apk/debug/app-debug.apk
+      - run: npx -y appdyno test flows/ --device emulator-5554 --artifacts report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flows
+          path: report
+```
+
+- Bunlar bu deponun kendi Android işinin adımlarıdır, onun uygulamasının yerinde sizinki vardır. Ubuntu 24.04 ve 26.04 üzerinde bir API 34 emulator'ı ile denendi, başka bir runner'da denenmedi.
+- `macos-latest` arm64'tür ve Android emulator'ı çalıştıramaz.
+- İmajda Google'ın hiçbir uygulaması yoktur. Bir flow birini istiyorsa `default` yerine `google_apis` yazın: onun arama uygulaması bir runner'da arka planda çökmüştü.
+- Emulator başlamıyorsa `appdyno doctor --serial emulator-5554` makinede neyin eksik olduğunu söyler.
+- Her action commit'iyle sabitlenmiştir, böylece yeri değişen bir tag çalışanı değiştiremez.
 
 ## iOS
 
@@ -62,12 +112,13 @@ GitHub'ın code scanning özelliği için `--sarif appdyno.sarif` ekleyin ve [o 
 
 ## Kararlı olsun
 
-| sorun                                | çözüm                                                                                                                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| bir test öncekinin bıraktığına bağlı | flow'da `fresh stop` ya da `fresh clear`: [Setup ve teardown](../reference/flow-files.tr.md#setup-ve-teardown)                                                       |
-| CI'da olmayan bir sunucu             | bir kez `--record-network`, sonra işte `--replay-network`: [kaydedilmiş ağ](../reference/flow-network.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış) |
-| ara sıra gelen bir hata              | `--retries 1` onu flaky olarak işaretler, `--fail-on-flaky` onda başarısız olur: [Yeniden denemeler](../reference/flow-runs.tr.md#yeniden-denemeler)                 |
-| açıklayamadığınız bir hata           | `--video on-failure` onun videosunu saklar                                                                                                                           |
+| sorun                                          | çözüm                                                                                                                                                                |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bir test öncekinin bıraktığına bağlı           | flow'da `fresh stop` ya da `fresh clear`: [Setup ve teardown](../reference/flow-files.tr.md#setup-ve-teardown)                                                       |
+| CI'da olmayan bir sunucu                       | bir kez `--record-network`, sonra işte `--replay-network`: [kaydedilmiş ağ](../reference/flow-network.tr.md#bir-çalıştırmanın-ağı-kaydedilmiş-ve-yeniden-oynatılmış) |
+| kötü bir ağda ayakta kalması gereken bir ekran | `--scenarios offline,slow` her dosyayı her birinde bir kez çalıştırır: [Senaryolar](../reference/flow-network.tr.md#senaryolar)                                      |
+| ara sıra gelen bir hata                        | `--retries 1` onu flaky olarak işaretler, `--fail-on-flaky` onda başarısız olur: [Yeniden denemeler](../reference/flow-runs.tr.md#yeniden-denemeler)                 |
+| açıklayamadığınız bir hata                     | `--video on-failure` onun videosunu saklar                                                                                                                           |
 
 ## Hızlı olsun
 

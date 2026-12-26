@@ -91,7 +91,8 @@ Only for someone who changes appdyno itself. Start with [CONTRIBUTING](../CONTRI
 | page                                                          | what it holds                                               |
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | [Architecture](architecture.md)                               | how the parts fit, and why                                  |
-| [CI and releases](reference/ci.md)                            | the checks, the device suites, how a release is made        |
+| [The checks](reference/ci.md)                                 | which check to run when, and the device suites              |
+| [Releasing](reference/release.md)                             | the steps of a release, its evidence and what a tag does    |
 | [Tools internals](reference/tools-internals.md)               | how the tools wait, read and measure inside                 |
 | [How the tools were tested](reference/tools-tested.md)        | what each tool was run on, and what the runs showed         |
 | [How performance is measured](reference/perf-details.md)      | each source, rule and constant of the measures and the gate |

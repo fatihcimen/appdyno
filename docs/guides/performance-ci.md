@@ -33,7 +33,7 @@ appdyno itself has no service and no token, and posts nothing.
 - The numbers are relative to that runner. They show a change between two builds, and say nothing of a phone.
 - A hosted Mac runner is a virtual machine, and appdyno does not read its load. The numbers say `host-load-unread`, and the gate judges the noise from the samples.
 - On a Mac of your own, a change seen under load is `noisy` and exits 3: run the job again. The job waits for the load to fall before it measures, as a new simulator is busy for about 3 minutes.
-- For Android, use a Linux runner with an x86-64 emulator. GitHub's arm64 Mac runners cannot run one. See [An Android emulator on GitHub's Linux runner](../reference/ci.md#an-android-emulator-on-githubs-linux-runner).
+- For Android, use a Linux runner with an x86-64 emulator. GitHub's arm64 Mac runners cannot run one. See [the Android job](flows-ci.md#android).
 
 ## What has run
 

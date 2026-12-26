@@ -33,7 +33,7 @@ appdyno'nun kendisinin servisi ve token'ı yoktur, hiçbir şey göndermez.
 - Sayılar o runner'a görelidir. İki build arasındaki değişikliği gösterirler, telefon hakkında bir şey söylemezler.
 - Kiralık bir Mac runner'ı sanal makinedir ve appdyno yükünü okumaz. Sayılarda `host-load-unread` yazar, gürültüye kapı örneklerden karar verir.
 - Kendi Mac'inizde yük altında görülen bir değişiklik `noisy` olur ve 3 ile çıkar: işi yeniden çalıştırın. Yeni bir simulator 3 dakika kadar meşgul olduğundan iş, ölçmeden önce yükün düşmesini bekler.
-- Android için x86-64 emulator'lı bir Linux runner'ı kullanın. GitHub'ın arm64 Mac runner'ları emulator çalıştıramaz. Bkz. [GitHub'ın Linux runner'ında bir Android emulator'ı](../reference/ci.tr.md#githubın-linux-runnerında-bir-android-emulatorı).
+- Android için x86-64 emulator'lı bir Linux runner'ı kullanın. GitHub'ın arm64 Mac runner'ları emulator çalıştıramaz. Bkz. [Android işi](flows-ci.tr.md#android).
 
 ## Neler çalıştı
 
