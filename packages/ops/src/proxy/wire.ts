@@ -1,3 +1,4 @@
+import type { EventEmitter } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { constants, type ServerHttp2Stream } from 'node:http2';
 import type { NetworkFail } from '@appdyno/core';
@@ -122,4 +123,19 @@ export const heldUntil = (gone: { once(e: 'close', f: () => void): unknown }, ms
       clearTimeout(clock);
       r();
     });
+  });
+
+/**
+ * Waits until what was written to the app or a server has room again, or that side has closed, and leaves nothing it
+ * waited with: a long answer waits at every part of it, and a stream of events for as long as it is open.
+ */
+export const drained = (to: Pick<EventEmitter, 'once' | 'off'>) =>
+  new Promise<void>((r) => {
+    const done = () => {
+      to.off('drain', done);
+      to.off('close', done);
+      r();
+    };
+    to.once('drain', done);
+    to.once('close', done);
   });

@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import { TLSSocket } from 'node:tls';
 import { sleep, type NetworkFail } from '@appdyno/core';
-import { FAILED, heldUntil } from './wire.js';
+import { drained, FAILED, heldUntil } from './wire.js';
 import { DOWN, Link, UP } from './link.js';
 import type { ProxyState } from './server.js';
 import { WRONG_HOST } from './tls.js';
@@ -211,11 +211,7 @@ async function flow(
       if (to.destroyed) return;
       const room = to.write(chunk);
       counted(chunk.length);
-      if (!room)
-        await new Promise((r) => {
-          to.once('drain', r);
-          to.once('close', r);
-        });
+      if (!room) await drained(to);
     }
   } catch {
     // one side reset: the close that follows ends it
