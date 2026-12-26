@@ -3,8 +3,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVRow;
-
 /// A measure's last readings: a baseline, a line at `usual`, its readings, and a mark where a stutter fell.
 @interface MVSpark : NSView
 /// From its first readings it takes the whole width.
@@ -38,8 +36,6 @@ NS_SWIFT_UI_ACTOR
 - (instancetype)init NS_UNAVAILABLE;
 /// A reading taken into its card: how it stands, in words and a symbol, and its last minute's low, high and average.
 - (void)judge:(double)value sample:(NSDictionary *)sample;
-/// Its line and its minute gone: one line is one app's.
-- (void)clear;
 @property(nonatomic, readonly) NSTextField *now, *why, *title, *state, *minute;
 @property(nonatomic, readonly) NSView *reason, *judged;
 /// The colour of its dot and its line.
@@ -59,15 +55,6 @@ NSArray<MVTrend *> *MVTrends(void);
 NSArray<NSString *> *MVTrendFields(void);
 /// What a source says of a reading it has not, in a person's words.
 NSString *MVReasonOf(NSDictionary *sample, NSString *field);
-
-/// A row of the pane, the whole width of it: one of the measures.
-NSButton *MVPerfRowButton(NSString *name, id target);
-/// Rows that belong together on one card, with a hairline between them.
-NSView *MVPerfGrouped(NSArray<NSView *> *rows);
-/// A measure's result as the list shows it: its name and value, how it stands, and when a kept run was measured.
-MVRow *MVResultRow(NSDictionary *result);
-/// When a line was measured, in ms since 1970: a kept run's as the hub says it, one of this session's as it came.
-double MVMeasuredAt(NSDictionary *result);
 
 /// The width of the numbers beside the device: with room for scroll bars that always show, which else stand on their cards'.
 CGFloat MVHudWide(NSScrollerStyle style);

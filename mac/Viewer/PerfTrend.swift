@@ -122,7 +122,7 @@ private let reasons = [
   }
 
   /// Its line and its minute gone: one line is one app's.
-  func clear() {
+  final func clear() {
     line.clear()
     seen = []
     judged.isHidden = true
