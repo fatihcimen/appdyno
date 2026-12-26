@@ -121,9 +121,7 @@ describe.runIf(ids.every(Boolean) && ids[0] !== ids[1])(
         `${String(m.at - begun)} ${who} ${word(m.op)} ${(word(m.stage) || word(m.id) || word(m.serial)).slice(0, 4)} ${word(m.state)}`;
       return [
         ...sent.filter((m) => m.at >= begun && m.op !== 'hub').map((m) => line('hub→', m)),
-        ...told
-          .filter((m) => m.at >= begun && m.op !== 'stats')
-          .map((m) => line('←win', m as unknown as Record<string, unknown> & { at: number })),
+        ...told.filter((m) => m.at >= begun && m.op !== 'stats').map((m) => line('←win', m)),
       ]
         .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]))
         .join('\n');

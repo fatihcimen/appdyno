@@ -19,46 +19,46 @@ import {
  * the same columns from it, and the launch, frames and trace suites pass with it on an emulator.
  */
 export const PERFETTO = {
-  version: 'v59.1',
+  version: 'v60.0',
   assets: {
     'darwin-arm64': {
       name: 'mac-arm64.zip',
-      sha256: '91b2cb63c706526a2c067c219115f9f044fa8467459868757bae15c97906037f',
+      sha256: '324749f05870d15ee72eb7edc14cfba9cc5c329ba365809a4c33f886543434f3',
     },
     'darwin-x64': {
       name: 'mac-amd64.zip',
-      sha256: '392cb203372f8904a138d7f5e0d5c6163b1657cb772b6036807bbb8247bcdadd',
+      sha256: 'c7b1df91e801f0ef17c1903f5d7e72058d5d01e3ee020d967dadf6d240957293',
     },
     'linux-arm64': {
       name: 'linux-arm64.zip',
-      sha256: '8f59e2cf7197c8de388ab4765a650eaf1774a405b1753c54a9741910b6f11350',
+      sha256: '5181c76f4c62c4d34f440b7e660b8661963db8af3be43d22ee082c26ddadee7b',
     },
     'linux-x64': {
       name: 'linux-amd64.zip',
-      sha256: '7deb8c2572c6ae7ec80cd719d388041079827b0c44a1659694d5d88faa4f501e',
+      sha256: '62c848fba22e66fb870e2832f697ba0a6a7ce91305b2b16454dadf20051d8e10',
     },
   } as Record<string, { name: string; sha256: string }>,
 } as const;
 
 /** The Mac's zip, which holds both of a Mac's processors. */
 const MAC_ADB = {
-  url: 'https://dl.google.com/android/repository/platform-tools_r37.0.1-darwin.zip',
-  sha256: 'ee39ad5967e95c2a07f04dbcbde96b1a0c916ba376096db5d2f498b7727a5d1d',
+  url: 'https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip',
+  sha256: 'df21339b9371fef9b19264404338dc686f59a88a1dce634b963da344909001d6',
 };
 
 /**
  * Google's own zips. Their terms forbid passing them on, and their adb holds LGPL code, so the app does not ship one: a
- * person takes it from Google, agreeing to these terms. r37.0.1, as r37.0.2 came under the preview terms. By this host's
+ * person takes it from Google, agreeing to these terms. r37.0.3, as r37.0.4 came under the preview terms. By this host's
  * build, as Perfetto's are: Linux's zip holds x86-64 alone.
  */
 export const PLATFORM_TOOLS = {
-  version: '37.0.1',
+  version: '37.0.3',
   zips: {
     'darwin-arm64': MAC_ADB,
     'darwin-x64': MAC_ADB,
     'linux-x64': {
-      url: 'https://dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip',
-      sha256: 'd230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1',
+      url: 'https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip',
+      sha256: '214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1',
     },
   } as Record<string, { url: string; sha256: string } | undefined>,
   terms: 'https://developer.android.com/studio/terms',
