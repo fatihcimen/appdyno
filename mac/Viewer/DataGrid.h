@@ -5,13 +5,11 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// The size of its cells' words unless it is given a font.
-extern const CGFloat MVDataGridFontSize;
+static const CGFloat MVDataGridFontSize = 11;
 
-@interface MVDataGrid : NSScrollView <NSTableViewDataSource, NSTableViewDelegate, NSMenuItemValidation>
+@interface MVDataGrid : NSScrollView
 /// The rows told, under their columns: each cell as the parent gives it, a string, or NSNull for none.
-- (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray<NSArray *> *)rows;
-@property(nonatomic, readonly) NSArray<NSString *> *columns;
-@property(nonatomic, readonly) NSArray<NSArray *> *rows;
+- (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray *)rows;
 /// The columns and rows as CSV, a field quoted where it holds a comma, a quote or a line's end, as RFC 4180 has it.
 @property(nonatomic, readonly) NSString *csv;
 /// The columns and rows a tab between each, as a person pastes them in a sheet.
