@@ -183,6 +183,32 @@ describe('what a read leaves unlisted', () => {
     expect(r.text).toContain('the app is not in the foreground');
     expect(r.text).not.toContain('not listed');
   });
+
+  it('is what a limit cut off, with how much where the agent told it, and no part that could not be read', async () => {
+    const cut = (more: Partial<Tree>) => read('android-settings', (t) => ({ ...t, ...more }));
+    const n = recorded('android-settings').nodes.length;
+    const said = (what: string, at = n) =>
+      `\nthe read stopped at its limit, after ${at} elements: ${what} left out, so one not listed here may still be there`;
+    const known = await cut({ truncated: true, left: 1234 });
+    expect(known.r.text).toContain(said('at least 1234 more were'));
+    // an iOS runner says that it was cut, and not by how much: known for the limit by its size
+    const many = await read('android-settings', (t) => ({
+      ...t,
+      truncated: true,
+      nodes: [
+        ...t.nodes,
+        ...Array.from({ length: 5_000 - n }, () => ({
+          p: 0,
+          w: 0,
+          c: 'android.view.View',
+          b: [0, 0, 0, 0] as [number, number, number, number],
+          f: 0,
+        })),
+      ],
+    }));
+    expect(many.r.text).toContain(said('the rest was', 5_000));
+    expect((await cut({ truncated: true })).r.text).not.toContain('left out');
+  });
 });
 
 describe('a wait for an element to show', () => {

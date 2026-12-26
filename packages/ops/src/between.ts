@@ -56,15 +56,28 @@ function fills(r: Rect, { windows }: Tree) {
   return r.x <= 0 && r.x + r.width >= right && r.y <= top && r.y + r.height >= end;
 }
 
+/** The most nodes an agent's read takes: a tree cut at it says no more than that, from one that does not count the rest. */
+const MOST_READ = 5_000;
+
 /**
- * That a read is not all there is: what lies under the app's own sheet or dialog, which no agent lists. An alert that is
- * asked for as one says it already, and a pad of keys is a keyboard.
+ * That a read is not all there is, a line for each reason: what lies under the app's own sheet or dialog, which no
+ * agent lists, and what the read's limit left out. An alert that is asked for as one says it already, and a pad of keys
+ * is a keyboard. A node that could not be read cuts a tree too, and is not said.
  */
 export function unlisted(s: Session, screen: Screen, clean: Clean): string[] {
+  const { tree } = screen;
   const o = alertInFront(s, screen) ? undefined : overlayOf(s, screen);
-  return o && o.kind !== 'number pad' && !fills(o.rect, screen.tree)
-    ? [`${isOpen(o, screen, clean)}; what is under it is not listed until it closes`]
-    : [];
+  const under =
+    o && o.kind !== 'number pad' && !fills(o.rect, tree)
+      ? [`${isOpen(o, screen, clean)}; what is under it is not listed until it closes`]
+      : [];
+  const read = tree.nodes.length;
+  if (!tree.left && !(tree.truncated && read >= MOST_READ)) return under;
+  const rest = tree.left ? `at least ${tree.left} more were` : 'the rest was';
+  return [
+    ...under,
+    `the read stopped at its limit, after ${read} elements: ${rest} left out, so one not listed here may still be there`,
+  ];
 }
 
 /** How a wait that found its element but saw it go before it held says so. */

@@ -48,6 +48,8 @@ class Capture(
     /** Visible nodes of a sliding window whose resting place could not be worked out. */
     val unplaced: Int = 0,
     private val tagged: List<Pair<Int, AccessibilityNodeInfo>> = emptyList(),
+    /** Nodes a limit is known to have left out; `truncated` with none of them: some could not be read. */
+    val left: Int = 0,
 ) {
     /**
      * Compose test tags by node, for nodes with no resource id: not layout, and each is a call to the app, so
@@ -249,7 +251,7 @@ class TreeCapture(private val automation: Automation) {
         val inWindow = ArrayList<Rect?>()
         val tagged = ArrayList<Pair<Int, AccessibilityNodeInfo>>()
         val nodes = ArrayList<CNode>(512)
-        val truncated = walk(
+        val left = walk(
             roots.map { (n, w) -> Held(n, -1, w) },
             WalkLimits(maxDepth, maxNodes) { SystemClock.uptimeMillis() - start > budgetMs },
             { it.node.childCount },
@@ -267,7 +269,7 @@ class TreeCapture(private val automation: Automation) {
             { children(it, prefetch, failedReads) },
         )
         val unplaced = toRest(windows, nodes, display, inWindow)
-        return Capture(windows, nodes, truncated || failedReads.get() > 0, SystemClock.uptimeMillis() - start, display, unplaced, tagged)
+        return Capture(windows, nodes, left > 0 || failedReads.get() > 0, SystemClock.uptimeMillis() - start, display, unplaced, tagged, left)
     }
 
     /** A node the walk holds, its parent's index and its window's; `index`: its own, once it is taken. */

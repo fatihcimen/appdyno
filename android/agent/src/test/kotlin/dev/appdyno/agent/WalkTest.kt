@@ -15,11 +15,14 @@ class WalkTest {
     /** How often the last walk asked for children: each is a wait for the app, which answers those of one ask side by side. */
     private var asks = 0
 
+    /** How many nodes the last walk said it left out, at least. */
+    private var left = 0
+
     /** The names a walk of `root` took, in their order, and whether it was cut. */
     private fun walked(root: N, maxNodes: Int = 5_000, maxDepth: Int = 128, late: () -> Boolean = { false }): Pair<List<String>, Boolean> {
         val names = mutableListOf<String>()
         asks = 0
-        val cut = walk(
+        left = walk(
             listOf(root),
             WalkLimits(maxDepth, maxNodes, late),
             { it.kids.size },
@@ -32,7 +35,7 @@ class WalkTest {
                 level.flatMap { it.kids.toList() }
             },
         )
-        return names to cut
+        return names to (left > 0)
     }
 
     /** A long article: `sections` past the screen, each of a paragraph with links, and the one on it, a caption's link deepest. */
@@ -91,6 +94,24 @@ class WalkTest {
         assertEquals(listOf("page", "s", "section"), names)
         assertTrue(cut)
         assertFalse(walked(shown("page", shown("leaf")), maxDepth = 2).second)
+    }
+
+    /** Of a page of 409 nodes: what a walk saw and did not take, and never more than there is. */
+    @Test
+    fun `a cut walk says how many it knows it left out, whichever limit cut it`() {
+        val whole = 1 + 100 * 4 + 4
+        val (taken, _) = walked(article(100), maxNodes = 150)
+        assertTrue("$left of ${whole - taken.size}", left in 1..whole - taken.size)
+        // six in one row: three are taken, and each of the others holds one
+        walked(shown("page", *Array(6) { i -> hidden("s$i", hidden("p$i")) }), maxNodes = 4)
+        assertEquals(3 + 6, left)
+        walked(shown("page", hidden("s", hidden("p")), shown("section", shown("deep"), shown("other"))), maxDepth = 2)
+        assertEquals(3, left)
+        var asked = 0
+        walked(article(3), late = { ++asked > 1 })
+        assertEquals(4, left)
+        walked(article(3))
+        assertEquals(0, left)
     }
 
     @Test

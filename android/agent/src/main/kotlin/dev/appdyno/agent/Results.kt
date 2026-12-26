@@ -44,7 +44,10 @@ object Results {
             nodes.put(o.put("b", rect(n.left, n.top, n.right, n.bottom)).put("f", n.flags))
         }
         return JSONObject().put("windows", windows).put("nodes", nodes).put("truncated", c.truncated)
-            .put("elapsedMs", c.elapsedMs).put("hash", hash).apply { if (c.sliding) put("moving", true) }
+            .put("elapsedMs", c.elapsedMs).put("hash", hash).apply {
+                if (c.left > 0) put("left", c.left)
+                if (c.sliding) put("moving", true)
+            }
     }
 
     fun settle(o: SettleOutcome<*>, moving: Boolean): JSONObject = JSONObject().put("settled", o.settled).put("ms", o.elapsedMs).put("reads", o.reads).put("quietMs", o.quietMs)
