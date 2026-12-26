@@ -117,6 +117,30 @@ describe('system alerts', () => {
     expect(iosScreen.alertButton(precise, 'allow')?.label).toBe('Bir Kez İzin Ver');
   });
 
+  it('has a button that holds itself once more, as those of the contacts prompt do, as one', () => {
+    /** Each button of an alert with another in it, of the same words at the same place: iOS 27.2. */
+    const twice = (labels: string[]) => {
+      const over = promptOver(labels);
+      const inner = over.flatMap((e, i) => (e.parent === 2 ? [{ ...e, parent: i }] : []));
+      return [...over, ...inner];
+    };
+    const tree: Tree = { windows: [], nodes: [], hash: '', truncated: false, elapsedMs: 0 };
+    const contacts = twice(['Don’t Allow', 'Continue']);
+    const labels = iosScreen.systemAlert(tree, contacts)?.buttons.map((b) => b.label);
+    expect(labels).toEqual(['Don’t Allow', 'Continue']);
+    expect(iosScreen.alertButton(contacts, 'deny')?.label).toBe('Don’t Allow');
+    // by its place in any language, where there are two
+    const turkish = twice(['İzin Verme', 'Devam']);
+    expect(iosScreen.alertButton(turkish, 'deny')?.label).toBe('İzin Verme');
+    expect(iosScreen.alertButton(turkish, 'allow')?.label).toBe('Devam');
+    // of more, one may be a location prompt's precise switch: none is taken by its place
+    const three = twice(['Bir Kez İzin Ver', 'İzin Verme', 'Tam Konum: Açık']);
+    expect(iosScreen.alertButton(three, 'deny')).toBeUndefined();
+    // two of one label that stand apart are two still, and neither is guessed at
+    const apart = promptOver(['Allow', 'Allow', 'Not now']);
+    expect(iosScreen.alertButton(apart, 'allow')).toBeUndefined();
+  });
+
   it("never answers an app's own alert on iOS", () => {
     expect(
       iosScreen.alertButton(promptOver(['Don’t Allow', 'Allow'], 'com.example.app'), 'allow'),

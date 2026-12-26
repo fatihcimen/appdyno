@@ -27,16 +27,24 @@ const centreOf = (r: Rect) => ({
 export const alertButtonOf = (e: UiElement | undefined): AlertButton | undefined =>
   e?.rect && { label: (e.label || e.text || e.name || '').trim(), ...centreOf(e.rect) };
 
+/** Buttons with one given again at its own place as one: each of iOS 27.2's contacts prompt holds itself once more. */
+export const eachOnce = (buttons: AlertButton[]) =>
+  buttons.filter(
+    (b, i) => i === buttons.findIndex((o) => o.label === b.label && o.x === b.x && o.y === b.y),
+  );
+
 /** An alert from the elements inside it: what can be pressed is its buttons, the rest its words. */
 export function alertOf(
   inside: UiElement[],
   pressable: (e: UiElement) => boolean,
 ): SystemAlert | undefined {
   const words = (e: UiElement) => (e.label || e.text || '').trim();
-  const buttons = inside.flatMap((e) =>
-    e.rect && e.visible !== false && pressable(e) && words(e)
-      ? [{ label: words(e), ...centreOf(e.rect) }]
-      : [],
+  const buttons = eachOnce(
+    inside.flatMap((e) =>
+      e.rect && e.visible !== false && pressable(e) && words(e)
+        ? [{ label: words(e), ...centreOf(e.rect) }]
+        : [],
+    ),
   );
   const texts = [
     ...new Set(inside.filter((e) => e.visible !== false && !pressable(e) && words(e)).map(words)),

@@ -1,10 +1,12 @@
 import {
   alertButtonOf,
   alertOf,
+  eachOnce,
   bare,
   familyOf,
   fold,
   personNeeded,
+  type AlertButton,
   type AlertWords,
   type PlatformScreen,
   type UiElement,
@@ -213,6 +215,10 @@ const insideOf = (elements: UiElement[], root: number) =>
     return false;
   });
 
+/** Those whose label no other of them has. */
+const ofOneLabel = (buttons: AlertButton[]) =>
+  buttons.filter((b) => buttons.filter((o) => o.label === b.label).length === 1);
+
 const isButton = (e: UiElement) => /button$/i.test(e.type);
 
 /** What iOS shows of the keyboard in the app's tree: the keyboard, and the views its windows hold above and beside it. */
@@ -263,18 +269,19 @@ export const iosScreen: PlatformScreen = {
   alertButton(elements, action, words = ALERT_WORDS) {
     const root = alertRoot(elements);
     if (root < 0) return undefined;
-    const text = (e: UiElement) => (e.label || e.text || e.name || '').trim();
-    const all = insideOf(elements, root).filter((e) => isButton(e) && !!e.rect);
-    // a location prompt's precise switch is no answer, and shows as two buttons of one label
-    const buttons = all.filter((b) => all.filter((o) => text(o) === text(b)).length === 1);
+    const all = insideOf(elements, root).flatMap((e) => (isButton(e) && alertButtonOf(e)) || []);
+    const each = eachOnce(all);
     const re = action === 'allow' ? words.allow : words.deny;
-    const byWord = buttons.find((b) => re.test(fold(text(b))));
-    if (byWord) return alertButtonOf(byWord);
+    const byWord = ofOneLabel(each).find((b) => re.test(fold(b.label)));
+    if (byWord) return byWord;
+    // a location prompt's precise switch is no answer, and shows as two buttons of one label; two that both do are answers
+    const single = ofOneLabel(all);
+    const buttons = single.length === 0 && each.length === 2 ? each : single;
     if (buttons.length < 2) return undefined;
-    if (action === 'deny') return alertButtonOf(buttons.length === 2 ? buttons[0] : buttons.at(-1));
-    if (buttons.length === 2) return alertButtonOf(buttons[1]);
+    if (action === 'deny') return buttons.length === 2 ? buttons[0] : buttons.at(-1);
+    if (buttons.length === 2) return buttons[1];
     const grants = buttons.slice(0, -1);
-    return alertButtonOf(grants.find((b) => !/(…|\.\.\.)$/.test(text(b))) ?? grants[0]);
+    return grants.find((b) => !/(…|\.\.\.)$/.test(b.label)) ?? grants[0];
   },
 
   contrastAudits: ['contrast'],
