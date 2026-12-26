@@ -11,11 +11,22 @@ import type { TestOptions } from './test-run.js';
 
 type Log = (line: string) => void;
 
-const platformOf = (build: string): Platform =>
-  /\.(apk|aab|apks)\/?$/.test(build) ? 'android' : 'ios';
+/** The packages `manage_app install` takes: Android's, else iOS's. */
+const PACKAGE = /\.(?:(apk|aab|apks)|app|ipa|zip|xcarchive)\/?$/;
+const platformOf = (build: string): Platform => (PACKAGE.exec(build)?.[1] ? 'android' : 'ios');
 
-/** Refused before a run begins: two builds for one platform, of which a device would take either. */
+/**
+ * Refused before a run begins: two builds for one platform, of which a device would take either, and what is no build,
+ * as a folder, for which an install answers with the builds in it and puts none on the device.
+ */
 export function checkBuilds(builds: string[]) {
+  const no = builds.find((b) => !PACKAGE.test(b));
+  if (no !== undefined)
+    throw new ToolError(
+      `--install ${no} is no build`,
+      'INVALID_ARGUMENT',
+      'give the .apk, .aab, .apks, .app, .ipa, .zip or .xcarchive itself',
+    );
   for (const platform of ['android', 'ios'] as const) {
     const [first, second] = builds.filter((b) => platformOf(b) === platform);
     if (first && second)
