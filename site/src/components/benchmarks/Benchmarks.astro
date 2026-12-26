@@ -14,6 +14,8 @@ const b = bench[lang];
 const speed = readmeTable(lang, HEADINGS.speed[lang]);
 const apps = readmeTable(lang, HEADINGS.apps[lang]);
 const doc = (path: string) => pathIn(lang, path);
+// the first answer is the table's own: a read of the screen and a tap, on a simulator
+const sub = b.sub.replace('{read}', speed.rows[0]?.[1] ?? '').replace('{tap}', speed.rows[2]?.[1] ?? '');
 const columns = (count: number, from: number) => Array.from({ length: count - from }, (_, i) => i + from);
 ---
 
@@ -21,7 +23,7 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
   <section class="front">
     <div class="wrap top">
       <h1>{b.heading}</h1>
-      <p class="sub">{b.sub}</p>
+      <p class="sub">{sub}</p>
     </div>
     <div class="wrap">
       <Speed table={speed} words={b.run} title={b.speed.title} />
@@ -52,7 +54,7 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
         <p set:html={inline(apps.before)} />
       </div>
       <div class="body">
-        <Table table={apps} caption={b.apps.title} numeric={[2, 3]} />
+        <Table table={apps} caption={b.apps.title} numeric={[2, 3]} cards />
         {apps.after.map((paragraph) => <p set:html={linked(paragraph)} />)}
         <p><a href={doc('/docs/guides/performance/')}>{b.apps.link}</a></p>
       </div>
@@ -108,12 +110,8 @@ const columns = (count: number, from: number) => Array.from({ length: count - fr
     min-width: 0;
   }
   summary {
-    width: fit-content;
-    min-height: 44px;
-    align-content: center;
     color: var(--link);
     font-weight: 600;
-    cursor: pointer;
   }
   .body > p {
     color: var(--ink-2);

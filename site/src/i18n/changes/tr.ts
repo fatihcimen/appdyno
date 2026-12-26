@@ -10,7 +10,6 @@ export const tr: ChangesWords = {
   sub: 'Bütün sürümler, en yenisi başta. Sürüm yükseltecekler için yazıldı.',
   feed: 'RSS ile izleyin',
   releases: 'GitHub’daki sürümler',
-  count: '{name} ({count})',
   sum: 'Değişiklik',
   breaking: 'Uyumluluğu bozan değişiklik var',
   older: 'Önceki sürümler',

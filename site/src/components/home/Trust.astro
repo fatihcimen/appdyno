@@ -1,5 +1,5 @@
 ---
-import { HEADINGS, inline, readmeTable, releases } from '../../repo.ts';
+import { HEADINGS, inline, readmeTable, releases, told } from '../../repo.ts';
 import { anchorOfRelease } from '../../feed.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { REPO, pathIn, type Lang } from '../../site.ts';
@@ -15,7 +15,6 @@ const speed = readmeTable(lang, HEADINGS.speed[lang]);
 const calls = speed.rows.filter((_, i) => i === 0 || i === 2);
 const devices = speed.head.slice(1).map((device, i) => ({ device, times: calls.map((call) => call[i + 1] ?? '') }));
 const latest = releases(lang)[0];
-const firstSentence = (text: string) => /^.+?\.(?=\s|$)/.exec(text)?.[0] ?? text;
 const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
 ---
 
@@ -69,7 +68,7 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
             <p>
               <a href={`${pathIn(lang, '/changelog/')}#${anchorOfRelease(latest.version)}`}>{latest.version}</a>{' '}
               <time datetime={latest.date}>{latest.date}</time>{' '}
-              <span set:html={inline(firstSentence(latest.summary))} />
+              <span set:html={`${inline(told(latest.summary, lang).headline)}.`} />
             </p>
             <p>
               <a href={pathIn(lang, '/changelog/')}>{trust.changelog}</a>
