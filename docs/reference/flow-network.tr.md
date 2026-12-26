@@ -218,7 +218,7 @@ Bir kayıt, dosyanın ilk adımından önce gövdeleri tutan bir probe yakalamas
 
 Kaydedilmiş bir HAR gibi temizlenirler, kimlik bilgisi adı taşıyanlar gizlidir (`•••`); bu yüzden çalışan bir token döndürmesi gereken bir girişin kendi kuralı olmalıdır. Sunucunun testin hesabına verdiği öteki her şey olduğu gibi oradadır; bu yüzden bir kaydı commit etmeden önce gözden geçirin.
 
-Yakalamanın yalnızca bir kısmını tuttuğu bir yanıt öyle oynatılır ve çalıştırmanın satırı kaç tane olduğunu söyler. Hiç istek yapmamış bir dosyanın kaydı boştur ve bir yeniden oynatma onun yaptığı her isteği başarısız kılar. Bir yeniden oynatmanın tuttuğu 50 kuraldan fazlasını, dosyanın kendi `mock` satırları da dahil, gerektirecek bir kayıt yazılmaz.
+Yakalamanın yalnızca bir kısmını tuttuğu bir yanıt öyle, metin olmayan ya da hiç tutulmayan bir yanıt ise gövdesiz oynatılır; çalıştırmanın satırı her birinden kaç tane olduğunu söyler. Hiç istek yapmamış bir dosyanın kaydı boştur ve bir yeniden oynatma onun yaptığı her isteği başarısız kılar. Bir yeniden oynatmanın tuttuğu 50 kuraldan fazlasını, dosyanın kendi `mock` satırları da dahil, gerektirecek bir kayıt yazılmaz.
 
 Bir kayıt tek bir cihazda tek bir denemenindir: `--record-network`, `--parallel`, `--each-device` ve ikinci bir `--device` ile birlikte kullanılmaz.
 

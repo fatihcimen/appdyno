@@ -367,6 +367,7 @@ describe('rules from a HAR whose answers it does not hold whole', () => {
     const entries = [
       of('cut', { size: 900, text }),
       of('left', { size: 900 }),
+      of('unread', { size: -1 }),
       of('whole', { size: 2, text: '{}' }),
       of('empty', { size: 0 }),
     ];
@@ -375,7 +376,7 @@ describe('rules from a HAR whose answers it does not hold whole', () => {
     const { notes } = await rulesFromHar(policy, file, {}, (t) => t);
     expect(notes.slice(1)).toEqual([
       'the file holds only a part of what these were answered, given as it is: GET api.test/cut',
-      'the file does not hold what these were answered, given with no body: GET api.test/left',
+      'the file does not hold what these were answered, given with no body: GET api.test/left, GET api.test/unread',
     ]);
     const whole = await rulesFromHar(policy, file, { contains: 'whole' }, (t) => t);
     expect(whole.notes).toHaveLength(1);

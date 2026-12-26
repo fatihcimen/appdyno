@@ -171,13 +171,19 @@ export async function withNetwork(
   const ours = (read?.entries ?? []).filter((e) => (e.id ?? -1) > after && served(e));
   const detail = captureDetail(s, c);
   const many = await detail.many(ours.flatMap((e) => (e.id === undefined ? [] : [e.id])));
-  // an answer the capture kept only in part, past its cap, is written so
-  let cut = 0;
+  // an answer the capture kept only in part, past its cap, or none of, as a picture past it, is written so
+  let [cut, bare] = [0, 0];
   const recorded = await harOf(
     ours,
     async (id) => {
       const d = many ? many.get(id) : await detail(id);
       if (d?.responseBody !== undefined && isCut(d.responseBody, d.responseBodySize)) cut++;
+      else if (
+        d &&
+        d.responseBody === undefined &&
+        (d.responseBodySize || d.unsaid?.includes('response'))
+      )
+        bare++;
       return d;
     },
     clean,
@@ -198,7 +204,7 @@ export async function withNetwork(
   }
   writeInside(policy, har, `${JSON.stringify(recorded, null, 2)}\n`, true);
   log(
-    `  ${shown}: ${ours.length} requests recorded, ${answers.length} rules on a replay${cut > 0 ? `; ${cut} answers were cut where the capture stops keeping a body, and a replay gives them so` : ''}`,
+    `  ${shown}: ${ours.length} requests recorded, ${answers.length} rules on a replay${cut > 0 ? `; ${cut} answers were cut where the capture stops keeping a body, and a replay gives them so` : ''}${bare > 0 ? `; ${bare} answers are no text or were not kept, and a replay gives them with no body` : ''}`,
   );
   return result;
 }

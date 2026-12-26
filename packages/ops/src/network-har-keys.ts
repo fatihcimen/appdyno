@@ -333,7 +333,10 @@ export function answersOf(
     if (content?.encoding !== undefined && content.text) binary++;
     const u = new URL(r.url);
     const lacks = content?.text ? (isCut(content.text, content.size) ? part : undefined) : bare;
-    if (lacks && (content?.size ?? 0) > 0) lacks.add(clean(`${r.method} ${requestOf(u)}`));
+    // a size below 0 is one the file does not know, and these two have no body
+    const some =
+      (content?.size ?? 0) > 0 || ((content?.size ?? 0) < 0 && ![204, 304].includes(r.status));
+    if (lacks && some) lacks.add(clean(`${r.method} ${requestOf(u)}`));
     const sent = r.method === 'GET' ? undefined : request?.postData?.text;
     const op = bodyOperation(sent);
     const keys = bodyKeys(sent, clean);
