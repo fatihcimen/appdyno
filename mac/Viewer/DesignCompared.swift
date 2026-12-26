@@ -17,8 +17,14 @@ struct Told {
   }
   /// Whether it was told to be so; nil where it was not said.
   func flag(_ key: String) -> Bool? { (all[key] as? NSNumber)?.boolValue }
+  /// A number a clock or a gauge can have given: one that is none, or past every size, was not told.
+  func number(_ key: String) -> Double? { (all[key] as? NSNumber)?.doubleValue.finite }
   func list(_ key: String) -> NSArray { all[key] as? NSArray ?? [] }
   func count(_ key: String) -> Int { (all[key] as? NSNumber).flatMap { Int(exactly: $0.doubleValue.rounded()) } ?? 0 }
+}
+
+extension Double {
+  var finite: Double? { isFinite ? self : nil }
 }
 
 /// The kinds a comparison finds, in the order the pane lists them. One it has no name for is said to differ.

@@ -5,7 +5,6 @@
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
-#import <objc/runtime.h>
 
 static MVPerfPane *tallPane(NSWindow **window) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 1000) target:NSNull.null];
@@ -233,9 +232,8 @@ static void checkAgoMovesOn(void) {
   NSString *then = first().detail ?: @"";
   // the pane's own clock, as it fires while it shows, until what the row says moves on, as a count rounded to the second
   // does from 1.5 s; none is no row said again
-  Ivar ago = class_getInstanceVariable(MVPerfPane.class, "_ago");
   MVPumpUntil(5, ^BOOL {
-    [(NSTimer *)(ago ? object_getIvar(pane, ago) : nil) fire];
+    [(NSTimer *)[pane valueForKey:@"_ago"] fire];
     return ![first().detail ?: @"" isEqual:then];
   });
   NSString *later = first().detail ?: @"";
@@ -325,7 +323,7 @@ static void checkMeasureStopped(void) {
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Cold launch",
                        @"value": @"412 ms"}];
-  NSUInteger listed = [[pane valueForKey:@"_kept"] count];
+  NSUInteger listed = ((MVList *)[pane valueForKey:@"_results"]).rows.count;
   [pane showMeasuring:@"launch 3 of 6"];
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
@@ -343,7 +341,7 @@ static void checkMeasureStopped(void) {
   // no alarm: the band's quiet mark, an i in a circle where a refusal has a warning sign
   BOOL quiet = hint.tone == MVAnswerNote && !hint.caution;
   BOOL back = MVFindControl(pane, @"measureLaunch").enabled && ((NSView *)[pane valueForKey:@"_progress"]).hiddenOrHasHiddenAncestor;
-  MVCheck(@"performance: one stopped lists nothing, says it stopped in no alarm's colour, and gives the measures back", [[pane valueForKey:@"_kept"] count] == listed && !hint.hidden && [hint.said isEqual:MVWord(@"Measure stopped")] && quiet && back, hint.said);
+  MVCheck(@"performance: one stopped lists nothing, says it stopped in no alarm's colour, and gives the measures back", ((MVList *)[pane valueForKey:@"_results"]).rows.count == listed && !hint.hidden && [hint.said isEqual:MVWord(@"Measure stopped")] && quiet && back, hint.said);
   [pane showMeasuring:@"launch 1 of 6"];
   MVCheck(@"performance: and the next measure's Stop can be pressed", stop.enabled && stop == MVFindControl(pane, @"measureStop"), nil);
 }
