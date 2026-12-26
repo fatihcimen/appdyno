@@ -8,7 +8,7 @@ private let stands = 7.0
 /// What it stands at least once the pointer leaves it: a person who read it and looked away has time to look back.
 private let afterPointer = 3.0
 private let gap = 10.0, side = 16.0, widest = 440.0, between = 10.0
-private let fadeSeconds = 0.2, dropSeconds = 0.35, dropFrom = 8.0
+private let fadeSeconds = 0.2, dropSeconds = 0.18, dropFrom = 8.0
 
 /// Where a window's toast stands: the view of its content where it is split, as the hub's room and a device's own
 /// window are, past a sidebar and short of an Inspector; else its one view, as the Network window's.
