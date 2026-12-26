@@ -41,10 +41,10 @@ static void checkMasked(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) 
   [pane choose:@"p:dev.app\nauth_token"];
   NSString *hidden = [value.stringValue copy];
   [sent removeAllObjects];
-  [NSApp sendAction:@selector(save) to:pane from:nil];
+  [NSApp sendAction:NSSelectorFromString(@"save") to:pane from:nil];
   NSUInteger unasked = sent.count;
   value.stringValue = @"new";
-  [NSApp sendAction:@selector(save) to:pane from:nil];
+  [NSApp sendAction:NSSelectorFromString(@"save") to:pane from:nil];
   MVCheck(@"data: a value hidden is no value to set: its field starts empty, and Set sends only what is typed in it", [whole isEqual:@"hello"] && !hidden.length && !unasked && [sent.lastObject[@"value"] isEqual:@"new"], [NSString stringWithFormat:@"%@ | %@ | %lu %@", whole, hidden, unasked, sent]);
 }
 
