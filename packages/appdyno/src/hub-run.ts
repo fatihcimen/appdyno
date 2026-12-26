@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
@@ -72,13 +72,19 @@ export const againIn = (folder: string) => join(dirname(resolve(folder)), 'appdy
 /** Said of a file Run Again leaves to a person: at a terminal, the folder and what runs there are theirs to see. */
 const THERE = 'run it again from a terminal there';
 
+const within = (dir: string, path: string) => !/^\.\.(\/|$)/.test(relative(dir, path));
+
+/** Where a path leads, by both ways one is read: a `..` goes back by its words, or from where the link before it leads. */
+const leads = (path: string) => [realpathSync.native(resolve(path)), realpathSync.native(path)];
+
 /**
  * Refuses a flow's file whose run would do more on this Mac than drive a device. `appdyno test` runs the commands a
  * project's `.appdyno/test.json` names with nothing asked, as a person at a terminal chose the project; a record's
  * project is whatever folder its copy names. The root is the one a run finds: the nearest folder with `.appdyno` or
- * `.git`, or the file's own. A file of values is the project's only inside that root, by where it really is.
+ * `.git`, or the file's own. The run's `folder`, and each of the `files` it names, is the project's only inside that root,
+ * by where it really is: a report from anywhere else may name any flow, build and billed phone.
  */
-function refuseOwnCommands(flow: string, values: string[]) {
+function refuseOwnCommands(folder: string, flow: string, files: string[]) {
   // a folder's files may each have a project of their own
   if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
     throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
@@ -103,9 +109,13 @@ function refuseOwnCommands(flow: string, values: string[]) {
         `${config} may name commands of the project's own, which run on this Mac: ${THERE}`,
       );
   }
-  const outside = values.find((file) =>
-    /^\.\.(\/|$)/.test(relative(realpathSync(root), realpathSync(file))),
-  );
+  // a home folder kept in git is no project: what a person downloads lies in it too
+  const project = realpathSync.native(within(root, homedir()) ? own : root);
+  const isOutside = (path: string) => leads(path).some((real) => !within(project, real));
+  if (isOutside(flow)) throw new Error(`${flow} leads out of its project: ${THERE}`);
+  const outside = isOutside(join(folder, 'run.json'))
+    ? `the run's folder ${folder}`
+    : files.find(isOutside);
   if (outside !== undefined)
     throw new Error(`${outside} is outside the project of ${flow}: ${THERE}`);
 }
@@ -146,7 +156,17 @@ function again(a: Asked) {
   const notWhole = [flow, ...values, ...builds].find((path) => !isAbsolute(path));
   if (notWhole !== undefined)
     throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
-  refuseOwnCommands(flow, values);
+  refuseOwnCommands(a.folder, flow, [...values, ...builds]);
+  // the window's list names a file on a device, and no more is run than a person chose there
+  const inScenario = tokens.some((t) => t.kind === 'option' && t.name === 'scenarios');
+  const label = inScenario ? c.label.replace(/@[^@/]*$/, '') : c.label;
+  const named =
+    `/${resolve(flow)}`.endsWith(`/${label}`) &&
+    tokens.every((t) => t.kind !== 'option' || t.name !== 'device' || t.value === c.device);
+  if (!named)
+    throw new Error(
+      `${c.rerun} is not the file and device the run's list names, ${c.label} on ${c.device}: ${THERE}`,
+    );
   return ['test', ...rest, '--artifacts', againIn(a.folder)];
 }
 
