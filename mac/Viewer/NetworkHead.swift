@@ -178,7 +178,7 @@ final class ChipGround: NSView {
     came.stringValue = after
     came.isHidden = after.isEmpty
     came.toolTip = entry["act"] == nil
-      ? nil : MVWord("The last thing done on the device before this request began. Only the time ties the two.")
+      ? nil : MVWord("Done just before this request. Only the time ties the two.")
     deeds.isKept = entry["pinned"] as? Bool ?? false
     sayDeeds()
     needsLayout = true

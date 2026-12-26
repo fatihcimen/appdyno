@@ -99,7 +99,7 @@ static void checkCard(MVNetworkPane *pane) {
                @"detail": @{@"id": @1, @"lines": @[], @"request": MVNetworkRequest(1, @"GET", @"https://api.test/orders", 201, 40), @"kept": @YES}}];
   MVPump(0.02);
   NSTextField *line = (NSTextField *)MVFindNamed([pane valueForKey:@"_detailView"], @"networkCame");
-  MVCheck(@"came: the line stays as the request's headers and bodies come, and its tooltip says that time alone ties the two", [line.stringValue isEqual:want[0]] && !line.hidden && [line.toolTip isEqual:MVWord(@"The last thing done on the device before this request began. Only the time ties the two.")], [NSString stringWithFormat:@"%@ | %@", line.stringValue, line.toolTip]);
+  MVCheck(@"came: the line stays as the request's headers and bodies come, and its tooltip says that time alone ties the two", [line.stringValue isEqual:want[0]] && !line.hidden && [line.toolTip isEqual:MVWord(@"Done just before this request. Only the time ties the two.")], [NSString stringWithFormat:@"%@ | %@", line.stringValue, line.toolTip]);
   [pane openRequest:@"3"];
   id open = ((NSDictionary *)[pane valueForKey:@"_windows"])[@"3"];
   NSTextField *apart = (NSTextField *)MVFindNamed([open valueForKey:@"card"], @"networkCame");
