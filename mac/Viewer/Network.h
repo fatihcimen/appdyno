@@ -88,6 +88,9 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @interface MVNetworkRowView : NSTableRowView
 /// The rule open would take this request.
 @property(nonatomic) BOOL taken;
+/// What a screen reader is offered to do to it, asked for as it asks: made with each row, it was a part of every pass that
+/// listed rows, for the few who hear them.
+@property(nonatomic, copy, nullable) NSArray<NSAccessibilityCustomAction *> * (^offers)(void);
 @end
 
 /// The Network window's requests, a row to each, in columns a person sorts by: the same few calls a list takes, so that

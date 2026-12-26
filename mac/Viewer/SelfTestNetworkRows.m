@@ -103,7 +103,19 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   pane.filter.words = @"#4";
   MVCheck(@"rows: a request is found by the number an agent names it by", [MVNetworkTitles(pane) isEqual:@"POST /v1/pay"], MVNetworkTitles(pane));
   pane.filter.words = @"";
-  NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
+  // asked for as a screen reader asks, and not by the rows made as the list is read again
+  NSArray<NSAccessibilityCustomAction *> * (^offers)(MVRow *) = list.rowActions;
+  __block NSUInteger asked = 0;
+  list.rowActions = ^(MVRow *row) {
+    asked++;
+    return offers(row);
+  };
+  [pane show:MVNetworkProbing(all)];
+  NSTableRowView *fourth = [list.tableView rowViewAtRow:3 makeIfNecessary:YES];
+  NSUInteger listed = asked;
+  NSArray<NSString *> *offered = [fourth.accessibilityCustomActions valueForKey:@"name"];
+  MVCheck(@"rows: what a row offers is made as a screen reader asks for it, not as thousands are listed", listed == 0 && asked == 1, [NSString stringWithFormat:@"%lu, then %lu", (unsigned long)listed, (unsigned long)asked]);
+  list.rowActions = offers;
   // all that acts on it now, as its card's Actions and its menu have them: two are compared, and one is chosen here
   NSArray<NSString *> *deeds = @[MVWord(@"Copy Address"), MVWord(@"Copy as cURL"), MVWord(@"Copy as fetch"), MVWord(@"Copy as URLSession"), MVWord(@"Show Only This Host"), MVWord(@"Hide This Host"), MVWord(@"Repeat"), MVWord(@"Edit and Repeat"), MVWord(@"Mock This Answer"), MVWord(@"Pause Requests Like This"), MVWord(@"Pause Answers Like This"), MVWord(@"Keep"), MVWord(@"Save as HAR…"), MVWord(@"Open in Window")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);

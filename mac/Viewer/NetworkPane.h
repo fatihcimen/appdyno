@@ -117,10 +117,9 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   /// The held request whose parts were last asked for, and how: by its key, and real or not.
   NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
-  /// The request that was chosen as a new one was begun: another chosen since has the card.
-  NSString *_writtenBeside;
-  /// The request a rule would take that Show last brought into sight.
-  NSString *_takenShown;
+  /// The request that was chosen as a new one was begun: another chosen since has the card; and the one a rule would take
+  /// that Show last brought into sight.
+  NSString *_writtenBeside, *_takenShown;
   /// The card under the list, as a person chose; and a rule's form open, with where the line stood as it opened.
   BOOL _under, _formOpen;
   CGFloat _lineBefore;
@@ -244,10 +243,11 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)turnLayout;
 /// An item, or a button's stand-in, that turns it set to say how it stands: whether a person may choose.
 - (BOOL)validateLayout:(NSMenuItem *)item;
-/// The card given its share as it opens; and both kept their least as the window's size changes, the card going under the
-/// list or back beside it.
+/// The card given its share as it opens; both kept their least as the window's size changes, the card going under the list
+/// or back beside it; and as the text size does, with nothing laid out yet.
 - (void)giveRoom;
 - (void)keepRoom;
+- (void)keepLine;
 /// Where the line between the two stands, and it moved there, as far as both have the room they need.
 - (CGFloat)lineAt;
 - (void)setLine:(CGFloat)at;
