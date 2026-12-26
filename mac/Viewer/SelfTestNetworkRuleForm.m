@@ -133,6 +133,21 @@ static void checkBody(MVNetworkPane *pane) {
   NSView *well = text.enclosingScrollView;
   [pane.home layoutIfNeeded];
   MVCheck(@"rule form: a body has 160 points to be written in", NSHeight(well.frame) >= 158, NSStringFromRect(well.frame));
+  // what a server answered in one line, too long for the text view to set out at each key
+  NSMutableString *flat = [@"{\"items\":[" mutableCopy];
+  for (int i = 0; flat.length < 300000; i++) [flat appendFormat:@"{\"id\":%d,\"big\":12345678901234567890},", i];
+  [flat appendString:@"{}]}"];
+  says(flat);
+  double most = 0;
+  text.selectedRange = NSMakeRange(0, 0);
+  for (int i = 0; i < 3; i++) {
+    double from = CACurrentMediaTime();
+    [text insertText:@" " replacementRange:text.selectedRange];
+    [pane.home displayIfNeeded];
+    most = MAX(most, (CACurrentMediaTime() - from) * 1000);
+  }
+  NSString *set = [[rules.form[@"body"] componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] componentsJoinedByString:@""];
+  MVCheck(@"rule form: a long answer in one line is set out a value to a line, each as it was, and a key in it waits for no layout of all of it", !text.textLayoutManager && [text.string componentsSeparatedByString:@"\n"].count > 1000 && [set isEqual:flat], [NSString stringWithFormat:@"%@, %lu lines, a key in %.0f ms", text.textLayoutManager, (unsigned long)[text.string componentsSeparatedByString:@"\n"].count, most]);
   [rules fill:@{@"form": @{@"host": @"a.test", @"does": @"answer", @"file": @"mocks/orders.json"}}];
   BOOL file = text.isHiddenOrHasHiddenAncestor && [rules.form[@"file"] isEqual:@"mocks/orders.json"] && MVFindControl(rules, @"networkRuleFileText").hidden;
   MVCheck(@"rule form: a file stands in the body's place by its name, and one this window cannot read is not offered as text", file, rules.form.description);

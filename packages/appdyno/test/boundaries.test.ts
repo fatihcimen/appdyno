@@ -10,6 +10,7 @@ const PROTOCOL = '@appdyno/protocol';
 const CORE = '@appdyno/core';
 const ANDROID = '@appdyno/driver-android';
 const APPLE = '@appdyno/driver-apple';
+const CLOUD = '@appdyno/driver-cloud';
 const FLOWS = '@appdyno/flows';
 const PERF = '@appdyno/perf';
 const OPS = '@appdyno/ops';
@@ -24,13 +25,14 @@ const RULES: Record<string, string[]> = {
   core: [PROTOCOL],
   'driver-android': [CORE, PROTOCOL],
   'driver-apple': [CORE, PROTOCOL],
+  'driver-cloud': [CORE, PROTOCOL],
   flows: [CORE, PROTOCOL],
   perf: [CORE, PROTOCOL],
   ops: [CORE, PROTOCOL, FLOWS, PERF],
   hub: [OPS, CORE, PROTOCOL, FLOWS, PERF],
   mcp: [OPS, CORE, PROTOCOL],
   cli: [OPS, CORE, PROTOCOL],
-  appdyno: [PROTOCOL, CORE, ANDROID, APPLE, PERF, OPS, HUB, MCP, CLI],
+  appdyno: [PROTOCOL, CORE, ANDROID, APPLE, CLOUD, PERF, OPS, HUB, MCP, CLI],
   // the fakes every package's tests share, which no source imports
   testing: [PROTOCOL, CORE, ANDROID, APPLE, PERF, OPS, MCP],
 };
@@ -40,6 +42,7 @@ const IN_TESTS: Record<string, string[]> = {
   ops: [ANDROID, APPLE, MCP],
   hub: [ANDROID, APPLE, MCP],
   cli: [MCP],
+  'driver-cloud': [ANDROID, APPLE],
 };
 
 const IMPORT = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
@@ -172,7 +175,7 @@ describe('the picture of the packages', () => {
 
   it('shows that only the top package names a driver', () => {
     const naming = drawn.filter(([, imports]) =>
-      imports.some((spec) => spec === ANDROID || spec === APPLE),
+      imports.some((spec) => [ANDROID, APPLE, CLOUD].includes(spec)),
     );
     expect(naming.map(([pkg]) => pkg)).toEqual(['appdyno']);
   });

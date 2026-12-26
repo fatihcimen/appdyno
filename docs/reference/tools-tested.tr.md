@@ -1,14 +1,16 @@
-# Araçlar nasıl test edildi
+# Araçlar nasıl test edildi: cihazlar, sürümler ve her çalıştırmanın sonucu
 
 [English](tools-tested.md)
 
-[Araçların](tools.tr.md) neyin üzerinde çalıştırıldığı ve her çalıştırmanın ne gösterdiği. Cihaz suite'leri `device-tests/` içindedir; nasıl çalıştırılacaklarını [CI ve sürümler](ci.tr.md) söyler. _Fixture_, appdyno'nun kendi test uygulaması `dev.appdyno.fixture`'dır. _Host yükü_, Mac'in 1 dakikalık yük ortalamasıdır; her çalıştırmanın söylediği sayıda çekirdekte.
+[Araçların](tools.tr.md) neyin üzerinde çalıştırıldığı ve her çalıştırmanın ne gösterdiği.
+
+Cihaz suite'leri `device-tests/` içindedir; nasıl çalıştırılacaklarını [Denetimler](ci.tr.md) sayfası söyler. _Fixture_, appdyno'nun kendi test uygulaması `dev.appdyno.fixture`'dır. _Host yükü_, Mac'in 1 dakikalık yük ortalamasıdır; her çalıştırmanın söylediği sayıda çekirdekte.
 
 ## Test edilen sürümler
 
-Bu sayfadaki bir çalıştırmanın eksiksiz adlandırdığı her cihaz, işletim sistemi ve Xcode, en yeniden eskiye. [CI ve sürümler](ci.tr.md) sayfasındaki simulator smoke'u aynı dört sütunu, her sürümün bir dosya olarak taşıdığı `device-summary.md` dosyasının başına yazar: orada olup burada olmayan bir satır, yalnızca smoke'un suite'lerinin çalıştığı bir ikiliyi adlandırır. Smoke 2026-11-16 tarihli satırlarında 18 durum çalıştırdı; 1.3.0'dan bu yana değiştirici tuşlu basışlar da içinde olmak üzere 21 durum çalıştırır ve 21 durumun GitHub'ın runner'ında bir çalıştırması henüz kayıtlı değildir.
+Bu sayfadaki bir çalıştırmanın eksiksiz adlandırdığı her cihaz, işletim sistemi ve Xcode, en yeniden eskiye. [Denetimler](ci.tr.md) sayfasındaki simulator smoke'u aynı dört sütunu, her sürümün bir dosya olarak taşıdığı `device-summary.md` dosyasının başına yazar: orada olup burada olmayan bir satır, yalnızca smoke'un suite'lerinin çalıştığı bir ikiliyi adlandırır. Smoke 2026-11-16 tarihli satırlarında 18 durum çalıştırdı; 1.3.0'dan itibaren, değiştirici tuşlu basışlar da içinde olmak üzere 21, 1.6.0'dan beri 20 durum çalıştırır. İkisinin de GitHub'ın runner'ındaki bir çalıştırması henüz burada kayıtlı değildir.
 
-Linux'ta cihaz suite'leri yalnızca Android smoke'udur: her CI çalıştırmasında, GitHub'ın Ubuntu 24.04 runner'ında, KVM altında, Google'ın uygulamalarından hiçbirini içermeyen bir API 34 emulator'ıyla; tamamıyla `android.test.ts`, Spotlight durumu dışında `keys.test.ts`, `flows-ci.test.ts` ve `run-report.test.ts`, [CI ve sürümler](ci.tr.md) sayfasının söylediği gibi. Onun `device-summary.md` dosyası da aynı dört sütunu taşır. Başka her cihaz suite'i ve her ölçüm bir Mac'te çalıştırılır.
+Linux'ta cihaz suite'leri yalnızca Android smoke'udur: her CI çalıştırmasında, GitHub'ın Ubuntu 24.04 runner'ında, KVM altında, Google'ın uygulamalarından hiçbirini içermeyen bir API 34 emulator'ıyla; tamamıyla `android.test.ts`, Spotlight durumu dışında `keys.test.ts`, `flows-ci.test.ts` ve `run-report.test.ts`, [Denetimler](ci.tr.md) sayfasının söylediği gibi. Onun `device-summary.md` dosyası da aynı dört sütunu taşır. Başka her cihaz suite'i ve her ölçüm bir Mac'te çalıştırılır.
 
 | cihaz                                  | işletim sistemi                         | Xcode         | tarih      | ne çalıştı                                                                                                                                                                                                                                                                                     |
 | -------------------------------------- | --------------------------------------- | ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -528,3 +530,9 @@ Bu çalıştırmaların kalan ya da açıklanamamış olarak bıraktıkları, he
 - **Bir simulator'ın dönüşü.** 1.3.1'den beri geri konur: runner, bir dönüş yapılmadan önce dönüşü okur; `set_device` `restore`, bir oturumun sonu ve bir test dosyası onu geri çevirir. iOS 26.5'li bir iPhone 17 simulator'ında, `landscape_right` durumunda bulunup dik çevrildiğinde, üçünün her biri Safari'yi yeniden yatay yaptı, 9 denetimin 9'u tuttu ve onu çeviren dosyadan sonraki dosya hiçbir şey değişmemiş olarak başladı.
 - [Emulator'larda 1.3.0](#emulatorlarda-130) bölümündeki **dört emulator durumu**.
 - **iPhone'da fixture'ın ağ ölçümü** ve agent'ını sonlandıran durumlardan sonra **Xiaomi'de otomatik döndürme**: [iOS 27.2'li bir iPhone](#ios-272li-bir-iphone) ve [HyperOS 3'lü bir Xiaomi](#hyperos-3lü-bir-xiaomi).
+
+## Uzun oturumlar
+
+2026-12-02'de, bir M1 Pro'da, iOS 27.2'li bir iPhone 17 Pro simulator'ı ve API 37'li bir Pixel 6 emulator'ı, her biri kütüphane üzerinden 30 dakika ve tek bir MCP sunucusu üzerinden 20 dakika kullanıldı. Kütüphane simulator'da 1.382, emulator'da 2.784 çağrı yaptı, sunucu ise 1.264 ve 2.097: her çağrı yanıtlandı.
+
+iOS runner'ı baştan sona 345 MB'ta, Android ajanı 48 ile 56 MB arasında kaldı ve iki oturum da kapandıktan sonra çalışan hiçbir şey kalmadı. Sürüm taraması her çağrı için bellek büyümesini ve geç çağrıların erken çağrılara göre gecikmesini değerlendirir; büyüyen ya da yavaşlayan bir çalıştırmayı başarısız sayar: [Denetimler](ci.tr.md).

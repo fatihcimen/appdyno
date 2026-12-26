@@ -82,20 +82,48 @@ free_gb() { # a folder: what its volume has free
   df -Pk $1 | awk 'NR == 2 { print int($4 / 1048576) }'
 }
 
-# whether the device answers, by its own tool: a simulator booted, an Android device as adb's `device`. An iPhone is
-# not asked
-# shortcut: devicectl lists a phone by an id of its own, not its UDID; read its JSON once a sweep of one is evidence
+# whether a device is a phone, and so a person's own: a release runs suites of its own list there, no soak, and takes off
+# what it installed
+a_phone() { # variable, id
+  [[ $1 == APPDYNO_IPHONE_UDID || ($1 == APPDYNO_ANDROID_SERIAL && $2 != emulator-*) ]]
+}
+
+# whether an iPhone asks for its passcode now, by what devicectl says of it: true, false, or nothing where it is not
+# reached. Its words are for a person, and its JSON goes to a file alone
+iphone_locked() { # id
+  local said=$(mktemp)
+  xcrun devicectl device info lockState --device $1 --json-output $said >/dev/null 2>&1
+  grep -Eo '"passcodeRequired" *: *(true|false)' $said | grep -Eo 'true|false'
+  rm -f $said
+}
+
+# whether the device answers, by its own tool: a simulator booted, an Android device as adb's `device`, an iPhone by
+# devicectl. A phone must be open too: each suite on a locked one fails, and no sweep types a passcode
 device_ready() { # variable, id
+  local locked
   case $1 in
     APPDYNO_IOS_UDID)
       xcrun simctl list devices booted 2>/dev/null | grep -q "($2)" && return
       echo "simulator $2 is not booted: xcrun simctl boot $2" >&2
       ;;
     APPDYNO_ANDROID_SERIAL)
-      [[ $(adb -s $2 get-state 2>/dev/null) == device ]] && return
-      echo "adb does not reach $2 as a device: is it booted, and listed by adb devices?" >&2
+      if [[ $(adb -s $2 get-state 2>/dev/null) != device ]]; then
+        echo "adb does not reach $2 as a device: is it booted, and listed by adb devices?" >&2
+        return 2
+      fi
+      a_phone $1 $2 || return 0
+      adb -s $2 shell dumpsys window 2>/dev/null | grep -Eq 'isKeyguardShowing=true|mShowingLockscreen=true' || return 0
+      echo "the phone is locked: open it, and leave it open for the sweep" >&2
       ;;
-    *) return 0 ;;
+    APPDYNO_IPHONE_UDID)
+      locked=$(iphone_locked $2)
+      [[ $locked == false ]] && return
+      if [[ $locked == true ]]; then
+        echo "the iPhone is locked: open it, and leave it open for the sweep (Settings, Display & Brightness, Auto-Lock)" >&2
+      else
+        echo "devicectl does not reach $2: is it plugged in, open and trusted, and listed by xcrun devicectl list devices?" >&2
+      fi
+      ;;
   esac
   return 2
 }
@@ -207,7 +235,15 @@ fixture_release() { # SYMROOT
 # installs are ci.sh's own
 before_sweep() { # variable, id
   case $1 in
-    APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $2 push-fixture ;;
+    APPDYNO_ANDROID_SERIAL)
+      # a person's phone gets the fixture alone, as push.test.ts is not run there. Some phones ask on their screen
+      # before adb installs anything, and say no by themselves: appdyno's own install answers
+      if ((evidence)) && a_phone $1 $2; then
+        step fixture-install $mx node scripts/phone-found.mjs install $2 android/fixture/build/outputs/apk/debug/fixture-debug.apk
+      else
+        step fixture-install install_fixture $2 push-fixture
+      fi
+      ;;
     APPDYNO_IOS_UDID)
       step ios-build ios_build
       # named to the suites whether it built or not: a build that failed fails its step, and crashes after it
@@ -249,10 +285,24 @@ keep_record() {
   echo "run: .ci/runs/$stamp.json"
 }
 
-# a release's soak or a night's, on the fixture put back as the suites build it: an iPhone has none, a rerun of another
-# suite none, and a sweep that a night's soak stands in none
+# a soak kept in the person's folder for a later sweep of the same product, by the name of this run: with no record as
+# it begins, so that one killed on the way is there with no soak, and with the run's record once it ended
+keep_soak() { # [the run's record]
+  mise exec -- node packages/appdyno/scripts/release-evidence.mjs soaked $all_on $began $stamp "$@"
+}
+
+# a sweep's own, as a night's is ci.sh's to keep, from before its first step. One not kept costs the next sweep its
+# time, and this one nothing
+keep_sweeps_soak() { # [the run's record]
+  ((evidence)) || return 0
+  keep_soak "$@" || echo "this soak is not kept: a later sweep of this product soaks for itself" >&2
+}
+
+# a release's soak or a night's, on the fixture put back as the suites build it: a phone has none, a rerun of another
+# suite none, and a sweep that an earlier soak stands in none. A sweep's own is kept as a night's is, passed or not: a
+# sweep run again for one of its suites soaked for 50 minutes more on a product that was the same
 release_soak() {
-  ((evidence || soaking)) && [[ $variable != APPDYNO_IPHONE_UDID && -z $night ]] && [[ -z $rerun || $rerun == soak ]] || return 0
+  ((evidence || soaking)) && ! a_phone $variable $all_on && [[ -z $night ]] && [[ -z $rerun || $rerun == soak ]] || return 0
   # half an hour held to a rate starts on a quiet Mac, as a measure does
   waited soak
   case $variable in
@@ -260,10 +310,16 @@ release_soak() {
     APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
   esac
   export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
+  keep_sweeps_soak
   # the library's session with its faults, then one MCP server's with none: each held to its memory and its times
   step soak ran soak device-tests/soak.test.ts device-tests/soak-mcp.test.ts
   # the soak's alone: the suites that restart a device run after it, as the sweep sets them
   unset APPDYNO_SOAK_DEVICE APPDYNO_SOAK_OUT
+  # now, and not at the sweep's end: one stopped in the suites after it has soaked all the same
+  if ((evidence)); then
+    keep_record
+    keep_sweeps_soak .ci/runs/$stamp.json
+  fi
 }
 
 # a sweep's suites, a step each in the order device-suites.mjs gives, and a release's soak before the first that

@@ -3,6 +3,7 @@ export { DevicesOut } from './schemas.js';
 export { paramsOf } from './flow/ops.js';
 export type { ReplayOptions } from './flow/runner.js';
 export { envValues } from './flow/shared.js';
+export { importFlows } from './flow/import.js';
 export { flowFiles, flowsTagged } from './flow/test-plan.js';
 export { testExit, type TestOptions } from './flow/test-run.js';
 export { FAULT_BUDGET } from './flow/test-faults.js';
@@ -101,7 +102,7 @@ export {
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { hiddenRules, takenBy } from './network-look.js';
-export { detailLines, shownEntry, wentWrong, windowCounts } from './network-answer.js';
+export { shownEntry, wentWrong, windowCounts } from './network-answer.js';
 export { HAR_DIR, saveHar } from './network-save.js';
 export { harAgain } from './network-har-again.js';
 export { isCut, sentBody } from './network-kept.js';
@@ -141,13 +142,14 @@ export {
   savePasscode,
   UNLOCKED,
 } from './passcode.js';
+export { offeredBy, offeredLines } from './cloud.js';
 export * from './policy.js';
 export { projectHidden } from './redact-file.js';
 export { databasesOf, queryOf, systemStore, tablesOf, withCopy } from './data-sqlite.js';
 export { hiddenPref, prefWrite, prefWritten, redactData } from './data-prefs.js';
 export { sizeText, treeOf } from './data-tree.js';
 export { inToolsets, TOOLSET_NAMES, TOOLSETS, toolsetsOf, type Toolset } from './toolsets.js';
-export { inside, ownReach, readInside } from './writes.js';
+export { inside, ownReach, readInside, writeNew } from './writes.js';
 export { ASKED, DATA_LOSS, DATA_LOSS_WORDS, dataLossWords, type DataLoss } from './approval.js';
 export { heldCa, keepCa, readCa, type CaFile } from './certificate.js';
 export { designCompared, type DesignCompared } from './design.js';

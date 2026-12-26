@@ -12,7 +12,7 @@ export * from './figma-token.js';
 export { tryFigmaToken } from './figma-try.js';
 export * from './frame.js';
 export * from './frame-a11y.js';
-export { frameOfMetadata } from './frame-xml.js';
+export { attributesOf as xmlAttributes, frameOfMetadata, tagsOf as xmlTags } from './frame-xml.js';
 export * from './pictures.js';
 
 /**

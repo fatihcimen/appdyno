@@ -1,8 +1,10 @@
-# How the measures were validated
+# How the measures were validated: each against a known cost
 
 [Türkçe](perf-evidence.tr.md)
 
-What each measure of [Performance measurement](perf.md) read against a known cost, on which device, on which day and at what load, and what was tried and dropped on the way. A number here is relative to the Mac it was read on, an M5 Pro with 15 cores unless said otherwise. The **fixture** is this project's own test app (`dev.appdyno.fixture`), which adds a known cost on request; **host load** is the Mac's 1-minute load average.
+What each performance measure read against a known cost: on which device, on which day and at what load.
+
+The measures are those of the [performance reference](perf.md). What was tried and dropped on the way is here too. A number here is relative to the Mac it was read on, an M5 Pro with 15 cores unless said otherwise. The **fixture** is this project's own test app (`dev.appdyno.fixture`), which adds a known cost on request; **host load** is the Mac's 1-minute load average.
 
 ## What was tried, cell by cell
 
@@ -639,3 +641,11 @@ All the quiet run's loss is in the stream's first second. On that noise the firs
 An iPhone's live numbers come from its instruments service, a sample a second, on the same 13 Pro Max under a held stream at load about 370: 36 KB/s, 0.6 to 1.5 % of a Mac core to read, and about 6 % of a phone core for `DTServiceHub` itself while they run. Frames count the display, not the app: 59 to 60 on the noise screen, 19 to 20 on a still one under a stream, 0 on a dark phone.
 
 A simulator's turns are read four times a second by the helper that reads its screen, which a mirror starts if it is not running: 0.3 % of a core and 98 MB resident on a still screen at load 94.
+
+## Real apps
+
+Seven builds of five open-source apps, each as its repository builds it, were measured on 2026-11-13, on an M5 Pro. The numbers are in the README's table [On real apps](../../README.md#on-real-apps).
+
+A cold start is the median of 5 after a warm-up: on Android the time to a first frame that the system reports, on the simulator the time to the first frame the frame probe sees. Memory is Android's PSS and iOS's physical footprint, after the scroll. A scroll is the median of 3 rounds of 5 swipes. Wonderous on Android draws on a surface of its own, past the frames the system counts, so that surface's frames are read instead. A debug build is slower than a release build.
+
+Trying them showed what to fix in appdyno. An app with two launcher activities, as a debug build with LeakCanary has, started the system's chooser and measured a cold start of 0 ms, and a touch on a link over two lines landed between the lines. Each fix is in the [changelog](../../CHANGELOG.md).

@@ -20,11 +20,12 @@ import { z } from 'zod';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { anotherDevice, letGo } from './replaced.js';
 import { inputGuard } from './apps-guard.js';
+import { checkCloud } from './cloud.js';
 import { WAIT_MS, WINDOW, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
 import { unlockInCall } from './passcode.js';
-import { APP_ID, byPerson, checkApp, checkLaunch, hiding, type Policy } from './policy.js';
+import { APP_ID, checkApp, checkLaunch, hiding, notAllowed, type Policy } from './policy.js';
 import { Holdings } from './holdings.js';
 import { isPoolName } from './pool.js';
 import { Session } from './session.js';
@@ -123,14 +124,10 @@ export class ServerContext {
     this.allowedAs.add(serial);
   }
 
-  /** The one check of the allow list: a device let in by another of its names passes by its serial. */
+  /** The one check of what may be driven: a device let in by another of its names passes by its serial. */
   checkDevice(serial: string) {
-    if (!this.allowed(serial))
-      throw new ToolError(
-        `${serial} is not allowed on this server`,
-        'POLICY_DENIED',
-        byPerson('by --allow-devices'),
-      );
+    if (!this.allowed(serial)) throw notAllowed(serial);
+    checkCloud(this.policy, this.providers, serial);
   }
 
   /** The devices of every driver that could list them: a refusal only where none is listed and a driver could not say. */
@@ -408,7 +405,8 @@ export class ServerContext {
     if (this.selected) return this.selected;
     if (isPoolName(this.options.device)) return this.holdings.pooled(this.options.device, false);
     const { listed, failed } = await listAll(this.providers).catch(refused);
-    const ready = listed.filter((d) => d.ready && this.allowed(d.serial));
+    // a phone of a device service is driven only by its name
+    const ready = listed.filter((d) => d.ready && d.state !== 'cloud' && this.allowed(d.serial));
     const [only, other] = ready;
     if (only && !other) return only.serial;
     if (failed.length && !listed.some((d) => this.allowed(d.serial)))

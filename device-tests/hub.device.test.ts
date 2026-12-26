@@ -122,7 +122,7 @@ describe.runIf(serial)("the hub's Device pane", () => {
 
   afterAll(async () => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
       link?.send({ op: 'quit' });
       // a call the test rang and did not end rings on over the next suite's screen, whatever the hub does as it closes:
       // none rings where it was ended

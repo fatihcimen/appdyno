@@ -112,6 +112,26 @@ static void checkFormat(void) {
           sent.description);
 }
 
+/// A long body in one line, as a server sends JSON: the layout AppKit gives a text by itself took up to seconds for a key.
+static void checkLong(void) {
+  NSWindow *window = nil;
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  NSMutableString *flat = [@"{\"items\":[" mutableCopy];
+  for (int i = 0; flat.length < 300000; i++) [flat appendFormat:@"{\"id\":%d,\"name\":\"item %d\"},", i, i];
+  [flat appendString:@"{}]}"];
+  MVRequestEditor *editor = paused(&window, @"https://a.test/x", flat, sent);
+  NSTextView *body = (NSTextView *)MVFindNamed(editor, @"networkHeldBody");
+  double most = 0;
+  body.selectedRange = NSMakeRange(2, 0);
+  for (int i = 0; i < 5; i++) {
+    double from = CACurrentMediaTime();
+    [body insertText:@"a" replacementRange:body.selectedRange];
+    [window displayIfNeeded];
+    most = MAX(most, (CACurrentMediaTime() - from) * 1000);
+  }
+  MVCheck(@"editor: a body too long for its inks is laid out as a short one is, and holds what is typed", !body.textLayoutManager && [body.string hasPrefix:@"{\"aaaaaitems"], [NSString stringWithFormat:@"%@, a key in %.0f ms", body.textLayoutManager, most]);
+}
+
 /// Its line of tabs, in the longer language on the narrowest card, with all that can stand on it.
 static void checkTabsNarrow(void) {
   MVTestTurkish(YES);
@@ -143,6 +163,7 @@ void MVCheckNetworkEditor(void) {
   checkQuery();
   checkPaste();
   checkFormat();
+  checkLong();
   checkTabsNarrow();
 }
 

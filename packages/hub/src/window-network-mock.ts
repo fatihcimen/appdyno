@@ -83,10 +83,10 @@ function answerOf({ entry, detail }: Whole, clean: (text: string) => string) {
       name: /^content-type$/i.test(name) ? 'Content-Type' : name,
       value,
     }));
-  const { responseBody: body, responseBodySize: size = 0 } = detail ?? {};
+  const { responseBody: body, responseBodySize: size } = detail ?? {};
   const lacks =
     body === undefined
-      ? !detail || size > 0
+      ? !detail || size
         ? ('none' as const)
         : undefined
       : isCut(body, size)

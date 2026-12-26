@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import type { Loader } from 'astro/loaders';
 import { REPO } from '../site.ts';
 import { SAID } from './said.ts';
-import { listedIn, pageOf, routeOf, sourceOf } from './transform.ts';
+import { framed, listedIn, pageOf, routeOf, sourceOf } from './transform.ts';
 
 /** The pages of docs/ that git has or would take: what a local build of an example leaves is not one. */
-const pagesIn = (docs: string) =>
+export const pagesIn = (docs: string) =>
   execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '*.md'], {
     cwd: docs,
     encoding: 'utf8',
@@ -45,6 +45,7 @@ export const repoDocs = (): Loader => ({
             sidebar: listed[source.lang].get(file) ?? {},
           },
         });
+        const rendered = await renderMarkdown(body, { fileURL: new URL(file, docs) });
         store.set({
           id,
           data,
@@ -52,7 +53,7 @@ export const repoDocs = (): Loader => ({
           // where Starlight's own loader would have found the page: its sidebar sorts pages into folders by this
           filePath: `src/content/docs/${id}${/(^|\/)README\./.test(file) ? '/index' : ''}.md`,
           digest: generateDigest(text),
-          rendered: await renderMarkdown(body, { fileURL: new URL(file, docs) }),
+          rendered: { ...rendered, html: framed(rendered.html) },
         });
       }
     };

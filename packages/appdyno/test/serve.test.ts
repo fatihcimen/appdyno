@@ -160,6 +160,9 @@ it('lets a lease make devices of the pool only up to the number --pool-max gives
 it('allows a build ahead by its own flag or variable, and by no other', () => {
   expect(policyOf({ 'allow-build': true }, {}).allowBuild).toBe(true);
   expect(policyOf({}, { APPDYNO_ALLOW_BUILD: '1' }).allowBuild).toBe(true);
+  expect(policyOf({ 'allow-cloud': true }, {}).allowCloud).toBe(true);
+  expect(policyOf({}, { APPDYNO_ALLOW_CLOUD: '1' }).allowCloud).toBe(true);
+  expect(policyOf({}, {}).allowCloud).toBeUndefined();
   for (const env of [{}, { APPDYNO_ALLOW_BUILD: '0' }, { APPDYNO_ALLOW_DATA_LOSS: 'all' }])
     expect(policyOf({}, env).allowBuild).toBeUndefined();
 });
@@ -275,6 +278,8 @@ describe('--locked', () => {
       [{}, { APPDYNO_ALLOW_POWER: 'all' }, '--allow-power'],
       [{ 'allow-build': true }, {}, '--allow-build'],
       [{}, { APPDYNO_ALLOW_BUILD: '1' }, '--allow-build'],
+      [{ 'allow-cloud': true }, {}, '--allow-cloud'],
+      [{}, { APPDYNO_ALLOW_CLOUD: '1' }, '--allow-cloud'],
       [{ 'allow-write': ['/tmp'] }, {}, '--allow-write'],
       [{}, { APPDYNO_ALLOW_WRITE: '/tmp' }, '--allow-write'],
       [{}, { APPDYNO_FORM_ALLOW_WRITE: '/tmp' }, '--allow-write'],

@@ -34,6 +34,7 @@ const trail = crumb && {
 
 {/* A page of the site outside the docs: its header, its own sections, and the foot every page shares. */}
 <Base lang={lang} path={path} jsonLd={trail ? [...jsonLd, trail] : jsonLd} {...head}>
+  <slot name="head" slot="head" />
   <a class="skip" href="#main">{t.nav.skip}</a>
   <Glyphs />
   <Header lang={lang} t={t} path={path} />
@@ -44,5 +45,6 @@ const trail = crumb && {
   <slot name="after" />
 </Base>
 <script>
+  import '../components/site/scrolls.client.ts';
   import '../components/site/site.client.ts';
 </script>

@@ -15,13 +15,15 @@
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro sync && pnpm -w exec tsc -p site/tsconfig.json --noEmit && node --test",
     "check:dist": "node scripts/check-dist.mjs",
     "models": "node scripts/compress-models.mjs",
-    "share": "node scripts/share-cards.mjs"
+    "share": "node scripts/share-cards.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "devDependencies": {
-    "@astrojs/starlight": "^0.43.2",
+    "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/starlight": "^0.43.3",
     "@gltf-transform/cli": "^4.5.1",
     "@types/three": "^0.187.0",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "three": "^0.187.0"
   }
 }

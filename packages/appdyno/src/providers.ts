@@ -1,10 +1,19 @@
-import { Adb, androidProvider, type InstallAnswers } from '@appdyno/driver-android';
 import {
+  Adb,
+  androidProvider,
+  androidScreen,
+  apkId,
+  type InstallAnswers,
+} from '@appdyno/driver-android';
+import {
+  iosScreen,
   iosSerial,
+  ipaId,
   iphoneProvider,
   simulatorProvider,
   type GivenSigning,
 } from '@appdyno/driver-apple';
+import { cloudProvider } from '@appdyno/driver-cloud';
 import { hostCan, needsMac, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 
@@ -33,4 +42,9 @@ export const deviceProviders = (
   ...(hostCan('iOS')
     ? [simulatorProvider(undefined, simulator), iphoneProvider(undefined, signing)]
     : [iosElsewhere]),
+  // after them, as its names are no other's: a phone of a device service needs no Mac
+  cloudProvider({
+    screens: { android: androidScreen, ios: iosScreen },
+    idOf: { android: apkId, ios: ipaId },
+  }),
 ];

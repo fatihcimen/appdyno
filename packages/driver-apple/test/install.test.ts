@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { hostCan } from '@appdyno/core';
+import { ipaId } from '../src/ipa.js';
 import { installingApp } from '../src/manage.js';
 
 const plist = (platform: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -152,5 +153,19 @@ describe('what an iOS device installs', () => {
       message: 'an iOS app installs from one .app or .ipa, not 2 files',
     });
     expect(install).not.toHaveBeenCalled();
+  });
+});
+
+describe("an .ipa's bundle id, read on any host", () => {
+  it("is the app's own, not that of an app inside it", async () => {
+    const { dir, app } = appFor('iPhoneOS');
+    const watch = join(app, 'Watch/Hand.app');
+    mkdirSync(watch, { recursive: true });
+    writeFileSync(join(watch, 'Info.plist'), plist('WatchOS').replace('dev.thing', 'dev.hand'));
+    expect(await ipaId(ipaOf(dir))).toBe('dev.thing');
+  });
+
+  it('is none of a file that is no .ipa', async () => {
+    await expect(ipaId(import.meta.filename)).rejects.toThrow();
   });
 });

@@ -122,16 +122,16 @@ describe('a push to APNs', () => {
   it("reads Apple's reason, and nothing from a body that is not its JSON", async () => {
     answer = { status: 400, body: '{"reason":"BadDeviceToken"}' };
     const request = apnsRequest('alert', 'dev.app', TOKEN, { aps: {} }, 'J');
-    expect((await sendApns('production', request, open as never)).reason).toBe('BadDeviceToken');
+    expect((await sendApns('production', request, open)).reason).toBe('BadDeviceToken');
     expect(hosts.at(-1)).toBe('api.push.apple.com');
     answer = { status: 500, body: '<html>secret</html>' };
-    expect(await sendApns('sandbox', request, open as never)).not.toHaveProperty('reason');
+    expect(await sendApns('sandbox', request, open)).not.toHaveProperty('reason');
   });
 
   it('says APNs was not reached, with nothing of the request in its words', async () => {
     const request = apnsRequest('alert', 'dev.app', TOKEN, { aps: {} }, 'SECRETJWT');
     const nowhere = () => connect('http://127.0.0.1:1');
-    const e = await sendApns('sandbox', request, nowhere as never).catch((x: unknown) => x);
+    const e = await sendApns('sandbox', request, nowhere).catch((x: unknown) => x);
     assert(e instanceof Error);
     expect(String(e)).toContain('APNs was not reached');
     expect(String(e)).not.toMatch(/SECRETJWT|0123456789abcdef/);

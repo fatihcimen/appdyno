@@ -1,11 +1,11 @@
 import { createReadStream } from 'node:fs';
-import { BODY_CAP, isImage, isText, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { isImage, isText, LONG_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { openedSize, wholeSize } from './network-kept.js';
 import { harMessages, messagesIn, socketIn, type HarSocket } from './network-messages.js';
 import { ToolError } from './tool.js';
 
 type HarHeader = { name?: string; value?: string };
-type Posted = { mimeType?: string; text?: string; params?: HarHeader[] };
+type Posted = { mimeType?: string; text?: string; params?: HarHeader[]; _opened?: unknown };
 /** What a HAR file holds of a request: each part as a file may lack it. */
 export type HarEntry = {
   _id?: unknown;
@@ -216,7 +216,7 @@ const headersOf = (list: HarHeader[] | undefined) => {
   return out;
 };
 
-/** A body of a HAR as a capture keeps one: its text to `cap`, a picture whole within 64 kB, else nothing but its size. */
+/** A body of a HAR as a capture keeps one: its text to `cap`, a picture whole within 4 MB, else nothing but its size. */
 function bodyOf(
   text: string | undefined,
   encoding: string | undefined,
@@ -229,7 +229,7 @@ function bodyOf(
   if (!coded && isImage(type)) return {};
   if (coded && !isImage(type) && !isText(type)) return {};
   const bytes = coded ? Buffer.from(text, 'base64') : Buffer.from(text);
-  if (isImage(type)) return bytes.length <= BODY_CAP ? { image: text } : {};
+  if (isImage(type)) return bytes.length <= LONG_CAP ? { image: text } : {};
   if (bytes.length <= cap) return { text: new TextDecoder().decode(bytes) };
   return { text: new TextDecoder().decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
 }
@@ -240,8 +240,8 @@ const sentIn = ({ text, params = [] }: Posted = {}) =>
     ? params.map(({ name = '', value = '' }) => `${name}=${value}`).join('&')
     : text;
 
-/** One request of a HAR whole, as a capture's detail holds one: each body's text to 64 kB, or to `cap`. */
-export function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
+/** One request of a HAR whole, as a capture's detail holds one: each body's text to 4 MB, or to `cap`. */
+export function detailOf(e: HarEntry, cap = LONG_CAP): NetworkDetail {
   const content = e.response?.content;
   const posted = e.request?.postData;
   const sent = bodyOf(sentIn(posted), undefined, posted?.mimeType, cap);
@@ -255,6 +255,7 @@ export function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
     ...(sent.text !== undefined && { requestBody: sent.text }),
     ...(sent.image && { requestImage: sent.image }),
     ...(sentSize >= 0 && { requestBodySize: sentSize }),
+    ...(posted?._opened === true && { requestOpened: true }),
     ...(got.text !== undefined && { responseBody: got.text }),
     ...(got.image && { responseImage: got.image }),
     ...(gotSize >= 0 && { responseBodySize: gotSize }),
@@ -283,7 +284,7 @@ function timingsOf(e: HarEntry) {
 }
 
 /**
- * A request of a HAR whole: its line, its headers and bodies as a capture keeps them, each text to 64 kB or to `cap`, and
+ * A request of a HAR whole: its line, its headers and bodies as a capture keeps them, each text to 4 MB or to `cap`, and
  * its phases where it has them.
  */
 export const wholeOf = (e: HarEntry, id: number, cap?: number) => ({
@@ -352,7 +353,12 @@ export async function harOf(
           headersSize: -1,
           bodySize: wholeSize(d?.requestBodySize, d?.requestBody, sent) ?? -1,
           ...(sent !== undefined && {
-            postData: { mimeType: typeOf(d?.requestHeaders), text: sent },
+            // sent compressed, and here as the text that opened to
+            postData: {
+              mimeType: typeOf(d?.requestHeaders),
+              text: sent,
+              ...(d?.requestOpened && { _opened: true }),
+            },
           }),
         },
         response: {

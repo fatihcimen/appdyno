@@ -4,7 +4,8 @@ export type PathKey = string | number;
 /**
  * What a body must hold: `text` as it is written, somewhere in it; and where the words are `path=value`, as
  * `data.items[0].name=Tea`, the value at that path of a body that is JSON. A body that is no JSON has no paths, and is
- * searched for the text as written, so `name=Grace` finds a form's field too.
+ * searched for the text as written, so `name=Grace` finds a form's field too. One that begins as JSON and does not read
+ * as it, as one cut half way, holds no value at all: its words elsewhere are not the value.
  */
 export type BodyMatch = { text: string; path?: PathKey[]; equals?: string };
 
@@ -55,6 +56,13 @@ export function jsonOf(body: string | undefined): { value: unknown } | undefined
   }
 }
 
+/** How JSON that has keys begins: a line of a log begins with a bracket too, and a form with neither. */
+const BEGINS_JSON = /^\s*(?:\{\s*(?:"|$)|\[\s*(?:[[{"]|$))/;
+
+/** Whether a body begins as JSON and does not read as it: it was cut, or is broken, and no value of it can be told. */
+export const isBrokenJson = (body: string | undefined) =>
+  body !== undefined && BEGINS_JSON.test(body) && jsonOf(body) === undefined;
+
 /** What Node's JSON does beside what its types say: a number as the text it was written as, read and written so. */
 const own = JSON as unknown as {
   rawJSON: (text: string) => object;
@@ -95,7 +103,8 @@ export function bodyHolds(
   m: BodyMatch,
 ): boolean {
   if (body === undefined) return false;
-  if (!json || !m.path) return body.includes(m.text);
+  if (!m.path) return body.includes(m.text);
+  if (!json) return !BEGINS_JSON.test(body) && body.includes(m.text);
   const found = valueAt(json.value, m.path);
   return found !== undefined && valueText(found) === m.equals;
 }

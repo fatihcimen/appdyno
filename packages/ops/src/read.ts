@@ -122,9 +122,16 @@ async function saveShot(
       warnings: [],
       file: to,
     },
-    [{ type: 'image', data: shown.data.toString('base64'), mimeType: 'image/jpeg' }],
+    [imageOf(shown)],
   );
 }
+
+/** A picture as an answer has it, in the format the device gave: a phone of a device service gives PNG alone. */
+const imageOf = ({ meta, data }: Awaited<ReturnType<Session['device']['screenshot']>>) => ({
+  type: 'image' as const,
+  data: data.toString('base64'),
+  mimeType: `image/${meta.format}`,
+});
 
 const RAW_FLAGS = [
   'clickable',
@@ -402,7 +409,7 @@ export function readOps(
             ...(at.scale && { scale: at.scale }),
             warnings: fg ? [fg.trim()] : [],
           },
-          [{ type: 'image', data: data.toString('base64'), mimeType: 'image/jpeg' }],
+          [imageOf({ meta, data })],
         );
       },
     }),

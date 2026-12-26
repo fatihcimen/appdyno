@@ -116,8 +116,8 @@ jobs:
       # uvx runs dmgbuild, which writes the disk image's window: uv as .mise.toml pins it, by its digest
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.7
-          checksum: 81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731
+          version: 0.14.0
+          checksum: 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1
           enable-cache: false
       - run: pnpm install --frozen-lockfile
       - name: Android agent and network probe
@@ -313,3 +313,38 @@ jobs:
       - name: What a tag writes to the tap
         if: github.event_name != 'push'
         run: scripts/homebrew-tap.sh "$RUNNER_TEMP/cask"
+
+  # the version in the official MCP registry, where a client's own list of servers finds it, once npm serves the package:
+  # the job's end is also the word that npm does. A job of its own, as npm takes minutes over it: a run again of it alone
+  # publishes what did not go. A rehearsal says what a tag would publish
+  registry:
+    needs: publish
+    # said, as for the tap
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      # the script and server.json
+      contents: read
+      # what the registry knows the repository by, whose name the server's begins with
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The registry's publisher
+        if: github.event_name == 'push'
+        run: |
+          file=mcp-publisher_linux_amd64.tar.gz
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" "https://github.com/modelcontextprotocol/registry/releases/download/$VERSION/$file"
+          echo "$SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" mcp-publisher
+        env:
+          VERSION: v1.8.39
+          SHA256: df2520b60945e54538e966cd5f62c35e0cfea254a6b460043adf6cda3582bd29
+      - name: The version into the registry
+        if: github.event_name == 'push'
+        run: scripts/mcp-registry.sh "$RUNNER_TEMP/mcp-publisher"
+      - name: What a tag publishes to the registry
+        if: github.event_name != 'push'
+        run: scripts/mcp-registry.sh

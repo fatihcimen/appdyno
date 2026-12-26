@@ -1,14 +1,21 @@
 /** The benchmarks page's words in English. `tr.ts` has the same keys, held to them by `BenchWords`. */
 export const en = {
-  title: 'Benchmarks: how fast appdyno answers, and what it measured on real apps',
+  title: 'Benchmarks: how fast appdyno answers on each device',
   crumb: 'Benchmarks',
   description:
-    'Every figure appdyno publishes, with what it was run on and when: the time of each call on four kinds of device, open-source apps measured as their repositories build them, and long sessions.',
+    'How long each call takes on a simulator, an emulator, an iPhone and an Android phone, and what seven builds of open-source apps measured, each with its date.',
   heading: 'Benchmarks',
-  sub: 'Every figure here is read from the README at each build of this site, with what it was run on and when. None is a comparison.',
-  speed: { title: 'How fast a call answers', link: 'Every call, and where its time goes' },
-  apps: { title: 'Real apps, measured', link: 'Measuring performance' },
+  /** The answer first: `{read}` and `{tap}` are the simulator's in the README's table. */
+  sub: 'Reading a simulator’s screen takes {read}. A tap takes {tap}, most of it waiting for your app to settle.',
+  speed: { title: 'How long a call takes' },
+  apps: { title: 'We measured real apps', link: 'Measuring performance' },
+  run: {
+    sub: 'Each call at its real length. Pick a device, then watch them run.',
+    go: 'Run them at real speed',
+    device: 'Device',
+  },
   method: 'How it was run',
+  table: 'The same times as a table',
 };
 
 export type BenchWords = typeof en;

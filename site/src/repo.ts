@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Lang } from './site.ts';
+import { pagesIn } from './docs/loader.ts';
+import { keysOf, linkOf } from './docs/transform.ts';
+import { pathIn, type Lang } from './site.ts';
 
 /**
  * What the site shows of the repository's own files, read at each build so a figure on the site is the one the README
@@ -14,7 +16,7 @@ const rootOf = (dir: string): string => {
   if (dirname(dir) === dir) throw new Error('the site is built outside the repository');
   return rootOf(dirname(dir));
 };
-const ROOT = rootOf(process.cwd());
+export const ROOT = rootOf(process.cwd());
 
 /** A file of the repository, by its path from the root. */
 export const repoFile = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -74,19 +76,86 @@ export const releasesIn = (text: string): Release[] =>
     ([, version = '', date = '', summary = '']) => ({ version, date, summary }),
   );
 
+/** A release with all it lists: each part of its section by the name the changelog gives it, and the part's lines. */
+export type Changes = Release & { parts: { name: string; lines: string[] }[] };
+
+export const changesIn = (text: string): Changes[] =>
+  text.split(/^(?=## )/m).flatMap((section) =>
+    releasesIn(section).map((release) => ({
+      ...release,
+      parts: section
+        .split(/^### /m)
+        .slice(1)
+        .map((part) => ({
+          name: part.slice(0, part.indexOf('\n')).trim(),
+          lines: [...part.matchAll(/^- (.+)$/gm)].map(([, line = '']) => line),
+        })),
+    })),
+  );
+
+/**
+ * A release's summary as it is read at a glance: what its first sentence says up to a colon, without the name and the
+ * version the page has over it already, and then what follows, a sentence at a time.
+ */
+export const told = (summary: string, lang: Lang) => {
+  const opens = (text: string) => text.slice(0, 1).toLocaleUpperCase(lang) + text.slice(1);
+  const [first = '', ...rest] = summary
+    .replace(/^appdyno \d+\.\d+\.\d+(?:['’]\p{L}+|,)?\s+/u, '')
+    .split(/(?<=\.)\s+/);
+  const colon = first.indexOf(': ');
+  return {
+    headline: opens(colon < 0 ? first.replace(/\.$/, '') : first.slice(0, colon)),
+    points: colon < 0 ? rest : [opens(first.slice(colon + 2)), ...rest],
+  };
+};
+
+/** The changelog's name, in each language, for what an upgrade must mind. */
+export const BREAKING: Readonly<Record<Lang, string>> = {
+  en: 'Breaking',
+  tr: 'Uyumluluğu bozan değişiklikler',
+};
+
+/** Every release, newest first, in a language, with all it lists. */
+export const allChanges = (lang: Lang) => changesIn(read('CHANGELOG', lang));
+
 /** The latest releases, newest first, in a language. */
 export const releases = (lang: Lang, count = 3) =>
   releasesIn(read('CHANGELOG', lang)).slice(0, count);
 
-/** Markdown's inline code and links in a line, as HTML: code kept, a link as its words. Everything else is escaped. */
-export const inline = (md: string) =>
-  md
+/** The apostrophe of a word as the site's own words write it: the repository's Markdown keeps the straight one. */
+export const curly = (md: string) =>
+  md.replace(
+    /(`[^`]+`|\]\([^)]*\))|(?<=[\p{L}\p{N}`])'(?=\p{L})/gu,
+    (_, kept?: string) => kept ?? '’',
+  );
+
+/**
+ * Markdown's inline code and links in a line, as HTML: code kept, a link as its words, or as `link` writes it.
+ * Everything else is escaped.
+ */
+export const inline = (md: string, link = (words: string, _to: string) => words) =>
+  keysOf(curly(md))
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words: string, to: string) => link(words, to))
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+/** The changelog has a page here too, outside docs/. */
+const CHANGELOG: Readonly<Record<string, string>> = {
+  'CHANGELOG.md': pathIn('en', '/changelog/'),
+  'CHANGELOG.tr.md': pathIn('tr', '/changelog/'),
+};
+
+/** A line of the README with its links, to the site's own pages where they lead to what it shows. */
+export const linked = (md: string) => {
+  const pages = new Set(pagesIn(join(ROOT, 'docs')));
+  return inline(
+    md,
+    (words, to) => `<a href="${CHANGELOG[to] ?? linkOf(to, '../README.md', pages)}">${words}</a>`,
+  );
+};
 
 /** The README's headings of each table the site shows, in each language. */
 export const HEADINGS = {

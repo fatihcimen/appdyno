@@ -27,6 +27,7 @@ import type { Mirror } from './mirror/port.js';
 import type { VirtualDevices } from './virtual.js';
 import type { AppManager, LaunchHolds } from './device-apps.js';
 import type { ScreenInspector, ScreenRecorder } from './device-capture.js';
+import type { CloudDevices, CloudWork } from './device-cloud.js';
 import type {
   AddedMedia,
   DeviceEvents,
@@ -288,7 +289,7 @@ export type Device = {
    * `toFront`: the system gave the link to the screen in front with no new start, as Android says of a link equal to
    * the one that started the app's task, which reaches no activity then, and of one an activity on top takes anew.
    */
-  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- a driver whose links ask nothing answers nothing
+  // oxlint-disable-next-line typescript/no-invalid-void-type -- a driver whose links ask nothing answers nothing
   openUrl(url: string, pkg?: string): Promise<{ answered?: string; toFront?: true } | void>;
   launch(pkg: string): Promise<void>;
   /** Before `open`, when a first call is to launch this app: `launch` then takes up what began here. */
@@ -364,6 +365,8 @@ export type Device = {
    * what only the runner does is refused by name.
    */
   readonly drive?: 'bare' | 'runner';
+  /** A phone of a device service: billed while a session runs on it, which `leave` ends. */
+  readonly cloud?: CloudWork;
 };
 
 /**
@@ -416,6 +419,8 @@ export type DeviceProvider = {
   need?(device: { serial: string; state: string }): Promise<Need | undefined>;
   open(serial: string): Device;
   readonly virtual?: VirtualDevices;
+  /** The device services this driver knows. */
+  readonly cloud?: CloudDevices;
   /** What this driver needs of this machine and, with `serial`, of that device. */
   doctor?(serial?: string): Promise<Check[]>;
   /** What a person does for a phone of this kind in their hand: undefined for a phone of another kind. */

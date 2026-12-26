@@ -96,11 +96,13 @@ static void addHeaders(NSMutableArray<NSString *> *lines, NSString *title, id he
     if ([header isKindOfClass:NSDictionary.class]) [lines addObject:[NSString stringWithFormat:@"  %@: %@", header[@"name"], header[@"value"]]];
 }
 
-static void addBody(NSMutableArray<NSString *> *lines, NSString *title, id text, id size) {
+static void addBody(NSMutableArray<NSString *> *lines, NSString *title, NSDictionary *detail, NSString *key) {
+  id text = detail[key], size = detail[[key stringByAppendingString:@"Size"]], part = detail[[key stringByAppendingString:@"Kept"]];
   double bytes = [size isKindOfClass:NSNumber.class] ? [size doubleValue] : [text isKindOfClass:NSString.class] ? [text length]
                                                                                                                 : 0;
   if ([text isKindOfClass:NSString.class]) {
-    [lines addObject:[NSString stringWithFormat:@"%@ (%@)", MVWord(title), MVNetworkSize(bytes)]];
+    NSString *first = part ? [@", " stringByAppendingString:MVFormat(@"first %@ shown", @[MVNetworkSize([part doubleValue])])] : @"";
+    [lines addObject:[NSString stringWithFormat:@"%@ (%@%@)", MVWord(title), MVNetworkSize(bytes), first]];
     [lines addObject:text];
   } else if (bytes > 0) [lines addObject:[NSString stringWithFormat:@"%@: %@", MVWord(title), MVFormat(@"%@, not text or not kept", @[MVNetworkSize(bytes)])]];
 }
@@ -125,8 +127,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail) {
     return [lines componentsJoinedByString:@"\n"];
   }
   addHeaders(lines, @"Request headers", detail[@"requestHeaders"]);
-  addBody(lines, @"Request body", detail[@"requestBody"], detail[@"requestBodySize"]);
+  addBody(lines, @"Request body", detail, @"requestBody");
   addHeaders(lines, @"Response headers", detail[@"responseHeaders"]);
-  addBody(lines, @"Response body", detail[@"responseBody"], detail[@"responseBodySize"]);
+  addBody(lines, @"Response body", detail, @"responseBody");
   return [lines componentsJoinedByString:@"\n"];
 }

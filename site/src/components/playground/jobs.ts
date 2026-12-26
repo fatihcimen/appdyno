@@ -57,6 +57,18 @@ export type Step = {
   wait?: number;
 };
 
+/** How long a touch stands on the screen it is made on before the app answers it, in ms. */
+export const TOUCH = 380;
+
+/** What a step writes as it begins, and what it writes once its tap has been answered. */
+export const partsOf = (step: Step) => {
+  const lines = step.lines ?? [];
+  const answer = ({ kind }: Line) => kind === 'out' || kind === 'bad' || kind === 'ok';
+  return step.tap
+    ? { before: lines.filter((line) => !answer(line)), after: lines.filter(answer) }
+    : { before: lines, after: [] };
+};
+
 /** How a job came to the page: a recording, played from the example's own files, or illustrative. */
 export type Kind_ = 'recording' | 'example' | 'illustrative';
 
@@ -110,7 +122,7 @@ const note = (text: string): Line => ({ kind: 'note', text: `# ${text}` });
 // a recorded call stands as long as it took, held between a beat to read and a wait nobody sits through
 const held = (ms: number) => Math.min(Math.max(ms, 700), 2200);
 // the shop's taps, as a run of the flow plays them, quickly
-const FAST = 450;
+const FAST = 700;
 
 /** The taps of the checkout as the phone shows them, up to Place order: the run a replay of the flow plays. */
 const checkoutTaps = (stage: Stage): Step[] => [

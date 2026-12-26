@@ -11,6 +11,15 @@ const owner = (providers: DeviceProvider[], serial: string) =>
   providers.findLast((p) => p.handles(serial));
 
 describe("a host's drivers", () => {
+  it('on any host take a phone of a device service, by the name the service has for it', async () => {
+    for (const os of ['darwin', 'linux', 'win32'] as const) {
+      const providers = await onHost(os, () => deviceProviders());
+      for (const serial of ['browserstack:Google Pixel 9-16.0', 'testmu:iPhone 17-26'])
+        expect(owner(providers, serial)?.cloud).toBeDefined();
+      expect(owner(providers, 'emulator-5554')?.cloud).toBeUndefined();
+    }
+  });
+
   it('on a Mac are Android, the simulator and the iPhone, each taking its own', async () => {
     const providers = await onHost('darwin', () => deviceProviders());
     expect(owner(providers, SIMULATOR)?.virtual?.kind).toBe('simulator');

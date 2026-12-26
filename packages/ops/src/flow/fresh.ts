@@ -1,4 +1,4 @@
-import type { Flow, Fresh } from '@appdyno/flows';
+import { stepsInOrder, type Flow, type FlowStep, type Fresh } from '@appdyno/flows';
 import { approve } from '../approval.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
@@ -15,14 +15,17 @@ export async function freshen(
   s: Session,
   fresh: Fresh | undefined,
   byPerson: boolean,
+  /** Another app than the selected one, as a `clear` step may name it. */
+  named?: string,
 ) {
   if (!fresh || fresh === 'keep') return;
-  if (!s.appId)
+  const id = named ?? s.appId;
+  if (!id)
     throw new ToolError(
       `fresh ${fresh} needs the app: an app line in the flow, or use_device with app`,
       'INVALID_ARGUMENT',
     );
-  const app = checkApp(ctx.policy, s.appId);
+  const app = checkApp(ctx.policy, id);
   if (fresh === 'clear') {
     if (!byPerson) await approve(ctx.policy, s, 'manage_app clear', app);
     await s.device.apps.clearData(app);
@@ -30,6 +33,13 @@ export async function freshen(
   s.leftTheApp();
   s.acted();
   s.forgetProcess();
+}
+
+/** A `clear` step, asked of the person as the file's own `fresh clear` is; its time is the whole of it. */
+export async function cleared(ctx: ServerContext, s: Session, st: FlowStep, byPerson: boolean) {
+  const began = Date.now();
+  await freshen(ctx, s, 'clear', byPerson, st.args.app as string | undefined);
+  return { actMs: Date.now() - began };
 }
 
 /**
@@ -49,9 +59,13 @@ export async function startedAgain(s: Session) {
   s.forgetProcess();
 }
 
-/** What a test run of `files`, each as `read` takes it, will make of their apps: a line for each `fresh` and app. */
+/**
+ * What a test run of `files`, each as `read` takes it, will make of their apps: a line for each `fresh` and app, and for
+ * each app a `clear` step of theirs empties.
+ */
 export function freshSaid(files: string[], read: (file: string) => Flow) {
   const counts = new Map<string, { fresh: Fresh; app: string; n: number }>();
+  const cleared = new Map<string, number>();
   for (const file of files) {
     let flow;
     try {
@@ -61,15 +75,24 @@ export function freshSaid(files: string[], read: (file: string) => Flow) {
       continue;
     }
     const { fresh = 'keep', app = 'the selected app' } = flow;
+    const steps = stepsInOrder(flow).filter((st) => st.action === 'clear');
+    for (const x of new Set(steps.map((st) => String(st.args.app ?? app))))
+      cleared.set(x, (cleared.get(x) ?? 0) + 1);
     if (fresh === 'keep') continue;
     const key = `${fresh} ${app}`;
     const was = counts.get(key);
     counts.set(key, { fresh, app, n: (was?.n ?? 0) + 1 });
   }
-  return [...counts.values()].map(({ fresh, app, n }) => {
-    const at = `before the setup of each attempt at ${n} file${n === 1 ? '' : 's'}`;
-    return fresh === 'clear'
-      ? `fresh clear: the data of ${app} is cleared ${at}`
-      : `fresh stop: ${app} is stopped ${at}, so its launch starts it cold`;
-  });
+  const filesOf = (n: number) => `${n} file${n === 1 ? '' : 's'}`;
+  return [
+    ...[...counts.values()].map(({ fresh, app, n }) => {
+      const at = `before the setup of each attempt at ${filesOf(n)}`;
+      return fresh === 'clear'
+        ? `fresh clear: the data of ${app} is cleared ${at}`
+        : `fresh stop: ${app} is stopped ${at}, so its launch starts it cold`;
+    }),
+    ...[...cleared].map(
+      ([app, n]) => `clear: the data of ${app} is cleared by a step of ${filesOf(n)}`,
+    ),
+  ];
 }

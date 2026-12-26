@@ -180,8 +180,9 @@ describe('android accessibility checks', () => {
       ['contrast', 'text-contrast', 'large'],
     ]);
     expect(r.issues[0]?.measured).toMatchObject({ kind: 'contrast', colours: 'pixels' });
-    expect((r.issues[0]?.measured as { fg: string }).fg).toMatch(/^#C[0-9A-F]{5}$/);
-    const ratio = (i: number) => (r.issues[i]?.measured as { ratio: number }).ratio;
+    expect((r.issues[0]?.measured as { fg: string } | undefined)?.fg).toMatch(/^#C[0-9A-F]{5}$/);
+    const ratio = (i: number) =>
+      (must(r.issues[i], 'an issue').measured as { ratio: number }).ratio;
     expect(ratio(0)).toBeLessThan(2);
     // a whole double: no rounding before the rule
     expect(ratio(1)).toBeGreaterThan(3);
