@@ -1,4 +1,4 @@
-# Belgeler
+# Belgeler: appdyno'nun bütün kılavuz ve başvuru sayfaları
 
 [English](README.md)
 
