@@ -100,6 +100,17 @@ describe('run_flow import', () => {
     expect(readFileSync(join(at, 'b.flow'), 'utf8')).toContain('tap text="Sign in"');
   });
 
+  it('gives two files whose names differ by their case two flows, as a Mac holds one name of them', async () => {
+    const at = maestro({
+      'Pay.yaml': 'appId: dev.app\n---\n- tapOn: One\n',
+      'pay.yml': 'appId: dev.app\n---\n- tapOn: Two\n',
+    });
+    const to = join(dir, 'flows', 'made');
+    const { data } = await call({ file: at, to });
+    const texts = (data.flows ?? []).map((f) => readFileSync(f, 'utf8'));
+    expect(texts.join('')).toMatch(/One[^]*Two|Two[^]*One/);
+  });
+
   it('refuses a file that is no Maestro flow, one it cannot read, and a folder with none', async () => {
     const at = maestro({ 'a.yaml': 'services: {}\n', 'b.yaml': 'appId: x\n---\n- tapOn: "a\n' });
     const none = await refusal(call({ file: join(at, 'a.yaml') }));
