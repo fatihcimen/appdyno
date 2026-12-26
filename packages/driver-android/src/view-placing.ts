@@ -23,7 +23,7 @@ const composeView = (cls = '') => cls.endsWith('.AndroidComposeView');
 /** A stream to the debugger of the app's process with this pid, as adb's `jdwp:<pid>` opens it. */
 export type OpenJdwp = (pid: number) => Promise<{ socket: Socket; rest: Buffer }>;
 
-type Sh = (command: string, timeoutMs: number) => Promise<string>;
+export type Sh = (command: string, timeoutMs: number) => Promise<string>;
 
 /** The resource names the dump gives the activity's views' ids, as `@id/title`, by the id. */
 function idNames(block: string) {
@@ -57,11 +57,23 @@ function pathTo(views: NativeView[], at: number): Step[] {
 }
 
 /** Whether `app` is a debuggable build, as `run-as`, which only one lets in, says. */
-async function debuggable(sh: Sh, app: string) {
+export async function debuggable(sh: Sh, app: string) {
   const said = await sh(`run-as ${shq(assertPkg(app))} true 2>&1`, TIMEOUTS.read);
   if (!said.trim()) return true;
   if (said.includes('not debuggable')) return false;
   throw new DeviceError('INTERNAL', `run-as ${app}: ${said.trim().slice(0, 200)}`);
+}
+
+/** A debugger's connection to the app's process: its caller lets it go. */
+export async function debuggerOf(open: OpenJdwp, pid: number, app: string) {
+  const { socket, rest } = await open(pid);
+  return Jdwp.open(socket, rest).catch((e: unknown) => {
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `${app} took no debugger: ${e instanceof Error ? e.message : String(e)}`,
+      'another debugger may hold it, as Android Studio does: detach it and ask again',
+    );
+  });
 }
 
 /** The app's process the dump read the activity in. */
@@ -88,14 +100,7 @@ async function placedBy(
   const above = pathTo(views, at).slice(0, -1);
   if (above.some((s) => composeView(s.class))) return [PLACED_BY_COMPOSE];
   const block = blockOf(dump, focus.record) ?? '';
-  const { socket, rest } = await open(pidOf(block, focus.component));
-  const j = await Jdwp.open(socket, rest).catch((e: unknown) => {
-    throw new DeviceError(
-      'UNSUPPORTED',
-      `${app} took no debugger: ${e instanceof Error ? e.message : String(e)}`,
-      'another debugger may hold it, as Android Studio does: detach it and ask again',
-    );
-  });
+  const j = await debuggerOf(open, pidOf(block, focus.component), app);
   const timer = setTimeout(() => j.close(), TIMEOUTS.read);
   try {
     await j.idSizes();
