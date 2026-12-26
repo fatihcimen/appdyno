@@ -191,13 +191,14 @@ static void checkExisting(void) {
   MVPump(0.3);
   MVCheck(@"lighter: saved, the sheet goes", !window.attachedSheet, nil);
   sheet = sheetOf(hub, @"down");
+  if (!sheet) return MVCheck(@"lighter: the sheet of a device that is shut down stands", NO, nil);
   [hub show:@{@"features": @{@"id": @"down", @"features": ten(YES)}}];
   MVPump(0.1);
   NSString *cut = squeezed(sheet, ten(YES));
-  MVCheck(@"lighter: of a whole list each line stands whole", sheet && !cut, cut);
+  MVCheck(@"lighter: of a whole list each line stands whole", !cut, cut);
   [hub show:@{@"features": @{@"id": @"down", @"features": @[]}}];
   MVPump(0.1);
-  MVCheck(@"lighter: a device of a system with no list says so, and has nothing to save", sheet && MVFindControl(sheet, @"lighterSave").isHiddenOrHasHiddenAncestor && !MVFindControl(sheet, @"lighterCancel").isHiddenOrHasHiddenAncestor, nil);
+  MVCheck(@"lighter: a device of a system with no list says so, and has nothing to save", MVFindControl(sheet, @"lighterSave").isHiddenOrHasHiddenAncestor && !MVFindControl(sheet, @"lighterCancel").isHiddenOrHasHiddenAncestor, nil);
   [MVFindControl(sheet, @"lighterCancel") performClick:nil];
   MVPump(0.3);
   MVCheck(@"lighter: Cancel closes it", !window.attachedSheet, nil);
