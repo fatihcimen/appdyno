@@ -23,8 +23,8 @@ static NSString *roleWords(NSString *role) {
 }
 
 NSString *MVRecordingSaid(NSArray *steps, NSDate *since) {
-  NSUInteger look = [[steps valueForKey:@"note"] indexesOfObjectsPassingTest:^BOOL(id note, __unused NSUInteger i, __unused BOOL *stop) {
-                      return [note isKindOfClass:NSString.class];
+  NSUInteger look = [steps indexesOfObjectsPassingTest:^BOOL(id step, __unused NSUInteger i, __unused BOOL *stop) {
+                      return [step isKindOfClass:NSDictionary.class] && [step[@"note"] isKindOfClass:NSString.class];
                     }].count;
   NSString *count = @(steps.count).stringValue;
   NSString *said = look ? MVFormat(@"Recording this device: %@ steps, %@ to look at", @[count, @(look).stringValue]) : steps.count == 1 ? MVWord(@"Recording this device: one step")
