@@ -235,7 +235,7 @@ try {
     ).trim();
     if (
       names !==
-      'appdyno connect importMaestro poolStatus runTests\nappdyno/device aim nameOf openDevice select'
+      'appdyno connect deviceFeatures importMaestro poolStatus runTests setDeviceFeatures\nappdyno/device aim nameOf openDevice select'
     )
       throw new Error(`the entry points export: ${names}`);
     return names.replaceAll('\n', '; ');
