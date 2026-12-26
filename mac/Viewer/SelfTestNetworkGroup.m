@@ -148,6 +148,8 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   });
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   NSButton *response = MVFindControl(card, @"networkResponse");
+  // the card opens on Response: another tab first, so that its click brings the answer
+  [MVFindControl(card, @"networkHeaders") performClick:nil];
   BOOL was = [card.tab isEqual:@"networkResponse"];
   double answer = MVNetworkTimed(home, ^{
     MVClickControl(home, response, @"networkResponse");
@@ -193,8 +195,9 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   list.onSelect(list.selected);
   [pane show:detail];
   [response performClick:nil];
-  [home layoutIfNeeded];
   NSArray<NSNumber *> *small = sizes(list, card);
+  // what was chosen for it drawn first, in passes of its own
+  MVPump(0.2);
   double sized = MVLongestHold(0.5, ^{ MVSetPaneText(MVPaneTextLarge); }, NULL);
   MVPumpUntil(2, ^BOOL {
     return !MVPassesDue();
