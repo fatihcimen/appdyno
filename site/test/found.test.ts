@@ -50,10 +50,11 @@ test('a page was changed when the newest of what it is made of was', () => {
   );
   assert.equal(dates.get('docs/guides/flows.md'), '2026-12-20T10:00:00+03:00');
   assert.equal(dates.get('site/src/i18n/mac/en.ts'), '2026-11-02T10:00:00+03:00');
-  assert.deepEqual(sourcesOf('/tr/docs/guides/flows/'), [
-    'docs/guides/flows.tr.md',
-    'docs/guides/flows/README.tr.md',
-  ]);
+  // a page of its own, or the first page of a folder
+  const beside = sourcesOf('/tr/docs/guides/flows/').map((file) =>
+    file.replace('docs/guides/flows', ''),
+  );
+  assert.deepEqual(beside, ['.tr.md', '/README.tr.md']);
   assert.ok(sourcesOf('/mac/').includes('site/src/i18n/mac/en.ts'));
   assert.ok(sourcesOf('/tr/').includes('site/src/i18n/home/tr.ts'));
 });
