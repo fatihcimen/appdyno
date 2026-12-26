@@ -116,7 +116,7 @@ What a person may set is in [the CLI reference](docs/reference/cli.md#server-opt
 
 ## Modules
 
-Each package under `packages/` may import only the packages its rule allows. For example `core` may import `protocol` and nothing else, and `driver-android` and `driver-apple` never import each other. The rules and the test that enforces them are in `packages/appdyno/test/boundaries.test.ts`. A package's tests follow the same rule, except the few that test lists by name. Change the rule there if the architecture needs it, not around it.
+Each package under `packages/` may import only the packages its rule allows. For example `core` may import `protocol` and nothing else, and `driver-android`, `driver-apple` and `driver-cloud` never import each other. The rules and the test that enforces them are in `packages/appdyno/test/boundaries.test.ts`. A package's tests follow the same rule, except the few that test lists by name. Change the rule there if the architecture needs it, not around it.
 
 `packages/appdyno/test/structure.test.ts` holds each file in `packages/*/src`, and every `.kt`, `.java`, `.swift`, `.m` and `.h` we wrote, to 450 lines, and each test file, in a package's `test` or in `device-tests`, to 800 lines, except the ones it names with a reason. It also refuses a run of 8 lines that appears twice in the sources. What both drivers do belongs in `core`; what the iOS runner decides without a device belongs in `ios/RunnerCore`, and the Android agent's in a class of its own with no framework in it, where a unit test reaches it.
 

@@ -23,6 +23,7 @@ appdyno'da telemetri yoktur ve siz istemedikçe sizden hiçbir şeyi hiçbir yer
 - Android'in trace'lerini okuyan, v60.0'a sabitlenmiş Perfetto trace processor'ı. Bir Android trace'i ona ilk kez ihtiyaç duyduğunda, uygulama bir tane taşımıyor ve `APPDYNO_TRACE_PROCESSOR` bir tane göstermiyorsa, Google'ın GitHub'daki sürümünden bir kez indirilir ve sha256'sıyla doğrulanır. Mac uygulamasının sürüm aramasının dışında kendiliğinden gelen dosyalar bu ve simulator'ın yardımcısıdır.
 - appdyno'nun iOS simulator'ı için yardımcısı; her sürüm onu derler ve GitHub'daki sayfasına ekler. Bir simulator ona ilk kez ihtiyaç duyduğunda ve bu Mac'te hiç yoksa, `github.com/fatihcimen/appdyno/releases` adresinden bir kez indirilir (1 MB'tan küçük) ve yalnızca sha256'sı paketin taşıdığıyla aynıysa kullanılır; değilse paketteki kaynaklardan burada derlenir. İstek, herkese açık bir dosyanın indirilmesidir ve sizden hiçbir şey göndermez: GitHub isteğin geldiği adresi, dosyanın adından da sürümü ve yardımcının kaynaklarını görür. Sunucuda ya da `appdyno ios build`'de `--no-fetch`, ya da `APPDYNO_NO_FETCH=1`, bunu kapatır.
 - Apple'ın ya da Google'ın servisi üzerinden bir `send_push`, bir kişi o servisi `appdyno push setup` ile kurduktan sonra, o servise, bunun için verilen anahtarla imzalanmış olarak gider. Bildirimin içeriği ve cihazın push token'ı bu Mac'ten yalnızca o zaman çıkar.
+- BrowserStack'in ya da TestMu'nun bir telefonu, bir kişi o servisin anahtarlarını ayarlayıp telefonlarından birini adlandırdıktan sonra: onun için verdiği build o şirkete gider, orada yazılan ve görünen her şey o şirketin telefonundadır. [Aşağıya](#buluttaki-bir-telefon) bakın.
 
 `npx -y appdyno` çalıştıran bir istemcide npx her açılışta, appdyno çalışmadan önce npm registry'sine sorar. Bu npm'in işidir ve [istemciler rehberinin](docs/guides/clients.tr.md#appdynoyu-güncel-tutmak) dediği gibi global bir kurulum sürümün değişmesini önler. Siz istemedikçe başka hiçbir şey gelmez.
 
@@ -55,7 +56,7 @@ Bir pencere, ekranın gösterdiğini bu Mac'in başında oturan herkese gösteri
 
 ## `--locked`
 
-`--locked`, kimsenin izlemediği bir sunucunun ayarıdır: bir CI job'ı ya da birkaç kişinin kullandığı bir Mac. Sunucu yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build` ya da `--allow-write` ile, seçenekle, değişkenle ya da kurulum formuyla verilmiş olsun, başlamayı reddeder. Ardından:
+`--locked`, kimsenin izlemediği bir sunucunun ayarıdır: bir CI job'ı ya da birkaç kişinin kullandığı bir Mac. Sunucu yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` ya da `--allow-write` ile, seçenekle, değişkenle ya da kurulum formuyla verilmiş olsun, başlamayı reddeder. Ardından:
 
 - Veri kaybettiren her işlem, [listedeki](docs/reference/tools.tr.md#önce-kişiye-sorulanlar) her biri, reddedilir ve kimseye sorulmaz.
 - `manage_app build_and_run`, bir flow'un `prepare` komutları ve projenin `cleanup` komutu reddedilir: bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz.
@@ -139,6 +140,16 @@ Android'de `capture_network` `start` `via: probe`, uygulamanın debuggable bir b
 - **Ne konur.** Bir araç çağrısının okuduğu, yani yazabildiği klasörlerdeki bir dosyadan, Mac uygulamasının penceresinin bir kişinin seçtiği bir CA'nın kopyasını tuttuğu durum klasöründeki `certificates/` içinden ya da çalışan yakalamanın kendisinden tek bir CA sertifikası. Bir anahtar, birden fazla sertifika ya da hiçbiri bir CA'nın olmayan sertifikalar tutan bir dosya reddedilir. Cihaza konan, bir çağrının adını verdiği dosya değil, kişiye sorulan sertifikadır, okunduğundan yeniden yazılarak.
 - **Nasıl geri alınır.** Önce SHA-256'sıyla yazılır ve yalnızca onunla geri alınır: `restore`'da, `none`'da, oturumun sonunda ya da bir sunucu öldükten sonra bir sonraki oturumun başında; bir simulator'da trustd'nin deposundaki kendi satırı, bir emulator'da kullanıcı deposundaki kendi dosyası. Cihazın önceden güvendiği bir CA'ya asla dokunulmaz.
 - **Nereye konur.** Bir simulator'a ve imajında root olan bir emulator'a, bir `google_apis` imajında olduğu gibi: o root, appdyno'nun yalnızca bunun için kullandığı, imajın kendi `su`'sudur. Bir telefona konmaz: yanıt orada bir kişinin ne yapacağını söyler, appdyno da hiçbir ekran kilidini ayarlamaz.
+
+## Buluttaki bir telefon
+
+BrowserStack ve TestMu kendi telefonlarını, kendi adreslerinde HTTPS üzerinden, bir hesabın anahtarlarını elinde tutana ödünç verir: [kılavuz](docs/guides/cloud-phones.tr.md).
+
+- **Anahtarlar.** Her biri için bir kullanıcı adı ve bir erişim anahtarı; ortamdan, her servisin onlara verdiği adlarla okunur, yalnızca o servise gönderilir ve hiçbir yere yazılmaz. Bir yanıt, bir log, bir rapor ve bir hata yerlerinde `•••` gösterir. Onları elinde tutan hesabı kullanabilir; bu yüzden bir işe secret olarak verin.
+- **Kim kullanabilir.** Bir modelin yönettiği bir sunucu, yalnızca onu başlatan kişi `--allow-cloud` verdiğinde; `--locked` bunu reddeder. `appdyno test` ve bir program, bir kişinin yazdığı adıyla kullanır. `--allow-devices` ve `--allow-apps` orada da her yerdeki gibi geçerlidir; build'in kimliği gönderilmeden önce okunur.
+- **Ne gönderilir.** `manage_app install` ya da `appdyno test --install` komutunun adlandırdığı tek dosya; bir çalıştırmada gitmeden önce söylenir, gittikten sonra da boyutuyla. Serviste 30 gün ya da daha uzun kalır.
+- **Ne görülür.** Servis oturumu filme alır ve filmi oturumun sayfasında tutar. appdyno ondan yazılan metni loglarının dışında bırakmasını ister; bu, metni ekrandan kaldırmaz.
+- **Ne zaman biter.** İş bitince, bir sinyalle durdurulunca, 4 dakika çağrı gelmeyince ve öldürülen bir süreçten 5 dakika sonra servisin kendisi tarafından.
 
 ## Kaydedilmiş cihaz parolası
 

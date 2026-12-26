@@ -6,6 +6,8 @@
 
 ### Added
 
+- Flows run, and an agent works, on the real phones of BrowserStack and TestMu, from a Mac or from Linux: `browserstack:Google Pixel 9-16.0` names one wherever a device is named, and `appdyno devices --cloud "pixel 16"` lists what they offer. The report, the JUnit file and the pull request's text link each phone's session there, with its video and log. A session is billed by the minute, so it begins only when a build is installed and ends with the work, after 4 minutes without a call, or at a Ctrl-C. A server that a model drives takes such a phone only with `--allow-cloud`. Measuring, network capture and most settings do not work there. See [Real phones in the cloud](docs/guides/cloud-phones.md).
+- `appdyno test --install app.apk` installs a build on each device before its files, once for each platform. It took a step of its own before the run, with `adb` or `simctl`.
 - **Select Element** (⇧⌘I) copies an element's selector with one click, whatever pane is open: the pointer marks what it is over, a toast says what was copied, and the next click touches the device again. The pointer's Copy stood only in Flow Recording, and went on copying until Touch was chosen.
 - With no device chosen the hub lists up to four to choose from: a phone that is ready, with the agent that drives it, and what is shut down, each with **Start**. With the sidebar put away it named one device alone.
 - File › **Open Recent** lists the last ten reports, HAR files and flows, a report by its project's folder. Each had to be found again by its path.

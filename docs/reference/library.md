@@ -76,6 +76,8 @@ Nothing is opened until the first call.
 
 A device named by its serial is not waited for unless you give `waitMs`. `APPDYNO_SHARE=1` does what `share: true` does, for a program that names no `share`.
 
+`browserstack:Google Pixel 9-16.0` names [a phone in the cloud](../guides/cloud-phones.md). It is billed from `manage_app` `install` until `close`, and a program needs no option for it.
+
 ### What it may do
 
 | what                                            | with no option                                                    | otherwise refused     |

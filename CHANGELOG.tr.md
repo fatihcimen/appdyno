@@ -6,6 +6,8 @@
 
 ### Eklenenler
 
+- Flow'lar BrowserStack'in ve TestMu'nun gerçek telefonlarında, Mac'ten de Linux'tan da çalışıyor, bir ajan da orada çalışabiliyor: `browserstack:Google Pixel 9-16.0`, cihaz adı istenen her yerde bir telefonu adlandırıyor, `appdyno devices --cloud "pixel 16"` sunduklarını listeliyor. Rapor, JUnit dosyası ve pull request metni, her telefonun oradaki oturumuna, videosuna ve loguna bağlantı veriyor. Oturum dakikayla ücretlenir; bu yüzden ancak bir build kurulunca başlıyor ve iş bitince, 4 dakika çağrı gelmeyince ya da Ctrl-C ile bitiyor. Bir modelin yönettiği sunucu böyle bir telefonu yalnızca `--allow-cloud` ile kullanıyor. Ölçüm, ağ yakalama ve ayarların çoğu orada çalışmıyor. Bkz. [Buluttaki gerçek telefonlar](docs/guides/cloud-phones.tr.md).
+- `appdyno test --install app.apk`, dosyalarından önce her cihaza bir build kuruyor, her platform için bir kez. Bunun için çalıştırmadan önce `adb` ya da `simctl` ile ayrı bir adım gerekiyordu.
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
 - Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
