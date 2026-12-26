@@ -175,7 +175,7 @@ final class ChangeCell: DrawnCell {
     if let change = row.place?.change {
       let ground = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - 1)
       if over == nil {
-        change.hue.withAlphaComponent(0.14).setFill()
+        change.hue.withAlphaComponent(0.06).setFill()
         ground.fill(using: .sourceOver)
       }
       change.hue.setFill()
