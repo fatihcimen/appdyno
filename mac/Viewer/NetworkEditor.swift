@@ -423,11 +423,11 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
 
   // MARK: Its time
 
-  /// Whether a person types in it: the keyboard is in a part of it, or in the window's editor of one of its fields.
+  /// Whether a person types in it, in a part of it or the window's editor for one: a closed window keeps its field.
   private var editing: Bool {
     let first = window?.firstResponder, text = first as? NSTextView
     let view = text?.isFieldEditor == true ? text?.delegate as? NSView : first as? NSView
-    return view?.isDescendant(of: self) == true
+    return window?.isVisible == true && view?.isDescendant(of: self) == true
   }
 
   /// Its holder holds it `ms` longer: the list says its new time as the holder takes it.

@@ -80,6 +80,7 @@
 
 ### Fixed
 
+- The request open in the Network window is of the capture that runs. Each capture numbers its requests from 0, and the card went on showing the last capture's request beside the new one's row, while **Copy as cURL** acted on the new one.
 - A capture an agent began goes on when a device's window is closed. The window ended whatever capture ran, also one it had not started.
 - After **Clear List**, the next capture lists its requests from the first. As many as were cleared stayed hidden in it.
 - `capture_network` finds what a WebSocket of a HAR file said, and shows its messages. `check` with `absent` passed over a socket that held the words. A form a HAR gives by its fields alone is looked in as well.
@@ -91,6 +92,8 @@
 - **Edit and Repeat** and **Copy as cURL** leave out a body that was not kept whole, and say so. One over 64 kB was sent cut. A body sent compressed is refused with a reason, where other bytes went in its place.
 - Two headers of one name in an editor are refused at the field, as only the last was sent. A header left empty is refused too, where it was left out unsaid.
 - A body with a hidden value in it, saved as HAR, still counts as whole. `check` with `absent` took it for a cut one and gave no answer.
+- A request paused while a window of its own shows it can be edited and sent there. The window stayed at "Loading content…" until the time ran out.
+- With **Show Real Values** on, the address stays whole as the list goes on, and **Copy Address** copies it as it is shown. It copied the hidden one.
 - In AI Clients, a client removed or updated while its **Test** runs keeps what was done and **Undo**. The test's words took their place.
 - **Views** reads the screen a measure ended on. It stayed at "Not read while a measure runs" until the screen changed.
 - In Tools, a dashboard that was written showed two buttons named Open. The one that writes it is **Create** now. A run that took no second no longer says "0 s", and a pool being read shows a spinner.

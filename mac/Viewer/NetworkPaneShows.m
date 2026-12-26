@@ -137,7 +137,13 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
 
 /// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.
 - (void)sifted {
+  NSArray *found = _found;
   [self seek];
+  // nothing is looked for in what was kept of a capture any more: what a search found past its list goes with it
+  if (_found != found) {
+    [self keepChosen];
+    [self showTold];
+  }
   [self relist];
   [self layOut];
   [self showDetail:_list.selected.key];

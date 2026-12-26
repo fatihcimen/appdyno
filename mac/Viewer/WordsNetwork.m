@@ -121,6 +121,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"No response yet", "Henüz yanıt yok"},
     {"Already open in this window", "Zaten bu pencerede açık"},
     {"Copied without headers or body. They were not saved.", "Başlıklar ve gövde olmadan kopyalandı. Bunlar kaydedilmemişti."},
+    {"Copied without the body. It was not saved as it was sent.", "Gövde olmadan kopyalandı. Gövde, gönderildiği haliyle kaydedilmemişti."},
     // a capture this window stopped, which it keeps whole
     {"This capture has ended. You can still read, compare, copy and save its requests.", "Yakalama bitti. İsteklerini okuyabilir, karşılaştırabilir, kopyalayabilir ve kaydedebilirsiniz."},
     {"You can still copy. Mocking, pausing and repeating require an active capture.", "Kopyalama hâlâ çalışır. Sahtelemek, duraklatmak ve yinelemek için etkin bir yakalama gerekir."},

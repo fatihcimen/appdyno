@@ -151,6 +151,8 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   BOOL _closing;
   /// What was last asked of the parent for a person's words, and the wait after their last key.
   NSString *_soughtKey;
+  /// What was looked for last in a file or in what was kept of a capture, once it was answered.
+  NSString *_foundKey;
   NSTimer *_seeking;
   /// What the parent found in the headers and bodies for the words it was asked: for each word, the part that holds it by
   /// the request's key; how many requests a file left a body out of, and how many a capture keeps only in part.
@@ -261,6 +263,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)findChosen:(NSMenuItem *)item;
 /// A capture that takes rules, a speed and bodies runs: the probe's, or appdyno's proxy's.
 @property(nonatomic, readonly) BOOL probing;
+/// Whether a socket's messages can be read: of that capture, of one stopped and kept, or of a file.
+@property(nonatomic, readonly) BOOL holdsMessages;
 /// Whether a control of the pane's menu acts now: all while the probe's capture runs, Save HAR and Clear List on one kept.
 - (BOOL)acts:(NSString *)name;
 /// The request listed by that key, where it is.
@@ -347,6 +351,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)requestClosed:(NSString *)key;
 /// The request that key names, as its own window has it where the list no longer does.
 - (nullable NSDictionary *)openedEntry:(nullable NSString *)key;
+/// A request's address as its card shows it: with real values shown its parts have it whole, and the list never.
+- (NSString *)addressShown:(nullable NSString *)key;
 /// The windows open, each by its request's key.
 @property(nonatomic, readonly) NSDictionary<NSString *, NSWindow *> *requestWindows;
 @end
@@ -398,6 +404,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// The list by a filter that changed, what a person had chosen and where they stood kept for when it lets them back.
 - (void)relist;
 - (void)forgetSearch;
+/// What a search found past the list, and how many it says match.
+- (void)takeFound:(NSDictionary *)m;
 /// Whether each word is in what the row says or in a part of its request, which its aside then names.
 - (BOOL)finds:(MVRow *)row words:(NSArray<NSString *> *)words;
 - (NSView *)makeNone;
@@ -420,6 +428,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// The parent read the file, or could not: a window of a file alone says why where its list would stand.
 - (void)heardOfFile:(NSDictionary *)m;
 - (void)showHar:(nullable NSString *)har;
+/// Nothing listed, chosen, kept or asked for in the source before is any of the one the list has from here on.
+- (void)forgetSource;
 - (void)showHarList:(NSDictionary *)m;
 @end
 

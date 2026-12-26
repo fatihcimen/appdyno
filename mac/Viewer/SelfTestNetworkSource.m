@@ -50,6 +50,8 @@ static void checkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"source: its note and its Actions say what it still does, and claim nothing it does as lost", [pane.note hasPrefix:MVWord(@"This capture has ended. You can still read, compare, copy and save its requests.")] && [actions.toolTip isEqual:MVWord(@"You can still copy. Mocking, pausing and repeating require an active capture.")], [NSString stringWithFormat:@"%@ | %@", pane.note, actions.toolTip]);
   // a capture an agent stopped is not kept: nothing of it is copied but its address
   ended(pane, NO);
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
+  MVPump(0.1);
   MVCheck(@"source: one that was not kept copies an address alone, and says why", [whyOf(pane, @"networkCurl") isEqual:needs] && !whyOf(pane, @"networkCopyUrl"), whyOf(pane, @"networkCurl"));
 }
 

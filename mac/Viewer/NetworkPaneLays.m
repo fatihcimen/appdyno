@@ -25,7 +25,7 @@
   // what narrows a list stands over it, and over one that it left empty
   _scope.hidden = !any;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
-  _filter.looksInside = self.ofFile || (_capturing && _keeps);
+  _filter.looksInside = _keeps;
   _filter.enabled = any || _filter.narrows;
   // nothing is sent once the capture is over: what was written of a new request is there in the next one
   if (!self.probing) [_detailView leaveNew];

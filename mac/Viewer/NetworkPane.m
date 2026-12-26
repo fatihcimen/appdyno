@@ -239,7 +239,9 @@ static NSArray<NSString *> *namesOf(id said) {
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
-    MVToast(_copyIn ?: _home, MVWord(_keeps ? @"Copied" : @"Copied without headers or body. They were not saved."), nil, nil);
+    MVToast(_copyIn ?: _home, MVWord(!_keeps ? @"Copied without headers or body. They were not saved." : m[@"bodiless"] ? @"Copied without the body. It was not saved as it was sent."
+                                                                                                                        : @"Copied"),
+            nil, nil);
     return;
   }
   // a rule made of a request opens in its form, for a person to set; and which requests the form's rule would take
@@ -251,6 +253,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"inside"] isKindOfClass:NSArray.class] && !m[@"capturing"]) return [self showInside:m];
   // what is kept, told by itself as it changes: the list and all that is said of its capture stand
   if (m[@"pins"] && !m[@"capturing"]) return [self showPins:m];
+  BOOL hadHar = _har != nil, hadFile = self.ofFile;
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
@@ -278,7 +281,8 @@ static NSArray<NSString *> *namesOf(id said) {
   if (m[@"capturing"]) _own = capturing && [m[@"own"] boolValue];
   if (capturing) _wasProbe = NO;
   else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"] || [m[@"own"] boolValue];
-  if (_capturing && !capturing) _stopped = NSDate.date;
+  BOOL ended = _capturing && !capturing;
+  if (ended) _stopped = NSDate.date;
   if (!capturing && _real) self.real = NO;
   // one an agent stopped and began again between two reads is told by its time alone
   NSNumber *since = [m[@"since"] isKindOfClass:NSNumber.class] ? m[@"since"] : nil;
@@ -287,18 +291,16 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"app"] isKindOfClass:NSString.class]) _app = m[@"app"];
   else if (began) _app = nil;
   _capturing = capturing;
-  // a capture that begins is looked in anew for what the filter holds; it numbers its requests anew, so what a window
-  // of its own showed is no request of it, nor is any the list has of the one before
   if (capturing) _unstarted = nil;
   if (began) {
     _listed = NO;
-    _soughtKey = _insideFor = nil;
-    _inside = nil;
-    _told = _found = @[];
-    _matched = nil;
-    _counts = nil;
+    [self forgetSource];
+  }
+  // what the filter holds is looked for anew in a capture that begins, in the one a file stood over, and in what was
+  // kept of one that ended: the search of it while it ran ended with it
+  if (began || (m[@"capturing"] && (hadHar || hadFile != self.ofFile))) {
+    _soughtKey = _insideFor = _foundKey = nil;
     [self seek];
-    [self closeRequests];
   }
   _since = since ? [NSDate dateWithTimeIntervalSince1970:since.doubleValue / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
@@ -306,8 +308,8 @@ static NSArray<NSString *> *namesOf(id said) {
   // what the parent found past the latest comes with them, and the whole counted
   if ([m[@"entries"] isKindOfClass:NSArray.class]) {
     _told = m[@"entries"];
-    _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
-    _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
+    // one that ended is told without a search: what the last found stands till what was kept of it is looked in
+    if (!ended || m[@"found"]) [self takeFound:m];
     _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;
     [self takePins:m];
   } else if (!capturing && !m[@"was"]) {
@@ -319,17 +321,20 @@ static NSArray<NSString *> *namesOf(id said) {
   }
   [self searched:m];
   // the list is the latest of what the capture holds, and says so where it holds more
-  NSUInteger ended = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
-                              return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
-                            }]]
-                         .count;
+  NSUInteger done = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
+                             return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
+                           }]]
+                        .count;
   // what is under way, a held request among it, is in the list and counted with it: the parent's total is what ended
   NSUInteger flying = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
                                return [e isKindOfClass:NSDictionary.class] && [e[@"inFlight"] boolValue];
                              }]]
                           .count;
-  _total = ([m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended) + flying;
-  _latest = _total > ended + flying && ended > 0 ? ended + flying : 0;
+  // an end told by itself leaves the list, and with it how many it is the latest of
+  if (m[@"entries"] || !_told.count) {
+    _total = ([m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : done) + flying;
+    _latest = _total > done + flying && done > 0 ? done + flying : 0;
+  }
   if ([m[@"entries"] isKindOfClass:NSArray.class]) [self keepChosen];
   [self showTold];
   [self keepTime];

@@ -1,6 +1,7 @@
 // What a person does in the Network pane: starts and stops a capture, chooses what it keeps and shows, and acts on the
 // capture and on one request, each by the name the parent takes it by.
 #import "Defaults.h"
+#import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "Open.h"
 #import "Place.h"
@@ -23,6 +24,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   return !_har && ([_capturing isEqual:@"probe"] || (_capturing && _own));
 }
 
+- (BOOL)holdsMessages {
+  return self.probing || _har || _kept;
+}
+
 - (BOOL)acts:(NSString *)name {
   return self.probing || (_kept && !_har && ([name isEqual:@"networkSave"] || [name isEqual:@"networkClear"]));
 }
@@ -34,13 +39,13 @@ static NSString *const kBodiesKept = @"networkBodies";
   return at == NSNotFound ? nil : _entries[at];
 }
 
-/// A socket's or a stream's messages, asked of the op while its tab shows and a capture that keeps them runs: again as
-/// more come, as its row counts them, and as a person's words change.
+/// A socket's or a stream's messages, asked of the op while its tab shows, of the capture, of one that was stopped and
+/// kept, or of a file: again as more come, as its row counts them, and as a person's words change.
 - (void)followMessages {
   NSString *key = _list.selected.key;
   NSDictionary *e = [self entryOf:key];
   // what was asked of one shown before is asked again when it is shown again: the card forgot it as another was chosen
-  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || ![_detailView.tab isEqual:@"networkMessages"]) {
+  if (!self.holdsMessages || ![e[@"kind"] isKindOfClass:NSString.class] || ![_detailView.tab isEqual:@"networkMessages"]) {
     _messagesAsked = nil;
     return;
   }
@@ -177,7 +182,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSSet<NSString *> *chosen = [NSSet setWithArray:_list.selectedKeys];
   NSMutableArray<NSString *> *lines = [NSMutableArray array];
   for (MVRow *row in _list.shown)
-    if (row.key && [chosen containsObject:row.key]) [lines addObject:[row.entry[@"url"] description] ?: @""];
+    if (row.key && [chosen containsObject:row.key]) [lines addObject:[self addressShown:row.key]];
   if (!lines.count) return;
   MVCopyText([lines componentsJoinedByString:@"\n"], MVPlaceBoard());
   MVToast(_home, MVWord(@"Copied"), nil, nil);
@@ -257,7 +262,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name isEqual:@"networkPin"]) return [self turnKept:all];
   if ([name isEqual:@"networkSaveSome"]) return [self saveSome:all on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
-    MVCopyText(url.absoluteString ?: @"", MVPlaceBoard());
+    MVCopyText([self addressShown:key], MVPlaceBoard());
     MVToast(window, MVWord(@"Copied"), nil, nil);
     return;
   }
@@ -266,10 +271,8 @@ static NSString *const kBodiesKept = @"networkBodies";
     return;
   }
   if ([name isEqual:@"networkHideHost"]) {
-    // the host as its column says it, which is what a row is judged by
-    NSString *host = url.host;
-    for (MVRow *row in _allRows)
-      if ([row.key isEqual:key]) host = [_list hostOf:row];
+    // the host as its column says it, which is what a row is judged by, of a request the list has no more too
+    NSString *host = e ? MVNetworkHostOf(MVNetworkRow(e, 0)) : nil;
     if (!host.length) return;
     [_filter.narrow.hidden addObject:host];
     [_filter changed:nil];
