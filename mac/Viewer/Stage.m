@@ -134,7 +134,7 @@
   if ([op isEqual:@"touchAt"]) return [_window.overlay showTouchAtX:[m[@"x"] doubleValue] y:[m[@"y"] doubleValue] agent:[m[@"agent"] boolValue]];
   if ([op isEqual:@"copied"]) return MVCopyImage(m[@"file"]);
   if ([op isEqual:@"copyText"]) {
-    [_window endSelecting];
+    if ([m[@"picked"] boolValue]) [_window endSelecting];
     return MVCopyText(m[@"text"] ?: @"", MVPlaceBoard());
   }
   if ([op isEqual:@"poke"]) return [self poke:m];
