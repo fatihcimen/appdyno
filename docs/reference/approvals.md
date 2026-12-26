@@ -6,18 +6,19 @@ Which calls wait for a person's yes, how the question reaches them, and which fl
 
 ## What asks
 
-| the call                                                                                          | why it asks                                                          | the flag that allows it ahead |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------- |
-| uninstalling an app, clearing or replacing its data, revoking a permission, emptying the keychain | it loses data. [The whole list](tools.md#what-asks-the-person-first) | `--allow-data-loss`           |
-| the device's own power, emergency and erase controls                                              | they act on the device itself                                        | `--allow-power`               |
-| placing a call, and typing in a phone app                                                         | it costs money or reaches a person                                   | `--allow-power`               |
-| a language other than English or Turkish for the whole device                                     | the controls above could no longer be known by their words           | `--allow-power`               |
-| `inspect_app` `ax_press` on an iPhone                                                             | it presses by words alone, with no place on the screen               | `--allow-power all`           |
-| `debug_app` `evaluate`, and `break` with `when`                                                   | it runs code in the app, once for each debugger                      | `--allow-data-loss`           |
-| `manage_app` `build_and_run`, a flow's `prepare` step                                             | it runs a project's own scripts on this Mac                          | `--allow-build`               |
-| a link by a scheme the selected app does not take                                                 | it may open anything                                                 | `--allow-urls`                |
-| `capture_network` `send`, but GET, HEAD and OPTIONS                                               | a server may act on it twice                                         | `--allow-urls`                |
-| `set_device` `certificate`                                                                        | whoever holds its key can read what apps send                        | none: it asks each time       |
+| the call                                                                                          | why it asks                                                                 | the flag that allows it ahead |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
+| uninstalling an app, clearing or replacing its data, revoking a permission, emptying the keychain | it loses data. [The whole list](tools.md#what-asks-the-person-first)        | `--allow-data-loss`           |
+| the device's own power, emergency and erase controls                                              | they act on the device itself                                               | `--allow-power`               |
+| placing a call, and typing in a phone app                                                         | it costs money or reaches a person                                          | `--allow-power`               |
+| a language other than English or Turkish for the whole device                                     | the controls above could no longer be known by their words                  | `--allow-power`               |
+| `inspect_app` `ax_press` on an iPhone                                                             | it presses by words alone, with no place on the screen                      | `--allow-power all`           |
+| `debug_app` `evaluate`, and `break` with `when`, on an iPhone                                     | it runs code in the app, once for each debugger                             | `--allow-data-loss all`       |
+| the same on a simulator                                                                           | its app is a program of this Mac, and the code reads and changes files here | `--allow-build`               |
+| `manage_app` `build_and_run`, a flow's `prepare` step                                             | it runs a project's own scripts on this Mac                                 | `--allow-build`               |
+| a link by a scheme the selected app does not take                                                 | it may open anything                                                        | `--allow-urls`                |
+| `capture_network` `send`, but GET, HEAD and OPTIONS                                               | a server may act on it twice                                                | `--allow-urls`                |
+| `set_device` `certificate`                                                                        | whoever holds its key can read what apps send                               | none: it asks each time       |
 
 These flags are given by a person, where the server is registered. No argument, step or file of a tool stands for a yes.
 

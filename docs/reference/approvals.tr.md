@@ -6,18 +6,19 @@ Hangi çağrılar bir kişinin evet demesini bekler, soru ona nasıl ulaşır ve
 
 ## Neler sorulur
 
-| çağrı                                                                                                         | neden sorar                                                               | önceden izin veren bayrak |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------- |
-| bir uygulamayı kaldırmak, verisini silmek ya da değiştirmek, bir izni geri almak, anahtar zincirini boşaltmak | veri kaybettirir. [Listenin tamamı](tools.tr.md#önce-kişiye-sorulanlar)   | `--allow-data-loss`       |
-| cihazın kendi güç, acil durum ve silme kontrolleri                                                            | cihazın kendisine etki ederler                                            | `--allow-power`           |
-| arama yapmak ve bir telefon uygulamasında yazmak                                                              | para tutar ya da bir kişiye ulaşır                                        | `--allow-power`           |
-| bütün cihaz için İngilizce ve Türkçe dışında bir dil                                                          | yukarıdaki kontroller artık sözcükleriyle tanınamaz                       | `--allow-power`           |
-| bir iPhone'da `inspect_app` `ax_press`                                                                        | ekranda bir yeri olmadan, yalnızca sözcüklerle basar                      | `--allow-power all`       |
-| `debug_app` `evaluate` ve `when` ile `break`                                                                  | uygulamanın içinde kod çalıştırır; her hata ayıklayıcı için bir kez sorar | `--allow-data-loss`       |
-| `manage_app` `build_and_run`, bir flow'un `prepare` adımı                                                     | bir projenin kendi betiklerini bu Mac'te çalıştırır                       | `--allow-build`           |
-| seçili uygulamanın almadığı şemada bir bağlantı                                                               | herhangi bir şeyi açabilir                                                | `--allow-urls`            |
-| GET, HEAD ve OPTIONS dışında `capture_network` `send`                                                         | bir sunucu işi iki kez yapabilir                                          | `--allow-urls`            |
-| `set_device` `certificate`                                                                                    | anahtarını tutan herkes uygulamaların gönderdiğini okuyabilir             | yok: her seferinde sorar  |
+| çağrı                                                                                                         | neden sorar                                                                     | önceden izin veren bayrak |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------- |
+| bir uygulamayı kaldırmak, verisini silmek ya da değiştirmek, bir izni geri almak, anahtar zincirini boşaltmak | veri kaybettirir. [Listenin tamamı](tools.tr.md#önce-kişiye-sorulanlar)         | `--allow-data-loss`       |
+| cihazın kendi güç, acil durum ve silme kontrolleri                                                            | cihazın kendisine etki ederler                                                  | `--allow-power`           |
+| arama yapmak ve bir telefon uygulamasında yazmak                                                              | para tutar ya da bir kişiye ulaşır                                              | `--allow-power`           |
+| bütün cihaz için İngilizce ve Türkçe dışında bir dil                                                          | yukarıdaki kontroller artık sözcükleriyle tanınamaz                             | `--allow-power`           |
+| bir iPhone'da `inspect_app` `ax_press`                                                                        | ekranda bir yeri olmadan, yalnızca sözcüklerle basar                            | `--allow-power all`       |
+| bir iPhone'da `debug_app` `evaluate` ve `when` ile `break`                                                    | uygulamanın içinde kod çalıştırır; her hata ayıklayıcı için bir kez sorar       | `--allow-data-loss all`   |
+| aynısı bir simulator'da                                                                                       | uygulaması bu Mac'in bir programıdır, kod buradaki dosyaları okur ve değiştirir | `--allow-build`           |
+| `manage_app` `build_and_run`, bir flow'un `prepare` adımı                                                     | bir projenin kendi betiklerini bu Mac'te çalıştırır                             | `--allow-build`           |
+| seçili uygulamanın almadığı şemada bir bağlantı                                                               | herhangi bir şeyi açabilir                                                      | `--allow-urls`            |
+| GET, HEAD ve OPTIONS dışında `capture_network` `send`                                                         | bir sunucu işi iki kez yapabilir                                                | `--allow-urls`            |
+| `set_device` `certificate`                                                                                    | anahtarını tutan herkes uygulamaların gönderdiğini okuyabilir                   | yok: her seferinde sorar  |
 
 Bu bayrakları bir kişi, sunucunun kaydedildiği yerde verir. Bir aracın hiçbir argümanı, adımı ya da dosyası evet yerine geçmez.
 

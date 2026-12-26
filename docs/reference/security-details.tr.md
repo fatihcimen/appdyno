@@ -26,16 +26,17 @@ Simulator'ın yardımcısı için yapılan istek, herkese açık bir dosyanın i
 
 ## Ne dinler, kimi kabul eder
 
-| parça                         | nerede dinler                                       | kim girebilir                                                                                      |
-| ----------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| MCP sunucusu                  | hiçbir yerde: stdio üzerinden konuşur               | onu başlatan istemci                                                                               |
-| `--http`                      | bu Mac'in loopback'i                                | token'ı taşıyan ve yabancı `Origin` taşımayan bir istek; token sabit sürede karşılaştırılır        |
-| Android ajanı                 | cihazda soyut bir unix soketi; ona adb ile ulaşılır | kendi başlatma token'ını taşıyan bir bağlantı                                                      |
-| simulator'daki runner         | bu Mac'te `127.0.0.1`                               | kendi başlatma token'ını taşıyan bir bağlantı                                                      |
-| iPhone'daki runner            | telefonun loopback'i; ona USB üzerinden ulaşılır    | kendi başlatma token'ını taşıyan bir bağlantı. Eşleştirilmiş bir telefon için bkz. [Wi-Fi](#wi-fi) |
-| bir emulator'ın görüntüsü     | o emulator'ın kendi gRPC portu                      | yalnızca sizin kullanıcınızın okuyabildiği bir dosyada duran token'ını taşıyan                     |
-| bir ağ yakalamasının proxy'si | yakalama sürerken bu Mac'in loopback'i              | bkz. [ağ proxy'si](#appdynonun-ağ-proxysi)                                                         |
-| Wi-Fi üzerinden iPhone kartı  | kart açıkken bu Mac'in tek bir adresi               | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
+| parça                             | nerede dinler                                                    | kim girebilir                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| MCP sunucusu                      | hiçbir yerde: stdio üzerinden konuşur                            | onu başlatan istemci                                                                               |
+| `--http`                          | bu Mac'in loopback'i                                             | token'ı taşıyan ve yabancı `Origin` taşımayan bir istek; token sabit sürede karşılaştırılır        |
+| Android ajanı                     | cihazda soyut bir unix soketi; ona adb ile ulaşılır              | kendi başlatma token'ını taşıyan bir bağlantı                                                      |
+| simulator'daki runner             | bu Mac'te `127.0.0.1`                                            | kendi başlatma token'ını taşıyan bir bağlantı                                                      |
+| iPhone'daki runner                | telefonun loopback'i; ona USB üzerinden ulaşılır                 | kendi başlatma token'ını taşıyan bir bağlantı. Eşleştirilmiş bir telefon için bkz. [Wi-Fi](#wi-fi) |
+| bir emulator'ın görüntüsü         | o emulator'ın kendi gRPC portu                                   | yalnızca sizin kullanıcınızın okuyabildiği bir dosyada duran token'ını taşıyan                     |
+| bir ağ yakalamasının proxy'si     | yakalama sürerken bu Mac'in loopback'i                           | bkz. [ağ proxy'si](#appdynonun-ağ-proxysi)                                                         |
+| komut satırının hata ayıklayıcısı | bir uygulamada hata ayıklanırken geçici bir klasördeki bir soket | yalnızca sizin kullanıcınız                                                                        |
+| Wi-Fi üzerinden iPhone kartı      | kart açıkken bu Mac'in tek bir adresi                            | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
 
 Android ajanı shell kullanıcısı olarak çalışır. Pencerenin görüntüleyicisi token'ını standart girdisinden alır; böylece token süreç listesinde görünmez.
 
@@ -163,8 +164,21 @@ Bu Mac'teki bir istemcinin soramadığı yerde Mac uygulaması, Bir Kez İzin Ve
 - Yalnızca [bir aracın yazdığı klasörlerin](#dosya-okumak-ve-yazmak) içindeki bir projeyi derler.
 - `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), `connect` için de `allowBuild: true`, sormadan derlemesine izin verir: yine yalnızca orada, `--allow-apps` altında ise hiç.
 - `--allow-data-loss` ve `--allow-power` buna izin vermez. Onlar bir cihaza ne olabileceğini söyler, bu Mac'te neyin çalışabileceğini değil.
+- `--allow-build`, bir simulator'ın uygulamasındaki bir ifadeye de önceden izin verir: bkz. [Hata ayıklayıcı](#hata-ayıklayıcı).
 
 Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow` sorar, `appdyno test` onları sormadan çalıştırır. `fresh clear` bir uygulamanın verisini boşaltır: `run_flow` sorar, `appdyno test` bunu söyler ve yapar.
+
+## Hata ayıklayıcı
+
+`debug_app`, hata ayıklama için derlenmiş bir uygulamaya Xcode'un kendi hata ayıklayıcısı LLDB'yi takar. `--allow-apps` onu da öteki çağrılar gibi sınırlar.
+
+- **Ne okur.** Uygulamanın durduğu yerdeki değişkenlerin değerlerini, ne olurlarsa olsunlar. `APPDYNO_SECRETS`'ta listelenen bir değer gizlenir, kimlik bilgisine benzeyen de öyle. Bir değişkendeki başka her parola, token ya da ad olduğu gibi gösterilir.
+- **Ne çalıştırır.** `evaluate` ve `when` ile `break`, ajanınızın kodunu uygulamanın içinde çalıştırır. LLDB'nin kendi komutları orada kabul edilmez, çünkü biri bu Mac'te bir kabuk açar.
+- **Bir simulator'da bu kod bu Mac'te çalışır.** Bir simulator'ın uygulaması bu Mac'in bir sürecidir ve onu container'ında tutan bir şey yoktur: bir testte bir ifade, container'ın dışındaki bir dosyayı okudu ve yazdı. Bu yüzden [dosya okuma ve yazma](#dosya-okumak-ve-yazmak) sınırları onu tutmaz.
+- **Kim izin verir.** Bir kişi, her hata ayıklayıcı için bir kez. Evet o hata ayıklayıcıyla biter, başka bir uygulama ya da cihaz için geçmez. Önceden, bir projenin derlemesinde olduğu gibi, bir simulator'da `--allow-build`, bir iPhone'da `--allow-data-loss all` izin verir. `--locked` reddeder.
+- **Diskte ne bırakır.** Hangi uygulamada, hangi sürecin hata ayıkladığını ve uygulamanın durduğu breakpoint'i, durum klasörünün `debug/` klasöründe. Hiçbir değer ve uygulamanın hiçbir sözü orada durmaz.
+- **Komut satırında** hata ayıklayıcıyı komutlar arasında kendi süreci tutar. Yalnızca sizin kullanıcınızın açabildiği geçici bir klasördeki bir soketi dinler.
+- **Öldürülen bir sunucu hiçbir uygulamayı durmuş bırakmaz.** Hata ayıklayıcının yanındaki küçük bir süreç sunucunun gittiğini görür, hata ayıklayıcıyı kapatır ve uygulamayı yeniden çalıştırır.
 
 ## Wi-Fi
 

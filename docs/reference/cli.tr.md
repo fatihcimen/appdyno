@@ -192,13 +192,13 @@ Sunucu neye dokunabilir:
 
 Kişiye sorulmadan ne yapılabilir:
 
-| seçenek                     | değişken                            | ne yapar                                                                                          |
-| --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | veri kaybettiren işlemler: `virtual` ile simulator'larda ve emulator'larda, `all` ile her cihazda |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | sistemin güç, acil durum ve silme denetimleri, aynı iki değerle                                   |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run`                        |
-| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                               |
-| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                |
+| seçenek                     | değişken                            | ne yapar                                                                                                                                             |
+| --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | veri kaybettiren işlemler: `virtual` ile simulator'larda ve emulator'larda, `all` ile her cihazda                                                    |
+| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | sistemin güç, acil durum ve silme denetimleri, aynı iki değerle                                                                                      |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | bu Mac'te çalışan: sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run` ve bir simulator'ın uygulamasında `debug_app evaluate` |
+| `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                                                                                  |
+| `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                                                                   |
 
 CI'da `virtual` kullanın. `all` gerçek telefonları da kapsar: `--allow-power all` ile bir telefonun kapatma, acil arama ya da silme ekranındaki bir dokunuş kimseye sorulmadan yapılır. Onu yalnızca içinde ihtiyacınız olan bir şey bulunmayan bir test telefonunda verin.
 

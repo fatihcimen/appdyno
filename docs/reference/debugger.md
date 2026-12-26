@@ -68,7 +68,9 @@ A crash needs no breakpoint: while a debugger is on the app, it stops at the lin
 | `continue`               | the app runs on, its breakpoints stay                                              |
 | `detach`                 | the debugger goes, and the app runs on                                             |
 
-`evaluate` and `--when` run code in your app, which can change or send what it holds. A person is asked once for each debugger, `--allow-data-loss` allows it ahead, and `--locked` refuses it: see [What asks the person first](approvals.md).
+`evaluate` and `--when` run code in your app, which can change or send what it holds. A simulator's app runs on this Mac, so there the code can also read and change this Mac's files as you can.
+
+A person is asked once for each debugger. `--allow-build` allows it ahead on a simulator, `--allow-data-loss all` on an iPhone, and `--locked` refuses it: see [What asks the person first](approvals.md) and [Security in detail](security-details.md#the-debugger).
 
 ## While the app is stopped
 
