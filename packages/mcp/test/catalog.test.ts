@@ -116,10 +116,10 @@ it('counts the tools as they are on each page that says how many there are now',
   // an upgrade guide and a table of clients tried say how many there were then, and `run_steps` how many it takes
   const now = [
     ...['README.md', 'docs/README.md', 'docs/reference/tools.md'].flatMap((p) =>
-      said(p, /(?<!to )(\d+) tools\b/g),
+      said(p, /(?<!to |\d)(\d+) tools\b/g),
     ),
     ...['README.tr.md', 'docs/README.tr.md', 'docs/reference/tools.tr.md'].flatMap((p) =>
-      said(p, /(?<!en çok )(\d+) ara(?:ç|cın)/g),
+      said(p, /(?<!en çok |\d)(\d+) ara(?:ç|cın)/g),
     ),
     ...['docs/guides/clients.md', 'docs/guides/clients.tr.md'].flatMap((p) =>
       said(p, /its server started, lists (\d+) tools/g),
