@@ -2,24 +2,37 @@
 // it was measured said as it draws.
 import AppKit
 
-private let rowHigh = 36.0, rowInset = 10.0, markSize = 15.0, markWide = 20.0
+private let rowHigh = 36.0, rowInset = 10.0, markSize = 15.0, markWide = 20.0, arrowSize = 10.0, plateIn = 2.0
+
+/// Its plate stands off the edges of the card it is a row of, whose corners are rounder than its own.
+private final class MeasureButton: MVBarButton {
+  override var pointerPlate: NSRect { bounds.insetBy(dx: plateIn, dy: plateIn) }
+}
 
 /// One of the measures, by the name the parent takes it by.
 @MainActor func perfRowButton(_ name: String, _ target: Any?) -> NSButton {
   // its size is its row's: `NSButton(title:target:action:)` would size it by the system's cell first
-  let button = MVBarButton(frame: .zero)
+  let button = MeasureButton(frame: .zero)
   button.title = ""
   button.target = target as AnyObject?
   button.action = #selector(MVWindow.control)
   button.identifier = .init(name)
   button.setAccessibilityLabel(MVControlTitle(name))
   button.isBordered = false
+  button.answersPointer = true
   let mark = MVInk(symbol: MVControlSymbol(name), color: MVAccent(), size: markSize)
   let row = NSStackView(views: [mark, MVText(MVControlTitle(name), .body)])
   row.spacing = 8
   row.translatesAutoresizingMaskIntoConstraints = false
   button.addSubview(row)
+  // words on a card alone read as words: what ends them says that they go somewhere
+  let arrow = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: arrowSize)
+  arrow.translatesAutoresizingMaskIntoConstraints = false
+  button.addSubview(arrow)
   NSLayoutConstraint.activate([
+    arrow.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -rowInset),
+    arrow.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+    row.trailingAnchor.constraint(lessThanOrEqualTo: arrow.leadingAnchor, constant: -rowInset),
     button.heightAnchor.constraint(equalToConstant: rowHigh),
     mark.widthAnchor.constraint(equalToConstant: markWide),
     row.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: rowInset),
