@@ -4,7 +4,8 @@ import { CATALOG, DELIVER, DISCOUNTS, priceOf } from '../../shop.ts';
 import Bag from './Bag.astro';
 import Cups from './Cups.astro';
 import Till from './Till.astro';
-import { GROUNDS, SHOP_ICON } from './icons.ts';
+import { APPS, SHOP_ICON } from './icons.ts';
+import Sign from './Sign.astro';
 
 interface Props {
   shop: HomeWords['shop'];
@@ -84,7 +85,7 @@ const goods = CATALOG;
 
       <div class="screen home" data-is="dead" tabindex="-1" hidden>
         <div class="icons">
-          {GROUNDS.map((ground) => <span aria-hidden="true" style={`background:${ground}`} />)}
+          {APPS.map((app) => <Sign {...app} />)}
           <button type="button" class="app" data-on="open" aria-label={shop.open}>
             <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={SHOP_ICON}></path></svg></span>
             <span class="name">Shop</span>
@@ -310,7 +311,6 @@ const goods = CATALOG;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px 14px;
   }
-  .icons > span,
   .tile {
     aspect-ratio: 1;
     border-radius: 24%;

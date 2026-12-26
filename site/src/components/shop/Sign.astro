@@ -1,0 +1,31 @@
+---
+interface Props {
+  /** The square's colour. */
+  ground: string;
+  /** The drawing on it, a path in a box of 24. */
+  sign: string;
+  /** The drawing's own colour. */
+  ink?: string;
+}
+const { ground, sign, ink = '#fff' } = Astro.props;
+---
+
+{/* a small square picture: an app's icon, or a thing for sale */}
+<span class="sign" style={`background:${ground};color:${ink}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={sign}></path></svg></span>
+
+<style>
+  .sign {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 24%;
+  }
+  svg {
+    width: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

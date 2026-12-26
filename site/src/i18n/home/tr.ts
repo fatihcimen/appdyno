@@ -4,11 +4,11 @@ import type { HomeWords } from './en.ts';
 export const tr: HomeWords = {
   hero: {
     title: 'Yapay zekâ ajanınıza bir telefon verin.',
-    sub: 'iOS ya da Android uygulamanızı denemesini isteyin. Simulator’da ya da gerçek telefonda adım adım gezer, neyin neden bozulduğunu gösterir, geriye bir test bırakır.',
+    sub: 'iOS ya da Android uygulamanızı denemesini isteyin. Simulator’da ya da gerçek telefonda adım adım gezer, neyin neden bozulduğunu gösterir, size de bir test bırakır.',
     route: '{names} kullanıyorsanız bunu terminale yapıştırın:',
     mac: 'Mac uygulamasını indirin',
     macNeeds:
-      'Ücretsiz ve açık kaynak. Mac uygulaması Apple silicon ve macOS 13.5 ya da daha yenisini ister.',
+      'Ücretsiz ve açık kaynak. Mac uygulaması için Apple silicon ve macOS 13.5 ya da üzeri gerekir.',
   },
   shop: {
     name: 'Denemeniz için örnek mağaza',
@@ -17,9 +17,13 @@ export const tr: HomeWords = {
     slips: {
       start: ['Hadi, bozun.', 'Sepete üç paket kahve çekirdeği koyup siparişi verin.'],
       cart: ['Sepette {count} ürün var.', 'Aynı üründen üç tane olunca iş ilginçleşiyor.'],
-      ready: ['Üç oldu. Harika.', 'Şimdi sepeti açın, ödemeye geçin ve siparişi verin.'],
+      ready: ['Üç oldu.', 'Şimdi sepeti açın, ödemeye geçin ve siparişi verin.'],
       placed: ['{price}. Bu sorunsuz geçti.', 'Şimdi aynı üründen üç paket deneyin.'],
       dead: ['Bozdunuz!', 'İndirim listesi aynı üründen üç tane beklemiyordu, uygulama çöktü.'],
+      mended: [
+        'Düzeldi. Bir daha deneyin.',
+        'Aynı üç paket kahve çekirdeğini alıp siparişi verin.',
+      ],
       fixed: ['{price} ve hâlâ ayakta.', 'Aynı üç paket, bu kez düzeltmeyle.'],
     },
     watch: 'Şimdi bir ajan bulsun, izleyin',
@@ -29,9 +33,9 @@ export const tr: HomeWords = {
     title: 'Elle yedi dokunuş. Ajanla tek cümle.',
     sub: 'Aynı hatayı bu kez bir ajan buluyor. iPhone simulator’ında kaydedilmiş gerçek bir çalıştırma, her çağrı süresiyle.',
     prompt: 'dev.appdyno.shop’u aç, üç paket kahve çekirdeği al ve neyin bozulduğunu söyle.',
-    asked: 'Siz istediniz',
-    did: 'O yaptı',
-    sum: '{calls} çağrı',
+    asked: 'Sizin isteğiniz',
+    did: 'Ajanın yaptıkları',
+    sum: 'Çökmeye kadar {calls} çağrı',
     notes: {
       ask: [
         'Kendi cümlenizle söyleyin',
@@ -39,11 +43,11 @@ export const tr: HomeWords = {
       ],
       act: [
         'Dokunur, sonra bakar',
-        'Her dokunuş, açtığı ekranla yanıt verir. Sıradaki adım tahmine kalmaz.',
+        'Her dokunuşun yanıtında açılan ekran da gelir. Ajan sonraki adımı tahmin etmez.',
       ],
       died: [
-        'Bozan dokunuş bunu kendisi söyler',
-        'Çökme aynı yanıtta gelir, yanında logun son satırlarıyla.',
+        'Çökme, dokunuşun yanıtında gelir',
+        'Ayrıca aramazsınız: log’un son satırları da aynı yanıttadır.',
       ],
       cause: [
         'Çökme raporu fonksiyonun adını verir',
@@ -77,21 +81,21 @@ export const tr: HomeWords = {
         answer:
           'Çökmeyi, etrafındaki log satırlarını ve çökmenin olduğu fonksiyonun adını alırsınız.',
         tools: ['read_logs', 'read_screen'],
-        link: ['Kanıt toplamak', '/docs/guides/evidence/'],
+        link: ['Kanıt toplama', '/docs/guides/evidence/'],
       },
       {
         ask: 'Ödeme başarısız oldu. Sunucu ne dedi?',
         answer:
           'Uygulamanın isteklerini kaydeder, önceki denemeden beri neyin değiştiğini gösterir. İsterseniz sunucunun yerine geçer: 500 döner, geç yanıt verir ya da boş liste yollar.',
         tools: ['capture_network'],
-        link: ['Kanıt toplamak', '/docs/guides/evidence/'],
+        link: ['Kanıt toplama', '/docs/guides/evidence/'],
       },
       {
         ask: 'Açılış yavaşladı mı?',
         answer:
-          'Açılışı, kaydırmayı, belleği ve enerjiyi Apple’ın ve Google’ın kendi araçlarıyla ölçer, sakladığınız baseline’la karşılaştırır. Eldeki örnekler karar vermeye yetmiyorsa bunu da söyler.',
+          'Açılışı, kaydırmayı, belleği ve enerjiyi Apple’ın ve Google’ın kendi araçlarıyla ölçer, sakladığınız baseline’la karşılaştırır. Örnekler karar vermeye yetmiyorsa tahmin yürütmez, “Karar verilemedi” der.',
         tools: ['measure_performance', 'compare_performance'],
-        link: ['Performansı ölçmek', '/docs/guides/performance/'],
+        link: ['Performans ölçümü', '/docs/guides/performance/'],
       },
       {
         ask: 'VoiceOver kullanan biri bunu satın alabilir mi?',
@@ -110,7 +114,7 @@ export const tr: HomeWords = {
     all: '{tools} aracın hepsine bakın',
   },
   mac: {
-    title: 'Siz de izleyin, istediğiniz an devralın.',
+    title: 'Omzunun üstünden izleyin.',
     sub: 'Mac uygulaması bütün simulator’ları, emulator’ları ve telefonları tek pencerede gösterir. Ajan çalışırken siz de aynı pencerede tıklayabilir, yazabilir, kaydırabilirsiniz.',
     points: [
       ['Uygulama ne yapıyor, görün', 'Kareler, CPU ve bellek anında karşınızda.'],
@@ -147,13 +151,13 @@ export const tr: HomeWords = {
         '/docs/guides/android-phone/',
       ],
     ],
-    versions: 'iOS 17 ya da daha yenisi, Android 8.0 (API 26) ya da daha yenisi.',
+    versions: 'iOS 17 ve üzeri, Android 8.0 (API 26) ve üzeri.',
     linux: 'Linux’ta sunucu, komut satırı ve kütüphane Android’i kullanır.',
-    limits: 'Sınırlar, açıkça',
+    limits: 'Henüz yapamadıkları',
     limitItems: [
       'Bir iPhone’un canlı görüntüsü deneyseldir ve Apple’ın belgelenmemiş servislerine dayanır.',
       'Gerçek bir iPhone, APNs kurulana kadar push almaz; testlerde henüz hiçbir push Apple’ın ya da Google’ın kendi sunucularından geçmedi.',
-      'iOS cihazları, canlı pencere ve Mac uygulaması bir Mac ister.',
+      'iOS cihazları, canlı pencere ve Mac uygulaması için bir Mac gerekir.',
     ],
   },
   trust: {
@@ -161,7 +165,7 @@ export const tr: HomeWords = {
     items: [
       'Bulut yok, hesap yok, telemetri yok. Ajanın okudukları, ona gösterdiğiniz her şey gibi, kullandığınız yapay zekâ uygulamasına gider.',
       'Hangi cihaza, uygulamaya ve bağlantıya dokunabileceğine siz karar verirsiniz.',
-      'Veri kaybettiren her işi bir kişi onaylar. Hiçbir araç bir cihazı silmez.',
+      'Veri silecek her işlem önce bir insanın onayını bekler. Hiçbir araç cihazınızı sıfırlamaz.',
     ],
     security: 'Güvenlik politikası',
     speed: 'Bir çağrı ne kadar sürer',
@@ -183,15 +187,15 @@ export const tr: HomeWords = {
       },
       {
         q: 'MCP nedir, hangi yapay zekâ uygulamaları appdyno’yu kullanabilir?',
-        a: 'MCP, yapay zekâ uygulamalarının bilgisayarınızdaki araçlara ulaşmak için kullandığı açık standarttır. Yerel bir MCP sunucusu başlatabilen her uygulama appdyno’yu kullanabilir. {tested} tek tek bağlanıp test edildi; {untried} ve diğerleri çalışmalı, denenmedi. npx -y appdyno install Mac’inizdekileri bulur ve appdyno’yu seçtiklerinize ekler.',
+        a: 'MCP, yapay zekâ uygulamalarının bilgisayarınızdaki araçlara ulaşmak için kullandığı açık standarttır. Yerel bir MCP sunucusu başlatabilen her uygulama appdyno’yu kullanabilir. {tested} tek tek bağlanıp test edildi; {untried} ve diğerlerinin de çalışmasını bekliyoruz, ama henüz denemedik. npx -y appdyno install Mac’inizdekileri bulur ve appdyno’yu seçtiklerinize ekler.',
       },
       {
         q: 'Çalıştırmak için ne gerekir?',
-        a: 'Bir Mac ya da, yalnızca Android için, Linux; ve Node 22 ya da daha yenisi. Mac uygulamasıyla Node birlikte gelir; uygulama Apple silicon üzerinde macOS 13.5 ya da daha yenisiyle çalışır. iOS için Xcode, Android için adb gerekir.',
+        a: 'Bir Mac ve Node 22 ya da üzeri; yalnızca Android için Linux da olur. Mac uygulaması Node’u kendisi getirir, Apple silicon ve macOS 13.5 ya da üzeri gerekir. iOS için Xcode, Android için adb gerekir.',
       },
       {
         q: 'Uygulamamı değiştirmem gerekir mi?',
-        a: 'Hayır. appdyno uygulamayı kurulu olduğu gibi, ekranda yazanlara bakarak kullanır. Bir Android uygulamasının isteklerini uygulamanın içinden okumak gibi birkaç iş debuggable bir build ister.',
+        a: 'Hayır. appdyno uygulamayı kurulu olduğu gibi, ekranda yazanlara bakarak kullanır. Bir Android uygulamasının isteklerini uygulamanın içinden okumak gibi birkaç iş için debuggable bir build gerekir.',
       },
       {
         q: 'Kayıtlı bir test yapay zekâya ihtiyaç duyar mı?',
@@ -207,7 +211,7 @@ export const tr: HomeWords = {
       },
       {
         q: 'Bir ajan telefonumu silebilir mi?',
-        a: 'Hayır. Hiçbir araç bir cihazı silmez ya da sıfırlamaz; veri kaybettiren her işlemi, yapılmadan önce bir kişi onaylar.',
+        a: 'Hayır. Hiçbir araç bir cihazı silmez ya da sıfırlamaz. Veri silecek her işlem de önce bir insanın onayını bekler.',
       },
     ],
   },

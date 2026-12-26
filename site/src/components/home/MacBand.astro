@@ -85,23 +85,108 @@ const hub = RECORDINGS.hub.files[lang];
     border-radius: 14px;
     box-shadow: 0 40px 60px -30px rgb(0 0 0 / 70%);
   }
+  /* three paper tags, each on its string from the window's lower edge */
   dl {
     display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr;
-    gap: var(--s-5) var(--s-7);
-    margin: var(--s-6) 0 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--s-6);
+    margin: 0;
+    padding-inline: var(--s-5);
+  }
+  dl div {
+    --string: 34px;
+    --lean: -1.6deg;
+    position: relative;
+    display: grid;
+    gap: var(--s-1);
+    margin-top: var(--string);
+    padding: 34px var(--s-5) var(--s-5);
+    /* its upper corners cut, and a hole for the string */
+    background: radial-gradient(circle at 50% 17px, transparent 6px, var(--slip) 6.5px);
+    clip-path: polygon(
+      50% calc(var(--string) * -1),
+      calc(50% + 3px) calc(var(--string) * -1),
+      calc(50% + 3px) 0,
+      calc(100% - 22px) 0,
+      100% 22px,
+      100% 100%,
+      0 100%,
+      0 22px,
+      22px 0,
+      calc(50% - 3px) 0,
+      calc(50% - 3px) calc(var(--string) * -1)
+    );
+    color: var(--slip-ink);
+    rotate: var(--lean);
+    transform-origin: 50% calc(var(--string) * -1);
+  }
+  dl div::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 1px);
+    bottom: calc(100% - 13px);
+    width: 2px;
+    height: calc(var(--string) + 13px);
+    background: #c5cae9;
+  }
+  dl div:nth-child(2) {
+    --string: 62px;
+    --lean: 1.2deg;
+  }
+  dl div:nth-child(3) {
+    --string: 46px;
+    --lean: -0.7deg;
   }
   dt {
-    font-weight: 700;
+    font: 800 1.1875rem / 1.25 var(--f-display);
+    letter-spacing: -0.01em;
   }
   dd {
     margin: 0;
-    color: #c5cae9;
+    color: var(--slip-ink-2);
+  }
+  /* they swing as they come into the window, and come to rest */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      dl div {
+        animation: swing linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 45%;
+      }
+    }
+  }
+  @keyframes swing {
+    0% {
+      rotate: 9deg;
+    }
+    35% {
+      rotate: -6deg;
+    }
+    65% {
+      rotate: 3.5deg;
+    }
+    85% {
+      rotate: -2.5deg;
+    }
+    100% {
+      rotate: var(--lean);
+    }
   }
   @media (max-width: 900px) {
     .top,
     dl {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* one under the other, a string's length apart */
+    dl {
+      gap: 0;
+      max-width: 26rem;
+      margin-inline: auto;
+      padding-inline: 0;
+    }
+    dl div:nth-child(n) {
+      --string: 30px;
     }
   }
 </style>

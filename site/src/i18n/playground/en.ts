@@ -49,14 +49,14 @@ export const en = {
     illustrative:
       'An app of yours stands in, as the shop example has no links, push or network of its own. The calls are appdyno’s, the answers are shortened from the docs, and no time is shown.',
   },
-  legend: 'What a job can come to',
+  legend: 'How a job can end',
   meaning: {
     running: 'still going: no verdict yet',
     passed: 'every check passed',
     crash: 'the app died where the steps say, and the evidence came with it',
     expected: 'a test failed where the bug is, as it must until the fix',
     regression: 'worse than the baseline the repository keeps',
-    inconclusive: 'could not decide, and says what would',
+    inconclusive: 'not enough to decide, and the answer says what is missing',
     unsupported: 'the device or the app cannot do this, and the answer says what it needs',
   },
   next: 'Next',
@@ -64,6 +64,7 @@ export const en = {
   yours: {
     app: 'Your app',
     product: 'Product 7',
+    buy: 'Add to cart',
     list: 'Items',
     item: 'Item',
     failed: 'Couldn’t load the list.',
@@ -108,7 +109,7 @@ export const en = {
       prompt: 'Measure the cold launch and compare it with the baseline.',
       kept: 'three cold launches, kept as one run',
       rule: 'the gate calls nothing under 5 samples a side',
-      why: 'Three launches are too few to call it slower or not, and the gate says so rather than guess.',
+      why: 'Three launches are too few to call it slower or not, so the gate does not guess.',
     },
     network: {
       name: 'Network failure',

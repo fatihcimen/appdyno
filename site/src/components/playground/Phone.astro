@@ -1,7 +1,8 @@
 ---
 import type { PlaygroundWords } from '../../i18n/playground/index.ts';
 import { CATALOG, DELIVER, FLOW, priceOf } from '../../shop.ts';
-import { GROUNDS, SHOP_ICON } from '../shop/icons.ts';
+import { APPS, GOODS, SHOP_ICON } from '../shop/icons.ts';
+import Sign from '../shop/Sign.astro';
 import type { Screen } from './jobs.ts';
 
 interface Props {
@@ -10,6 +11,9 @@ interface Props {
 }
 const { w, start } = Astro.props;
 const [beans] = CATALOG;
+/** What the drawings of the goods are drawn in, whatever their ground. */
+const INK = '#2c3263';
+const [lamp] = GOODS;
 // what the order says once placed, as the flow checks it
 const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 ---
@@ -77,7 +81,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
     <section data-is="home" class="springboard">
       <div class="icons">
-        {GROUNDS.map((ground) => <span style={`background:${ground}`} />)}
+        {APPS.map((app) => <Sign {...app} />)}
         <span class="tile"><svg viewBox="0 0 24 24"><path d={SHOP_ICON}></path></svg></span>
       </div>
       <p class="quit">{w.quit}</p>
@@ -87,7 +91,9 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
     <section data-is="y-app">
       <h4>{w.yours.app}</h4>
-      <div class="skeleton">{Array.from({ length: 5 }, () => <span />)}</div>
+      <ul class="rows goods">
+        {GOODS.map((good, i) => <li><Sign {...good} ink={INK} /><span>{w.yours.item} {i + 1}</span><span class="dim go"></span></li>)}
+      </ul>
     </section>
 
     <section data-is="y-product">
@@ -95,8 +101,10 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
         <span class="back"></span>
         <span class="icon-button" data-flag><svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"></path></svg></span>
       </p>
+      {lamp && <div class="shown"><Sign {...lamp} ink={INK} /></div>}
       <h4>{w.yours.product}</h4>
-      <div class="skeleton">{Array.from({ length: 3 }, () => <span />)}</div>
+      <p class="price">{priceOf(4900)}</p>
+      <span class="buy wide">{w.yours.buy}</span>
     </section>
 
     <section data-is="y-error">
@@ -109,7 +117,9 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
     <section data-is="y-list">
       <h4>{w.yours.list}</h4>
-      <ul class="rows">{[1, 2, 3, 4, 5].map((n) => <li>{w.yours.item} {n}</li>)}</ul>
+      <ul class="rows goods">
+        {GOODS.map((good, i) => <li><Sign {...good} ink={INK} /><span>{w.yours.item} {i + 1}</span><span class="dim go"></span></li>)}
+      </ul>
     </section>
 
     <div class="banner" data-banner>
@@ -292,12 +302,10 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     gap: 16px 14px;
     padding: 64px 18px;
   }
-  .icons span {
-    aspect-ratio: 1;
-    border-radius: 24%;
-  }
   .icons .tile {
     display: grid;
+    aspect-ratio: 1;
+    border-radius: 24%;
     place-items: center;
     background: #fff;
     color: var(--app-tint);
@@ -325,14 +333,21 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     border-radius: 14px;
     background: var(--app-tint);
   }
-  .skeleton {
+  /* a thing for sale: its picture, its name, and in its page its price and a button */
+  .rows.goods li {
     display: grid;
-    gap: 10px;
+    grid-template-columns: 38px 1fr auto;
+    align-items: center;
+    gap: 11px;
   }
-  .skeleton span {
-    height: 44px;
-    border-radius: 10px;
-    background: var(--app-card);
+  .shown {
+    width: 62%;
+    margin: 6px auto 14px;
+  }
+  .wide {
+    display: block;
+    margin-top: 14px;
+    text-align: center;
   }
   .icon-button {
     display: inline-grid;

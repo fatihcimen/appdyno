@@ -70,11 +70,13 @@ const { keep } = h;
   }
   .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas: 'test side';
     gap: var(--s-6) var(--s-8);
     align-items: center;
   }
   .side {
+    grid-area: side;
     display: grid;
     gap: var(--s-4);
     justify-items: start;
@@ -84,6 +86,7 @@ const { keep } = h;
     color: var(--ink-2);
   }
   .test {
+    grid-area: test;
     background: var(--paper);
     border-radius: var(--r-3);
     box-shadow: var(--shadow);
@@ -188,6 +191,7 @@ const { keep } = h;
   @media (max-width: 900px) {
     .grid {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'side' 'test';
     }
   }
 </style>

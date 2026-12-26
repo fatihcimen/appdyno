@@ -18,11 +18,15 @@ export const en = {
         'Put three bags of coffee beans in the cart and place the order.',
       ],
       cart: ['{count} in the cart.', 'Three of the same thing is where it gets interesting.'],
-      ready: ['Three. Perfect.', 'Now open the cart, check out and place the order.'],
+      ready: ['That makes three.', 'Now open the cart, check out and place the order.'],
       placed: ['{price}. That one works.', 'Now try three bags of the same thing.'],
       dead: [
         'You broke it!',
         'Three of one thing is more than the discount list knows, and the app dies.',
+      ],
+      mended: [
+        'Fixed. Try it again.',
+        'The same three bags of coffee beans, all the way to the order.',
       ],
       fixed: ['{price}, and still standing.', 'The same three bags, with the fix in.'],
     },
@@ -35,7 +39,7 @@ export const en = {
     prompt: 'Open dev.appdyno.shop, buy three bags of coffee beans, and tell me what breaks.',
     asked: 'You asked',
     did: 'It did',
-    sum: '{calls} calls',
+    sum: '{calls} calls to the crash',
     notes: {
       ask: [
         'Say it your way',
@@ -46,8 +50,8 @@ export const en = {
         'Every tap answers with the screen it led to, so the next one is not a guess.',
       ],
       died: [
-        'The tap that breaks it says so',
-        'You get the crash in that same answer, with the last lines of the log.',
+        'The crash comes back with the tap',
+        'You do not go looking for it: the last lines of the log are in the same answer.',
       ],
       cause: [
         'The crash report names the function',
@@ -92,7 +96,7 @@ export const en = {
       {
         ask: 'Did launch get slower?',
         answer:
-          'It measures launch, scrolling, memory and energy with Apple’s and Google’s own tools, then compares them with a baseline you keep. When a few samples cannot settle it, it says so.',
+          'It measures launch, scrolling, memory and energy with Apple’s and Google’s own tools, then compares them with a baseline you keep. Too few samples to judge? Then the answer is inconclusive, never a guess.',
         tools: ['measure_performance', 'compare_performance'],
         link: ['Measuring performance', '/docs/guides/performance/'],
       },
@@ -114,7 +118,7 @@ export const en = {
     all: 'See all {tools} tools',
   },
   mac: {
-    title: 'Watch it work. Take over any time.',
+    title: 'Look over its shoulder.',
     sub: 'The Mac app shows every simulator, emulator and phone in one window. Click, type and scroll in it while the agent does the same.',
     points: [
       ['See what the app is doing', 'Frames, CPU and memory, as they happen.'],
@@ -143,7 +147,7 @@ export const en = {
     ],
     versions: 'iOS 17 or newer, Android 8.0 (API 26) or newer.',
     linux: 'On Linux, the server, the command line and the library drive Android.',
-    limits: 'Limits, said plainly',
+    limits: 'What it cannot do yet',
     limitItems: [
       'An iPhone’s live picture is experimental and rests on undocumented Apple services.',
       'A real iPhone takes no push until APNs is set up, and no push has yet gone through Apple’s or Google’s own servers in testing.',

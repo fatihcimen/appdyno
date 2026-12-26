@@ -51,14 +51,14 @@ export const tr: PlaygroundWords = {
     illustrative:
       'Shop örneğinin kendi linki, push’u ve ağı yok; onun yerinde sizin bir uygulamanız duruyor. Çağrılar appdyno’nun, yanıtlar belgelerden kısaltıldı, süre gösterilmez.',
   },
-  legend: 'Bir işin varabileceği sonuçlar',
+  legend: 'Olası sonuçlar',
   meaning: {
     running: 'sürüyor: henüz sonuç yok',
     passed: 'bütün denetimler geçti',
     crash: 'uygulama adımların dediği yerde çöktü ve kanıt da geldi',
     expected: 'bir test hatanın olduğu yerde başarısız oldu; düzeltmeye kadar böyle olmalı',
     regression: 'deponun tuttuğu baseline’dan kötü',
-    inconclusive: 'karar veremedi; neyin karar verdireceğini söyler',
+    inconclusive: 'veri karara yetmedi; yanıt neyin eksik olduğunu söyler',
     unsupported: 'cihaz ya da uygulama bunu yapamaz; yanıt neyin gerektiğini söyler',
   },
   next: 'Sıradaki',
@@ -66,6 +66,7 @@ export const tr: PlaygroundWords = {
   yours: {
     app: 'Uygulamanız',
     product: 'Ürün 7',
+    buy: 'Sepete ekle',
     list: 'Öğeler',
     item: 'Öğe',
     failed: 'Liste yüklenemedi.',
@@ -95,14 +96,14 @@ export const tr: PlaygroundWords = {
       name: 'Deep link',
       prompt: 'Ürün 7’nin linkini aç ve sayfasının göründüğünü denetle.',
       opened: 'açıldı; linkten sonraki ekranla birlikte',
-      found: 'tutuyor: “Ürün 7” ekranda',
+      found: 'doğrulandı: “Ürün 7” ekranda',
       why: 'Link adını verdiği sayfaya ulaştı.',
     },
     push: {
       name: 'Push',
       prompt: 'Uygulamaya bir push gönder ve göründüğünü denetle.',
       sent: 'simctl push ile gönderildi; ardından gelen ekranla',
-      found: 'tutuyor: “Yolda” ekranda',
+      found: 'doğrulandı: “Yolda” ekranda',
       why: 'Push, uygulamanın kendi adıyla geldi.',
     },
     launch: {
@@ -110,7 +111,7 @@ export const tr: PlaygroundWords = {
       prompt: 'Soğuk açılışı ölç ve baseline ile karşılaştır.',
       kept: 'üç soğuk açılış, tek bir çalıştırma olarak saklandı',
       rule: 'iki taraftan birinde 5 örnekten az varsa karar verilmez',
-      why: 'Üç açılış, daha yavaş ya da değil demek için az; denetim de tahmin etmek yerine bunu söylüyor.',
+      why: 'Üç açılış, yavaşladı ya da yavaşlamadı demeye yetmez; denetim de tahmin yürütmez.',
     },
     network: {
       name: 'Ağ hatası',
@@ -121,7 +122,7 @@ export const tr: PlaygroundWords = {
     a11y: {
       name: 'Erişilebilirlik denetimi',
       prompt: 'Bu ekranı erişilebilirlik baseline’ımıza göre denetle.',
-      why: 'Bir bulgu, deponun tuttuğu baseline’a göre yeni. CI onda başarısız olur; ekibin zaten kabul ettiği hiçbir şeyde değil.',
+      why: 'Bir bulgu, deponun tuttuğu baseline’a göre yeni. CI yalnızca bu bulgu yüzünden başarısız olur; ekibin önceden kabul ettikleri sorun çıkarmaz.',
     },
   },
 };

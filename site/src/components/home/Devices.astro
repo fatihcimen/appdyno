@@ -1,6 +1,7 @@
 ---
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { pathIn, type Lang } from '../../site.ts';
+import Device from '../shop/Device.astro';
 
 interface Props {
   lang: Lang;
@@ -8,15 +9,8 @@ interface Props {
 }
 const { lang, h } = Astro.props;
 const { devices: d } = h;
-/** A device as drawn on the shelf, in its order: where its body stands, its corners, and its window on the Mac. */
-const KINDS = [
-  { x: 43, y: 40, w: 64, h: 128, r: 13, island: true, window: true },
-  { x: 37, y: 16, w: 78, h: 160, r: 16, island: true, window: false },
-  { x: 43, y: 40, w: 64, h: 128, r: 9, island: false, window: true },
-  { x: 36, y: 12, w: 80, h: 164, r: 11, island: false, window: false },
-] as const;
-/** The rows of the app each has open. */
-const ROWS = 5;
+/** The drawing of each kind, in the shelf's order. */
+const KINDS = [0, 1, 2, 3] as const;
 ---
 
 {/* Where it runs: the four kinds of device on one shelf, each with the same app on it, what it needs and its guide, and the limits in the same place. */}
@@ -28,37 +22,15 @@ const ROWS = 5;
     </div>
     <ul class="shelf">
       {
-        d.kinds.map(([name, needs, guide], i) => {
-          const { x, y, w, h, r, island, window } = KINDS[i % KINDS.length] ?? KINDS[0];
-          return (
-            <li>
-              <a href={pathIn(lang, guide ?? '/docs/')}>
-                <svg viewBox="0 0 150 176" aria-hidden="true">
-                  {window && (
-                    <>
-                      <rect x="3" y="14" width="144" height="162" rx="10" class="window" />
-                      <path d="M3 32V24a10 10 0 0 1 10-10h124a10 10 0 0 1 10 10v8z" class="title" />
-                      {[13, 22, 31].map((cx) => <circle cx={cx} cy="23" r="2.6" class="light" />)}
-                    </>
-                  )}
-                  <rect x={x} y={y} width={w} height={h} rx={r} class="body outer" />
-                  <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx={r - 4} class="glass" />
-                  {island ? <rect x={x + w / 2 - 9} y={y + 8} width="18" height="5" rx="2.5" class="body" /> : <circle cx={x + w / 2} cy={y + 11} r="2.6" class="body" />}
-                  <rect x={x + 11} y={y + 22} width={w * 0.36} height="6" rx="3" class="ink" />
-                  <rect x={x + 9} y={y + 34} width={w - 18} height={ROWS * 13} rx="5" class="card" />
-                  {Array.from({ length: ROWS }, (_, row) => (
-                    <>
-                      <rect x={x + 14} y={y + 39 + row * 13} width={w * (0.3 - (row % 3) * 0.05)} height="3.4" rx="1.7" class="line" />
-                      <rect x={x + w - 24} y={y + 39 + row * 13} width="9" height="3.4" rx="1.7" class="price" />
-                    </>
-                  ))}
-                </svg>
-                <b>{name}</b>
-              </a>
-              <span>{needs}</span>
-            </li>
-          );
-        })
+        d.kinds.map(([name, needs, guide], i) => (
+          <li>
+            <a href={pathIn(lang, guide ?? '/docs/')}>
+              <Device kind={KINDS[i % KINDS.length] ?? 0} />
+              <b>{name}</b>
+            </a>
+            <span>{needs}</span>
+          </li>
+        ))
       }
     </ul>
     <div class="foot">
@@ -98,7 +70,7 @@ const ROWS = 5;
     justify-items: center;
     color: var(--slip-ink);
   }
-  .shelf svg {
+  .shelf :global(svg) {
     width: 100%;
     transform-origin: 50% 100%;
     transition: translate var(--d-2) var(--ease), rotate var(--d-2) var(--ease);
@@ -126,45 +98,12 @@ const ROWS = 5;
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   }
-  .shelf a:hover svg {
+  .shelf a:hover :global(svg) {
     translate: 0 -8px;
     rotate: -2.5deg;
   }
   .shelf a:hover b {
     text-decoration-color: currentColor;
-  }
-  .window {
-    fill: light-dark(#ffffff, #1f2444);
-    stroke: light-dark(#c3c9e6, #3a4070);
-    stroke-width: 1.5;
-  }
-  .title {
-    fill: light-dark(#dfe3f3, #2c3263);
-  }
-  .light {
-    fill: light-dark(#a9b0d6, #6a72a8);
-  }
-  .body {
-    fill: light-dark(#12142b, #05060f);
-  }
-  .outer {
-    stroke: light-dark(transparent, #565d92);
-    stroke-width: 2;
-  }
-  .glass {
-    fill: var(--app);
-  }
-  .card {
-    fill: var(--app-card);
-  }
-  .ink {
-    fill: var(--app-ink);
-  }
-  .line {
-    fill: #8d8d98;
-  }
-  .price {
-    fill: var(--app-tint);
   }
   .foot {
     display: grid;

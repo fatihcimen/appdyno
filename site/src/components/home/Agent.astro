@@ -30,21 +30,21 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
       <h2 data-perch>{loop.title}</h2>
       <p>{loop.sub}</p>
     </div>
-    <ol class="run">
+    <ol class="run" data-receipt>
       <li>
         <div class="note"><h3>{loop.notes.ask[0]}</h3><p>{loop.notes.ask[1]}</p></div>
         <div class="lift"><div class="paper first">
-          <p class="who">{loop.asked}</p>
-          <p class="ask">{loop.prompt}</p>
+          <p class="who" data-line>{loop.asked}</p>
+          <p class="ask" data-line>{loop.prompt}</p>
         </div></div>
       </li>
       <li>
         <div class="note"><h3>{loop.notes.act[0]}</h3><p>{loop.notes.act[1]}</p></div>
         <div class="lift"><div class="paper">
-          <p class="who">{loop.did}</p>
+          <p class="who" data-line>{loop.did}</p>
           {
             before.map((call) => (
-              <p class="call">
+              <p class="call" data-line={call.ms}>
                 <span><b>{call.tool}</b> {aim(call.args)}</span>
                 <span class="ms">{msOf(call.ms, lang)}</span>
               </p>
@@ -57,7 +57,7 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
         <div class="lift"><div class="paper">
           {
             place && (
-              <p class="call">
+              <p class="call" data-line={place.ms}>
                 <span>
                   <b>{place.tool}</b> {aim(place.args)}
                 </span>
@@ -65,9 +65,9 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
               </p>
             )
           }
-          <p class="bad">{RECORDED.died}</p>
-          {DIED.slice(1, 3).map((line) => <p class="log">{line}</p>)}
-          <p class="sum">
+          <p class="bad" data-line>{RECORDED.died}</p>
+          {DIED.slice(1, 3).map((line) => <p class="log" data-line>{line}</p>)}
+          <p class="sum" data-line>
             <span>{loop.sum.replace('{calls}', String(RECORDED.calls.length))}</span>
             <span>{msOf(sum, lang)}</span>
           </p>
@@ -76,9 +76,9 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
       <li>
         <div class="note"><h3>{loop.notes.cause[0]}</h3><p>{loop.notes.cause[1]}</p></div>
         <div class="lift"><div class="paper last">
-          <p class="call"><span><b>read_logs</b> crashes</span></p>
-          <p class="log strong">{loop.cause}</p>
-          <div class="stamp"><Verdict t={t} state="crash" /></div>
+          <p class="call" data-line><span><b>read_logs</b> crashes</span></p>
+          <p class="log strong" data-line>{loop.cause}</p>
+          <div class="stamp" data-line><Verdict t={t} state="crash" /></div>
         </div></div>
       </li>
     </ol>
@@ -93,7 +93,7 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
         data-recording={RECORDINGS.checkout.file}
       />
       <figcaption>
-        <button class="btn quiet" type="button" hidden data-toggle data-play={loop.recording} data-pause={loop.stop}>{loop.recording}</button>
+        <button class="btn quiet" type="button" hidden data-toggle data-start={loop.recording} data-stop={loop.stop}>{loop.recording}</button>
         <span class="provenance">{loop.times}</span>
       </figcaption>
     </figure>
@@ -205,6 +205,38 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
   .stamp {
     margin-top: var(--s-4);
     rotate: -4deg;
+  }
+  /* printed as the visitor comes from the phone they broke: each paper rolls out, then its lines, a call as long as it took */
+  .prints .lift {
+    animation: roll var(--d-3) var(--ease) var(--at) both;
+  }
+  .prints [data-line] {
+    animation: print var(--d-1) linear var(--at) both;
+  }
+  .prints .note {
+    animation: print var(--d-3) var(--ease) var(--at) both;
+  }
+  .prints .stamp {
+    animation: stamp var(--d-2) var(--ease) var(--at) both;
+  }
+  @keyframes roll {
+    from {
+      clip-path: inset(0 -24px 100%);
+    }
+    to {
+      clip-path: inset(0 -24px -32px);
+    }
+  }
+  @keyframes print {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 1.5;
+    }
   }
   .tape {
     position: sticky;

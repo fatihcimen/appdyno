@@ -10,10 +10,11 @@ export const tr: MacWords = {
   sub: 'Bir ajan cihazı kullanırken siz de dokunun. Uygulamanızın çalışırken ne kadar kaynak harcadığını ve yaptığı her isteği görün.',
   get: 'Edinin',
   brew: 'Ya da Homebrew ile:',
-  dmg: 'Uygulamayı Applications’a sürükleyin, menü çubuğundan Tüm Yapay Zekâ İstemcilerine Ekle’yi seçin ve istemciyi yeniden başlatın.',
+  dmg: 'Dosyayı açıp uygulamayı Applications’a sürükleyin.',
   download: 'Mac için indirin',
-  needs:
-    'Apple silicon, macOS 13.5 ya da daha yenisi. Node uygulamayla birlikte gelir, onun için başka bir şey kurmazsınız.',
+  needs: 'Apple silicon ve macOS 13.5 ya da üzeri gerekir. Node uygulamayla birlikte gelir.',
+  clients:
+    'Cihazlarınızı bir yapay zekâ uygulaması da kullansın isterseniz kenar çubuğunda Yapay Zekâ İstemcileri’ni açın, kullandığınızı ekleyin ve onu yeniden başlatın.',
   hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor.',
   hubSource: 'appdyno 1.6.0 ile, canlı bir simulator’da, 2026-12-19’da alındı.',
   tour: {
@@ -27,9 +28,9 @@ export const tr: MacWords = {
       ],
       [
         'Kim kullanıyor',
-        'Bir yapay zekâ istemcisi çalışırken pencere bunu söyler. Ne o sizi bekler ne siz onu.',
+        'Bir yapay zekâ istemcisi çalışırken araç çubuğunda görünür. Ne o sizi bekler ne siz onu.',
       ],
-      ['Cihaz, canlı', 'Telefonda olduğu gibi tıklayın, yazın ve kaydırın.'],
+      ['Cihazın kendisi', 'Telefonda olduğu gibi tıklayın, yazın ve kaydırın.'],
       [
         'Uygulama ne yapıyor',
         'Kare hızı, CPU ve bellek anında. Ağ, log’lar ve uygulamanın verisi bir sekme ötede.',
@@ -49,4 +50,8 @@ export const tr: MacWords = {
   selfTest:
     'Uygulamanın kendi testinde, example.test sunucularına yapılmış örnek istekler: gerçek trafik yok.',
   docs: 'Pencerenin tüm ayrıntıları',
+  end: {
+    title: 'Mac’inize bir raf dolusu telefon koyun.',
+    sub: 'Ücretsiz ve açık kaynak. Güncellemeleri kendisi denetler.',
+  },
 };
