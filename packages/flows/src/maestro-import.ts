@@ -79,11 +79,12 @@ class Import {
     const key = `${path} ${like}`;
     const known = this.names.get(key);
     if (known) return known;
-    const taken = new Set(this.names.values());
+    // in any case: a Mac's disk has one file of `Pay.flow` and `pay.flow`
+    const taken = new Set([...this.names.values()].map((n) => n.toLowerCase()));
     const base = join(dirname(path), `${part && !like.startsWith('_') ? '_' : ''}${like}`);
     let name = `${base}.flow`;
     // a.yaml beside a.yml
-    for (let i = 2; taken.has(name); i++) name = `${base}-${i}.flow`;
+    for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base}-${i}.flow`;
     this.names.set(key, name);
     return name;
   }
