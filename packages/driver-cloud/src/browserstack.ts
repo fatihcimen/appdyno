@@ -29,6 +29,8 @@ export const browserstack = (
     'appium:platformVersion': version,
     'appium:deviceName': model,
     'appium:app': app,
+    // Appium's own limit, 60 s unless asked for: it would end a session that waits for a person's answer
+    'appium:newCommandTimeout': SERVICE_IDLE_S,
     'bstack:options': {
       userName: user,
       accessKey: key,

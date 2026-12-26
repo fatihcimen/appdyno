@@ -47,6 +47,14 @@ describe.each(['browserstack', 'testmu'] as const)('a session of %s', (name) => 
     expect(await s.send('GET', 'window/rect')).toMatchObject({ width: 1080 });
   });
 
+  it('is still there after the minute without a command that Appium gives one', async () => {
+    fake.second = 2;
+    const s = session(name);
+    await s.start('bs://app0');
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await s.send('GET', 'orientation')).toBe('PORTRAIT');
+  });
+
   it('is ended once, and refuses what comes after without a new one', async () => {
     const s = session(name);
     await s.start('bs://app0');

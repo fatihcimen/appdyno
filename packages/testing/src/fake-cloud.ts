@@ -316,11 +316,16 @@ export class FakeCloud {
     };
   }
 
-  /** The service's own idle limit, begun again at each request. */
+  /**
+   * The service's own idle limit or Appium's, whichever is first, begun again at each request. Appium's is 60 s unless
+   * the session asks for another, which TestMu documents too:
+   * https://www.testmuai.com/support/docs/desired-capabilities-in-appium/
+   */
   private idle(s: CloudSession) {
     clearTimeout(s.timer);
     const options = (s.caps['bstack:options'] ?? s.caps['LT:Options']) as Json;
-    const seconds = Number(options.idleTimeout ?? 90);
+    const appiums = s.caps['appium:newCommandTimeout'] ?? options.newCommandTimeout ?? 60;
+    const seconds = Math.min(Number(options.idleTimeout ?? 90), Number(appiums));
     s.timer = setTimeout(() => this.end(s, 'idle'), seconds * this.second);
     s.timer.unref();
   }
