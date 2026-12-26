@@ -206,17 +206,22 @@ export async function rulesFromHar(
         status: asked.status,
       }),
     unmatched === 'fail',
+    MAX_RULES,
   );
   if (answers.length === 0)
     throw new ToolError(
       `${file} has no answered request${(asked.contains ?? asked.method ?? asked.status) ? ' that fits' : ''}`,
       'NOT_FOUND',
     );
-  if (answers.length > MAX_RULES)
+  if (answers.length > MAX_RULES) {
+    // with a rule for each answer in turn, the request that has the most of them is what to leave out
+    const [longest] = inOrder.toSorted((a, b) => b.answers.length - a.answers.length);
+    const of = longest ? 'answers to give' : 'different requests';
     throw new ToolError(
-      `${file} has ${answers.length} different requests, and a capture holds ${MAX_RULES} rules: contains, method or status narrows them`,
+      `${file} has ${answers.length} ${of}${longest ? `, ${longest.answers.length} of them to ${longest.request} in turn` : ''}, and a capture holds ${MAX_RULES} rules: contains, method or status narrows them`,
       'INVALID_ARGUMENT',
     );
+  }
   const dir = bodiesOf(file);
   const lines = answers.map((r, i) =>
     ruleOf(policy, r, join(dir, `${i + 1}-${slug(new URL(r.url).pathname)}`), true),

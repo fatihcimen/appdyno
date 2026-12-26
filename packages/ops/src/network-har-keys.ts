@@ -293,13 +293,15 @@ const lentOf = (all: Seen[], clean: (text: string) => string) =>
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
  * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `inOrder` has
  * those answered in turn, whose answers rules give in that order (`turnsOf`), `inTurn` those whose other answers no rule
- * gives, and `lent` those whose answer a body never recorded gets, which with `exact` are none.
+ * gives, and `lent` those whose answer a body never recorded gets, which with `exact` are none. Where they are more than
+ * `most`, and not `exact`, the requests with the most answers in turn are given their last alone, until they fit.
  */
 export function answersOf(
   entries: HarEntry[],
   clean: (text: string) => string,
   fits: (r: { method: string; url: string; status: number }) => boolean,
   exact = false,
+  most = Infinity,
 ) {
   let binary = 0;
   let silent = 0;
@@ -347,6 +349,14 @@ export function answersOf(
     for (const [s, given] of turnsOf(told, address, alike, exact)) turns.set(s, given);
     return told;
   });
+  if (!exact) {
+    let count = all.reduce((n, s) => n + (turns.get(s)?.length ?? 1), 0);
+    for (const [s, { length }] of [...turns].sort(([, a], [, b]) => b.length - a.length)) {
+      if (count <= most) break;
+      turns.delete(s);
+      count -= length - 1;
+    }
+  }
   // a query tells one apart only where another answer shares its address: each address counted once, not by each
   // answer against all the others
   const shared = new Map<string, number>();
