@@ -213,14 +213,15 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(32_650);
+  // 35,499, and room for one tool more, of about 1,700: past that, words go before more come
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(37_250);
   // what a client hands its model of it: no title and no hint, which are for the person and the client
   const read = tools.map(({ name, description, inputSchema }) => ({
     name,
     description,
     inputSchema,
   }));
-  expect(JSON.stringify(read).length).toBeLessThanOrEqual(30_470);
+  expect(JSON.stringify(read).length).toBeLessThanOrEqual(35_050);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -240,10 +241,13 @@ it('keeps the tool catalog within its budget', async () => {
       type: 'string',
       enum: ['diff', 'full', 'none'],
       default: 'diff',
+      description: 'screen after',
     },
   ]);
-  // an app of its own on these: a locale's
-  expect(sharedBy('app', ['set_device'])).toEqual([{ type: 'string' }]);
+  // an app of its own on these: a locale's, one kept for later calls, and one whose runs are read
+  expect(sharedBy('app', ['set_device', 'use_device', 'compare_performance'])).toEqual([
+    { type: 'string', description: 'id, else selected' },
+  ]);
   expect(sharedBy('scenario', ['measure_performance', 'compare_performance'])).toEqual([
     { type: 'string', description: 'kept under this name' },
   ]);
@@ -273,19 +277,6 @@ it('keeps the tool catalog within its budget', async () => {
   ]);
 });
 
-/**
- * Inputs whose name and type are the whole of it, on every tool that lists them: a model fills them unasked, and one it
- * gets wrong is refused with the words the list left out. No other goes without a word.
- */
-const PLAIN = new Set(
-  (
-    'overwrite limit count quality format title body app read env ' +
-    'timeoutS timeoutMs durationMs cpuWindowMs batteryWindowMs ms maxSeconds maxSwipes maxIssues ' +
-    'width x y standard configuration action retries compile dsym js metro ids ' +
-    'dryRun deviceClass envFile'
-  ).split(' '),
-);
-
 it('says of every input what it is, as a model may be shown no more than the list', async () => {
   const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -296,25 +287,14 @@ it('says of every input what it is, as a model may be shown no more than the lis
   const inputs = tools.flatMap((t) =>
     Object.entries(t.inputSchema.properties ?? {}).map(([name, p]) => ({
       at: `${t.name} ${name}`,
-      tool: t.name,
       name,
       words: (p as { description?: string }).description?.trim() ?? '',
     })),
   );
   // the list is read, not an empty one passed over
   expect(inputs.length).toBeGreaterThan(200);
-  // by words of its own, or by its name in what its tool or another of its inputs says
-  const said = Object.fromEntries(
-    tools.map((t) => [
-      t.name,
-      [t.description, ...inputs.flatMap((i) => (i.tool === t.name ? [i.words] : []))].join(' '),
-    ]),
-  );
-  const bare = inputs.filter(
-    (i) => !i.words && !new RegExp(`\\b${i.name}\\b`).test(said[i.tool] ?? ''),
-  );
-  expect(bare.filter((i) => !PLAIN.has(i.name)).map((i) => i.at)).toEqual([]);
-  expect([...PLAIN].filter((name) => !bare.some((i) => i.name === name))).toEqual([]);
+  // each by words of its own: a reader may weigh one tool alone, or show its arguments apart from what the tool says
+  expect(inputs.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
   // and each in full where a person or a refusal reads it: the command line's help, and what a wrong one is told
   const full = Object.values(ops).flatMap((op) =>
     Object.entries(op.input.toJSONSchema().properties ?? {}).map(([name, p]) => ({
@@ -325,13 +305,14 @@ it('says of every input what it is, as a model may be shown no more than the lis
   );
   expect(full.map((i) => i.at).sort()).toEqual(inputs.map((i) => i.at).sort());
   expect(full.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
-  // its own name again says nothing of it
-  const plain = (words: string) => words.toLowerCase().replace(/^(the|an?) |[^a-z]/g, '');
-  expect(
-    [...inputs, ...full]
-      .filter((i) => i.words && plain(i.words) === plain(i.name))
-      .map((i) => i.at),
-  ).toEqual([]);
+  // its own name again, as `the timeout, in ms` of timeoutMs, says nothing of it
+  const bare = (i: { name: string; words: string }) => {
+    const named = new Set(i.name.replace(/[A-Z]/g, ' $&').toLowerCase().split(' '));
+    const words = i.words.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+    return words.every((w) => named.has(w) || /^(the|an?|of|in|for|to|its?)$/.test(w));
+  };
+  expect(bare({ name: 'timeoutMs', words: 'the timeout, in ms' })).toBe(true);
+  expect([...inputs, ...full].filter(bare).map((i) => i.at)).toEqual([]);
 });
 
 it('lists an input in the full words of its op where the list has none of its own, and names none that is gone', () => {
@@ -348,10 +329,10 @@ it('lists an input in the full words of its op where the list has none of its ow
   assert(tap);
   const words = (op: typeof tap) =>
     listedSchemaOf(op).properties as Record<string, { description?: string }>;
-  expect(words(tap).ref).toEqual({ type: 'string' });
+  expect(words(tap).ref).toEqual({ type: 'string', description: 'of a read: @k3f9' });
   // a tool added after the table was written is listed by its own words, what every tool shares apart
   const added = words({ ...tap, name: 'added_after' });
-  expect(added.ref?.description).toBe('as read_screen gives it: @k3f9');
+  expect(added.count?.description).toBe('2: a double tap');
   expect(added.device?.description).toBe('serial');
 });
 
@@ -471,14 +452,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 11_469],
-    device: [4, 3_744],
-    apps: [4, 4_715],
-    evidence: [4, 5_532],
-    network: [1, 2_943],
-    perf: [2, 4_210],
+    core: [13, 12_561],
+    device: [4, 3_824],
+    apps: [4, 5_149],
+    evidence: [4, 6_002],
+    network: [1, 3_116],
+    perf: [2, 4_902],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 18_600]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_557]);
 });
 
 /** A page of the repository, as a reader is given it. */

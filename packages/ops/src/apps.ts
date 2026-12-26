@@ -227,7 +227,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open a deep link, universal link, App Link or web URL, or a page of Settings, to reach a screen without tapping there; an app's first screen: launch_app. An unknown scheme or a phone call asks the person. Returns the screen after (read).",
+        "Open a deep link, universal link, App Link or web URL, or a page of Settings, to reach a screen without tapping there; an app's first screen: launch_app. An unknown scheme or a phone call asks the person. Returns the screen after.",
       words: LINK_WORDS,
       input: z
         .object({
@@ -356,7 +356,7 @@ function launchOp(
     name: 'launch_app',
     title: 'Launch app',
     description:
-      'Launch an app by id or name. One that runs comes to the front as it was; restart, args, env and language end it first, and only what was in memory is lost. A screen by its link: open_link; stop, install, reset: manage_app. Returns the screen once still (read).',
+      'Launch an app by id or name. One that runs comes to the front as it was; restart, args, env and language end it first, and only what was in memory is lost. A screen by its link: open_link; stop, install, reset: manage_app. Returns the screen once still.',
     words: {
       restart: 'end it first if it runs, start it fresh',
       args: 'launch arguments; Android: key=value extras',

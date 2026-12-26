@@ -347,7 +347,7 @@ export function readOps(
     defineOp({
       name: 'take_screenshot',
       title: 'Screenshot',
-      description: `Take an image of the screen, only to judge looks: read_screen is cheaper and gives refs. An unchanged screen is not sent again. watchMs answers what moves, in words. Against a saved image: check_screen; video: record_session. Returns it, to ${SHOT_PX} px, with its scale to tap units.`,
+      description: `Take an image of the screen, only to judge looks: read_screen is cheaper and gives refs. An unchanged screen is not sent again. Against a saved image: check_screen; video: record_session. Returns it, to ${SHOT_PX} px, with its scale to tap units.`,
       words: SHOT_WORDS,
       input: ShotIn,
       output: ScreenshotOut,

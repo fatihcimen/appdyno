@@ -50,6 +50,9 @@
 - In **Goals** each act stands at the end of its row, and in **Tools** the fields of a form are of one width.
 - In **AI Clients** a settings file that cannot be edited has **Show in Finder**. What its reader made of it, as "Unexpected end of JSON input", is under the pointer.
 - An answer's body, and a picture, is kept to 4 MB with `bodies`, and the Network window shows, searches and copies all of it. Past 64 kB an answer was cut and a picture left out, and nothing in the window said so. Of a longer one it says how much it shows. A capture has 40 MB for long answers and 40 MB for large pictures.
+- The list of tools is 35,499 characters, from 46,690, with all 28 tools in it: about 8,500 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back, and each argument what its name does not. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
+- A plain `capture_network` `read` gives an MCP client the latest 50 requests as data, or as many as `limit` asks. It gave 200, about 11,700 tokens beside a text of 380 that tells of them all. `limit: 200` gives them as before.
+- The line `screen changed` of an action's answer no longer repeats how an element is written. The whole screen it differs from says it.
 - The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
 - A capture's log is read only for what is new in it. With 5,000 requests the Network list takes a third of the work it did, and an answer that names an action's requests no longer reads them all again.
 - A flow exported to Maestro YAML and imported again is the same flow. What Maestro's commands do not say of a step, as that a `type` names its field, stands above them in a comment, `# flow: …`, which Maestro passes over.
