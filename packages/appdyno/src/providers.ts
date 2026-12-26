@@ -45,6 +45,6 @@ export const deviceProviders = (
   // after them, as its names are no other's: a phone of a device service needs no Mac
   cloudProvider({
     screens: { android: androidScreen, ios: iosScreen },
-    idOf: (path, platform) => (platform === 'ios' ? ipaId(path) : apkId(path)),
+    idOf: { android: apkId, ios: ipaId },
   }),
 ];

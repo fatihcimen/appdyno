@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import type { Platform } from '@appdyno/protocol';
+import { PLATFORMS, type Platform } from '@appdyno/protocol';
 import type { RunCase } from '@appdyno/flows';
 import { installApp } from '../app-install.js';
 import type { ServerContext } from '../context.js';
@@ -11,24 +11,26 @@ import type { TestOptions } from './test-run.js';
 
 type Log = (line: string) => void;
 
-/** The packages `manage_app install` takes: Android's, else iOS's. */
-const PACKAGE = /\.(?:(apk|aab|apks)|app|ipa|zip|xcarchive)\/?$/;
-const platformOf = (build: string): Platform => (PACKAGE.exec(build)?.[1] ? 'android' : 'ios');
+/** The packages `manage_app install` takes on each platform. */
+const BUILDS: Record<Platform, RegExp> = {
+  android: /\.(apk|aab|apks)\/?$/,
+  ios: /\.(app|ipa|zip|xcarchive)\/?$/,
+};
 
 /**
  * Refused before a run begins: two builds for one platform, of which a device would take either, and what is no build,
  * as a folder, for which an install answers with the builds in it and puts none on the device.
  */
 export function checkBuilds(builds: string[]) {
-  const no = builds.find((b) => !PACKAGE.test(b));
+  const no = builds.find((b) => !PLATFORMS.some((p) => BUILDS[p].test(b)));
   if (no !== undefined)
     throw new ToolError(
       `--install ${no} is no build`,
       'INVALID_ARGUMENT',
       'give the .apk, .aab, .apks, .app, .ipa, .zip or .xcarchive itself',
     );
-  for (const platform of ['android', 'ios'] as const) {
-    const [first, second] = builds.filter((b) => platformOf(b) === platform);
+  for (const platform of PLATFORMS) {
+    const [first, second] = builds.filter((b) => BUILDS[platform].test(b));
     if (first && second)
       throw new ToolError(
         `--install names two builds for ${platform}, ${first} and ${second}: a run is of one`,
@@ -40,7 +42,7 @@ export function checkBuilds(builds: string[]) {
 /** The run's build on its device, by the same operation as `manage_app install`; where it goes to another company, said before it does. */
 async function installBuild(ctx: ServerContext, s: Session, builds: string[], log: Log) {
   const { serial, platform, cloud } = s.device;
-  const path = builds.find((b) => platformOf(b) === platform);
+  const path = builds.find((b) => BUILDS[platform].test(b));
   if (!path)
     throw new ToolError(
       `no build for ${platform} was given to install on ${serial}${cloud ? ', which has no app of yours until one is' : ''}`,

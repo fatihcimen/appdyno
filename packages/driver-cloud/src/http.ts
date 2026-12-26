@@ -125,7 +125,8 @@ const MEANINGS: { said: RegExp; code: ErrorCode; hint: (s: CloudService) => stri
   {
     said: /INVALID_DEVICE|DEPRECATED_DEVICE|NO_DEVICE|OS_VERSION|device.{0,40}not (available|found)|platformVersion/i,
     code: 'NOT_FOUND',
-    hint: () => '`appdyno devices --cloud`, or list_devices with cloud, names the devices offered',
+    hint: () =>
+      'the list of devices with `cloud`, as `appdyno devices --cloud` prints it, names those offered',
   },
   {
     said: /_APP_|APP_(CAP|URL)|UI_STOPPED|LAUNCH_APP|install|lt:\/\/|bs:\/\//i,

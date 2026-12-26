@@ -8,6 +8,7 @@ import {
   type AppEntry,
   type AppManager,
   type AppState,
+  type BuildKind,
   type LaunchOptions,
 } from '@appdyno/core';
 import { DeviceError, type Platform } from '@appdyno/protocol';
@@ -17,9 +18,11 @@ import { at, LISTED_AS, textAt, type CloudService } from './service.js';
 import type { CloudSession } from './session.js';
 
 /** The id a build's file holds, read on this machine: undefined for a file that is no such build. */
-export type AppIdOf = (path: string, platform: Platform) => Promise<string | undefined>;
+export type AppIdOf = (path: string) => Promise<string | undefined>;
 
 const BUILDS: Record<Platform, string> = { android: '.apk', ios: '.ipa' };
+/** What of the builds found on this machine goes there: no `.app`, of a simulator or of an iPhone. */
+const INSTALLS: Record<Platform, readonly BuildKind[]> = { android: ['apk'], ios: [] };
 const UPLOAD_MS = 280_000;
 const ASK_MS = 30_000;
 
@@ -44,6 +47,10 @@ export class CloudApps implements AppManager {
     private readonly idOf: AppIdOf,
   ) {}
 
+  get installs() {
+    return INSTALLS[this.platform];
+  }
+
   /** The build to the service, unless it has that very file already, and a session with it: from here on it costs money. */
   async install(path: string | string[], allowed?: (app: string) => unknown): Promise<string[]> {
     const [file, ...more] = [path].flat();
@@ -57,7 +64,7 @@ export class CloudApps implements AppManager {
           ? 'export the archive for a development, ad hoc or enterprise profile: a .app is for a simulator'
           : 'build an APK that holds every split, as `gradlew assembleDebug` does',
       );
-    const id = await this.idOf(file, this.platform).catch(() => undefined);
+    const id = await this.idOf(file).catch(() => undefined);
     if (!id)
       throw new DeviceError(
         'INVALID_ARGUMENT',
@@ -107,7 +114,7 @@ export class CloudApps implements AppManager {
       new DeviceError(
         'UNSUPPORTED',
         'nothing is built for a phone in the cloud here',
-        'build it, then manage_app install the .apk or the signed .ipa',
+        'build it, then install the .apk or the signed .ipa',
       ),
     );
   }
@@ -118,10 +125,7 @@ export class CloudApps implements AppManager {
 
   async clearData(app: string) {
     if (this.platform === 'ios')
-      throw lacks(
-        "an app's data is not cleared there",
-        'manage_app install begins on a clean device',
-      );
+      throw lacks("an app's data is not cleared there", 'each install begins on a clean device');
     await this.session.execute('mobile: clearApp', this.named(app));
   }
 

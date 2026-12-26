@@ -12,7 +12,8 @@ const LIST_MS = 30_000;
 type Given = {
   /** How each platform's screens are told: its driver's own rules. */
   screens: Record<Platform, PlatformScreen>;
-  idOf: AppIdOf;
+  /** How the id in each platform's build is read. */
+  idOf: Record<Platform, AppIdOf>;
   env?: Record<string, string | undefined>;
   services?: CloudService[];
   idleMs?: number;
@@ -57,11 +58,12 @@ export function cloudProvider(given: Given): DeviceProvider {
     open(serial) {
       const service = serviceOf(serial);
       if (!service) throw new DeviceError('NOT_FOUND', `no service has ${serial}`);
+      const wanted = wantedOf(service, serial);
       const device = new CloudDevice(
-        wantedOf(service, serial),
+        wanted,
         httpOf(service),
-        given.screens[wantedOf(service, serial).platform],
-        given.idOf,
+        given.screens[wanted.platform],
+        given.idOf[wanted.platform],
         given.idleMs,
       );
       opened.set(serial, device);
@@ -90,7 +92,7 @@ export function wantedOf(service: CloudService, serial: string): Wanted {
     throw new DeviceError(
       'INVALID_ARGUMENT',
       `${serial} does not name a device and its version, as ${service.id}:Google Pixel 9-16.0 does`,
-      '`appdyno devices --cloud`, or list_devices with cloud, names the devices offered',
+      'the list of devices with `cloud`, as `appdyno devices --cloud` prints it, names those offered',
     );
   return {
     id: serial,
