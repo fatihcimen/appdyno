@@ -57,6 +57,11 @@ struct LogLook: @unchecked Sendable {
   private let ink = MVInkColor(), quiet = MVQuietColor()
   /// A warning and an error in their colours, their letter in bold, so that the level reads without its colour too.
   private let loud = [LogLevel.warn: MVOrange(), .error: MVRed()]
+  /// How what is sought is marked. A dictionary of Foundation's own: one of Swift's is made again, or its keys hashed
+  /// again by Swift, for each place, and one letter stands in a log 20,000 times.
+  private let marks = NSDictionary(
+    objects: [NSColor.findHighlightColor, NSColor.black],
+    forKeys: [NSAttributedString.Key.backgroundColor, .foregroundColor].map { $0.rawValue as NSString })
   /// A line's time on this Mac's clock, to the millisecond, as a log is read.
   private let clock = DateFormatter()
 
@@ -72,8 +77,9 @@ struct LogLook: @unchecked Sendable {
     clock.dateFormat = "HH:mm:ss.SSS"
   }
 
-  /// A line as it reads: its time and the letter of its level, then its words, what is sought marked in them.
-  func set(_ line: LogLine, sought: String) -> NSAttributedString {
+  /// A line as it reads: its time and the letter of its level, then its words, each place `found` in them marked as a
+  /// Mac's Find marks it: dark letters on its yellow.
+  func set(_ line: LogLine, found: [NSRange] = []) -> NSAttributedString {
     let color = line.level.flatMap { loud[$0] }
     let head = (line.at.map { clock.string(from: $0) + " " } ?? "") + (line.level?.letter ?? " ") + "  "
     let from = (head as NSString).length
@@ -93,17 +99,10 @@ struct LogLook: @unchecked Sendable {
       let rest = NSRange(location: from + first.upperBound, length: words.length - first.upperBound)
       all.addAttribute(.paragraphStyle, value: continued, range: rest)
     }
-    mark(sought, in: all, past: from)
+    for place in found {
+      CFAttributedStringSetAttributes(all, CFRange(location: from + place.location, length: place.length), marks, false)
+    }
     return all
-  }
-
-  /// Each place a line's words hold what is searched, marked as a Mac's Find marks it: dark letters on its yellow.
-  private func mark(_ sought: String, in all: NSMutableAttributedString, past from: Int) {
-    if sought.isEmpty { return }
-    let found: [NSAttributedString.Key: Any] = [
-      .backgroundColor: NSColor.findHighlightColor, .foregroundColor: NSColor.black
-    ]
-    for place in (all.string as NSString).places(of: sought, past: from) { all.addAttributes(found, range: place) }
   }
 }
 
@@ -135,11 +134,10 @@ struct LogWork: @unchecked Sendable {
     made.plain.reserveCapacity(lines.count)
     text.beginEditing()
     for (at, line) in lines.enumerated() {
-      let before = plain.indices.contains(at) ? plain[at] : nil, hits = line.words.count(of: sought)
-      let shows = sought.isEmpty || hits > 0
-      let one = !shows ? nil : sought.isEmpty ? before ?? look.set(line, sought: "") : look.set(line, sought: sought)
+      let before = plain.indices.contains(at) ? plain[at] : nil, found = Array(line.words.places(of: sought))
+      let one = sought.isEmpty ? before ?? look.set(line) : found.isEmpty ? nil : look.set(line, found: found)
       if let one { text.append(one) }
-      made.places.append(LogPlace(length: one?.length ?? 0, hits: hits))
+      made.places.append(LogPlace(length: one?.length ?? 0, hits: found.count))
       made.plain.append(sought.isEmpty ? one : before)
     }
     text.endEditing()

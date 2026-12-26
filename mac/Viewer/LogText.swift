@@ -30,12 +30,11 @@ func readText(_ name: NSString, _ label: NSString, _ card: AutoreleasingUnsafeMu
 }
 
 extension NSString {
-  /// Each place past `from` that holds `sought`, in any case; none where nothing is sought. By no language: by
-  /// Turkish's rules a capital I is a dotless one's, and `info` missed `INFO`. And with its marks, where a list's
-  /// search leaves them aside: a text folded can be shorter than it was, and the place found would not be the place in
-  /// the line.
-  func places(of sought: String, past from: Int = 0) -> some Sequence<NSRange> {
-    sequence(state: sought.isEmpty ? length : from) { [self] next in
+  /// Each place that holds `sought`, in any case; none where nothing is sought. By no language: by Turkish's rules a
+  /// capital I is a dotless one's, and `info` missed `INFO`. And with its marks, where a list's search leaves them
+  /// aside: a text folded can be shorter than it was, and the place found would not be the place in the line.
+  func places(of sought: String) -> some Sequence<NSRange> {
+    sequence(state: sought.isEmpty ? length : 0) { [self] next in
       guard next < length else { return nil }
       let rest = NSRange(location: next, length: length - next)
       let place = range(of: sought, options: .caseInsensitive, range: rest, locale: nil)
