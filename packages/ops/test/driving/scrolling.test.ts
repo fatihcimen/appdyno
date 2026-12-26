@@ -459,6 +459,27 @@ describe('swipe exact', () => {
     }),
   );
 
+  it('goes an exact distance in a list that gives each row, and the text in it by the same words', async () => {
+    // as iOS lists a cell, and its label inside it
+    class Twice extends ScrollingList {
+      override current(): Tree {
+        const t = super.current();
+        const rows = t.nodes.length;
+        for (let i = 0; i < rows; i++) {
+          const row = must(t.nodes[i], 'a row');
+          const [l, top, r, foot] = row.b;
+          t.nodes.push({ ...row, p: i, b: [l + 40, top + 50, r - 400, foot - 50] });
+        }
+        return t;
+      }
+    }
+    const d = new Twice();
+    const { call } = await connect(d);
+    const r = await call('swipe_screen', { direction: 'up', distance: 1000, exact: true });
+    expect(r.text).toMatch(/^scrolled up 1000 of 1000/);
+    expect(d.offset).toBe(1000);
+  });
+
   it('a list that ends is no failure: the answer says how far it went', async () => {
     const d = new Dragged();
     d.offset = 200 * 30 - 2400 - 300;
