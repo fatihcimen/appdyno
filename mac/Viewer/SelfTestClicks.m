@@ -44,6 +44,12 @@ NSString *_Nullable MVClicksRefused(void) {
   return gRefused ? MVClicksRefusedWhy : nil;
 }
 
+static NSString *gCame = @"no click yet";
+
+NSString *MVClickCame(void) {
+  return gCame;
+}
+
 /// A click posted to this process comes back through the window server when it will: a slowed Mac's came up to 443 ms
 /// later and was handled up to 893 ms later, where a check after it pumped a fixed 0.1 or 0.3 s (a hosted runner's AI
 /// Clients from the guide, a loaded Mac's Inspector tab, each read as not done). A control's own tracking takes the
@@ -52,6 +58,8 @@ NSString *_Nullable MVClicksRefused(void) {
 /// a window that is not: a test's window, kept behind and never key, poses as key from its click's down until the click
 /// is handled, and goes back as it was.
 void MVClickHandled(int64_t tag) {
+  double start = MVNowMs();
+  gCame = @"no press came";
   NSDate *end = [NSDate dateWithTimeIntervalSinceNow:kClickComesSeconds];
   BOOL (^mine)(NSEvent *_Nullable, NSEventType) = ^BOOL(NSEvent *e, NSEventType type) {
     return e.type == type && CGEventGetIntegerValueField(e.CGEvent, kCGEventSourceUserData) == tag;
@@ -60,12 +68,15 @@ void MVClickHandled(int64_t tag) {
   while (end.timeIntervalSinceNow > 0) {
     NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02] inMode:NSDefaultRunLoopMode dequeue:YES];
     if (!e) continue;
+    if (mine(e, NSEventTypeLeftMouseDown)) gCame = [NSString stringWithFormat:@"its press came to window %ld after %.0f ms", (long)e.windowNumber, MVNowMs() - start];
     if (!posed && mine(e, NSEventTypeLeftMouseDown) && [e.window conformsToProtocol:@protocol(MVKeptBehind)] && !((id<MVKeptBehind>)e.window).poses) {
       posed = (id<MVKeptBehind>)e.window;
       posed.poses = YES;
     }
     [NSApp sendEvent:e];
-    if (mine(e, NSEventTypeLeftMouseUp) || mine(NSApp.currentEvent, NSEventTypeLeftMouseUp)) break;
+    if (!mine(e, NSEventTypeLeftMouseUp) && !mine(NSApp.currentEvent, NSEventTypeLeftMouseUp)) continue;
+    gCame = [gCame stringByAppendingFormat:@", its release was handled at %.0f ms", MVNowMs() - start];
+    break;
   }
   posed.poses = NO;
 }
