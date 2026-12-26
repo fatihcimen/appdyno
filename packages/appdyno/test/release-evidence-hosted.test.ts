@@ -319,10 +319,9 @@ describe("what GitHub's jobs and this Mac's step hold between them", () => {
   const jobs = jobsOf(workflow('ci.yml'));
   const text = (name: string) => must(jobs[name], name);
 
-  it('is each of the three steps, whole: the check but for the self test, which has a job of its own', () => {
+  it('is each of the three steps, whole: the unit tests on a Mac too, the self test in a job of its own', () => {
     for (const s of HOSTED_STEPS.filter((x) => x !== 'unit'))
-      for (const j of ['check', 'linux-unit'])
-        expect(text(j)).toContain(`      - run: pnpm ${s}\n`);
+      expect(text('linux-unit')).toContain(`      - run: pnpm ${s}\n`);
     const self = 'packages/core/test/viewer-self-test.test.ts';
     expect(text('check')).toContain(`      - run: pnpm test --exclude ${self}\n`);
     expect(text('viewer-self-test')).toContain(`      - run: pnpm vitest run ${self}\n`);

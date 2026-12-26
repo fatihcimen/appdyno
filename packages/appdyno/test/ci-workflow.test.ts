@@ -177,6 +177,39 @@ describe('the wait for Linux', () => {
   });
 });
 
+describe('the lint and the types', () => {
+  const linux = must(jobs['linux-unit'], 'the job');
+  /** Each lint and typecheck of a job, with the Node its last setup-node before it put there. */
+  const ran = (job: string) => {
+    let node = '';
+    return job.split(/^ {6}(?=- )/m).flatMap((step) => {
+      node = /^ {10}node-version: (.+)$/m.exec(step)?.[1] ?? node;
+      const run = /^(?:- | {8})run: pnpm (lint|typecheck)$/m.exec(step)?.[1];
+      return run ? [`${run} on ${node}`] : [];
+    });
+  };
+
+  it('take no Mac: they say the same on Linux, and held main and a release back by 7 minutes there', () => {
+    expect(macs.map(([name, job]) => [name, ran(job)])).toEqual(macs.map(([name]) => [name, []]));
+  });
+
+  it("run on Linux on each Node of the check's, as eslint runs on the one a contributor has", () => {
+    const nodes = must(
+      /^ {8}node: \[(.+)\]$/m.exec(must(jobs.check, 'the check'))?.[1],
+      'its Nodes',
+    ).split(', ');
+    expect(nodes).toHaveLength(2);
+    expect(ran(linux)).toEqual(nodes.flatMap((n) => [`lint on ${n}`, `typecheck on ${n}`]));
+  });
+
+  it('run whatever the step before them said, so that one run lists all that fails', () => {
+    const steps = linux.split(/^ {6}(?=- )/m).filter((s) => / pnpm (lint|typecheck)$/m.test(s));
+    expect(steps).toHaveLength(4);
+    for (const step of steps)
+      expect(step).toContain("if: ${{ !cancelled() && steps.install.outcome == 'success' }}\n");
+  });
+});
+
 describe("Dependabot's updates", () => {
   it('come at a quiet hour, and run again only when asked: each push to main ran every open one of them anew', () => {
     const updates = readFileSync(join(root, '.github/dependabot.yml'), 'utf8')
