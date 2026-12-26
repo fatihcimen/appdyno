@@ -28,7 +28,7 @@ export const materialOf = (lang: Lang): Material => ({
   recorded: RECORDED,
   died: DIED,
   cause: home[lang].loop.cause,
-  fix: home[lang].loop.fix,
+  fix: home[lang].keep.fix,
   flow: FLOW,
   replay: REPLAY,
   audit: audit(),

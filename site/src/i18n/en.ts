@@ -45,7 +45,8 @@ export const en = {
     copy: 'Copy',
     copied: 'Copied',
     copyLabel: 'Copy the command',
-    needs: 'On a Mac with Node 22 or newer. It asks which of your MCP clients to add appdyno to.',
+    needs:
+      'On a Mac with Node 22 or newer. It asks which of your AI apps to connect. They talk to it over MCP, the open standard for giving agents tools.',
   },
   // what a run came to, said in a word and a glyph, never in colour alone
   verdict: {

@@ -1,218 +1,188 @@
 ---
 import { getImage } from 'astro:assets';
 import dyno from '../../assets/dyno.webp';
+import { withClients } from '../../clients.ts';
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
-import { INSTALL, RELEASES, pathIn, type Lang } from '../../site.ts';
-import { RECORDINGS } from '../mac/pictures.ts';
+import { INSTALL, RELEASES, type Lang } from '../../site.ts';
+import PlayPhone from '../shop/PlayPhone.astro';
 import Install from '../site/Install.astro';
-import Verdict from '../site/Verdict.astro';
 
 interface Props {
   lang: Lang;
   t: Words;
   h: HomeWords;
-  /** The run's last moment, the crash, in two widths: the picture a page shows first, the recording plays over it. */
-  poster: { small: string; large: string };
 }
-const { lang, t, h, poster } = Astro.props;
+const { lang, t, h } = Astro.props;
 const still = await getImage({ src: dyno, format: 'webp', width: 240 });
 ---
 
-{/* What appdyno is and how to get it, beside a real run of it. The dragon's picture stands on the run's top edge: where it may move, the dragon itself starts there. */}
-<section class="hero wrap">
-  <div class="copy">
-    <h1>{h.hero.title}</h1>
-    <p class="sub">{h.hero.sub}</p>
-    <p class="where">{h.hero.where}</p>
-    <div class="get">
-      <p class="route">{h.hero.route}</p>
-      <Install t={t} command={INSTALL} />
-      <p class="needs">{t.install.needs}</p>
+{/* What appdyno is and how to get it, beside an app to break by hand. The dragon's picture stands on the phone: where it may move, the dragon itself starts there. */}
+<section class="hero" id="shop">
+  <div class="wrap grid">
+    <div class="copy">
+      <h1>{h.hero.title}</h1>
+      <p class="sub">{h.hero.sub}</p>
     </div>
-    <div class="actions">
-      <a class="btn" href={pathIn(lang, '/start/')}>{t.nav.start}</a>
-      <a class="btn quiet" href={`${RELEASES}/latest`}>
-        <svg viewBox="0 0 20 20" aria-hidden="true"
-          ><path
-            d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"></path></svg
-        >
-        {h.hero.mac}
-      </a>
-      <a class="watch" href="#run" data-watch>
-        <svg viewBox="0 0 20 20" aria-hidden="true"
-          ><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"
-          ></circle><path d="M8.3 6.8v6.4l5-3.2z" fill="currentColor"></path></svg
-        >
-        {h.hero.demo}
-      </a>
-    </div>
-    <p class="needs mac-needs">{t.nav.mac}: {h.hero.macNeeds}</p>
-  </div>
-  <figure class="exhibit" id="run" data-perch>
-    <img
-      class="mascot-still"
-      src={still.src}
-      width={still.attributes.width}
-      height={still.attributes.height}
-      alt={t.mascot.picture}
-      decoding="async"
-    />
-    <div class="frame">
+    <div class="stage">
+      <PlayPhone shop={h.shop}>
       <img
-        class="run"
-        src={poster.large}
-        srcset={`${poster.small} 640w, ${poster.large} 1240w`}
-        sizes="(max-width: 900px) calc(100vw - 32px), 640px"
-        width="1240"
-        height="970"
-        alt={h.hero.shot}
+        class="mascot-still"
+        src={still.src}
+        width={still.attributes.width}
+        height={still.attributes.height}
+        alt={t.mascot.picture}
         fetchpriority="high"
         decoding="async"
-        data-recording={RECORDINGS.checkout.file}
-        data-poster={poster.large}
       />
-      <div class="stamp" data-stamp><Verdict t={t} state="crash" /></div>
-      <button
-        class="toggle"
-        type="button"
-        hidden
-        data-toggle
-        data-play={h.hero.play}
-        data-pause={h.hero.pause}>{h.hero.play}</button
-      >
+      </PlayPhone>
     </div>
-    <figcaption class="provenance">{h.hero.caption} {h.hero.recorded}</figcaption>
-  </figure>
+    <div class="get">
+      <p class="route">{withClients(lang, h.hero.route)}</p>
+      <Install t={t} command={INSTALL} />
+      <p class="needs">{t.install.needs}</p>
+      <p class="mac">
+        <a href={`${RELEASES}/latest`}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"></path></svg>
+          {h.hero.mac}
+        </a>
+      </p>
+      <p class="needs">{h.hero.macNeeds}</p>
+    </div>
+  </div>
+  <p class="wrap model">{h.shop.model}</p>
 </section>
 
 <style>
   .hero {
+    --edge: 74px;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: var(--shop);
+    color: var(--shop-ink);
+  }
+  /* the counter everything on the right stands on, from edge to edge */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--edge);
+    z-index: -1;
+    background: var(--counter);
+  }
+  .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-    gap: var(--s-8);
-    align-items: center;
-    /* room over the picture for the dragon that stands on it */
-    padding-block: calc(var(--mascot) * 1.2) var(--section);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-areas: 'copy stage' 'get stage';
+    grid-template-rows: auto 1fr;
+    column-gap: var(--s-7);
+    row-gap: var(--s-6);
+    padding-top: var(--s-6);
   }
   .copy {
+    grid-area: copy;
     display: grid;
-    gap: var(--s-4);
-    align-content: start;
-  }
-  h1 {
-    max-width: 11ch;
+    gap: var(--s-5);
+    align-content: end;
+    padding-top: var(--s-5);
   }
   .sub {
-    max-width: 36rem;
+    max-width: 33rem;
     font-size: var(--t-lede);
     line-height: 1.5;
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
   }
-  .where {
-    color: var(--ink-3);
-    font-size: var(--t-small);
+  .stage {
+    grid-area: stage;
+    position: relative;
+    align-self: end;
+    padding-top: calc(var(--mascot) * 1.15);
   }
   .get {
+    grid-area: get;
     display: grid;
-    gap: var(--s-2);
-    max-width: 30rem;
-    margin-top: var(--s-2);
+    gap: var(--s-3);
+    align-content: start;
+    max-width: 31rem;
+    padding-bottom: calc(var(--edge) + var(--s-6));
+  }
+  .route {
+    font-weight: 700;
   }
   .needs {
-    color: var(--ink-3);
-    font-size: var(--t-micro);
-  }
-  /* which of the two ways the command is: the Mac app is the button under it */
-  .route {
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
     font-size: var(--t-small);
-    font-weight: 600;
+    line-height: 1.5;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3) var(--s-4);
+  .mac {
     margin-top: var(--s-2);
   }
-  .watch {
+  .mac a {
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
     min-height: 44px;
-    color: var(--ink);
-    font-weight: 600;
-    text-decoration: none;
+    color: var(--shop-ink);
+    font-weight: 700;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   }
-  .watch:hover {
-    color: var(--link);
+  .mac a:hover {
+    text-decoration-color: currentColor;
   }
-  .watch svg {
+  .mac svg {
     width: 20px;
-    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .exhibit {
-    position: relative;
-    margin: 0;
-  }
-  .frame {
-    position: relative;
-    border-radius: var(--r-3);
-    overflow: hidden;
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow);
-    background: var(--term);
-  }
-  .run {
-    width: 100%;
-    height: auto;
-  }
-  .stamp {
+  .model {
     position: absolute;
-    left: var(--s-4);
-    bottom: calc(15% + var(--s-3));
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    height: var(--edge);
+    color: var(--counter-ink);
+    font-size: var(--t-micro);
   }
-  .stamp :global(.verdict) {
-    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 50%);
-    background: color-mix(in srgb, var(--bad-tint) 92%, transparent);
+  .stage :global(.stand) {
+    margin-bottom: 26px;
   }
-  .toggle {
-    position: absolute;
-    right: var(--s-3);
-    top: var(--s-3);
-    min-height: 36px;
-    padding: 0 var(--s-3);
-    border: 1px solid rgb(255 255 255 / 25%);
-    border-radius: var(--r-pill);
-    background: rgb(11 14 31 / 80%);
-    color: #fff;
-    font: 600 var(--t-micro) / 1 var(--f-ui);
-    cursor: pointer;
+  .stage :global(.bags) {
+    margin-bottom: 38px;
   }
-  figcaption {
-    margin-top: var(--s-3);
-    max-width: 60ch;
-  }
-  /* a short window: less room over the hero, so its actions are in the first screen */
-  @media (min-width: 901px) and (max-height: 820px) {
-    .hero {
-      padding-top: calc(var(--mascot) * 0.6);
-    }
-  }
-  @media (max-width: 900px) {
-    .hero {
+  @media (max-width: 860px) {
+    .grid {
       grid-template-columns: minmax(0, 1fr);
-      /* the dragon stands on the picture: the text above keeps clear of it */
-      gap: calc(var(--mascot) * 1.25 + var(--s-4));
+      grid-template-areas: 'copy' 'stage' 'get';
+      grid-template-rows: none;
+      padding-top: var(--s-5);
+      row-gap: var(--s-5);
     }
-    h1 {
-      max-width: 14ch;
+    .copy {
+      gap: var(--s-4);
+      padding-top: 0;
+    }
+    .model {
+      height: auto;
+      padding-block: var(--s-4);
+      position: static;
+      background: var(--counter);
+    }
+    .hero::after {
+      content: none;
+    }
+    .get {
+      padding-bottom: var(--s-6);
+    }
+    .stage {
+      padding-top: 0;
+    }
+    .stage :global(.stand),
+    .stage :global(.bags) {
+      margin-bottom: 0;
     }
   }
 </style>

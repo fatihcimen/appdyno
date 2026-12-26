@@ -54,6 +54,21 @@
   --term-bad-tint: #2c1028;
   --term-ask-tint: #1e1640;
 
+  /* the shop's front: sunny by day, lit by night. What is written on it, and the counter the phone stands on */
+  --shop: light-dark(#ffcc3f, #141a48);
+  --shop-ink: light-dark(#12163a, #fff6da);
+  --shop-ink-2: light-dark(#443708, #d3d6f2);
+  --shop-link: light-dark(#1f37b8, #ffcc3f);
+  --counter: light-dark(#12163a, #0a0c1a);
+  --counter-ink: #d6daf5;
+  /* paper: a slip, a receipt, a page of a test */
+  --paper: light-dark(#ffffff, #20264f);
+  /* the slip on the counter is lit at night too, so its words are the same navy in either look */
+  --slip: light-dark(#ffffff, #ffe7a3);
+  --slip-ink: #12163a;
+  --slip-ink-2: #3b3f63;
+  --slip-link: #2745d2;
+
   /* the shop example's phone is light under either look, as the app is */
   --app: #f2f2f7;
   --app-card: #ffffff;
@@ -84,7 +99,7 @@
   --s-7: 48px;
   --s-8: 64px;
   --s-9: 96px;
-  --section: clamp(64px, 9vw, 128px);
+  --section: clamp(56px, 7vw, 104px);
   --gutter: clamp(16px, 4vw, 40px);
 
   /* widths */

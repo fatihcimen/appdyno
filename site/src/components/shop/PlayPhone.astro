@@ -1,0 +1,469 @@
+---
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { CATALOG, DELIVER, DISCOUNTS, priceOf } from '../../shop.ts';
+import Bag from './Bag.astro';
+
+interface Props {
+  shop: HomeWords['shop'];
+}
+const { shop } = Astro.props;
+// the app's own words are English in either language, as the app is
+const goods = CATALOG;
+---
+
+{/* The shop example as a visitor can play it: its screens as its source lays them out, the bags they buy on the counter, and a slip of paper that says what to try and what came of it. `till.ts` is its mind. */}
+<div class="play" data-play data-shop={JSON.stringify({ goods, discounts: DISCOUNTS })} data-slips={JSON.stringify(shop.slips)}>
+  <div class="slip" data-slip>
+    <p class="said-big" data-slip-title>{shop.slips.start[0]}</p>
+    <p data-slip-text>{shop.slips.start[1]}</p>
+    <a class="watch" href="#agent" data-slip-watch hidden>{shop.watch}</a>
+    <span class="said" role="status" data-slip-status></span>
+  </div>
+
+  <div class="stand" data-perch>
+  <slot />
+  <div class="phone" role="group" aria-label={shop.name}>
+    <div class="glass" data-screen="catalog" lang="en">
+      <div class="bar" aria-hidden="true"><span>9:41</span><span class="island"></span><span class="battery"></span></div>
+
+      <div class="screen" data-is="catalog" tabindex="-1">
+        <p class="tool"><span></span><button type="button" data-on="cart">Cart (<span data-count>0</span>)</button></p>
+        <p class="title">Shop</p>
+        <ul class="rows">
+          {
+            goods.map(({ name, cents }, id) => (
+              <li>
+                <button type="button" data-on="product" data-id={id}>
+                  <span>{name}</span>
+                  <span class="dim">{priceOf(cents)}</span>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="screen" data-is="product" tabindex="-1" hidden>
+        <p class="tool">
+          <button type="button" class="back" data-on="back" aria-label={shop.back}></button>
+          <button type="button" data-on="cart">Cart (<span data-count>0</span>)</button>
+        </p>
+        <p class="title" data-name></p>
+        <div class="center">
+          <p class="price" data-price></p>
+          <button type="button" class="buy" data-on="add">Add to cart</button>
+          <p class="dim">In your cart: <span data-mine>0</span></p>
+        </div>
+      </div>
+
+      <div class="screen" data-is="cart" tabindex="-1" hidden>
+        <p class="tool"><button type="button" class="back" data-on="back" aria-label={shop.back}></button><span></span></p>
+        <p class="title">Cart</p>
+        <ul class="rows" data-lines></ul>
+        <ul class="rows">
+          <li><button type="button" class="link" data-on="checkout"><span>Checkout</span></button></li>
+        </ul>
+      </div>
+
+      <div class="screen" data-is="checkout" tabindex="-1" hidden>
+        <p class="tool"><button type="button" class="back" data-on="back" aria-label={shop.back}></button><span></span></p>
+        <p class="title">Checkout</p>
+        <p class="group">Deliver to</p>
+        <ul class="rows still">{DELIVER.map((line) => <li>{line}</li>)}</ul>
+        <ul class="rows">
+          <li><button type="button" class="link plain" data-on="place"><span>Place order</span></button></li>
+          <li class="done" data-placed hidden></li>
+        </ul>
+      </div>
+
+      <div class="screen home" data-is="dead" tabindex="-1" hidden>
+        <div class="icons">
+          {['#36b37e', '#ff9f1c', '#e5484d', '#8e8e98', '#0a84ff', '#f4c20d', '#5e5ce6'].map((ground) => <span aria-hidden="true" style={`background:${ground}`} />)}
+          <button type="button" class="app" data-on="open" aria-label={shop.open}>
+            <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"></path></svg></span>
+            <span class="name">Shop</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="bags" aria-hidden="true">{[0, 1, 2].map((n) => <Bag n={n} />)}</div>
+</div>
+<script>
+  import './play.client.ts';
+</script>
+
+<style>
+  .play {
+    --w: clamp(232px, 36vh, 300px);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--w) minmax(84px, 0.5fr);
+    align-items: end;
+    gap: var(--s-4);
+  }
+  /* the phone's place, whose top edge the dragon stands on */
+  .stand {
+    position: relative;
+  }
+  .phone {
+    width: var(--w);
+    aspect-ratio: 300 / 610;
+    padding: 9px;
+    border-radius: 46px;
+    background: #12142b;
+    box-shadow:
+      inset 0 0 0 2px #4a4f78,
+      0 28px 40px -22px rgb(10 12 30 / 55%);
+  }
+  .glass {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 37px;
+    background: var(--app);
+    color: var(--app-ink);
+    font: 400 14px / 1.35 var(--f-ui);
+  }
+  .bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px 0;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .island {
+    width: 74px;
+    height: 21px;
+    border-radius: 12px;
+    background: #000;
+  }
+  .battery {
+    width: 22px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1.5px solid currentColor;
+    background: linear-gradient(90deg, currentColor 70%, transparent 70%) content-box;
+    padding: 1px;
+  }
+  .glass[data-screen='dead'] .bar {
+    color: #fff;
+  }
+  .screen {
+    padding: 4px 13px;
+    outline: none;
+  }
+  .tool {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 40px;
+  }
+  .title {
+    margin: 0 0 8px;
+    font: 700 25px / 1.15 var(--f-ui);
+    letter-spacing: 0;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool button {
+    min-height: 40px;
+    padding-inline: 6px;
+    margin-inline: -6px;
+    color: var(--app-tint);
+  }
+  .back::before {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin-left: 5px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    rotate: 45deg;
+  }
+  .rows {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    background: var(--app-card);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+  .rows:empty {
+    display: none;
+  }
+  .rows li + li {
+    border-top: 1px solid var(--app-line);
+  }
+  .rows button,
+  .rows.still li,
+  .rows :global(.line),
+  .done {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    text-align: left;
+  }
+  .rows button:not(.plain)::after {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid #b9b9c2;
+    border-width: 1.8px 1.8px 0 0;
+    rotate: 45deg;
+  }
+  .rows button > span:first-child {
+    margin-right: auto;
+  }
+  .rows button:hover {
+    background: #f5f5fa;
+  }
+  .rows button:active {
+    background: #dcdce4;
+  }
+  .rows .link {
+    color: var(--app-tint);
+  }
+  .rows button:disabled {
+    color: #a4a4ad;
+    background: none;
+    cursor: default;
+  }
+  .dim,
+  .rows :global(.dim) {
+    color: var(--app-muted);
+  }
+  .group {
+    margin: 0 0 4px 12px;
+    font-size: 12px;
+    color: var(--app-muted);
+  }
+  .center {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    margin-top: 24%;
+    text-align: center;
+  }
+  .price {
+    font-size: 22px;
+  }
+  .buy {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: var(--app-tint);
+    color: #fff;
+    font-weight: 600;
+    transition: scale var(--d-1) var(--ease);
+  }
+  .buy:hover {
+    background: #0853b4;
+  }
+  .buy:active {
+    scale: 0.95;
+  }
+  .phone button:focus-visible {
+    outline: 3px solid var(--app-tint);
+    outline-offset: -3px;
+    border-radius: 9px;
+  }
+  .phone .buy:focus-visible {
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+  .home {
+    position: absolute;
+    inset: 0;
+    padding: 64px 18px 0;
+    background: linear-gradient(165deg, #4d63d9, #232a6b 60%, #14183f);
+    color: #fff;
+  }
+  .icons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 14px;
+  }
+  .icons > span,
+  .tile {
+    aspect-ratio: 1;
+    border-radius: 24%;
+  }
+  .app {
+    display: grid;
+    gap: 4px;
+    justify-items: stretch;
+  }
+  .tile {
+    display: grid;
+    place-items: center;
+    background: #fff;
+    color: var(--app-tint);
+  }
+  .tile svg {
+    width: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+  }
+  .name {
+    font-size: 11px;
+    text-align: center;
+  }
+
+  /* the slip beside the phone: what to try, then what came of it */
+  .slip {
+    position: relative;
+    align-self: center;
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-4) var(--s-4) var(--s-5);
+    background: var(--slip);
+    color: var(--slip-ink-2);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    rotate: -2deg;
+    box-shadow: 0 14px 24px -16px rgb(10 12 30 / 55%);
+    /* its foot is torn off the roll */
+    --tooth: 10px;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--tooth) 51% repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2) no-repeat;
+  }
+  .said-big {
+    font: 800 1.625rem / 1.1 var(--f-display);
+    letter-spacing: -0.02em;
+    color: var(--slip-ink);
+  }
+  .watch {
+    color: var(--slip-link);
+    font-weight: 700;
+  }
+
+  .bags {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    margin-left: calc(-1 * var(--s-2));
+  }
+  .bags :global(.bag) {
+    width: 78px;
+    height: auto;
+    margin-top: -14px;
+  }
+  .bags :global(.bag:nth-child(2)) {
+    translate: 6px 0;
+    rotate: 3deg;
+  }
+  .bags :global(.bag:nth-child(3)) {
+    translate: -4px 0;
+    rotate: -4deg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .slip[data-new] {
+      animation: slip 420ms var(--ease);
+    }
+    .bags :global(.bag:not([hidden])) {
+      animation: drop 460ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+    .play[data-fell] .bags :global(.bag) {
+      animation: fall 700ms cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+    }
+    .play[data-fell] .bags :global(.bag:nth-child(2)) {
+      --to: 70px;
+      animation-delay: 60ms;
+    }
+    .play[data-fell] .bags :global(.bag:nth-child(3)) {
+      --to: -50px;
+      animation-delay: 120ms;
+    }
+  }
+  @keyframes slip {
+    from {
+      translate: 0 14px;
+      rotate: 1.5deg;
+    }
+  }
+  @keyframes drop {
+    from {
+      translate: 0 -160px;
+      rotate: -12deg;
+    }
+  }
+  @keyframes fall {
+    to {
+      translate: var(--to, 30px) 220px;
+      rotate: 95deg;
+      opacity: 0;
+    }
+  }
+  @media (max-width: 1080px) {
+    .play {
+      grid-template-columns: minmax(0, 1fr) var(--w);
+    }
+    .bags {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      flex-direction: row;
+    }
+    .slip {
+      align-self: start;
+      margin-top: 22%;
+    }
+  }
+  /* a phone's page: the slip over the phone, so what to try is in the first screen, and the phone cut at the counter */
+  @media (max-width: 560px) {
+    .play {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: calc(var(--mascot) + var(--s-3));
+      --w: min(290px, 78vw);
+    }
+    .phone {
+      aspect-ratio: 300 / 500;
+      padding-bottom: 0;
+      border-radius: 46px 46px 0 0;
+    }
+    .glass {
+      border-radius: 37px 37px 0 0;
+    }
+    .slip {
+      margin: 0;
+      width: 100%;
+      min-height: 6.5rem;
+      rotate: -1deg;
+    }
+    .said-big {
+      font-size: 1.375rem;
+    }
+    .bags {
+      left: auto;
+      right: -6px;
+      bottom: 0;
+      flex-direction: column-reverse;
+    }
+    .bags :global(.bag) {
+      width: 54px;
+    }
+  }
+</style>
