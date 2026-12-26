@@ -17,7 +17,7 @@ static NSArray<NSMenuItem *> *itemsOf(NSArray<NSArray<NSString *> *> *all, id ta
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
     item.target = target;
     item.identifier = one[0];
-    item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
+    item.image = MVSystemSymbol(one[2], nil);
     if ([one[3] length]) item.toolTip = MVWord(one[3]);
     [items addObject:item];
   }
@@ -111,7 +111,7 @@ static NSArray<NSMenuItem *> *arrangeItems(id target) {
   for (NSArray *one in @[@[@"networkGroupBy", @"Group By", @"rectangle.3.group", groupItems(target)], @[@"networkSortBy", @"Sort By", @"arrow.up.arrow.down", sortItems(target)]]) {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(one[1]) action:NULL keyEquivalent:@""];
     item.identifier = one[0];
-    item.image = [NSImage imageWithSystemSymbolName:one[2] accessibilityDescription:nil];
+    item.image = MVSystemSymbol(one[2], nil);
     item.submenu = [[NSMenu alloc] initWithTitle:item.title];
     for (NSMenuItem *under in (NSArray *)one[3]) [item.submenu addItem:under];
     [items addObject:item];

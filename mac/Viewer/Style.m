@@ -164,9 +164,7 @@ NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFont
   NSString *key = [NSString stringWithFormat:@"%@ %.2f %.2f", name, size, weight];
   NSImage *shape = [shapes objectForKey:key];
   if (!shape) {
-    NSImage *found = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
-    // what a Mac below 14 has in its place: a tile or a state with nothing on it says nothing
-    if (!found) found = [NSImage imageWithSystemSymbolName:@{@"cable.connector.slash": @"cable.connector", @"gauge.with.dots.needle.33percent": @"gauge.medium"}[name] ?: name accessibilityDescription:nil];
+    NSImage *found = MVSystemSymbol(name, nil);
     shape = [found imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:size weight:weight]];
     if (shape) [shapes setObject:shape forKey:key];
   }
@@ -239,6 +237,19 @@ NSString *_Nullable MVLastAnnounced(void) {
 CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce) {
   if (@available(macOS 14, *)) {
     CASpringAnimation *spring = [[CASpringAnimation alloc] initWithPerceptualDuration:seconds bounce:bounce];
+NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says) {
+  // what a Mac below 14 has in place of each newer one: a tab, a tile or a menu's item with nothing on it says nothing
+  NSString *older = @{
+    @"cable.connector.slash": @"cable.connector",
+    @"gauge.with.dots.needle.33percent": @"gauge.medium",
+    @"gauge.with.dots.needle.67percent": @"speedometer",
+    @"point.topleft.down.to.point.bottomright.curvepath": @"point.topleft.down.curvedto.point.bottomright.up",
+    @"smartphone": @"candybarphone",
+  }[name];
+  NSImage *now = [NSImage imageWithSystemSymbolName:name accessibilityDescription:says];
+  return now || !older ? now : [NSImage imageWithSystemSymbolName:older accessibilityDescription:says];
+}
+
     spring.keyPath = keyPath;
     spring.duration = spring.settlingDuration;
     return spring;

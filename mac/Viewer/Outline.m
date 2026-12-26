@@ -4,6 +4,7 @@
 #import "Outline.h"
 #import "Choices.h"
 #import "OutlineView.h"
+#import "Style.h"
 #import "Words.h"
 
 static const CGFloat kRowHigh = 22, kIndent = 12;
@@ -372,7 +373,7 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
   // a cell made at each size, kept apart by it: one made before at another stays as it was made
   NSString *made = [NSString stringWithFormat:@"outlineRow%g", _font.pointSize];
   MVOutlineCell *cell = [outlineView makeViewWithIdentifier:made owner:nil] ?: MVNewOutlineCell(_font, made);
-  cell.imageView.image = item.symbol ? [NSImage imageWithSystemSymbolName:item.symbol accessibilityDescription:nil] : nil;
+  cell.imageView.image = item.symbol ? MVSystemSymbol(item.symbol, nil) : nil;
   cell.tint = item.tint;
   [cell shade];
   cell.textField.stringValue = item.title ?: @"";

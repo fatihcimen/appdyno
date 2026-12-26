@@ -251,7 +251,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   if (!pane) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
   item.label = MVWord(pane[0]);
-  item.image = [NSImage imageWithSystemSymbolName:pane[1] accessibilityDescription:item.label];
+  item.image = MVSystemSymbol(pane[1], item.label);
   item.target = self;
   item.action = @selector(paneClicked:);
   return item;

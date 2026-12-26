@@ -70,7 +70,7 @@ static double gSlowSeconds = kSlowSeconds;
 @end
 
 static NSImageView *symbol(NSString *name, NSColor *tint) {
-  NSImage *image = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
+  NSImage *image = MVSystemSymbol(name, nil);
   NSImageView *view = [NSImageView imageViewWithImage:[image imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:24 weight:NSFontWeightRegular]]];
   view.contentTintColor = tint;
   // its name, which a check reads: a symbol's image keeps none
