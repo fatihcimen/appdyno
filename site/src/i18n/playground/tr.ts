@@ -45,16 +45,16 @@ export const tr: PlaygroundWords = {
   },
   sources: {
     recording:
-      'Bir kayıt. Çağrı süreleri, README’deki kaydın altındaki şeridin gösterdiği gibidir; o çalıştırmada ölçüldü, bu sayfada değil: appdyno 1.6.0, iOS 27.2’de bir iPhone 17 Pro simulator’ı, 2026-12-18.',
+      'Gerçek bir çalıştırma, çağrılarının sürdüğü zamanla: appdyno 1.6.0, iOS 27.2 yüklü bir iPhone 17 Pro simulator’ı, 2026-12-18.',
     example:
-      'Shop örneğinin kendi dosyalarından oynatılır: flow’u, düzeltmesi ve flow’un denetlediği toplam. Kayıt değildir, süre gösterilmez.',
+      'Shop örneğinin kendi dosyalarından hazırlandı: flow’u, düzeltmesi ve flow’un denetlediği toplam. Kaydedilmediği için süre gösterilmez.',
     illustrative:
-      'Temsilî. Shop örneğinin kendi linki, push’u ve ağı olmadığından yerine sizin bir uygulamanız durur. Çağrılar appdyno’nundur, yanıtlar belgelerden kısaltıldı, süre gösterilmez.',
+      'Shop örneğinin kendi linki, push’u ve ağı yok; onun yerinde sizin bir uygulamanız duruyor. Çağrılar appdyno’nun, yanıtlar belgelerden kısaltıldı, süre gösterilmez.',
   },
   legend: 'Bir işin varabileceği sonuçlar',
   meaning: {
     running: 'sürüyor: henüz sonuç yok',
-    passed: 'her denetim tuttu',
+    passed: 'bütün denetimler geçti',
     crash: 'uygulama adımların dediği yerde çöktü ve kanıt da geldi',
     expected: 'bir test hatanın olduğu yerde başarısız oldu; düzeltmeye kadar böyle olmalı',
     regression: 'deponun tuttuğu baseline’dan kötü',
@@ -77,7 +77,7 @@ export const tr: PlaygroundWords = {
     checkout: {
       name: 'Ödemede çökme',
       prompt: 'dev.appdyno.shop’u aç, üç paket kahve çekirdeği al ve neyin bozulduğunu söyle.',
-      why: 'Place order’a dokunuş uygulamayı çökertti; crash raporu fonksiyonun adını veriyor.',
+      why: 'Place order’a dokunuş uygulamayı çökertti; çökme raporu fonksiyonun adını veriyor.',
     },
     record: {
       name: 'Testi kaydet',
