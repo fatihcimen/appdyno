@@ -26,7 +26,7 @@ On a simulator the capture works through a probe inside the app, which `start` r
 
 `start` takes the way your device has. Where there are several, it is refused with their names, and you give one as `via`. It never points a device at a proxy nobody asked for.
 
-`bodies: true` keeps headers and text bodies: a request's to 4 MB, a response's to 64 kB, and 20 MB a capture for each kind. They stay in a folder only your user can read, and are deleted at `stop`. Without it you get the address, the status, the time and the size. An agent gets a picture's type and size, never its pixels.
+`bodies: true` keeps headers and text bodies, each to 4 MB. A capture has 20 MB for long request bodies and 40 MB for long responses; past that, each is kept to 64 kB. They stay in a folder only your user can read, and are deleted at `stop`. Without it you get the address, the status, the time and the size. An agent gets a picture's type and size, never its pixels.
 
 ### Reading requests
 

@@ -183,7 +183,7 @@ Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow
 - **Nerede dinler.** `127.0.0.1`'de, boş bir portta. Başka bir adreste yalnızca sunucuyu başlatan kişi `--proxy-address` verdiğinde, o zaman da yalnızca `--proxy-client`'taki tek cihaz için; ikincisi olmadan birincisi reddedilir. Parola istemez.
 - **Ne görür.** Sistemin proxy'sini kullanan her uygulamanın her isteğini. Düz HTTP'yi bütünüyle. HTTPS'i host'u, süresi ve boyutuyla, bütünüyle yalnızca uygulama yakalamanın CA'sına güveniyorsa.
 - **Yakalamanın CA'sı.** Tek bir yakalama için `/usr/bin/openssl` ile yapılır, adı `appdyno session <8 hex>`'tir, 7 gün geçerlidir. Anahtarı yakalamanın klasöründe, yalnızca sizin kullanıcınızın okuyabildiği biçimde durur ve onunla silinir. appdyno onu kendiliğinden hiçbir cihaza kurmaz: bkz. [Bir cihazda bir CA](#bir-cihazda-bir-ca).
-- **Ne tutar.** Her isteğin satırını. `bodies` ile başlıklarını, metin gövdelerini ve bir soketin mesajlarını da: bir isteğin gövdesini 4 MB'ye, geri kalanı 64 kB'ye kadar, bir yakalamada her tür için 20 MB. Hepsi `stop`'ta ve oturumun sonunda silinir.
+- **Ne tutar.** Her isteğin satırını. `bodies` ile başlıklarını, metin gövdelerini ve bir soketin mesajlarını da: bir gövdeyi 4 MB'ye, bir mesajı 64 kB'ye kadar, bir yakalamada en çok 140 MB. Hepsi `stop`'ta ve oturumun sonunda silinir.
 - **Nereye gönderir.** Yalnızca bir isteğin adlandırdığı host'a ya da bir kuralın adlandırdığına; o da `--allow-urls` onu adlandırmadıkça bu Mac'te ya da onun ağındadır. Her sunucunun sertifikası denetlenir. Bir sunucu bu Mac'in adresini görür.
 - **Loopback.** Bir telefonun kendi loopback'i için yaptığı istek reddedilir, çünkü Mac'te bu Mac'in kendi servislerine ulaşırdı. Bir emulator onlara kendiliğinden `10.0.2.2`'de ulaşır, bu yüzden onun isteği oraya gider.
 - **Ne zaman biter.** `stop`'ta, oturumun sonunda ya da yakalamanın klasörü gittiğinde. Sunucu ölürse cihaz, üzerinde bir oturum başlayıp proxy'sini geri koyana kadar ağsız kalır.
@@ -219,7 +219,7 @@ Mac uygulamasının kartı tek bir adreste ve tek bir portta, yalnızca bir kiş
 `capture_network` `start` `via: trace` tek bir uygulamayı Instruments ile kaydeder. iOS buna yalnızca geliştirme için imzalanmış bir uygulamada izin verir.
 
 - **Ne görür.** O uygulamanın URLSession isteklerini, şifresi çözülmüş olarak, kimlik bilgileri dahil. Hiçbir zaman başka bir uygulamanınkini değil.
-- **Ne tutar.** Trace'i, `stop` onu okuyup silene dek yakalamanın klasöründe. `bodies` ile başlıkları ve metin gövdelerini, her birini 64 kB'ye kadar. Bir yanıt ve bir HAR kimlik bilgilerinden temizlenir.
+- **Ne tutar.** Trace'i, `stop` onu okuyup silene dek yakalamanın klasöründe. `bodies` ile başlıkları ve metin gövdelerini, her birini 4 MB'ye kadar. Bir yanıt ve bir HAR kimlik bilgilerinden temizlenir.
 - **Ne zaman biter.** `stop`'ta ya da oturumun sonunda. Sunucu ölürse kayıt 11 dakika sonra kendiliğinden biter, telefonda başlayan bir sonraki oturum da klasörünü siler.
 
 ## Buluttaki bir telefon

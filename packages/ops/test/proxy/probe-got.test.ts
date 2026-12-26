@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -30,27 +30,36 @@ int main(int argc, const char *argv[]) {
 }
 `;
 
-/** A picture of one pixel, and one past what a body keeps. */
+/** A picture of one pixel, one of a photo's size, and one past what a body keeps. */
 const DOT = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 );
-const LARGE = Buffer.alloc(70 * 1024, 7);
+const PHOTO = Buffer.alloc(300_000, 7);
+const LARGE = Buffer.alloc(4 * 1024 * 1024 + 1, 7);
+const JSON_TYPE = 'application/json';
+const LIST = Buffer.from(JSON.stringify({ pad: 'x'.repeat(200_000), last: 'é' }));
+const LONGER = Buffer.from(JSON.stringify({ pad: 'y'.repeat(5 * 1024 * 1024) }));
+
+/** What the server answers by its path: a type and a body. */
+const ANSWERS: Record<string, [string, Buffer]> = {
+  '/dot.png': ['image/png', DOT],
+  '/photo.jpg': ['image/jpeg', PHOTO],
+  '/large.jpg': ['image/jpeg', LARGE],
+  '/icon.svg': ['image/svg+xml', Buffer.from('<svg/>')],
+  '/list': [JSON_TYPE, LIST],
+  '/longer': [JSON_TYPE, LONGER],
+};
 
 /**
  * The simulator's probe, NetProbe.m, built into a client on this Mac with nothing else, keeping a capture's bodies: what
  * it keeps of a picture is Foundation's alike on both. A simulator's run of it is a device test's.
  */
-describe.runIf(onMac())("the simulator's probe, keeping a picture's bytes", () => {
+describe.runIf(onMac())("the simulator's probe, keeping what came back", () => {
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-probe-image-'));
   const client = join(dir, 'client');
   const server = createServer((req, res) => {
-    const [type, body] =
-      req.url === '/dot.png'
-        ? ['image/png', DOT]
-        : req.url === '/large.jpg'
-          ? ['image/jpeg', LARGE]
-          : ['image/svg+xml', Buffer.from('<svg/>')];
+    const [type, body] = ANSWERS[req.url ?? ''] ?? ['text/plain', Buffer.from('none')];
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': String(body.length) });
     res.end(body);
   });
@@ -80,34 +89,56 @@ describe.runIf(onMac())("the simulator's probe, keeping a picture's bytes", () =
     server.close();
   });
 
-  it('keeps a picture whole within the cap for a window, one past it by its size, and one written as text as text', async () => {
+  /** What was kept of each path an app fetched in turn, once the app had each whole, as it would without the probe. */
+  const kept = async (paths: string[]) => {
+    rmSync(join(dir, 'log.jsonl'), { force: true });
     writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [] }));
     const { stdout } = await promisify(execFile)(
       client,
-      ['dot.png', 'large.jpg', 'icon.svg'].map((p) => `http://127.0.0.1:${String(port)}/${p}`),
+      paths.map((p) => `http://127.0.0.1:${String(port)}${p}`),
       { env: { ...process.env, APPDYNO_NET_DIR: dir }, timeout: 30_000 },
     );
-    // the app has each whole, as it would without the probe
-    expect(stdout.trim().split('\n')).toEqual([
-      `200 ${DOT.length}`,
-      `200 ${LARGE.length}`,
-      '200 6',
-    ]);
-    const [dot, large, svg] = probeEntries(log(dir)).map(
+    expect(stdout.trim().split('\n')).toEqual(
+      paths.map((p) => `200 ${String(ANSWERS[p]?.[1].length)}`),
+    );
+    return probeEntries(log(dir)).map(
       (e) =>
         JSON.parse(
           readFileSync(join(dir, 'bodies', `${String(e.detail)}.json`), 'utf8'),
         ) as NetworkDetail,
     );
+  };
+
+  it('keeps a picture whole to 4 MB for a window, one past it by its size, and one written as text as text', async () => {
+    const [dot, photo, large, svg] = await kept([
+      '/dot.png',
+      '/photo.jpg',
+      '/large.jpg',
+      '/icon.svg',
+    ]);
     expect(dot).toMatchObject({
       responseImage: DOT.toString('base64'),
       responseBodySize: DOT.length,
     });
     expect(dot).not.toHaveProperty('responseBody');
+    expect(photo?.responseImage).toBe(PHOTO.toString('base64'));
     expect(large).toMatchObject({ responseBodySize: LARGE.length });
     expect(large).not.toHaveProperty('responseImage');
     expect(large).not.toHaveProperty('note');
     expect(svg).toMatchObject({ responseBody: '<svg/>' });
     expect(svg).not.toHaveProperty('responseImage');
+  });
+
+  it('keeps a text to 4 MB with its size, and to 64 kB once the long ones of a capture fill their room', async () => {
+    const [list, longer] = await kept(['/list', '/longer']);
+    expect(list).toMatchObject({ responseBody: String(LIST), responseBodySize: LIST.length });
+    expect(longer?.responseBody).toBe(String(LONGER.subarray(0, 4 * 1024 * 1024)));
+    expect(longer?.responseBodySize).toBe(LONGER.length);
+    const all = await kept([...Array<string>(11).fill('/longer'), '/list']);
+    expect(all.map((d) => d.responseBody?.length)).toEqual([
+      ...Array<number>(10).fill(4 * 1024 * 1024),
+      64 * 1024,
+      64 * 1024,
+    ]);
   });
 });

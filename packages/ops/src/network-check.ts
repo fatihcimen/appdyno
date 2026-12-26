@@ -228,7 +228,7 @@ async function awaitCount(
     throw new ToolError(
       `${some(unsure.length)}${askedOf({ ...w, has: undefined }, clean)} could not be looked in whole, and may have ${clean(w.has ?? '')}: ${named([unsure[0]?.e ?? {}], clean)}: ${unsure[0]?.why ?? ''}${unsure.length > 1 ? `; and ${unsure.length - 1} more` : ''}`,
       'CHECK_FAILED',
-      'contains, method, status or after leaves such requests out; a request body is kept to 4 MB, an answer to 64 kB',
+      'contains, method, status or after leaves such requests out; a body is kept to 4 MB',
     );
   if (fit.length === n) return { found: fit, beside };
   if (fit.length === 0) return missed(from, { scoped, beside }, w, has, clean);
