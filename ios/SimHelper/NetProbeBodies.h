@@ -140,28 +140,33 @@ static NSRange blankLine(NSData *data) {
   return first;
 }
 
-/**
- * Each whole event of a stream of server-sent events that `rest` holds, taken out of it: its name where it has one, its
- * data's lines joined, and its size as it came. A comment, or an event with no `data:`, is none. What is held past
- * 1 MB with no event's end is let go.
- */
+/// One event of a stream: its name where it has one, its data's lines joined, and its size as it came. A comment, or an
+/// event with no `data:`, is none.
+static void eventIn(NSData *lines, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
+  NSString *name = nil;
+  NSMutableArray<NSString *> *data = [NSMutableArray array];
+  for (NSString *line in [textOf(lines) ?: @"" componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+    NSRange colon = [line rangeOfString:@":"];
+    NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
+    NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
+    if ([value hasPrefix:@" "]) value = [value substringFromIndex:1];
+    if ([field isEqual:@"event"]) name = value;
+    else if ([field isEqual:@"data"]) [data addObject:value];
+  }
+  if (data.count) each(name, [[data componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], lines.length);
+}
+
+/// Each whole event of a stream of server-sent events that `rest` holds, taken out of it. One past 1 MB with no end yet
+/// is said by its start, and the rest of it let go.
 static void eventsIn(NSMutableData *rest, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
   for (NSRange end = blankLine(rest); end.location != NSNotFound; end = blankLine(rest)) {
-    NSString *block = textOf([rest subdataWithRange:NSMakeRange(0, end.location)]) ?: @"";
+    NSData *event = [rest subdataWithRange:NSMakeRange(0, end.location)];
     [rest replaceBytesInRange:NSMakeRange(0, NSMaxRange(end)) withBytes:NULL length:0];
-    NSString *name = nil;
-    NSMutableArray<NSString *> *data = [NSMutableArray array];
-    for (NSString *line in [block componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
-      NSRange colon = [line rangeOfString:@":"];
-      NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
-      NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
-      if ([value hasPrefix:@" "]) value = [value substringFromIndex:1];
-      if ([field isEqual:@"event"]) name = value;
-      else if ([field isEqual:@"data"]) [data addObject:value];
-    }
-    if (data.count) each(name, [[data componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], end.location);
+    eventIn(event, each);
   }
-  if (rest.length > 1024 * 1024) rest.length = 0;
+  if (rest.length <= 1024 * 1024) return;
+  eventIn(rest, each);
+  rest.length = 0;
 }
 
 /// What the app sent as the detail keeps it: a long text whole while those have room, one sent compressed as its text.
