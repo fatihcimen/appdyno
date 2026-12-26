@@ -15,9 +15,7 @@
 #import "Window.h"
 #import "Words.h"
 
-// the tabs stand a little further out than what is under them: the first one's symbol, in the middle of its own room, stands
-// in line with a pane's words
-static const double kTabsInset = 10, kInset = 16;
+static const double kInset = 16;
 
 @implementation MVInspector {
   NSView *_panes[MVPanes];
@@ -43,7 +41,10 @@ static const double kTabsInset = 10, kInset = 16;
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
     NSStackView *row = [self makeTabs];
+    _name = MVText(@"", MVStyleStrong);
+    _name.lineBreakMode = NSLineBreakByTruncatingTail;
     _rule = MVSeparator();
+    [self addSubview:_plate];
     for (NSView *part in @[row, _rule]) {
       part.translatesAutoresizingMaskIntoConstraints = NO;
       [self addSubview:part];
@@ -51,11 +52,13 @@ static const double kTabsInset = 10, kInset = 16;
     _counted = [MVNumbers new];
     _numbers = _counted.view;
     _target = target;
+    _rowTop = [row.topAnchor constraintEqualToAnchor:self.topAnchor constant:MVTabsUnder];
     [NSLayoutConstraint activateConstraints:@[
-      [row.topAnchor constraintEqualToAnchor:self.topAnchor
-                                    constant:8],
+      _rowTop,
       [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                        constant:kTabsInset],
+                                        constant:kInset],
+      [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
+                                         constant:-kInset],
       [_rule.topAnchor constraintEqualToAnchor:row.bottomAnchor
                                       constant:8],
       [_rule.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
@@ -79,11 +82,11 @@ static const double kTabsInset = 10, kInset = 16;
   [self showPane:_chosen];
 }
 
-/// The chosen tab's ground in a new look: a layer keeps the colour it was given. It is taken in the Inspector's look,
-/// which its tabs share and which has turned by the time it hears.
-- (void)viewDidChangeEffectiveAppearance {
-  [super viewDidChangeEffectiveAppearance];
-  [self mark:_chosen];
+/// The plate stays under its tab as the Inspector is made wider or its tabs stand lower.
+- (void)layout {
+  [super layout];
+  [_tabs.firstObject.superview layoutSubtreeIfNeeded];
+  [self standPlate:NO];
 }
 
 /// A pane, made the first time it is wanted: all ten made with the window held its room's first pass for a tenth of a

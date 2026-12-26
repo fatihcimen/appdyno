@@ -1,6 +1,8 @@
 // A choice among a few sections: its words whole at the Inspector's least in English and Turkish, in equal shares where
 // they fit; one radio group to VoiceOver; one tab stop, the arrows moving the choice, and the focus ring on the pill. And
 // the Inspector's tabs over them: the one chosen says its name, and where a pane begins under them.
+#import "InspectorName.h"
+#import "InspectorParts.h"
 #import "SelfTest.h"
 #import "Viewer.h"
 #import "Window.h"
@@ -76,22 +78,29 @@ static NSString *heard(MVSegments *segments) {
   return [said componentsJoinedByString:@", "];
 }
 
-/// What stands wrong in the row of tabs: each whole, apart and 28 points wide or more, inside the Inspector; the one chosen
-/// says its name whole beside its symbol, and the others are their symbols, named under the pointer and to VoiceOver.
+/// What stands wrong in the row of tabs: each a symbol, apart from the next and 28 points wide or more, from one edge of a
+/// pane's words to the other, on a plate where it is chosen, and named under the pointer and to VoiceOver; and the name of
+/// the one chosen, whole, in the window's bar beside its switch.
 static NSArray<NSString *> *tabsWrong(MVWindow *window, NSInteger chosen) {
   NSRect inspector = window.inspectorInWindow;
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  double right = NSMinX(inspector);
+  double right = NSMinX(inspector) + 15.5;
+  NSView *plate = [window.inspector valueForKey:@"_plate"];
   for (NSButton *tab in [window.inspector valueForKey:@"_tabs"]) {
     NSRect at = [tab convertRect:tab.bounds toView:nil];
     NSString *name = MVWord(MVTabTitle(tab.tag));
-    BOOL on = tab.tag == chosen;
-    // its word and its symbol, and 6 points at each side of them
-    double needs = on ? ceil(tab.attributedTitle.size.width) + tab.image.size.width + 12 : 28;
-    if (!NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < needs) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f of %.0f", tab.identifier, at.size.width, needs]];
-    if (![tab.title isEqual:on ? name : @""] || ![tab.accessibilityLabel isEqual:name] || ![tab.toolTip isEqual:name]) [wrong addObject:[NSString stringWithFormat:@"%@ says %@", tab.identifier, tab.title]];
+    if (!NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < 28) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f wide", tab.identifier, at.size.width]];
+    if ((tab.tag == chosen) != NSContainsRect(NSInsetRect([plate convertRect:plate.bounds toView:nil], -1, -1), at)) [wrong addObject:[tab.identifier stringByAppendingString:@" plate"]];
+    if (tab.title.length || ![tab.accessibilityLabel isEqual:name] || ![tab.toolTip isEqual:name]) [wrong addObject:[NSString stringWithFormat:@"%@ says %@", tab.identifier, tab.title]];
     right = NSMaxX(at);
   }
+  if (fabs(NSMaxX(inspector) - 16 - right) > 1) [wrong addObject:[NSString stringWithFormat:@"%.0f past the last", NSMaxX(inspector) - right]];
+  NSTextField *said = window.inspector.name;
+  NSRect at = [said.superview convertRect:[said alignmentRectForFrame:said.frame] toView:nil];
+  // by what its cell needs to draw it: a frame as wide as the words alone cuts them
+  BOOL whole = [said.stringValue isEqual:MVWord(MVTabTitle(chosen))] && NSWidth(said.frame) + 0.5 >= [said.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width && fabs(NSMinX(at) - NSMinX(inspector) - 16) < 1;
+  BOOL inBar = ((MVSlotGround *)said.superview).inBar && NSMinY(at) >= NSMaxY(inspector);
+  if (!whole || !inBar) [wrong addObject:[NSString stringWithFormat:@"%@ at %@, in the bar %d", said.stringValue, NSStringFromRect(at), inBar]];
   return wrong;
 }
 
@@ -114,7 +123,7 @@ static void checkNames(void) {
     [window.nsWindow orderOut:nil];
   }
   MVTestTurkish(NO);
-  MVCheck(@"inspector: the tab chosen says its name whole beside its symbol, and the other six stand as symbols, each named, whole and apart", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  MVCheck(@"inspector: its seven tabs stand as symbols in equal shares of its width, none moved by the one chosen, whose name is whole in the window's bar", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
 /// Where a tab's pane begins, under the window's bar.
@@ -146,8 +155,49 @@ static void checkUnder(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// With no bar, or one a person put controls on over the Inspector, the name stands over the tabs, which make room for it.
+static void checkBarless(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"barless",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1000, 700)];
+  [window showPane:MVPaneLogs];
+  NSTextField *name = window.inspector.name;
+  NSView *tabs = [[window.inspector valueForKey:@"_tabs"] firstObject];
+  NSMutableArray<NSString *> *facts = [NSMutableArray array];
+  NSString * (^stands)(void) = ^NSString * {
+    MVPump(0.05);
+    [window.nsWindow layoutIfNeeded];
+    NSRect said = [name.superview convertRect:[name alignmentRectForFrame:name.frame] toView:nil], first = [tabs convertRect:tabs.bounds toView:nil], all = window.inspectorInWindow;
+    BOOL over = NSMinY(said) >= NSMaxY(first) && fabs(NSMinX(said) - NSMinX(first)) < 3;
+    [facts addObject:[NSString stringWithFormat:@"%.0f from the top of %.0f, a band of %.0f, %lu items", NSMinY(said), NSMaxY(all), name.superview.safeAreaInsets.top, (unsigned long)window.nsWindow.toolbar.items.count]];
+    return [NSString stringWithFormat:@"%@ %@", over ? @"over" : @"across", NSMinY(said) >= NSMaxY(all) ? @"in the bar" : @"in the Inspector"];
+  };
+  NSToolbar *bar = window.nsWindow.toolbar;
+  NSString *made = stands();
+  // a group of the device's dragged past the line over the Inspector's edge, and back
+  NSInteger was = 0;
+  while (was < (NSInteger)bar.items.count - 1 && ![bar.items[(NSUInteger)was].itemIdentifier hasPrefix:@"group."]) was++;
+  NSString *group = bar.items[(NSUInteger)was].itemIdentifier;
+  [bar removeItemAtIndex:was];
+  [bar insertItemWithItemIdentifier:group atIndex:(NSInteger)bar.items.count];
+  NSString *crowded = stands();
+  [bar removeItemAtIndex:(NSInteger)bar.items.count - 1];
+  [bar insertItemWithItemIdentifier:group atIndex:was];
+  NSString *cleared = stands();
+  // by the app's own switch: hidden any other way a bar stands again as a person left it
+  MVToggleBar(window.nsWindow);
+  NSString *hidden = stands();
+  MVToggleBar(window.nsWindow);
+  NSArray *said = @[made, crowded, cleared, hidden];
+  MVCheck(@"inspector: with no bar, or controls put on it there, the name of the tab chosen stands over the tabs, and else in the bar", [said isEqual:@[@"over in the bar", @"over in the Inspector", @"over in the bar", @"over in the Inspector"]], [NSString stringWithFormat:@"%@ | %@", [said componentsJoinedByString:@"; "], [facts componentsJoinedByString:@"; "]]);
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckSegments(void) {
   checkNames();
+  checkBarless();
   checkUnder();
   BOOL english = NO, turkish = NO;
   NSString *en = fitsLeast(NO, &english), *tr = fitsLeast(YES, &turkish);
