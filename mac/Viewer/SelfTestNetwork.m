@@ -4,6 +4,7 @@
 #import "NetworkWidths.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkRules.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -340,11 +341,8 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                          @"name": @"networkRuleSave",
                          @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"}};
   BOOL waits = pane.rules.editing;
-  [pane show:@{@"op": @"answer",
-               @"name": @"network",
-               @"ok": @YES,
-               @"text": @"Rule saved"}];
-  MVCheck(@"request: saved, it is sent as a new rule, and once it is set the person is back at the request", [sent.lastObject isEqual:made] && waits && pane.rules.hidden && [list.selected.key isEqual:@"7"] && pane.detail.length, [sent.lastObject description]);
+  MVRuleAnswered(pane, sent, YES);
+  MVCheck(@"request: saved, it is sent as a new rule, and once it is set the person is back at the request", [MVRuleSent(sent, @"networkRuleSave") isEqual:made] && waits && pane.rules.hidden && [list.selected.key isEqual:@"7"] && pane.detail.length, [sent.lastObject description]);
   [pane show:@{@"op": @"network",
                @"rule": @"\"a.test/x\" status=200",
                @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200"}}];

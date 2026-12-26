@@ -207,7 +207,7 @@ static void checkText(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   [sent removeAllObjects];
   [MVFindControl(rules, @"networkRuleSave") performClick:nil];
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
   MVCheck(@"rule form: a rule with a word no field has is its text alone, and is saved as that, the word with it", whole && [saved isEqual:(@{@"op": @"control", @"name": @"networkRuleSave", @"id": @"ff6666", @"rule": @"\"a.test\" status=201 mood=calm"})], [saved description]);
 }
 
@@ -309,7 +309,7 @@ static void checkSaveKey(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   NSEvent *press = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand timestamp:0 windowNumber:pane.home.windowNumber context:nil characters:@"\r" charactersIgnoringModifiers:@"\r" isARepeat:NO keyCode:36];
   BOOL took = [pane.home performKeyEquivalent:press];
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
   MVCheck(@"rule form: ⌘↩ saves the open form, and Repeat, whose key it is, is off till it closes", before && !during && took && saved && !MVRuleSent(sent, @"networkRepeat") && MVNetworkOffers(pane, @"networkRepeat"), [NSString stringWithFormat:@"%d %d %d %@", before, during, took, sent]);
 }
 
@@ -338,7 +338,7 @@ static void checkMock(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   BOOL opens = rules.editing && rules.fromRequest && [rules.form isEqual:form] && MVStands(list, pane) && MVFindControl(rules, @"networkRuleSave").enabled;
   [MVFindControl(rules, @"networkRuleSave") performClick:nil];
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
   NSView *card = [pane valueForKey:@"_detailView"];
   MVCheck(@"rule form: a mock of a request takes three steps with the list in sight, and Save leads back to the request", asks && opens && [saved isEqual:(@{@"op": @"control", @"name": @"networkRuleSave", @"form": form})] && rules.hidden && !card.isHiddenOrHasHiddenAncestor && [list.selected.key isEqual:@"3"], [NSString stringWithFormat:@"%d %d %@", asks, opens, saved]);
   [sent removeAllObjects];

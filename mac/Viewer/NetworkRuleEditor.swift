@@ -70,8 +70,8 @@ final class RuleEditor: NSStackView {
   private var read: RuleForm?
   /// The line the parent last made of the form, what it found wrong with it, and the requests it takes.
   private var line: String?, wrong: String?, takes: Set<String>?, unsure = 0, hiddenBy: String?
-  /// Sent and not answered yet; and what is done once it is saved.
-  private var isWaiting = false
+  /// Sent and not answered yet, with the turn its answer carries; and what is done once it is saved.
+  private var isWaiting = false, saves = 0
   private var afterSave: (() -> Void)?
   private var turn = 0
   private var timer: Timer?
@@ -188,15 +188,17 @@ final class RuleEditor: NSStackView {
     let isText = isTyped || !isInFields
     var more: [AnyHashable: Any] = isText ? ["rule": text.string.trimmed] : ["form": fields.form.told]
     if let id { more["id"] = id }
+    saves += 1
+    more["turn"] = saves
     isWaiting = true
     enable()
     send("networkRuleSave", more)
   }
 
   /// The parent's answer to a rule sent: set, the form closes; refused, it stands as it was typed, and the window's
-  /// foot says why.
-  func answered(_ isSet: Bool) {
-    guard isWaiting else { return }
+  /// foot says why. One to a Save before it, of a form left since, is not this one's.
+  func answered(_ isSet: Bool, turn: Int) {
+    guard isWaiting, turn == saves else { return }
     isWaiting = false
     let then = afterSave
     afterSave = nil

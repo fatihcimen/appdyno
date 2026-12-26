@@ -34,8 +34,15 @@ void MVRuleChoose(MVNetworkPane *pane, NSString *choice, NSString *title) {
   [menu sendAction:menu.action to:menu.target];
 }
 
-NSDictionary *MVRuleSent(NSArray<NSDictionary *> *sent, NSString *name) {
+static NSDictionary *_Nullable sentAs(NSArray<NSDictionary *> *sent, NSString *name) {
   return [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == %@", name]].lastObject;
+}
+
+NSDictionary *MVRuleSent(NSArray<NSDictionary *> *sent, NSString *name) {
+  NSMutableDictionary *one = [sentAs(sent, name) mutableCopy];
+  // the turn of a Save is for its answer alone
+  if ([name isEqual:@"networkRuleSave"]) one[@"turn"] = nil;
+  return one;
 }
 
 BOOL MVRuleTried(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSDictionary *said) {
@@ -58,10 +65,11 @@ void MVRuleDrop(MVNetworkPane *pane) {
   MVPump(0.2);
 }
 
-void MVRuleAnswered(MVNetworkPane *pane, BOOL ok) {
+void MVRuleAnswered(MVNetworkPane *pane, NSArray<NSDictionary *> *sent, BOOL ok) {
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @(ok),
+               @"turn": sentAs(sent, @"networkRuleSave")[@"turn"] ?: @0,
                @"text": ok ? @"Rule saved" : @"not a rule"}];
 }
 
@@ -242,10 +250,10 @@ static void checkSaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   form[@"status"] = @"404";
   NSDictionary *saved = @{@"op": @"control", @"name": @"networkRuleSave", @"id": @"aa1111", @"form": form};
   BOOL waits = rules.editing && !save.enabled;
-  MVRuleAnswered(pane, NO);
+  MVRuleAnswered(pane, sent, NO);
   BOOL stays = rules.editing && save.enabled && [rules.form[@"status"] isEqual:@"404"];
   press(window, @"networkRuleSave");
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
   MVCheck(@"rules: changed in one field, the rule is sent as its fields, by its name, and never the whole list; refused, it stands as it was typed, and set, it closes", [MVRuleSent(sent, @"networkRuleSave") isEqual:saved] && waits && stays && !rules.editing, [NSString stringWithFormat:@"waits %d, stays %d: %@", waits, stays, MVRuleSent(sent, @"networkRuleSave")]);
   [pane show:holding(@[first(), second()], nil)];
   MVCheck(@"rules: a change of this window's own is not said to be another's", !rules.moved, nil);
@@ -259,7 +267,7 @@ static void checkSaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVCheck(@"rules: Save is dim while a field lacks something or says what no rule can", lacks && whole && !save.enabled, [NSString stringWithFormat:@"%d %d %d", lacks, whole, save.enabled]);
   MVRuleType(pane, @"networkRuleStatus", @"200");
   press(window, @"networkRuleSave");
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
   NSDictionary *added = @{@"op": @"control",
                           @"name": @"networkRuleSave",
                           @"form": @{@"host": @"a.test", @"does": @"answer", @"status": @"200"}};
@@ -304,18 +312,22 @@ static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [sent removeAllObjects];
   press(window, @"networkRuleSave");
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
-  // a request sent again before the rule was saved is answered first
-  BOOL waits = rules.editing && !control(pane, @"networkRuleSave").enabled;
-  for (NSNumber *ok in @[@NO, @YES]) {
-    [pane show:@{@"op": @"answer",
-                 @"name": @"network",
-                 @"id": @11,
-                 @"ok": ok,
-                 @"text": @"Sent again from this Mac"}];
-    waits = waits && rules.editing && !control(pane, @"networkRuleSave").enabled;
-  }
-  MVCheck(@"rules: one being saved waits for its own answer, and not for that of a request sent again", waits, pane.answer.said);
-  MVRuleAnswered(pane, YES);
+  // what was asked before the rule was saved is answered first: a request sent again, a speed or a scenario set, and
+  // the Save of a form left since
+  NSMutableArray<NSString *> *took = [NSMutableArray array];
+  if (!rules.editing || control(pane, @"networkRuleSave").enabled) [took addObject:@"none"];
+  for (NSDictionary *of in @[@{@"id": @11,
+                               @"text": @"Sent again from this Mac"},
+                             @{@"text": @"Speed set"}, @{@"text": @"Scenario set"}, @{@"turn": @-1,
+                                                                                      @"text": @"Rule saved"}])
+    for (NSNumber *ok in @[@NO, @YES]) {
+      NSMutableDictionary *answer = [@{@"op": @"answer", @"name": @"network", @"ok": ok} mutableCopy];
+      [answer addEntriesFromDictionary:of];
+      [pane show:answer];
+      if (!rules.editing || control(pane, @"networkRuleSave").enabled) [took addObject:of[@"text"]];
+    }
+  MVCheck(@"rules: one being saved waits for its own answer, and not for that of a request sent again, of a speed or a scenario set, or of another Save", !took.count, [took componentsJoinedByString:@", "]);
+  MVRuleAnswered(pane, sent, YES);
   MVCheck(@"rules: and is saved by its name, wherever the list moved it, and nothing of the agent's is sent", [saved[@"id"] isEqual:@"aa1111"] && [saved[@"form"][@"status"] isEqual:@"429"] && !rules.editing, sent.description);
   turnOn(pane, 2);
   MVCheck(@"rules: a switch is of the rule in its row now, by its name", [sent.lastObject[@"id"] isEqual:@"bb2222"], [sent.lastObject description]);
@@ -333,7 +345,7 @@ static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   press(window, @"networkRuleSave");
   NSDictionary *anew = MVRuleSent(sent, @"networkRuleSave");
   MVCheck(@"rules: the rule open taken out elsewhere is said to be, and what was typed is kept, to be saved again as a new one", rules.moved && rules.editing && [rules.form[@"status"] isEqual:@"418"] && !anew[@"id"] && [anew[@"form"][@"status"] isEqual:@"418"], [anew description]);
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
 }
 
 /// A form a person changed asks before it closes, whatever closes it.
@@ -358,7 +370,7 @@ static void checkLeaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [(NSButton *)MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleLeaveSave") performClick:nil];
   MVPump(0.2);
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
-  MVRuleAnswered(pane, YES);
+  MVRuleAnswered(pane, sent, YES);
   BOOL closed = [saved[@"form"][@"status"] isEqual:@"500"] && !rules.editing && rules.hidden;
   press(window, @"networkShowRules");
   press(window, @"networkRule.0");

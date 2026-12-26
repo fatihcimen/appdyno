@@ -226,8 +226,8 @@ static NSArray<NSString *> *namesOf(id said) {
     BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
     [self foot:refused ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
-    // what came of a request sent from this Mac, or of a file saved, is no answer to a rule that waits for its own
-    if (m[@"ok"] && !m[@"id"] && !m[@"new"] && !m[@"file"]) [_rules answered:[m[@"ok"] boolValue]];
+    // a rule that waits hears the answer that names its own Save, and no other: a speed set, or a scenario, is none
+    if (m[@"ok"] && [m[@"turn"] isKindOfClass:NSNumber.class]) [_rules answered:[m[@"ok"] boolValue] turn:[m[@"turn"] integerValue]];
     if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
     [self offerGo];
