@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SAID } from '../src/docs/said.ts';
-import { framed, linkOf, listedIn, pageOf, routeOf, sourceOf } from '../src/docs/transform.ts';
+import {
+  framed,
+  keysOf,
+  linkOf,
+  listedIn,
+  pageOf,
+  routeOf,
+  sourceOf,
+} from '../src/docs/transform.ts';
 
 const pages = new Set([
   'README.md',
@@ -19,6 +27,11 @@ test('a file of docs/ has its route in its language', () => {
   assert.equal(routeOf(sourceOf('README.tr.md')), '/tr/docs/');
   assert.equal(routeOf(sourceOf('guides/flows.tr.md')), '/tr/docs/guides/flows/');
   assert.equal(routeOf(sourceOf('examples/shop/README.md')), '/docs/examples/shop/');
+});
+
+test('the return key is drawn as a sign of the text, not as an emoji', () => {
+  assert.equal(keysOf('**Repeat** (⌘↩)'), '**Repeat** (⌘↩\uFE0E)');
+  assert.match(pageOf('# Keys\n\nSend is ⌘↩.', 'guides/flows.md', pages).body, /⌘↩\uFE0E\.$/);
 });
 
 test('a link leads to a page, an image or the file on GitHub', () => {
