@@ -269,21 +269,21 @@ const NO_CREDENTIAL =
 /**
  * What a log may hold that nobody listed: tokens by their shape or by the word in front of them, which may end a longer
  * key (`access_token`, `accessToken`, `client_secret`, `secret_key_base`). A quoted value is hidden to its closing
- * quote, an object to its closing brace (`"token": {"value": …}`); a header's unquoted value to the end of its line,
- * as a Cookie holds many. A link's password, and its `code` or `sig` as a parameter of their own; as a key of their own
- * only with a value long, mixed and undotted as a credential is: `statusCode: 200`, `"code": "E_NOT_FOUND"` and
- * `code: com.example.app2.Main` are ordinary.
+ * quote, past any it holds as `\"`, an object to its closing brace (`"token": {"value": …}`); a header's unquoted value
+ * to the end of its line, as a Cookie holds many. A link's password, and its `code` or `sig` as a parameter of their
+ * own; as a key of their own only with a value long, mixed and undotted as a credential is: `statusCode: 200`,
+ * `"code": "E_NOT_FOUND"` and `code: com.example.app2.Main` are ordinary.
  */
 const LOG_SECRETS: Hidden = [
   [
-    /((?:authorization|cookie)["']?\s*[:=]\s*)(?:(["'])(?:(?!\2)[^\r\n])*\2?|[^\r\n]*)/gi,
+    /((?:authorization|cookie)["']?\s*[:=]\s*)(?:(["'])(?:\\.|(?!\2)[^\r\n])*\2?|[^\r\n]*)/gi,
     '$1$2•••$2',
   ],
   [/\bbearer\s+[A-Za-z0-9._~+/-]{8,}=*/gi, 'Bearer •••'],
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g, '•••'],
   [
     new RegExp(
-      `(${CREDENTIAL})(["']?\\s*[:=]\\s*)(?:(["'])(?:(?!\\3)[^\\r\\n])*\\3?|\\{[^{}\\r\\n]*\\}|${NO_CREDENTIAL}[^\\s,;&"'}\\])]+)`,
+      `(${CREDENTIAL})(["']?\\s*[:=]\\s*)(?:(["'])(?:\\\\.|(?!\\3)[^\\r\\n])*\\3?|\\{[^{}\\r\\n]*\\}|${NO_CREDENTIAL}[^\\s,;&"'}\\])]+)`,
       'gi',
     ),
     '$1$2$3•••$3',

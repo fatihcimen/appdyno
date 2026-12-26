@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- İçinde tırnak işareti olan bir parola ya da token, ağ yakalamasında, logda ve uygulamanın verisinde sonuna kadar gizleniyor. JSON'da `"password":"ab\"cd"` yalnızca o işarete kadar gizleniyor, `cd` görünüyordu.
 - `path` ya da `diff` ile `capture_network` `read`, bir `check`'in reddi ve Ağ penceresindeki karşılaştırma, bir kimlik bilgisinin anahtarı altında duranı da gizliyor: `"token": {"value": …}` içindeki `token.value` ve `.appdyno/redact`'teki bir adın altındakiler. Gövdenin kendisinde o nesne gizleniyor, tek başına istenince değeri görünüyordu.
 - `capture_network` `check`, yalnızca başı gösterilen bir protobuf gövdesinden sonuç çıkarmıyor, bir parçasının saklandığını söylüyor: sıkıştırılmış gelip 64 kB'den fazlasına açılan ya da yazıya dökülünce onu aşan bir gövde böyle. `absent`, geri kalanında ne olursa olsun geçiyordu.
 - `capture_network` `check`, uzunluğu bildirilmemiş ve appdyno'nun proxy'sinin sonuna kadar okumadığı bir istek gövdesinden sonuç çıkarmıyor; bir kural isteği yanıtladığında ya da başarısız kıldığında, sunucu da hepsi gelmeden yanıt verdiğinde böyle oluyor. Gövde hiç yok ya da tam sayılıyor, `absent` geçiyordu. `again` ile `send` de böyle bir isteği boş göndermek yerine reddediyor.

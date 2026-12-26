@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A password or a token that has a quotation mark in it is hidden to its end, in what a network capture, a log and an app's data show. In JSON, `"password":"ab\"cd"` was hidden up to that mark, and `cd` was shown.
 - `capture_network` `read` with `path` or `diff`, a `check`'s refusal and the Network window's comparison hide what is under a credential's key too, as `token.value` of `"token": {"value": …}`, and what is under a name in `.appdyno/redact`. The body itself hid that object, and its value was shown where it was asked for alone.
 - `capture_network` `check` cannot tell of a protobuf body of which only the start is shown, and says that it was kept in part: one that came compressed and opens to more than 64 kB, or prints to more. `absent` passed on what came after.
 - `capture_network` `check` cannot tell of a request body that stated no length and that appdyno's proxy did not read to its end: where a rule answered or failed the request, or the server answered before all of it had come. It was taken for none, or for whole, so that `absent` passed on it. `send` with `again` refuses such a request too, and does not send it empty.

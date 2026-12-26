@@ -197,3 +197,15 @@ describe("a project's .appdyno/redact", () => {
     expect(projectHidden(large)).toEqual([]);
   });
 });
+
+describe('a quoted value with a quote in it', () => {
+  it('is hidden to its own closing quote, under a credential, in a header and by a listed name', () => {
+    const body = JSON.stringify({ password: 'ab"cd ef', cookie: 'g"h', 'x-device': 'i"j', n: 1 });
+    const policy = { ...DEFAULT_POLICY, named: namedHidden(['x-device']) };
+    const shown = '{"password":"•••","cookie":"•••","x-device":"•••","n":1}';
+    expect(redactNetwork(policy, body)).toBe(shown);
+    expect(redactLog(DEFAULT_POLICY, JSON.stringify({ secret: 'end\\', n: 'x' }))).toBe(
+      '{"secret":"•••","n":"x"}',
+    );
+  });
+});
