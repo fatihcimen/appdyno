@@ -29,6 +29,7 @@ const swept = (own: string) => {
       'mkdir -p .ci/logs',
       'suites=(device-tests/p1.test.ts device-tests/r1.test.ts) measuring=() windows=() restarting=(r1)',
       'ran() { echo "ran $1" >> order }; quiet_host() { echo "quiet $2" >> order }; xcrun() { }',
+      'keep_record() { }; keep_soak() { echo "kept${1:+ by its record}" >> order }',
       own,
       'sweep',
     ].join('\n'),
@@ -43,7 +44,17 @@ const swept = (own: string) => {
 describe("a release's sweep where a night has soaked", () => {
   it('runs every suite and leaves the soak to the night, and soaks itself where there is none', () => {
     expect(swept('night=2026-12-24T01:37:00Z')).toEqual(['ran p1.test', 'ran r1.test']);
-    expect(swept('')).toEqual(['ran p1.test', 'quiet soak', 'ran soak', 'ran r1.test']);
+    expect(swept('')).toEqual([
+      ...['ran p1.test', 'quiet soak', 'kept', 'ran soak', 'kept by its record', 'ran r1.test'],
+    ]);
+  });
+
+  it('keeps the soak it ran for the next sweep, a soak run again too, and goes on where it cannot', () => {
+    expect(swept('rerun=soak')).toEqual(['quiet soak', 'kept', 'ran soak', 'kept by its record']);
+    expect(swept('rerun=p1')).toEqual(['ran p1.test']);
+    expect(swept('keep_soak() { return 1 }; exec 2>/dev/null')).toEqual([
+      ...['ran p1.test', 'quiet soak', 'ran soak', 'ran r1.test'],
+    ]);
   });
 
   it('asks for the night of the commit it sweeps, on the device it sweeps, and for none to run a suite again', () => {
@@ -127,13 +138,12 @@ describe("a night's soak", () => {
   it('ends where a check before it failed, with nothing kept for a release', () => {
     const r = lib('soaking=1 evidence=0 failed=1 stopped=\ngates_failed && print -r -- $stopped');
     expect(r.stdout).toBe('a step before the devices failed\n');
-    const begun = text.indexOf('release-evidence.mjs soaked $all_on $began $stamp || exit 1\n');
+    const begun = text.indexOf('\n    keep_soak || exit 1\n');
     expect(begun).toBeGreaterThan(text.indexOf('\nif gates_failed; then\n'));
   });
 
   it('is kept as it begins, before the first step on the device, and with its record as it ends', () => {
-    const line = (what: string) =>
-      text.indexOf(`release-evidence.mjs soaked $all_on $began $stamp${what}`);
+    const line = (what: string) => text.indexOf(`  keep_soak${what}`);
     const [begun, ended] = [line(' || exit 1\n'), line(' .ci/runs/$stamp.json || failed=1\n')];
     expect(begun).toBeGreaterThan(0);
     expect(begun).toBeLessThan(text.indexOf('before_sweep $variable $all_on'));
@@ -225,11 +235,42 @@ describe('ci.sh itself, a night and then a release', () => {
     expect([release.status, release.stderr]).toEqual([0, '']);
     expect(release.suites).toEqual(['device-tests/android.test.ts']);
     expect(release.stdout).toMatch(
-      /^soak: the night's of \S+Z stands for this product, and is not run again$/m,
+      /^soak: the one of \S+Z stands for this product, and is not run again$/m,
     );
     expect(kept(m).runs[0]).toMatchObject({
       night: { commit: m.head, clean: true, soak: { passed: true } },
     });
+  }, 60_000);
+
+  it("takes a sweep's own soak in the next sweep of the same product, a test of its own mended", () => {
+    const m = mac();
+    // the gates here, so that no sweep asks GitHub for them
+    expect(m.ran([]).status).toBe(0);
+    const first = m.ran(RELEASE);
+    expect([first.status, first.stderr]).toEqual([0, '']);
+    expect(first.suites).toEqual(['device-tests/android.test.ts', ...SOAKS]);
+    expect(readdirSync(join(m.dir, '.appdyno-ci/soaks'))).toHaveLength(1);
+    m.write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL, mended\n');
+    m.commit('the test, mended');
+    expect(m.ran([]).status).toBe(0);
+    const next = m.ran(RELEASE);
+    expect([next.status, next.stderr]).toEqual([0, '']);
+    expect(next.suites).toEqual(['device-tests/android.test.ts']);
+    expect(next.stdout).toMatch(/^soak: the one of \S+Z stands for this product/m);
+    expect(kept(m).runs[0]).toMatchObject({ night: { commit: m.head, soak: { passed: true } } });
+    // the product changed: it soaks for itself
+    m.write('packages/appdyno/src/main.ts', 'export const changed = 1;\n');
+    m.commit('the product');
+    expect(m.ran([]).status).toBe(0);
+    expect(m.ran(RELEASE).suites).toEqual(['device-tests/android.test.ts', ...SOAKS]);
+  }, 60_000);
+
+  it('soaks again in the sweep after one killed in its soak', () => {
+    const m = mac();
+    expect(m.ran([]).status).toBe(0);
+    expect(m.ran(RELEASE, { KILL: '1' }).signal).toBe('SIGKILL');
+    expect(readdirSync(join(m.dir, '.appdyno-ci/soaks'))).toHaveLength(1);
+    expect(m.ran(RELEASE).suites).toEqual(['device-tests/android.test.ts', ...SOAKS]);
   }, 60_000);
 
   it('keeps the record of a run that began in the same second', () => {
