@@ -43,6 +43,8 @@ describe.skipIf(!udid)('the requests a tap began, by the probe on a simulator', 
     return async () => {
       await call('capture_network', { action: 'stop' });
       await call('manage_app', { action: 'stop' });
+      // what typing changed of the keyboard goes back, as a session's own end puts it
+      await ctx.end();
       ctx.close();
       web.close();
     };
