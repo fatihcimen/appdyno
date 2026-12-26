@@ -146,15 +146,16 @@ const textual = (r: Profiled) =>
 /** A type that holds no words to look for, whose size is none a check needs. */
 const WORDLESS = /^(image|audio|video|font)\//i;
 
-/** Whether a body may hold words and the list does not say how long it is: its full record does. */
-const unsized = (r: Profiled) =>
-  [r.request, r.response].some(
-    (side) =>
-      side?.contentLength !== undefined &&
-      side.contentLength !== 0 &&
-      sizeOf(side).size === undefined &&
-      !WORDLESS.test(typeOf(side.headers) ?? ''),
-  );
+/** Whether a side's body may hold words and the list does not say how long it is. */
+const unsized = (side: Profiled['request' | 'response']) =>
+  side?.contentLength !== undefined &&
+  side.contentLength !== 0 &&
+  sizeOf(side).size === undefined &&
+  !WORDLESS.test(typeOf(side.headers) ?? '');
+
+/** Whether an answer of no stated length is told apart from none: its status, or its method, says where it has none. */
+const answered = (r: Profiled) =>
+  unsized(r.response) && r.method !== 'HEAD' && ![204, 304].includes(r.response?.statusCode ?? 0);
 
 /** When each phase the app's client marked came, after the request began. */
 function phasesOf(r: Profiled) {
@@ -249,7 +250,7 @@ export class DartHttp {
 
   /**
    * Many at once, as a save takes them: one reach and one list, whose headers and phases they take, and the full record,
-   * a call each, read only for one with a body kept as text or of a size the list leaves out, `AT_ONCE` at a time.
+   * a call each, read only for one with a body kept as text or sent in a length the list leaves out, `AT_ONCE` at a time.
    */
   detailMany(h: NetworkHandle, ids: number[]): Promise<Map<number, NetworkDetail>> {
     return this.reach(String(h.app), async (vm) => {
@@ -261,10 +262,12 @@ export class DartHttp {
           const r = requests[id];
           if (!r) continue;
           const one =
-            h.bodies && (textual(r) || unsized(r))
+            h.bodies && (textual(r) || unsized(r.request))
               ? ((await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
               : undefined;
-          got.set(id, detailOf(r, one));
+          // an answer that is no text may be a long download: it is said not to be kept, and not read to know its size
+          const unread = h.bodies && !one && answered(r);
+          got.set(id, { ...detailOf(r, one), ...(unread && { unsaid: ['response'] }) });
         }
       };
       await Promise.all(Array.from({ length: AT_ONCE }, work));
