@@ -70,6 +70,8 @@ export const tr: Words = {
     wake: 'Ejderhayı uyandır',
   },
   footer: {
+    /** What a screen reader calls the site's links under a page of the docs. */
+    more: 'Sitenin geri kalanı',
     tagline: 'Açık kaynak, MIT. Mac’inizde çalışır; bulut yok, telemetri yok.',
     npm: 'npm',
     github: 'GitHub',

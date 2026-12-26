@@ -49,7 +49,7 @@
 
 /* a wide table scrolls inside itself, with a shade at an edge that has more past it, and a cell breaks between words,
    never inside one. The shades are the table's own background: the covers move with its rows, the shades stay. */
-.sl-markdown-content .frame {
+.sl-markdown-content .frame[data-scrolls] {
   max-width: 100%;
   overflow-x: auto;
   --shade: color-mix(in srgb, var(--sl-color-white) 30%, transparent);
@@ -63,6 +63,11 @@
     radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.875rem 100%
       no-repeat scroll;
 }
+/* the frame scrolls and not the table, which Starlight makes a block that does: the keyboard stops on the frame */
+.sl-markdown-content .frame[data-scrolls] > table {
+  display: table;
+  overflow: visible;
+}
 .sl-markdown-content :is(th, td) {
   overflow-wrap: normal;
   word-break: normal;
@@ -73,6 +78,10 @@
   }
   .sl-markdown-content :is(th, td):first-child {
     min-width: 7rem;
+  }
+  /* the last holds the sentences: once scrolled to, it fills most of the screen and not a third of it */
+  .sl-markdown-content :is(th, td):last-child:not(:first-child) {
+    min-width: 15rem;
   }
 }
 
