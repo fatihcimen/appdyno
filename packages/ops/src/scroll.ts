@@ -1,5 +1,6 @@
 import {
   chosen,
+  hasMoved,
   KEYBOARD_REF,
   must,
   pause,
@@ -51,7 +52,7 @@ export const moved = (was: ScreenElement[], now: ScreenElement[]) =>
   was.length !== now.length ||
   was.some((e, i) => {
     const o = must(now[i], 'the element now at its place');
-    return e.label !== o.label || Math.abs(e.y - o.y) >= 8 || Math.abs(e.x - o.x) >= 8;
+    return e.label !== o.label || hasMoved(e, o);
   });
 
 /** What a finger travels before the list takes it, as a first guess: each stroke then measures it. */

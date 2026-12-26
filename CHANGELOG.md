@@ -81,6 +81,7 @@
 
 ### Fixed
 
+- A read on iOS has a text longer than the screen, at the part of it that shows. A long post that filled the screen was left out with no word, and a swipe that moved it said `no change seen`, or with `until` that the list did not move.
 - A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
