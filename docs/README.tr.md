@@ -2,67 +2,66 @@
 
 [English](README.md)
 
-appdyno, iOS ve Android uygulamalarını Mac'inizden yönetir ve ölçer. [README](../README.tr.md) ne olduğunu söyler ve iş başında gösterir.
+appdyno, bir kod ajanının iOS ve Android uygulamalarını Mac'inizden kullanmasını, test etmesini ve ölçmesini sağlar. [README](../README.tr.md) onu iş başında gösterir.
 
-## Buradan başlayın
+Yeni misiniz? [Hızlı başlangıç](quick-start.tr.md) beş dakika sürer: ajanınız bir iOS simulator'ında bir uygulamayı kullanır. Sonra [alışveriş örneğindeki](examples/shop/README.tr.md) crash'i bulun.
 
-appdyno'da yeni misiniz? Sırasıyla üç sayfa:
+## Hazırlık
 
-1. [İstemci bağlamak](guides/clients.tr.md): appdyno'yu kurun, MCP istemcinize bağlayın ve bir simulator, bir emulator ya da bir telefon hazırlayın.
-2. [Araçlar, bir bakışta](reference/tools.tr.md#bir-bakışta): tek ekranda 28 araç ve her birinin ayrıntılarının yeri.
-3. [Flow'lar](guides/flows.tr.md): bir ajanın yaptığını kaydedin, modelsiz yeniden oynatın ve CI'da çalıştırın.
+| sayfa                                                    | ne için okunur                                        |
+| -------------------------------------------------------- | ----------------------------------------------------- |
+| [Hızlı başlangıç](quick-start.tr.md)                     | sıfırdan ilk dokunuşa beş dakikada varmak             |
+| [İstemci bağlamak](guides/clients.tr.md)                 | appdyno'yu ajanınızla konuştuğunuz uygulamaya eklemek |
+| [iOS simulator'ı](guides/ios-simulator.tr.md)            | bir simulator hazırlamak                              |
+| [Android emulator'ı](guides/android-emulator.tr.md)      | bir emulator hazırlamak                               |
+| [Gerçek bir iPhone](guides/iphone.tr.md)                 | imzalama dahil, bir iPhone hazırlamak                 |
+| [Gerçek bir Android telefon](guides/android-phone.tr.md) | kabloyla ya da Wi-Fi üzerinden bir telefon hazırlamak |
 
-Bunlardan sonra: bir rehber bir işi adım adım anlatır, başvuru bir şeye bakmak içindir, bir örnek de olduğu gibi çalışır.
+## Bir iş yapmak
 
-## Rehberler
+| sayfa                                                             | ne için okunur                                                                     |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek, modelsiz yeniden oynatmak, CI'da çalıştırmak           |
+| [Kanıt](guides/evidence.tr.md)                                    | geride bir video, bir rapor ya da görsel bir fark bırakmak                         |
+| [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek, yavaşlatan pull request'i durdurmak |
+| [Erişilebilirlik baseline'ı](guides/accessibility-baseline.tr.md) | CI'ı yalnızca yeni erişilebilirlik bulgularında düşürmek                           |
 
-Her biri sizi bir işin baştan sonuna götürür.
+## Bakmak için
 
-| rehber                                                            | ne için okunur                                                                                      |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [İstemci bağlamak](guides/clients.tr.md)                          | appdyno'yu MCP istemcinize bağlamak ve imzalama dahil bir telefonu hazırlamak                       |
-| [iOS simulator'ı](guides/ios-simulator.tr.md)                     | bir yapay zekâ ajanıyla bir iOS simulator'ını kullanmak, sıfırdan ilk yanıta                        |
-| [Android emulator'ı](guides/android-emulator.tr.md)               | bir yapay zekâ ajanıyla bir Android emulator'ını kullanmak, Mac'te ya da Linux'ta                   |
-| [Gerçek bir iPhone](guides/iphone.tr.md)                          | bir iPhone'u hazırlamak: üzerine hiçbir şey kurmadan ya da imzalı runner ile                        |
-| [Gerçek bir Android telefon](guides/android-phone.tr.md)          | bir Android telefonu hazırlamak: kabloyla ya da Wi-Fi üzerinden                                     |
-| [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek, model olmadan yeniden oynatmak, CI'da çalıştırmak                       |
-| [Kanıt](guides/evidence.tr.md)                                    | geride bir video, rapor, ağ kaydı ya da görsel fark bırakmak                                        |
-| [Performansı ölçmek](guides/performance.tr.md)                    | bir uygulamayı ölçmek, baseline tutmak ve uygulamayı yavaşlatan bir pull request'i başarısız saymak |
-| [Erişilebilirlik baseline'ı](guides/accessibility-baseline.tr.md) | ekibin kabul ettiği erişilebilirlik bulgularını depoda tutmak, CI'ı yalnızca yenilerde düşürmek     |
-| [1.2'den 1.3'e geçiş](guides/upgrade-1.3.tr.md)                   | bir istemciyi, bir betiği ya da bir programı 1.3'ün araç adlarına taşımak                           |
-| [1.3'ten 1.4'e geçiş](guides/upgrade-1.4.tr.md)                   | bir CI adımını, bir flow'u ya da bir sunucuyu 1.4'e taşımak: kapının 3 ile çıkışı, artık sorulanlar |
-| [1.4'ten 1.5'e geçiş](guides/upgrade-1.5.tr.md)                   | bir flow'un `audit` adımını ve bir bulgunun `rule` alanını okuyan kodu 1.5'e taşımak                |
-
-## Başvuru
-
-Bir şeye bakmak için burası.
-
-| başvuru                                                    | içindekiler                                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Araçlar](reference/tools.tr.md)                           | her araç ve girdileri, her platformun neyi yapıp neyi yapamadığı                                  |
-| [Araçlar nasıl test edildi](reference/tools-tested.tr.md)  | her aracın neyin üzerinde çalıştırıldığı ve çalıştırmaların ne gösterdiği                         |
-| [Komut satırı](reference/cli.tr.md)                        | her komut, sunucunun seçenekleri ve değişkenleri                                                  |
-| [Kütüphane](reference/library.tr.md)                       | bir cihazı TypeScript'ten yönetmek                                                                |
-| [Pencere ve hub](reference/mirror.tr.md)                   | canlı pencere ve hub: her denetim, panel ve durum, sınırlarıyla                                   |
-| [Pencere nasıl çalışır](reference/mirror-internals.tr.md)  | görüntünün ve girdinin nasıl ilerlediği, iletişim protokolü ve hangi cihazda neyin çalıştırıldığı |
-| [Performans](reference/perf.tr.md)                         | her ölçümün her cihazda neyi okuduğu, kapı ve her çağrının ne kadar hızlı olduğu                  |
-| [Ölçümler nasıl doğrulandı](reference/perf-evidence.tr.md) | her ölçümün bilinen bir maliyete karşı sınanması: hangi cihazda, hangi gün, hangi yük altında     |
-| [Protokol](reference/protocol.tr.md)                       | host ile bir cihazın ajanı arasındaki baytlar                                                     |
-| [CI ve sürümler](reference/ci.tr.md)                       | her denetim, cihaz suite'leri, bir sürümün nasıl yapıldığı                                        |
-| [Sıkı lint](reference/lint.tr.md)                          | kodun, bir seçim bırakan tipe dayalı bir kuralı nasıl karşıladığı                                 |
+| sayfa                                    | içindekiler                                             |
+| ---------------------------------------- | ------------------------------------------------------- |
+| [Araçlar](reference/tools.tr.md)         | her araç, girdileri ve her platformun neyi yapabildiği  |
+| [Komut satırı](reference/cli.tr.md)      | her komut, sunucunun seçenekleri ve değişkenleri        |
+| [Kütüphane](reference/library.tr.md)     | bir cihazı TypeScript'ten kullanmak                     |
+| [Pencere ve hub](reference/mirror.tr.md) | canlı pencerenin her denetimi ve paneli                 |
+| [Performans](reference/perf.tr.md)       | her ölçümün neyi okuduğu ve kapının nasıl karar verdiği |
 
 ## Örnekler
 
-Her biri olduğu gibi çalışır.
+| örnek                                     | ne için denenir                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| [Shop](examples/shop/README.tr.md)        | bir ödemedeki crash'i bulmak, sonra bir flow'la düzeltilmiş tutmak |
+| [`perf-gate.yml`](examples/perf-gate.yml) | uygulamayı yavaşlatan bir pull request'i başarısız saymak          |
+| [Vitest](examples/vitest/README.tr.md)    | bir uygulamayı, flow'ları dahil, Vitest'te test etmek              |
 
-| örnek                                     | şunun için deneyin                                                                                  |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [Shop](examples/shop/README.tr.md)        | bir ödemedeki crash'i bir ajanla bulmak, sonra bir flow'la düzeltilmiş tutmak                       |
-| [`perf-gate.yml`](examples/perf-gate.yml) | uygulamayı yavaşlatan bir pull request'i bir GitHub runner'ında başarısız saymak                    |
-| [Vitest](examples/vitest/README.tr.md)    | bir uygulamayı Vitest'te, cihazı bir fixture açarak ve flow'ları `runTests` çalıştırarak test etmek |
+## Sürüm geçişleri
 
-## Nasıl çalışır
+| sayfa                                     | ne için okunur                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| [1.4'ten 1.5'e](guides/upgrade-1.5.tr.md) | bir flow'un `audit` adımını ve bir bulgunun `rule` alanını okuyan kodu taşımak |
+| [1.3'ten 1.4'e](guides/upgrade-1.4.tr.md) | bir CI adımını kapının 3 çıkış koduna uydurmak                                 |
+| [1.2'den 1.3'e](guides/upgrade-1.3.tr.md) | 1.3'ün araç adlarına geçmek                                                    |
 
-[Mimari](architecture.tr.md), parçaların nasıl ve neden birleştiğini, onları değiştirmek üzere olan kişi için anlatır.
+## Geliştirenler için
 
-[CONTRIBUTING](../CONTRIBUTING.tr.md) kurulumu, kontrollerin nasıl çalıştırılacağını ve bir değişikliğin nasıl gönderileceğini anlatır. [SECURITY](../SECURITY.tr.md) appdyno'nun nelere ulaşabildiğini ve bir sorunun nasıl bildirileceğini söyler.
+Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../CONTRIBUTING.tr.md) ile başlayın; [SECURITY](../SECURITY.tr.md) appdyno'nun nelere ulaşabildiğini ve bir sorunun nasıl bildirileceğini söyler.
+
+| sayfa                                                      | içindekiler                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------- |
+| [Mimari](architecture.tr.md)                               | parçaların nasıl ve neden birleştiği                      |
+| [CI ve sürümler](reference/ci.tr.md)                       | denetimler, cihaz suite'leri, bir sürümün nasıl yapıldığı |
+| [Araçlar nasıl test edildi](reference/tools-tested.tr.md)  | her aracın neyin üzerinde çalıştırıldığı ve ne gösterdiği |
+| [Ölçümler nasıl doğrulandı](reference/perf-evidence.tr.md) | her ölçümün bilinen bir maliyete karşı sınanması          |
+| [Pencere nasıl çalışır](reference/mirror-internals.tr.md)  | görüntünün ve girdinin nasıl ilerlediği                   |
+| [Protokol](reference/protocol.tr.md)                       | host ile bir cihazın ajanı arasındaki baytlar             |
+| [Sıkı lint](reference/lint.tr.md)                          | kodun tipe dayalı kuralları nasıl karşıladığı             |
