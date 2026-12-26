@@ -2,9 +2,6 @@ import {
   must,
   osName,
   diffScreens,
-  diffText,
-  pageReplaced,
-  renderFolded,
   reportProgress,
   type ActOptions,
   type Screen,
@@ -24,12 +21,15 @@ import {
 import {
   busyReasons,
   differs,
+  headerOf,
   noChange,
   settleWords,
+  shorter,
   summaryOf,
   type Clean,
   type Findings,
 } from './answer-summary.js';
+import { unlisted } from './between.js';
 import type { ServerContext } from './context.js';
 import { afterRequests, failedSince } from './network-watch.js';
 import { aimedAway, broughtUp, cameTo, lateReaction, noticed, type TappedAt } from './noticed.js';
@@ -102,19 +102,6 @@ type Aftermath = {
 /** Whether the selected app was in front on the last read before an action: what it ran as when the action began. */
 const inFront = (s: Session) => !!s.appId && s.fresh?.foreground === s.appId;
 
-const headerOf = (screen: Screen, clean: Clean) =>
-  `${screen.foreground ? `foreground: ${screen.foreground}\n` : ''}${renderFolded(screen.list, clean, screen.prose)}`;
-
-/**
- * A diff where it says less than the whole screen: a page's paragraphs say more in fewer words than its changed lines,
- * and another page in a web view in place of the one before is said whole, as a link that opens it elsewhere is.
- */
-const shorter = (d: ScreenDiff, screen: Screen, clean: Clean) => {
-  if (pageReplaced(d, screen.list)) return undefined;
-  const diff = diffText(d, screen.list.length, clean);
-  return diff !== undefined && diff.length < headerOf(screen, clean).length ? diff : undefined;
-};
-
 /**
  * The screen a refusal left, as its answer says it: what differs from the one shown last where `read` is diff and the
  * selected app is in front, else all of it, as a diff names no app. Shown from here on, so what is refused holds the
@@ -170,6 +157,7 @@ async function afterAction(
   const busy = settled === false ? o.busy : [];
   const moving = settleWords(settled, busy, o.part, o.turning, loading);
   const notes = [
+    ...unlisted(s, screen, clean),
     ...(o.notes ?? []),
     ...(changed === false && !o.launched ? [noChange(o.ms, o.idleMs, !!d && differs(d))] : []),
     ...deathUnread(s),

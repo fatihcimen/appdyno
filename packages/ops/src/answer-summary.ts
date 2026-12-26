@@ -1,6 +1,9 @@
 import {
   diffScreens,
+  diffText,
   onLine,
+  pageReplaced,
+  renderFolded,
   UNCHANGED,
   type Screen,
   type ScreenDiff,
@@ -88,6 +91,20 @@ export const settleWords = (
     : part
       ? ` (moving: ${part})`
       : '';
+
+/** The screen as a read lists it: the app in front, then its elements. */
+export const headerOf = (screen: Screen, clean: Clean) =>
+  `${screen.foreground ? `foreground: ${screen.foreground}\n` : ''}${renderFolded(screen.list, clean, screen.prose)}`;
+
+/**
+ * A diff where it says less than the whole screen: a page's paragraphs say more in fewer words than its changed lines,
+ * and another page in a web view in place of the one before is said whole, as a link that opens it elsewhere is.
+ */
+export const shorter = (d: ScreenDiff, screen: Screen, clean: Clean) => {
+  if (pageReplaced(d, screen.list)) return undefined;
+  const diff = diffText(d, screen.list.length, clean);
+  return diff !== undefined && diff.length < headerOf(screen, clean).length ? diff : undefined;
+};
 
 /** What an action's answer says beside what it did. */
 export type Findings = {

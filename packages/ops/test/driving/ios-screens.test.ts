@@ -314,6 +314,18 @@ describe('an iOS screen', () => {
 });
 
 describe('a sheet over an iOS app', () => {
+  it('is said in a read as what hides the app under it, and a pad of keys is not', async () => {
+    const read = async (tree: Tree) => {
+      const { call } = await connect(new Simulator(tree), APP);
+      return (await call('read_screen')).text;
+    };
+    expect(await read(recorded('sheet'))).toContain(
+      '\na sheet is open over the app: "Choose a plan"; what is under it is not listed until it closes',
+    );
+    expect(await read(recorded('number-pad-popover-landscape'))).not.toContain('not listed');
+    expect(await read(keyboardUp)).not.toContain('not listed');
+  });
+
   it(
     'is said first where a touch finds no target, as a read lists nothing of the app under it',
     fakeTimed(async () => {

@@ -578,6 +578,27 @@ describe('what the app shows over its screen', () => {
     });
   });
 
+  it('names a menu at a side of the screen, as a list under a field, and no half of a split screen', () => {
+    expect(over([window(1, [0, 480, 700, 1100]), STATUS])?.kind).toBe('dialog');
+    expect(over([window(1, [520, 160, 1080, 900]), STATUS])?.kind).toBe('dialog');
+    const bar = window(3, [0, 0, 2560, 66], 'com.android.systemui');
+    for (const half of [
+      [0, 66, 1270, 1534],
+      [1290, 66, 2560, 1534],
+    ] as const)
+      expect(over([window(1, [...half]), bar]), String(half)).toBeUndefined();
+    // the lower one of two beside a third
+    const others = [
+      window(1, [0, 66, 1270, 1534], 'dev.other'),
+      window(1, [1290, 66, 2560, 790], 'dev.third'),
+    ];
+    const lower = window(1, [1290, 810, 2560, 1534]);
+    expect(over([lower, ...others.map((w) => ({ ...w, active: false })), bar])).toBeUndefined();
+    // a panel with the app's own page still listed beside it, which takes touches
+    const page = { ...window(1, [0, 0, 2560, 1600]), layer: 0, active: false };
+    expect(over([lower, page, bar])).toBeUndefined();
+  });
+
   it('names none over a whole screen, in split screen, beside the bars, or a system dialog or the share sheet', () => {
     for (const b of [
       [0, 0, 1080, 2424],

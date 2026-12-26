@@ -136,6 +136,55 @@ describe('what covers the app', () => {
   });
 });
 
+describe('what a read leaves unlisted', () => {
+  const HELD = 'what is under it is not listed until it closes';
+  const read = async (name: string, change: (t: Tree) => Tree = (t) => t, app?: string) => {
+    const d = new FakeDevice();
+    d.fixture = change(recorded(name));
+    const { call } = await connect(d, app ? { defaults: { app } } : FIXTURE_APP);
+    return { d, call, r: await call('read_screen') };
+  };
+
+  it('is what lies under a dialog or a sheet, said in one line with its words', async () => {
+    const dialog = await read('android-fixture-dialog');
+    expect(dialog.r.text.split('\n').at(-1)).toBe(
+      `a dialog is open over the app: "Emin misiniz?"; ${HELD}`,
+    );
+    expect(dialog.r.data.warnings).toBeUndefined();
+    const sheet = await read('android-fixture-sheet');
+    expect(sheet.r.text).toContain(
+      `\na bottom sheet is open over the app: "Choose a plan"; ${HELD}`,
+    );
+    // after an action too, whose screen may be told by what differs alone
+    const tap = await sheet.call('tap_screen', { selector: { text: 'Choose a plan' } });
+    expect(tap.text).toContain(`\na bottom sheet is open over the app: "Choose a plan"; ${HELD}\n`);
+  });
+
+  it('is not said of a window of all the screen, a keyboard, a system prompt or a share sheet', async () => {
+    for (const [name, app] of [
+      ['android-fixture-keyboard', 'dev.appdyno.fixture'],
+      ['android-share-over-fixture', 'dev.appdyno.fixture'],
+      ['android-fixture-permission', 'dev.appdyno.fixture'],
+      ['android-settings', 'com.android.settings'],
+    ] as const)
+      expect((await read(name, undefined, app)).r.text, name).not.toContain('not listed');
+    // a sheet pulled up over all the app has, between the bars
+    const { r } = await read('android-fixture-sheet', (t) => ({
+      ...t,
+      nodes: t.nodes.map((n) =>
+        n.id?.endsWith(':id/design_bottom_sheet') ? { ...n, b: [0, 142, 1080, 2361] } : n,
+      ),
+    }));
+    expect(r.text).not.toContain('not listed');
+  });
+
+  it('is not said of a dialog of an app that came to the front by itself, which is said as that', async () => {
+    const { r } = await read('android-fixture-dialog', undefined, 'dev.example.first');
+    expect(r.text).toContain('the app is not in the foreground');
+    expect(r.text).not.toContain('not listed');
+  });
+});
+
 describe('a wait for an element to show', () => {
   it('passes once the element holds through the quiet window, with one read more', async () => {
     const d = new FakeDevice();

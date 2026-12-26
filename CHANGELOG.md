@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
 - A swipe that looks for an element where nothing scrolls says so, `2 swipes moved nothing, and nothing on this screen says it scrolls`, with the dialog that is open over the app or what scrolls elsewhere. It said `the list did not move after 2 swipes, so this is its end`, of a screen with no list.
 - An AVD made lean whose RAM you changed afterwards started with its sound and its window too, though they need no set amount. Now only its memory is as on a full one, and `appdyno emulator features` says why.
 - A note in the Mac app that nearly fit on a line could lose its last words. It has the line they need.
