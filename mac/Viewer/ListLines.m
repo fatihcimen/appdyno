@@ -7,7 +7,8 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kLineMark = 17, kLineCode = 28, kLineMethod = 54, kLineWords = 98, kLineEnd = 12;
+// the method's column holds the longest there is, CONNECT, in one of a width
+static const double kLineMark = 17, kLineCode = 28, kLineMethod = 54, kLineWords = 110, kLineEnd = 12;
 /// What a row of two lines has above its words: half of what a line has above and below its text.
 static const double kLineTop = 6;
 /// Where a column of a line starts at the text size chosen: past the mark, which keeps its size, each grows with its text.
@@ -37,7 +38,9 @@ static const double kSideAlpha = 0.1, kSideRound = 6, kSideInset = 10;
   for (NSView *view in self.subviews)
     if ([view isKindOfClass:MVRowCell.class] && !((MVRowCell *)view).line.header) {
       MVRowCell *cell = (MVRowCell *)view;
-      NSFont *font = [NSFont systemFontOfSize:NSFont.systemFontSize weight:self.selected ? NSFontWeightSemibold : NSFontWeightRegular];
+      NSFontWeight weight = self.selected ? NSFontWeightSemibold : NSFontWeightRegular;
+      // a line's words are the pane's, at the text size chosen; a sidebar's row is the system's
+      NSFont *font = cell.line ? MVPaneFont(13, weight) : [NSFont systemFontOfSize:NSFont.systemFontSize weight:weight];
       if (cell.title && ![cell.title.font isEqual:font]) {
         cell.title.font = font;
         cell.needsLayout = YES;
