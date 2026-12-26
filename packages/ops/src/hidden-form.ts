@@ -8,6 +8,21 @@ const HEAD = /^[ \t]*\r?\n(?:[^\r\n]+\r?\n)+\r?\n/;
 const FIELD = /^content-disposition:[^\r\n]*?;[ \t]*name=(?:"([^"\r\n]*)"|([^\s;"]+))/im;
 
 /**
+ * Whether what a form's field or an address's holds is hidden by its name, `key` asked of each part of one in brackets
+ * (`user[token][0]`, `[` and `]` percent-encoded or not): all that is under a credential, as in JSON, and of the last
+ * part itself, a value that may be one.
+ */
+function heldBy(name: string, value: string, key: RegExp) {
+  const read = name.replace(/%5B/gi, '[').replace(/%5D/gi, ']');
+  const parts = read.replace(/\]$/, '').split(/\]?\[/);
+  return parts.some((part, i) => {
+    key.lastIndex = 0;
+    const named = key.exec(`${part}":`);
+    return named && value !== '' && (named[1] || i + 1 < parts.length || !ORDINARY.test(value));
+  });
+}
+
+/**
  * A text with each value that stands under a credential's key hidden, of a body that is JSON (`credentialsHidden`) or a
  * form sent in parts: there a part's whole value to the next part, or to the end of a form that was cut, and in a part
  * that is JSON as in such a body. `key`: as `credentialKey` makes it.
@@ -21,10 +36,7 @@ export function partsHidden(text: string, key: RegExp) {
       const head = HEAD.exec(part)?.[0] ?? '';
       const value = part.slice(head.length);
       const [, quoted, bare] = FIELD.exec(head) ?? [];
-      key.lastIndex = 0;
-      const named = key.exec(`${quoted ?? bare ?? ''}":`);
-      const held = value.trim();
-      if (!named || held === '' || (!named[1] && ORDINARY.test(held)))
+      if (!heldBy(quoted ?? bare ?? '', value.trim(), key))
         return `${head}${credentialsHidden(value, key)}`;
       return `${head}•••${value.endsWith('\r') ? '\r' : ''}`;
     })
@@ -32,11 +44,40 @@ export function partsHidden(text: string, key: RegExp) {
     .slice(1);
 }
 
-/** A quote that is percent-encoded, once or, as in an address in another, a few times: a value of JSON has one. */
-const QUOTE = /%(?:25){0,3}22/g;
-/** What a value of a query or a form comes after, by the character, and its rest from a quote on. */
+/** What a value of a query or a form comes after, by the character, and its rest from any place in it. */
 const BEFORE = /[&#\s"=?/]/;
 const REST = /[^&\s"]*(?<!\\)/y;
+
+/** A text with each part of a query or a form in it that has a `mark` as `change` gives it, and the rest as it was. */
+function partsChanged(text: string, mark: RegExp, change: (part: string) => string) {
+  let shown = '';
+  let done = 0;
+  for (const { index } of text.matchAll(mark)) {
+    if (index < done) continue;
+    let from = index;
+    while (from > done && !BEFORE.test(text.charAt(from - 1))) from--;
+    REST.lastIndex = index;
+    const to = index + (REST.exec(text)?.[0] ?? '').length;
+    shown += text.slice(done, from) + change(text.slice(from, to));
+    done = to;
+  }
+  return shown + text.slice(done);
+}
+
+/** The end of a name in brackets, and its `=`. */
+const BRACKETED = /(?:\]|%5D)=/gi;
+
+/** A text with the value of each field that is named in brackets hidden where a part of its name is a credential's. */
+export const bracketsHidden = (text: string, key: RegExp) =>
+  partsChanged(text, BRACKETED, (field) => {
+    const at = field.indexOf('=') + 1;
+    return heldBy(field.slice(0, at - 1), field.slice(at), key)
+      ? `${field.slice(0, at)}•••`
+      : field;
+  });
+
+/** A quote that is percent-encoded, once or, as in an address in another, a few times: a value of JSON has one. */
+const QUOTE = /%(?:25){0,3}22/g;
 const ESCAPE = /%([\da-f]{2})?|\+/gi;
 /** What a byte that is no letter by itself is read as, a `%` of no byte, and the space a form writes as `+`. */
 const [BYTE, NO_BYTE, PLUS] = [0xe000, '\ue100', '\u00a0'];
@@ -64,16 +105,5 @@ function valueHidden(value: string, clean: (text: string) => string) {
  */
 export function encodedHidden(text: string, clean: (text: string) => string, deep = 3): string {
   const inner = deep > 0 ? (read: string) => clean(encodedHidden(read, clean, deep - 1)) : clean;
-  let shown = '';
-  let done = 0;
-  for (const { index } of text.matchAll(QUOTE)) {
-    if (index < done) continue;
-    let from = index;
-    while (from > done && !BEFORE.test(text.charAt(from - 1))) from--;
-    REST.lastIndex = index;
-    const to = index + (REST.exec(text)?.[0] ?? '').length;
-    shown += text.slice(done, from) + valueHidden(text.slice(from, to), inner);
-    done = to;
-  }
-  return shown + text.slice(done);
+  return partsChanged(text, QUOTE, (value) => valueHidden(value, inner));
 }
