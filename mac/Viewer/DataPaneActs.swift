@@ -32,18 +32,19 @@ import AppKit
     return box
   }
 
-  /// Add File and Save side by side at the pane's foot, Save, its primary act, trailing; Reveal in Finder over them
-  /// where the container is on this Mac: three in a row would cut their words in Turkish.
+  /// Add File and Save at the pane's foot, each as wide as its words, Save, its primary act, trailing; Reveal in Finder
+  /// over them where the container is on this Mac: three in a row would cut their words in either language.
   final func newFileButtons() -> NSView {
     // a long name is cut in its middle, its ends being what tells one file from another, and widens no Inspector for it
     pulling.lineBreakMode = .byTruncatingMiddle
     pulling.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     nameTargets()
-    // Save has the room Add File's words leave: at half the row each, its Turkish words made the Inspector wider
-    let row = MVPaneRow([pushing, pulling])
-    row.distribution = .fill
-    pushing.setContentHuggingPriority(.required, for: .horizontal)
-    return MVPaneStack([revealing, row], 8)
+    let foot = MVPaneFoot([pushing], [pulling]), rows = NSStackView(views: [revealing, foot])
+    rows.orientation = .vertical
+    rows.alignment = .leading
+    rows.spacing = 8
+    foot.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
+    return rows
   }
 
   /// The app's own container and each of its App Groups, where it is in any: a group's data is the app's too.

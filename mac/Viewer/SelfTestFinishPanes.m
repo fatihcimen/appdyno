@@ -178,6 +178,36 @@ static void checkAmberMarks(void) {
   MVCheck(@"marks: a finding to look at and a measure that did not come are amber, not the brown their words need", isAmber(found.tint) && isAmber(undone.tint), undone.symbol);
 }
 
+/// The Data pane's acts on a file, each as wide as its words: Save, the one a person came for, at the end.
+static void checkFileActs(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVDataPane *pane = [[MVDataPane alloc] initWithFrame:NSZeroRect];
+    NSWindow *window = windowOf(pane, NSMakeSize(288, 700));
+    [pane show:@{@"op": @"answer",
+                 @"name": @"data",
+                 @"part": @"files",
+                 @"app": @"dev.app",
+                 @"reveal": @YES,
+                 @"entries": @[@{@"path": @"notes.json", @"size": @"26 B"}]}];
+    [window layoutIfNeeded];
+    NSMutableArray<NSString *> *cut = [NSMutableArray array];
+    for (NSString *name in @[@"dataReveal", @"dataPush", @"dataPull"]) {
+      NSButton *button = (NSButton *)MVFindControl(pane, name);
+      NSRect at = button ? placeIn(button, pane) : NSZeroRect;
+      if (!button || button.hiddenOrHasHiddenAncestor) [wrong addObject:[name stringByAppendingString:@" is not there"]];
+      else if (NSWidth(at) > 200) [wrong addObject:[NSString stringWithFormat:@"%@ is %.0f wide", button.title, NSWidth(at)]];
+      else if ([name isEqual:@"dataPull"] ? fabs(NSMaxX(at) - 288) > 1.5 : NSMinX(at) > 140) [wrong addObject:[NSString stringWithFormat:@"%@ at %@", button.title, NSStringFromRect(at)]];
+      if (button) MVWordsCut(button, button, cut);
+    }
+    if (cut.count) [wrong addObject:[cut componentsJoinedByString:@", "]];
+    [window orderOut:nil];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"data: what is done to a file stands in buttons as wide as their words, Save at the end, in both languages", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckFinishPanes(void) {
   checkPoolMark();
   checkGridGround();
@@ -186,4 +216,5 @@ void MVCheckFinishPanes(void) {
   checkMeasureRows();
   checkAmberMarks();
   checkFindings();
+  checkFileActs();
 }
