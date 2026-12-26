@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   stateDir,
+  writeWhole,
   type Device,
   type NetworkEntry,
   type ViewerControl,
@@ -44,10 +45,8 @@ function bodyFile(body: string) {
   const dir = join(stateDir(), 'exports');
   const name = createHash('sha256').update(body).digest('hex').slice(0, 12);
   const file = join(dir, `mock ${name}.${/^\s*[{[]/.test(body) ? 'json' : 'txt'}`);
-  if (!existsSync(file)) {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(file, body);
-  }
+  // whole or not at all: a part of it under its name would be taken for it from then on
+  if (!existsSync(file)) writeWhole(file, body);
   return file;
 }
 
