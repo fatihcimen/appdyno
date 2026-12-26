@@ -107,6 +107,8 @@
 
 ### Fixed
 
+- `swipe_screen` with `until` or `distance` sends no swipe past a menu, a sheet or a dialog that is open and has nothing to scroll: it says what is open and how it closes. Its second stroke began outside, which closed the app's question, "Are you sure?", unanswered, and the answer said nothing of it.
+- On Android a tap by its place with `read: none` is refused with `STALE` where another window came in front since the last read, as one with a read after it is. After an app had crashed, the tap went to the app behind it, and the answer said `tapped`.
 - A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
 - A swipe that looks for an element where nothing scrolls says so, `2 swipes moved nothing, and nothing on this screen says it scrolls`, with the dialog that is open over the app or what scrolls elsewhere. It said `the list did not move after 2 swipes, so this is its end`, of a screen with no list.
 - A read cut off at 5,000 elements says so, and on Android how many more there were at least. A long web page's read ended with no word, and what was past it seemed not to be on the page.
@@ -135,7 +137,7 @@
 - A dialog or a sheet is named where a target is not found under it in another app than the selected one too, once `launch_app` opened that app. A check said only that the words were not on the screen, with the app's own tip open over them.
 - A program that uses the library ends after `close()`, also with a read still under way. The read's next step connected to the device's agent again, nothing closed that connection, and the program stayed for good.
 - `swipe_screen` with `until` and a `role` says when it passed the words with another role. A web page's heading asked for as a `heading` was swiped past to the page's end and told as not found, with nothing to say that it had been on the screen.
-- `measure_performance` `snapshot` on Android says when an app runs more processes than its main one, whose memory and CPU it reads: a browser read 187 MB, and its four others held as much again and more. Nothing said that they were left out.
+- `measure_performance` `snapshot` on Android says when an app runs more processes than its main one, whose memory and CPU it reads: a browser read 187 MB, and its four others held as much again and more. A web view's page is named too, though its process has the web view's name: 119 MB beside an app's 312 MB. Nothing said that they were left out.
 - A read lists a web page's words after it was scrolled past its first screen. On a page whose body is one screen tall, as `height: 100%` makes it, a browser with an engine of its own on Android gave the page's name alone, and `swipe_screen` with `until` said that the list did not move.
 - An accessibility check on Android no longer says that a name shown whole is cut. Compose tells the places of a centred text's letters too far to the right, past the end of its own frame, so the names of a tab bar were each listed as `cut at the default size`.
 - `read_logs` with `source: crashes` no longer says 0 crash reports of an Android app where the device was too busy to give its whole record. It gives the device 25 s in place of 10, and where the record is still cut short, says so.

@@ -132,6 +132,17 @@ describe('act and read', () => {
     await t.textOf('read_screen');
     const r = await t.textOf('tap_screen', { x: 10, y: 10, read: 'none' });
     expect(r.text).toBe('tapped 10,10');
+    expect(t.device.calls.at(-1)?.args[1]).toMatchObject({ settle: false, read: 'none' });
+  });
+
+  it('names the read a touch was aimed on with read none too, so that the device refuses it in another window', async () => {
+    await t.textOf('read_screen');
+    const { hash } = t.device.current();
+    const at = { x: 10, y: 10, read: 'none' };
+    await t.textOf('tap_screen', at);
+    expect(t.device.calls.at(-1)?.args[1]).toEqual({ settle: false, read: 'none', before: hash });
+    // aimed on no read: the one before is of the screen before that touch
+    await t.textOf('tap_screen', at);
     expect(t.device.calls.at(-1)?.args[1]).toEqual({ settle: false, read: 'none' });
   });
 

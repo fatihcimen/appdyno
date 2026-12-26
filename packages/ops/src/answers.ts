@@ -204,15 +204,13 @@ async function act(
   // the app's process after the action comes with the answer where the device can tell it
   const watching = read === 'none' ? undefined : s.watchedApp;
   const pidOf = s.device.appPid && watching;
+  // the read a touch was aimed on: one that another window has replaced since is refused, with no read after it too, as a
+  // tap by its place went to the app behind one that had crashed, and was answered `tapped`
+  const on = s.fresh && { before: s.fresh.hash };
   const opts: ActOptions =
     read === 'none'
-      ? { settle: false, read: 'none' }
-      : {
-          settle: SETTLE,
-          read: 'tree',
-          ...(s.fresh && { before: s.fresh.hash }),
-          ...(pidOf && { pidOf }),
-        };
+      ? { settle: false, read: 'none', ...on }
+      : { settle: SETTLE, read: 'tree', ...on, ...(pidOf && { pidOf }) };
   // before the action, where not known: one read beside it took the process a crash had already restarted as the app's
   const pid = watching && (await pidBefore(s, watching));
   // a crash under the action is said once its process goes, where the device's answer could wait for long; the device's

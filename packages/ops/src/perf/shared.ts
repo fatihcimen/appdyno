@@ -16,7 +16,7 @@ import type { ServerContext } from '../context.js';
 import { checkApp, checkLaunch, noApp, type Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { swipeLine } from '../gesture-paths.js';
-import { scrollArea, strokeCentre } from '../scroll.js';
+import { scrollArea, strokeCentre } from '../scrollables.js';
 import { ToolError } from '../tool.js';
 import { readInside } from '../writes.js';
 import { xcodeFolder } from '../builds-found.js';

@@ -7,6 +7,7 @@ import {
   reportProgress,
   selectIn,
   throwIfCancelled,
+  type Rect as Box,
   type Screen,
   type ScreenElement,
   type Selector as SelectorOf,
@@ -14,9 +15,9 @@ import {
 import type { ActResult, Point } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { SETTLE } from './answers.js';
-import { overApp } from './between.js';
+import { openOver, overApp } from './between.js';
 import { slowingPath } from './gesture-paths.js';
-import { nothingScrolls } from './scrollables.js';
+import { notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
 import type { Session } from './session.js';
 import { type Direction, showSelector } from './step-schemas.js';
 import { coveredRefusal, listed, partly } from './targets.js';
@@ -67,8 +68,6 @@ const SLOP = 12;
 /** Whole points or pixels, and a rect read as the list stops: this close is there. */
 const CLOSE_ENOUGH = 2;
 
-type Box = { x: number; y: number; width: number; height: number };
-
 /**
  * How far what two reads share moved along an axis, by the most common distance that is not 0, as a bar keeps its
  * place. Only a label said once tells an element: the rows' repeated words keep their order, not their place.
@@ -104,39 +103,6 @@ type Around = {
   offer: (list: ScreenElement[], want?: string) => string;
   clean: (s: string) => string;
 };
-
-/**
- * The biggest scrolling container, the one under x,y if given; else the whole window. Sideways, a row across the
- * page where one says it scrolls, as the page is the bigger and does not move that way. With the keyboard up, the
- * part above it.
- */
-export const scrollArea = (
-  screen: Screen,
-  a: { x?: number; y?: number },
-  w: { w: number; h: number },
-  vertical: boolean,
-) => {
-  const under = (r: { x: number; y: number; width: number; height: number }) =>
-    a.x === undefined ||
-    a.y === undefined ||
-    (a.x >= r.x && a.x <= r.x + r.width && a.y >= r.y && a.y <= r.y + r.height);
-  const boxes = screen.elements
-    .flatMap((e) =>
-      e.scrollable && e.rect && e.visible !== false && under(e.rect) ? [e.rect] : [],
-    )
-    .sort((p, q) => q.width * q.height - p.width * p.height);
-  const row = vertical ? undefined : boxes.findLast((r) => r.width > r.height);
-  const box = row ?? boxes[0] ?? { x: 0, y: 0, width: w.w, height: w.h };
-  // a stroke that starts on the keyboard moves no list, and may type: the list is what shows above it
-  const k = screen.list.find((e) => e.ref === KEYBOARD_REF)?.rect;
-  return k && box.y < k.y && box.y + box.height > k.y ? { ...box, height: k.y - box.y } : box;
-};
-
-/** Where a finger crosses a box: on the line through the point asked for, as that is what it is to move. */
-export const strokeCentre = (box: Box, a: { x?: number; y?: number }, vertical: boolean) => ({
-  x: Math.round(vertical && a.x !== undefined ? a.x : box.x + box.width / 2),
-  y: Math.round(!vertical && a.y !== undefined ? a.y : box.y + box.height / 2),
-});
 
 /** The share of its like-sized neighbours' length an element shows, at least, to be touched where found. */
 const ENOUGH_SHOWN = 0.5;
@@ -263,7 +229,11 @@ const scrollTo = async (
     // under a view drawn over it no swipe of the list brings it out
     const under = hits.length === 0 ? selectIn(screen.covered ?? [], a.selector)[0] : undefined;
     if (under) throw coveredRefusal(a.selector, under, clean, swipes > 0);
-    const box = scrollArea(screen, a, await windowSize(s), vertical);
+    const shut =
+      hits.length === 0 &&
+      notSwiped(s, screen, a, clean, what, offer(screen.list, a.selector.text), swipes);
+    if (shut) throw shut;
+    const box = scrollArea(screen, a, await windowSize(s), vertical, openOver(s, screen));
     if (hits.length > 0) {
       // what is looked for is on the screen though several stand apart that match, as a heading a page gives as three
       // in its row; of a row and its words at one place the one a touch takes is the match, as before
@@ -381,7 +351,9 @@ const scrollBy = async (
   const vertical = a.direction === 'up' || a.direction === 'down';
   const sign = a.direction === 'up' || a.direction === 'left' ? -1 : 1;
   let screen = await s.read();
-  const box = scrollArea(screen, a, await windowSize(s), vertical);
+  const shut = notSwiped(s, screen, a, clean);
+  if (shut) throw shut;
+  const box = scrollArea(screen, a, await windowSize(s), vertical, openOver(s, screen));
   const reach = (vertical ? box.height : box.width) * STROKE_REACH;
   const c = strokeCentre(box, a, vertical);
   const most = Math.ceil(a.distance / reach) + 4;

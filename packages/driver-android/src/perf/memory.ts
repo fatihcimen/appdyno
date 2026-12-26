@@ -38,14 +38,37 @@ SELECT s.name AS name, SUM(a.size) AS bytes, SUM(a.count) AS count
 /** What stands before the names of the app's processes that are not its main one, which `dumpsys meminfo` leaves out. */
 const OTHERS = '==others==';
 
+/** What stands before the processes as the system keeps them, by whom each runs for. */
+const RECORDS = '==records==';
+
+/**
+ * The processes of another package that run for the app, as a web view's page does in the web view's own: the system
+ * keeps each as `<pid>:<name>/u0a350i199`, by the user and number of the app it runs for, then its own.
+ */
+function isolatedFor(pkg: string, records: string) {
+  const all = [...records.matchAll(/ProcessRecord\{\w+ \d+:([^ /]+)\/(u\d+a\d+)(i\d+)?/g)].map(
+    ([, name = '', owner, isolated]) => ({ name, owner, isolated }),
+  );
+  const own = new Set(all.flatMap((p) => (p.name === pkg ? [p.owner] : [])));
+  return all
+    .filter((p) => p.isolated && own.has(p.owner) && !p.name.startsWith(`${pkg}:`))
+    .map((p) => p.name.split(':').slice(0, 2).join(':'));
+}
+
+/** With `others`, those of another package that run for the app too: 0.1 s of a phone, so a live graph asks for none. */
 export async function memory(
   d: PerfDevice,
   pkg: string,
+  asked: { others?: boolean } = {},
 ): Promise<Measured<MemoryStats & MemoryReading>> {
   assertPkg(pkg);
   const raw = await sh(
     d,
-    `dumpsys meminfo ${pkg}; echo ${OTHERS}; ps -A -o NAME 2>/dev/null | grep -F '${pkg}:' || true`,
+    `dumpsys meminfo ${pkg}; echo ${OTHERS}; ps -A -o NAME 2>/dev/null | grep -F '${pkg}:'; echo ${RECORDS}; ${
+      asked.others
+        ? "dumpsys activity processes 2>/dev/null | grep -oE 'ProcessRecord[{][0-9a-f]+ [0-9]+:[^ /]+/u[0-9]+a[0-9]+(i[0-9]+)?' | sort -u"
+        : 'true'
+    }`,
   );
   if (/No process found/i.test(raw))
     throw new DeviceError('APP_NOT_RUNNING', `${pkg} is not running`, 'launch it, then ask again');
@@ -57,12 +80,14 @@ export async function memory(
       'ask again: an app busy or not responding may not answer the system in time',
     );
   const stats = parseMeminfo(raw);
-  const others = (raw.split(OTHERS)[1] ?? '')
+  const [named = '', records = ''] = (raw.split(OTHERS)[1] ?? '').split(RECORDS);
+  const others = named
     .split('\n')
     .map((l) => l.trim())
     // the device's `grep` finds the name anywhere, so in that of an app whose name ends in this one's too
     .filter((l) => l.startsWith(`${pkg}:`))
-    .map((l) => l.slice(pkg.length + 1));
+    .map((l) => l.slice(pkg.length + 1))
+    .concat(isolatedFor(pkg, records));
   return {
     value: { ...stats, kb: stats.pssKb, kind: 'pss', ...(others.length > 0 && { others }) },
     raw,
