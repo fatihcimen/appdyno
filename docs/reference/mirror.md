@@ -151,6 +151,8 @@ Where Xcode has several teams, choose the one to sign with first. With none, add
 
 The sheet asks for a system, a model and a name, and shows the disk each takes. A system that is not on this Mac is listed with its size: **Download and Create** gets it from Apple or Google first. The new device has its row at once, with the download's progress and **Stop**, which leaves nothing behind.
 
+**Lighter** turns off what a test does not use, so the device takes less memory. Open **Choose What Stays On** under it to keep single features, as widgets or sound. For a device you have, **Lighter…** in its row's menu and in the Device menu shows the same list as the device has it: [Single features on or off](virtual-devices.md#single-features-on-or-off).
+
 ### Goals
 
 A goal is a task with its steps laid out beside the device: reproduce a bug, find out whether a change made the app slower, or turn a flow into a regression test. Choose the device, open the goal, and the first step not done is the one to do now.

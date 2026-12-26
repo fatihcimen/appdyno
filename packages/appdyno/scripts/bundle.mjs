@@ -61,6 +61,7 @@ chmodSync(join(dist, 'main.js'), 0o755);
 const PUBLIC = [
   'index.d.ts',
   'library.d.ts',
+  'library-features.d.ts',
   'library-import.d.ts',
   'replay-types.d.ts',
   'device.d.ts',

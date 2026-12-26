@@ -6,6 +6,7 @@
 
 ### Added
 
+- What **Lighter** turns off on a simulator or an emulator can be turned on or off one thing at a time: **Choose What Stays On** under Lighter for a new device, **Lighter…** in the menu of one you have, `appdyno simulator features` and `appdyno emulator features`, `--keep siri,widgets`, `APPDYNO_KEEP_FEATURES`, and `deviceFeatures` in the library. Lighter was all or nothing. See [Single features on or off](docs/reference/virtual-devices.md#single-features-on-or-off).
 - A debugger, `debug_app` and `appdyno debug`, with no Xcode open. `stacks` says what each thread of the running app does, by function, file and line, and for a hang the line the main thread is held in. `break Cart.swift:31`, a function's name or `throw` stops the app there, and the tap that meets it answers with the stack and the variables; a crash is caught at its line. Then `variables`, `evaluate`, `over`, `into`, `out` and `continue`. While the app stands still other calls are refused at once with `APP_STOPPED`, and it always runs on: after `detach`, at the session's end, or when the server is killed. On a simulator and an iPhone's development builds; on Android the stacks of Kotlin and Java code. A crash was read from its report, with no values, and a hang was seen only from outside.
 - `appdyno install --check` starts what each MCP client on the machine runs, as that client would, and says whether it answered; with `--serial S` it then has that device's screen read through it, by a real call. Only the Mac app could try a client, and from the command line a wrong entry showed once the client was restarted and had no tools.
 - **Maestro tests become flows.** `appdyno run-flow import .maestro --to flows` reads a folder of Maestro YAML, or one file with the files it runs, and writes a `.flow` for each. `run_flow` takes it as `import`, a program as `importMaestro`, and File › **Open…** in the Mac app opens such a file as the flow it makes. A command with no step becomes a line at which a run fails, with the file, the line and what to write instead, so that no test passes with a part missing. Nothing read Maestro YAML; an export only wrote it. [Move from Maestro](docs/guides/move-from-maestro.md) has what becomes of each command.
@@ -43,6 +44,7 @@
 
 ### Changed
 
+- A push that a lean simulator cannot show, and a press of Siri where Siri is off, say which feature to turn on. The push named the command that turns every service on. An emulator's refused clipboard names the command that takes its window off.
 - The colours from blue to violet are on one kind of button alone, the one that begins something where there is nothing yet, as **Start** or **New Simulator…**. A window's main button is one blue, and a button that cannot be pressed is grey: a dimmed **Open** kept its colours and looked ready.
 - **Launch**, **Quit** and **Remove** stand at the end of the chosen app's row. They were at the pane's foot, far from the app they act on.
 - The buttons that are a symbol alone, the Inspector's tabs and the sections of a pane answer the pointer, and the plate under a section slides to the one chosen. With Reduce Motion it is there at once.
@@ -102,6 +104,8 @@
 
 ### Fixed
 
+- An AVD made lean whose RAM you changed afterwards started with its sound and its window too, though they need no set amount. Now only its memory is as on a full one, and `appdyno emulator features` says why.
+- A note in the Mac app that nearly fit on a line could lose its last words. It has the line they need.
 - `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
 - **Performance** and **Steps** in the Inspector, and **Measure Journey**, have their symbols on macOS 13. They stood empty.
 - With a larger text size the paths in the Inspector's Network pane grow as their figures do, and OPTIONS is no longer cut there.

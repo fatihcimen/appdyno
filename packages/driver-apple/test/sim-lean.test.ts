@@ -12,12 +12,19 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inCall } from '@appdyno/core';
+import { inCall, LEAN_IDS } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeBplist } from '../src/bplist.js';
 import { LEAN_LISTS } from '../src/lean-list.js';
 import { simulatorProvider } from '../src/provider.js';
-import { isLean, labelsOf, launchdFiles, readStore, setLean } from '../src/sim-lean.js';
+import {
+  isLean,
+  labelsOf,
+  launchdFiles,
+  readStore,
+  setLean,
+  simulatorFeatures,
+} from '../src/sim-lean.js';
 import type { Simctl, Simulator } from '../src/simctl.js';
 import { Simulators } from '../src/simulators.js';
 
@@ -90,10 +97,31 @@ const writeStore = (udid: string, store: Record<string, boolean>) => {
 
 /** simctl as this test's Mac has it: iOS 27.2 at `root`, iOS 26.5 with no list; what it was asked, in `said`. */
 function fakeSimctl(said: string[] = []) {
-  return {
+  const simctl = {
     said,
+    /** The jobs a booted one's launchd has, as `launchctl list` gives them. */
+    loaded: [] as string[],
+    /** What a booted one's launchd was told since its store was written, which it writes there seconds later. */
+    told: {} as Record<string, boolean>,
     exec: (args: string[]) => {
       said.push(args.join(' '));
+      const [verb, , , what, job = ''] = args;
+      if (verb === 'spawn' && (what === 'disable' || what === 'enable'))
+        simctl.told[job.replace('system/', '')] = what === 'disable';
+      if (verb === 'spawn' && what === 'print-disabled')
+        return Promise.resolve(
+          [
+            '\tdisabled services = {',
+            ...Object.entries({ ...readStore(args[1] ?? ''), ...simctl.told }).map(
+              ([j, isOff]) => `\t\t"${j}" => ${isOff ? 'disabled' : 'enabled'}`,
+            ),
+            '\t}',
+          ].join('\n'),
+        );
+      if (args[0] === 'spawn' && args.at(-1) === 'list')
+        return Promise.resolve(
+          ['PID\tStatus\tLabel', ...simctl.loaded.map((j) => `-\t0\t${j}`)].join('\n'),
+        );
       if (args[0] === 'list')
         return Promise.resolve(
           JSON.stringify({
@@ -111,11 +139,17 @@ function fakeSimctl(said: string[] = []) {
       if (args[0] === 'clone') cpSync(device(args[1] ?? ''), device(COPY), { recursive: true });
       return Promise.resolve(args[0] === 'clone' ? `${COPY}\n` : '');
     },
-  } as unknown as Simctl & { said: string[] };
+  };
+  return simctl as unknown as Simctl & Pick<typeof simctl, 'said' | 'loaded' | 'told'>;
 }
 
 /** A new simulator of `runtime`, and the lines its answer gained. */
-async function create(runtime: string, full?: boolean, simctl = fakeSimctl()) {
+async function create(
+  runtime: string,
+  full?: boolean,
+  simctl = fakeSimctl(),
+  keep?: readonly string[],
+) {
   const notes: string[] = [];
   const id = await inCall({ notes }, () =>
     new Simulators(simctl).create({
@@ -123,6 +157,7 @@ async function create(runtime: string, full?: boolean, simctl = fakeSimctl()) {
       model: 'iPhone 17 Pro',
       system: runtime,
       ...(full !== undefined && { full }),
+      ...(keep && { keep }),
     }),
   );
   return { id, notes, simctl };
@@ -196,12 +231,12 @@ describe('the lean list on a simulator a person names', () => {
     writeStore(MADE, { [THEIRS]: true });
     const simctl = fakeSimctl();
     const on = await setLean(simctl, sim('Shutdown'));
-    expect(on.changed).toHaveLength(LIST.length - LACKS.length);
+    expect(on.off).toHaveLength(LIST.length - LACKS.length);
     expect(isLean(MADE, IOS_27)).toBe(true);
     // again, nothing is left to change
-    expect((await setLean(simctl, sim('Shutdown'))).changed).toEqual([]);
-    const undone = await setLean(simctl, sim('Shutdown'), true);
-    expect(undone.changed.toSorted()).toEqual(on.changed.toSorted());
+    expect((await setLean(simctl, sim('Shutdown'))).off).toEqual([]);
+    const undone = await setLean(simctl, sim('Shutdown'), { undo: true });
+    expect(undone.on.toSorted()).toEqual(on.off.toSorted());
     expect(off(MADE)).toEqual([THEIRS]);
     expect(isLean(MADE, IOS_27)).toBe(false);
     expect(simctl.said.filter((s) => s.startsWith('spawn'))).toEqual([]);
@@ -214,12 +249,12 @@ describe('the lean list on a simulator a person names', () => {
     expect(isLean(MADE, IOS_27)).toBe(true);
     const change = await setLean(fakeSimctl(), sim('Shutdown'));
     expect(change.back).toEqual(WAS_OFF);
-    expect(change.changed).toEqual(LIST.slice(0, 4).filter((j) => !LACKS.includes(j)));
+    expect(change.off).toEqual(LIST.slice(0, 4).filter((j) => !LACKS.includes(j)));
     expect(off(MADE)).not.toEqual(expect.arrayContaining([expect.stringMatching(/gamed$/)]));
     expect(off(MADE)).toContain(THEIRS);
     // and undone without being made lean anew first, nothing of either list stays off
     writeStore(MADE, { ...before, [THEIRS]: true });
-    const undone = await setLean(fakeSimctl(), sim('Shutdown'), true);
+    const undone = await setLean(fakeSimctl(), sim('Shutdown'), { undo: true });
     expect(undone.back).toEqual(WAS_OFF);
     expect(off(MADE).filter((j) => !LACKS.includes(j))).toEqual([THEIRS]);
   });
@@ -234,17 +269,22 @@ describe('the lean list on a simulator a person names', () => {
     const simctl = fakeSimctl();
     const change = await setLean(simctl, sim('Booted'));
     expect(change.booted).toBe(true);
-    expect(simctl.said.filter((s) => s.startsWith('spawn'))).toEqual(
-      change.changed.map((j) => `spawn ${MADE} launchctl disable system/${j}`),
+    expect(simctl.said.filter((s) => /^spawn .*able system/.test(s))).toEqual(
+      change.off.map((j) => `spawn ${MADE} launchctl disable system/${j}`),
     );
     expect(readStore(MADE)).toEqual({});
   });
 
-  it('is not read as lean once one job of the list is turned on again', async () => {
+  it('is read as lean while a feature of the list is off whole, and no more once each has a job on', async () => {
     await setLean(fakeSimctl(), sim('Shutdown'));
-    const [first] = LIST;
+    const [first, ...rest] = (LEAN_LISTS[27]?.off ?? []).map((g) => g.jobs[0] ?? '');
     // as launchctl enable writes it
     writeStore(MADE, { ...readStore(MADE), [first ?? '']: false });
+    expect(isLean(MADE, IOS_27)).toBe(true);
+    writeStore(MADE, {
+      ...readStore(MADE),
+      ...Object.fromEntries(rest.map((j) => [j, false])),
+    });
     expect(isLean(MADE, IOS_27)).toBe(false);
   });
 
@@ -252,6 +292,134 @@ describe('the lean list on a simulator a person names', () => {
     await setLean(fakeSimctl(), sim('Shutdown'));
     const p = simulatorProvider(() => Promise.resolve([sim('Booted')]));
     expect((await p.list()).map((d) => d.model)).toEqual(['lean iOS simulator Mine']);
+  });
+});
+
+describe('the single features of a simulator', () => {
+  const sim = (state = 'Shutdown', runtime = IOS_27): Simulator => ({
+    udid: MADE,
+    name: 'Mine',
+    state,
+    runtime,
+  });
+  const jobsOf = (id: string) => LEAN_LISTS[27]?.off.find((g) => g.id === id)?.jobs ?? [];
+  const states = async (simctl = fakeSimctl(), of = sim()) =>
+    Object.fromEntries(
+      (await simulatorFeatures(simctl, of)).features.map((f) => [
+        f.id,
+        f.waits ? `${f.state}, waits` : f.state,
+      ]),
+    );
+  const all = (state: string) =>
+    Object.fromEntries(LEAN_IDS.simulator.map((id) => [id, state] as const));
+
+  it('are the groups of the list, each by its short name', () => {
+    expect(LEAN_LISTS[27]?.off.map((g) => g.id)).toEqual([...LEAN_IDS.simulator]);
+  });
+
+  it('stay on where they are asked for as one is made, the rest off, and its answer names them', async () => {
+    const { notes } = await create(IOS_27, false, fakeSimctl(), ['siri', 'widgets']);
+    expect(await states()).toEqual({ ...all('off'), siri: 'on', widgets: 'on' });
+    const kept = [...jobsOf('siri'), ...jobsOf('widgets')].length;
+    expect(notes).toEqual([
+      `made lean but for siri, widgets: ${String(LIST.length - LACKS.length - kept)} services a test device does not use are off (appdyno simulator lean ${MADE} --undo turns them on)`,
+    ]);
+    // a name no simulator has makes none
+    const simctl = fakeSimctl();
+    await expect(create(IOS_27, false, simctl, ['sound'])).rejects.toThrow('no feature sound');
+    expect(simctl.said.filter((s) => s.startsWith('create'))).toEqual([]);
+  });
+
+  it('are turned on and off by name, the rest left as they are, and a copy has them so', async () => {
+    writeStore(MADE, { [THEIRS]: true });
+    const simctl = fakeSimctl();
+    const one = await setLean(simctl, sim(), { off: ['maps'] });
+    expect([one.off, one.on]).toEqual([jobsOf('maps'), []]);
+    expect(await states()).toEqual({ ...all('on'), maps: 'off' });
+    expect(isLean(MADE, IOS_27)).toBe(true);
+    const other = await setLean(simctl, sim(), { on: ['maps'], off: ['widgets'] });
+    expect([other.off, other.on]).toEqual([jobsOf('widgets'), jobsOf('maps')]);
+    expect(await states()).toEqual({ ...all('on'), widgets: 'off' });
+    expect(off(MADE)).toContain(THEIRS);
+    mkdirSync(join(device(MADE), 'data'), { recursive: true });
+    await new Simulators(simctl).copy(MADE, 'appdyno-pool-1');
+    expect(await states(simctl, { ...sim(), udid: COPY })).toEqual({
+      ...all('on'),
+      widgets: 'off',
+    });
+  });
+
+  it('read off on one an earlier appdyno made lean, though this list has a job more of one, and widgets on', async () => {
+    const later = LEAN_LISTS[27]?.off.flatMap((g) => g.later ?? []) ?? [];
+    expect(later).toEqual(['com.apple.navd']);
+    // as 1.6.1 made one
+    writeStore(
+      MADE,
+      Object.fromEntries(
+        [...LIST, ...WAS_OFF]
+          .filter((j) => ![...jobsOf('widgets'), ...later, ...LACKS].includes(j))
+          .map((j) => [j, true]),
+      ),
+    );
+    expect(await states()).toEqual({ ...all('off'), widgets: 'on' });
+    expect(isLean(MADE, IOS_27)).toBe(true);
+  });
+
+  it('say so where a person turned a part of one on by hand', async () => {
+    await setLean(fakeSimctl(), sim());
+    writeStore(MADE, { ...readStore(MADE), 'com.apple.chronod': false });
+    expect(await states()).toEqual({ ...all('off'), widgets: 'part' });
+    // and turned on or off by name, it is whole again
+    await setLean(fakeSimctl(), sim(), { on: ['widgets'] });
+    expect(await states()).toEqual({ ...all('off'), widgets: 'on' });
+  });
+
+  it('of a booted one say which of them wait for its next boot, by the jobs its launchd has now', async () => {
+    const simctl = fakeSimctl();
+    // booted with all on but maps and most of home; then those were turned on, and widgets off
+    const were = [...jobsOf('maps'), ...jobsOf('home').slice(1)];
+    simctl.loaded = LIST.filter((j) => !were.includes(j));
+    writeStore(MADE, {
+      ...Object.fromEntries(jobsOf('maps').map((j) => [j, false])),
+      ...Object.fromEntries(jobsOf('widgets').map((j) => [j, true])),
+    });
+    expect(await states(simctl, sim('Booted'))).toEqual({
+      ...all('on'),
+      maps: 'on, waits',
+      home: 'on, waits',
+      widgets: 'off, waits',
+    });
+  });
+
+  it('wait for nothing where the runtime itself leaves a job of one out, by a feature flag of its own', async () => {
+    const simctl = fakeSimctl();
+    const flagged = ['com.apple.photosface', 'com.apple.intelligenceflowd'];
+    simctl.loaded = LIST.filter((j) => !flagged.includes(j));
+    expect(await states(simctl, sim('Booted'))).toEqual(all('on'));
+  });
+
+  it('of a booted one are as its launchd has them, whose store follows a change seconds later', async () => {
+    const simctl = fakeSimctl();
+    simctl.loaded = [...LIST];
+    await setLean(simctl, sim('Booted'), { off: ['siri', 'maps'] });
+    expect(readStore(MADE)).toEqual({});
+    const waits = { siri: 'off, waits', maps: 'off, waits' };
+    expect(await states(simctl, sim('Booted'))).toEqual({ ...all('on'), ...waits });
+    // and a second change knows of the first
+    const again = await setLean(simctl, sim('Booted'), { on: ['siri'], off: ['maps'] });
+    expect([again.on, again.off]).toEqual([jobsOf('siri'), []]);
+    expect(await states(simctl, sim('Booted'))).toEqual({ ...all('on'), maps: 'off, waits' });
+  });
+
+  it('are none where the runtime has no list, which is said', async () => {
+    expect(await simulatorFeatures(fakeSimctl(), sim('Shutdown', IOS_26))).toEqual({
+      id: MADE,
+      name: 'Mine',
+      system: 'iOS 26.5',
+      running: false,
+      features: [],
+      why: 'iOS 26.5 has no lean list here',
+    });
   });
 });
 

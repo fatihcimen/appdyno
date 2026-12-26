@@ -1,4 +1,5 @@
 // The hub's parts, for the files it is split across.
+#import "Lighter.h"
 #import "Paths.h"
 #import "Peers.h"
 #import "Place.h"
@@ -150,6 +151,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSString *_offersDrawn;
   NSString *_chosen;
   MVNewDevice *_asking;
+  /// The sheet of a device's features asked for last, and the device's id.
+  MVLighterSheet *_lighter;
+  NSString *_lighterOf;
   /// The devices being made whose systems download, each on its row, by the name the sheet asked for it by.
   NSMutableDictionary<NSString *, MVMaking *> *_makings;
   MVToolbar *_bare;

@@ -66,13 +66,14 @@ Kurulum:
 
 Cihazlar ve pencereler:
 
-| komut            | ne yapar                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `hub`, `mirror`  | canlı pencereyi açar: bkz. [Cihaz penceresi ve hub](mirror.tr.md)                                                                          |
-| `pair`           | bu Mac'i Wi-Fi için bir telefonla bir kez eşleştirir                                                                                       |
-| `pool`           | paralel çalıştırmalar için simulator ve emulator yapar ve tutar: bkz. [Pool](flow-runs.tr.md#pool)                                         |
-| `simulator lean` | bir test cihazına gerekmeyenleri sonraki açılıştan itibaren kapatır: bkz. [Hafif bir simulator](virtual-devices.tr.md#hafif-bir-simulator) |
-| `emulator lean`  | aynısı, bir AVD için: bkz. [Hafif bir emulator](virtual-devices.tr.md#hafif-bir-emulator)                                                  |
+| komut                                     | ne yapar                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hub`, `mirror`                           | canlı pencereyi açar: bkz. [Cihaz penceresi ve hub](mirror.tr.md)                                                                                                                              |
+| `pair`                                    | bu Mac'i Wi-Fi için bir telefonla bir kez eşleştirir                                                                                                                                           |
+| `pool`                                    | paralel çalıştırmalar için simulator ve emulator yapar ve tutar: bkz. [Pool](flow-runs.tr.md#pool)                                                                                             |
+| `simulator lean`                          | bir test cihazına gerekmeyenleri sonraki açılıştan itibaren kapatır: bkz. [Hafif bir simulator](virtual-devices.tr.md#hafif-bir-simulator)                                                     |
+| `emulator lean`                           | aynısı, bir AVD için: bkz. [Hafif bir emulator](virtual-devices.tr.md#hafif-bir-emulator)                                                                                                      |
+| `simulator features`, `emulator features` | hafif bir cihazda nelerin kapalı olduğunu listeler, birini açar ya da kapatır: bkz. [Özellikleri tek tek açmak ya da kapatmak](virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak) |
 
 Test ve ölçüm:
 
@@ -115,8 +116,10 @@ appdyno pool up [--ios N] [--android N] [--from S]... [--force]
 appdyno pool status [--json]
 appdyno pool down
 appdyno pool remove [--yes]
-appdyno simulator lean <udid|name> [--undo]
-appdyno emulator lean <avd> [--undo]
+appdyno simulator lean <udid|name> [--keep a,b] [--undo]
+appdyno simulator features [udid|name] [--on a,b] [--off a,b] [--json]
+appdyno emulator lean <avd> [--keep a,b] [--undo]
+appdyno emulator features [avd|serial] [--on a,b] [--off a,b] [--json]
 appdyno doctor [--serial S]
 appdyno ios build [--no-fetch]
 appdyno ios team [id] [--forget]
@@ -259,18 +262,19 @@ Klasörler ve gizli değerler:
 
 Cihazlar ve build'ler:
 
-| değişken                      | neyi ayarlar                                                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `APPDYNO_IOS_TEAM`            | [iPhone runner'ını imzalayan](../guides/iphone.tr.md#bir-ekiple-imzalamak) Apple ekibi; `ios team`'in sakladığından önce gelir |
-| `APPDYNO_IOS_PROFILE`         | o runner için bir provisioning profile, `APPDYNO_IOS_KEYCHAIN` ve `APPDYNO_IOS_KEYCHAIN_PASSWORD` ile                          |
-| `APPDYNO_FULL_SIMULATORS=1`   | yeni simulator'ları ve emulator'ları [hafif](virtual-devices.tr.md#hafif-bir-simulator) değil tam yapar                        |
-| `APPDYNO_EMULATOR_ARGS`       | `manage_simulator`'ın [başlattığı](virtual-devices.tr.md#bir-simulator-ya-da-emulator-başlatmak) bir emulator için seçenekler  |
-| `APPDYNO_EMULATOR_FIRST_PORT` | böyle bir emulator için denenecek ilk port: 5554                                                                               |
-| `APPDYNO_KEEP_AGENT=1`        | sonraki başlangıç hızlansın diye Android ajanını telefonda bırakır: HyperOS'ta yaklaşık 6 s                                    |
-| `APPDYNO_ANIMATION_WAIT=0`    | bir iOS dokunuşu uygulamanın animasyonlarının bitmesini beklemez                                                               |
-| `APPDYNO_FAST_TAP=0`          | iOS runner'ı daha yavaş yoldan, XCUI ile dokunur. Yaklaşık iki kat uzun sürer                                                  |
-| `APPDYNO_HOST_VIRTUAL=0`      | sanal bir Mac'in yüküne güvenir: bkz. [Yük neyi dışarıda tutar](perf.tr.md#yük-neyi-dışarıda-tutar)                            |
-| `APPDYNO_NO_ANNOTATIONS=1`    | `test --no-annotations` ile aynı                                                                                               |
+| değişken                           | neyi ayarlar                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `APPDYNO_IOS_TEAM`                 | [iPhone runner'ını imzalayan](../guides/iphone.tr.md#bir-ekiple-imzalamak) Apple ekibi; `ios team`'in sakladığından önce gelir |
+| `APPDYNO_IOS_PROFILE`              | o runner için bir provisioning profile, `APPDYNO_IOS_KEYCHAIN` ve `APPDYNO_IOS_KEYCHAIN_PASSWORD` ile                          |
+| `APPDYNO_FULL_SIMULATORS=1`        | yeni simulator'ları ve emulator'ları [hafif](virtual-devices.tr.md#hafif-bir-simulator) değil tam yapar                        |
+| `APPDYNO_KEEP_FEATURES=siri,sound` | yaptığı hafif cihazlarda o [özellikleri](virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak) açık tutar            |
+| `APPDYNO_EMULATOR_ARGS`            | `manage_simulator`'ın [başlattığı](virtual-devices.tr.md#bir-simulator-ya-da-emulator-başlatmak) bir emulator için seçenekler  |
+| `APPDYNO_EMULATOR_FIRST_PORT`      | böyle bir emulator için denenecek ilk port: 5554                                                                               |
+| `APPDYNO_KEEP_AGENT=1`             | sonraki başlangıç hızlansın diye Android ajanını telefonda bırakır: HyperOS'ta yaklaşık 6 s                                    |
+| `APPDYNO_ANIMATION_WAIT=0`         | bir iOS dokunuşu uygulamanın animasyonlarının bitmesini beklemez                                                               |
+| `APPDYNO_FAST_TAP=0`               | iOS runner'ı daha yavaş yoldan, XCUI ile dokunur. Yaklaşık iki kat uzun sürer                                                  |
+| `APPDYNO_HOST_VIRTUAL=0`           | sanal bir Mac'in yüküne güvenir: bkz. [Yük neyi dışarıda tutar](perf.tr.md#yük-neyi-dışarıda-tutar)                            |
+| `APPDYNO_NO_ANNOTATIONS=1`         | `test --no-annotations` ile aynı                                                                                               |
 
 Paketinkinin yerine kendi build'iniz:
 

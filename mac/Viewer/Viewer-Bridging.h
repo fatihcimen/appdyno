@@ -14,6 +14,7 @@
 #import "FoldButton.h"
 #import "HarWindow.h"
 #import "HubPage.h"
+#import "Lighter.h"
 #import "List.h"
 #import "LogText.h"
 #import "Network.h"

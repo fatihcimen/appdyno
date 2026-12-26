@@ -66,13 +66,14 @@ Setting up:
 
 Devices and windows:
 
-| command          | what it does                                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `hub`, `mirror`  | open the live window: see [The device window and the hub](mirror.md)                                                        |
-| `pair`           | pairs this Mac with a phone for Wi-Fi, once                                                                                 |
-| `pool`           | makes and keeps simulators and emulators for parallel runs: see [The pool](flow-runs.md#the-pool)                           |
-| `simulator lean` | turns off what a test device does not need, from the next boot: see [A lean simulator](virtual-devices.md#a-lean-simulator) |
-| `emulator lean`  | the same for an AVD: see [A lean emulator](virtual-devices.md#a-lean-emulator)                                              |
+| command                                   | what it does                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hub`, `mirror`                           | open the live window: see [The device window and the hub](mirror.md)                                                                                |
+| `pair`                                    | pairs this Mac with a phone for Wi-Fi, once                                                                                                         |
+| `pool`                                    | makes and keeps simulators and emulators for parallel runs: see [The pool](flow-runs.md#the-pool)                                                   |
+| `simulator lean`                          | turns off what a test device does not need, from the next boot: see [A lean simulator](virtual-devices.md#a-lean-simulator)                         |
+| `emulator lean`                           | the same for an AVD: see [A lean emulator](virtual-devices.md#a-lean-emulator)                                                                      |
+| `simulator features`, `emulator features` | lists what a lean device goes without, and turns one thing on or off: see [Single features on or off](virtual-devices.md#single-features-on-or-off) |
 
 Testing and measuring:
 
@@ -115,8 +116,10 @@ appdyno pool up [--ios N] [--android N] [--from S]... [--force]
 appdyno pool status [--json]
 appdyno pool down
 appdyno pool remove [--yes]
-appdyno simulator lean <udid|name> [--undo]
-appdyno emulator lean <avd> [--undo]
+appdyno simulator lean <udid|name> [--keep a,b] [--undo]
+appdyno simulator features [udid|name] [--on a,b] [--off a,b] [--json]
+appdyno emulator lean <avd> [--keep a,b] [--undo]
+appdyno emulator features [avd|serial] [--on a,b] [--off a,b] [--json]
 appdyno doctor [--serial S]
 appdyno ios build [--no-fetch]
 appdyno ios team [id] [--forget]
@@ -259,18 +262,19 @@ Folders and secrets:
 
 Devices and builds:
 
-| variable                      | what it sets                                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `APPDYNO_IOS_TEAM`            | the Apple team that [signs the iPhone runner](../guides/iphone.md#signing-by-a-team), before the one `ios team` keeps |
-| `APPDYNO_IOS_PROFILE`         | a provisioning profile for that runner, with `APPDYNO_IOS_KEYCHAIN` and `APPDYNO_IOS_KEYCHAIN_PASSWORD`               |
-| `APPDYNO_FULL_SIMULATORS=1`   | makes new simulators and emulators full, not [lean](virtual-devices.md#a-lean-simulator)                              |
-| `APPDYNO_EMULATOR_ARGS`       | flags for an emulator that `manage_simulator` [starts](virtual-devices.md#starting-a-simulator-or-emulator)           |
-| `APPDYNO_EMULATOR_FIRST_PORT` | the first port to try for such an emulator: 5554                                                                      |
-| `APPDYNO_KEEP_AGENT=1`        | leaves the Android agent on a phone at the end, for a faster next start: about 6 s on HyperOS                         |
-| `APPDYNO_ANIMATION_WAIT=0`    | an iOS touch does not wait for the app's animations to end                                                            |
-| `APPDYNO_FAST_TAP=0`          | the iOS runner taps the slower way, by XCUI. It takes about twice as long                                             |
-| `APPDYNO_HOST_VIRTUAL=0`      | trusts the load of a virtual Mac: see [What load keeps out](perf.md#what-load-keeps-out)                              |
-| `APPDYNO_NO_ANNOTATIONS=1`    | the same as `test --no-annotations`                                                                                   |
+| variable                           | what it sets                                                                                                          |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `APPDYNO_IOS_TEAM`                 | the Apple team that [signs the iPhone runner](../guides/iphone.md#signing-by-a-team), before the one `ios team` keeps |
+| `APPDYNO_IOS_PROFILE`              | a provisioning profile for that runner, with `APPDYNO_IOS_KEYCHAIN` and `APPDYNO_IOS_KEYCHAIN_PASSWORD`               |
+| `APPDYNO_FULL_SIMULATORS=1`        | makes new simulators and emulators full, not [lean](virtual-devices.md#a-lean-simulator)                              |
+| `APPDYNO_KEEP_FEATURES=siri,sound` | keeps those [features](virtual-devices.md#single-features-on-or-off) on in the lean devices it makes                  |
+| `APPDYNO_EMULATOR_ARGS`            | flags for an emulator that `manage_simulator` [starts](virtual-devices.md#starting-a-simulator-or-emulator)           |
+| `APPDYNO_EMULATOR_FIRST_PORT`      | the first port to try for such an emulator: 5554                                                                      |
+| `APPDYNO_KEEP_AGENT=1`             | leaves the Android agent on a phone at the end, for a faster next start: about 6 s on HyperOS                         |
+| `APPDYNO_ANIMATION_WAIT=0`         | an iOS touch does not wait for the app's animations to end                                                            |
+| `APPDYNO_FAST_TAP=0`               | the iOS runner taps the slower way, by XCUI. It takes about twice as long                                             |
+| `APPDYNO_HOST_VIRTUAL=0`           | trusts the load of a virtual Mac: see [What load keeps out](perf.md#what-load-keeps-out)                              |
+| `APPDYNO_NO_ANNOTATIONS=1`         | the same as `test --no-annotations`                                                                                   |
 
 A build of your own in place of the package's:
 

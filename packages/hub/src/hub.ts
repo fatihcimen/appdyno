@@ -10,6 +10,7 @@ import {
   type ViewerSaid,
 } from '@appdyno/core';
 import { deviceStarts, ownerOf } from './device-starts.js';
+import { hubFeatures } from './hub-features.js';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
 import { hubPaths } from './hub-paths.js';
 import { HubRoom } from './hub-room.js';
@@ -191,6 +192,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     stop: (m) => starts.stop(m.id, () => ownerOf(ctx, m.id)),
     choices: async (m) =>
       link.send({ op: 'hub', choices: { [m.kind]: await hubChoices(ctx, m.kind) } }),
+    features: async (m) => link.send({ op: 'hub', features: await hubFeatures(ctx, m) }),
     // the sheet, or the row of one whose system downloads, hears what failed or stopped, and one made is started
     new: async (m) => {
       const key = m.ask ?? m.kind;

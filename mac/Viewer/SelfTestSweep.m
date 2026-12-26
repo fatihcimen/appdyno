@@ -164,6 +164,7 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     MVPump(0.05);
     lookAtSheet(window, [@"sheet: new " stringByAppendingString:kind]);
   }
+  MVSweepLighter(hub, window);
   // Help → Welcome over the device chosen, which stays behind it
   [hub openWelcome:nil];
   MVPump(0.1);

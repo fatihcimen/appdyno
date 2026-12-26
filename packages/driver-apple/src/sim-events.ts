@@ -15,7 +15,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { ApnsPush } from './apns-push.js';
 import { simulatorApnsTarget } from './sim-apns.js';
 import { enrolled, simCtl, type SimCtl } from './sim-ctl.js';
-import { readStore } from './sim-lean.js';
+import { offNote } from './sim-lean.js';
 import { simulatorPush, simulatorRoutes } from './sim-push.js';
 import type { Simctl } from './simctl.js';
 
@@ -60,10 +60,9 @@ export class SimulatorEvents implements DeviceEvents {
 
   push(app: string, push: Push) {
     const shows = SHOWN_BY[push.type];
-    if (shows && readStore(this.udid)[shows.job])
-      noteInAnswer(
-        `this simulator's ${shows.what} are off, so it shows none: appdyno simulator lean ${this.udid} --undo turns them on from its next boot`,
-      );
+    const off =
+      shows && offNote(this.udid, 'widgets', shows.job, `${shows.what} are off, so it shows none`);
+    if (off) noteInAnswer(off);
     return push.type === 'alert' || !this.apns.ready
       ? simulatorPush(this.simctl, this.udid, app, push, this.front)
       : this.apns.push(app, push);

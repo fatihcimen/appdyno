@@ -407,12 +407,14 @@ describe('the library', () => {
     }
   });
 
-  it('has four names to call, and the rest are types', () => {
+  it('has six names to call, and the rest are types', () => {
     expect(Object.keys(library).sort()).toEqual([
       'connect',
+      'deviceFeatures',
       'importMaestro',
       'poolStatus',
       'runTests',
+      'setDeviceFeatures',
     ]);
   });
 });

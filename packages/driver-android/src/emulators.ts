@@ -3,12 +3,15 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import {
+  type LeanAsk,
   type NewDevice,
   type VirtualDevices,
   type Startable,
   type VirtualCatalog,
   endChild,
   freeAt,
+  keptAsMade,
+  leanTurns,
   noteInAnswer,
   onMac,
   pause,
@@ -29,6 +32,7 @@ import {
   writtenCatalog,
 } from './emulator-fetch.js';
 import {
+  AVD_FEATURES,
   leanRam,
   leanStart,
   madeLean,
@@ -36,6 +40,7 @@ import {
   setAvdConfig,
   withLean,
 } from './emulator-lean.js';
+import { emulatorFeatures, setEmulatorFeatures } from './emulator-features.js';
 import { listedImages } from './image-list.js';
 import { sizeOf } from './sizes.js';
 import { ON_DISK } from './settings.js';
@@ -198,7 +203,9 @@ export class AndroidEmulators implements VirtualDevices {
    */
   async catalog(downloads = false): Promise<VirtualCatalog | undefined> {
     const catalog = await this.listed(downloads);
-    return catalog && { ...catalog, systems: catalog.systems.map(withLean) };
+    return (
+      catalog && { ...catalog, systems: catalog.systems.map(withLean), features: AVD_FEATURES }
+    );
   }
 
   private async listed(downloads: boolean): Promise<VirtualCatalog | undefined> {
@@ -241,18 +248,22 @@ export class AndroidEmulators implements VirtualDevices {
   /**
    * `avdmanager` asks whether a custom hardware profile is wanted, and is told no. A Pixel 7, or one where avdmanager is
    * missing or the image is not the SDK's, is written here, with no Java. No name: the first `appdyno_<model>` free.
-   * Either is made lean, unless `full` or APPDYNO_FULL_SIMULATORS asks otherwise, where its API has a lean profile: it
-   * then has the RAM its API was measured lean at, and a full one Android Studio's 2048 MB.
+   * Either is made lean, but for what `keep` keeps on, unless `full` or APPDYNO_FULL_SIMULATORS asks otherwise, where its
+   * API has a lean profile: it then has the RAM its API was measured lean at, and one that keeps its memory, as a full one,
+   * Android Studio's 2048 MB.
    */
-  async create({ name, model, system, fetch, full }: NewDevice) {
+  async create({ name, model, system, fetch, full, keep }: NewDevice) {
+    const asFull = full ?? process.env.APPDYNO_FULL_SIMULATORS === '1';
+    const kept = asFull ? undefined : keptAsMade('emulator', keep);
+    // a name it does not have is refused before anything is downloaded or made
+    leanTurns('emulator', { keep: kept ?? [] });
     let avd = name || `appdyno_${model}`;
     for (let i = 2; !name && existsSync(join(avdDir(), `${avd}.ini`)); i++)
       avd = `appdyno_${model}_${String(i)}`;
     if (!AVD_NAME.test(avd))
       throw new DeviceError('INVALID_ARGUMENT', `an emulator's name has no spaces: ${avd}`);
     const own = existsSync(join(sdkDir(), ...system.split(';')));
-    const asFull = full ?? process.env.APPDYNO_FULL_SIMULATORS === '1';
-    const ram = asFull ? undefined : leanRam(system);
+    const ram = !kept || kept.includes('memory') ? undefined : leanRam(system);
     if (model === PIXEL.id || !existsSync(avdmanager()) || !own)
       await writtenAvd(
         sdkDir(),
@@ -269,7 +280,7 @@ export class AndroidEmulators implements VirtualDevices {
         ...(onMac() && { 'hw.gpu.enabled': 'yes', 'hw.gpu.mode': 'host' }),
       });
     }
-    const said = madeLean(avdDir(), avd, asFull);
+    const said = madeLean(avdDir(), avd, kept);
     if (said) noteInAnswer(said);
     return avd;
   }
@@ -295,6 +306,14 @@ export class AndroidEmulators implements VirtualDevices {
     return `rm -r ${avd}.avd ${avd}.ini`;
   }
 
+  features(id: string) {
+    return emulatorFeatures(this.adb, id);
+  }
+
+  setFeatures(id: string, ask: LeanAsk) {
+    return setEmulatorFeatures(this.adb, id, ask);
+  }
+
   async startable(): Promise<Startable[]> {
     const names = await avdNames();
     const running = await runningAvds(this.adb);
@@ -306,7 +325,7 @@ export class AndroidEmulators implements VirtualDevices {
         name: avd,
         ...(model && { model }),
         // for the hub's room, which offers to start the one made last of those that start lean
-        ...(leanStart(avdDir(), avd) && { lean: true as const }),
+        ...(leanStart(avdDir(), avd)?.includes('-lowram') && { lean: true as const }),
         ...(made !== undefined && { made }),
       };
     };
@@ -324,7 +343,7 @@ export class AndroidEmulators implements VirtualDevices {
   }
 
   /**
-   * An AVD made lean starts with its profile's flags too, and a person's APPDYNO_EMULATOR_ARGS in place of both. One
+   * An AVD made lean starts with the flags of what is off in it too, and a person's APPDYNO_EMULATOR_ARGS in place of both. One
    * whose system takes `-lowram` for a low-RAM device, as none measured did, starts again without it, saying so.
    */
   async boot(id: string, ranAs = this.lastSerial.get(id)): Promise<string> {

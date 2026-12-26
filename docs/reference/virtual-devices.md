@@ -45,22 +45,21 @@ What is off: Siri and speech, widgets and Live Activities, Apple Intelligence, n
 
 To change it:
 
-| you want                           | command                                                         |
-| ---------------------------------- | --------------------------------------------------------------- |
-| a full simulator                   | `appdyno manage-simulator create --name "iPhone 17 Pro" --full` |
-| your own simulator made lean       | `appdyno simulator lean <udid>`                                 |
-| every service back                 | `appdyno simulator lean <udid> --undo`                          |
-| a server that makes full ones only | `APPDYNO_FULL_SIMULATORS=1` in its environment                  |
+| you want                           | command                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| a full simulator                   | `appdyno manage-simulator create --name "iPhone 17 Pro" --full`              |
+| one with Siri and widgets on       | `appdyno manage-simulator create --name "iPhone 17 Pro" --keep siri,widgets` |
+| your own simulator made lean       | `appdyno simulator lean <udid>`                                              |
+| every service back                 | `appdyno simulator lean <udid> --undo`                                       |
+| a server that makes full ones only | `APPDYNO_FULL_SIMULATORS=1` in its environment                               |
 
 A change holds from the next boot. In the hub, uncheck Lighter in New Simulator for a full one. Only iOS 27 has a list so far, and a simulator of another version is made full.
 
-Widgets and Live Activities do not show on a lean simulator, your app's among them. To work on one, make the simulator full, or turn on the service alone:
+Widgets and Live Activities do not show on a lean simulator, your app's among them. To work on one, turn on that feature alone, and boot the simulator again:
 
 ```sh
-xcrun simctl spawn <udid> launchctl enable system/com.apple.chronod
+appdyno simulator features <udid> --on widgets
 ```
-
-That is for widgets; `com.apple.liveactivitiesd` is for Live Activities.
 
 Even so, on macOS 26.7.3 an iOS 27 simulator takes several times the memory it should, by a fault of the system. macOS 27.3 or an iOS 26 simulator avoids it, and `appdyno doctor` says when yours has it.
 
@@ -82,6 +81,44 @@ Make a full one to time app switches and warm launches: on a lean API 36 an app 
 | it as before              | `appdyno emulator lean <avd> --undo`                    |
 
 `APPDYNO_FULL_SIMULATORS=1` makes full emulators too, and `APPDYNO_EMULATOR_ARGS` replaces the lean flags. An AVD started by Android Studio runs as Android Studio starts it.
+
+### Single features on or off
+
+Each thing a lean device goes without has a name, and you can keep it on or turn it on later.
+
+| on a simulator | while it is off                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `siri`         | Siri does not answer, and dictation and Shortcuts do not work                                 |
+| `media`        | News, Weather, Books, Music, TV, Shazam and Game Center's saved games do not work             |
+| `health`       | HealthKit gives an app no data, and Health keeps loading                                      |
+| `widgets`      | widgets stay empty, your app's too, and Live Activities and the wallpaper gallery do not show |
+| `maps`         | Maps gives no turn-by-turn directions and syncs nothing                                       |
+| `home`         | HomeKit and CarPlay do not work                                                               |
+| `intelligence` | Apple Intelligence, Image Playground, translation and the analysis of photos do not work      |
+| `mail`         | Mail, Exchange accounts and FaceTime calls do not work                                        |
+| `family`       | Find My, Family Sharing, Emergency SOS and Screen Time limits do not work                     |
+| `finance`      | Wallet's orders and financial records do not work                                             |
+
+| on an emulator | while it is off                                                                  |
+| -------------- | -------------------------------------------------------------------------------- |
+| `memory`       | an app comes back from the background later, and Android keeps fewer apps there  |
+| `sound`        | nothing the device plays is heard on this Mac                                    |
+| `window`       | only appdyno's window shows the device, and it shares no clipboard with this Mac |
+
+| you want                                 | command                                                     |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| how each feature stands on a device      | `appdyno simulator features <udid>`                         |
+| one back on, another off                 | `appdyno simulator features <udid> --on widgets --off siri` |
+| your own simulator lean but for some     | `appdyno simulator lean <udid> --keep siri,widgets`         |
+| the same on an emulator                  | `appdyno emulator features <avd> --on sound`                |
+| some kept on every device a server makes | `APPDYNO_KEEP_FEATURES=siri,sound` in its environment       |
+
+- In the hub, open **Choose What Stays On** under Lighter as you make a device. For one that exists, choose **Lighter…** in its row's menu or in the Device menu.
+- A change holds from the next start. Until then a running device's feature says so: `on from its next boot`.
+- What is on is read from the device, so a change made elsewhere shows too. A copy has what its source has.
+- `features` with no device lists the names alone, and `--json` gives either as JSON. A program calls `deviceFeatures` and `setDeviceFeatures`: see [The library](library.md#a-devices-features).
+- Two were measured: `widgets` off saves about 1.9 GB, together with one of Maps' services, and `memory` 0.5 to 0.9 GB. What the others save was not measured by itself.
+- `memory` goes off at the RAM it was measured with. Where you give an AVD another amount later, `memory` is on, and `features` says why; `sound` and `window` stay off.
 
 ### Getting an iOS runtime or an Android system image
 

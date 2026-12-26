@@ -200,6 +200,7 @@
   beside.representedObject = @"beside";
   beside.submenu = [self besideMenu] ?: [[NSMenu alloc] initWithTitle:beside.title];
   if (!beside.submenu.numberOfItems) [beside.submenu addItemWithTitle:MVWord(@"No Other Device Runs") action:NULL keyEquivalent:@""];
+  [menu addItem:[self lighterItem:@selector(lighterShown:)]];
   [menu addItem:NSMenuItem.separatorItem];
   // with none chosen, what the bar holds first, each dimmed until a device is
   NSArray<NSString *> *controls = ((MVView *)[self holder].screenView).controls ?: @[@"back", @"home", @"appSwitch", @"lock"];
@@ -244,6 +245,7 @@
     item.toolTip = virtual ? nil : MVWord(@"Choose a simulator or an emulator first.");
     return virtual && ![_starting isEqual:_shown[@"id"]];
   }
+  if (item.action == @selector(lighterShown:)) return _shown && ![_shown[@"kind"] isEqual:@"phone"];
   if (item.action == @selector(sideBySide:)) {
     BOOL two = [self heldRunning].count > 1;
     item.toolTip = MVWord(two ? @"Each device in use in a window of its own, in a row" : @"No two running devices are in use");
@@ -258,6 +260,7 @@
   NSDictionary *device = [self deviceKeyed:_list.clickedKey];
   BOOL running = [device[@"state"] isEqual:@"running"], phone = [device[@"kind"] isEqual:@"phone"];
   if (item.action == @selector(startClicked:)) return device && !phone && !running && ![_starting isEqual:device[@"id"]];
+  if (item.action == @selector(lighterClicked:)) return device && !phone;
   if (item.action == @selector(shutDownClicked:)) return device && !phone && running;
   if (item.action == @selector(besideClicked:)) return running && _shown && ![device[@"id"] isEqual:_shown[@"id"]];
   if (item.action == @selector(openClicked:)) {

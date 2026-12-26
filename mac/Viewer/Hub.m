@@ -160,6 +160,7 @@ static NSString *stateWords(NSDictionary *device) {
   if ([message[@"choices"] isKindOfClass:NSDictionary.class]) return [_asking heard:message[@"choices"]];
   if ([message[@"made"] isKindOfClass:NSDictionary.class]) return [self heardMade:message[@"made"]];
   if ([message[@"making"] isKindOfClass:NSDictionary.class]) return [self heardMaking:message[@"making"]];
+  if ([message[@"features"] isKindOfClass:NSDictionary.class]) return [self heardFeatures:message[@"features"]];
   _devices = [message[@"devices"] isKindOfClass:NSArray.class] ? message[@"devices"] : @[];
   _kinds = [message[@"kinds"] isKindOfClass:NSArray.class] ? message[@"kinds"] : nil;
   [self heardStarted:message[@"started"]];

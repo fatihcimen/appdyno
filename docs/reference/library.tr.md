@@ -10,13 +10,14 @@ npm install --save-dev appdyno
 
 Tipler kendi başına yeter: zod dahil başka hiçbir şey kurmanız gerekmez.
 
-| yapmak istediğiniz                                       | kullanacağınız                           |
-| -------------------------------------------------------- | ---------------------------------------- |
-| ajanın çağırdığı araçları çağırmak, bir flow'u oynatmak  | [`connect`](#connect)                    |
-| bir klasör dolusu flow'u `appdyno test` gibi çalıştırmak | [`runTests`](#test-çalıştırmaları)       |
-| bir klasör dolusu Maestro testinden flow yapmak          | [`importMaestro`](#maestro-testleri)     |
-| pool'da hangi cihazın boş olduğunu görmek                | [`poolStatus`](#poolun-durumu)           |
-| ekranı kendiniz okuyup dokunmak, arada bir araç olmadan  | [`appdyno/device`](library-device.tr.md) |
+| yapmak istediğiniz                                                                        | kullanacağınız                               |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------- |
+| ajanın çağırdığı araçları çağırmak, bir flow'u oynatmak                                   | [`connect`](#connect)                        |
+| bir klasör dolusu flow'u `appdyno test` gibi çalıştırmak                                  | [`runTests`](#test-çalıştırmaları)           |
+| bir klasör dolusu Maestro testinden flow yapmak                                           | [`importMaestro`](#maestro-testleri)         |
+| pool'da hangi cihazın boş olduğunu görmek                                                 | [`poolStatus`](#poolun-durumu)               |
+| hafif bir simulator'da ya da emulator'da nelerin kapalı olduğunu okumak ya da değiştirmek | [`deviceFeatures`](#bir-cihazın-özellikleri) |
+| ekranı kendiniz okuyup dokunmak, arada bir araç olmadan                                   | [`appdyno/device`](library-device.tr.md)     |
 
 ## İlk program
 
@@ -241,6 +242,20 @@ Yanıtı `flows`, her birinin `text` alanıyla, ve `notes`, aynı olmayan her ko
 ### Pool'un durumu
 
 `poolStatus`, `appdyno pool status --json` komutunun yazdığını yanıt olarak verir: [pool'un](flow-runs.tr.md#pool) her cihazı, çalışıp çalışmadığı ve kimin tuttuğu, sırada kimin beklediği, bir de bu Mac'in boş belleği, yükü ve çekirdekleri.
+
+### Bir cihazın özellikleri
+
+`deviceFeatures`, bir simulator'ın ya da emulator'ın [nelerden vazgeçebileceğini](virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak) ve her özelliğin onda nasıl olduğunu söyler; `setDeviceFeatures` onları değiştirir. Cihazı kimliğiyle, seri numarasıyla ya da adıyla verin.
+
+```ts
+import { deviceFeatures, setDeviceFeatures } from 'appdyno';
+
+const { features } = await deviceFeatures('iPhone 17 Pro');
+const off = features.filter((f) => f.state === 'off').map((f) => f.id);
+await setDeviceFeatures('iPhone 17 Pro', { on: ['widgets'], off: ['siri'] });
+```
+
+`{ keep: ['widgets'] }` bunlar dışında hepsini kapatır, `{ undo: true }` hepsini açar. `waits`, çalışan bir cihazda bir sonraki başlatmaya kadar öbür hâliyle kalan özelliği işaretler.
 
 ## Bir sürüm neyi değiştirebilir
 

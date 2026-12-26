@@ -25,4 +25,11 @@ export {
   type ToolName,
   type Tools,
 } from './library.js';
+export {
+  deviceFeatures,
+  setDeviceFeatures,
+  type DeviceFeature,
+  type DeviceFeatures,
+  type FeaturesAsked,
+} from './library-features.js';
 export { importMaestro, type ImportMaestroOptions, type MaestroImport } from './library-import.js';

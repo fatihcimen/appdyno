@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- **Daha hafif**'in bir simulator'da ya da emulator'da kapattıkları artık tek tek açılıp kapatılabiliyor: yeni bir cihaz için Daha hafif'in altındaki **Açık Kalacakları Seç**, var olan biri için menüsündeki **Daha Hafif…**, `appdyno simulator features` ve `appdyno emulator features`, `--keep siri,widgets`, `APPDYNO_KEEP_FEATURES` ve kütüphanede `deviceFeatures`. Önceden Daha hafif ya hep ya hiçti. Bkz. [Özellikleri tek tek açmak ya da kapatmak](docs/reference/virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak).
 - Xcode açmadan bir hata ayıklayıcı: `debug_app` ve `appdyno debug`. `stacks`, çalışan uygulamanın her thread'inin ne yaptığını fonksiyonu, dosyası ve satırıyla, bir donmada da ana thread'in takılı kaldığı satırı söyler. `break Cart.swift:31`, bir fonksiyonun adı ya da `throw` uygulamayı orada durdurur, oraya varan dokunuş çağrı yığını ve değişkenlerle yanıt verir; bir crash kendi satırında yakalanır. Ardından `variables`, `evaluate`, `over`, `into`, `out` ve `continue` gelir. Uygulama dururken öteki çağrılar hemen `APP_STOPPED` ile reddedilir ve uygulama her durumda çalışmayı sürdürür: `detach` sonrasında, oturum bitince ya da sunucu öldürülünce. Bir simulator'da ve bir iPhone'daki geliştirme build'lerinde çalışır; Android'de Kotlin ve Java kodunun çağrı yığınlarını okur. Bir crash değerleri olmadan, raporundan okunuyor, bir donma yalnızca dışarıdan görülüyordu.
 - `appdyno install --check`, makinedeki her MCP istemcisinin çalıştırdığını o istemcinin yapacağı gibi başlatır ve yanıt verip vermediğini söyler; `--serial S` ile ardından o cihazın ekranını gerçek bir çağrıyla onun üzerinden okutur. Bir istemciyi yalnızca Mac uygulaması deneyebiliyordu; komut satırında yanlış bir kayıt, istemci yeniden başlatılıp araçsız kalınca anlaşılıyordu.
 - **Maestro testleri flow oluyor.** `appdyno run-flow import .maestro --to flows`, bir klasör dolusu Maestro YAML'ı ya da bir dosyayı çalıştırdığı dosyalarla birlikte okuyup her biri için bir `.flow` yazıyor. `run_flow` bunu `import`, bir program `importMaestro` ile yapıyor; Mac uygulamasında Dosya › **Aç…** böyle bir dosyayı ondan yaptığı flow olarak açıyor. Adımı olmayan bir komut, çalıştırmanın başarısız olduğu bir satır oluyor; dosyayı, satırı ve yerine ne yazılacağını söylüyor, böylece hiçbir test bir parçası eksikken geçmiyor. Maestro YAML'ı okuyan bir şey yoktu, dışa aktarma onu yalnızca yazıyordu. Her komutun neye dönüştüğü [Maestro'dan geçmek](docs/guides/move-from-maestro.tr.md) sayfasında.
@@ -43,6 +44,7 @@
 
 ### Değişenler
 
+- Hafif bir simulator'ın gösteremediği bir push ve Siri kapalıyken Siri'ye basmak, hangi özelliğin açılacağını söylüyor. Push önceden bütün hizmetleri açan komutu veriyordu. Bir emulator'ın reddedilen panosu, penceresini kapatan komutu söylüyor.
 - Maviden mora geçen renkler artık tek bir düğme türünde: henüz hiçbir şey yokken bir şey başlatan düğmede, **Başlat** ya da **Yeni Simulator…** gibi. Bir pencerenin asıl düğmesi tek bir mavi, basılamayan düğme ise gri: soluk bir **Aç** renklerini koruyor ve basılabilir görünüyordu.
 - **Aç**, **Kapat** ve **Kaldır** seçili uygulamanın satırının sonunda duruyor. Panelin altında, işlem yaptıkları uygulamadan uzaktaydılar.
 - Yalnızca simge olan düğmeler, Denetçi'nin sekmeleri ve bir panelin bölümleri imlece yanıt veriyor; bir bölümün altındaki zemin de seçilene kayıyor. Hareketi Azalt açıkken hemen orada duruyor.
@@ -102,6 +104,8 @@
 
 ### Düzeltilenler
 
+- Hafif yapılmış bir AVD'nin RAM'ini sonradan değiştirirseniz sesi ve penceresi de açılıyordu, oysa bunlar belli bir RAM miktarı istemez. Artık yalnızca belleği tam bir cihazdaki gibi olur ve `appdyno emulator features` nedenini söyler.
+- Mac uygulamasında bir satıra ancak sığan bir not son sözcüklerini yitirebiliyordu. Artık gereken satırı alır.
 - Bir simulator'da uygulama çöktükten hemen sonra `launch_app` onu başlatıyor. Simulator eski süreci henüz temizlerken ara sıra `INTERNAL`, "did not return a process handle" ile başarısız oluyordu; artık bir saniye sonra bir kez daha deniyor.
 - Denetçi'deki **Performans** ile **Adımlar** ve **Akışı Ölç** macOS 13'te simgeleriyle görünüyor. Simgelerinin yeri boştu.
 - Daha büyük bir metin boyutunda Denetçi'nin Ağ panelindeki yollar da sayılar gibi büyüyor, OPTIONS da orada artık kesilmiyor.

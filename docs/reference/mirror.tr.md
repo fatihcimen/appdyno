@@ -151,6 +151,8 @@ Xcode'da birden çok ekip varsa önce hangisiyle imzalanacağını seçin. Hiç 
 
 Açılan sayfa sistemi, modeli ve adı sorar, her birinin diskte ne kadar tuttuğunu gösterir. Bu Mac'te olmayan bir sistem boyutuyla listelenir: **İndir ve Oluştur** onu önce Apple'dan ya da Google'dan indirir. Yeni cihazın satırı hemen gelir; indirmenin ilerleyişini ve arkasında bir şey bırakmayan **Durdur**'u gösterir.
 
+**Daha hafif**, bir testte kullanılmayanları kapatır, böylece cihaz daha az bellek kullanır. Widget'lar ya da ses gibi tek tek özellikleri açık tutmak için altındaki **Açık Kalacakları Seç** bölümünü açın. Var olan bir cihaz için satırının menüsündeki ve Cihaz menüsündeki **Daha Hafif…**, aynı listeyi cihazda olduğu gibi gösterir: [Özellikleri tek tek açmak ya da kapatmak](virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak).
+
 ### Hedefler
 
 Hedef, adımları cihazın yanına dizilmiş bir iştir: bir hatayı yeniden üretmek, bir değişikliğin uygulamayı yavaşlatıp yavaşlatmadığını bulmak ya da bir flow'u gerileme testine çevirmek. Cihazı seçin, hedefi açın; yapılmamış ilk adım şimdi yapılacak olandır.

@@ -414,7 +414,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckMenuWalk(); });
   group(^{ MVCheckBar(); });
   group(^{ MVCheckPlaceDevice(); });
-  group(^{ MVCheckNewSystems(); });
+  group(^{ MVCheckNewSystems(); MVCheckLighter(); });
   group(^{ MVCheckUpdates(); });
   group(^{ MVCheckSettings(); });
   group(^{ MVCheckProblem(); });
