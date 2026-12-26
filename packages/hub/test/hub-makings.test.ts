@@ -54,44 +54,88 @@ const ask = (name: string, said?: string): ViewerMessage => ({
   ...(said && { ask: said }),
 });
 
-describe('the hub making devices whose systems download, each on its row', () => {
-  let state: string;
-  beforeEach(() => {
-    state = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
-    process.env.APPDYNO_STATE_DIR = state;
+let state: string;
+beforeEach(() => {
+  state = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
+  process.env.APPDYNO_STATE_DIR = state;
+});
+afterEach(() => rmSync(state, { recursive: true, force: true }));
+
+async function hubOn(driver: VirtualDevices) {
+  const told: Record<string, unknown>[] = [];
+  let say: (m: ViewerMessage) => void = () => undefined;
+  let ended: (tail: string) => void = () => undefined;
+  const link: ViewerLink = {
+    send: (m) => told.push(m),
+    onMessage: (l) => (say = l),
+    onExit: (l) => (ended = l),
+    kill: () => ended(''),
+  };
+  const provider: DeviceProvider = {
+    list: () => Promise.resolve([]),
+    handles: () => true,
+    open: () => ({}) as Device,
+    virtual: driver,
+  };
+  const done = runHub(new ServerContext(DEFAULT_POLICY, [provider]), {
+    focus: false,
+    log: () => undefined,
+    viewer: () => link,
   });
-  afterEach(() => rmSync(state, { recursive: true, force: true }));
+  await vi.waitFor(() => expect(told.some((m) => m.op === 'hub')).toBe(true));
+  const close = async () => {
+    say({ op: 'closed' });
+    ended('');
+    expect(await done).toBe(0);
+  };
+  return { told, say: (m: ViewerMessage) => say(m), close };
+}
 
-  async function hubOn(driver: VirtualDevices) {
-    const told: Record<string, unknown>[] = [];
-    let say: (m: ViewerMessage) => void = () => undefined;
-    let ended: (tail: string) => void = () => undefined;
-    const link: ViewerLink = {
-      send: (m) => told.push(m),
-      onMessage: (l) => (say = l),
-      onExit: (l) => (ended = l),
-      kill: () => ended(''),
-    };
-    const provider: DeviceProvider = {
-      list: () => Promise.resolve([]),
-      handles: () => true,
-      open: () => ({}) as Device,
-      virtual: driver,
-    };
-    const done = runHub(new ServerContext(DEFAULT_POLICY, [provider]), {
-      focus: false,
-      log: () => undefined,
-      viewer: () => link,
+describe("the hub's window asking what a device has off", () => {
+  it('is told each feature as it stands, by the id it asked for, and what its own change came to', async () => {
+    const { driver } = downloads();
+    const stands = (state: 'on' | 'off') => ({
+      id: 'emulator-5554',
+      name: 'Pixel_Old',
+      running: true,
+      features: [
+        { id: 'sound', name: 'Sound', stops: 'none is heard', saves: 'unmeasured' as const, state },
+      ],
     });
-    await vi.waitFor(() => expect(told.some((m) => m.op === 'hub')).toBe(true));
-    const close = async () => {
-      say({ op: 'closed' });
-      ended('');
-      expect(await done).toBe(0);
-    };
-    return { told, say: (m: ViewerMessage) => say(m), close };
-  }
+    const features = vi.fn(() => Promise.resolve(stands('on')));
+    const setFeatures = vi.fn(() => Promise.resolve(stands('off')));
+    const hub = await hubOn({ ...driver, features, setFeatures });
+    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old' });
+    await vi.waitFor(() =>
+      expect(hub.told).toContainEqual({
+        op: 'hub',
+        features: { ...stands('on'), id: 'Pixel_Old' },
+      }),
+    );
+    expect(setFeatures).not.toHaveBeenCalled();
+    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', off: ['sound'] });
+    await vi.waitFor(() =>
+      expect(hub.told).toContainEqual({
+        op: 'hub',
+        features: { ...stands('off'), id: 'Pixel_Old' },
+      }),
+    );
+    expect(setFeatures).toHaveBeenCalledWith('Pixel_Old', { off: ['sound'] });
+    // one that cannot is said in the list that asked, not as the window's own trouble
+    setFeatures.mockRejectedValueOnce(new Error('its folder cannot be written'));
+    hub.say({ op: 'hub', action: 'features', id: 'Pixel_Old', on: ['sound'] });
+    await vi.waitFor(() =>
+      expect(hub.told).toContainEqual({
+        op: 'hub',
+        features: { id: 'Pixel_Old', problem: { said: 'its folder cannot be written' } },
+      }),
+    );
+    expect(hub.told.filter((m) => m.op === 'note')).toEqual([]);
+    await hub.close();
+  });
+});
 
+describe('the hub making devices whose systems download, each on its row', () => {
   it('says how far each is by the name the window gave it, and stops only the one whose Stop was pressed', async () => {
     const { driver, ends } = downloads();
     const hub = await hubOn(driver);
@@ -163,7 +207,7 @@ describe('the hub making devices whose systems download, each on its row', () =>
     await hub.close();
   });
 
-  it("hands the driver the sheet's Lighter as it was, a full simulator where it was unchecked", async () => {
+  it("hands the driver the sheet's Lighter as it was, full where it was unchecked, with what stays on where it was", async () => {
     const driver = {
       kind: 'simulator',
       platform: 'ios',
@@ -185,7 +229,13 @@ describe('the hub making devices whose systems download, each on its row', () =>
     await vi.waitFor(() => expect(driver.boot).toHaveBeenCalledWith('FULL'));
     hub.say(sheet);
     await vi.waitFor(() => expect(driver.boot).toHaveBeenCalledWith('LEAN'));
-    expect(driver.create.mock.calls.map(([d]) => d.full)).toEqual([true, undefined]);
+    hub.say({ ...sheet, full: false, keep: ['siri', 'maps'] });
+    await vi.waitFor(() => expect(driver.create).toHaveBeenCalledTimes(3));
+    expect(driver.create.mock.calls.map(([d]) => [d.full, d.keep])).toEqual([
+      [true, undefined],
+      [undefined, undefined],
+      [false, ['siri', 'maps']],
+    ]);
     await hub.close();
   });
 });
