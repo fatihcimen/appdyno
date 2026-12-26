@@ -144,22 +144,20 @@ struct AuditFinding {
     return lines.compactMap { $0 }.joined(separator: "\n")
   }
 
-  /// The element by its words, else what is wrong; then what it fails, how sure, what a baseline file says of it, what
-  /// changed since the last check, the setting, and how many say the same there. The card under the list says all of
-  /// it.
+  /// The element by its words, else what is wrong, with how many say the same there at the row's end; then what it
+  /// fails, how sure, what a baseline file says of it, what changed since the last check, and the setting, in one quiet
+  /// line. The card under the list says all of it.
   @MainActor func row(_ names: AuditNames) -> MVRow {
     let row = MVRow()
     row.title = quoted ?? said
     let since = verdict.map { $0 == "new" ? MVWord("New") : MVWord("Still failing") }
-    let parts = [
-      fails(names), sure.word, baseline?.word, since, variant.map(settingWords), count > 1 ? "×\(count)" : nil
-    ]
+    let parts = [fails(names), sure.word, baseline?.word, since, variant.map(settingWords)]
     row.detail = parts.compactMap { $0 }.joined(separator: " · ")
+    row.ends = count > 1 ? "×\(count)" : nil
     // two criteria's names and how sure: cut in its middle, the line under lost the end of one and the start of the
-    // other. Each part is a chip of its own under the finding's words, as a person reads one at a glance
+    // other
     row.wraps = true
-    row.chips = true
-    // under the pointer, what the row does not show: its id, as an agent names it. Its words and chips wrap whole
+    // under the pointer, what the row does not show: its id, as an agent names it. Its words wrap whole
     row.help = MVFormat("Finding %@", [id])
     row.symbol = sure.symbol
     // a failure that is certain is red; one likely, or a person's to check, is amber: each with a symbol of its own

@@ -74,16 +74,16 @@ NSDictionary *MVAuditOf(NSUInteger count) {
   return MVAuditCounted(audit, 0, person, 8, -1);
 }
 
-/// How much of a row's chips is ink: its words', and no more. A chip filled in the ink its words are drawn in is a black
-/// block, as each after the first once was.
+/// How much of the line under a row's words is ink: its words', and no more. A ground filled in the ink its words are drawn
+/// in is a black block, as the plates its parts once stood on were.
 static double inkOf(NSView *row) {
-  NSRect chips = [[row valueForKey:@"beneathRect"] rectValue];
+  NSRect under = [[row valueForKey:@"beneathRect"] rectValue];
   NSBitmapImageRep *picture = [row bitmapImageRepForCachingDisplayInRect:row.bounds];
   [row cacheDisplayInRect:row.bounds toBitmapImageRep:picture];
   double scale = picture.pixelsWide / NSWidth(row.bounds);
   NSInteger ink = 0, all = 0;
-  for (NSInteger y = (NSInteger)(NSMinY(chips) * scale); y < (NSInteger)(NSMaxY(chips) * scale); y++)
-    for (NSInteger x = (NSInteger)(NSMinX(chips) * scale); x < (NSInteger)(NSMaxX(chips) * scale); x++, all++)
+  for (NSInteger y = (NSInteger)(NSMinY(under) * scale); y < (NSInteger)(NSMaxY(under) * scale); y++)
+    for (NSInteger x = (NSInteger)(NSMinX(under) * scale); x < (NSInteger)(NSMaxX(under) * scale); x++, all++)
       if ([picture colorAtX:x y:y].alphaComponent > 0.5) ink++;
   return all ? (double)ink / all : 1;
 }
@@ -116,7 +116,7 @@ static void checkAuditFits(void) {
   });
   // where a slow show's time went: its rows made and given to the list, and then the pane laid out
   MVCheck(@"audit: 300 findings are shown in under 100 ms", ms < 100 && pane.rows.count == 301, [NSString stringWithFormat:@"%.0f ms (%.0f to list, %.0f to lay out), %lu rows", ms, listed, ms - listed, (unsigned long)pane.rows.count]);
-  // and drawn, each row's chips among it, in a window behind as the Inspector's, then shown again as Refresh shows them
+  // and drawn, each row's line under among it, in a window behind as the Inspector's, then shown again as Refresh shows them
   MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:pane.frame styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   window.releasedWhenClosed = NO;
   window.contentView = [[MVAuditPane alloc] initWithFrame:pane.frame];
@@ -130,8 +130,8 @@ static void checkAuditFits(void) {
   });
   NSTableView *table = [[shown valueForKey:@"_list"] valueForKey:@"_table"];
   double ink = inkOf([table viewAtColumn:0 row:1 makeIfNecessary:YES]);
-  MVCheck(@"audit: each chip of a finding is a quiet fill under its words, never a block of their ink", ink > 0.02 && ink < 0.3, [NSString stringWithFormat:@"%.2f of them is ink", ink]);
-  MVJudgeTime(@"speed: 300 findings, each with its chips, drawn in the Accessibility pane and drawn again, each within a hitch", first < 100 && again < 100, [NSString stringWithFormat:@"%.0f ms, again %.0f ms", first, again]);
+  MVCheck(@"audit: the line under a finding is its words alone, never a block of their ink", ink > 0.02 && ink < 0.3, [NSString stringWithFormat:@"%.2f of them is ink", ink]);
+  MVJudgeTime(@"speed: 300 findings, each with its line under, drawn in the Accessibility pane and drawn again, each within a hitch", first < 100 && again < 100, [NSString stringWithFormat:@"%.0f ms, again %.0f ms", first, again]);
   [window close];
 }
 
