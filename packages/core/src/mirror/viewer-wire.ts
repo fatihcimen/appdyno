@@ -240,7 +240,8 @@ export type ViewerOrder = Staged &
     | { op: 'banner'; id?: string; text?: string; needsDone?: boolean; sound?: boolean }
     | ({ op: 'clients' } & Record<string, unknown>)
     | { op: 'copied'; file: string }
-    | { op: 'copyText'; text: string }
+    /** `picked`: it names the element a click chose, which ends Select Element; another copy leaves that on. */
+    | { op: 'copyText'; text: string; picked?: boolean }
     | { op: 'crashes'; reports: unknown[]; note?: string }
     | { op: 'detach' }
     | {

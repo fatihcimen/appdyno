@@ -65,8 +65,12 @@ void MVCheckSelect(void) {
   BOOL asked = sent.count == 1 && [sent[0][@"op"] isEqual:@"pick"] && [sent[0][@"as"] isEqual:@"copy"];
   // nothing is named where it was clicked: a person tries again
   [stage handle:@"toast" message:@{@"text": @"Nothing is named there"}];
+  // nor is a line for CI, copied beside it from the Flow pane, what was clicked
+  [stage handle:@"copyText" message:@{@"text": @"appdyno test a.flow"}];
   BOOL stays = [screen.clickDoes isEqual:@"copy"];
-  [stage handle:@"copyText" message:@{@"text": @"text=\"Send\""}];
+  [stage handle:@"copyText"
+        message:@{@"text": @"text=\"Send\"",
+                  @"picked": @YES}];
   MVCheck(@"select: a click copies what names the element, and the next one touches the device again", marked && asked && stays && !screen.clickDoes && !screen.inspects && mark.hidden && [sent.lastObject isEqual:@{@"op": @"inspect",
                                                                                                                                                                                                                       @"on": @NO}] &&
                                                                                                            selectItem(window).state == NSControlStateValueOff,
@@ -86,15 +90,21 @@ void MVCheckSelect(void) {
   MVFlowPane *pane = window.inspector.flow;
   [window control:item];
   BOOL says = [pane.clickDoes isEqual:@"copy"];
-  [stage handle:@"copyText" message:@{@"text": @"text=\"Send\""}];
+  [stage handle:@"copyText"
+        message:@{@"text": @"text=\"Send\"",
+                  @"picked": @YES}];
   BOOL back = !pane.clickDoes && !screen.clickDoes && screen.inspects;
   [pane chooseClick:@"copy"];
-  [stage handle:@"copyText" message:@{@"text": @"text=\"Send\""}];
+  [stage handle:@"copyText"
+        message:@{@"text": @"text=\"Send\"",
+                  @"picked": @YES}];
   MVCheck(@"select: the Flow pane says Copy while it is on and Touch after, and a Copy chosen there stays", says && back && [screen.clickDoes isEqual:@"copy"], [NSString stringWithFormat:@"says %d, back %d, then %@", says, back, screen.clickDoes]);
   [pane chooseClick:@""];
   [window control:item];
   [pane chooseClick:@"assert"];
-  [stage handle:@"copyText" message:@{@"text": @"text=\"Send\""}];
+  [stage handle:@"copyText"
+        message:@{@"text": @"text=\"Send\"",
+                  @"picked": @YES}];
   MVCheck(@"select: what a person chooses in the Flow pane takes its place", [screen.clickDoes isEqual:@"assert"] && selectItem(window).state == NSControlStateValueOff, screen.clickDoes);
   // Assert chosen there before it: the click wrote a check into the recording, and copied nothing
   [window control:item];
