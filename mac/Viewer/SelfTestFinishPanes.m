@@ -13,6 +13,21 @@
 #import "WindowParts.h"
 #import "Words.h"
 
+/// A view in a window of its own, kept behind, laid out at `size`.
+static NSWindow *windowOf(NSView *view, NSSize size) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:(NSRect){NSZeroPoint, size} styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  window.contentView.wantsLayer = YES;
+  view.frame = (NSRect){NSZeroPoint, size};
+  [window.contentView addSubview:view];
+  [window layoutIfNeeded];
+  return window;
+}
+
+static NSRect placeIn(NSView *view, NSView *in) {
+  return [in convertRect:view.bounds fromView:view];
+}
+
 static BOOL same(NSColor *_Nullable one, NSColor *other) {
   return one && [MVColorParts(one) isEqual:MVColorParts(other)];
 }
@@ -66,6 +81,18 @@ static void checkGridGround(void) {
   MVCheck(@"data: a table's rows stand on the pane's own ground, light and dark", one, MVColorParts(grid.tableView.backgroundColor));
 }
 
+/// Links' last sentence begins where the others do.
+static void checkLinksFoot(void) {
+  MVLinkPane *pane = [[MVLinkPane alloc] initWithFrame:NSZeroRect];
+  NSWindow *window = windowOf(pane, NSMakeSize(388, 420));
+  NSString *words = MVWord(@"Links opened here stay, for this device.");
+  NSTextField *last = nil;
+  for (NSTextField *field in all(NSTextField.class, pane))
+    if ([field.stringValue isEqual:words]) last = field;
+  MVCheck(@"links: its last sentence begins at the pane's edge, as the one over it does", last && NSMinX(placeIn(last, pane)) < 4 && last.alignment != NSTextAlignmentRight, NSStringFromRect(placeIn(last ?: pane, pane)));
+  [window orderOut:nil];
+}
+
 /// A mark that asks for care is amber, not the brown that words of it need.
 static void checkAmberMarks(void) {
   MVAuditPane *audit = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
@@ -80,5 +107,6 @@ static void checkAmberMarks(void) {
 void MVCheckFinishPanes(void) {
   checkPoolMark();
   checkGridGround();
+  checkLinksFoot();
   checkAmberMarks();
 }
