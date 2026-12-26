@@ -20,8 +20,8 @@ import { keepSimulatorCrashReports, opsOn, quietHost, SIM_FIXTURE } from './help
  * its span with its report, the second the app marks in its log is a second to within what its span says of itself, and
  * nothing of appdyno's is on the device meanwhile: the runner has the device to itself, on Android its UiAutomation,
  * which the scroll case takes. That case's frames are read again afterwards by `measure_performance` scroll, on the same
- * list with the same swipes. APPDYNO_ANDROID_SERIAL (the fixture installed and its test APK built, as CONTRIBUTING
- * says) or APPDYNO_IOS_UDID.
+ * list with the same swipes. APPDYNO_ANDROID_SERIAL (the fixture installed and its test APK built, as
+ * docs/reference/development.md says) or APPDYNO_IOS_UDID.
  */
 const APP = 'dev.appdyno.fixture';
 const CLI = fileURLToPath(new URL('../packages/appdyno/dist/main.js', import.meta.url));

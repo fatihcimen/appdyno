@@ -96,6 +96,7 @@ Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../
 | sayfa                                                            | içindekiler                                                                          |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Mimari](architecture.tr.md)                                     | parçaların nasıl ve neden birleştiği                                                 |
+| [appdyno üzerinde çalışmak](reference/development.tr.md)         | linter'lar, cihaz suite'leri, boyutlar ve değişkenler                                |
 | [Denetimler](reference/ci.tr.md)                                 | hangi denetim ne zaman çalışır, cihaz suite'leri                                     |
 | [Sürüm çıkarmak](reference/release.tr.md)                        | bir sürümün adımları, kanıtı ve bir tag'in ne yaptığı                                |
 | [Araçların iç yapısı](reference/tools-internals.tr.md)           | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü                                |
