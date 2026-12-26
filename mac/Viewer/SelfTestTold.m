@@ -2,6 +2,7 @@
 // kind, an empty list, or a number that no one can have measured. A phone, a file or an older parent may send any of
 // them, and none may stop the app.
 #import "SelfTestTold.h"
+#import "Activity.h"
 #import "AuditPane.h"
 #import "DataPane.h"
 #import "FlowPane.h"
@@ -266,6 +267,34 @@ static void checkAudit(void) {
   MVCheck(@"audit: and what it is told after them shows as ever", [pane.rows[1].title isEqual:@"“Continue”"], pane.rows[1].title);
 }
 
+static void checkActivity(void) {
+  MVActivityPane *pane = [[MVActivityPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
+  NSDictionary *call = @{@"at": @1790000000000,
+                         @"ms": @120,
+                         @"ok": @NO,
+                         @"client": @"claude",
+                         @"said": @"launched dev.app",
+                         @"on": @"Settings",
+                         @"failure": @"no such element"};
+  tellWrong(@"activity, its calls", pane, @[@{@"calls": @[call, call]}], ^(NSDictionary *message) {
+    [pane add:message];
+  });
+  tellWrong(@"activity, the device's apps", pane, @[@{@"apps": @[@{@"id": @"dev.app", @"name": @"Dev App"}]}], ^(NSDictionary *message) {
+    [pane showApps:message];
+  });
+  tellWrong(@"activity, a recording", pane, @[@{@"on": @YES,
+                                                @"starting": @NO,
+                                                @"since": @1790000000000,
+                                                @"steps": @[@{}]}],
+            ^(NSDictionary *message) {
+              [pane showRecording:message];
+            });
+  [pane showRecording:@{}];
+  // the calls of a pass are listed after it
+  MVPump(0.1);
+  MVCheck(@"activity: and what it is told after them shows as ever", [[pane.rowsSeen componentsJoinedByString:@"\n"] containsString:@"Dev App"], [NSString stringWithFormat:@"%lu lines", (unsigned long)pane.lines]);
+}
+
 /// What more than one pane says by one function: a null, or a list where a word belongs, threw in each of them.
 static void checkShared(void) {
   NSMutableArray<NSString *> *threw = [NSMutableArray array];
@@ -306,4 +335,5 @@ void MVCheckTold(void) {
   checkData();
   checkPerf();
   checkAudit();
+  checkActivity();
 }
