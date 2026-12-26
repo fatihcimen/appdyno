@@ -369,12 +369,14 @@ export type RunFiles = {
   named?: (under: string) => string;
 };
 
-/** The record alone, as a run keeps it after each case: a run that is killed leaves what it finished. */
+/** The record alone, as a run keeps it after each case: a run that is killed leaves what it finished. What it wrote. */
 export function saveRecord(dir: string, r: RunRecord) {
   const { undecided: _old, ...kept } = r;
   const undecided = undecidedIn(r.cases);
   const whole = { ...kept, ...(undecided.length > 0 && { undecided }) };
-  put(join(dir, 'run.json'), `${JSON.stringify(whole, null, 1)}\n`);
+  const text = `${JSON.stringify(whole, null, 1)}\n`;
+  put(join(dir, 'run.json'), text);
+  return text;
 }
 
 /** What a run writes at its end alone, in its folder and where it was told to. */
@@ -391,17 +393,17 @@ export function clearReports(dir: string, { junit, sarif, prBody }: RunFiles) {
 
 /**
  * All a run leaves in its folder, from its record: the record, JUnit, the verdict, the page and the pull request's text;
- * and its SARIF log where one is asked for.
+ * and its SARIF log where one is asked for. The record's own `text` is given back.
  */
 export function writeRun(dir: string, r: RunRecord, o: RunFiles = {}) {
-  saveRecord(dir, r);
+  const text = saveRecord(dir, r);
   // by the working folder, where a CI system looks for a file a report names
   const named = o.named ?? ((under: string) => fromHere(join(dir, under)));
   const junit = o.junit ?? join(dir, 'junit.xml');
   put(junit, junitXml(suitesOf(r, named), r.shard && `shard ${r.shard.i}/${r.shard.n}`));
   // asked for by name, so written beside the record and JUnit of a run that leaves no report too
   if (o.sarif) put(o.sarif, `${JSON.stringify(sarifOf(r, repoPaths()), null, 1)}\n`);
-  if (o.report === false) return { junit };
+  if (o.report === false) return { text, junit };
   put(join(dir, 'verdict.txt'), verdictText(r, named));
   // every file's audits in one, each finding once with the screens it was seen on: none where no file audited
   const audits = r.cases.flatMap((c) =>
@@ -411,5 +413,5 @@ export function writeRun(dir: string, r: RunRecord, o: RunFiles = {}) {
   const page = join(dir, 'index.html');
   put(page, testPage(r));
   put(o.prBody ?? join(dir, 'pr.md'), prBody(r));
-  return { junit, page: resolve(page) };
+  return { text, junit, page: resolve(page) };
 }

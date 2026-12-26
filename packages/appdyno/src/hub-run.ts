@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
-import { isOwnRun, readRun, rerunWords } from '@appdyno/ops';
+import { readWhose, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import { COMMANDS } from './usage.js';
@@ -150,7 +150,8 @@ function refuseForeign(folder: string, flow: string, files: string[]) {
  */
 function again(a: Asked) {
   if (!plain(a.folder) || typeof a.case !== 'number') return undefined;
-  const c = readRun(a.folder).cases[a.case];
+  const { record, own } = readWhose(a.folder);
+  const c = record.cases[a.case];
   if (!c) throw new Error(`the run in ${a.folder} has no file ${String(a.case + 1)}`);
   const [tool, command, ...rest] = rerunWords(c.rerun) ?? [];
   const { tokens } = parseArgs({
@@ -181,7 +182,7 @@ function again(a: Asked) {
     throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
   const words = ['test', ...rest, '--artifacts', againIn(a.folder)];
   refuseOwnCommands(flow, values);
-  if (isOwnRun(a.folder)) return words;
+  if (own) return words;
   refuseForeign(a.folder, flow, [...values, ...builds]);
   // the window's list names a file on a device, and no more is run than a person chose there
   const inScenario = tokens.some((t) => t.kind === 'option' && t.name === 'scenarios');

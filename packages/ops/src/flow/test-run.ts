@@ -186,8 +186,8 @@ export function endOf(
   o: Pick<TestOptions, 'artifacts' | 'failOnFlaky'> & RunFiles,
   log: (line: string) => void,
 ) {
-  const { page } = writeRun(o.artifacts, r, o);
-  noteRun(o.artifacts);
+  const { page, text } = writeRun(o.artifacts, r, o);
+  noteRun(o.artifacts, text);
   const suites = suitesOf(r, (under) => under);
   const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
   // what failed the run with no case of its own is no file of the count
@@ -310,8 +310,7 @@ export async function runTests(
     };
   };
   const keep = () => {
-    saveRecord(o.artifacts, record());
-    noteRun(o.artifacts);
+    noteRun(o.artifacts, saveRecord(o.artifacts, record()));
   };
   const tool = ctx.options.tool ?? 'appdyno';
   // a functional run keeps a measure off this Mac while it runs, and steps aside before a file while another measures

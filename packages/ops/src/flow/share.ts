@@ -31,11 +31,15 @@ const WRITTEN = [
 ];
 
 /** The record of the run a folder holds. */
-export function readRun(dir: string): RunRecord {
+export const readRun = (dir: string): RunRecord => readWhose(dir).record;
+
+/** The record of the run a folder holds, and whether this Mac made it: of one read, as the file may change between two. */
+export function readWhose(dir: string): { record: RunRecord; own: boolean } {
   const file = join(dir, 'run.json');
   if (!existsSync(file))
     throw new ToolError(`no run.json in ${dir}: it is not a test run's folder`, 'INVALID_ARGUMENT');
-  const read = RunRecord.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+  const text = readFileSync(file, 'utf8');
+  const read = RunRecord.safeParse(JSON.parse(text));
   if (!read.success)
     throw new ToolError(
       `${file} is not a run's record as this version writes it`,
@@ -43,7 +47,8 @@ export function readRun(dir: string): RunRecord {
     );
   // a run stopped midway leaves the video of its last file, which its record never named: they are counted as they are
   const videos = filesUnder(dir).filter((f) => kindOf(f) === 'videos').length;
-  return { ...read.data, contents: { ...read.data.contents, videos } };
+  const record = { ...read.data, contents: { ...read.data.contents, videos } };
+  return { record, own: isOwnRun(text) };
 }
 
 /**
@@ -114,7 +119,8 @@ export function mergeRuns(
   out: string,
   o: RunFiles & { allowMixed?: boolean } = {},
 ) {
-  const records = dirs.map(readRun);
+  const read = dirs.map(readWhose);
+  const records = read.map((x) => x.record);
   let merged: RunRecord;
   try {
     merged = mergeRecords(records, o);
@@ -122,8 +128,6 @@ export function mergeRuns(
     if (e instanceof MergeError) throw new ToolError(e.message, 'INVALID_ARGUMENT');
     throw e;
   }
-  // before the first is written over, where `out` is one of them
-  const own = dirs.every(isOwnRun);
   let links = 0;
   for (const [i, dir] of dirs.entries())
     if (resolve(dir) !== resolve(out)) links += copyRun(dir, out, must(records[i], 'its record'));
@@ -134,8 +138,8 @@ export function mergeRuns(
   };
   // for the next run's --timings, which a job finds beside the merged report
   put(join(out, 'timings.json'), `${JSON.stringify(timingsOf(record), null, 1)}\n`);
-  const files = writeRun(out, record, o);
-  if (own) noteRun(out);
+  const { text, ...files } = writeRun(out, record, o);
+  if (read.every((x) => x.own)) noteRun(out, text);
   return { record, links, ...files };
 }
 

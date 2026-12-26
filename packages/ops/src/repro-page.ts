@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { esc } from '@appdyno/core';
 import { refusedRun, type Evidence, type RunRecord } from '@appdyno/flows';
-import { isOwnRun, noteRun } from './flow/own-runs.js';
+import { noteRun } from './flow/own-runs.js';
 import { REPRO_FLOW, sharedFlow } from './flow/repro-flow.js';
-import { readRun } from './flow/share.js';
+import { readWhose } from './flow/share.js';
 import { contentsOf, saveRecord } from './flow/test-record.js';
 
 export { REPRO_FLOW };
@@ -17,15 +17,16 @@ const pre = (s: string) => `<pre>${esc(s)}</pre>`;
 const isFlight = (name: string) => name.includes('-flight-') && name.endsWith('.html');
 
 /** A replay's run as the folder's own: one case, its files' paths from the folder, the folder's files counted. */
-function reproRecord(dir: string, secretsListed: number): RunRecord | undefined {
+function reproRecord(dir: string, secretsListed: number) {
   if (!existsSync(join(dir, REPLAY, 'run.json'))) return undefined;
-  let r: RunRecord;
+  let read: ReturnType<typeof readWhose>;
   try {
-    r = readRun(join(dir, REPLAY));
+    read = readWhose(join(dir, REPLAY));
   } catch {
     // a replay still writing its record, or one stopped midway: the first time is bundled all the same
     return undefined;
   }
+  const { record: r, own } = read;
   // one the person said no to replayed nothing
   if (refusedRun(r)) return undefined;
   const under = (e: Evidence): Evidence =>
@@ -34,7 +35,7 @@ function reproRecord(dir: string, secretsListed: number): RunRecord | undefined 
     ...c,
     attempts: c.attempts.map((a) => ({ ...a, evidence: under(a.evidence) })),
   }));
-  return { ...r, cases, contents: contentsOf(dir, cases, secretsListed) };
+  return { record: { ...r, cases, contents: contentsOf(dir, cases, secretsListed) }, own };
 }
 
 /**
@@ -63,7 +64,7 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
   const files = readdirSync(dir);
   const flights = files.filter(isFlight).sort();
   const at = (name: string) => statSync(join(dir, name)).mtimeMs;
-  const record = reproRecord(dir, secretsListed);
+  const { record, own } = reproRecord(dir, secretsListed) ?? {};
   const c = record?.cases[0];
   const device = record?.devices.find((d) => d.serial === c?.device);
   const build = c?.app && [c.app.id, c.app.version, c.app.build && `(${c.app.build})`];
@@ -113,8 +114,8 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
     /** Its record beside the page, which `test share` and `test comment` read as a run's: this Mac's where the replay is. */
     save: () => {
       if (!record) return;
-      saveRecord(dir, record);
-      if (isOwnRun(join(dir, REPLAY))) noteRun(dir);
+      const text = saveRecord(dir, record);
+      if (own) noteRun(dir, text);
     },
   };
 }
