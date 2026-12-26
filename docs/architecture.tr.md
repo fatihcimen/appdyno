@@ -42,7 +42,7 @@ Bunu üç karar biçimlendirir.
 
 **Bir araç bir kez yazılır.** `packages/ops` içindeki bir `Op`, bir MCP istemcisi için bir araç, komut satırında bir komut, bir flow'da bir adım ve kütüphanede bir çağrıdır. Böylece bir düzeltme dördüne birden ulaşır ve hiçbiri diğerlerinden ayrı düşemez.
 
-**Bir sürücünün adını yalnızca en üstteki paket anar.** `ops`, `core` içindeki `Device` portuna karşı çalışır. Ona Android ve Apple sürücülerini veren tek yer `appdyno/src/providers.ts`'dir. Bu, iki platformun birbirine yaslanmasını önler; yeni bir platformun tek bir paket olmasının nedeni de budur. Başka nelere dokunduğunu [CONTRIBUTING](../CONTRIBUTING.tr.md#yeni-bir-platform) listeler.
+**Bir sürücünün adını yalnızca en üstteki paket anar.** `ops`, `core` içindeki `Device` portuna karşı çalışır. Ona Android ve Apple sürücülerini veren tek yer `appdyno/src/providers.ts`'dir. Bu, iki platformun birbirine yaslanmasını önler; yeni bir platformun tek bir paket olmasının nedeni de budur. Başka nelere dokunduğunu [appdyno üzerinde çalışmak](reference/development.tr.md#yeni-bir-platform) listeler.
 
 **Tek bir paket yayımlanır.** `packages/appdyno/scripts/bundle.mjs`, çalışma alanını ve her bağımlılığı `dist` içine gömer; böylece bir kurulum başka bir paket gerektirmez. Üç giriş noktası, yani komut satırı, `appdyno` ve `appdyno/device`, ortak kodlarını yanlarındaki chunk'larda bir kez paylaşır. Denetlemediğimiz host'ların yüklediği masaüstü eklentisi ve Mac uygulaması ise komut satırını tek bir dosyada, bütün olarak build edilmiş taşır (`packages/appdyno/scripts/bundling.mjs`). Diğerleri `private`'tır. Paketler arasında adla içe aktarırsınız; aşağıdaki kurallar bu içe aktarmaları haritaya bağlı tutar.
 
