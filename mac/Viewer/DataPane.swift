@@ -36,9 +36,10 @@ extension MVDataPart {
   // read again by itself as the screen changes, and on Refresh: what it says has the pane's width, and the lines it
   // needs. Refresh, as Views has none: an app writes its data in the background with no change on the screen, so a read
   // asked for finds what the read the screen brings does not
-  let head = MVPaneHead(saying: MVWord("The app's data"), refresh: "dataRead", target: nil, action: #selector(read))
-  /// What the head says once a part is read, said again after a line of progress or an act's answer.
-  private final var lasting = MVWord("The app's data")
+  let head = MVPaneHead(saying: "", refresh: "dataRead", target: nil, action: #selector(read))
+  /// What the head says once a part is read, said again after a line of progress or an act's answer; nothing before,
+  /// as the tab says it is data.
+  private final var lasting = ""
 
   final let sections = MVSegments(
     names: MVDataPart.allCases.map { "dataShow_\($0.name)" }, titles: ["Files", "Preferences", "Databases"])
@@ -378,7 +379,7 @@ extension MVDataPart {
       return
     }
     // with nothing of the part read, why stands where it would
-    if isShut { lasting = MVWord("The app's data") }
+    if isShut { lasting = "" }
     isShut = false
     sayNone(MVWord("No data to show"), words: MVCapitalized(MVSentence(words)))
     head.say(lasting)

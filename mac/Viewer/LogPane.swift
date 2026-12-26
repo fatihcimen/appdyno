@@ -28,9 +28,9 @@ private struct LogTold {
 @objc @implementation extension MVLogPane {
   var onSend: (([AnyHashable: Any]) -> Void)?
   var watching = false { didSet { say() } }
-  /// Whose log it follows, or that it is paused; and what a device says of its log, in the band under. No Refresh: the
-  /// log comes as it is written, and a pause holds it.
-  let head = MVPaneHead(saying: "The app's log", refresh: nil, target: nil, action: nil)
+  /// Whose log it follows, or that it is paused, and nothing before, as the tab says it is a log; and what a device
+  /// says of its log, in the band under. No Refresh: the log comes as it is written, and a pause holds it.
+  let head = MVPaneHead(saying: "", refresh: nil, target: nil, action: nil)
 
   @objc(_sections) private final let sections = MVSegments(
     names: ["logShowLog", "logShowCrashes"], titles: ["Log", "Crashes"])
@@ -284,7 +284,7 @@ private struct LogTold {
   private final func sayAbout() {
     // the app's name, and what a device says of its log, keep its words as they are
     let follows = !app.isEmpty && note.isEmpty
-    let line = follows ? MVFormat("The log of %@, as it comes", [app]) : MVWord("The app's log")
+    let line = follows ? MVFormat("The log of %@, as it comes", [app]) : ""
     head.say(isPaused ? MVWord("Paused") : line)
     if !note.isEmpty, awayRoom.isHidden { head.tell(MVSentence(note), what: "", tone: .caution) } else { head.clear() }
   }
