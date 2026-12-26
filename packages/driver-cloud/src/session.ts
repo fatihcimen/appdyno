@@ -31,6 +31,8 @@ type Starting = { made: Promise<Running>; giveUp: AbortController };
 export class CloudSession {
   private up: Running | undefined;
   private starting: Starting | undefined;
+  /** A start asked for and not sent yet: an end that comes by then is its end too. */
+  private asking: { ended?: string } | undefined;
   private why = 'has no session yet';
   private inFlight = 0;
   private idle: NodeJS.Timeout | undefined;
@@ -54,7 +56,10 @@ export class CloudSession {
   /** A session with the uploaded `app` on it, the one before ended first. */
   async start(app: string): Promise<Running> {
     await this.end('was ended for a new one');
+    const asking: { ended?: string } = {};
+    this.asking = asking;
     await this.room();
+    if (asking.ended) throw this.none(asking.ended);
     const giveUp = new AbortController();
     const starting = { made: this.make(app, giveUp.signal), giveUp };
     starting.made.catch(() => undefined);
@@ -81,7 +86,11 @@ export class CloudSession {
       .rest('GET', service.room.url, { ms: END_MS })
       .then((a) => service.room.read(a))
       .catch((e: unknown) => {
-        if (e instanceof DeviceError && ['PERMISSION_REQUIRED', 'OFFLINE'].includes(e.code))
+        // a client that stopped waiting wants no session either
+        if (
+          e instanceof DeviceError &&
+          ['PERMISSION_REQUIRED', 'OFFLINE', 'CANCELLED'].includes(e.code)
+        )
           throw e;
         return undefined; // the start itself says what is wrong
       });
@@ -173,10 +182,10 @@ export class CloudSession {
   }
 
   /** No session to ask: nothing was sent, and nothing that costs money begins by itself. */
-  private none() {
+  private none(why = this.why) {
     const e = new DeviceError(
       'DEVICE_GONE',
-      `the session of ${this.device.id} ${this.why}`.replace(
+      `the session of ${this.device.id} ${why}`.replace(
         /the session of (.*) has no session/,
         '$1 has no session',
       ),
@@ -189,6 +198,7 @@ export class CloudSession {
 
   /** Ends the session, one being made too; what could not be told ended is said, or nothing where all is over. */
   async end(why: string): Promise<string | undefined> {
+    if (this.asking) this.asking.ended = why;
     const { starting } = this;
     if (starting) {
       this.starting = undefined;

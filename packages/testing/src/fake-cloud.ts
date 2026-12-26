@@ -40,6 +40,8 @@ export type CloudTrouble = {
   running?: number;
   /** How long a session takes to start. */
   startMs?: number;
+  /** How long the plan takes to say what room it has. */
+  roomMs?: number;
   /** The app does not leave its first screen, so that a flow fails. */
   stuck?: boolean;
 };
@@ -131,7 +133,12 @@ export class FakeCloud {
     return must(this.uploads[at - 1], 'the upload');
   }
 
-  private browserstack(method: string, path: string, req: IncomingMessage, body: Buffer): Reply {
+  private async browserstack(
+    method: string,
+    path: string,
+    req: IncomingMessage,
+    body: Buffer,
+  ): Promise<Reply> {
     if (path === 'upload') {
       if (this.trouble.upload) return { status: 422, body: { error: this.trouble.upload } };
       const { app, customId } = this.keep(req, body, 'bs');
@@ -160,7 +167,8 @@ export class FakeCloud {
           { os: 'android', os_version: '15.0', device: 'Samsung Galaxy S25', realMobile: true },
         ],
       };
-    if (path === 'plan.json')
+    if (path === 'plan.json') {
+      if (this.trouble.roomMs) await new Promise((r) => setTimeout(r, this.trouble.roomMs));
       return {
         body: {
           automate_plan: 'App Automate',
@@ -171,6 +179,7 @@ export class FakeCloud {
           queued_sessions_max_allowed: PARALLELS,
         },
       };
+    }
     const s = what === 'sessions' && this.sessions.get((id ?? '').replace('.json', ''));
     if (!s) return { status: 404, body: { message: `Session not found: ${method}` } };
     const page = `https://app-automate.browserstack.com/builds/b1/sessions/${s.id}`;
