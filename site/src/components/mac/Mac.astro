@@ -86,14 +86,33 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
         <h2 id="network">{m.network.title}</h2>
         <p>{m.network.text}</p>
       </div>
-      <div class="near">
+      <div class="near" style="--near:645/330;--nx:0%;--ny:-34%">
         <Image
-          src={PICTURES.request.files[lang]}
+          src={PICTURES.actions.files[lang]}
           alt={m.network.shot}
           widths={[640, 1240, 1860, 2480]}
           sizes={`(max-width: 640px) 210vw, ${whole}`}
         />
       </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="changes">
+    <div class="wrap pair">
+      <div class="words">
+        <h2 id="changes">{m.changes.title}</h2>
+        <p>{m.changes.text}</p>
+      </div>
+      <figure>
+        <div class="near" style="--near:645/455;--nx:-53.9%;--ny:-17%">
+          <Image
+            src={PICTURES.changes.files[lang]}
+            alt={m.changes.shot}
+            widths={[640, 1240, 1860, 2480]}
+            sizes="(max-width: 640px) 210vw, (max-width: 900px) calc(100vw - 32px), 760px"
+          />
+        </div>
+      </figure>
     </div>
   </section>
 
@@ -105,12 +124,14 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
         <p><a href={pathIn(lang, '/docs/reference/mirror/')}>{m.docs}</a></p>
       </div>
       <figure>
-        <Image
-          src={PICTURES.rules.files[lang]}
-          alt={m.rules.shot}
-          widths={[640, 1240, 1860, 2480]}
-          sizes="(max-width: 900px) calc(100vw - 32px), 760px"
-        />
+        <div class="near" style="--near:645/415;--nx:-53.9%;--ny:-10%">
+          <Image
+            src={PICTURES.rules.files[lang]}
+            alt={m.rules.shot}
+            widths={[640, 1240, 1860, 2480]}
+            sizes="(max-width: 640px) 210vw, (max-width: 900px) calc(100vw - 32px), 760px"
+          />
+        </div>
         <figcaption class="provenance">{m.selfTest}</figcaption>
       </figure>
     </div>
@@ -320,6 +341,7 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: var(--s-4) var(--s-8);
     align-items: end;
+    max-width: none;
     margin-bottom: var(--s-6);
   }
   .head p {
@@ -439,16 +461,16 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     label {
       padding-inline: var(--s-3);
     }
-    /* and of the requests, the one that is open */
+    /* and of a request's window, the half its section is about: --nx and --ny are what is left out before it */
     .near {
-      aspect-ratio: 645 / 462;
+      aspect-ratio: var(--near);
       overflow: hidden;
-      border-radius: 0 var(--r-2) var(--r-2) 0;
+      border-radius: var(--r-1);
     }
-    .night .near :global(img) {
+    .near :global(img) {
       width: 217%;
       max-width: none;
-      translate: -53.9% -19%;
+      translate: var(--nx) var(--ny);
     }
     .tour:not(:has(input[value='0']:checked)) {
       --z: 2;

@@ -39,14 +39,19 @@ export const en = {
     ],
   },
   network: {
-    title: 'Read every request',
-    text: 'Its headers, its body, and where its time went. Compare two, copy one as cURL, or change it and send it again.',
-    shot: 'The Network window: four requests to example.test hosts, one chosen, its JSON body shown and its Actions menu open: Copy Address, Copy as cURL, Show Only This Host, Repeat, Edit and Repeat, Mock This Answer, Pause Requests Like This and more.',
+    title: 'See which tap made each request',
+    text: 'Each request stands under what was done just before it, by you or by an agent. What the app asks for on a timer stands apart. Search the headers and the bodies while it records.',
+    shot: 'The Network window grouped by action: two feed requests under Tapped Show more recommendations by Test Client, a video whose connection was lost under On a Timer, and a picture that found no internet under On Its Own, each with its start, duration, size and bar on the timeline.',
+  },
+  changes: {
+    title: 'See what changed since the last try',
+    text: 'Two requests side by side, value by value: the query, the headers and the body. A date or a request’s own ID always differs, so it does not count. Then edit one and send it again.',
+    shot: 'Two feed requests chosen in the Network window, with Changes open beside them: page went from 2 to 3 in the query and in the response body, and a hidden value differs.',
   },
   rules: {
     title: 'Decide what the server answers',
     text: 'Answer with a 500, drop the connection, slow it to 3G, or hold a request and edit it by hand. An agent sets the same rules, and you see them here.',
-    shot: 'The Network window’s Rules: a POST to pay.example.test answered 503 by a rule an agent made, open in its editor, and a rule that takes a feed request offline, turned off.',
+    shot: 'The form of a rule an agent made, beside the list of requests: a POST to pay.example.test/v1/pay is answered 503 Service Unavailable, every time.',
   },
   selfTest: 'Example requests to example.test hosts, in the app’s own test: no real traffic.',
   docs: 'Everything the window does',

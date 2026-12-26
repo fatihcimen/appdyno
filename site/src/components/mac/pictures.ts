@@ -1,8 +1,10 @@
 import type { Lang } from '../../site.ts';
 import hubEn from '../../../../docs/images/hub.webp';
 import hubTr from '../../../../docs/images/hub.tr.webp';
-import requestEn from '../../assets/mac/network-request.en.webp';
-import requestTr from '../../assets/mac/network-request.tr.webp';
+import actionsEn from '../../assets/mac/network-actions.en.webp';
+import actionsTr from '../../assets/mac/network-actions.tr.webp';
+import changesEn from '../../assets/mac/network-changes.en.webp';
+import changesTr from '../../assets/mac/network-changes.tr.webp';
 import rulesEn from '../../assets/mac/network-rules.en.webp';
 import rulesTr from '../../assets/mac/network-rules.tr.webp';
 
@@ -20,16 +22,22 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
  * JSON says so.
  */
 export const PICTURES = {
-  request: {
-    surface: 'window: network request with its actions open',
-    taken: '2026-12-25',
+  actions: {
+    surface: 'window: network requests by action',
+    taken: '2026-12-26',
+    crop: 640,
+    files: { en: actionsEn, tr: actionsTr },
+  },
+  changes: {
+    surface: 'window: network requests compared',
+    taken: '2026-12-26',
     crop: 1010,
-    files: { en: requestEn, tr: requestTr },
+    files: { en: changesEn, tr: changesTr },
   },
   rules: {
-    surface: 'window: network rules',
-    taken: '2026-12-25',
-    crop: 1336,
+    surface: 'window: network rule in its form',
+    taken: '2026-12-26',
+    crop: 1744,
     files: { en: rulesEn, tr: rulesTr },
   },
 } as const satisfies Record<
