@@ -115,18 +115,23 @@ export function messagesTold(
   };
 }
 
+/** The texts of a socket's or a stream's messages, or the rows a protobuf body was read as. */
+export const saidIn = (d: NetworkDetail | undefined) =>
+  (d?.messages ?? []).flatMap((m) => (m.text === undefined ? [] : [m.text]));
+
 /**
- * The texts a check looks in for `has`: a socket's or a stream's messages, else the one body, and with it the rows a
- * protobuf body was read as.
+ * The texts a check looks in for `has`: what was said, and the one body. A stream's own answer is read by its events
+ * alone; one that had none, as an error answered in JSON where a stream was asked for, by its body.
  */
 export const textsOf = (
   e: NetworkEntry,
   d: NetworkDetail | undefined,
-  body: string | undefined,
-) => [
-  ...(d?.messages ?? []).flatMap((m) => (m.text === undefined ? [] : [m.text])),
-  ...(e.kind || body === undefined ? [] : [body]),
-];
+  side: 'request' | 'response',
+) => {
+  const body = side === 'request' ? d?.requestBody : d?.responseBody;
+  const read = e.kind && side === 'response' && d?.messages?.length;
+  return [...saidIn(d), ...(read || body === undefined ? [] : [body])];
+};
 
 /**
  * One message of a WebSocket as Chrome writes it in a HAR: what was sent and received, a text or binary opcode, and the

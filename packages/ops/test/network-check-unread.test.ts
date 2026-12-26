@@ -38,6 +38,16 @@ function capture() {
     const detail = folder.keep(side(request), side(response));
     folder.line({ at: 1_100, method: 'POST', url, status: 200, bytes: 9, n, detail });
   };
+  /** The lines of a request that is a stream, and of each event that came on it. */
+  const stream =
+    (...events: string[]) =>
+    (n: number) => {
+      folder.line({ stream: n, at: 1_000 });
+      for (const data of events) {
+        const text = Buffer.from(data);
+        folder.said(n, { dir: 'in', type: 'event', bytes: text.length + 6, text }, true);
+      }
+    };
   /** What the check answers, or why it is refused. */
   const check = (has: string, many: { absent?: boolean; count?: number }) =>
     checkedIn(
@@ -49,7 +59,7 @@ function capture() {
       (r) => r.data.done,
       (e: unknown) => `${(e as ToolError).code}: ${(e as ToolError).message}`,
     );
-  return { folder, took, check };
+  return { folder, took, stream, check };
 }
 
 /** A check that must find none passes on nothing it could not look in. */
@@ -78,5 +88,55 @@ describe('a check of absent', () => {
     took({}, packed('utf-8', error));
     expect(await check('response: error=card_declined', { count: 1 })).toMatch(/^found 1/);
     expect(await check('response: error=expired', { absent: true })).toMatch(/^none: /);
+  });
+});
+
+/** What asks for a stream of events is one from its start, though its server may answer otherwise. */
+describe('a check of what asked for a stream of events', () => {
+  const STREAM = 'text/event-stream';
+  const asks = {
+    headers: { Accept: `${JSON_TYPE}, ${STREAM}`, 'Content-Type': JSON_TYPE },
+    type: JSON_TYPE,
+    body: Buffer.from('{"user":"Ada"}'),
+  };
+  const answer = (type: string, body: string) => ({
+    headers: { 'Content-Type': type },
+    type,
+    body: Buffer.from(body),
+  });
+
+  it('looks in the answer that came in place of a stream', async () => {
+    const { took, check, stream } = capture();
+    took(asks, answer(JSON_TYPE, '{"error":"card_declined"}'), stream());
+    const has = 'response: error=card_declined';
+    expect(await check(has, { count: 1 })).toMatch(/^found 1/);
+    expect(await check(has, { absent: true })).toMatch(/^CHECK_FAILED: 1 request .* came, where/);
+    expect(await check('response: error=expired', { absent: true })).toMatch(/^none: /);
+  });
+
+  it('looks in what the request was sent with', async () => {
+    const { took, check, stream } = capture();
+    took(asks, answer(STREAM, 'data: {"n":1}\n\n'), stream('{"n":1}'));
+    expect(await check('user=Ada', { count: 1 })).toMatch(/^found 1/);
+    expect(await check('user=Ada', { absent: true })).toMatch(/^CHECK_FAILED: 1 request .* came/);
+    expect(await check('response: n=1', { count: 1 })).toMatch(/^found 1/);
+    expect(await check('response: n=2', { absent: true })).toMatch(/^none: /);
+  });
+
+  it('cannot tell of an event kept in part', async () => {
+    const { took, check, stream } = capture();
+    const long = JSON.stringify({ pad: 'x'.repeat(70_000), error: 'card_declined' });
+    took(asks, answer(STREAM, ''), stream('{"n":1}', long));
+    expect(await check('response: card_declined', { absent: true })).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole.*1 of its 2 messages were kept in part/,
+    );
+  });
+
+  it('cannot tell of a request body before its stream has ended', async () => {
+    const { folder, check, stream } = capture();
+    folder.line({ begin: 1, at: 1_000, method: 'POST', url: 'https://api.test/chat' });
+    stream('{"n":1}')(1);
+    expect(await check('user=Ada', { absent: true })).toMatch(/^CHECK_FAILED: 1 request could not/);
+    expect(await check('response: n=2', { absent: true })).toMatch(/^none: /);
   });
 });

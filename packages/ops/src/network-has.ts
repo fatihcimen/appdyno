@@ -5,7 +5,7 @@ import type { Detail } from './network-detail.js';
 import { cleanHeaders } from './network-har.js';
 import { heldIn, type HeldIn } from './network-har-find.js';
 import { lacking } from './network-kept.js';
-import { textsOf } from './network-messages.js';
+import { saidIn, textsOf } from './network-messages.js';
 
 export type Side = 'request' | 'response';
 
@@ -70,7 +70,7 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   const rest = word ? has.slice(word[0].length) : has;
   const match = bodyMatch(rest);
   const bodyHolds = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
-    textsOf(e, d, bodyOf(d, side)).some((t) => bodyHas(t, match));
+    textsOf(e, d, side).some((t) => bodyHas(t, match));
   /** By a value's path too, in what is shown of a body: a value it hides is not found there. */
   const byPath = (d: NetworkDetail, side: Side) => {
     const text = match.path && bodyOf(d, side);
@@ -98,7 +98,7 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   /** Why a value may stand in a body though none was read there: what was kept of it, or that it does not read as JSON. */
   const lacks = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
     lacking(e, d, side) ??
-    (match.path && textsOf(e, d, bodyOf(d, side)).some(isBrokenJson)
+    (match.path && textsOf(e, d, side).some(isBrokenJson)
       ? `its ${e.kind ? 'messages begin' : `${side} body begins`} as JSON and ${e.kind ? 'do' : 'does'} not read as it`
       : undefined);
 
@@ -112,8 +112,8 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   /** What a request that fits in all else has in place of it, for a check that found none. */
   const instead = (e: NetworkEntry, d: NetworkDetail | undefined) => {
     const asked = clean(rest);
-    if (e.kind && part !== 'header') {
-      const said = textsOf(e, d, undefined);
+    const said = saidIn(d);
+    if (part !== 'header' && (e.kind === 'ws' || (e.kind && said.length > 0))) {
       return said.length === 0
         ? 'its messages were not kept, or are no text'
         : `none of its ${said.length} messages kept has ${asked}`;

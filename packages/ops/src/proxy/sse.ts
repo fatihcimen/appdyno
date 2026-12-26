@@ -1,4 +1,4 @@
-/** An event the stream is said to hold past this, with no blank line yet, is let go unread: its connection still passes. */
+/** An event past this, with no blank line yet, is said by its start, and the rest of it let go: its connection still passes. */
 const MAX_PENDING = 1024 * 1024;
 
 /** A blank line ends an event, whichever line end the server writes. */
@@ -25,7 +25,9 @@ export class EventReader {
       this.rest = this.rest.slice(end.index + end[0].length);
       this.event(block);
     }
-    if (this.rest.length > MAX_PENDING) this.rest = '';
+    if (this.rest.length <= MAX_PENDING) return;
+    this.event(this.rest);
+    this.rest = '';
   }
 
   private event(block: string) {

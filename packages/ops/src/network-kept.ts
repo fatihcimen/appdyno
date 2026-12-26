@@ -62,7 +62,11 @@ function lackingMessages(e: NetworkEntry, d: NetworkDetail) {
   const wordless = kept.filter((m) => m.text === undefined && m.bytes > 0).length;
   if (wordless > 0)
     return `${wordless} of its ${all} messages ${wordless === 1 ? 'is' : 'are'} no text`;
-  const cut = kept.filter((m) => m.type === 'text' && m.bytes > Buffer.byteLength(m.text ?? ''));
+  // an event's size is that of its lines, more than its text's: one as long as the most kept of a message is cut
+  const cut = kept.filter(({ type, bytes, text = '' }) => {
+    const long = Buffer.byteLength(text);
+    return bytes > long && (type === 'text' || (type === 'event' && long > BODY_CAP - 4));
+  });
   return cut.length > 0 ? `${cut.length} of its ${all} messages were kept in part` : undefined;
 }
 
@@ -77,7 +81,12 @@ export function lacking(
   side: 'request' | 'response',
 ): string | undefined {
   if (!d) return 'its headers and bodies were not kept';
-  if (e.kind) return lackingMessages(e, d);
+  if (e.kind) {
+    const said = lackingMessages(e, d);
+    if (said || e.kind === 'ws' || (side === 'response' && d.messages?.length)) return said;
+    if (side === 'request' && e.inFlight && !/^(GET|HEAD)$/.test(e.method ?? 'GET'))
+      return 'its request body is kept once it ends';
+  }
   const [text, size, headers] =
     side === 'request'
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]

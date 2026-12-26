@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- `capture_network` `check`, a `read` with `has` and a flow's `request` step look in all of a request that asks for a stream of events: in the body it was sent with, and in the answer where the server gave one that is no stream, as an error in JSON. They looked in the events alone, so `absent` passed on both. An event kept only in part, past 64 kB, is said to be so.
 - `capture_network` `check` and a flow's `request` step cannot tell of an answer compressed in a way appdyno does not open, as zstd: they say that its body could not be read. Its bytes were read as text, so `absent` and `count` passed on what the answer held, and the card showed them.
 - While appdyno's proxy captures, an app that takes no certificate of the capture gets the end of an answer whose server closes the connection right after it. Its last part, up to 64 kB, was dropped, and a short answer whole, so that the app saw the connection fail; a WebSocket's last messages could go the same way to a slow app.
 - A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
