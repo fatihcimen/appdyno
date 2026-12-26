@@ -10,6 +10,8 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
 - (nullable NSString *)wholeNote;
 /// What it says in fewer words, for a bar with little room: without the stream's numbers, or what its symbol says.
 - (NSString *)briefValue;
+/// It waits for its picture alone, which a wheel or a card over the device says already.
+- (BOOL)awaitsPicture;
 /// Where the pointer rests: the note whole, and of a wait what it waits for alone, as the capsule says it waits.
 - (nullable NSString *)tipNote;
 @end
@@ -91,6 +93,10 @@ static NSString *shortNote(NSString *note) {
   return self.pairing ?: self.input      ?
                      : self.state.length ? self.state
                                          : self.stringValue;
+}
+
+- (BOOL)awaitsPicture {
+  return !_note && !self.live && self.tone == MVToneBusy;
 }
 
 - (MVTone)tone {
@@ -212,7 +218,7 @@ static NSString *roomOf(NSString *words) {
 /// The room words take in it, whatever their numbers read.
 - (double)wideFor:(NSString *)words {
   _measure.stringValue = roomOf(words);
-  return kMark + 2 + _row.spacing + ceil(_measure.intrinsicContentSize.width) + 2 * kInset;
+  return (_mark.hidden ? 0 : kMark + 2 + _row.spacing) + ceil(_measure.intrinsicContentSize.width) + 2 * kInset;
 }
 
 /// No more than a bar can spare a note, whose end is cut.
@@ -308,6 +314,10 @@ static NSString *saidOf(NSString *value) {
     _tone = tone;
     _symbol = symbol;
   }
+  // a wheel turns where the picture is to come, and is the louder of the two: here the same is said in quiet words, with
+  // no turning arrows of its own beside them
+  _mark.hidden = line.awaitsPicture;
+  _words.textColor = line.awaitsPicture ? MVQuietColor() : MVInkColor();
   if (turned) MVPulse(_mark, kTurnGrows);
   if ([words isEqual:_whole]) return [self setProgress:line.progress];
   // a state that changed crosses over, and a reading that changed is a number, once a second, and only changes

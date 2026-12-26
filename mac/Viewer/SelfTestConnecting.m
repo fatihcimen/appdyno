@@ -152,9 +152,18 @@ static void checkPaneWidens(void) {
 static void checkHead(void) {
   MVWindow *window = windowOf(@{@"state": @"connecting", @"title": @"Connecting"});
   [window openInspector:YES];
-  NSString *connecting = window.bar.capsule.words;
+  MVCapsule *capsule = window.bar.capsule;
+  NSString *connecting = capsule.words;
+  NSView *mark = [capsule valueForKey:@"_mark"];
+  NSTextField *words = [capsule valueForKey:@"_words"];
+  // each asked for is made anew, and is the same only in a view's look
+  BOOL (^in)(NSColor *) = ^BOOL(NSColor *ink) {
+    return [MVColorIn(words, words.textColor) isEqual:MVColorIn(words, ink)];
+  };
+  BOOL quiet = mark.hidden && in(MVQuietColor()) && !in(MVInkColor());
   [window setStatus:@{@"state": @"live"}];
-  NSString *live = window.bar.capsule.words;
+  NSString *live = capsule.words;
+  MVCheck(@"connecting: the wheel over the device is the one thing that turns, and the bar says it in quiet words, no mark beside them, till it is live", quiet && !mark.hidden && in(MVInkColor()), [NSString stringWithFormat:@"%@ quiet %d, %@", connecting, quiet, live]);
   MVCheck(@"inspector: the bar over it names its device and how that one's stream stands, as that changes", [window.nsWindow.title isEqual:@"iPhone 17 Pro Max"] && [connecting hasPrefix:MVWord(@"Connecting")] && [live hasPrefix:MVWord(@"Live")], [NSString stringWithFormat:@"%@: %@ | %@", window.nsWindow.title, connecting, live]);
   [window.nsWindow orderOut:nil];
 }
