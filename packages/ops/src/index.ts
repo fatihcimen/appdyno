@@ -3,6 +3,7 @@ export { DevicesOut } from './schemas.js';
 export { paramsOf } from './flow/ops.js';
 export type { ReplayOptions } from './flow/runner.js';
 export { envValues } from './flow/shared.js';
+export { importFlows } from './flow/import.js';
 export { flowFiles, flowsTagged } from './flow/test-plan.js';
 export { testExit, type TestOptions } from './flow/test-run.js';
 export { FAULT_BUDGET } from './flow/test-faults.js';
