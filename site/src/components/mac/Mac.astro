@@ -13,156 +13,298 @@ interface Props {
 const { lang } = Astro.props;
 const t = words[lang];
 const m = mac[lang];
-// the hub as the README shows it, served from docs/images
-const hub = RECORDINGS.hub.files[lang];
-const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
+const { files, parts } = RECORDINGS.hub;
+// where each part of the window stands, for the light the tour puts on it
+const places = parts.map(([x, y, w, h], i) => `--x${i}:${x};--y${i}:${y};--w${i}:${w};--h${i}:${h}`).join(';');
+const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
 ---
 
 <Page lang={lang} title={m.title} description={m.description} path="/mac/" crumb={m.crumb}>
-  <div class="wrap top">
-    <div class="intro">
-      <h1>{m.heading}</h1>
-      <p class="sub">{m.sub}</p>
+  <section class="front">
+    <div class="wrap top">
+      <div class="intro">
+        <h1>{m.heading}</h1>
+        <p class="sub">{m.sub}</p>
+      </div>
+      <div class="get">
+        <h2 class="said">{m.get}</h2>
+        <p>
+          <a class="btn" href={`${RELEASES}/latest`}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"></path></svg>
+            {m.download}
+          </a>
+        </p>
+        <p class="small">{m.needs}</p>
+        <p class="or">{m.brew}</p>
+        <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
+        <p class="small">{m.dmg}</p>
+      </div>
     </div>
-    <div class="get">
-      <h2 class="said">{m.get}</h2>
-      <p class="download">
-        <a class="btn" href={`${RELEASES}/latest`}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"
-            ><path
-              d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"></path></svg
-          >
-          {m.download}
-        </a>
-        <span class="small">{m.needs}</span>
-      </p>
-      <p class="small">{m.dmg}</p>
-      <p class="or">{m.brew}</p>
-      <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
-      <p class="small">{m.clients}</p>
+
+    {/* the window itself, and a light a visitor moves over its parts: radio buttons, so it needs no script */}
+    <div class="wrap tour" style={places}>
+      <figure>
+        <div class="window">
+          <div class="zoom">
+            <Image
+              src={files[lang]}
+              alt={m.hub}
+              widths={[828, 1240]}
+              sizes="(max-width: 900px) 180vw, 1200px"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <span class="light" aria-hidden="true"></span>
+          </div>
+        </div>
+      </figure>
+      <fieldset>
+        <legend>{m.tour.ask}</legend>
+        {
+          m.tour.parts.map(([name, text], i) => (
+            <label>
+              <input type="radio" name="part" value={i} />
+              <span>
+                <b>{name}</b>
+                {text}
+              </span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <p class="provenance">{m.hubSource}</p>
     </div>
-  </div>
+  </section>
 
-  <div class="wrap">
-    <figure class="hub">
-      <img src={hub} width="1240" height="820" alt={m.hub} fetchpriority="high" decoding="async" />
-      <figcaption class="provenance">{m.hubSource}</figcaption>
-    </figure>
-  </div>
-
-  <section class="section" aria-labelledby="network">
-    <div class="wrap pair">
-      <div class="words">
+  <section class="night" aria-labelledby="network">
+    <div class="wrap">
+      <div class="head">
         <h2 id="network">{m.network.title}</h2>
         <p>{m.network.text}</p>
       </div>
-      <figure>
-        <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240, 1860, 2480]} sizes={sizes} />
-        <figcaption class="provenance">{m.selfTest}</figcaption>
-      </figure>
+      <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240, 1860, 2480]} sizes={whole} />
     </div>
   </section>
 
   <section class="section" aria-labelledby="rules">
-    <div class="wrap pair flip">
+    <div class="wrap pair">
       <div class="words">
         <h2 id="rules">{m.rules.title}</h2>
         <p>{m.rules.text}</p>
+        <p><a href={pathIn(lang, '/docs/reference/mirror/')}>{m.docs}</a></p>
       </div>
       <figure>
-        <Image src={PICTURES.rules.files[lang]} alt={m.rules.shot} widths={[640, 1240, 1860, 2480]} sizes={sizes} />
+        <Image
+          src={PICTURES.rules.files[lang]}
+          alt={m.rules.shot}
+          widths={[640, 1240, 1860, 2480]}
+          sizes="(max-width: 900px) calc(100vw - 32px), 760px"
+        />
         <figcaption class="provenance">{m.selfTest}</figcaption>
       </figure>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="more">
-    <div class="wrap">
-      <h2 id="more" class="said">{m.more.title}</h2>
-      <dl class="more">
-        {
-          m.more.items.map(([name, text]) => (
-            <div>
-              <dt>{name}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      <p class="docs"><a href={pathIn(lang, '/docs/reference/mirror/')}>{m.docs} →</a></p>
     </div>
   </section>
 </Page>
 
 <style>
+  .front {
+    background: var(--shop);
+    color: var(--shop-ink);
+    padding-block: var(--s-7) var(--s-8);
+  }
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: var(--s-6) var(--s-8);
-    align-items: start;
-    padding-block: var(--s-8) var(--s-7);
+    align-items: end;
+    padding-bottom: var(--s-7);
   }
-  .download {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2) var(--s-4);
-  }
-  .download svg {
-    width: 20px;
-    height: 20px;
-  }
-  .or {
-    margin-top: var(--s-3);
-  }
-  .intro {
+  .intro,
+  .get {
     display: grid;
     gap: var(--s-4);
   }
+  .get {
+    gap: var(--s-3);
+  }
   .sub {
     font-size: var(--t-lede);
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
     max-width: 36rem;
   }
-  .get {
-    display: grid;
-    gap: var(--s-3);
-    color: var(--ink-2);
+  .btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .small {
-    color: var(--ink-3);
+  .or {
+    font-weight: 600;
+  }
+  .small,
+  .front .provenance {
+    color: var(--shop-ink-2);
     font-size: var(--t-small);
   }
   figure {
     margin: 0;
   }
-  figure img {
+
+  /* --x to --h are where the chosen part stands, in hundredths of the window; --z is how near a visitor stands to it */
+  .tour {
+    --z: 1;
+    --cx: calc((var(--x) + var(--w) / 2) * 1%);
+    --cy: calc((var(--y) + var(--h) / 2) * 1%);
+    display: grid;
+    gap: var(--s-5);
+  }
+  .tour:has(input[value='0']:checked) {
+    --x: var(--x0);
+    --y: var(--y0);
+    --w: var(--w0);
+    --h: var(--h0);
+  }
+  .tour:has(input[value='1']:checked) {
+    --x: var(--x1);
+    --y: var(--y1);
+    --w: var(--w1);
+    --h: var(--h1);
+  }
+  .tour:has(input[value='2']:checked) {
+    --x: var(--x2);
+    --y: var(--y2);
+    --w: var(--w2);
+    --h: var(--h2);
+  }
+  .tour:has(input[value='3']:checked) {
+    --x: var(--x3);
+    --y: var(--y3);
+    --w: var(--w3);
+    --h: var(--h3);
+  }
+  .window {
+    overflow: hidden;
+    border-radius: clamp(8px, 2.1vw, 26px);
+    box-shadow: 0 36px 60px -34px rgb(10 12 30 / 75%);
+  }
+  .zoom {
+    position: relative;
+    transform-origin: 0 0;
+    transition: transform var(--d-3) var(--ease);
+  }
+  .zoom :global(img) {
+    display: block;
     width: 100%;
     height: auto;
-    border-radius: var(--r-3);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow);
-    background: var(--term);
   }
-  figcaption {
-    margin-top: var(--s-3);
+  .light {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 14px;
+    opacity: 0;
+    box-shadow:
+      inset 0 0 0 2px #ffcc3f,
+      0 0 0 2000px rgb(8 10 28 / 68%);
+    transition:
+      left var(--d-3) var(--ease),
+      top var(--d-3) var(--ease),
+      width var(--d-3) var(--ease),
+      height var(--d-3) var(--ease),
+      opacity var(--d-2) var(--ease);
+  }
+  .tour:has(input:checked) .light {
+    left: calc(var(--x) * 1%);
+    top: calc(var(--y) * 1%);
+    width: calc(var(--w) * 1%);
+    height: calc(var(--h) * 1%);
+    opacity: 1;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+  legend {
+    padding: 0 0 var(--s-3);
+    font-weight: 600;
+  }
+  label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-3);
+    align-content: start;
+    padding: var(--s-4);
+    border-radius: var(--r-2);
+    color: var(--shop-ink-2);
+    font-size: var(--t-small);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  label:hover {
+    background: color-mix(in srgb, var(--shop-ink) 8%, transparent);
+  }
+  label:has(:checked) {
+    background: var(--slip);
+    color: var(--slip-ink-2);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--shop-link);
+    outline-offset: 2px;
+  }
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--slip-link);
+    outline: none;
+  }
+  label b {
+    display: block;
+    color: var(--shop-ink);
+    font-size: var(--t-body);
+  }
+  label:has(:checked) b {
+    color: var(--slip-ink);
+  }
+
+  .night {
+    padding-block: var(--section);
+    background: #12163a;
+    color: #eef0fc;
+  }
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--s-4) var(--s-8);
+    align-items: end;
+    margin-bottom: var(--s-6);
+  }
+  .head p {
+    font-size: var(--t-lede);
+    color: #c5cae9;
+  }
+  .night :global(img),
+  .pair :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .pair :global(img) {
+    filter: drop-shadow(0 20px 26px rgb(10 12 30 / 28%));
   }
   .pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
     gap: var(--s-6) var(--s-8);
     align-items: center;
-  }
-  .flip {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  }
-  .flip .words {
-    order: 2;
   }
   .words {
     display: grid;
@@ -171,37 +313,34 @@ const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
   .words p {
     color: var(--ink-2);
   }
-  .more {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-6);
-  }
-  .more div {
-    display: grid;
-    gap: var(--s-2);
-    align-content: start;
-    padding-top: var(--s-4);
-    border-top: 2px solid var(--ink);
-  }
-  dt {
-    font-weight: 700;
-  }
-  dd {
-    margin: 0;
-    color: var(--ink-2);
-  }
-  .docs {
-    margin-top: var(--s-6);
+  figcaption {
+    margin-top: var(--s-3);
   }
   @media (max-width: 900px) {
     .top,
-    .pair,
-    .more {
+    .head,
+    .pair {
       grid-template-columns: minmax(0, 1fr);
     }
-    .flip .words {
-      order: 0;
+    fieldset {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* on a phone the window is too small to read, so the chosen part comes near */
+  @media (max-width: 640px) {
+    fieldset {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .tour:has(input:checked) {
+      --z: 2;
+    }
+    .tour:has(input:checked) .zoom {
+      transform: translate(
+          clamp(100% * (1 - var(--z)), 50% - var(--cx) * var(--z), 0%),
+          clamp(100% * (1 - var(--z)), 50% - var(--cy) * var(--z), 0%)
+        )
+        scale(var(--z));
     }
   }
 </style>

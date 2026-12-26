@@ -7,12 +7,14 @@ interface Props {
   command: string;
 }
 const { t, command } = Astro.props;
+// a name with a slash in it breaks after the slash, before it breaks within a word
+const parts = command.split(/(?<=\/)/);
 ---
 
 {/* a command with a button that copies it, and a line that tells one who cannot see the button's word change */}
 <div class="cmd">
   <span class="prompt" aria-hidden="true">$</span>
-  <code>{command}</code>
+  <code>{parts.map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</code>
   <button
     type="button"
     data-copy={command}
