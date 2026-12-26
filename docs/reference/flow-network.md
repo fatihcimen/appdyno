@@ -4,7 +4,7 @@
 
 Every line and flag that answers, records, checks or breaks an app's requests while a flow runs.
 
-To do it step by step, read [Network debugging](../guides/network.md) and [Breaking an app's network on purpose](../guides/network-faults.md). What a capture sees on each kind of device is in [Tools](tools.md#network-on-a-simulator).
+To do it step by step, read [Network debugging](../guides/network.md) and [Breaking an app's network on purpose](../guides/network-faults.md). What a capture sees on each kind of device is in [Tools](network.md#network-on-a-simulator).
 
 ## Mock rules
 
@@ -45,13 +45,13 @@ A body over 64 kB, compressed or of no stated length is not read for `has=`. The
 
 One of these five:
 
-| part                                   | does                                                                                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status=`, `type=`, `header=`, `body=` | answers by itself: 200 unless `status=` says otherwise, one `header=` for each header; `body=@file` is a file beside the flow              |
-| `fail=`                                | fails it: `offline`, `timeout`, `reset`, `dns`, `tls`, `stall` or `cut`, as [Tools](tools.md#appdynos-network-proxy) explains              |
-| `to=`                                  | sends it to another host                                                                                                                   |
-| `set=`                                 | lets it go to its server and changes a value or a header on the way, as [Tools](tools.md#mock-rules) says                                  |
-| `hold`, `hold=answer`                  | holds the request, or its answer, until someone lets it go or `holdMs=` has passed (30 s): [Holding a request](tools.md#holding-a-request) |
+| part                                   | does                                                                                                                                         |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status=`, `type=`, `header=`, `body=` | answers by itself: 200 unless `status=` says otherwise, one `header=` for each header; `body=@file` is a file beside the flow                |
+| `fail=`                                | fails it: `offline`, `timeout`, `reset`, `dns`, `tls`, `stall` or `cut`, as [Tools](network-sources.md#appdynos-network-proxy) explains      |
+| `to=`                                  | sends it to another host                                                                                                                     |
+| `set=`                                 | lets it go to its server and changes a value or a header on the way, as [Tools](network.md#mock-rules) says                                  |
+| `hold`, `hold=answer`                  | holds the request, or its answer, until someone lets it go or `holdMs=` has passed (30 s): [Holding a request](network.md#holding-a-request) |
 
 And three that go with any of them:
 
@@ -93,7 +93,7 @@ The bodies are written to `appdyno-network/`, in a folder named by the HAR's pat
 
 A flow's rule is taken out when its file has run, passed or failed. A rule set before the run, by an agent or in the Mac app, stays. The capture runs on until `capture_network` `stop` or the session's end.
 
-On a simulator the rules reach the app's own URLSession requests, not a web view's or a background session's. On Android they reach a client that asks the system's proxy, as [Tools](tools.md#the-probe-in-an-android-app) says.
+On a simulator the rules reach the app's own URLSession requests, not a web view's or a background session's. On Android they reach a client that asks the system's proxy, as [Tools](network-sources.md#the-probe-in-an-android-app) says.
 
 ## A slow or lossy network
 
@@ -109,14 +109,14 @@ network throttle full
 | -------------------------------------- | ----------------------------------------------------------- |
 | `lossy`                                | waits 50 to 500 ms before each request and loses one in ten |
 | `flaky`                                | full speed, and loses one in five                           |
-| `slow`, `edge`, `3g`, `lte`, `offline` | as [Tools](tools.md#throttle) lists them, with the others   |
+| `slow`, `edge`, `3g`, `lte`, `offline` | as [Tools](network.md#throttle) lists them, with the others |
 | `full`                                 | ends the throttle                                           |
 
 A lost request is reset, as when a connection drops. Which ones are lost is drawn for each request, so do not write a check that counts on one of them.
 
 It holds until its file has run, and then the throttle from before the file is put back. It starts a capture where none runs, which restarts the app: put it before `launch`.
 
-It slows this app alone. `setting network 3g` slows the whole device, as far as the device can: see [A slow network](tools.md#a-slow-network). `setting restore` puts that back.
+It slows this app alone. `setting network 3g` slows the whole device, as far as the device can: see [A slow network](device-settings.md#a-slow-network). `setting restore` puts that back.
 
 ## Checking requests
 

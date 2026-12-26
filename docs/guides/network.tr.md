@@ -90,7 +90,7 @@ Gerisini `read` ile okuyun:
 | başka bir istekten farkı | `id: 42, diff: 41`                                 |
 | o zamandan beri gelenler | `after: 43`                                        |
 
-Token'lar, çerezler, kart numaraları ve e-posta adresleri her yanıtta gizlenir. Kuralları ve kendi adlarınızı nasıl ekleyeceğinizi [Ne gizlenir](../reference/tools.tr.md#neler-gizlenir) anlatır.
+Token'lar, çerezler, kart numaraları ve e-posta adresleri her yanıtta gizlenir. Kuralları ve kendi adlarınızı nasıl ekleyeceğinizi [Ne gizlenir](../reference/network.tr.md#neler-gizlenir) anlatır.
 
 ## Yanıtı taklit edin
 
@@ -114,7 +114,7 @@ Sonra ödeme adımlarından yeniden geçin ve uygulamanın ne gösterdiğine bak
 | `api.example.com/v1/pay hold`                   | siz ya da ajanınız, değiştirerek ya da değiştirmeden, bırakana kadar tutar |
 | `*.example.com to=http://127.0.0.1:8080`        | Mac'inizdeki bir sunucuya gönderir                                         |
 
-Yeni kurallar eski listenin yerine geçer. `add` listeyi korur, boş bir liste onu temizler. `stop` kuralları yakalamayla birlikte bitirir. Bir kuralın bütün sözcükleri [Mock kuralları](../reference/tools.tr.md#mock-kuralları) bölümünde.
+Yeni kurallar eski listenin yerine geçer. `add` listeyi korur, boş bir liste onu temizler. `stop` kuralları yakalamayla birlikte bitirir. Bir kuralın bütün sözcükleri [Mock kuralları](../reference/network.tr.md#mock-kuralları) bölümünde.
 
 Birçok hatayı birden denemek için bkz. [Uygulamanın ağını bilerek bozmak](network-faults.tr.md).
 
@@ -157,4 +157,4 @@ Cihazın yanındaki Ağ panelini açın ve Başlat'ı seçin. İstekleri geldik�
 - Sertifikasını sabitleyen bir Android uygulamasının ya da sizinkine güvenmeyen bir release build'in HTTPS'sini: host'u, süreyi ve baytları görürsünüz.
 - Simulator'da probe içerideyken sertifika sabitlemesine bakılmaz; uygulamanızın reddedeceği bir sunucu geçer.
 
-Her yolun sınırları [Simulator'da ağ](../reference/tools.tr.md#simulatorda-ağ) bölümünde ve ondan sonrakilerde.
+Her yolun sınırları [Simulator'da ağ](../reference/network.tr.md#simulatorda-ağ) bölümünde ve ondan sonrakilerde.

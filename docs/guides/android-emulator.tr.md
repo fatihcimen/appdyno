@@ -23,7 +23,7 @@ Bir yapay zekâ ajanı bir Android emulator'ındaki (emülatör) uygulamayı MCP
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
-Makinede `adb` yoksa `appdyno tools install adb --accept-license` Google'ın platform-tools paketini indirir ve Google'ın koşullarını kabul ettiğinizi söyler. Android SDK'sı olmayan Apple silicon'lu bir Mac'te ajanınızdan bir emulator oluşturmasını isteyin: appdyno önce size sorar, sonra Google'ın emulator'ını ve bir Android 16 image'ını, 2,3 GB, sha256'larıyla doğrulayarak indirir; Java ve Android Studio gerekmez. Gerisi [Bir simulator ya da emulator başlatmak](../reference/tools.tr.md#bir-simulator-ya-da-emulator-başlatmak) bölümündedir.
+Makinede `adb` yoksa `appdyno tools install adb --accept-license` Google'ın platform-tools paketini indirir ve Google'ın koşullarını kabul ettiğinizi söyler. Android SDK'sı olmayan Apple silicon'lu bir Mac'te ajanınızdan bir emulator oluşturmasını isteyin: appdyno önce size sorar, sonra Google'ın emulator'ını ve bir Android 16 image'ını, 2,3 GB, sha256'larıyla doğrulayarak indirir; Java ve Android Studio gerekmez. Gerisi [Bir simulator ya da emulator başlatmak](../reference/virtual-devices.tr.md#bir-simulator-ya-da-emulator-başlatmak) bölümündedir.
 
 appdyno ilk kullanımda cihaza kendi ajanını kurar.
 

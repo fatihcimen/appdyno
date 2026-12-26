@@ -63,13 +63,13 @@ appdyno passcode set --device <id>
 
 Yazdığınızı göstermeden sorar. `the saved passcode did not open it`, yanlış parolanın kaydedildiği anlamına gelir: doğrusunu kaydedin. Art arda üç yanlıştan sonra, bir kişi cihazı elle açana kadar her kilit açma reddedilir.
 
-Bir iPhone'da bunun için [runner](iphone.tr.md#runner) gerekir. Nerede saklandığını ve sınırlarını [Kaydedilmiş cihaz parolası](../reference/tools.tr.md#kaydedilmiş-cihaz-parolası) anlatır.
+Bir iPhone'da bunun için [runner](iphone.tr.md#runner) gerekir. Nerede saklandığını ve sınırlarını [Kaydedilmiş cihaz parolası](../reference/device-settings.tr.md#kaydedilmiş-cihaz-parolası) anlatır.
 
 ## DEVICE_CLAIMED
 
 Bu cihazı başka bir süreç kullanıyor ve yanıt onu adıyla söylüyor: `is held by pid 41022 (appdyno mcp) since …`. Çoğunlukla ikinci bir istemci ya da açık bıraktığınız bir penceredir.
 
-O süreci kapatın ya da cihazı paylaşın: ajanınızdan `use_device`'ı `share: true` ile çağırmasını isteyin ya da sunucuyu `--share` ile başlatın. Kuralları [Bir cihazı paylaşmak](../reference/tools.tr.md#bir-cihazı-paylaşmak) anlatır.
+O süreci kapatın ya da cihazı paylaşın: ajanınızdan `use_device`'ı `share: true` ile çağırmasını isteyin ya da sunucuyu `--share` ile başlatın. Kuralları [Bir cihazı paylaşmak](../reference/virtual-devices.tr.md#bir-cihazı-paylaşmak) anlatır.
 
 ## iOS runner başlamıyor
 

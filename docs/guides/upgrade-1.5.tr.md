@@ -51,7 +51,7 @@ Bir erişilebilirlik sorununun `check_screen` verisindeki ve kütüphanenin `aud
 | `android.textClipped`                              | `text-clipped`                                |
 | iOS'ta `XCUIAccessibilityAuditType.hitRegion`      | `apple:hitRegion`: `apple:` ve denetimin türü |
 
-iOS'ta, kontrastını appdyno'nun kendi ölçüsünün başarısız saydığı bir metin bir `text-contrast` bulgusudur ve sistemin denetiminden ikinci bir bulgu gelmez. [Erişilebilirlik standartları](../reference/tools.tr.md#erişilebilirlik-standartları) her kuralı, ölçütlerini ve neyi değerlendirdiğini listeler; yalnızca bir ayar altında çalışan kurallar da oradadır.
+iOS'ta, kontrastını appdyno'nun kendi ölçüsünün başarısız saydığı bir metin bir `text-contrast` bulgusudur ve sistemin denetiminden ikinci bir bulgu gelmez. [Erişilebilirlik standartları](../reference/accessibility.tr.md#standartlar) her kuralı, ölçütlerini ve neyi değerlendirdiğini listeler; yalnızca bir ayar altında çalışan kurallar da oradadır.
 
 Her bulgunun ayrıca bir `id` alanı vardır ve öğenin kendi düzeltmesinden sonra aynı kalır: bir bulguyu taramadan taramaya izleyen bir filtre `rule` alanını değil, `id` alanını okur.
 

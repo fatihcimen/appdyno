@@ -90,7 +90,7 @@ Read more with `read`:
 | what differs from another | `id: 42, diff: 41`                      |
 | what came since           | `after: 43`                             |
 
-Tokens, cookies, card numbers and e-mail addresses are hidden in every answer. [What is hidden](../reference/tools.md#what-is-hidden) has the rules, and how to add names of your own.
+Tokens, cookies, card numbers and e-mail addresses are hidden in every answer. [What is hidden](../reference/network.md#what-is-hidden) has the rules, and how to add names of your own.
 
 ## Mock the answer
 
@@ -114,7 +114,7 @@ Then go through checkout again, and see what the app shows. More rules:
 | `api.example.com/v1/pay hold`                   | holds it until you or your agent lets it go, edited or not |
 | `*.example.com to=http://127.0.0.1:8080`        | sends it to a server on your Mac                           |
 
-New rules replace the old list. `add` keeps it, and an empty list clears it. `stop` ends the rules with the capture. [Mock rules](../reference/tools.md#mock-rules) has every word of a rule.
+New rules replace the old list. `add` keeps it, and an empty list clears it. `stop` ends the rules with the capture. [Mock rules](../reference/network.md#mock-rules) has every word of a rule.
 
 To try many failures at once, see [Break an app's network on purpose](network-faults.md).
 
@@ -157,4 +157,4 @@ Open the Network pane beside the device and choose Start. It lists requests as t
 - HTTPS of an Android app that pins its certificate, or of a release build that does not trust yours: you see the host, the time and the bytes.
 - On a simulator, pinning is not checked while the probe is in, so a server your app would refuse is let through.
 
-[Network on a simulator](../reference/tools.md#network-on-a-simulator) and the sections after it have each way's limits.
+[Network on a simulator](../reference/network.md#network-on-a-simulator) and the sections after it have each way's limits.

@@ -4,7 +4,7 @@
 
 Bir flow çalışırken uygulamanın isteklerini yanıtlayan, kaydeden, denetleyen ya da bozan her satır ve bayrak.
 
-Adım adım yapmak için [Ağ hatalarını ayıklamak](../guides/network.tr.md) ve [Uygulamanın ağını bilerek bozmak](../guides/network-faults.tr.md) sayfalarını okuyun. Bir yakalamanın her tür cihazda ne gördüğü [Araçlar](tools.tr.md#simulatorda-ağ) sayfasındadır.
+Adım adım yapmak için [Ağ hatalarını ayıklamak](../guides/network.tr.md) ve [Uygulamanın ağını bilerek bozmak](../guides/network-faults.tr.md) sayfalarını okuyun. Bir yakalamanın her tür cihazda ne gördüğü [Araçlar](network.tr.md#simulatorda-ağ) sayfasındadır.
 
 ## Sahte yanıt kuralları
 
@@ -45,13 +45,13 @@ Böylece tek bir GraphQL adresi her işlemi ayrı yanıtlayabilir: `mock api.exa
 
 Şu beşinden birini:
 
-| parça                                  | yaptığı                                                                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `status=`, `type=`, `header=`, `body=` | kendisi yanıtlar: `status=` başka bir şey demedikçe 200, her başlık için bir `header=`; `body=@file` flow'un yanındaki bir dosyadır      |
-| `fail=`                                | başarısız kılar: `offline`, `timeout`, `reset`, `dns`, `tls`, `stall` ya da `cut`; [Araçlar](tools.tr.md#appdynonun-ağ-proxysi) açıklar  |
-| `to=`                                  | başka bir host'a gönderir                                                                                                                |
-| `set=`                                 | sunucusuna bırakır ve yolda bir değeri ya da başlığı değiştirir: [Araçlar](tools.tr.md#mock-kuralları)                                   |
-| `hold`, `hold=answer`                  | isteği ya da yanıtını, biri bırakana kadar ya da `holdMs=` dolana kadar (30 s) tutar: [Bir isteği tutmak](tools.tr.md#bir-isteği-tutmak) |
+| parça                                  | yaptığı                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status=`, `type=`, `header=`, `body=` | kendisi yanıtlar: `status=` başka bir şey demedikçe 200, her başlık için bir `header=`; `body=@file` flow'un yanındaki bir dosyadır               |
+| `fail=`                                | başarısız kılar: `offline`, `timeout`, `reset`, `dns`, `tls`, `stall` ya da `cut`; [Araçlar](network-sources.tr.md#appdynonun-ağ-proxysi) açıklar |
+| `to=`                                  | başka bir host'a gönderir                                                                                                                         |
+| `set=`                                 | sunucusuna bırakır ve yolda bir değeri ya da başlığı değiştirir: [Araçlar](network.tr.md#mock-kuralları)                                          |
+| `hold`, `hold=answer`                  | isteği ya da yanıtını, biri bırakana kadar ya da `holdMs=` dolana kadar (30 s) tutar: [Bir isteği tutmak](network.tr.md#bir-isteği-tutmak)        |
 
 Bunların her biriyle birlikte üç parça daha verilebilir:
 
@@ -93,7 +93,7 @@ Gövdeler `appdyno-network/` içine, HAR'ın yoluyla adlandırılan bir klasöre
 
 Bir flow'un kuralı, dosyası bitince, geçse de geçmese de kaldırılır. Çalıştırmadan önce bir ajanın ya da Mac uygulamasının koyduğu kural kalır. Yakalama, `capture_network` `stop` çağrısına ya da oturumun sonuna kadar sürer.
 
-Bir simulator'da kurallar uygulamanın kendi URLSession isteklerine ulaşır; bir web görünümününkilere ya da arka plan oturumununkilere ulaşmaz. Android'de, [Araçlar](tools.tr.md#bir-android-uygulamasında-probe)'ın dediği gibi, sistemin proxy'sini soran bir istemciye ulaşır.
+Bir simulator'da kurallar uygulamanın kendi URLSession isteklerine ulaşır; bir web görünümününkilere ya da arka plan oturumununkilere ulaşmaz. Android'de, [Araçlar](network-sources.tr.md#bir-android-uygulamasında-probe)'ın dediği gibi, sistemin proxy'sini soran bir istemciye ulaşır.
 
 ## Yavaş ya da kayıplı bir ağ
 
@@ -109,14 +109,14 @@ network throttle full
 | -------------------------------------- | ------------------------------------------------------------------ |
 | `lossy`                                | her istekten önce 50 ile 500 ms arası bekler, onda birini kaybeder |
 | `flaky`                                | tam hız, beşte birini kaybeder                                     |
-| `slow`, `edge`, `3g`, `lte`, `offline` | öbürleriyle birlikte [Araçlar](tools.tr.md#yavaşlatma) listeler    |
+| `slow`, `edge`, `3g`, `lte`, `offline` | öbürleriyle birlikte [Araçlar](network.tr.md#yavaşlatma) listeler  |
 | `full`                                 | yavaşlatmayı bitirir                                               |
 
 Kaybolan bir istek, bir bağlantının kopmasındaki gibi sıfırlanır. Hangilerinin kaybolacağı her istek için çekilir, bu yüzden birine güvenen bir denetim yazmayın.
 
 Dosyası bitene kadar sürer, sonra dosyadan önceki yavaşlatma geri konur. Çalışan bir yakalama yoksa bir tane başlatır, bu da uygulamayı yeniden başlatır: onu `launch`'tan önce yazın.
 
-Yalnızca bu uygulamayı yavaşlatır. `setting network 3g`, cihazın yapabildiği kadarıyla bütün cihazı yavaşlatır: bkz. [Yavaş bir ağ](tools.tr.md#yavaş-bir-ağ). Onu `setting restore` geri koyar.
+Yalnızca bu uygulamayı yavaşlatır. `setting network 3g`, cihazın yapabildiği kadarıyla bütün cihazı yavaşlatır: bkz. [Yavaş bir ağ](device-settings.tr.md#yavaş-bir-ağ). Onu `setting restore` geri koyar.
 
 ## İstekleri denetlemek
 
@@ -246,7 +246,7 @@ Bir dosyada `mock from=slow.rules`, flow'un bulunduğu yerde bir senaryo getirir
 
 ## Hata taraması
 
-`appdyno test flows/ --faults` her dosyaya, sunucusu hata verdiğinde uygulamanın ne yaptığını sorar. Her dosya önce bir kez temiz çalışır; bunu, gövdeleri tutan ve çalışmıyorsa uygulamayı yeniden başlatan ağ probunun bir kaydı altında yapar. Temiz çalışması başarısız olan bir dosya taranmaz.
+`appdyno test flows/ --faults` her dosyaya, sunucusu hata verdiğinde uygulamanın ne yaptığını sorar. Her dosya önce bir kez temiz çalışır; bunu, gövdeleri tutan ve çalışmıyorsa uygulamayı yeniden başlatan ağ probe'unun bir kaydı altında yapar. Temiz çalışması başarısız olan bir dosya taranmaz.
 
 ### Hangi uç noktalar denenir
 
@@ -256,7 +256,7 @@ Her dosyanın ilk 3 uç noktası taranır, `--fault-budget N` ile 50'ye kadar. �
 
 ### Dört hata
 
-Her uç nokta, her biri bir hatayla dört kez daha çalışır; kuralı, bir senaryonunki gibi dosyanın ilk adımından önce konur. Temiz olan da dahil her deneme, kuralları konmadan önce uygulamayı durdurur ve ardından probun başlatışı gibi başlatır; böylece hiçbir deneme bir öncekinin bıraktığı yerden başlamaz: bir ekranın durumu, bir ekran yığını, bellekte tutulan bir yanıt. Bir dosyanın `fresh clear`'ı yine önce uygulamanın verisini siler. Hatalar:
+Her uç nokta, her biri bir hatayla dört kez daha çalışır; kuralı, bir senaryonunki gibi dosyanın ilk adımından önce konur. Temiz olan da dahil her deneme, kuralları konmadan önce uygulamayı durdurur ve ardından probe'un başlatışı gibi başlatır; böylece hiçbir deneme bir öncekinin bıraktığı yerden başlamaz: bir ekranın durumu, bir ekran yığını, bellekte tutulan bir yanıt. Bir dosyanın `fresh clear`'ı yine önce uygulamanın verisini siler. Hatalar:
 
 - `500`: sunucunun hatası, gövdesiz.
 - `offline`: ağ yokmuş gibi.

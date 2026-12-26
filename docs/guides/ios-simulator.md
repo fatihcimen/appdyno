@@ -18,7 +18,7 @@ Let an AI agent read, tap and measure an app in an iOS simulator, by MCP. This p
    npx -y appdyno install
    ```
 
-2. Start a simulator in Xcode's Simulator app, or ask your agent to boot one: [Starting a simulator or emulator](../reference/tools.md#starting-a-simulator-or-emulator).
+2. Start a simulator in Xcode's Simulator app, or ask your agent to boot one: [Starting a simulator or emulator](../reference/virtual-devices.md#starting-a-simulator-or-emulator).
 3. Ask your agent:
 
    > Open my app, go through checkout, and tell me what breaks.

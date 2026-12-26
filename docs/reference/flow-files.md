@@ -39,7 +39,7 @@ All lines are checked before the first step acts. A bad line or a missing value 
 
 ## Naming an element
 
-A step names its target by `id=`, `role=` and `text=`, any of them or several together. `index=`, from 0, picks one of several matches and never stands alone. Text matches [as it does in the tools](tools.md#how-text-matches).
+A step names its target by `id=`, `role=` and `text=`, any of them or several together. `index=`, from 0, picks one of several matches and never stands alone. Text matches [as it does in the tools](answers.md#how-text-matches).
 
 `tap`, `long_press`, `double_tap`, `type`, `swipe` and `drag` also take a point: `x= y=` with `screen=` and `!coordinates`. A recording writes that where nothing names the place. A `ref=` is refused, as a ref holds for one session only.
 
@@ -92,21 +92,21 @@ assert role=button text="Add" check=count min=1 max=20
 
 A failed `clipboard` check says what the clipboard held, a secret hidden. A real iPhone's clipboard cannot be read, so the check fails there. `clipboard "text"` refuses a secret.
 
-`notification` reads the app's own notifications [as `read_logs` does](tools.md#notifications). A dismissed one does not count, and the failure names what the app shows.
+`notification` reads the app's own notifications [as `read_logs` does](logs.md#notifications). A dismissed one does not count, and the failure names what the app shows.
 
 ## Steps that change the device
 
-| step                                                                                                       | does                                                                                               |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `setting dark_mode on [app=]`                                                                              | any setting of [`set_device`](tools.md#what-each-tool-holds), by its name and value                |
-| `setting text_size accessibility-large`, `setting locale tr-TR app=org.example`, `setting biometric match` | the same: text size, one app's language, a face or finger                                          |
-| `setting orientation landscape_left`                                                                       | turns the screen                                                                                   |
-| `setting sms "Your code is 1234" title=5551234`                                                            | a text message, on an emulator                                                                     |
-| `setting shake`, `setting memory_warning`                                                                  | need no value; on Android `memory_warning` takes a trim level                                      |
-| `set_location 41.0 29.0`                                                                                   | a fixed place                                                                                      |
-| `setting location route.gpx`                                                                               | plays [a GPX route](tools.md#a-route-the-screen-reader-and-colour-filters), a file beside the flow |
-| `setting media photo.jpg`                                                                                  | adds a picture or a video to the gallery                                                           |
-| `setting restore`                                                                                          | puts back every one changed                                                                        |
+| step                                                                                                       | does                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `setting dark_mode on [app=]`                                                                              | any setting of [`set_device`](device-settings.md#every-setting), by its name and value                       |
+| `setting text_size accessibility-large`, `setting locale tr-TR app=org.example`, `setting biometric match` | the same: text size, one app's language, a face or finger                                                    |
+| `setting orientation landscape_left`                                                                       | turns the screen                                                                                             |
+| `setting sms "Your code is 1234" title=5551234`                                                            | a text message, on an emulator                                                                               |
+| `setting shake`, `setting memory_warning`                                                                  | need no value; on Android `memory_warning` takes a trim level                                                |
+| `set_location 41.0 29.0`                                                                                   | a fixed place                                                                                                |
+| `setting location route.gpx`                                                                               | plays [a GPX route](device-settings.md#a-route-the-screen-reader-and-colour-filters), a file beside the flow |
+| `setting media photo.jpg`                                                                                  | adds a picture or a video to the gallery                                                                     |
+| `setting restore`                                                                                          | puts back every one changed                                                                                  |
 
 `appdyno test` puts back what a file changed once it has run, after each retry too. What was changed before the run stays. Media is taken out again on Android; a simulator's Photos has no delete, so it stays there.
 

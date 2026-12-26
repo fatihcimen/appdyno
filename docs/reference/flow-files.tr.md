@@ -39,7 +39,7 @@ Bütün satırlar ilk adım iş yapmadan önce denetlenir. Bozuk bir satır ya d
 
 ## Bir öğeyi adlandırmak
 
-Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da birkaçıyla birlikte. 0'dan sayılan `index=` birkaç eşleşmeden birini seçer ve hiç tek başına durmaz. Metin [araçlarda olduğu gibi](tools.tr.md#metin-nasıl-eşleşir) eşleşir.
+Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da birkaçıyla birlikte. 0'dan sayılan `index=` birkaç eşleşmeden birini seçer ve hiç tek başına durmaz. Metin [araçlarda olduğu gibi](answers.tr.md#metin-nasıl-eşleşir) eşleşir.
 
 `tap`, `long_press`, `double_tap`, `type`, `swipe` ve `drag` bir nokta da alır: `screen=` ve `!coordinates` ile birlikte `x= y=`. Bir kayıt bunu, yeri hiçbir şey adlandırmadığında yazar. Bir `ref=` reddedilir, çünkü bir ref yalnızca tek bir oturumda geçerlidir.
 
@@ -92,21 +92,21 @@ assert role=button text="Add" check=count min=1 max=20
 
 Başarısız bir `clipboard` denetimi panonun ne tuttuğunu, gizli değeri saklayarak söyler. Gerçek bir iPhone'un panosu okunamaz, bu yüzden denetim orada başarısız olur. `clipboard "text"` bir gizli değeri reddeder.
 
-`notification` uygulamanın kendi bildirimlerini [`read_logs` gibi](tools.tr.md#bildirimler) okur. Kapatılmış bir bildirim sayılmaz ve hata uygulamanın gösterdiklerini adlandırır.
+`notification` uygulamanın kendi bildirimlerini [`read_logs` gibi](logs.tr.md#bildirimler) okur. Kapatılmış bir bildirim sayılmaz ve hata uygulamanın gösterdiklerini adlandırır.
 
 ## Cihazı değiştiren adımlar
 
-| adım                                                                                                       | yaptığı                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `setting dark_mode on [app=]`                                                                              | [`set_device`](tools.tr.md#her-araç-neleri-içerir) aracının herhangi bir ayarı, adıyla ve değeriyle            |
-| `setting text_size accessibility-large`, `setting locale tr-TR app=org.example`, `setting biometric match` | aynı biçimde: metin boyutu, tek bir uygulamanın dili, bir yüz ya da parmak                                     |
-| `setting orientation landscape_left`                                                                       | ekranı çevirir                                                                                                 |
-| `setting sms "Your code is 1234" title=5551234`                                                            | bir emulator'da bir kısa mesaj                                                                                 |
-| `setting shake`, `setting memory_warning`                                                                  | değer istemez; Android'de `memory_warning` bir trim düzeyi alır                                                |
-| `set_location 41.0 29.0`                                                                                   | sabit bir yer                                                                                                  |
-| `setting location route.gpx`                                                                               | flow'un yanındaki bir dosyadan [bir GPX rotası](tools.tr.md#bir-rota-ekran-okuyucu-ve-renk-filtreleri) oynatır |
-| `setting media photo.jpg`                                                                                  | galeriye bir resim ya da video ekler                                                                           |
-| `setting restore`                                                                                          | değişen her birini geri koyar                                                                                  |
+| adım                                                                                                       | yaptığı                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `setting dark_mode on [app=]`                                                                              | [`set_device`](device-settings.tr.md#bütün-ayarlar) aracının herhangi bir ayarı, adıyla ve değeriyle                     |
+| `setting text_size accessibility-large`, `setting locale tr-TR app=org.example`, `setting biometric match` | aynı biçimde: metin boyutu, tek bir uygulamanın dili, bir yüz ya da parmak                                               |
+| `setting orientation landscape_left`                                                                       | ekranı çevirir                                                                                                           |
+| `setting sms "Your code is 1234" title=5551234`                                                            | bir emulator'da bir kısa mesaj                                                                                           |
+| `setting shake`, `setting memory_warning`                                                                  | değer istemez; Android'de `memory_warning` bir trim düzeyi alır                                                          |
+| `set_location 41.0 29.0`                                                                                   | sabit bir yer                                                                                                            |
+| `setting location route.gpx`                                                                               | flow'un yanındaki bir dosyadan [bir GPX rotası](device-settings.tr.md#bir-rota-ekran-okuyucu-ve-renk-filtreleri) oynatır |
+| `setting media photo.jpg`                                                                                  | galeriye bir resim ya da video ekler                                                                                     |
+| `setting restore`                                                                                          | değişen her birini geri koyar                                                                                            |
 
 `appdyno test`, bir dosyanın değiştirdiğini dosya bitince, her yeniden denemeden sonra da geri koyar. Çalıştırmadan önce değişmiş olan kalır. Eklenen resimler Android'de yeniden çıkarılır; bir simulator'ın Photos uygulamasında silme yoktur, orada kalırlar.
 

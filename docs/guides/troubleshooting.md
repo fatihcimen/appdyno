@@ -63,13 +63,13 @@ appdyno passcode set --device <id>
 
 It asks without showing what you type. `the saved passcode did not open it` means the wrong one was saved: save the right one. After three wrong in a row, every unlock is refused until a person opens the device by hand.
 
-An iPhone needs [the runner](iphone.md#the-runner) for this. [A saved device passcode](../reference/tools.md#a-saved-device-passcode) says where it is kept and what its limits are.
+An iPhone needs [the runner](iphone.md#the-runner) for this. [A saved device passcode](../reference/device-settings.md#a-saved-device-passcode) says where it is kept and what its limits are.
 
 ## DEVICE_CLAIMED
 
 Another process drives this device, and the answer names it: `is held by pid 41022 (appdyno mcp) since …`. Usually it is a second client, or a window you left open.
 
-Close that process, or share the device: ask your agent to call `use_device` with `share: true`, or start the server with `--share`. [Sharing a device](../reference/tools.md#sharing-a-device) has the rules.
+Close that process, or share the device: ask your agent to call `use_device` with `share: true`, or start the server with `--share`. [Sharing a device](../reference/virtual-devices.md#sharing-a-device) has the rules.
 
 ## The iOS runner does not start
 

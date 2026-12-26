@@ -51,7 +51,7 @@ An accessibility issue's `rule`, in `check_screen`'s data and the library's `aud
 | `android.textClipped`                              | `text-clipped`                                   |
 | `XCUIAccessibilityAuditType.hitRegion`, on iOS     | `apple:hitRegion`: `apple:` and the check's type |
 
-On iOS a text whose contrast appdyno's own measure fails is a `text-contrast` finding, with no second one from the system's audit. [Accessibility standards](../reference/tools.md#accessibility-standards) lists each rule, its criteria and what it judges, the rules that run only under a setting among them.
+On iOS a text whose contrast appdyno's own measure fails is a `text-contrast` finding, with no second one from the system's audit. [Accessibility standards](../reference/accessibility.md#standards) lists each rule, its criteria and what it judges, the rules that run only under a setting among them.
 
 Each finding also has an `id`, which stays the same after the element's own fix: a filter that follows one finding from scan to scan reads `id`, not `rule`.
 

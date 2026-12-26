@@ -51,7 +51,7 @@ adb 37 ve Android 17'den başlayarak eşleştirilmiş bir telefon güvendiği bi
 
 ## Telefonda farklı olanlar
 
-- **Push.** Firebase Messaging içeren debuggable bir build, push'u gerçek bir FCM mesajı olarak alır; Firebase projesi de anahtarı da gerekmez. Başka her build yalnızca `tapped` alır ve yanıt gerisinin ne gerektirdiğini söyler: [Push bildirimleri](../reference/tools.tr.md#push-bildirimleri).
+- **Push.** Firebase Messaging içeren debuggable bir build, push'u gerçek bir FCM mesajı olarak alır; Firebase projesi de anahtarı da gerekmez. Başka her build yalnızca `tapped` alır ve yanıt gerisinin ne gerektirdiğini söyler: [Push bildirimleri](../reference/push-and-links.tr.md#push-bildirimleri).
 - **Cihaz koşulları.** Yavaş ağ, Android 13 ve sonrasında bir telefonun indirmeleri için geçerlidir. Parmak izi, gelen arama, SMS ve sensörler yalnızca emulator'a aittir.
 - **Uygulama verisi.** `transfer_files` debuggable bir build'in verisini indirir ve değiştirir.
 - **Reddedilenler.** Her biri nedeniyle birlikte reddedilir: [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir).
