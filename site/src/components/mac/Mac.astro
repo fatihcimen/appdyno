@@ -3,8 +3,9 @@ import { Image } from 'astro:assets';
 import { words } from '../../i18n/index.ts';
 import { mac } from '../../i18n/mac/index.ts';
 import Page from '../../layouts/Page.astro';
-import { RELEASES, pathIn, type Lang } from '../../site.ts';
+import { MAC_APP, pathIn, type Lang } from '../../site.ts';
 import Install from '../site/Install.astro';
+import Device from '../shop/Device.astro';
 import { PICTURES, RECORDINGS } from './pictures.ts';
 
 interface Props {
@@ -13,156 +14,331 @@ interface Props {
 const { lang } = Astro.props;
 const t = words[lang];
 const m = mac[lang];
-// the hub as the README shows it, served from docs/images
-const hub = RECORDINGS.hub.files[lang];
-const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
+const { files, parts } = RECORDINGS.hub;
+// where each part of the window stands, for the light the tour puts on it
+const places = parts.map(([x, y, w, h], i) => `--x${i + 1}:${x};--y${i + 1}:${y};--w${i + 1}:${w};--h${i + 1}:${h}`).join(';');
+const BREW = 'brew install --cask fatihcimen/appdyno/appdyno';
+/** The phones on the shelf the page ends with. */
+const ROW = [1, 3, 1, 3, 1, 3, 1] as const;
+const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
 ---
 
 <Page lang={lang} title={m.title} description={m.description} path="/mac/" crumb={m.crumb}>
-  <div class="wrap top">
-    <div class="intro">
-      <h1>{m.heading}</h1>
-      <p class="sub">{m.sub}</p>
+  <section class="front">
+    <div class="wrap top">
+      <div class="intro">
+        <h1>{m.heading}</h1>
+        <p class="sub">{m.sub}</p>
+      </div>
+      <div class="get">
+        <h2 class="said">{m.get}</h2>
+        <p>
+          <a class="btn" href={MAC_APP}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"></path></svg>
+            {m.download}
+          </a>
+        </p>
+        <p class="small">{m.dmg} {m.needs}</p>
+        <p class="or">{m.brew}</p>
+        <Install t={t} command={BREW} />
+        <p class="small">{m.clients}</p>
+      </div>
     </div>
-    <div class="get">
-      <h2 class="said">{m.get}</h2>
-      <p class="download">
-        <a class="btn" href={`${RELEASES}/latest`}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"
-            ><path
-              d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"></path></svg
-          >
-          {m.download}
-        </a>
-        <span class="small">{m.needs}</span>
-      </p>
-      <p class="small">{m.dmg}</p>
-      <p class="or">{m.brew}</p>
-      <Install t={t} command="brew install --cask fatihcimen/appdyno/appdyno" />
-      <p class="small">{m.clients}</p>
+
+    {/* the parts of the window by name, what the chosen one is, and the window with a light on it: radio buttons, so it needs no script */}
+    <div class="wrap tour" style={places}>
+      <fieldset>
+        <legend class="said">{m.tour.ask}</legend>
+        {
+          [m.tour.whole, ...m.tour.parts].map(([name], i) => (
+            <label>
+              <input type="radio" name="part" value={i} checked={i === 0} aria-describedby={`part-${i}`} />
+              {name}
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="told">
+        {[m.tour.whole, ...m.tour.parts].map(([, text], i) => <p id={`part-${i}`}>{text}</p>)}
+      </div>
+      <figure>
+        <div class="window">
+          <div class="zoom">
+            <Image
+              src={files[lang]}
+              alt={m.hub}
+              widths={[828, 1240]}
+              sizes="(max-width: 640px) 180vw, (max-width: 1280px) calc(100vw - 32px), 932px"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <span class="light" aria-hidden="true"></span>
+          </div>
+        </div>
+      </figure>
+      <p class="provenance">{m.hubSource}</p>
     </div>
-  </div>
+  </section>
 
-  <div class="wrap">
-    <figure class="hub">
-      <img src={hub} width="1240" height="820" alt={m.hub} fetchpriority="high" decoding="async" />
-      <figcaption class="provenance">{m.hubSource}</figcaption>
-    </figure>
-  </div>
-
-  <section class="section" aria-labelledby="network">
-    <div class="wrap pair">
-      <div class="words">
+  <section class="night" aria-labelledby="network">
+    <div class="wrap">
+      <div class="head">
         <h2 id="network">{m.network.title}</h2>
         <p>{m.network.text}</p>
       </div>
-      <figure>
-        <Image src={PICTURES.request.files[lang]} alt={m.network.shot} widths={[640, 1240, 1860, 2480]} sizes={sizes} />
-        <figcaption class="provenance">{m.selfTest}</figcaption>
-      </figure>
+      <div class="near">
+        <Image
+          src={PICTURES.request.files[lang]}
+          alt={m.network.shot}
+          widths={[640, 1240, 1860, 2480]}
+          sizes={`(max-width: 640px) 210vw, ${whole}`}
+        />
+      </div>
     </div>
   </section>
 
   <section class="section" aria-labelledby="rules">
-    <div class="wrap pair flip">
+    <div class="wrap pair">
       <div class="words">
         <h2 id="rules">{m.rules.title}</h2>
         <p>{m.rules.text}</p>
+        <p><a href={pathIn(lang, '/docs/reference/mirror/')}>{m.docs}</a></p>
       </div>
       <figure>
-        <Image src={PICTURES.rules.files[lang]} alt={m.rules.shot} widths={[640, 1240, 1860, 2480]} sizes={sizes} />
+        <Image
+          src={PICTURES.rules.files[lang]}
+          alt={m.rules.shot}
+          widths={[640, 1240, 1860, 2480]}
+          sizes="(max-width: 900px) calc(100vw - 32px), 760px"
+        />
         <figcaption class="provenance">{m.selfTest}</figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="more">
-    <div class="wrap">
-      <h2 id="more" class="said">{m.more.title}</h2>
-      <dl class="more">
-        {
-          m.more.items.map(([name, text]) => (
-            <div>
-              <dt>{name}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      <p class="docs"><a href={pathIn(lang, '/docs/reference/mirror/')}>{m.docs} →</a></p>
+  {/* the page's close: a shelf of phones, as the title has it, and the ways to get it once more */}
+  <section class="end" aria-labelledby="end">
+    <div class="wrap last">
+      <h2 id="end">{m.end.title}</h2>
+      <div class="ways">
+        <p class="sub">{m.end.sub}</p>
+        <p class="go">
+          <a class="btn" href={MAC_APP}>{m.download}</a>
+          <a href={pathIn(lang, '/start/')}>{t.nav.start}</a>
+        </p>
+        <Install t={t} command={BREW} />
+      </div>
     </div>
+    <div class="wrap row" aria-hidden="true">{ROW.map((kind) => <Device kind={kind} />)}</div>
   </section>
 </Page>
 
 <style>
+  .front {
+    background: var(--shop);
+    color: var(--shop-ink);
+    padding-block: var(--s-7) var(--s-8);
+  }
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: var(--s-6) var(--s-8);
-    align-items: start;
-    padding-block: var(--s-8) var(--s-7);
+    align-items: end;
+    padding-bottom: var(--s-7);
   }
-  .download {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2) var(--s-4);
-  }
-  .download svg {
-    width: 20px;
-    height: 20px;
-  }
-  .or {
-    margin-top: var(--s-3);
-  }
-  .intro {
+  .intro,
+  .get {
     display: grid;
     gap: var(--s-4);
   }
+  .get {
+    gap: var(--s-3);
+  }
   .sub {
     font-size: var(--t-lede);
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
     max-width: 36rem;
   }
-  .get {
-    display: grid;
-    gap: var(--s-3);
-    color: var(--ink-2);
+  .btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .small {
-    color: var(--ink-3);
+  .or {
+    font-weight: 600;
+  }
+  .small,
+  .front .provenance {
+    color: var(--shop-ink-2);
     font-size: var(--t-small);
   }
   figure {
     margin: 0;
   }
-  figure img {
+
+  /* --x to --h are where the chosen part stands, in hundredths of the window; --z is how near a visitor stands to it */
+  .tour {
+    --z: 1;
+    --cx: calc((var(--x) + var(--w) / 2) * 1%);
+    --cy: calc((var(--y) + var(--h) / 2) * 1%);
+    display: grid;
+    gap: var(--s-3);
+  }
+  .tour figure {
+    margin-top: var(--s-2);
+  }
+  .tour:has(input[value='1']:checked) {
+    --x: var(--x1);
+    --y: var(--y1);
+    --w: var(--w1);
+    --h: var(--h1);
+  }
+  .tour:has(input[value='2']:checked) {
+    --x: var(--x2);
+    --y: var(--y2);
+    --w: var(--w2);
+    --h: var(--h2);
+  }
+  .tour:has(input[value='3']:checked) {
+    --x: var(--x3);
+    --y: var(--y3);
+    --w: var(--w3);
+    --h: var(--h3);
+  }
+  .tour:has(input[value='4']:checked) {
+    --x: var(--x4);
+    --y: var(--y4);
+    --w: var(--w4);
+    --h: var(--h4);
+  }
+  .window {
+    overflow: hidden;
+    border-radius: clamp(8px, 2.1vw, 26px);
+    box-shadow: 0 36px 60px -34px rgb(10 12 30 / 75%);
+  }
+  .zoom {
+    position: relative;
+    transform-origin: 0 0;
+    transition: transform var(--d-3) var(--ease);
+  }
+  .zoom :global(img) {
+    display: block;
     width: 100%;
     height: auto;
-    border-radius: var(--r-3);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow);
-    background: var(--term);
   }
-  figcaption {
-    margin-top: var(--s-3);
+  .light {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 14px;
+    opacity: 0;
+    box-shadow:
+      inset 0 0 0 2px #ffcc3f,
+      0 0 0 2000px rgb(8 10 28 / 68%);
+    transition:
+      left var(--d-3) var(--ease),
+      top var(--d-3) var(--ease),
+      width var(--d-3) var(--ease),
+      height var(--d-3) var(--ease),
+      opacity var(--d-2) var(--ease);
+  }
+  .tour:not(:has(input[value='0']:checked)) .light {
+    left: calc(var(--x) * 1%);
+    top: calc(var(--y) * 1%);
+    width: calc(var(--w) * 1%);
+    height: calc(var(--h) * 1%);
+    opacity: 1;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+  label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border-radius: var(--r-1);
+    font-weight: 700;
+    font-size: var(--t-small);
+    cursor: pointer;
+  }
+  label:hover {
+    background: color-mix(in srgb, var(--shop-ink) 10%, transparent);
+  }
+  label:has(:checked) {
+    background: var(--slip);
+    color: var(--slip-ink);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--shop-link);
+    outline-offset: 2px;
+  }
+  /* the label is the button: the radio in it is there for the keys and a screen reader */
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .told {
+    display: grid;
+    color: var(--shop-ink-2);
+  }
+  /* all of them in one place, so that nothing under them moves from one to the next */
+  .told p {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .tour:has(input[value='0']:checked) .told p:nth-child(1),
+  .tour:has(input[value='1']:checked) .told p:nth-child(2),
+  .tour:has(input[value='2']:checked) .told p:nth-child(3),
+  .tour:has(input[value='3']:checked) .told p:nth-child(4),
+  .tour:has(input[value='4']:checked) .told p:nth-child(5) {
+    visibility: visible;
+  }
+
+  .night {
+    padding-block: var(--section);
+    background: var(--night);
+    color: #eef0fc;
+  }
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--s-4) var(--s-8);
+    align-items: end;
+    margin-bottom: var(--s-6);
+  }
+  .head p {
+    font-size: var(--t-lede);
+    color: #c5cae9;
+  }
+  .night :global(img),
+  .pair :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .pair :global(img) {
+    filter: drop-shadow(0 20px 26px rgb(10 12 30 / 28%));
   }
   .pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
     gap: var(--s-6) var(--s-8);
     align-items: center;
-  }
-  .flip {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  }
-  .flip .words {
-    order: 2;
   }
   .words {
     display: grid;
@@ -171,37 +347,117 @@ const sizes = '(max-width: 900px) calc(100vw - 32px), 760px';
   .words p {
     color: var(--ink-2);
   }
-  .more {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-6);
+  figcaption {
+    margin-top: var(--s-3);
   }
-  .more div {
-    display: grid;
-    gap: var(--s-2);
-    align-content: start;
-    padding-top: var(--s-4);
-    border-top: 2px solid var(--ink);
+  .end {
+    --focus: var(--shop-link);
+    padding-top: var(--section);
+    /* its foot is the shelf's plank, from edge to edge */
+    background:
+      linear-gradient(var(--counter) 0 0) bottom / 100% 24px no-repeat,
+      var(--shop);
+    color: var(--shop-ink);
+    overflow: hidden;
   }
-  dt {
+  .last {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: start;
+  }
+  .last h2 {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .ways {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+  }
+  .go a:not(.btn) {
+    color: var(--shop-link);
     font-weight: 700;
   }
-  dd {
-    margin: 0;
-    color: var(--ink-2);
+  /* as many phones on it as the page is wide for */
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    column-gap: var(--s-4);
+    height: 236px;
+    margin-top: var(--s-7);
+    overflow: hidden;
   }
-  .docs {
-    margin-top: var(--s-6);
+  /* a drawing is half as wide again as the phone in it */
+  .row :global(svg) {
+    width: 180px;
+    height: 212px;
+    margin-inline: -30px;
+  }
+  /* beside the window where there is room, so that a part and its name are seen together */
+  @media (min-width: 1000px) {
+    .tour {
+      grid-template-columns: minmax(0, 1fr) 236px;
+      grid-template-areas: 'window names' 'window told' 'source told';
+      grid-template-rows: auto 1fr;
+      column-gap: var(--s-6);
+    }
+    .tour figure {
+      grid-area: window;
+      margin: 0;
+    }
+    .tour fieldset {
+      grid-area: names;
+      flex-direction: column;
+    }
+    .tour .told {
+      grid-area: told;
+      align-content: start;
+      padding-inline: var(--s-4);
+    }
+    .tour .provenance {
+      grid-area: source;
+    }
   }
   @media (max-width: 900px) {
     .top,
-    .pair,
-    .more {
+    .head,
+    .pair {
       grid-template-columns: minmax(0, 1fr);
     }
-    .flip .words {
-      order: 0;
+  }
+  /* on a phone the window is too small to read, so the chosen part comes near */
+  @media (max-width: 640px) {
+    label {
+      padding-inline: var(--s-3);
+    }
+    /* and of the requests, the one that is open */
+    .near {
+      aspect-ratio: 645 / 462;
+      overflow: hidden;
+      border-radius: 0 var(--r-2) var(--r-2) 0;
+    }
+    .night .near :global(img) {
+      width: 217%;
+      max-width: none;
+      translate: -53.9% -19%;
+    }
+    .tour:not(:has(input[value='0']:checked)) {
+      --z: 2;
+    }
+    .tour:not(:has(input[value='0']:checked)) .zoom {
+      transform: translate(
+          clamp(100% * (1 - var(--z)), 50% - var(--cx) * var(--z), 0%),
+          clamp(100% * (1 - var(--z)), 50% - var(--cy) * var(--z), 0%)
+        )
+        scale(var(--z));
     }
   }
 </style>

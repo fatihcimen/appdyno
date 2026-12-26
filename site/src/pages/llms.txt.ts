@@ -15,10 +15,11 @@ export const GET = async () =>
       '',
       '## What it does',
       '',
-      ...(['debug', 'test', 'measure', 'automate'] as const).map((name) => {
-        const outcome = home.outcomes[name];
-        return `- ${outcome.name}: ${outcome.title} ${outcome.text}`;
-      }),
+      `${home.hero.sub}`,
+      '',
+      ...home.asks.items.map(
+        ({ ask, answer, tools }) => `- "${ask}" ${answer} (${tools.join(', ')})`,
+      ),
       '',
       '## Devices',
       '',

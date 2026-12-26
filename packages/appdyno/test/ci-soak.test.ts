@@ -75,10 +75,10 @@ describe("a night's soak", () => {
     const none = text.indexOf('\n  suites=()\nfi\n');
     expect(none).toBeGreaterThan(text.indexOf('device-suites.mjs of $all_on'));
     expect(text.slice(text.lastIndexOf('\nif ', none), none)).toContain('if ((soaking)); then\n');
-    expect(none).toBeLessThan(text.indexOf('if ! sweep; then'));
+    expect(none).toBeLessThan(text.indexOf('  sweep || whole=0\n'));
   });
 
-  it('goes alone, on a simulator or an Android device', () => {
+  it('goes alone, on a simulator or an emulator', () => {
     for (const other of [
       ['--all-on', SIMULATOR],
       ['--device', 'emulator-5554'],
@@ -103,7 +103,7 @@ describe("a night's soak", () => {
       env: { ...BARE, PATH: `${node}:${BARE.PATH}` },
     });
     expect(phone.status).toBe(2);
-    expect(phone.stderr).toContain('--soak takes a simulator or an Android device');
+    expect(phone.stderr).toContain('--soak takes a simulator or an emulator');
   });
 
   it("is refused with a setting of the caller's, as a sweep is, and needs no second simulator", () => {

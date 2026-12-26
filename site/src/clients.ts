@@ -17,10 +17,20 @@ export const clientsOf = (lang: Lang) => {
   return { tested, untried, names: tested.split(',').map((name) => name.trim()) };
 };
 
-/** Words with `{tested}` and `{untried}` in them, given the names the README has for each. */
+/**
+ * Words with the clients' names in them, as the README has them: `{tested}` and `{untried}` are its lists, `{names}` is
+ * any one of the tested, and `{every}` all of them.
+ */
 export const withClients = (lang: Lang, words: string) => {
-  const { tested, untried } = clientsOf(lang);
-  return words.replaceAll('{tested}', tested).replaceAll('{untried}', untried);
+  const { tested, untried, names } = clientsOf(lang);
+  // British English puts no comma before the last of a list, as the docs do not
+  const list = (type: 'conjunction' | 'disjunction') =>
+    new Intl.ListFormat(lang === 'en' ? 'en-GB' : lang, { type }).format(names);
+  return words
+    .replaceAll('{tested}', tested)
+    .replaceAll('{untried}', untried)
+    .replaceAll('{names}', list('disjunction'))
+    .replaceAll('{every}', list('conjunction'));
 };
 
 /** How a client is set up by hand: a command to run, or a file and what goes in it, and how to check it worked. */

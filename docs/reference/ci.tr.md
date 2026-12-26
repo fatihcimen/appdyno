@@ -66,17 +66,18 @@ Cihaz olmadan:
 
 Bir cihazda:
 
-| adım                                          | ne ile                              | ne çalıştırır                                                     |
-| --------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| fixture-install, device-functional            | `--device <serial>`                 | iki fixture uygulaması, sonra contract ve stdio suite'leri        |
-| device-perf                                   | `--device <serial>`                 | ölçüm doğruluğu suite'i, ölçüm yapan bir adım                     |
-| latency, regression-gate                      | `--nightly`                         | `appdyno bench`, n = 30, ve [kapı](#son-çalıştırmalara-karşı-hız) |
-| ios-build, ios-functional, ios-perf           | `--ios <simulator id>`              | runner, contract ve stdio suite'leri, perf doğruluğu              |
-| iphone-build, iphone-functional               | `--iphone <UDID>`                   | telefonlar için runner ve iPhone suite'leri                       |
-| ios-build, fixture-release                    | `--all-on <simulator id>`           | runner ve dSYM'iyle birlikte strip edilmiş bir Release fixture    |
-| her dosya için bir adım                       | `--all-on <serial>`                 | o cihazın alabildiği her suite                                    |
-| soak-fixture, soak                            | `--release-evidence` ve `--all-on`  | fixture yeniden, sonra [soak](#soak); iPhone'da değil             |
-| fixture-install, smoke-android, smoke-summary | yalnızca `--smoke-android <serial>` | Android smoke'unun suite'leri ve `device-summary.md` dosyası      |
+| adım                                          | ne ile                              | ne çalıştırır                                                                      |
+| --------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------- |
+| fixture-install, device-functional            | `--device <serial>`                 | iki fixture uygulaması, sonra contract ve stdio suite'leri                         |
+| device-perf                                   | `--device <serial>`                 | ölçüm doğruluğu suite'i, ölçüm yapan bir adım                                      |
+| latency, regression-gate                      | `--nightly`                         | `appdyno bench`, n = 30, ve [kapı](#son-çalıştırmalara-karşı-hız)                  |
+| ios-build, ios-functional, ios-perf           | `--ios <simulator id>`              | runner, contract ve stdio suite'leri, perf doğruluğu                               |
+| iphone-build, iphone-functional               | `--iphone <UDID>`                   | telefonlar için runner ve iPhone suite'leri                                        |
+| ios-build, fixture-release                    | `--all-on <simulator id>`           | runner ve dSYM'iyle birlikte strip edilmiş bir Release fixture                     |
+| her dosya için bir adım                       | `--all-on <serial>`                 | o cihazın alabildiği her suite                                                     |
+| soak-fixture, soak                            | `--release-evidence` ve `--all-on`  | fixture yeniden, sonra [soak](#soak); telefonda değil                              |
+| phone-before, phone-as-found                  | aynısı, bir telefonda               | [telefonun uygulamaları](#bir-kişinin-kendi-telefonu) okunur, sonra yeniden aranır |
+| fixture-install, smoke-android, smoke-summary | yalnızca `--smoke-android <serial>` | Android smoke'unun suite'leri ve `device-summary.md` dosyası                       |
 
 - `--quick` ve `--smoke-android` yalnızca kendi adımlarını çalıştırır.
 - `crashes` bir simulator'da Release fixture'ı ister. `.ci/fixture-release` içindedir, suite'lere `APPDYNO_IOS_RELEASE_BUILD` bildirir.
@@ -100,7 +101,7 @@ Hiçbir cihaz suite'i kendiliğinden çalışmaz: her biri bir değişkene bağl
 | `--ios <simulator id>`                                   | `ios`, `mcp-stdio`, sonra `ios-perf`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `--smoke-android <serial>`                               | tek çalıştırmada `android`, Spotlight durumu dışında `keys`, `flows-ci` ve `run-report`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--iphone <UDID>`                                        | `iphone`, `iphone-mcp`, `iphone-logs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `--all-on <serial>`                                      | o cihazın değişkenini okuyan her dosya, her biri bir adım: Android'de 76, bir simulator'da 76, bir iPhone'da 35                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `--all-on <serial>`                                      | o cihazın değişkenini okuyan her dosya, her biri bir adım: Android'de 76, bir simulator'da 76, bir iPhone'da 36                                                                                                                                                                                                                                                                                                                                                                                                            |
 | yalnızca adı verildiğinde, her biri kendi kapısıyla      | `a11y-fix-bench`, `apple-watch`, `certificate`, `hub-clients-dock`, `hub-look`, `hub.clients`, `hub.connect`, `hub.connect.sim`, `hub.driving`, `hub.paths`, `hub.pool`, `hub.room`, `hub.shared`, `iphone-pair.lan`, `lock.iphone`, `mirror.pair`, `netpane-look`, `netpane-messages`, `netpane-shared`, `passcode.android`, `passcode.iphone`, `pool`, `react-native`, `readme-pictures`, `settings-app.iphone`, `several-devices`, `soak`, `soak-mcp`, `trace-temp`, `views-pane`: değişkenleri her dosyanın başındadır |
 
 - GitHub simulator smoke'unu çalıştırır: `ios`, `keys`, `views.simulator` ve `flows-ci` suite'lerinden 20 durum. Linux'ta birim testlerini ve Android smoke'unu çalıştırır. Başka cihaz suite'i orada çalışmaz, bozulmaları yalnızca bir Mac'te görülür.
@@ -108,6 +109,16 @@ Hiçbir cihaz suite'i kendiliğinden çalışmaz: her biri bir değişkene bağl
 - iOS 27'de runner hazır olmalıdır, bir imzalama değişkeniyle ya da bir kez `appdyno ios build` ile. İkisi de yoksa telefon, üzerine hiçbir şey kurulmadan kullanılır.
 
 `--all-on` cihazın türünü kendisine verilen kimlikten alır ve ondan başka hiçbir şey istemez. Sahibi olduğunuz bir cihaza ulaşabilenleri çalıştırır, bu yüzden ona yalnızca kendi cihazınızı verin: suite'leri fixture'ı kurar, çökertir ve sıfırlar, bazıları da ayarları değiştirip geri koyar.
+
+### Bir kişinin kendi telefonu
+
+`--release-evidence` ile `--all-on`, bir telefonda kendi listesini, `scripts/device-suites.mjs` içindeki `ON_A_PHONE`'u çalıştırır: Android telefonda 19, iPhone'da 12 suite. Her biri yalnızca fixture'ı sürer. Hiçbiri başka bir uygulama açmaz; ana ekranı, kilit ekranını, panoyu ya da bir bildirimi okumaz; geri koymadığı bir ayarı değiştirmez. `phone-evidence.test.ts` bunu metinlerinde arar.
+
+- Yalnızca ulaşılan ve açık duran bir telefonda başlar: hiçbir tarama parola yazmaz.
+- Bir şey yüklenmeden önce `scripts/phone-found.mjs` telefonda hangi uygulamaların olduğunu okur. Liste bu Mac'te, `.ci` içinde kalır ve sonunda silinir.
+- Son suite'in ardından, önceden orada değillerse fixture'ı, runner'ı ve ajanın dosyalarını kaldırır, sonra kişinin her uygulamasını yeniden arar. Biri eksikse çalıştırma başarısız olur; bizimkilerden biri kaldıysa da öyle.
+- Android telefona fixture `manage_app install` ile yüklenir, çünkü bazı telefonlar adb bir şey yüklemeden önce ekranda sorar ve kendiliğinden hayır der.
+- Orada soak çalışmaz: yarım saatlik arızaların yeri bir emulator'dır.
 
 ### Hiçbir şey çalıştırmayan bir adım
 

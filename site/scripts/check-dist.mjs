@@ -177,6 +177,11 @@ for (const file of [
   'sitemap-index.xml',
   'llms.txt',
   'llms-full.txt',
+  // what a browser, a phone and a search engine ask for by name
+  'favicon.ico',
+  'apple-touch-icon.png',
+  'changelog.xml',
+  'tr/changelog.xml',
 ])
   if (!existsSync(join(dist, file))) problems.push(`${file} is missing`);
 

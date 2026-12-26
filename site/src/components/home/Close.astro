@@ -2,6 +2,8 @@
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { INSTALL, pathIn, type Lang } from '../../site.ts';
+import Cups from '../shop/Cups.astro';
+import Ask from '../site/Ask.astro';
 import Install from '../site/Install.astro';
 
 interface Props {
@@ -13,45 +15,77 @@ const { lang, t, h } = Astro.props;
 ---
 
 {/* The page's close: the one command again, then what to ask once it is in. */}
-<section class="section close">
+<section class="close">
   <div class="wrap inner">
     <h2 data-perch>{h.close.title}</h2>
-    <p class="sub">{h.close.sub}</p>
-    <div class="cmd"><Install t={t} command={INSTALL} /></div>
-    <p class="ask">“{h.close.ask}”</p>
-    <p class="go">
-      <a class="btn" href={pathIn(lang, '/start/')}>{t.nav.start}</a>
-      <a class="btn quiet" href={pathIn(lang, '/docs/')}>{t.nav.docs}</a>
-    </p>
+    {/* the shop's cups, on the edge of the page's foot */}
+    <div class="cups" aria-hidden="true"><Cups /><Cups /></div>
+    <div class="steps">
+      <p>{h.close.sub}</p>
+      <Install t={t} command={INSTALL} />
+      <div class="ask"><Ask t={t} text={h.close.ask} /></div>
+      <p><a href={pathIn(lang, '/start/')}>{t.nav.start}</a></p>
+    </div>
   </div>
 </section>
 
 <style>
+  .close {
+    padding-block: var(--section);
+    overflow: hidden;
+    background: var(--shop);
+    color: var(--shop-ink);
+  }
   .inner {
     display: grid;
-    justify-items: center;
-    text-align: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: start;
+    position: relative;
+  }
+  .cups {
+    position: absolute;
+    left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    bottom: calc(var(--section) * -1);
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .cups :global(svg) {
+    width: 60px;
+    height: 122px;
+  }
+  /* the second stack is two cups lower */
+  .cups :global(svg:last-child) {
+    margin-bottom: -30px;
+  }
+  h2 {
+    font-size: clamp(3rem, 1.6rem + 6vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+  .steps {
+    display: grid;
     gap: var(--s-4);
-  }
-  .sub {
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
     font-size: var(--t-lede);
-    max-width: 40rem;
-  }
-  .cmd {
-    width: min(100%, 30rem);
-    margin-top: var(--s-3);
-    text-align: left;
   }
   .ask {
-    color: var(--ink-3);
-    font-style: italic;
+    color: var(--shop-ink);
   }
-  .go {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--s-3);
-    margin-top: var(--s-3);
+  .close {
+    --focus: var(--shop-link);
+  }
+  a {
+    color: var(--shop-link);
+    font-weight: 700;
+  }
+  @media (max-width: 900px) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cups {
+      display: none;
+    }
   }
 </style>

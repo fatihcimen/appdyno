@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { JOB_IDS, SCREENS, STAGES, jobsOf, type Job } from '../src/components/playground/jobs.ts';
+import {
+  JOB_IDS,
+  SCREENS,
+  STAGES,
+  TOUCH,
+  jobsOf,
+  partsOf,
+  type Job,
+} from '../src/components/playground/jobs.ts';
 import { materialOf } from '../src/components/playground/material.ts';
 import { playground } from '../src/i18n/playground/index.ts';
 import { words } from '../src/i18n/index.ts';
@@ -90,4 +98,25 @@ test('the checkout plays the recorded calls, ending on the tap that took the app
   const calls = jobs.en[0]?.steps.flatMap((step) => step.lines ?? []).filter((line) => line.ms);
   assert.equal(calls?.at(-1)?.args, '{"selector":{"text":"Place order"}}');
   assert.equal(calls?.length, 8);
+});
+
+test('a tap is seen on the screen it is made on: its call before it, what came of it after', () => {
+  const place = jobs.en[0]?.steps.find((step) => step.tap === 'Place order');
+  assert.ok(place);
+  const { before, after } = partsOf(place);
+  assert.deepEqual(
+    before.map((line) => line.kind),
+    ['call'],
+  );
+  assert.deepEqual(
+    after.map((line) => line.kind),
+    ['bad'],
+  );
+  // a step with no tap has nothing to wait for
+  const open = jobs.en[0]?.steps.find((step) => step.stage === 'evidence');
+  assert.deepEqual(partsOf(open ?? { stage: 'open' }).after, []);
+  // and no step is over before its touch has been seen
+  for (const job of jobs.en)
+    for (const step of job.steps)
+      if (step.tap) assert.ok((step.wait ?? 0) >= TOUCH + 200, `${job.id}: ${step.tap}`);
 });

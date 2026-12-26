@@ -122,6 +122,16 @@ test('a tap on the dragon startles it into a hop, and the next one gets a breath
   assert.ok(deed && 'puff' in deed && !deed.aim);
 });
 
+test('something broke: it starts, then coughs smoke, even while it was busy, and once', () => {
+  const mind = new Mind(perch, traits());
+  mind.cheer(1);
+  mind.deeds.splice(0);
+  mind.gasp(1.1);
+  mind.gasp(1.2);
+  const deeds = live(mind, 1.1, 3).map(([, deed]) => deed);
+  assert.deepEqual(deeds, [{ hop: 2.2 }, { clip: 'takeoff' }, { puff: 'smoke' }]);
+});
+
 test('a number sent to a gauge: it runs there, waits for it to land, and breathes fire at it once', () => {
   const mind = new Mind(perch, traits());
   const aim = { x: 600, y: 470 };
