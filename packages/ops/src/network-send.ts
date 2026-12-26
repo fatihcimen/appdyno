@@ -15,6 +15,8 @@ import { reply, ToolError } from './tool.js';
 
 /** How long a request sent again waits for its answer, at the most, and how much of one is held: the rest is counted. */
 const SEND_MS = 30_000;
+/** How many this process has sent: each keeps what came in a file of its own, sent in one millisecond or not. */
+let sends = 0;
 const MOST_HELD = 4 * 1024 * 1024;
 /** Methods that change nothing on a server, by HTTP's word: sent again with nothing asked. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -272,7 +274,7 @@ export async function sendAgain(
   );
   const ms = Date.now() - started;
   // a row of its own, with no number of the app's: its own entry, after what the capture held
-  const folder = new Folder(dir, `${process.pid}-${started}`);
+  const folder = new Folder(dir, `${process.pid}-${started}-${++sends}`);
   const type = Object.entries(headers).find(([k]) => /^content-type$/i.test(k))?.[1];
   const request: Side = { headers, type, body, size: body?.length ?? 0 };
   const answered = !(sent instanceof Error);
@@ -288,7 +290,7 @@ export async function sendAgain(
       }
     : { headers: {}, size: 0 };
   const detail = c.bodies ? folder.keep(request, answer) : undefined;
-  folder.line({
+  const row = {
     at: Date.now(),
     method,
     url: url.href,
@@ -299,10 +301,14 @@ export async function sendAgain(
     ...(id !== undefined && { again: id }),
     ...(!answered && { error: sent.message }),
     ...(detail && { detail }),
-  });
-  const now: NetworkEntry | undefined = (await way.read(c.handle, true)).entries
-    .filter((x) => x.how === 'resent' && x.again === id)
-    .at(-1);
+  };
+  folder.line(row);
+  // by all its line says of it: another sent at the same time may have written its own since
+  const at = new Date(row.at).toISOString();
+  const now: NetworkEntry | undefined = (await way.read(c.handle, true)).entries.findLast(
+    (x) =>
+      x.how === 'resent' && x.again === id && x.at === at && x.url === row.url && x.ms === row.ms,
+  );
   const cookie = Object.keys(made.headers).some((k) => /^cookie$/i.test(k));
   const t = [
     `${id === undefined ? 'sent' : 'sent again'} from this Mac, not the device: ${clean(line(must(now, 'its row'), true))}`,

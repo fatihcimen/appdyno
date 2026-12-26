@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- `capture_network` `send`, and **Repeat** in the Network window, answer with the request they sent where several are sent at once, and each keeps its own answer. One could be told another's row and status, and two begun in the same millisecond kept one body between them.
 - Where appdyno's proxy can no longer read a WebSocket's frames, it lists what follows as one binary message, and a `check` with `absent` says that a message is no text. The messages up to there were taken for all there were, and the check passed.
 - On a connection that a capture passes on unread, as the app takes no certificate of it, a server's reset ends the app's connection and no more. The proxy wrote `502 Bad Gateway` into the open stream first, which the app read as a broken answer of its server.
 - A capture of an iPhone app with `via: trace` says that a body was not kept where Instruments shows none of it, with the size its headers give. It was taken for empty, and a `check` with `absent` of the HAR file saved of it passed.
