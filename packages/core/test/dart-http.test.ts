@@ -120,17 +120,24 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     expect(e).toMatchObject({ id: 0, status: 200, inFlight: true });
   });
 
-  it('give all of a long body the app sent, and the first 64 kB of an answer', async () => {
+  it('give all of a long body, sent or answered, to 4 MB', async () => {
     const one = recorded('getHttpProfileRequest-1') as { result: Record<string, unknown> };
     const long = JSON.stringify({ pad: 'x'.repeat(200_000), attempt: 2 });
-    const bytes = [...Buffer.from(long)];
+    const longer = 'y'.repeat(4 * 1024 * 1024 + 9);
     const { http } = await served({
-      whole: { ...one, result: { ...one.result, requestBody: bytes, responseBody: bytes } },
+      whole: {
+        ...one,
+        result: {
+          ...one.result,
+          requestBody: [...Buffer.from(long)],
+          responseBody: [...Buffer.from(longer)],
+        },
+      },
     });
     const d = await http.detail(BODIES, 1);
     expect(d?.requestBody).toBe(long);
-    expect(d?.responseBody).toBe(long.slice(0, 64 * 1024));
-    expect([d?.requestBodySize, d?.responseBodySize]).toEqual([long.length, long.length]);
+    expect(d?.responseBody).toBe(longer.slice(0, 4 * 1024 * 1024));
+    expect([d?.requestBodySize, d?.responseBodySize]).toEqual([long.length, longer.length]);
   });
 
   it('give one whole: its headers both ways, its text bodies and when each phase came', async () => {

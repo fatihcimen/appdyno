@@ -1,8 +1,8 @@
-import { BODY_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { jsonOf } from '@appdyno/flows';
 import {
   cleanHeaders,
-  detailLines,
+  isCut,
   messagesTold,
   redactNetwork,
   sentBody,
@@ -53,9 +53,12 @@ function compared(
   };
 }
 
-/** A long body an app sent, which is kept whole, as the window draws one: as much of it as of an answer. */
-const drawn = (text: string) =>
-  text.length > BODY_CAP ? text.slice(0, BODY_CAP).replace(/[\uD800-\uDBFF]$/, '') : text;
+/** How much of a body was kept, in bytes, where that is a part: a window says so by its size, as a cut JSON reads broken. */
+function partKept(key: 'request' | 'response', body: string | undefined, size: number | undefined) {
+  return body !== undefined && isCut(body, size)
+    ? { [`${key}BodyKept`]: Buffer.byteLength(body) }
+    : {};
+}
 
 /**
  * One request in its parts, for a window to set out and name in its own language: what the list says of it, what
@@ -83,10 +86,12 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
   ...(d && {
     requestHeaders: cleanHeaders(show, d.requestHeaders),
     responseHeaders: cleanHeaders(show, d.responseHeaders),
-    ...(d.requestBody !== undefined && { requestBody: drawn(show(d.requestBody)) }),
+    ...(d.requestBody !== undefined && { requestBody: show(d.requestBody) }),
     ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
+    ...partKept('request', d.requestBody, d.requestBodySize),
     ...(d.responseBody !== undefined && { responseBody: show(d.responseBody) }),
     ...(d.responseBodySize !== undefined && { responseBodySize: d.responseBodySize }),
+    ...partKept('response', d.responseBody, d.responseBodySize),
     // a picture is a person's to see, drawn in their window alone
     ...(d.requestImage !== undefined && { requestImage: d.requestImage }),
     ...(d.responseImage !== undefined && { responseImage: d.responseImage }),
@@ -126,7 +131,6 @@ export function networkShows(
     tell({
       detail: {
         id,
-        lines: detailLines(shown, detail, show),
         ...parts(shown, detail, show),
         ...more,
       },

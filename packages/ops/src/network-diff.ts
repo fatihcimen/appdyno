@@ -3,6 +3,7 @@ import { exactJsonOf, isExact, type PathKey } from '@appdyno/flows';
 import { cut, isObject, shown, SIDES, VALUE_CHARS, type Clean } from './network-body.js';
 import { bodyOf, type Side } from './network-has.js';
 import { cleanHeaders } from './network-har.js';
+import { isCut } from './network-kept.js';
 
 /** The lines a comparison gives: the rest are counted. */
 const MAX_DIFFS = 20;
@@ -150,8 +151,7 @@ function compared(was: Whole, now: Whole, clean: Clean) {
     }
     const sizes: Bodies['sizes'] = [sizeOf(was.d, side), sizeOf(now.d, side)];
     const unlike = a !== b || (sizes[0] ?? 0) !== (sizes[1] ?? 0);
-    if (unlike || (sizes[0] ?? 0) > Buffer.byteLength(a ?? ''))
-      bodies.push({ side, unlike, was: a, now: b, sizes });
+    if (unlike || isCut(a ?? '', sizes[0])) bodies.push({ side, unlike, was: a, now: b, sizes });
   }
   return { places, bodies };
 }
@@ -162,9 +162,12 @@ function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
     text === undefined ? 'none' : `${text.length} characters`;
   if (was !== now) return `${side} body: differs, ${chars(was)} → ${chars(now)}, not both JSON`;
   if (unlike) return `${side} body: differs, ${a} B → ${b} B, past what was kept`;
-  return was === undefined
-    ? `${side} body: no text of its ${a} B was kept, so it is not compared`
-    : `${side} body: the first ${Buffer.byteLength(was)} of ${a} B were kept, the rest is not compared`;
+  if (was === undefined)
+    return `${side} body: no text of its ${a} B was kept, so it is not compared`;
+  const kept = Buffer.byteLength(was);
+  return a > kept
+    ? `${side} body: the first ${kept} of ${a} B were kept, the rest is not compared`
+    : `${side} body: the first ${kept} B were kept of what ${a} B compressed open to, the rest is not compared`;
 }
 
 /** The headers of one side that differ by name in any case, each value as it may be shown, and which always do. */
