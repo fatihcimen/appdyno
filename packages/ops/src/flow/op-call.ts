@@ -7,6 +7,7 @@ import { HAR_DIR } from '../network-save.js';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
 import { HIDE_KEYBOARD } from '../touch.js';
+import { atMost } from './long-wait.js';
 import { projectRoot } from './prepare.js';
 import { defined } from './shared.js';
 
@@ -226,7 +227,7 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
         {
           ...target,
           ...(a.gone === true && { check: 'absent' }),
-          timeoutMs: a.timeoutMs ?? REPLAY_WAIT_MS,
+          timeoutMs: atMost(Number(a.timeoutMs ?? REPLAY_WAIT_MS)),
         },
       ];
     case 'assert':
@@ -235,7 +236,7 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
         {
           ...target,
           ...defined({ check: a.check, equals: a.equals, expect: a.expect }),
-          timeoutMs: a.timeoutMs ?? REPLAY_WAIT_MS,
+          timeoutMs: atMost(Number(a.timeoutMs ?? REPLAY_WAIT_MS)),
         },
       ];
     case 'open_link':
