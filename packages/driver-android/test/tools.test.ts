@@ -94,7 +94,7 @@ describe('the trace processor, fetched on first need', () => {
     for (const { notes } of [a, b]) {
       expect(notes).toHaveLength(1);
       expect(notes[0]).toMatch(
-        /^fetched Perfetto's trace processor v59\.1 \(0\.0 MB\) in \d+\.\d s, once/,
+        /^fetched Perfetto's trace processor v60\.0 \(0\.0 MB\) in \d+\.\d s, once/,
       );
     }
     expect(await noting(traceProcessor)).toEqual({ value: bin, notes: [] });
@@ -190,7 +190,7 @@ describe('adb, from Google', () => {
     for (const [build, zip] of Object.entries(zips)) {
       const os = build.split('-')[0] ?? '';
       expect(zip?.url).toBe(
-        `https://dl.google.com/android/repository/platform-tools_r37.0.1-${os}.zip`,
+        `https://dl.google.com/android/repository/platform-tools_r37.0.3-${os}.zip`,
       );
       expect(zip?.sha256).toMatch(/^[0-9a-f]{64}$/);
     }
