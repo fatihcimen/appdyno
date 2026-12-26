@@ -55,6 +55,32 @@ export function jsonOf(body: string | undefined): { value: unknown } | undefined
   }
 }
 
+/** What Node's JSON does beside what its types say: a number as the text it was written as, read and written so. */
+const own = JSON as unknown as {
+  rawJSON: (text: string) => object;
+  isRawJSON: (v: unknown) => boolean;
+};
+
+/** Whether a value `exactJsonOf` read is a number kept by its digits: `JSON.stringify` writes it as they were. */
+export const isExact = (v: unknown) => own.isRawJSON(v);
+
+/**
+ * A body read as JSON, to compare or to write again: a number that a double would write in another way, as an id of 19
+ * digits, is kept by its digits. Nothing where it is no JSON.
+ */
+export function exactJsonOf(body: string | undefined): { value: unknown } | undefined {
+  if (body === undefined) return undefined;
+  const digits = (_: string, v: unknown, at?: { source?: string }) =>
+    typeof v === 'number' && at?.source !== undefined && at.source !== String(v)
+      ? own.rawJSON(at.source)
+      : v;
+  try {
+    return { value: JSON.parse(body, digits) as unknown };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Whether a body holds what was asked of it. */
 export const bodyHas = (body: string | undefined, m: BodyMatch): boolean =>
   bodyHolds(body, m.path ? jsonOf(body) : undefined, m);
