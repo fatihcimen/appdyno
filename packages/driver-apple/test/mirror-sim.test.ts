@@ -1,10 +1,14 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hostCan, decodePng, encodePng, must } from '@appdyno/core';
+import { hostCan, decodePng, encodePng, inCall, must } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Simctl } from '../src/simctl.js';
 import { HelperProcess, HID_FIRST_ANSWER_MS } from '../src/simhelper.js';
 import { onSurface, SimulatorMirror, turnsOf } from '../src/mirror-sim.js';
+import { LEAN_LISTS } from '../src/lean-list.js';
+import { launchdFiles } from '../src/sim-lean.js';
 import { foldSent, SimulatorFold } from '../src/sim-fold.js';
 import { hidKey, HID_MODIFIERS, usageOf } from '../src/simtouch.js';
 
@@ -220,6 +224,37 @@ describe('a simulator mirror', () => {
       { op: 'crown', delta: -20, count: 5 },
       { op: 'crown', delta: 20, count: 5 },
     ]);
+  });
+
+  it('says as Siri is pressed that it is off there, to the call and to the window, with the way back', async () => {
+    const siri = LEAN_LISTS[27]?.off.find((g) => g.id === 'siri')?.jobs ?? [];
+    const was = launchdFiles.folder;
+    launchdFiles.folder = mkdtempSync(join(tmpdir(), 'appdyno-siri-launchd-'));
+    const store = join(launchdFiles.folder, `com.apple.CoreSimulator.SimDevice.${UDID}`);
+    const press = async () => {
+      const { mirror, calls } = setup();
+      const [notes, told] = [[] as string[], [] as unknown[]];
+      await mirror.open(undefined, undefined, (m) => told.push(m));
+      await inCall({ notes }, () => mirror.input({ kind: 'button', name: 'siri' }));
+      await mirror.close();
+      // it is pressed all the same, as a person would
+      expect(calls.some((c) => c.op === 'key' || c.op === 'keyState')).toBe(true);
+      return { notes, told };
+    };
+    try {
+      expect((await press()).notes).toEqual([]);
+      mkdirSync(store, { mode: 0o700 });
+      writeFileSync(
+        join(store, 'disabled.plist'),
+        `<plist version="1.0"><dict>${siri.map((j) => `<key>${j}</key><true/>`).join('')}</dict></plist>`,
+      );
+      const text = `this simulator's Siri is off, so it does not answer: appdyno simulator features ${UDID} --on siri turns that on from its next boot`;
+      const { notes, told } = await press();
+      expect(notes).toEqual([text]);
+      expect(told).toContainEqual({ op: 'note', text });
+    } finally {
+      launchdFiles.folder = was;
+    }
   });
 
   it('closes what it started; twice is once', async () => {

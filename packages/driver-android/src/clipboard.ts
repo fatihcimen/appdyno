@@ -1,4 +1,6 @@
 import { DeviceError, type ActParams, type Method } from '@appdyno/protocol';
+import { avdDir } from './avds.js';
+import { canBeLean } from './emulator-lean.js';
 import { defaultArgs } from './emulators.js';
 import { processes, qemuOn } from './emulator-processes.js';
 
@@ -32,6 +34,16 @@ const avdOn = (listed: string, serial: string) => {
   const line = qemuOn(listed, serial);
   return line && /\s-avd (\S+)/.exec(line)?.[1];
 };
+
+/** The command that takes the window of an emulator that has one here from its next start; none for an AVD that keeps it. */
+function windowOff(listed: string) {
+  const avd = listed
+    .split('\n')
+    .flatMap((l) => (WINDOWED.test(l) ? (/\s-avd (\S+)/.exec(l)?.[1] ?? []) : []))[0];
+  return avd && canBeLean(avdDir(), avd)
+    ? `appdyno emulator features ${avd} --off window`
+    : undefined;
+}
 
 const TYPE_IT = 'type the text into its field instead';
 /** What a refusal says while it may be shared, by what was asked, with what to do instead. */
@@ -68,9 +80,10 @@ export async function keepOffTheMac(serial: string, method: Method, params: unkn
   const [what, hint] = SHARED[asked];
   // the variable replaces the defaults: those of its AVD go in it too, as GuestAngle's, or it would boot without them
   const args = ['-no-window', ...defaultArgs(avdOn(listed, serial) ?? '')].join(' ');
+  const lean = windowOff(listed);
   throw new DeviceError(
     'UNSUPPORTED',
     `an emulator with a window shares its clipboard with this Mac's, so ${what}: one started with -no-window shares none`,
-    `${hint}, or start the emulator with -no-window (APPDYNO_EMULATOR_ARGS="${args}")`,
+    `${hint}, or start the emulator with -no-window (${lean ? `${lean}, or ` : ''}APPDYNO_EMULATOR_ARGS="${args}")`,
   );
 }

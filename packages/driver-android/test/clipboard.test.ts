@@ -133,6 +133,15 @@ describe("a refusal's way out, an emulator started with -no-window", () => {
     );
   });
 
+  it('names the command that takes the window away, for an AVD that can start without one', async () => {
+    avdOf('system-images/android-36/google_apis/arm64-v8a/');
+    expect(await hint()).toContain(
+      'start the emulator with -no-window (appdyno emulator features Pixel_9 --off window, or APPDYNO_EMULATOR_ARGS="',
+    );
+    avdOf('system-images/android-35/google_apis/arm64-v8a/');
+    expect(await hint()).toContain('with -no-window (APPDYNO_EMULATOR_ARGS="');
+  });
+
   it('names no GuestAngle for an AVD that boots without it', async () => {
     avdOf('system-images/android-36/google_apis/arm64-v8a/');
     expect(await hint()).toContain(

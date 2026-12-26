@@ -13,11 +13,13 @@ import {
   type ViewerOrder,
   imageSize,
   must,
+  noteInAnswer,
 } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage } from '@appdyno/protocol';
 import { applePress } from './mirror-press.js';
 import { LAST_SHOWN, onFoldSent, ShownDisplay, simDisplays } from './sim-fold.js';
 import { KEYBOARD_MS, KeyRuns } from './sim-keyboard.js';
+import { offNote } from './sim-lean.js';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { HID_FIRST_ANSWER_MS, startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
 import { crownRequest, usageOf } from './simtouch.js';
@@ -276,6 +278,7 @@ export class SimulatorMirror implements Mirror {
         await this.type(e.s);
         return;
       case 'button': {
+        if (e.name === 'siri') this.siriOff();
         if (await applePress(e.name, (next) => this.input(next))) return;
         const key = KEY_USAGES[e.name as Key];
         // a watch's crown, pressed or turned
@@ -283,6 +286,15 @@ export class SimulatorMirror implements Mirror {
         if (crown) await this.call(crown);
       }
     }
+  }
+
+  /** Siri is pressed all the same, as a person would; where it is off, nothing comes of it, and who pressed it is told. */
+  private siriOff() {
+    const said = 'Siri is off, so it does not answer';
+    const off = offNote(this.udid, 'siri', 'com.apple.assistant_service', said);
+    if (!off) return;
+    noteInAnswer(off);
+    this.say(off);
   }
 
   /** Lossless and at once, where the runner's would first have to be built; `maxPx`: its long side at most that. */
