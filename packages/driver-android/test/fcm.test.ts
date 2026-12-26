@@ -108,7 +108,7 @@ describe('a message to FCM', () => {
     const down = vi.fn(() =>
       Promise.reject(Object.assign(new Error(`failed with ${TOKEN}`), { name: 'TypeError' })),
     );
-    const e = await sendFcm(fcmRequest('p', TOKEN, {}, 'SECRETJWT'), down as never).catch(
+    const e = await sendFcm(fcmRequest('p', TOKEN, {}, 'SECRETJWT'), down).catch(
       (x: unknown) => x,
     );
     expect(String(e)).toContain('FCM was not reached');
