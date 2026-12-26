@@ -34,7 +34,7 @@ function tapScreenOp(ctx: ServerContext, { one }: Steps) {
     name: 'tap_screen',
     title: 'Tap',
     description:
-      'Tap a target in place: ref, else selector, else x,y. count: 2 is a double tap; holdMs: a long press. A moving finger: swipe_screen; a system alert: answer_alert. Returns the screen after. Several matches refuse, listing refs; no match waits briefly, then refuses with the nearest labels.',
+      'Tap, double tap or long press a target: ref, else selector, else x,y. Swipe, scroll, drag: swipe_screen; a system alert: answer_alert. Several matches are refused with their refs. Returns the screen after.',
     words: {
       ...AIM,
       count: '2: a double tap',
@@ -109,7 +109,7 @@ function swipeScreenOp(
     name: 'swipe_screen',
     title: 'Swipe, scroll, drag, pinch',
     description:
-      "Swipe, scroll to an element, drag, pinch or draw a gesture. Give one of five: direction, a single swipe; until, swipes until that element shows, the way to reach a row off the screen; to, drags the target there with no flick; scale, a pinch; pointers, free paths. direction and to begin at the target (ref, else selector, else x,y); direction with none, at the middle. A touch in place is tap_screen's. Returns the screen after; until fails with NOT_FOUND at the list's end or after maxSwipes.",
+      'Swipe, scroll to an element, drag, pinch or draw. Give one: direction, a single swipe; until, swipes until that element shows; to, drags there; scale, a pinch; pointers, free paths. Starts at ref, else selector, else x,y, else the middle. A touch in place: tap_screen. Returns the screen after.',
     words: {
       ...AIM,
       direction: 'of the finger: up shows what is below',
@@ -162,7 +162,7 @@ function typeTextOp(ctx: ServerContext, { one }: Steps) {
   return defineOp({
     name: 'type_text',
     title: 'Type text',
-    description: `Type up to ${MAX_TYPED} characters of Unicode text into the focused field, or into a target, which is tapped and focused first: ref, else selector, else x,y. With no target and no field in focus it fails with NO_FOCUS. The text is added to what the field holds, unless replace: true. For one key, a shortcut, or to close the keyboard, use press_key. Returns the screen after.`,
+    description: `Type up to ${MAX_TYPED} characters of text into the focused field, or a target, focused first: ref, else selector, else x,y. It adds to the field unless replace. A key, or to close the keyboard: press_key. Returns the screen after.`,
     words: {
       ...AIM,
       text: 'at most 500 characters',
@@ -201,7 +201,7 @@ function pressKeyOp(
   return defineOp({
     name: 'press_key',
     title: 'Press key',
-    description: `Press a key or button: back, home, enter, delete, tab, escape, space, arrow_up/down/left/right, app_switch, volume_up/down, mute, siri, power, lock; or a letter or digit, held keys first, as command+a (Android: Ctrl). ${HIDE_KEYBOARD} closes the on-screen keyboard. control_center, notification_center and spotlight open those; home closes them. A watch takes crown, crown_up/down. power and lock may turn the screen off. Words are type_text's, a control on the screen tap_screen's. Returns the screen after.`,
+    description: `Press a key or button: back, home, enter, delete, tab, escape, arrow_down, volume_up, power, app_switch, notification_center, a letter. ${HIDE_KEYBOARD} closes the keyboard; a wrong key is told them all. Text: type_text; a control on the screen: tap_screen. Returns the screen after.`,
     words: {
       key: 'one name, or held keys and one: command+shift+z',
       count: 'how many times, 1 to 100',
@@ -255,7 +255,7 @@ function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
     name: 'answer_alert',
     title: 'System alert',
     description:
-      "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. No answer: its text and buttons, or that none is open. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
+      "Read or answer the open system alert, as a permission prompt; an app's own dialog: tap_screen. No answer reads its text and buttons. Returns the screen after.",
     words: {
       answer: "a button's label, allow or deny; none: read it",
     },

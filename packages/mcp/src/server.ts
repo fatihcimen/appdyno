@@ -17,7 +17,7 @@ import {
   argumentsFor,
   CALL_MS,
   inCall,
-  inputSchemaOf,
+  listedSchemaOf,
   refusalText,
   RENAMED_NAMES,
   renamedHint,
@@ -89,9 +89,8 @@ export const structuredOf = ({ blocks, data }: ToolResult): Record<string, unkno
 
 /**
  * A JSON schema without what every tool would repeat: arguments are checked strictly when they arrive. An argument many
- * tools share keeps its words and its default on each of them.
+ * tools share keeps its default on each of them.
  */
-// a client may not hand the server's instructions to its model, and a reader may weigh one tool alone
 function slim(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(slim);
   if (typeof schema !== 'object' || schema === null) return schema;
@@ -209,7 +208,7 @@ export function createServer(
       name: op.name,
       title: op.title,
       description: op.description,
-      inputSchema: slim(inputSchemaOf(op)) as ReturnType<typeof inputSchemaOf>,
+      inputSchema: slim(listedSchemaOf(op)) as ReturnType<typeof listedSchemaOf>,
       annotations: op.annotations,
     })),
   }));

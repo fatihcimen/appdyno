@@ -227,7 +227,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open a deep link, universal link, App Link or web URL, or a page of Settings. Give one of url, settings or links. Use it to reach a screen without tapping there; an app's first screen is launch_app's. The selected app takes it if it can, else a web link goes to the browser. An unknown scheme or a link that calls a number asks the person first. links opens nothing: it lists the links an app takes. Returns the screen after, or that list; fails with NOT_FOUND when no app opens the link.",
+        "Open a deep link, universal link, App Link or web URL, or a page of Settings, to reach a screen without tapping there; an app's first screen: launch_app. An unknown scheme or a phone call asks the person. Returns the screen after.",
       words: LINK_WORDS,
       input: z
         .object({
@@ -356,7 +356,7 @@ function launchOp(
     name: 'launch_app',
     title: 'Launch app',
     description:
-      "Launch an app by its id, or the name manage_app list gives. One that runs comes to the front on the screen it was on. restart: true ends it first, so it starts on its first screen and what it held only in memory is lost; its saved data stays. args, env, language and probe start it fresh too. A screen by its link is open_link's; to stop or install an app, manage_app. Returns the screen once the app is in front and still; fails with NOT_FOUND if it is not installed.",
+      'Launch an app by id or name. One that runs comes to the front as it was; restart, args, env and language end it first, and only what was in memory is lost. A screen by its link: open_link; stop, install, reset: manage_app. Returns the screen once still.',
     words: {
       restart: 'end it first if it runs, start it fresh',
       args: 'launch arguments; Android: key=value extras',

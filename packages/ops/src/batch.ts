@@ -137,7 +137,7 @@ function planned(
     throw fail(
       z.prettifyError(p.error),
       // a selector's words at the top: shown where they go
-      inSelector(op.input, shown, p.error.issues) ?? argumentsHint(p.error.issues),
+      inSelector(op.input, shown, p.error.issues) ?? argumentsHint(p.error.issues, op.input),
     );
   const ownRead = 'read' in args;
   const { read, device, ...touch } = p.data as { read?: ReadMode; device?: string } & Record<
@@ -222,7 +222,7 @@ export function stepsOp(
   return defineOp({
     name: 'run_steps',
     title: 'Run steps',
-    description: `Run several known actions as one call, which saves a round trip for each: at most ${MAX_STEPS}, each another tool's call. Use it when no answer is needed to choose the next step; a test to keep and replay is run_flow's. All steps are checked before the first acts. The first failure stops the run, saying why; the steps before it stand. Returns each step's answer, images too, and the screen after the last; another step shows it only with its own read.`,
+    description: `Run several known actions in one call, at most ${MAX_STEPS}, where no answer is needed to choose the next. A test to keep: run_flow. All are checked before the first acts; the first failure stops the rest, what ran stands. Returns each step's answer and the screen after the last.`,
     words: {
       steps:
         'each { tool, ...its arguments }, as { tool: tap_screen, selector: { text: OK } }, or { tool: wait, ms }; not run_steps or run_flow',

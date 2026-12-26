@@ -81,7 +81,7 @@ export function handoffOps(ctx: ServerContext) {
       name: 'ask_person',
       title: 'Ask the person',
       description:
-        'Ask your person to do what no tool can (Face ID, a passcode not saved) and wait until they say done or, with no window, the screen changes. A system alert: answer_alert. They see reason on this Mac, in the live window or a notification. Returns when done, or no answer at timeoutS; a TIMEOUT before that: call again, it waits on.',
+        'Ask your person to do what no tool can, as Face ID on a phone or a passcode, and wait until done. They read reason on this Mac. A system alert: answer_alert. On TIMEOUT call again: it waits on. Returns when done or unanswered.',
       words: {
         reason: 'what to do, as they read it',
         timeoutS: 'seconds to wait, 1 to 3600',

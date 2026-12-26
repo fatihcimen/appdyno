@@ -801,16 +801,26 @@ A client reads the whole list of tools in every session. `--toolsets`, or `APPDY
 appdyno mcp --toolsets core,network,perf
 ```
 
-The sizes are characters of the list a client is sent; the whole list is 48,056.
+The sizes are characters of the list a client is sent; the whole list is 36,712.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 16,392 |
-| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 5,522  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 6,636  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 9,009  |
-| `network`  | `capture_network`                                                                                                                                                                               | 4,296  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 6,256  |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12,561 |
+| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,824  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5,149  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7,215  |
+| `network`  | `capture_network`                                                                                                                                                                               | 3,116  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,902  |
+
+The whole list is about 8,800 tokens, counted with the open `o200k_base` tokenizer. A model is given about 8,300 of them: titles and hints are for the client and the person. Some clients load less: the tools' names and the server's instructions first, and a tool's words when they look for one.
+
+The list says of each argument, in a few words, what its name does not. The rest is said where it is asked for:
+
+- `appdyno <command> --help` has each argument in full.
+- An argument in the wrong form is refused with its full words.
+- A wrong word, as a condition's value or a key, is refused with those that are taken.
+
+The groups are chosen when the server starts, not while it runs. MCP's 2026-07-28 revision asks for the same tools on every connection, and not every client reads a list that changed.
 
 A group is a shorter list, not a permission: those are the server's `--allow-` flags. The command line, the library and `run_steps` reach every tool, whatever is listed.
 

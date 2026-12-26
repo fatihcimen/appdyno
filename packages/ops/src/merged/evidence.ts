@@ -12,7 +12,7 @@ export const readLogs = ({
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read what the app left when it misbehaved, as after a crash, a freeze or a failed step: its log (logcat on Android), its crash, ANR and exit reports, or the notifications it posted, by source. The log holds the app's own lines since the last action, newest last, with secrets hidden; since reaches further back. A crash is a bounded summary with the path of its whole report. What is on the screen is read_screen's, its web requests capture_network's. Returns the lines or reports.",
+      "Read what an app left when it misbehaved: its log (logcat), its crash, ANR and exit reports, or notifications it posted (Android), by source. The log is its own since the last action, newest last. On the screen: read_screen; its requests: capture_network. Returns lines, or a crash's summary and its report's path.",
     words: {
       source: 'app: the log; crashes: with ANRs, exits; notifications: Android',
       level: 'the log: this level and worse',
@@ -53,7 +53,7 @@ export const checkScreen = ({
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      "Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression against a saved image, or its differences from a Figma frame. One element is check_element's, reading it read_screen's. It touches nothing in the app; a device setting an audit changes is put back, and it writes files only for a baseline or with dir. Returns what fails, what a person must judge and what was not tested, or what differs; visual fails with CHECK_FAILED past tolerance.",
+      'Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression against a saved image, or differences from a Figma frame. One element: check_element. Touches nothing in the app; a baseline or dir writes files. Returns what fails, what a person must judge and what was not tested.',
     words: {
       check:
         'accessibility_baseline: write findings to baseline as known; visual_baseline: save the image visual compares; design: a Figma frame',
@@ -119,7 +119,7 @@ export const recordSession = ({
     name: 'record_session',
     title: 'Video and report',
     description:
-      'Keep evidence as files: a video of the screen, a test report, a timeline, or the last seconds before a crash, by kind, for a person to see. Call start, do the steps, then stop; what came before start is not in it, and a stop with none started fails. One video runs at a time on a device. Secrets are hidden in text, not in pictures. For one image use take_screenshot, for a test to replay run_flow. Returns the files, in a place it names unless file or dir says.',
+      'Keep evidence as files for a person: a video of the screen, a test report, the last seconds before a crash. start, do the steps, stop: nothing from before is in it. Secrets are hidden in text, not in pictures. One image: take_screenshot; a test to replay: run_flow. Returns the files.',
     words: {
       kind: 'report: a page of steps, video, logs, crashes; timeline: video, touches, frames, requests, log on one clock; flight: the last seconds, kept on a crash or stall, or now by write; measure: crashes, spans, busy time as tests run; bug: write, a problem report, never sent',
       action: 'write: a report so far, the flight now, a bug',

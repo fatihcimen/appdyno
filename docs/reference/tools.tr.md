@@ -801,16 +801,26 @@ Bir istemci her oturumda bütün araç listesini okur. `--toolsets` ya da ortam�
 appdyno mcp --toolsets core,network,perf
 ```
 
-Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 48.056 karakterdir.
+Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 36.712 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 16.392 |
-| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 5.522  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 6.636  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 9.009  |
-| `network`  | `capture_network`                                                                                                                                                                               | 4.296  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 6.256  |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12.561 |
+| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.824  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5.149  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7.215  |
+| `network`  | `capture_network`                                                                                                                                                                               | 3.116  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.902  |
+
+Listenin tümü, açık `o200k_base` tokenizer'ıyla sayıldığında yaklaşık 8.800 token'dır. Bunun yaklaşık 8.300'ü modele verilir: başlıklar ve ipuçları istemci ve kişi içindir. Bazı istemciler daha azını yükler: önce araçların adlarını ve sunucunun yönergelerini, bir aracın sözlerini ise onu ararken okurlar.
+
+Liste, her argümanın adının söylemediğini birkaç sözcükle söyler. Gerisi sorulduğu yerdedir:
+
+- `appdyno <command> --help` her argümanı tam olarak anlatır.
+- Yanlış biçimde verilen bir argüman, tam açıklamasıyla reddedilir.
+- Bir koşulun değeri ya da bir tuş gibi yanlış bir sözcük, kabul edilenler sayılarak reddedilir.
+
+Gruplar sunucu çalışırken değil, başlarken seçilir. MCP'nin 2026-07-28 sürümü her bağlantıda aynı araçları ister ve değişen bir listeyi her istemci okumaz.
 
 Bir grup daha kısa bir listedir, bir izin değil: izinler sunucunun `--allow-` bayraklarıdır. Komut satırı, kütüphane ve `run_steps`, listede ne olursa olsun her araca ulaşır.
 

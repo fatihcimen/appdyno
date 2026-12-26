@@ -135,7 +135,7 @@ export function diffText(
   if (n === 0) return `${UNCHANGED} (${total} elements)`;
   if (n >= Math.max(4, total * 0.6)) return undefined;
   return [
-    `screen changed: +${d.added.length} -${d.removed.length} ~${d.changed.length} (${total} elements; ref role "label" x,y flags)`,
+    `screen changed: +${d.added.length} -${d.removed.length} ~${d.changed.length} (${total} elements)`,
     ...d.added.map((e) => `+ ${elementLine(e, clean)}`),
     ...d.removed.map((e) => `- ${e.ref} ${quoted(shownLabel(e, clean))}`),
     ...d.changed.map(
