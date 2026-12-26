@@ -33,6 +33,8 @@ export async function connect(
     /** The serial a phone found on the network has on its cable. */
     onCable?: DeviceProvider['onCable'];
     defaults?: ConstructorParameters<typeof ServerContext>[2];
+    /** What the person says to each question. */
+    answer?: Parameters<typeof linkedClient>[2];
   } = {},
 ) {
   const provider: DeviceProvider = {
@@ -51,7 +53,7 @@ export async function connect(
       ...o.defaults,
     },
   );
-  const client = await linkedClient(ctx);
+  const client = await linkedClient(ctx, undefined, o.answer);
   const call = async <N extends OpName>(name: N, args: Record<string, unknown> = {}) => {
     const r = (await client.callTool({ name, arguments: args })) as Result;
     const text = r.content.map((c) => c.text ?? '').join('\n');

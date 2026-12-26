@@ -55,6 +55,34 @@ export function xcodeInUse(): { dir: string; version: string } | undefined {
   return dir ? { dir, version: versionOf(dir) } : undefined;
 }
 
+const major = (version: string) => parseInt(version, 10);
+
+/** The newest installed Xcode that knows this iOS: none where each is older. */
+const fitting = (runtime: string, installed: { dir: string; version: string }[]) =>
+  installed
+    .filter((x) => major(x.version) >= major(runtime))
+    .toSorted((a, b) => a.version.localeCompare(b.version, undefined, { numeric: true }))
+    .at(-1);
+
+/**
+ * The Xcode whose debugger reads a simulator's app: the one in use, unless it is older than the simulator's iOS and one
+ * as new is installed. Xcode 26.5's had not attached on iOS 27.2 after 90 s, reading the symbols of a system it does not
+ * know, where 27.2's took 20 on the same busy Mac. `late`: what to say where that comes to nothing, with none as new.
+ */
+export function xcodeToDebug(
+  inUse: { dir: string; version: string },
+  runtime: string,
+  installed: { dir: string; version: string }[],
+): { dir: string; late?: string } {
+  if (!(major(inUse.version) < major(runtime))) return { dir: inUse.dir };
+  const fit = fitting(runtime, installed);
+  if (fit) return { dir: fit.dir };
+  return {
+    dir: inUse.dir,
+    late: `Xcode ${inUse.version}'s debugger is older than this simulator's iOS ${runtime}, and slow there: install Xcode ${String(major(runtime))} or newer, which need not be the one in use`,
+  };
+}
+
 /**
  * What to say where Xcode's tools hung on a simulator whose iOS is newer than that Xcode, as Xcode 26.5's trace tool
  * never begins a recording on iOS 27.2 where 27.2's records in seconds: the Xcode in use, the runtime, and the
@@ -65,12 +93,8 @@ export function olderXcodeHint(
   runtime: string,
   installed: { dir: string; version: string }[],
 ): string | undefined {
-  const major = (v: string) => parseInt(v, 10);
   if (!(major(xcode.version) < major(runtime))) return undefined;
-  const fit = installed
-    .filter((x) => major(x.version) >= major(runtime))
-    .toSorted((a, b) => a.version.localeCompare(b.version, undefined, { numeric: true }))
-    .at(-1);
+  const fit = fitting(runtime, installed);
   const then = fit
     ? `set DEVELOPER_DIR=${fit.dir} (Xcode ${fit.version}) where appdyno runs, or select it with xcode-select, then`
     : `install Xcode ${String(major(runtime))} or newer, then`;

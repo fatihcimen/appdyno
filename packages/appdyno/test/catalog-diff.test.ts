@@ -40,7 +40,7 @@ describe("the tools' catalog, by the reference's table", () => {
 
   it('reads the page as it stands: every tool, and no input it cannot read', () => {
     const words = [...catalogOf(readFileSync(join(root, 'docs/reference/tools.md'), 'utf8'))];
-    expect(words.filter((w) => !w.includes('.'))).toHaveLength(28);
+    expect(words.filter((w) => !w.includes('.'))).toHaveLength(29);
     expect(words.filter((w) => w.includes(':'))).toEqual([]);
     expect(words).toContain('inspect_app.action=web_eval');
   });

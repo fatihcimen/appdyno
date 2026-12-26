@@ -6,6 +6,7 @@
 
 ### Added
 
+- A debugger, `debug_app` and `appdyno debug`, with no Xcode open. `stacks` says what each thread of the running app does, by function, file and line, and for a hang the line the main thread is held in. `break Cart.swift:31`, a function's name or `throw` stops the app there, and the tap that meets it answers with the stack and the variables; a crash is caught at its line. Then `variables`, `evaluate`, `over`, `into`, `out` and `continue`. While the app stands still other calls are refused at once with `APP_STOPPED`, and it always runs on: after `detach`, at the session's end, or when the server is killed. On a simulator and an iPhone's development builds; on Android the stacks of Kotlin and Java code. A crash was read from its report, with no values, and a hang was seen only from outside.
 - `appdyno install --check` starts what each MCP client on the machine runs, as that client would, and says whether it answered; with `--serial S` it then has that device's screen read through it, by a real call. Only the Mac app could try a client, and from the command line a wrong entry showed once the client was restarted and had no tools.
 - **Maestro tests become flows.** `appdyno run-flow import .maestro --to flows` reads a folder of Maestro YAML, or one file with the files it runs, and writes a `.flow` for each. `run_flow` takes it as `import`, a program as `importMaestro`, and File › **Open…** in the Mac app opens such a file as the flow it makes. A command with no step becomes a line at which a run fails, with the file, the line and what to write instead, so that no test passes with a part missing. Nothing read Maestro YAML; an export only wrote it. [Move from Maestro](docs/guides/move-from-maestro.md) has what becomes of each command.
 - A flow has a `clear` step, which deletes the app's data where it stands, and a recording writes it for `manage_app` `clear`. Only `fresh clear` did, before the first step, and a recording wrote `unrecorded`. A tool call asks the person first, as `fresh clear` does.
@@ -92,6 +93,7 @@
 
 ### Fixed
 
+- `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
 - An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
 - What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.

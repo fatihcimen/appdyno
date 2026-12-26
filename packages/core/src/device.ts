@@ -23,6 +23,7 @@ import type { LiveMetrics } from './mirror/live-metrics.js';
 import type { PlatformScreen } from './screen/port.js';
 import type { Need } from './mirror/need.js';
 import type { CrownWord, SystemView } from './system-swipes.js';
+import type { DebugSource } from './debug/types.js';
 import type { Mirror } from './mirror/port.js';
 import type { VirtualDevices } from './virtual.js';
 import type { AppManager, LaunchHolds } from './device-apps.js';
@@ -183,6 +184,8 @@ export type Device = {
   readonly liveMetrics?: LiveMetrics;
   /** What can be read of an app with nothing of this tool's on the device: none where this kind of device has no way. */
   readonly passive?: PassiveSource;
+  /** A debugger on a running app: what stops it, and reads its calls and their values. */
+  readonly debug?: DebugSource;
   hardware(): Promise<DeviceHardware>;
   /** One attempt to close an open keyboard; the caller reads whether it went. */
   dismissKeyboard(): Promise<void>;

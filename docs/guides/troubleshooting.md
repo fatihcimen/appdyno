@@ -173,6 +173,7 @@ It waits for a person: a call that would lose data, a build, a link that asks. A
 | `INVALID_ARGUMENT`  | the call was wrong                               | the hint says which input, and what it takes                    |
 | `CANCELLED`         | the client cancelled the call                    | read the screen, as the touch may have gone                     |
 | `OFFLINE`           | npm or a pinned tool's release cannot be reached | try again when online                                           |
+| `APP_STOPPED`       | the app stands still in a debugger               | `debug_app` `continue` or `detach`                              |
 | `INTERNAL`          | appdyno failed in a way it did not expect        | read the screen; if it comes again, report it                   |
 
 ## Report a problem

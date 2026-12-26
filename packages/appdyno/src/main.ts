@@ -38,6 +38,7 @@ import { alertOf } from './alert.js';
 import { commentCommand } from './comment-command.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
 import { hubServices } from './hub-services.js';
+import { debugWords, holdCommand, holderBy } from './debug-command.js';
 import { hubCommand, mirrorCommand } from './mirror-args.js';
 import { figmaCommand } from './figma-command.js';
 import { pairCommand } from './pair.js';
@@ -144,6 +145,10 @@ function contextFrom(
       ...(flowEnv && { env: flowEnv }),
       ...(values['update-baselines'] && { updateBaselines: true }),
       ...(values['min-samples'] && { minSamples: Number(values['min-samples']) }),
+      // a command's process ends with it, a debugger has to stay for the next
+      ...(oneCall && {
+        holdDebugger: holderBy([process.execPath, fileURLToPath(import.meta.url)]),
+      }),
       mirrorCommand: [
         process.execPath,
         fileURLToPath(import.meta.url),
@@ -383,6 +388,9 @@ async function main(): Promise<number> {
       return emulatorCommand(rest, console.log, err);
     case 'goal':
       return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
+    case 'debug':
+      if (rest[0] === 'hold') return holdCommand(rest.slice(1), providers());
+      return operationCommand('debug-app', debugWords(rest));
     case 'bench': {
       const { values } = parseArgs({ args: rest, options: COMMANDS.bench.flags });
       const serial = values.serial;

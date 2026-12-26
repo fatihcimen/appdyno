@@ -75,6 +75,14 @@ export const ASKED = {
     `Send ${method} ${onLine(url)} again from this Mac`,
     'Its server acts on it again as it did the first time: an order, a payment or a message may go twice',
   ],
+  expressions: (app: string) => [
+    `Run expressions in ${app} while it is debugged`,
+    "They run as the app's own code: they can change, send or delete what it holds",
+  ],
+  expressionsHere: (app: string) => [
+    `Run expressions in ${app} while it is debugged`,
+    "They run as the app's own code, and a simulator's app runs on this Mac: they can read, change or delete the files of this Mac as you can",
+  ],
   certificate: (who: string, sha256: string, valid: string) => [
     `Trust the CA certificate ${who} (SHA-256 ${sha256}, valid ${valid})`,
     'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back',
@@ -239,6 +247,27 @@ export async function approveCertificate(
     'set_device certificate',
     ASKED.certificate(ca.who, ca.sha256, ca.valid),
     'no flag allows it ahead: a person trusts a CA on the device by hand, or says yes where appdyno can ask them',
+  );
+}
+
+/**
+ * An expression a debugger evaluates runs in the app, with all the app may do, as a breakpoint's condition does. Asked of
+ * the person once for each debugger, as its question says; allowed ahead as what loses an app's data is. A simulator's
+ * app is a process of this Mac, whose container keeps it from none of the person's files: there it is allowed ahead as
+ * a project's build is, by the flag that says what may run here.
+ */
+export async function approveExpressions(policy: Policy, s: Session, app: string) {
+  const name = 'debug_app evaluate';
+  checkLocked(policy, name);
+  const here = s.device.debug?.onThisMac === true;
+  if (here ? policy.allowBuild : allows(policy.allowDataLoss, s)) return;
+  await askPerson(
+    s,
+    name,
+    ASKED[here ? 'expressionsHere' : 'expressions'](app),
+    here
+      ? "a person allows what runs on this Mac ahead in this server's own command line: --allow-build (APPDYNO_ALLOW_BUILD=1)"
+      : AHEAD,
   );
 }
 

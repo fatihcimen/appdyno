@@ -30,6 +30,7 @@ import {
 } from '@appdyno/core';
 import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './adb.js';
 import { keepOffTheMac } from './clipboard.js';
+import { androidDebug } from './debug.js';
 import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './crashes.js';
 import { androidLogs, androidNotifications } from './logs.js';
 import { auditScreen } from './audit.js';
@@ -163,17 +164,16 @@ export class AndroidDevice extends RpcDevice implements Device {
   identity = async () =>
     (await wholeAnswer(this.adb, this.serial, IDENTITY)).trim().split(/\s*\n/)[0] ?? '';
   /**
-   * The views of the activity in front, from the system's own dump of it: no agent, probe or debuggable build, with
-   * Compose's nodes of the screen's `elements` in them. One view's layout parameters are read from inside a debuggable
-   * build, by a debugger's connection to its process.
+   * The views of the activity in front, by the system's own dump of it, with Compose's nodes of the screen's `elements`.
+   * One view's layout parameters are read from inside a debuggable build, by a debugger's connection to its process.
    */
   views = (placing?: number, elements?: UiElement[]) =>
-    androidViews(
-      (command, timeoutMs) => this.shell(command, timeoutMs),
-      (pid) => this.adb.open(this.serial, `jdwp:${String(pid)}`),
-      placing,
-      elements,
-    );
+    androidViews(this.inside.sh, this.inside.open, placing, elements);
+  private readonly inside = {
+    sh: (command: string, timeoutMs: number) => this.shell(command, timeoutMs),
+    open: (pid: number) => this.adb.open(this.serial, `jdwp:${String(pid)}`),
+  };
+  readonly debug = androidDebug({ ...this.inside, pidOf: (app) => this.appPid(app) });
   appCrashing = (app: string) => androidCrashing(this.adb, this.serial, app);
   appFramework = (app: string) => this.apps.framework(app);
   readonly apps: AndroidApps;

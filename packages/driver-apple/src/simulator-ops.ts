@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import { simulatorCrashes } from './crashes.js';
+import { simulatorDebug } from './debug.js';
 import type { IosDeviceOps } from './device-ops.js';
 import { simulatorLogs } from './logs.js';
 import { simulatorPassive } from './sim-passive.js';
@@ -42,5 +43,6 @@ export function simulatorOps(udid: string, simctl: Simctl): IosDeviceOps {
     name: `simulator ${udid}`,
     pid: (b) => simctl.pid(udid, b),
     passive: simulatorPassive(udid, simctl),
+    debug: simulatorDebug(simctl, udid),
   };
 }

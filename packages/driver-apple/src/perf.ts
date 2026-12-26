@@ -15,13 +15,12 @@ import {
   type CpuProfile,
   type ProfileEntry,
   type Symbols,
-  callSignal,
   type HeapReading,
   type EnergyReading,
   type StartupAnalysis,
 } from '@appdyno/core';
 import { existsSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { bundleSize } from './bundle-size.js';
@@ -37,6 +36,7 @@ import { type Simctl, assertBundle } from './simctl.js';
 import { IosPerf, lowerMedian, sampleLaunches, untilShown } from './ios-perf.js';
 import { parseTimeProfile } from './trace-parse.js';
 import { nameFrames } from './frame-names.js';
+import { sampleReport } from './sample-run.js';
 import { recordTrace, traceTable } from './trace.js';
 import {
   type IosMemory,
@@ -343,18 +343,9 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
         raw: traced.trace,
         at: at(),
       };
-    const signal = callSignal();
-    const rec = run('sample', [String(pid), String(s), '-mayDie'], {
-      timeout: (s + 60) * 1000,
-      maxBuffer: 64 * 1024 * 1024,
-      ...(signal && { signal }),
-    });
+    const rec = sampleReport(pid, s);
     if (during && !ran) await during();
-    const { stdout } = await rec;
-    const file = /written to file (\S+)/.exec(stdout)?.[1];
-    const report = file
-      ? await readFile(file, 'utf8').finally(() => rm(file, { force: true }))
-      : stdout;
+    const report = await rec;
     const { samples, top } = parseSampleTop(report);
     // a sample that saw nothing either answers nothing: why the trace failed, as a hang under an older Xcode, does
     if (samples === 0 && refused) throw refused;

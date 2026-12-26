@@ -1,5 +1,6 @@
 import { actOps } from './act.js';
 import { dataOps } from './app-data.js';
+import { debugOps } from './debug/op.js';
 import { processOps } from './app-process.js';
 import type { Answers } from './answers.js';
 import { appOps } from './apps.js';
@@ -53,6 +54,7 @@ export const piecesOf = (
     ...controlOps(ctx, answers),
     ...dataOps(ctx),
     ...processOps(ctx),
+    ...debugOps(ctx),
     ...settingOps(ctx, answers),
     ...pushOps(ctx, answers),
     ...diagnoseOps(ctx, answers),
@@ -100,6 +102,7 @@ export const catalogOf = (p: Pieces) => [
   readLogs(p),
   p.capture_network,
   inspectApp(p),
+  p.debug_app,
   recordSession(p),
   measurePerformance(p),
   comparePerformance(p),

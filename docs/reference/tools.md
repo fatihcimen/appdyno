@@ -2,42 +2,43 @@
 
 [Türkçe](tools.tr.md)
 
-The 28 tools an MCP client can call to read, tap, test and measure an app, each with an example and its answer.
+The 29 tools an MCP client can call to read, tap, test and measure an app, each with an example and its answer.
 
 Each is also [a command](cli.md), and a call in [the library](library.md). What each one was run on is in [How the tools were tested](tools-tested.md).
 
 ## At a glance
 
-| group                           | tool                  | use it to                                                                   |
-| ------------------------------- | --------------------- | --------------------------------------------------------------------------- |
-| [Devices](#devices)             | `list_devices`        | see what is connected, and which device is in use                           |
-|                                 | `use_device`          | pick the device to drive, and the app under test                            |
-|                                 | `set_device`          | read or change a condition: dark mode, location, network, fold              |
-|                                 | `manage_simulator`    | list, boot, create, shut down a simulator or emulator; download its system  |
-| [The window](#the-window)       | `show_mirror`         | open a live window a person can watch and touch                             |
-|                                 | `ask_person`          | hand over to a person, as at Face ID, and wait                              |
-| [Reading](#reading)             | `read_screen`         | read the screen as elements, or as native views                             |
-|                                 | `check_element`       | check an element, or wait until the check holds                             |
-|                                 | `take_screenshot`     | take a picture, or see what moved                                           |
-| [Acting](#acting)               | `tap_screen`          | tap, double tap or long press                                               |
-|                                 | `swipe_screen`        | swipe, scroll to an element, drag or pinch                                  |
-|                                 | `type_text`           | type into a field                                                           |
-|                                 | `press_key`           | press a key or a button, or close the keyboard                              |
-|                                 | `run_steps`           | run several tools in one call                                               |
-|                                 | `answer_alert`        | read or answer a system alert                                               |
-| [Apps](#apps)                   | `open_link`           | open a deep link or a Settings page, or list an app's links                 |
-|                                 | `launch_app`          | launch the app, or start it fresh                                           |
-|                                 | `manage_app`          | install, stop, clear, grant, or build and run                               |
-|                                 | `transfer_files`      | an app's data out or in, its files, preferences and databases, and photos   |
-|                                 | `send_push`           | send the app a push notification                                            |
-| [Checks](#checks)               | `check_screen`        | audit accessibility, or compare with a saved image                          |
-|                                 | `read_logs`           | read the app's log, its crashes or notifications                            |
-| [Evidence](#evidence)           | `record_session`      | keep a video, a report, a timeline or an app's last seconds                 |
-|                                 | `capture_network`     | inspect, mock, throttle and check HTTP traffic                              |
-| [Inside an app](#inside-an-app) | `inspect_app`         | reach a web view, a React Native app, or an iPhone's screen with no signing |
-| [Measuring](#measuring)         | `measure_performance` | measure launch, scroll, frames, CPU, heap, or a snapshot of now             |
-|                                 | `compare_performance` | gate runs against a baseline, or query a kept trace                         |
-| [Replaying](#replaying)         | `run_flow`            | record a flow, replay it with no model, export it                           |
+| group                           | tool                  | use it to                                                                    |
+| ------------------------------- | --------------------- | ---------------------------------------------------------------------------- |
+| [Devices](#devices)             | `list_devices`        | see what is connected, and which device is in use                            |
+|                                 | `use_device`          | pick the device to drive, and the app under test                             |
+|                                 | `set_device`          | read or change a condition: dark mode, location, network, fold               |
+|                                 | `manage_simulator`    | list, boot, create, shut down a simulator or emulator; download its system   |
+| [The window](#the-window)       | `show_mirror`         | open a live window a person can watch and touch                              |
+|                                 | `ask_person`          | hand over to a person, as at Face ID, and wait                               |
+| [Reading](#reading)             | `read_screen`         | read the screen as elements, or as native views                              |
+|                                 | `check_element`       | check an element, or wait until the check holds                              |
+|                                 | `take_screenshot`     | take a picture, or see what moved                                            |
+| [Acting](#acting)               | `tap_screen`          | tap, double tap or long press                                                |
+|                                 | `swipe_screen`        | swipe, scroll to an element, drag or pinch                                   |
+|                                 | `type_text`           | type into a field                                                            |
+|                                 | `press_key`           | press a key or a button, or close the keyboard                               |
+|                                 | `run_steps`           | run several tools in one call                                                |
+|                                 | `answer_alert`        | read or answer a system alert                                                |
+| [Apps](#apps)                   | `open_link`           | open a deep link or a Settings page, or list an app's links                  |
+|                                 | `launch_app`          | launch the app, or start it fresh                                            |
+|                                 | `manage_app`          | install, stop, clear, grant, or build and run                                |
+|                                 | `transfer_files`      | an app's data out or in, its files, preferences and databases, and photos    |
+|                                 | `send_push`           | send the app a push notification                                             |
+| [Checks](#checks)               | `check_screen`        | audit accessibility, or compare with a saved image                           |
+|                                 | `read_logs`           | read the app's log, its crashes or notifications                             |
+| [Evidence](#evidence)           | `record_session`      | keep a video, a report, a timeline or an app's last seconds                  |
+|                                 | `capture_network`     | inspect, mock, throttle and check HTTP traffic                               |
+| [Inside an app](#inside-an-app) | `inspect_app`         | reach a web view, a React Native app, or an iPhone's screen with no signing  |
+|                                 | `debug_app`           | see what each thread does, stop at a line or a crash, and read its variables |
+| [Measuring](#measuring)         | `measure_performance` | measure launch, scroll, frames, CPU, heap, or a snapshot of now              |
+|                                 | `compare_performance` | gate runs against a baseline, or query a kept trace                          |
+| [Replaying](#replaying)         | `run_flow`            | record a flow, replay it with no model, export it                            |
 
 Coming from an older version: [from 1.2](../guides/upgrade-1.3.md), [from 1.3](../guides/upgrade-1.4.md), [from 1.4](../guides/upgrade-1.5.md).
 
@@ -681,6 +682,33 @@ Refused:
 
 More: [Web views](web-views.md), [Testing a React Native app](../guides/react-native.md).
 
+#### `debug_app`
+
+Use it when the app crashes, hangs or shows a wrong value and the log does not say why. `stacks` says what each thread does now. `break` sets a breakpoint: go on with the other tools, and the call that meets it returns the stack and the variables. A stopped app takes no input until `continue` or `detach`.
+
+| tool        | what it does                                                                                                                                                                     | inputs                                                                                                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `debug_app` | A debugger on the running app: every thread's stack, a stop at a line, a function, a throw or a crash, the variables there, an expression and steps. On Android the stacks alone | **`action`**: `stacks`, `break`, `clear`, `wait`, `variables`, `evaluate`, `over`, `into`, `out`, `continue`, `detach`; `at`; `when`; `hits`; `expression`; `frame`; `seconds`; `app`; `device` |
+
+```json
+{ "action": "variables" }
+```
+
+```text
+in #0:
+  ms: Double = 7
+  end: Date = 2026-12-26 13:42:59 UTC
+```
+
+Refused:
+
+- `APP_STOPPED`: any other tool that would touch or read the app while it stands still
+- `NOT_FOUND`: no code of the app at that line or by that name
+- `PERMISSION_REQUIRED`: `evaluate`, or `break` with `when`, and nobody said yes: both run code in the app
+- `UNSUPPORTED`: an app that is not built for debugging, one that another debugger holds, or `break` on Android
+
+More: [The debugger](debugger.md), [Debugging a failure](../guides/debugging.md).
+
 ### Measuring
 
 #### `measure_performance`
@@ -773,14 +801,14 @@ A client reads the whole list of tools in every session. `--toolsets`, or `APPDY
 appdyno mcp --toolsets core,network,perf
 ```
 
-The sizes are characters of the list a client is sent; the whole list is 46,690.
+The sizes are characters of the list a client is sent; the whole list is 48,056.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 16,297 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 16,392 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 5,522  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 6,636  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 7,738  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 9,009  |
 | `network`  | `capture_network`                                                                                                                                                                               | 4,296  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 6,256  |
 
@@ -805,6 +833,7 @@ A [goal's prompt](../guides/goals.md) is offered only where every tool it calls 
 | [Network capture](network.md)                       | every action, with its rules                                 |
 | [Where a capture sees requests](network-sources.md) | the probe, the proxy, the trace                              |
 | [Logs and crashes](logs.md)                         | what is read on which device                                 |
+| [The debugger](debugger.md)                         | stacks, breakpoints and values of a running app              |
 | [Simulators and emulators](virtual-devices.md)      | start, slim down, download, share                            |
 | [What asks the person](approvals.md)                | how it asks, and how to allow it ahead                       |
 
@@ -832,48 +861,51 @@ These lose what a person may want, so each waits for the person's yes. The power
 - `manage_app grant`: on an iPhone only, where `grant` resets the permission to ask, which loses the answer the person gave. A simulator's and Android's lose nothing and ask nothing
 - `set_device keychain`: every item apps keep in the keychain
 - `transfer_files prefs`: removing a key, with `value: null`; one an agent removed is put back at the session's end
+- `debug_app evaluate`, and `break` with `when`: code of the caller's run in the app, asked once for each debugger
 
 ## What each platform can do
 
 What a platform cannot do is refused with `UNSUPPORTED` and the reason. To connect a device: [an Android phone](../guides/android-phone.md), [an Android emulator](../guides/android-emulator.md), [an iPhone](../guides/iphone.md), [an iOS simulator](../guides/ios-simulator.md).
 
-| feature                                         | Android                                                 | simulator                                                                                            | iPhone                                                               | iPhone, nothing installed                                      |
-| ----------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
-| volume buttons                                  | yes                                                     | yes (no way to read back)                                                                            | the runner                                                           | its input services                                             |
-| clear an app's data                             | `pm clear`                                              | empties its container                                                                                | development-signed apps                                              | development-signed apps                                        |
-| reads with no signing                           | no need                                                 | no need                                                                                              | `inspect_app` `ax_list`: words and ids                               | every read: the picture's words, the walk's ids                |
-| an app's log while it runs                      | logcat                                                  | `log show`                                                                                           | its log relay, from the first launch or read                         | its log relay, as with the runner                              |
-| native views (`read_screen` `views`)            | the system's dump, no probe                             | the view probe: `launch_app` `probe`                                                                 | no                                                                   | no                                                             |
-| download, replace app data                      | debuggable builds                                       | yes                                                                                                  | development-signed apps                                              | development-signed apps                                        |
-| grant, revoke a permission                      | `pm grant`, `pm revoke`                                 | `simctl privacy`                                                                                     | reset to ask, then `answer_alert`                                    | no: the runner resets one                                      |
-| a permission back to never asked                | revoked, its two flags cleared, put back                | no                                                                                                   | no                                                                   |
-| launch environment                              | no: args are intent extras                              | yes                                                                                                  | yes                                                                  | yes                                                            |
-| dark mode, text, motion, contrast               | yes                                                     | yes                                                                                                  | `devicectl`                                                          | `devicectl`                                                    |
-| reduce transparency                             | no: its blurs are a developer option                    | yes                                                                                                  | `devicectl`                                                          | `devicectl`                                                    |
-| animations                                      | yes                                                     | no: use `reduce_motion`                                                                              | no                                                                   | no                                                             |
-| locale                                          | per app, API 33+; `app ""` or below: the whole device   | per app; `app ""`: the whole simulator                                                               | per app, the tool's launches; `app ""`: the whole phone, in Settings | per app, the tool's launches; `app ""`: no, the runner sets it |
-| Web Inspector, Auto-Lock, AssistiveTouch        | no                                                      | no: its Settings has none                                                                            | in Settings, by the runner                                           | no, the runner sets them                                       |
-| slow network                                    | emulator; a phone's downloads, 13+                      | no                                                                                                   | Xcode's conditions                                                   | Xcode's conditions                                             |
-| thermal state                                   | no                                                      | no                                                                                                   | Xcode's conditions                                                   | Xcode's conditions                                             |
-| biometrics                                      | an emulator's fingerprint                               | yes                                                                                                  | no: `devicectl` simulates none                                       | no                                                             |
-| airplane, Wi-Fi, mobile data                    | yes, read back                                          | no: it has the Mac's network                                                                         | no                                                                   | no                                                             |
-| keychain                                        | no: Android has none                                    | emptied, counted                                                                                     | no                                                                   | no                                                             |
-| fold pose                                       | a foldable, API 31+: every pose it lists, put back      | a simulator with two displays (iPhone Duo, Xcode 27.1+): closed, half, open, put back; any other: no | no                                                                   | no                                                             |
-| incoming call, SMS                              | emulator only                                           | no: no telephony                                                                                     | no                                                                   | no                                                             |
-| battery level                                   | yes                                                     | no: it only draws one                                                                                | no                                                                   | no                                                             |
-| battery charger, health; sensors                | emulator only                                           | no                                                                                                   | no                                                                   | no                                                             |
-| answering a call                                | emulator only                                           | no                                                                                                   | no                                                                   | no                                                             |
-| proxy                                           | yes, put back                                           | follows the Mac's                                                                                    | no: its Wi-Fi settings                                               | no: its Wi-Fi settings                                         |
-| memory warning                                  | a trim level above the app's                            | every app on it, one a call                                                                          | `devicectl` (not yet run on a phone)                                 | `devicectl` (not yet run on a phone)                           |
-| shake                                           | an emulator's accelerometer                             | yes                                                                                                  | no: only by hand                                                     | no: only by hand                                               |
-| photos and videos into the library              | pushed, scanned, taken out at `restore`                 | `simctl addmedia`, no delete                                                                         | no                                                                   | no                                                             |
-| app ended in the background                     | `am kill`                                               | SIGKILL of its process                                                                               | `devicectl` (not yet run on a phone)                                 | `devicectl` (not yet run on a phone)                           |
-| Doze, Battery Saver, standby bucket, background | yes, on battery, put back                               | no                                                                                                   | no                                                                   |
-| an app's jobs run now                           | `cmd jobscheduler run -f`                               | no                                                                                                   | no                                                                   |
-| App Links verified again                        | API 31+, states and choice put back                     | no                                                                                                   | no                                                                   |
-| an app's target behaviours (`am compat`)        | a debuggable app, or any on a userdebug build; put back | no                                                                                                   | no                                                                   |
-| display size and density                        | yes, put back; not over its network                     | no                                                                                                   | no                                                                   |
-| a still status bar                              | SystemUI's demo mode, put back                          | `simctl status_bar`, put back                                                                        | no                                                                   |
+| feature                                          | Android                                                      | simulator                                                                                            | iPhone                                                               | iPhone, nothing installed                                      |
+| ------------------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| volume buttons                                   | yes                                                          | yes (no way to read back)                                                                            | the runner                                                           | its input services                                             |
+| clear an app's data                              | `pm clear`                                                   | empties its container                                                                                | development-signed apps                                              | development-signed apps                                        |
+| reads with no signing                            | no need                                                      | no need                                                                                              | `inspect_app` `ax_list`: words and ids                               | every read: the picture's words, the walk's ids                |
+| an app's log while it runs                       | logcat                                                       | `log show`                                                                                           | its log relay, from the first launch or read                         | its log relay, as with the runner                              |
+| what each thread does now (`debug_app` `stacks`) | debuggable builds: Kotlin and Java (not yet run on a device) | yes, the app running on                                                                              | development-signed apps (not yet run on a phone)                     | development-signed apps (not yet run on a phone)               |
+| breakpoints, values, steps (`debug_app`)         | no                                                           | yes                                                                                                  | development-signed apps (not yet run on a phone)                     | development-signed apps (not yet run on a phone)               |
+| native views (`read_screen` `views`)             | the system's dump, no probe                                  | the view probe: `launch_app` `probe`                                                                 | no                                                                   | no                                                             |
+| download, replace app data                       | debuggable builds                                            | yes                                                                                                  | development-signed apps                                              | development-signed apps                                        |
+| grant, revoke a permission                       | `pm grant`, `pm revoke`                                      | `simctl privacy`                                                                                     | reset to ask, then `answer_alert`                                    | no: the runner resets one                                      |
+| a permission back to never asked                 | revoked, its two flags cleared, put back                     | no                                                                                                   | no                                                                   |
+| launch environment                               | no: args are intent extras                                   | yes                                                                                                  | yes                                                                  | yes                                                            |
+| dark mode, text, motion, contrast                | yes                                                          | yes                                                                                                  | `devicectl`                                                          | `devicectl`                                                    |
+| reduce transparency                              | no: its blurs are a developer option                         | yes                                                                                                  | `devicectl`                                                          | `devicectl`                                                    |
+| animations                                       | yes                                                          | no: use `reduce_motion`                                                                              | no                                                                   | no                                                             |
+| locale                                           | per app, API 33+; `app ""` or below: the whole device        | per app; `app ""`: the whole simulator                                                               | per app, the tool's launches; `app ""`: the whole phone, in Settings | per app, the tool's launches; `app ""`: no, the runner sets it |
+| Web Inspector, Auto-Lock, AssistiveTouch         | no                                                           | no: its Settings has none                                                                            | in Settings, by the runner                                           | no, the runner sets them                                       |
+| slow network                                     | emulator; a phone's downloads, 13+                           | no                                                                                                   | Xcode's conditions                                                   | Xcode's conditions                                             |
+| thermal state                                    | no                                                           | no                                                                                                   | Xcode's conditions                                                   | Xcode's conditions                                             |
+| biometrics                                       | an emulator's fingerprint                                    | yes                                                                                                  | no: `devicectl` simulates none                                       | no                                                             |
+| airplane, Wi-Fi, mobile data                     | yes, read back                                               | no: it has the Mac's network                                                                         | no                                                                   | no                                                             |
+| keychain                                         | no: Android has none                                         | emptied, counted                                                                                     | no                                                                   | no                                                             |
+| fold pose                                        | a foldable, API 31+: every pose it lists, put back           | a simulator with two displays (iPhone Duo, Xcode 27.1+): closed, half, open, put back; any other: no | no                                                                   | no                                                             |
+| incoming call, SMS                               | emulator only                                                | no: no telephony                                                                                     | no                                                                   | no                                                             |
+| battery level                                    | yes                                                          | no: it only draws one                                                                                | no                                                                   | no                                                             |
+| battery charger, health; sensors                 | emulator only                                                | no                                                                                                   | no                                                                   | no                                                             |
+| answering a call                                 | emulator only                                                | no                                                                                                   | no                                                                   | no                                                             |
+| proxy                                            | yes, put back                                                | follows the Mac's                                                                                    | no: its Wi-Fi settings                                               | no: its Wi-Fi settings                                         |
+| memory warning                                   | a trim level above the app's                                 | every app on it, one a call                                                                          | `devicectl` (not yet run on a phone)                                 | `devicectl` (not yet run on a phone)                           |
+| shake                                            | an emulator's accelerometer                                  | yes                                                                                                  | no: only by hand                                                     | no: only by hand                                               |
+| photos and videos into the library               | pushed, scanned, taken out at `restore`                      | `simctl addmedia`, no delete                                                                         | no                                                                   | no                                                             |
+| app ended in the background                      | `am kill`                                                    | SIGKILL of its process                                                                               | `devicectl` (not yet run on a phone)                                 | `devicectl` (not yet run on a phone)                           |
+| Doze, Battery Saver, standby bucket, background  | yes, on battery, put back                                    | no                                                                                                   | no                                                                   |
+| an app's jobs run now                            | `cmd jobscheduler run -f`                                    | no                                                                                                   | no                                                                   |
+| App Links verified again                         | API 31+, states and choice put back                          | no                                                                                                   | no                                                                   |
+| an app's target behaviours (`am compat`)         | a debuggable app, or any on a userdebug build; put back      | no                                                                                                   | no                                                                   |
+| display size and density                         | yes, put back; not over its network                          | no                                                                                                   | no                                                                   |
+| a still status bar                               | SystemUI's demo mode, put back                               | `simctl status_bar`, put back                                                                        | no                                                                   |
 
 An iPad on a cable is driven as an iPhone is.
 

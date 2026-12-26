@@ -56,20 +56,20 @@ Bir yanıtta ajanın okuyacağı sözler olan `text`, `images` ve aynı bilgiyi 
 
 İlk çağrıya kadar hiçbir şey açılmaz.
 
-| seçenek        | ne yapar                                                                  |
-| -------------- | ------------------------------------------------------------------------- |
-| `device`       | bir seri numarası ya da pool adı. Verilmezse bağlı tek cihaz              |
-| `devices`      | her biri kısa bir adla [birkaç cihaz](#birkaç-cihaz)                      |
-| `app`          | bir çağrı uygulama belirtmediğinde araçların kullandığı uygulama          |
-| `waitMs`       | başka bir sürecin tuttuğu cihazın ne kadar bekleneceği                    |
-| `share`        | `true`, cihazı onu tutan sürecin yanında kullanır ve kimseye karşı tutmaz |
-| `secrets`      | hiçbir yanıtın geri göstermediği metinler                                 |
-| `allowDevices` | kullanabileceği cihazlar, bir düzenli ifade                               |
-| `allowUrls`    | `open_link`'in açtığı bağlantılar, bir düzenli ifade                      |
-| `allowWrite`   | bir aracın dosya yazabileceği başka klasörler                             |
-| `allowBuild`   | `true`, bir projenin kendi derleme betiklerini çalıştırmasına izin verir  |
-| `policy`       | [sınırlar tek bir nesnede](#policy-nesnesi)                               |
-| `signing`      | [bir iPhone'un runner'ını neyin imzaladığı](#iphone-runnerını-imzalamak)  |
+| seçenek        | ne yapar                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `device`       | bir seri numarası ya da pool adı. Verilmezse bağlı tek cihaz                                                                                     |
+| `devices`      | her biri kısa bir adla [birkaç cihaz](#birkaç-cihaz)                                                                                             |
+| `app`          | bir çağrı uygulama belirtmediğinde araçların kullandığı uygulama                                                                                 |
+| `waitMs`       | başka bir sürecin tuttuğu cihazın ne kadar bekleneceği                                                                                           |
+| `share`        | `true`, cihazı onu tutan sürecin yanında kullanır ve kimseye karşı tutmaz                                                                        |
+| `secrets`      | hiçbir yanıtın geri göstermediği metinler                                                                                                        |
+| `allowDevices` | kullanabileceği cihazlar, bir düzenli ifade                                                                                                      |
+| `allowUrls`    | `open_link`'in açtığı bağlantılar, bir düzenli ifade                                                                                             |
+| `allowWrite`   | bir aracın dosya yazabileceği başka klasörler                                                                                                    |
+| `allowBuild`   | `true`, bir projenin kendi derleme betiklerini ve bir simulator'ın uygulamasında ifadeleri çalıştırmasına izin verir: ikisi de bu Mac'te çalışır |
+| `policy`       | [sınırlar tek bir nesnede](#policy-nesnesi)                                                                                                      |
+| `signing`      | [bir iPhone'un runner'ını neyin imzaladığı](#iphone-runnerını-imzalamak)                                                                         |
 
 ### Hangi cihaz
 
@@ -86,6 +86,7 @@ Seri numarasıyla adlandırılan bir cihaz, `waitMs` vermezseniz beklenmez. `APP
 | bir bağlantı açmak                                       | bir web bağlantısı ve seçili uygulamanın açtığını söylediği bir şema         | `PERMISSION_REQUIRED` |
 | dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne                   | `POLICY_DENIED`       |
 | `manage_app build_and_run`, bir flow'un `prepare` komutu | hayır. Yukarıdaki klasörlerdeki bir proje için `allowBuild` izin verir       | `PERMISSION_REQUIRED` |
+| `debug_app evaluate` ve `when` ile `break`               | hayır. Bir simulator'da `allowBuild` izin verir, bir iPhone'da hiçbir şey    | `PERMISSION_REQUIRED` |
 | veri kaybettirmek, sistemin güç denetimlerine dokunmak   | hayır. Programın soracağı bir kişi yoktur, önceden izin veren seçenek de yok | `PERMISSION_REQUIRED` |
 
 Programın çalıştığı klasör diskin kökü ya da ev klasörünüzse sayılmaz. `APPDYNO_ALLOW_WRITE`, `PATH` gibi, başka klasörler sayar.
