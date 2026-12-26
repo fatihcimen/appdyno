@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { Screen, UiElement } from '@appdyno/core';
 import type { Recording } from '@appdyno/flows';
 import { KEY_USAGES } from '@appdyno/protocol';
@@ -21,11 +22,32 @@ const focusOf = (screen: Screen | undefined) => screen?.elements.find((e) => e.f
 /** A field that holds nothing yet may still say its placeholder. */
 const isEmpty = (f: UiElement) => !f.text || f.text === f.placeholder;
 
+/**
+ * The field `was` of the screen `on`, in a later read: by its id or its placeholder where it alone has that in both, else
+ * as the one like it in the same place. Not by its ref, which changes as it fills where it has no name of its own, and
+ * goes to the other of two alike.
+ */
+function again(was: UiElement, on: Screen, after: Screen | undefined) {
+  const alike = (s: Screen | undefined, whole: boolean) =>
+    (s?.elements ?? []).filter(
+      (e) =>
+        e.editable &&
+        e.identifier === was.identifier &&
+        (!whole || e.placeholder === was.placeholder),
+    );
+  for (const whole of [false, true]) {
+    const [found, ...others] = alike(after, whole);
+    const named = whole ? was.placeholder : was.identifier;
+    if (named && found && !others.length && alike(on, whole).length <= 1) return found;
+  }
+  return alike(after, true).find((e) => isDeepStrictEqual(e.rect, was.rect));
+}
+
 /** What a person types: from the Mac's keyboard as it is held back and written at its end, from the device's own as it is read back. */
 export class TypingSteps {
   private typing: Typing | undefined;
-  /** On-screen keys were tapped, into this field. */
-  private keyed: { field: UiElement | undefined; at: number } | undefined;
+  /** On-screen keys were tapped, into this field of this screen. */
+  private keyed: { field: UiElement | undefined; on: Screen; at: number } | undefined;
   /** The field the last tap landed on. */
   field: UiElement | undefined;
 
@@ -62,7 +84,7 @@ export class TypingSteps {
 
   /** A tap on the device's own keyboard. */
   keyTapped(screen: Screen, when: number) {
-    this.keyed ??= { field: this.field ?? focusOf(screen), at: when };
+    this.keyed ??= { field: this.field ?? focusOf(screen), on: screen, at: when };
     this.keyed.at = when;
   }
 
@@ -116,8 +138,7 @@ export class TypingSteps {
     // a field that went with its screen holds nothing a read gives: as it stood at the tap, it has what was there before,
     // and what has the focus now is another. A password's is its name alone, which it had then
     const gone = k.field?.password ? k.field : undefined;
-    const el =
-      after?.elements.find((e) => e.ref === k.field?.ref) ?? (k.field ? gone : focusOf(after));
+    const el = k.field ? (again(k.field, k.on, after) ?? gone) : focusOf(after);
     if (!el) {
       this.steps.told(r, "typing on the device's keyboard, into nothing the screen names");
       return;

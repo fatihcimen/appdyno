@@ -339,6 +339,73 @@ describe('a flow recorded in a window', () => {
       expect(t.notes().join()).toContain("Typed on the device's keyboard");
     });
 
+    /** The two fields of the login screen, each with this id and placeholder, and what they hold and which has the focus. */
+    const twoFields = (t: ReturnType<typeof open>, id?: string, hint?: string) => {
+      const was = t.device.current.bind(t.device);
+      const now = { texts: ['', ''], focus: 0, id, lone: false };
+      t.device.current = () => {
+        const tree = was();
+        ['user', 'pass'].forEach((name, i) => {
+          const n = must(
+            tree.nodes.find((e) => e.id === `dev.app:id/${name}`),
+            name,
+          );
+          Object.assign(n, {
+            id: now.id,
+            h: now.lone && i ? 'Code' : hint,
+            t: now.texts[i] || undefined,
+          });
+          n.f = 1 | 4 | 16 | 128 | (now.focus === i ? 8 : 0);
+        });
+        return tree;
+      };
+      return now;
+    };
+
+    it.each([
+      ['two share its id', 'dev.app:id/user', undefined],
+      ['two share its id and its placeholder', 'dev.app:id/user', 'User'],
+      ['it has neither id nor placeholder', undefined, undefined],
+    ])('writes what a field came to where %s', async (_, id, hint) => {
+      const t = open();
+      const now = twoFields(t, id, hint);
+      await t.toggle();
+      await t.click(540, 150);
+      await t.click(100, 1700);
+      now.texts = ['hi', ''];
+      await t.settle();
+      await t.click(250, 550);
+      expect(t.lines()).toContain('type "hi" replace');
+    });
+
+    it("writes no next screen's text for it, where a field there has its placeholder", async () => {
+      const t = open();
+      const now = twoFields(t, 'dev.app:id/user', 'Email');
+      now.lone = true;
+      await t.toggle();
+      await t.click(540, 150);
+      await t.click(100, 1700);
+      Object.assign(now, { texts: ['other', ''], id: 'dev.app:id/again' });
+      await t.settle();
+      await t.click(250, 550);
+      expect(t.lines().join()).not.toContain('other');
+      expect(t.lines().join()).toContain('unrecorded "typing');
+    });
+
+    it("writes no other field's text where its Next key went on to one like it", async () => {
+      const t = open();
+      const now = twoFields(t, 'dev.app:id/user');
+      await t.toggle();
+      await t.click(540, 150);
+      await t.click(100, 1700);
+      now.texts = ['hi', 'other'];
+      now.focus = 1;
+      await t.settle();
+      await t.click(250, 550);
+      expect(t.lines().join()).not.toContain('other');
+      expect(t.lines().join()).toMatch(/type "hi" replace|unrecorded "typing/);
+    });
+
     it('says that what was typed is not known where its field went with the screen', async () => {
       const t = open();
       const was = t.device.current.bind(t.device);

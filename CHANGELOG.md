@@ -108,7 +108,7 @@
 ### Fixed
 
 - Real values in the Data pane go when you turn **Show Real Values** off, even where the app's data cannot be read again, as with the phone unplugged. They stayed in the list and in the value's field.
-- A flow recorded in the window no longer writes a field's old text for what you typed on the device's own keyboard, where the form went on to the next screen by itself. It says that the typing is not recorded.
+- A flow recorded in the window no longer writes a field's old text for what you typed on the device's own keyboard, where the form went on to the next screen by itself. It says that the typing is not recorded. Where two fields share an id, it writes what was typed into the first, which it left out while saying that it had read it.
 - A button on a device's frame, as Lock or a volume key, presses nothing when you let go of it off the button. It was pressed wherever the pointer was by then.
 - **Record Screen** pressed twice, or a window closed right after it, no longer leaves a recorder of a simulator or an emulator running by itself for up to an hour.
 - The Data pane keeps your filter, the row you chose and a value you are typing as it reads the app's data again, which it does as the screen changes. Each read that found something new cleared all three.
