@@ -320,6 +320,24 @@ describe('letting go', () => {
     expect(lldb.closed).toBe(1);
   });
 
+  it.each([
+    ['next', (d: Debugger) => d.step('over')],
+    ['continue', (d: Debugger) => d.go()],
+  ])(
+    'still stands where its debugger refused %s, and as long as a stop may',
+    async (command, on) => {
+      const { lldb, debug } = await stopped({ holdMs: 60 });
+      const { answers } = lldb;
+      lldb.answers = { [command]: () => Promise.reject(new Error('no such thread')) };
+      await expect(on(debug)).rejects.toThrow('no such thread');
+      lldb.answers = answers;
+      expect(debug.stop).toMatchObject({ why: 'breakpoint' });
+      await new Promise((r) => setTimeout(r, 150));
+      expect(debug.over).toContain('nobody asked about the stop');
+      expect(lldb.running).toBe(true);
+    },
+  );
+
   it('keeps its breakpoints on an app that was let run on, however long that runs', async () => {
     const { lldb, debug } = await stopped({ holdMs: 60 });
     await debug.go();
