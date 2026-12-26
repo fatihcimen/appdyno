@@ -81,6 +81,45 @@ export function webViewRect(screen: Screen): Rect | undefined {
   return screen.elements.find((e) => e.rect && endsInWebView(e.type))?.rect;
 }
 
+/**
+ * Where on the screen a page begins: with its web view, or below the bars one on iOS runs on under. Told by the words the
+ * page and the web view's own part of the tree have at one place each: the middle of what they say.
+ */
+export function pageRect(dom: Dom, screen: Screen): Rect | undefined {
+  const view = webViewRect(screen);
+  if (!view || dom.width <= 0) return view;
+  /** The middles of what has the same words, by them: many on one line are one, as a heading and the text in it. */
+  const byWords = (all: { words: string; y: number }[]) => {
+    const places = new Map<string, number[]>();
+    for (const { words, y } of all) {
+      const had = places.get(words) ?? [];
+      if (words && !had.some((o) => Math.abs(o - y) <= 2)) places.set(words, [...had, y]);
+    }
+    return places;
+  };
+  const inPage = new Set<number>();
+  const tree = screen.elements.flatMap(({ parent, type, label, text, rect: r }, i) => {
+    const within = parent !== undefined && (inPage.has(parent) || holdsPage(screen, parent));
+    if (within) inPage.add(i);
+    return within && r && !endsInWebView(type)
+      ? [{ words: fold(label || text || ''), y: r.y + r.height / 2 }]
+      : [];
+  });
+  const k = view.width / dom.width;
+  const drawn = byWords(tree);
+  const tops = [...byWords(dom.elements.map((e) => ({ words: fold(e.text), y: e.y + e.h / 2 })))]
+    .flatMap(([words, [y = 0, ...more]]) => {
+      const [on, ...others] = drawn.get(words) ?? [];
+      return on === undefined || more.length || others.length ? [] : [on - y * k - view.y];
+    })
+    .sort((a, b) => a - b);
+  const top = Math.round(tops[tops.length >> 1] ?? 0);
+  // a bar's height, not a word that the page says elsewhere than the tree
+  return top > 0 && top < view.height / 3 ? { ...view, y: view.y + top } : view;
+}
+
+const holdsPage = (screen: Screen, at: number) => endsInWebView(screen.elements[at]?.type ?? '');
+
 /** A page's elements in tap units: on the screen, when the web view shows on it. */
 function placed(dom: Dom, view: Rect | undefined) {
   const k = view && dom.width > 0 ? view.width / dom.width : undefined;
@@ -133,7 +172,7 @@ export async function webLines(
   // what the page holds past the web view's edges is not on the screen, and a touch at its place lands elsewhere
   const shown = (e: { x: number; y: number }) =>
     e.x >= view.x && e.x <= view.x + view.width && e.y >= view.y && e.y <= view.y + view.height;
-  const more = placed(dom, view)
+  const more = placed(dom, pageRect(dom, screen))
     .filter(
       (e) =>
         shown(e) &&
@@ -215,7 +254,7 @@ export function webOps(ctx: ServerContext) {
         const web = inspector(s);
         if (action === 'elements') {
           const dom = (await web.evaluate(on, READ_DOM)) as Dom;
-          const list = placed(dom, webViewRect(await s.current())).map((e) => ({
+          const list = placed(dom, pageRect(dom, await s.current())).map((e) => ({
             ...e,
             text: clean(e.text),
           }));
@@ -256,7 +295,8 @@ export function webOps(ctx: ServerContext) {
                 throw new ToolError(`${selector} is no CSS selector: ${m.bad}`, 'INVALID_ARGUMENT');
               return m.count > 0 ? m : undefined;
             });
-            const { text, ...data } = measureAnswer(dom, webViewRect(await s.current()), clean);
+            const at = pageRect((await web.evaluate(on, READ_DOM)) as Dom, await s.current());
+            const { text, ...data } = measureAnswer(dom, at, clean);
             return reply(text, { page: on.id, ...data });
           }
           const hit = await found(

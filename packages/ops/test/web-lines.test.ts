@@ -82,6 +82,65 @@ describe("a screen's web lines", () => {
     );
   });
 
+  it('place the page where its own words stand, below the bars a web view runs on under', async () => {
+    // read on iOS 27.2: the web view fills the screen, and its page begins under a navigation bar's end, at 116
+    const at = (type: string, label: string, y: number, height: number, parent: number) => ({
+      type,
+      label,
+      parent,
+      rect: { x: 16, y, width: 200, height },
+    });
+    const elements = [
+      { type: 'WebView', rect: { x: 0, y: 0, width: 402, height: 874 } },
+      at('Other', '', 116, 5000, 0),
+      at('Other', 'Istanbul', 334, 38, 1),
+      at('StaticText', 'Istanbul', 336, 34, 2),
+      at('StaticText', 'Largest city in Turkey', 374, 19, 1),
+      // a word the page says twice tells nothing, nor does one of the app's own bar
+      at('Link', 'Turkey', 500, 20, 1),
+      at('Link', 'Turkey', 700, 20, 1),
+      { type: 'Button', label: 'Search', rect: { x: 0, y: 802, width: 60, height: 40 } },
+    ];
+    const el = (tag: string, text: string, y: number, h: number, selector?: string) => ({
+      tag,
+      text,
+      selector,
+      x: 16,
+      y,
+      w: 200,
+      h,
+    });
+    const dom = {
+      title: '',
+      url: '',
+      width: 402,
+      elements: [
+        el('h1', 'Istanbul', 218, 38),
+        el('a', '', 226, 24, '#listen'),
+        el('p', 'Largest city in Turkey', 258, 19),
+        el('a', 'Turkey', 384, 20),
+        el('button', 'Search', 600, 40, '#find'),
+      ],
+    };
+    const s = {
+      appId: 'com.example',
+      device: {
+        web: {
+          pages: () => Promise.resolve([{ visible: true }]),
+          evaluate: () => Promise.resolve(dom),
+        },
+      },
+    } as unknown as Session;
+    const list = ['Istanbul', 'Largest city in Turkey', 'Turkey'].map((label) => ({ label }));
+    const lines = (of: unknown[]) =>
+      webLines(s, { elements: of, list } as unknown as Screen, (t) => t);
+    expect(await lines(elements)).toBe(
+      'not in the accessibility tree:\nweb a "" 116,354 #listen\nweb button "Search" 116,736 #find',
+    );
+    // where the tree has none of its words, the page is taken to begin with its web view
+    expect(await lines(elements.slice(0, 1))).toContain('web a "" 116,238 #listen');
+  });
+
   it("leave out what a paragraph of the screen says across its texts and links, as Safari's hatnote", async () => {
     const word = (ref: string, label: string, x: number, clickable = false) => ({
       ref,

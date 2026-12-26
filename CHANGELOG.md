@@ -81,6 +81,7 @@
 
 ### Fixed
 
+- On iOS `web_elements`, `web_measure` and what a read adds from a page say where things are on the screen in an app whose web view runs on under its bars, as a browser's does. Each place was too high by the bars' height, so a tap there met something else.
 - A read on iOS has a text longer than the screen, at the part of it that shows. A long post that filled the screen was left out with no word, and a swipe that moved it said `no change seen`, or with `until` that the list did not move.
 - The rows of an iOS menu that scrolls are listed only where the menu shows them, and `swipe_screen` with `until` brings the next ones. A row past the menu's end was listed below it: a tap on it closed the menu, and the answer said `tapped`.
 - A read of a very long web page on iOS has the words on the screen. Of a page of more than 5,000 elements it gave the browser's own buttons and a heading, with nothing to say that the rest was cut.

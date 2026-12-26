@@ -81,6 +81,7 @@
 
 ### Düzeltilenler
 
+- iOS'ta `web_elements`, `web_measure` ve bir okumanın sayfadan ekledikleri, web görünümü çubuklarının altına uzanan bir uygulamada da, tarayıcılarda olduğu gibi, öğelerin ekrandaki yerini doğru veriyor. Her yer çubukların yüksekliği kadar yukarıdaydı; oraya dokunmak başka bir şeye denk geliyordu.
 - iOS'ta bir okuma, ekrandan uzun bir metni ekranda görünen bölümünün yerinde listeliyor. Ekranı dolduran uzun bir gönderi hiçbir şey söylenmeden dışarıda kalıyordu; onu kaydıran bir hareket `no change seen`, `until` ile de listenin kaymadığını söylüyordu.
 - Kaydırılabilen bir iOS menüsünün satırları yalnızca menünün gösterdiği yerde listeleniyor, sonrakileri `until` ile `swipe_screen` getiriyor. Menünün sonundan sonraki bir satır menünün altında listeleniyordu: ona dokunmak menüyü kapatıyor, yanıt ise `tapped` diyordu.
 - iOS'ta çok uzun bir web sayfasının okuması ekrandaki sözcükleri içeriyor. 5.000'den çok öğesi olan bir sayfada, gerisinin kesildiği söylenmeden yalnızca tarayıcının kendi düğmeleri ve bir başlık geliyordu.
