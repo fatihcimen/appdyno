@@ -117,6 +117,8 @@
   "reference/ci.tr.md#kendi-pipelineınızda-flowlar": "guides/flows-ci.tr.md",
   "reference/ci.tr.md#mac-uygulaması": "reference/release.tr.md#mac-uygulaması",
   "reference/ci.tr.md#sürüm": "reference/release.tr.md",
+  "reference/library.md#the-device-itself": "reference/library-device.md",
+  "reference/library.tr.md#cihazın-kendisi": "reference/library-device.tr.md",
   "reference/mirror.md#data": "reference/inspector.md#data",
   "reference/mirror.md#device-apps": "reference/inspector.md#apps",
   "reference/mirror.md#device-settings": "reference/inspector.md#settings",

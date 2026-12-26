@@ -64,7 +64,8 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Flow dosyaları](reference/flow-files.tr.md)                 | bir `.flow`'un her adımı, seçeneği ve denetimi                          |
 | [Bir flow'un ağı](reference/flow-network.tr.md)              | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                  |
 | [appdyno test](reference/flow-runs.tr.md)                    | raporlar, çıkış kodları, yeniden denemeler, parçalar, lane'ler ve pool  |
-| [Kütüphane](reference/library.tr.md)                         | bir cihazı TypeScript'ten kullanmak                                     |
+| [TypeScript kütüphanesi](reference/library.tr.md)            | koddan araçlar, flow'lar ve test çalıştırmaları                         |
+| [appdyno/device](reference/library-device.tr.md)             | arada bir araç olmadan, koddan okunan ve dokunulan bir ekran            |
 | [Pencere ve hub](reference/mirror.tr.md)                     | başlatmak, kısayollar, iki cihaz, Wi-Fi                                 |
 | [Denetçi](reference/inspector.tr.md)                         | cihazın yanında performans, loglar, veri, erişilebilirlik ve ayarlar    |
 | [Ağ penceresi](reference/network-window.tr.md)               | istekler tek tek: bulmak, karşılaştırmak, yinelemek, sahtelemek         |
