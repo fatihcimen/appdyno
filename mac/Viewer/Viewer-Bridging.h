@@ -1,6 +1,7 @@
 // What the window's Swift reads of its Objective-C.
 #import "Activity.h"
 #import "Choices.h"
+#import "DataGrid.h"
 #import "Defaults.h"
 #import "DesignPane.h"
 #import "EmptyState.h"

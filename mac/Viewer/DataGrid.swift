@@ -1,0 +1,171 @@
+// The Data pane's grid: a table's rows or a query's under their columns, each drawn as it scrolls into sight, so that
+// thousands show as soon as a few do; a cell too long for its column says the whole of it under the pointer.
+import AppKit
+
+private let rowHigh = 18.0, narrowest = 48.0, widest = 220.0, pad = 14.0
+/// The rows a column's width is measured by: the first, as a person sees them first.
+private let measured = 50
+@MainActor private let ownFont = NSFont.monospacedDigitSystemFont(ofSize: MVDataGridFontSize, weight: .regular)
+
+/// A table's rows as the parent told them: a row and a cell are read as they are asked for, as thousands are told and a
+/// screen of them shows.
+struct DataTable {
+  let columns: [String]
+  private let told: NSArray
+
+  init(columns: [String] = [], rows: NSArray = []) {
+    self.columns = columns
+    told = rows
+  }
+
+  var count: Int { told.count }
+
+  /// A row's cells, as many as there are columns: a string as it is, none as nothing, and any other value as it
+  /// describes itself.
+  func cells(_ row: Int) -> [String] {
+    let cells = line(row)
+    return columns.indices.map { Self.text(cells, $0) }
+  }
+
+  func cell(_ row: Int, _ column: Int) -> String { Self.text(line(row), column) }
+
+  private func line(_ row: Int) -> NSArray {
+    row >= 0 && row < told.count ? told[row] as? NSArray ?? [] : []
+  }
+
+  private static func text(_ cells: NSArray, _ column: Int) -> String {
+    if column < 0 || column >= cells.count { return "" }
+    let value = cells[column] as AnyObject
+    return value as? String ?? (value is NSNull ? "" : value.description)
+  }
+
+  /// Each row its cells joined by `between`, under a line of the columns' names, each line ended by `end` but the last.
+  private func joined(_ between: String, end: String, field: (String) -> String) -> String {
+    let lines = [columns] + (0..<count).map(cells)
+    return lines.map { $0.map(field).joined(separator: between) }.joined(separator: end)
+  }
+
+  /// RFC 4180 ends each record with CRLF, and a sheet opens it as it opens its own; a field's own line ends are its
+  /// own.
+  var csv: String { joined(",", end: "\r\n", field: Self.quoted) }
+  var tabbed: String { joined("\t", end: "\n") { $0 } }
+
+  private static let ends = CharacterSet(charactersIn: ",\"\r\n")
+  /// One field of CSV: quoted, its quotes doubled, where it holds what would end it.
+  private static func quoted(_ text: String) -> String {
+    if text.rangeOfCharacter(from: ends) == nil { return text }
+    return "\"\(text.replacingOccurrences(of: "\"", with: "\"\""))\""
+  }
+}
+
+/// Each row draws its own lines; the table's are for the room no row takes, where they read as rows that are not there.
+private final class GridTable: NSTableView {
+  override func drawGrid(inClipRect _: NSRect) {}
+}
+
+@objc @implementation extension MVDataGrid {
+  let tableView: NSTableView = GridTable()
+  @nonobjc fileprivate final var table = DataTable()
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    tableView.identifier = .init("dataGrid")
+    tableView.rowSizeStyle = .custom
+    tableView.rowHeight = rowHigh
+    tableView.usesAutomaticRowHeights = false
+    tableView.columnAutoresizingStyle = .noColumnAutoresizing
+    tableView.allowsColumnReordering = false
+    tableView.allowsMultipleSelection = true
+    tableView.style = .plain
+    // lines and no stripes, which the table draws on under its last row
+    tableView.gridStyleMask = [.solidVerticalGridLineMask, .solidHorizontalGridLineMask]
+    tableView.dataSource = self
+    tableView.delegate = self
+    documentView = tableView
+    hasVerticalScroller = true
+    hasHorizontalScroller = true
+    autohidesScrollers = true
+    borderType = .noBorder
+    tableView.menu = MVCopyMenu(self)
+  }
+
+  @available(*, unavailable)
+  public required init?(coder _: NSCoder) { nil }
+
+  var csv: String { table.csv }
+  var tabbed: String { table.tabbed }
+
+  var font: NSFont = ownFont {
+    didSet {
+      if font == oldValue { return }
+      tableView.rowHeight = rowHigh + MVLineHeight(font) - MVLineHeight(ownFont)
+      for (at, column) in tableView.tableColumns.enumerated() { column.width = width(of: at) }
+      tableView.reloadData()
+    }
+  }
+
+  override open func setAccessibilityLabel(_ label: String?) { tableView.setAccessibilityLabel(label) }
+  override open func accessibilityLabel() -> String? { tableView.accessibilityLabel() }
+
+  /// A column as wide as its name and its first values need, between a narrow one and one a long text would stretch.
+  private final func width(of column: Int) -> CGFloat {
+    let size = font.pointSize, name = table.columns.indices.contains(column) ? table.columns[column] : ""
+    let wide = { (text: String, font: NSFont) in (text as NSString).size(withAttributes: [.font: font]).width }
+    let values = (0..<min(table.count, measured)).map { wide(table.cell($0, column), font) }
+    let needs = max(wide(name, .systemFont(ofSize: size, weight: .semibold)), values.max() ?? 0)
+    // the narrowest in step with the font; the widest not, so that the grid in the narrowest Inspector, 287 points, can
+    // scroll any cell whole into sight: at Large it stood 440 points wide, its words never seen whole
+    return min(max(ceil(needs) + pad, narrowest * size / MVDataGridFontSize), widest)
+  }
+
+  func showColumns(_ columns: [String], rows: [Any]) { show(DataTable(columns: columns, rows: rows as NSArray)) }
+
+  @nonobjc final func show(_ table: DataTable) {
+    // the old columns go while the rows they show are still those the table counts: a column taken out draws the rows
+    // in sight again, and 5,000 rows then two asked for row 4,990 of the two
+    while let last = tableView.tableColumns.last { tableView.removeTableColumn(last) }
+    // the rows and their count change in one step, with no column to draw them; the new columns then draw the new rows
+    self.table = table
+    tableView.reloadData()
+    for (at, name) in table.columns.enumerated() {
+      let column = NSTableColumn(identifier: .init("\(at)"))
+      column.title = name
+      column.headerToolTip = name
+      column.width = width(of: at)
+      column.minWidth = narrowest
+      tableView.addTableColumn(column)
+    }
+    tableView.scrollRowToVisible(0)
+  }
+
+  /// A table's own words, as they were read: cut at their end, each says itself whole under the pointer.
+  fileprivate final func newCell() -> NSTextField {
+    let cell = MVContentText("", .body)
+    cell.textColor = .labelColor
+    cell.identifier = .init("gridCell")
+    cell.lineBreakMode = .byTruncatingTail
+    cell.cell?.truncatesLastVisibleLine = true
+    return cell
+  }
+
+  /// Edit › Copy, ⌘C and a row's Copy: the rows chosen, their fields a tab between each, as a sheet takes them pasted.
+  private func copy(_: Any?) {
+    MVCopyRows(tableView) { [table] row in table.cells(row).joined(separator: "\t") }
+  }
+}
+
+extension MVDataGrid: NSTableViewDataSource, NSTableViewDelegate, NSMenuItemValidation {
+  public func numberOfRows(in _: NSTableView) -> Int { table.count }
+
+  public func tableView(_ view: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
+    let made = view.makeView(withIdentifier: .init("gridCell"), owner: nil) as? NSTextField
+    let cell = made ?? newCell(), at = (column?.identifier.rawValue).flatMap(Int.init) ?? 0
+    let text = table.cell(row, at)
+    cell.font = font
+    cell.stringValue = text
+    cell.toolTip = text.isEmpty ? nil : text
+    return cell
+  }
+
+  public func validateMenuItem(_ item: NSMenuItem) -> Bool { MVCopies(item, tableView) }
+}
