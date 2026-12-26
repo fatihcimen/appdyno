@@ -302,7 +302,7 @@ iOS'ta ekranın üstündeki bir gezinme çubuğunun yukarısında, durum çubuğ
 
 Biri ötekini tutmayan, tek bir noktadaki dört ya da daha çok öğe, bir listenin henüz yerleştirmediği, başladığı yere yığılmış satırlardır: onlar da dışarıda bırakılır.
 
-Tamamen ekranın dışındaki bir öğenin tuttuğu, ağaç onu nereye koyarsa koysun onunla birlikte dışarıda bırakılır: iOS 27.2, bir tablonun ekranın altındaki satırlarına ekranın tepesinde, görünür denen metinler verir; sözcükleriyle yapılan bir dokunuş orada gerçekte duranın üstüne düşerdi.
+Tamamen ekranın dışındaki bir öğenin tuttuğu, ağaç onu nereye koyarsa koysun onunla birlikte dışarıda bırakılır: iOS 27.2, bir tablonun ekranın altındaki satırlarına ekranın tepesinde, görünür denen metinler verir; sözcükleriyle yapılan bir dokunuş orada gerçekte duranın üstüne düşerdi. Bir web sayfasında bunu yalnızca web view yapar: sayfanın bir öğesi, bir ekran boyundaki gövdenin uzun bir makaleyi tutması gibi, kutusunun dışına çizileni tutabilir.
 
 Unicode'un özel kullanım alanlarından bir karakter, bir React Native uygulamasınınki gibi bir ikon fontunun bir ikon çizdiği yer, bir okuyucuya hiçbir şey söylemez ve bir etiketin ya da metnin sözcüğü değildir: yalnızca böyle karakterlerden oluşan bir metin dışarıda bırakılır, yalnızca biriyle adlandırılmış bir kontrol ise, ikonunun bir ekran okuyucusu için olduğu gibi, adsızdır.
 

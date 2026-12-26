@@ -184,12 +184,17 @@ function appTree(
     return bar ? below(bar.rect.y + bar.rect.height) : seen;
   };
   // what an element wholly off the screen holds is off it too, wherever the tree places it, as iOS 27.2 puts the texts
-  // of a table's rows below the screen at its top
+  // of a table's rows below the screen at its top; but a web page's element may hold what is drawn outside its box, as a
+  // body one screen tall holds a long article: only the web view off the screen takes all of its page with it
   const off = new Set<number>();
+  const page = new Map<number, number>();
   elements.forEach((el, i) => {
     const r = el.rect;
+    const up = el.parent ?? -1;
+    const web = page.get(up) ?? (isWebView(elements[up]?.type ?? '') ? up : undefined);
+    if (web !== undefined) page.set(i, web);
     const outside = !!win && !!r && r.width > 0 && r.height > 0 && !overlaps(r, win);
-    if (outside || (el.parent !== undefined && off.has(el.parent))) off.add(i);
+    if (outside || off.has(web ?? up)) off.add(i);
   });
   elements.forEach((el, index) => {
     if (

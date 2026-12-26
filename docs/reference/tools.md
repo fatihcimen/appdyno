@@ -302,7 +302,7 @@ On iOS what lies under the status bar, above a navigation bar at the top of the 
 
 Four or more elements at one point, none holding another, are rows a list has not placed yet, piled where it begins: they are left out too.
 
-What an element wholly off the screen holds is left out with it, wherever the tree places it: iOS 27.2 gives a table's rows below the screen texts at the top of the screen, called visible, where a touch by their words would land on what is really there.
+What an element wholly off the screen holds is left out with it, wherever the tree places it: iOS 27.2 gives a table's rows below the screen texts at the top of the screen, called visible, where a touch by their words would land on what is really there. On a web page only the web view does so: an element of the page may hold what is drawn outside its box, as a body one screen tall holds a long article.
 
 A character of Unicode's private use areas, where an icon font draws an icon, as a React Native app's, says nothing to a reader and is no word of a label or a text: a text of such characters alone is left out, and a control named by one alone is a nameless one, as its icon was to a screen reader.
 
