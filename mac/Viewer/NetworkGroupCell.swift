@@ -14,6 +14,12 @@ private let nameKeeps = 150.0
 /// What a group's row says, as it was last given.
 private struct GroupWords: Equatable {
   var name = "", method = "", aside = "", failed = "", took = "", brief = "", count = "", says = "", closed = false
+  /// The slowest of its calls, apart from how long they took in the middle, which `brief` is.
+  var slowest: String { Self.past(brief, of: took) }
+
+  static func past(_ brief: String, of took: String) -> String {
+    took.hasPrefix(brief + " · ") ? String(took.dropFirst(brief.count + 3)) : ""
+  }
 
   init() {}
   init(_ row: MVRow) {
@@ -33,7 +39,7 @@ private struct GroupWords: Equatable {
 /// one over it.
 private struct GroupLooks {
   let name, method, small, strong: NSFont
-  let methods, counts, times, briefs: CGFloat
+  let methods, counts, slowest, briefs: CGFloat
 
   @MainActor private static var made: [CGFloat: GroupLooks] = [:]
   @MainActor static var now: GroupLooks {
@@ -51,8 +57,9 @@ private struct GroupLooks {
     strong = MVPaneDigits(11, .semibold)
     methods = Self.wide("OPTIONS", method)
     counts = Self.wide(MVFormat("%@ requests", ["000"]), small)
-    times = Self.wide(MVFormat("avg %@ · max %@", ["000 ms", "00.00 s"]), small)
-    briefs = Self.wide(MVFormat("avg %@", ["000 ms"]), small)
+    let brief = MVFormat("avg %@", ["000 ms"])
+    briefs = Self.wide(brief, small)
+    slowest = Self.wide(GroupWords.past(brief, of: MVFormat("avg %@ · max %@", ["000 ms", "00.00 s"])), small)
   }
 
   static func wide(_ words: String, _ font: NSFont) -> CGFloat {
@@ -124,22 +131,39 @@ private struct GroupLooks {
     }
   }
 
-  /// What stands at the row's end, as much of it as leaves the name its room: how many, how long they took, and how
-  /// many failed, each under the row over it. Where the name's room ends.
+  /// Where the figures of a column end in this row; nil where the list shows no such column.
+  private final func end(under key: String) -> CGFloat? {
+    guard let table = superview?.superview as? NSTableView else { return nil }
+    let at = table.column(withIdentifier: NSUserInterfaceItemIdentifier(key))
+    if at < 0 || table.tableColumns[at].isHidden { return nil }
+    let edge = convert(NSPoint(x: table.rect(ofColumn: at).maxX, y: 0), from: table).x
+    return edge - table.intercellSpacing.width / 2 - MVNetworkFigureEnd
+  }
+
+  /// What stands past the name, as much of it as leaves the name its room: how long its calls took, which ends where
+  /// Duration's figures do, how many there are, where Started's do, the slowest of them, and how many failed. Each
+  /// stands under the row over it. Where the name's room ends.
   private final func drawFigures(_ looks: GroupLooks, from: CGFloat, quiet: NSColor, ink: NSColor) -> CGFloat {
     let endpoint = !shown.method.isEmpty
     let failed = shown.failed.isEmpty ? 0 : GroupLooks.wide(shown.failed, looks.strong) + markGap + markSide + partGap
     let count = max(GroupLooks.wide(shown.count, looks.small), endpoint ? looks.counts : 0) + partGap
     let keeps = min(nameKeeps * MVPaneTextScale(), GroupLooks.wide(shown.name, looks.name))
-    let left = bounds.width - endSide - from - keeps - failed - count
-    let long = max(looks.times, GroupLooks.wide(shown.took, looks.small)) + partGap
+    let least = from + keeps + failed + count
     let short = max(looks.briefs, GroupLooks.wide(shown.brief, looks.small)) + partGap
+    let slowest = max(looks.slowest, GroupLooks.wide(shown.slowest, looks.small)) + partGap
     var end = bounds.width - endSide
+    if let under = self.end(under: "ms"), under - (endpoint ? short : 0) >= least { end = under }
+    let timed = endpoint && end - least >= short
+    if timed {
+      drawAtEnd(shown.brief, end, looks.small, quiet)
+      end -= short
+    }
+    if let under = self.end(under: "at"), under >= least { end = min(end, under) }
     drawAtEnd(shown.count, end, looks.small, quiet)
     end -= count
-    if endpoint, left >= short {
-      drawAtEnd(left >= long ? shown.took : shown.brief, end, looks.small, quiet)
-      end -= left >= long ? long : short
+    if timed, end - (least - count) >= slowest {
+      drawAtEnd(shown.slowest, end, looks.small, quiet)
+      end -= slowest
     }
     if failed > 0 {
       let begins = drawAtEnd(shown.failed, end, looks.strong, ink)
