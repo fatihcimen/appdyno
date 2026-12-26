@@ -180,7 +180,7 @@ static const double kWordsWide = 288;
   // another app in front holds a rate of its own: how long the last one held says nothing of it, and its lines are its own
   if (![(app ?: @"") isEqual:_heldApp ?: @""]) {
     _heldSince = 0;
-    for (MVTrend *trend in _trends) MVClearTrend(trend);
+    for (MVTrend *trend in _trends) [trend clear];
   }
   _heldApp = app;
   // the system's own screen in front, as the home screen, or none the device names: no numbers are of the person's app
@@ -211,7 +211,7 @@ static const double kWordsWide = 288;
     if (!value) continue;
     [trend.line pass];
     [trend.line add:value.doubleValue];
-    MVJudge(trend, value.doubleValue, sample);
+    [trend judge:value.doubleValue sample:sample];
   }
 }
 

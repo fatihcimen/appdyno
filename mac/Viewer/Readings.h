@@ -1,4 +1,4 @@
-// What the Performance pane adds to the window's live readings: a chart's scale and its clearing, and a state's words.
+// The live readings, the Performance pane's and those beside a window's device: their cards, and a state's words.
 #import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -31,34 +31,34 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// A card of the live readings, the pane's and the window's alike: a dot in its colour, its name and its figure, its chart,
 /// how it stands, and what it cannot say.
+NS_SWIFT_UI_ACTOR
 @interface MVTrend : NSObject
-@property(nonatomic) NSTextField *now, *why, *title, *state, *minute;
-@property(nonatomic) NSView *reason, *judged;
-@property(nonatomic) MVInk *mark;
+/// The reading named `field`, to stand on a card `wide` points inside: every reading there is, and no two of one colour.
+- (nullable instancetype)initWithField:(NSString *)field wide:(CGFloat)wide NS_DESIGNATED_INITIALIZER;
+- (instancetype)init NS_UNAVAILABLE;
+/// A reading taken into its card: how it stands, in words and a symbol, and its last minute's low, high and average.
+- (void)judge:(double)value sample:(NSDictionary *)sample;
+/// Its line and its minute gone: one line is one app's.
+- (void)clear;
+@property(nonatomic, readonly) NSTextField *now, *why, *title, *state, *minute;
+@property(nonatomic, readonly) NSView *reason, *judged;
 /// The colour of its dot and its line.
-@property(nonatomic) NSColor *dot;
-/// The last minute's readings, which its line under the chart sums up.
-@property(nonatomic) NSMutableArray<NSNumber *> *seen;
-@property(nonatomic) MVSpark *line;
-@property(nonatomic, copy) NSString *field, *unit;
+@property(nonatomic, readonly) NSColor *dot;
+@property(nonatomic, readonly) MVSpark *line;
+@property(nonatomic, readonly) NSString *field, *unit;
 /// What it means to a person, under the pointer.
-@property(nonatomic, copy) NSString *about;
+@property(nonatomic, readonly) NSString *about;
 /// What stands on its card, and the card.
-@property(nonatomic) NSView *body, *view;
+@property(nonatomic, readonly) NSView *body;
+@property(nonatomic) NSView *view;
 @end
 
 /// The pane's three cards, a figure and its minute each: frame rate, CPU and memory.
 NSArray<MVTrend *> *MVTrends(void);
-/// The reading named `field`, to stand on a card `wide` points inside: every reading there is, and no two of one colour.
-MVTrend *MVTrendOf(NSString *field, CGFloat wide);
 /// Every reading there is, in the order the window's cards stand.
 NSArray<NSString *> *MVTrendFields(void);
 /// What a source says of a reading it has not, in a person's words.
 NSString *MVReasonOf(NSDictionary *sample, NSString *field);
-/// A reading taken into its card: how it stands, in words and a symbol, and its last minute's low, high and average.
-void MVJudge(MVTrend *trend, double value, NSDictionary *sample);
-/// Its line and its minute gone: one line is one app's.
-void MVClearTrend(MVTrend *trend);
 
 /// A row of the pane, the whole width of it: one of the measures.
 NSButton *MVPerfRowButton(NSString *name, id target);
