@@ -106,7 +106,10 @@ function checkOwnStep(st: FlowStep, line: number) {
   const a = st.args;
   const no = (why: string) => new FlowError(`${st.action}: ${why}`, line);
   const ranged = a.min !== undefined || a.max !== undefined;
-  const forElement = st.action === 'wait_for' || (st.action === 'assert' && a.check !== 'count');
+  // a check of what moves watches once, for a tool's own most: still that long, it would pass for the ten minutes asked
+  const forElement =
+    st.action === 'wait_for' ||
+    (st.action === 'assert' && a.check !== 'count' && a.check !== 'moves');
   const most = forElement ? MAX_ELEMENT_WAIT_MS : MAX_WAIT_MS;
   if (a.timeoutMs !== undefined && !(whole(a.timeoutMs) && Number(a.timeoutMs) <= most))
     throw no(`timeoutMs is 0 to ${most}`);

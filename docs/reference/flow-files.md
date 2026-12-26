@@ -78,7 +78,7 @@ A step names its target by `id=`, `role=` and `text=`, any of them or several to
 
 `check=` is `exists` unless given. The others are `absent`, `text`, `enabled`, `checked`, `selected`, `focused`, `moves` and `count`.
 
-A step that waits has 10 s unless `timeoutMs=` says otherwise: up to 600000, which is 10 minutes, for `wait_for` and `assert`. A count has 15000 at most.
+A step that waits has 10 s unless `timeoutMs=` says otherwise: up to 600000, which is 10 minutes, for `wait_for` and `assert`. A count and `check=moves` have 15000 at most.
 
 ### Counting
 
