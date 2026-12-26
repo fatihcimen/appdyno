@@ -1,6 +1,6 @@
 ---
 import type { BenchWords } from '../../i18n/benchmarks/en.ts';
-import type { Table } from '../../repo.ts';
+import { curly, type Table } from '../../repo.ts';
 import { barsOf } from './speed.ts';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
   title: string;
 }
 const { table, words, title } = Astro.props;
-const [, ...devices] = table.head;
+const devices = table.head.slice(1).map(curly);
 const styleOf = (times: { ms: number; part: number }[]) =>
   times.map(({ ms, part }, i) => `--p${i}:${part.toFixed(2)};--t${i}:${ms}`).join(';');
 ---
