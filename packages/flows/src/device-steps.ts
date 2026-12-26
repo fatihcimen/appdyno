@@ -86,6 +86,9 @@ function checkMock(st: FlowStep, line: number) {
 /** The longest a check waits, as the tools' own. */
 const MAX_WAIT_MS = 15_000;
 
+/** The longest a run waits for an element: a sync, an upload or a first start takes minutes, where a tool's call may not. */
+const MAX_ELEMENT_WAIT_MS = 600_000;
+
 /** What an audit step counts against its `max=`: the failed WCAG findings that are certain, those likely too, or all. */
 export const AUDIT_GATES = ['certain', 'likely', 'all'];
 
@@ -103,6 +106,10 @@ function checkOwnStep(st: FlowStep, line: number) {
   const a = st.args;
   const no = (why: string) => new FlowError(`${st.action}: ${why}`, line);
   const ranged = a.min !== undefined || a.max !== undefined;
+  const forElement = st.action === 'wait_for' || (st.action === 'assert' && a.check !== 'count');
+  const most = forElement ? MAX_ELEMENT_WAIT_MS : MAX_WAIT_MS;
+  if (a.timeoutMs !== undefined && !(whole(a.timeoutMs) && Number(a.timeoutMs) <= most))
+    throw no(`timeoutMs is 0 to ${most}`);
   if (st.action === 'assert' && a.check !== 'count') {
     if (ranged) throw no('min and max are for check=count');
     // read by no other check, so a step that gives it passed whatever the element says
@@ -110,8 +117,6 @@ function checkOwnStep(st: FlowStep, line: number) {
       throw no('equals is for check=text or check=count');
     return;
   }
-  if (a.timeoutMs !== undefined && !(whole(a.timeoutMs) && Number(a.timeoutMs) <= MAX_WAIT_MS))
-    throw no(`timeoutMs is 0 to ${MAX_WAIT_MS}`);
   if (st.action === 'assert') {
     if (st.selector?.index !== undefined) throw no('check=count counts every match: no index');
     if (a.expect !== undefined) throw no('check=count takes no expect: give the count');
@@ -192,7 +197,8 @@ function checkRequest(st: FlowStep, line: number) {
 /** What a `screenshot`, `visual` or `setting` line needs beyond its words, refused as its line's error. */
 export function checkDeviceStep(st: FlowStep, line: number) {
   const a = st.args;
-  if (['assert', 'clipboard', 'audit', 'notification'].includes(st.action)) checkOwnStep(st, line);
+  if (['assert', 'wait_for', 'clipboard', 'audit', 'notification'].includes(st.action))
+    checkOwnStep(st, line);
   if (st.action === 'mock') checkMock(st, line);
   if (st.action === 'wait' && !(whole(a.ms) && Number(a.ms) >= 1 && Number(a.ms) <= MAX_WAIT_MS))
     throw new FlowError(`wait: ms is 1 to ${MAX_WAIT_MS}`, line);
