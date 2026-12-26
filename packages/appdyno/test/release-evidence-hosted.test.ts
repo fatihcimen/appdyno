@@ -376,12 +376,13 @@ mkdir -p "$APPDYNO_SOAK_OUT" && cp "$HOME/.tools/soak.json" "$HOME/.tools/soak-m
       ...{ mise: MISE, sysctl: 'echo "{ 0.50 0.50 0.50 }"', ps: ':', swift: 'exit 0' },
       ...{ df: 'echo; echo "disk 1 1 99999999 1%"', 'xcode-select': 'echo /none' },
     });
-    const sweep = async () => {
+    const sweep = async (device = ['--all-on', EMU]) => {
       r.write('calls', '');
-      const args = ['scripts/ci.sh', '--release-evidence', '--all-on', EMU];
+      const args = ['scripts/ci.sh', '--release-evidence', ...device];
       const done = await beside('zsh', args, r.dir, { ...r.env, PATH: `${tools}:${r.env.PATH}` });
       const steps = done.stdout.match(/^ok {3}\S+/gm)?.map((l) => l.slice(5)) ?? [];
-      return { ...done, gates: steps.slice(0, steps.indexOf('fixture-install')) };
+      const gates = device.length ? steps.slice(0, steps.indexOf('fixture-install')) : steps;
+      return { ...done, gates };
     };
     const head = r.commit('ci.sh');
     hosts(head);
@@ -400,6 +401,16 @@ mkdir -p "$APPDYNO_SOAK_OUT" && cp "$HOME/.tools/soak.json" "$HOME/.tools/soak-m
     expect(whole.stderr).toContain('run here: GitHub has no run of it');
     expect([...whole.gates].sort()).toEqual([...GATES].sort());
     expect(kept(r).runs[0]).not.toHaveProperty('hosted');
+
+    // a unit test alone changed: the devices stand, and the steps before them run with no device
+    r.write('packages/core/test/next.test.ts', '\n');
+    hosts(r.commit('a unit test'));
+    const alone = await sweep([]);
+    expect([alone.status, alone.stderr]).toEqual([0, '']);
+    expect([...alone.gates].sort()).toEqual([...HERE].sort());
+    expect(readFileSync(join(r.dir, 'calls'), 'utf8')).not.toContain('device-tests/');
+    expect((await run(r, 'regate')).status).toBe(0);
+    expect(kept(r).runs[0]?.gate).toMatchObject({ hosted: { run: RUN, passed: HOSTED_JOBS } });
   }, 60_000);
 
   it('asks at once, for a sweep that has no gates of its commit, and for no rerun, night or plain run', () => {

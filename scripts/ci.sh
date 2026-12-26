@@ -18,11 +18,15 @@
 #                                           tree only. The steps before the devices are not run again where a run of
 #                                           this commit passed them, nor lint, types and unit tests where GitHub's did
 #   scripts/ci.sh --release-evidence --rerun <suite> --all-on <serial>
-#                                         one suite that sweep failed, or its soak, alone and once, kept beside it
+#                                         one suite alone, kept beside that sweep: one it failed, its soak, or one whose
+#                                           file changed or was written since, once for each state of the file
+#   scripts/ci.sh --release-evidence      the steps before the devices alone, as a sweep runs them, with lint, types and
+#                                           unit tests left to GitHub's run of the commit: for the sweeps to come, or
+#                                           for release-evidence.mjs regate after a change that no device runs
 #   scripts/ci.sh --soak <serial>         the soak and the MCP server's run alone, as a night runs them: kept in
 #                                           ~/.appdyno-ci/soaks, where the sweep of a release with the same product
-#                                           files takes the last one, of 2 days at most, in place of its own. It clicks
-#                                           nothing, so launchd may start it
+#                                           files takes the last one, of 2 days at most, in place of its own, as it
+#                                           takes an earlier sweep's. It clicks nothing, so launchd may start it
 #   scripts/ci.sh --smoke-android <emulator serial>
 #                                         the Android smoke alone, on what is built, as ci.yml's android-smoke job runs
 #                                           it: no gate above, the fixture, the contract suite whole, keys, flows
@@ -155,7 +159,8 @@ if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then
   need_adb || exit 2
 fi
 if ((evidence || soaking)); then
-  if [[ -z $all_on ]]; then
+  # with no device at all it is the steps before one, alone: for the sweeps to come, or after a change no device runs
+  if [[ -z $all_on ]] && [[ -n $rerun$serial$ios$iphone || $nightly == 1 ]]; then
     echo "--release-evidence takes --all-on <serial>: the device whose sweep and soak it keeps" >&2
     exit 2
   fi
@@ -163,7 +168,9 @@ if ((evidence || soaking)); then
   if [[ $all_on == emulator-* ]]; then
     hardware_gpu $all_on || exit 2
   fi
-  release_env $variable $all_on || exit 2
+  if [[ -n $all_on ]]; then
+    release_env $variable $all_on || exit 2
+  fi
   head=$(git rev-parse HEAD)
   # asked before anything runs: a suite that passed, one run again already and one this device's sweep has not are refused
   if [[ -n $rerun ]]; then
@@ -179,7 +186,7 @@ if ((evidence || soaking)); then
   fi
   # an earlier soak, a night's or a sweep's, where the last one of this device and of the same product files is good
   # enough for a release
-  if ((evidence)) && [[ -z $rerun ]]; then
+  if ((evidence)) && [[ -n $all_on && -z $rerun ]]; then
     night=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs night $all_on $head) &&
       echo "soak: the one of $night stands for this product, and is not run again"
   fi
@@ -196,7 +203,7 @@ own_stamp
 # the device's model and OS read now, while it answers, and kept in the run's record: one that dies before the end, as
 # an emulator's renderer did after its last suite, is named as it was, and a rerun on it finds its sweep. What is no
 # JSON object is null, as a record that does not parse stops every later read of .ci/runs
-if ((evidence || soaking)); then
+if [[ -n $all_on ]] && ((evidence || soaking)); then
   facts=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs facts $all_on) && [[ $facts == \{*\} ]] || facts=null
 fi
 results=()
@@ -320,7 +327,9 @@ if ((soaking)); then
 fi
 # what ran, passed or not, as a release is checked against it
 if ((evidence)); then
-  if [[ -n $rerun ]]; then
+  if [[ -z $all_on ]]; then
+    echo "gate: these are this commit's, for the next sweep of it; release-evidence.mjs regate names them in the evidence there is"
+  elif [[ -n $rerun ]]; then
     mise exec -- node packages/appdyno/scripts/release-evidence.mjs rerun $rerun $all_on $head .ci/runs/$stamp.json $gate_run || failed=1
   else
     mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head $gate_run || failed=1
