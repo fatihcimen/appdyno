@@ -77,6 +77,13 @@ private struct Comparing {
     asked = nil
   }
 
+  /// What was said of the two goes, as real values in it do; which two they are stays.
+  mutating func untell() {
+    told = nil
+    differ = 0
+    asked = nil
+  }
+
   /// The one to ask for now: none where it was, or while the one shown waits for its answer.
   var due: String? {
     Self.waits(shown) || asked == against ? nil : against
@@ -116,6 +123,7 @@ private struct Comparing {
   }
 
   func askAgain() { now.asked = nil }
+  func untell() { now.untell() }
   func forget() { now = Comparing() }
   func tell(_ compared: [AnyHashable: Any]) -> Bool { now.tell(compared) }
 
