@@ -133,7 +133,10 @@ void MVJudge(MVTrend *trend, double value, NSDictionary *sample) {
   NSNumber *low = [trend.seen valueForKeyPath:@"@min.self"], *high = [trend.seen valueForKeyPath:@"@max.self"];
   // frames are drawn only while something moves: a still second's 0 in the average read as a slow app
   NSArray<NSNumber *> *moved = [trend.field isEqual:@"fps"] ? [trend.seen filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self > 0"]] : trend.seen;
-  NSString *mean = moved.count ? MVReadingWords(round([[moved valueForKeyPath:@"@avg.self"] doubleValue] * 10) / 10, trend.unit) : @"";
+  // added here: a collection's own average throws at a number past the size its decimals hold, and stopped the app
+  double sum = 0;
+  for (NSNumber *one in moved) sum += one.doubleValue;
+  NSString *mean = moved.count ? MVReadingWords(round(sum / moved.count * 10) / 10, trend.unit) : @"";
   NSArray *figures = @[figureOf(low.doubleValue), figureOf(high.doubleValue), mean];
   trend.minute.stringValue = trend.seen.count < 2             ? @""
                              : !moved.count                   ? MVWord(@"Last minute: still")
