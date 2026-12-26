@@ -65,7 +65,6 @@ export {
   FOLDER,
   gateOf,
   gateRun,
-  MAY_RUN_NOTHING,
   merged,
   NEEDED,
   problems,
@@ -73,6 +72,7 @@ export {
   runOf,
   withRerun,
 } from './release-evidence-rules.mjs';
+export { MAY_RUN_NOTHING } from './release-evidence-suites.mjs';
 
 /**
  * @typedef {import('./release-evidence-rules.mjs').Evidence} Evidence
@@ -201,7 +201,7 @@ async function add(recordFile, serial, commit, gateFile) {
   }
   const gate = await gateIn(gateFile);
   const ran = await ranOn(recordFile, serial);
-  // a sweep that left its soak to the night's names it, asked for again now: a later one may have been red
+  // a sweep that left its soak to an earlier one names it, asked for again now: a later one may have been red
   const night = soaked(ran) ? undefined : nightFor(ran, commit, Date.now());
   const run = { ...ran, commit, ...treeOf(commit), ...(night && { night }), ...(gate && { gate }) };
   const version = versionHere();
@@ -241,7 +241,16 @@ async function rerun(of, serial, commit, recordFile, gateFile) {
     ...longOf(r, Date.now(), productOf(commit)),
     ...redSince(r, nightHere(r, commit)),
   ];
-  const refusal = rerunRefusal(e, version, commit, facts, of, sinceTo(commit), long);
+  const refusal = rerunRefusal(
+    e,
+    version,
+    commit,
+    facts,
+    of,
+    sinceTo(commit),
+    long,
+    expectedOf(facts.kind),
+  );
   if (!e || refusal) {
     console.error(`release evidence: ${String(refusal)}`);
     return 2;
@@ -367,7 +376,7 @@ async function main([command, ...args]) {
   if (command === 'soaked' && (args.length === 3 || args.length === 4)) {
     const clean = d !== undefined && /** @type {RunRecord} */ (read(d)).clean === true;
     console.log(
-      `the night's soak: ${keepNight(a, b, c, d ? await ranOn(d, a) : undefined, clean)}`,
+      `the soak, kept for a later sweep of this product: ${keepNight(a, b, c, d ? await ranOn(d, a) : undefined, clean)}`,
     );
     return 0;
   }

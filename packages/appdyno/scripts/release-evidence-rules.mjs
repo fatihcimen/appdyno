@@ -1,6 +1,6 @@
 // What a release's evidence is held to, and how a run of ci.sh becomes a device's part of it: no file and no tool is
 // read here. release-evidence.mjs reads and writes them.
-import { answers, drift, drifted, only } from './release-evidence-commits.mjs';
+import { answers, drift, drifted, only, suiteChanged } from './release-evidence-commits.mjs';
 import { leftOut } from './release-evidence-hosted.mjs';
 import {
   longOf,
@@ -11,6 +11,13 @@ import {
   soakOf,
   stepProblems,
 } from './release-evidence-soak.mjs';
+import {
+  afterRerun,
+  aloneOf,
+  MAY_RUN_NOTHING,
+  suiteProblem,
+  suitesProblems,
+} from './release-evidence-suites.mjs';
 
 export const FOLDER = 'docs/reference/evidence';
 /** What a release is held to: a sweep of each, and a soak of each, each this young and this long, at this rate. */
@@ -23,18 +30,6 @@ const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 
  * GitHub: the steps one passed run answers for a commit.
  */
 const STATIC = [...GATES, 'runner-core', 'unit-mac'];
-/**
- * The suites that may run nothing on a kind of device, each behind a gate of its own no release device opens: a Flutter
- * build given by its own variable, a foldable, and a person's window on a phone. Any other that ran nothing is no pass.
- * So may the simulator's clipboard suite, which skips itself on a Mac that does not sync a simulator's pasteboard, a
- * setting no suite changes. Each list is what a whole sweep of that kind ended on with exit 3, but crashes on a
- * simulator, which the sweep builds a Release fixture for. An iPhone has no list.
- * @type {Partial<Record<string, string[]>>}
- */
-export const MAY_RUN_NOTHING = {
-  simulator: ['clipboard.simulator', 'flutter', 'fold'],
-  android: ['flutter', 'fold', 'mirror.window.android'],
-};
 /**
  * A step of `scripts/ci.sh`'s run record, a vitest JSON report as far as this reads it, the soak's soak.json, what a
  * device and this Mac are, and what this keeps of a run. A run and a rerun name the commit each ran on, and the hash of
@@ -225,59 +220,6 @@ export function problems(e, { version, now, since, expected, same }) {
 }
 
 /**
- * What a suite's result lacks, where it lacks anything, by its counts, as the smoke's summary reads a suite: vitest
- * exits 0 on a file that skipped all it holds. `idle` names the suites that may run nothing.
- * @param {Suite} s
- * @param {string[]} idle
- */
-function suiteProblem(s, idle) {
-  if (s.postponed) return `${s.file} was postponed on a busy host, and measured nothing`;
-  if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
-    return `${s.file} failed${s.failures[0] ? `: ${s.failures[0]}` : ` (exit ${String(s.exit)})`}`;
-  // 1.6.0's smoothness check failed in its sweep and was run again into a skip of what it could not judge: no pass
-  const unjudged = s.unjudged?.[0];
-  if (unjudged) return `${s.file} judged nothing of ${unjudged}`;
-  if (s.passed === 0 && !idle.includes(s.file))
-    return `${s.file} ran nothing, ${s.skipped} skipped: here ${idle.length ? `only ${idle.join(', ')}` : 'no suite'} may`;
-  return undefined;
-}
-
-/**
- * What a rerun lacks: a step of its own that failed, then what its suite or its soak does. A suite run again alone
- * has no gate left to keep it from running: one that ran nothing passed nothing.
- * @param {Rerun} x
- */
-const rerunProblem = (x) =>
-  stepProblems(x.steps)[0] ??
-  (x.of === 'soak'
-    ? longProblems([], x.soak, x.mcp)[0]
-    : x.suite
-      ? suiteProblem(x.suite, [])
-      : `${x.of} left no result`);
-
-/**
- * What is left of a sweep's problems once its reruns are read: a problem stays, with what its rerun lacks, unless that
- * suite's one rerun passed after the sweep, which makes it as young as the sweep is held to be.
- * @param {string[]} said the problems of one suite, or of the soak
- * @param {Rerun | undefined} x
- * @param {Run} r
- * @param {Suite} [s] the suite as the sweep ran it: run again, it passes at least what it tried there
- */
-function afterRerun(said, x, r, s) {
-  if (!said.length || !x) return said;
-  const tried = s ? s.passed + s.failed : 0;
-  const again =
-    rerunProblem(x) ??
-    (x.suite && x.suite.passed < tried
-      ? `${x.of} passed ${x.suite.passed} of the ${tried} its sweep ran`
-      : undefined);
-  if (again) return [...said, `run again alone, ${again}`];
-  if (!(Date.parse(x.at) > Date.parse(r.at)))
-    return [...said, `the rerun of ${x.of} is not later than its sweep`];
-  return [];
-}
-
-/**
  * What one device's run lacks, each problem a line, as the check of a tag says it after the device's name.
  * @param {Run} r
  * @param {Since} since what changed from a commit to the one at hand
@@ -306,30 +248,17 @@ export function runProblems(r, since, now, expected, same = () => false) {
       ? drift('its gates', r.commit, since(r.commit, r.tree))
       : undefined;
   if (moved) out.push(moved);
-  const ran = new Set(r.suites.map((s) => s.file));
-  const missing = expected.filter((f) => !ran.has(f));
-  if (missing.length)
-    out.push(`${missing.length} suites not run: ${missing.slice(0, 5).join(', ')}`);
-  const reruns = r.reruns ?? [];
-  const again = (/** @type {string} */ what) => reruns.find((x) => x.of === what);
-  for (const what of new Set(reruns.map((x) => x.of))) {
-    const times = reruns.filter((x) => x.of === what).length;
-    if (times > 1) out.push(`${what} was run again ${times} times: a suite has one rerun`);
-  }
-  const idle = MAY_RUN_NOTHING[r.kind] ?? [];
-  for (const s of r.suites) {
-    const said = suiteProblem(s, idle);
-    out.push(...afterRerun(said ? [said] : [], again(s.file), r, s));
-  }
+  out.push(...suitesProblems(r, since, expected));
   if (r.kind === 'iphone') return out;
-  out.push(...afterRerun(longOf(r, now, same), again('soak'), r));
+  out.push(...afterRerun(longOf(r, now, same), aloneOf(r, 'soak', since)[0], r));
   return out;
 }
 
 /**
- * Why a suite, or `soak`, may not be run again alone into this evidence, where it may not: there is one rerun a suite,
- * of one its device's sweep did not pass, where that sweep answers for this commit. `since` is what changed from a
- * commit to this one, and `long` what a sweep's long runs lack now, its night's among them.
+ * Why a suite, or `soak`, may not be run alone into this evidence, where it may not: there is one such run a suite and
+ * a state of its file, of one its device's sweep did not pass, one whose file changed since, or one written since,
+ * where that sweep answers for this commit. `since` is what changed from a commit to this one, `long` what a sweep's
+ * long runs lack now, an earlier soak it names among them, and `expected` the suites that device takes now.
  * @param {Evidence | undefined} e
  * @param {string} version
  * @param {string} commit
@@ -337,6 +266,7 @@ export function runProblems(r, since, now, expected, same = () => false) {
  * @param {string} of
  * @param {Since} [since]
  * @param {(r: Run) => string[]} [long]
+ * @param {string[]} [expected]
  */
 export function rerunRefusal(
   e,
@@ -346,17 +276,23 @@ export function rerunRefusal(
   of,
   since = only(commit),
   long = (r) => longProblems(r.steps, r.soak, r.mcp),
+  expected = [],
 ) {
   const same = sameAs(facts);
   const on = e?.version === version ? e.runs : [];
   const r = on.find((x) => same(x) && answers(x, x.commit ?? e?.commit ?? '', since));
   if (!r) return `no sweep of ${facts.device} on this commit to run ${of} again in: a sweep first`;
-  if (r.reruns?.some((x) => x.of === of))
+  if (aloneOf(r, of, since).length)
     return `${of} was run again once already: a suite has one rerun, and then a sweep`;
+  if (of === 'soak')
+    return long(r).length ? undefined : 'soak passed in that sweep: only what failed is run again';
   const suite = r.suites.find((s) => s.file === of);
-  if (of !== 'soak' && !suite) return `${of} is no suite of that sweep, nor its soak`;
-  const said = suite ? suiteProblem(suite, MAY_RUN_NOTHING[r.kind] ?? []) : long(r)[0];
-  return said ? undefined : `${of} passed in that sweep: only what failed is run again`;
+  if (!suite)
+    return expected.includes(of) ? undefined : `${of} is no suite of that sweep, nor its soak`;
+  const changed = suiteChanged(of, since(r.commit ?? e?.commit ?? '', r.tree));
+  return changed || suiteProblem(suite, MAY_RUN_NOTHING[r.kind] ?? [])
+    ? undefined
+    : `${of} passed in that sweep: only what failed, or changed since, is run again`;
 }
 
 /**

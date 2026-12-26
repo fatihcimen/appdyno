@@ -135,9 +135,9 @@ describe("a night's soak in a release's sweep", () => {
     expect(must(emu, 'the second run').soak).toBeUndefined();
     const at = must(emu?.night, 'its night').at;
     expect(check.stdout).toContain(
-      `| 100 % of 1312 calls, 30.4 min, passed, the night's | 100 % of 1312 calls`,
+      `| 100 % of 1312 calls, 30.4 min, passed, run earlier | 100 % of 1312 calls`,
     );
-    expect(check.stdout).toContain(`The soak is a night's, of ${at}, on this commit.`);
+    expect(check.stdout).toContain(`The soak ran earlier, at ${at}, on this commit.`);
   });
 
   it('is of the same product: the docs, a test and a workflow may differ, and nothing that ships or that it runs', () => {
@@ -194,7 +194,9 @@ describe("a night's soak in a release's sweep", () => {
     const old = r.run('check');
     expect(old.status).toBe(1);
     expect(old.stderr).toMatch(
-      new RegExp(`^release evidence: ${EMU_NAME}: the night's soak ran \\S+, over 2 days ago\\n$`),
+      new RegExp(
+        `^release evidence: ${EMU_NAME}: the earlier soak it names ran \\S+, over 2 days ago\\n$`,
+      ),
     );
   });
 
@@ -269,7 +271,7 @@ describe("a night's soak in a release's sweep", () => {
     expect(check.status).toBe(1);
     expect(check.stderr).toMatch(
       new RegExp(
-        `^release evidence: ${EMU_NAME}: a later night's soak, of \\S+, did not pass: step soak failed \\(exit 1\\)\\n$`,
+        `^release evidence: ${EMU_NAME}: a later soak, of \\S+, did not pass: step soak failed \\(exit 1\\)\\n$`,
       ),
     );
     // and it may be run again for that, as one that failed in the sweep may
@@ -283,14 +285,17 @@ describe("a night's soak in a release's sweep", () => {
     const cases: [string, (n: NonNullable<ReturnType<typeof kept>['runs'][0]['night']>) => void][] =
       [
         [
-          "the night's soak is of another device: iPhone 18 Pro simulator",
+          'the earlier soak it names is of another device: iPhone 18 Pro simulator',
           (n) => (n.device = SIM_NAME),
         ],
         [
-          "the night's soak is of other product files",
+          'the earlier soak it names is of other product files',
           (n) => ((n.commit = 'f'.repeat(40)), (n.product = '0')),
         ],
-        ["the night's soak ran on a tree with a change not committed", (n) => (n.clean = false)],
+        [
+          'the earlier soak it names ran on a tree with a change not committed',
+          (n) => (n.clean = false),
+        ],
         ['soak of 12 min, under 30', (n) => (must(n.soak, 'its soak').minutes = 12)],
         ['step soak failed (exit 1)', (n) => (must(n.steps[1], 'its step').exit = 1)],
         ['no soak', (n) => delete n.soak],

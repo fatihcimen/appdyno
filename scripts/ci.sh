@@ -177,10 +177,11 @@ if ((evidence || soaking)); then
     hosted=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs hosted $head) &&
       echo "gate: lint, typecheck and unit are GitHub's, in run $hosted of this commit"
   fi
-  # the night's soak, where the last one of this device and of the same product files is good enough for a release
+  # an earlier soak, a night's or a sweep's, where the last one of this device and of the same product files is good
+  # enough for a release
   if ((evidence)) && [[ -z $rerun ]]; then
     night=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs night $all_on $head) &&
-      echo "soak: the night's of $night stands for this product, and is not run again"
+      echo "soak: the one of $night stands for this product, and is not run again"
   fi
 fi
 if [[ -n $all_on ]]; then
@@ -299,7 +300,7 @@ fi
 if [[ -n $all_on ]]; then
   # kept from its beginning: a soak killed on the way is a night that did not pass, not a night that never was
   if ((soaking)); then
-    mise exec -- node packages/appdyno/scripts/release-evidence.mjs soaked $all_on $began $stamp || exit 1
+    keep_soak || exit 1
   fi
   export $variable=$all_on
   before_sweep $variable $all_on
@@ -315,7 +316,7 @@ fi
 
 keep_record
 if ((soaking)); then
-  mise exec -- node packages/appdyno/scripts/release-evidence.mjs soaked $all_on $began $stamp .ci/runs/$stamp.json || failed=1
+  keep_soak .ci/runs/$stamp.json || failed=1
 fi
 # what ran, passed or not, as a release is checked against it
 if ((evidence)); then

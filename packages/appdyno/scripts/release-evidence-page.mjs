@@ -52,7 +52,7 @@ export function page(e) {
         ...[r.device, r.os, r.host.xcode, r.host.macOS, r.at.slice(0, 10), r.suites.length],
         ...[sum(r, 'passed'), sum(r, 'failed'), sum(r, 'skipped')],
         ...(r.night
-          ? [`${soak(r.night.soak)}, the night's`, mcp(r.night.mcp)]
+          ? [`${soak(r.night.soak)}, run earlier`, mcp(r.night.mcp)]
           : [soak(r.soak), mcp(r.mcp)]),
       ]),
     ]),
@@ -72,7 +72,7 @@ export function page(e) {
         : []),
       ...(r.night
         ? [
-            `The soak is a night's, of ${r.night.at}, on ${r.night.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.night.commit}\`, of the same product files`}.`,
+            `The soak ran earlier, at ${r.night.at}, on ${r.night.commit === (r.commit ?? e.commit) ? 'this commit' : `commit \`${r.night.commit}\`, of the same product files`}.`,
           ]
         : []),
       table([
@@ -81,11 +81,12 @@ export function page(e) {
       ]),
       ...(r.reruns?.length
         ? [
-            'Run again alone after the sweep, once each. The sweep keeps its own result above.',
+            'Run alone after the sweep: a suite that failed in it, or whose file changed since. The sweep keeps its own result above.',
             table([
-              ['run again', 'at', 'result', 'seconds'],
+              ['run alone', 'commit', 'at', 'result', 'seconds'],
               ...r.reruns.map((x) => [
                 x.of,
+                (x.commit ?? r.commit ?? e.commit).slice(0, 12),
                 x.at,
                 x.suite
                   ? `${x.suite.passed} passed, ${x.suite.failed} failed, ${x.suite.skipped} skipped`

@@ -19,23 +19,20 @@
 export const AFTER_RUN =
   /^docs\/(?!examples\/|images\/social\.png$)|^site\/|^(CHANGELOG|README)(\.tr)?\.md$/;
 
-/** What judges a device's run, and its own tests: no device runs any of it, and a commit's gates run all of it. */
-const JUDGES = /^packages\/appdyno\/(?:scripts|test)\/release-evidence[\w./-]*$/;
-/** The soak's suites, a step of a sweep's own that its list of suites does not name. */
-const SOAKS = ['soak', 'soak-mcp'];
-
 /**
- * Whether a file is no part of what a device's run ran, beside what may change after any: a device test its sweep did
- * not run, or what judges it. 1.6.2's emulator would have run again for a test of the simulator's alone. A test that
- * device takes only now is no less held: the check asks its sweep for every suite the device takes.
- * @param {Run} r
+ * What a device's run does not hold beside that: the unit tests, GitHub's files and what judges the evidence, which no
+ * device runs and a commit's gates do; and each device test, whose own change is asked of its suite alone, as
+ * release-evidence-suites.mjs has it. A fix of one test of 1.6.2 would have run 75 other suites again, on a product that
+ * was the same. The soak's two files, and what the device tests share, are held as the product is. A file wrongly taken
+ * for the product costs hours, one wrongly left out a release.
  */
-const besides = (r) => (/** @type {string} */ file) => {
-  const test = /^device-tests\/([^/]+)\.test\.ts$/.exec(file)?.[1];
-  return test === undefined
-    ? JUDGES.test(file)
-    : !SOAKS.includes(test) && !r.suites.some((s) => s.file === test);
-};
+export const BESIDE_DEVICES = new RegExp(
+  `${AFTER_RUN.source}|^\\.github/|^packages/[^/]+/test/|^packages/appdyno/scripts/release-evidence[\\w-]*\\.mjs$|^device-tests/(?!soak(-mcp)?\\.test\\.ts$)[^/]+\\.test\\.ts$`,
+);
+
+/** Whether a suite's own file is in what changed. @param {string} file @param {string[] | undefined} changed */
+export const suiteChanged = (file, changed) =>
+  changed?.includes(`device-tests/${file}.test.ts`) === true;
 
 /**
  * Why what ran on commit `at` is no run of the commit at hand, where it is not: `changed` is what changed from it to
@@ -43,12 +40,12 @@ const besides = (r) => (/** @type {string} */ file) => {
  * @param {string} what what ran: `it`, or `its gates`
  * @param {string} at
  * @param {string[] | undefined} changed
- * @param {(file: string) => boolean} [apart] which files are no part of what ran, beside those of `AFTER_RUN`
+ * @param {RegExp} [left] the files that are no part of what ran: the gates run every file but those of `AFTER_RUN`
  */
-export function drift(what, at, changed, apart = () => false) {
+export function drift(what, at, changed, left = AFTER_RUN) {
   const on = `${what} ran on ${at.slice(0, 12) || 'no commit it names'}`;
   if (!changed) return `${on}, which is not this commit nor one before it`;
-  const shipped = changed.filter((f) => !AFTER_RUN.test(f) && !apart(f));
+  const shipped = changed.filter((f) => !left.test(f));
   return shipped.length
     ? `since ${on}, ${shipped.length} files changed that ship or are tested: ${shipped.slice(0, 5).join(', ')}`
     : undefined;
@@ -80,7 +77,7 @@ const commitsOf = (r, at) => [
  * @param {Since} since
  */
 export const answers = (r, at, since) =>
-  commitsOf(r, at).every(([c, tree]) => !drift('it', c, since(c, tree), besides(r)));
+  commitsOf(r, at).every(([c, tree]) => !drift('it', c, since(c, tree), BESIDE_DEVICES));
 
 /**
  * What changed that ships or is tested since each commit the evidence names, a line each.
@@ -88,16 +85,9 @@ export const answers = (r, at, since) =>
  * @param {Since} since
  */
 export function drifted(e, since) {
-  /** Each run's commits, and the evidence's own where no run names it. @type {[Run | undefined, string, string | undefined][]} */
-  const ran = e.runs.flatMap((r) =>
-    commitsOf(r, r.commit ?? e.commit).map(
-      ([c, tree]) => /** @type {[Run, string, string | undefined]} */ ([r, c, tree]),
-    ),
-  );
-  if (!ran.some(([, c]) => c === e.commit)) ran.unshift([undefined, e.commit, undefined]);
   /** @type {Map<string, string | undefined>} */
-  const trees = new Map();
-  for (const [, c, tree] of ran) trees.set(c, trees.get(c) ?? tree);
-  const said = ran.map(([r, c]) => drift('it', c, since(c, trees.get(c)), r && besides(r)));
-  return [...new Set(said.filter((line) => line !== undefined))];
+  const trees = new Map([[e.commit, undefined]]);
+  for (const [c, tree] of e.runs.flatMap((r) => commitsOf(r, r.commit ?? e.commit)))
+    trees.set(c, trees.get(c) ?? tree);
+  return [...trees].flatMap(([c, tree]) => drift('it', c, since(c, tree), BESIDE_DEVICES) ?? []);
 }

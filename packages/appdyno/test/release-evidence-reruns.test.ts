@@ -282,7 +282,9 @@ describe('a failed suite, run again alone', () => {
     const e = evidence(failed);
     const refused = (of: string, o: { commit?: string; facts?: typeof SIMULATOR } = {}) =>
       rerunRefusal(e, '1.4.0', o.commit ?? COMMIT, o.facts ?? SIMULATOR, of);
-    expect(refused('ios')).toBe('ios passed in that sweep: only what failed is run again');
+    expect(refused('ios')).toBe(
+      'ios passed in that sweep: only what failed, or changed since, is run again',
+    );
     expect(refused('soak')).toBe('soak passed in that sweep: only what failed is run again');
     expect(refused('android')).toBe('android is no suite of that sweep, nor its soak');
     const none =
@@ -341,14 +343,14 @@ describe('a failed suite, run again alone', () => {
     expect(text).toContain('| ios-perf | 2 | 1 | 0 | 1 |');
     expect(text).toContain(
       [
-        '| run again | at | result | seconds |',
-        '| --- | --- | --- | --- |',
-        '| ios-perf | 2026-11-17T18:00:00Z | 3 passed, 0 failed, 0 skipped | 1 |',
-        '| soak | 2026-11-17T19:00:00Z | 98.5 % of 1312 calls, 30.4 min, failed | 1 |',
+        '| run alone | commit | at | result | seconds |',
+        '| --- | --- | --- | --- | --- |',
+        '| ios-perf | aaaaaaaaaaaa | 2026-11-17T18:00:00Z | 3 passed, 0 failed, 0 skipped | 1 |',
+        '| soak | aaaaaaaaaaaa | 2026-11-17T19:00:00Z | 98.5 % of 1312 calls, 30.4 min, failed | 1 |',
       ].join('\n'),
     );
     // a sweep with nothing run again says nothing of it
-    expect(page(evidence(swept()))).not.toMatch(/run again|steps before the devices/);
+    expect(page(evidence(swept()))).not.toMatch(/run alone|steps before the devices/);
   });
 });
 
@@ -408,7 +410,7 @@ describe('a commit whose changes since are in the docs alone', () => {
     return { kinds: e.runs.map((r) => r.kind), lacks, changed };
   };
 
-  it('keeps it where a device test that sweep never ran changed, or the rules it is judged by, its gates run anew', () => {
+  it('keeps it where a device test, a unit test, a workflow or what judges it changed, its gates run anew', () => {
     for (const file of [
       'device-tests/ios.test.ts',
       'device-tests/network-byaction.simulator.test.ts',
@@ -416,6 +418,8 @@ describe('a commit whose changes since are in the docs alone', () => {
       'packages/appdyno/scripts/release-evidence-commits.mjs',
       'packages/appdyno/test/release-evidence.test.ts',
       'packages/appdyno/test/release-evidence/android-sweep.json',
+      'packages/core/test/device.test.ts',
+      '.github/workflows/ci.yml',
     ]) {
       const { kinds, lacks, changed } = besideChange(file);
       expect(kinds, file).toEqual(['android', 'simulator']);
@@ -427,26 +431,22 @@ describe('a commit whose changes since are in the docs alone', () => {
     }
   });
 
-  it('drops it for a test that sweep ran, the soak, what the device tests share, and any other script or test', () => {
+  it('drops it for the soak, what the device tests share, and any other script', () => {
     for (const file of [
-      'device-tests/android.test.ts',
       'device-tests/soak.test.ts',
       'device-tests/soak-mcp.test.ts',
       'device-tests/net-byaction.ts',
       'scripts/device-suites.mjs',
       'packages/appdyno/scripts/hosted-run.mjs',
-      'packages/appdyno/test/device-suites.test.ts',
       'packages/core/scripts/release-evidence.mjs',
     ])
       expect(besideChange(file).kinds, file).toEqual(['simulator']);
   });
 
-  it('drops it for a change of anything else: code, a test, a script, a config, a fixture, the lockfile', () => {
+  it('drops it for a change of anything else: code, a script, a config, a fixture, the lockfile', () => {
     const first = merged(undefined, '1.4.0', COMMIT, swept());
     for (const file of [
       'packages/core/src/device.ts',
-      'packages/core/test/device.test.ts',
-      'device-tests/ios.test.ts',
       'device-tests/helpers.ts',
       'scripts/ci.sh',
       'vitest.device.config.ts',
@@ -572,7 +572,7 @@ describe('the command, of gates run once and a suite run again', () => {
     const check = r.run('check');
     expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
     expect(check.stdout).toContain('| android | ');
-    expect(check.stdout).toContain('| run again | at | result | seconds |');
+    expect(check.stdout).toContain('| run alone | commit | at | result | seconds |');
     const twice = ask();
     expect([twice.status, twice.stderr]).toEqual([
       2,
