@@ -239,6 +239,26 @@ describe('where a touch on an element goes', () => {
     expect(touchPoint(cut, [cut, inner]).why).toBeUndefined();
   });
 
+  it("says the app's own bar over a web link, and nothing of what the page itself lays over it", () => {
+    const link = el('@link', 'republic', [108, 814, 62, 23], {
+      flags: ['web', 'clickable'],
+      role: 'link',
+      order: 109,
+    });
+    const field = el('@field', 'Address', [80, 806, 187, 20], {
+      flags: [],
+      role: 'textField',
+      order: 124,
+    });
+    expect(touchPoint(link, [link, field])).toEqual({
+      point: { x: 139, y: 826 },
+      why: 'covered',
+      other: field,
+    });
+    const inPage: typeof field = { ...field, flags: ['web'] };
+    expect(touchPoint(link, [link, inPage]).why).toBeUndefined();
+  });
+
   it('is the middle of what is not a listed control: plain words, a web element, one not of the list', () => {
     const pause = el('@pause', 'Pause', [170, 10, 60, 60]);
     const words = el('@words', 'Now playing', [0, 0, 400, 80], { flags: [] });
