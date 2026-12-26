@@ -81,6 +81,8 @@ extension MVDataPart {
   /// The row last chosen in the part shown, by its key, still so while the part is read again: its file or its table is
   /// what is to be shown.
   private final var awaited: String?
+  /// Real values were turned off, and the read that hides them has not come.
+  final var isHiding = false
   final var app: String?
   private final var appName = ""
   /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
@@ -394,6 +396,7 @@ extension MVDataPart {
     let was = told
     told.take(read.part, read.told)
     isShut = false
+    if read.part == part { isHiding = false }
     showContainers(read.owner)
     // the part shown was the app before's: drawn empty, and asked for again of this one
     if isNew, read.part != part { choosePart(part) }
@@ -416,6 +419,12 @@ extension MVDataPart {
 
   /// What an act came to, or why not, in the parent's words, in the band: the head says whose data it is again.
   private final func showAct(_ words: String, isRefused: Bool, _ message: [AnyHashable: Any]) {
+    // nothing came to hide the real values shown: they go, and why stands where they did
+    if isRefused, isHiding {
+      isHiding = false
+      told = DataTold()
+      value.stringValue = ""
+    }
     if told.has(part) || !isRefused {
       head.say(lasting)
       head.show(message)

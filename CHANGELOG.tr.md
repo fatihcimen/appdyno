@@ -124,6 +124,7 @@
 - **iOS: paylaşım sheet'inin içindekiler durdukları yerde okunuyor; dokunuş ve kaydırma da oraya gidiyor.** Onları başka bir süreç çizdiği için iOS satırlarını sheet'in kendi köşesinden sayarak bildiriyor: Kopyala, olduğundan 480 nokta yukarıda okunuyordu; ona dokunuş sheet'in üstündeki sayfaya gidip sheet'i kapatıyor, yanıt da `tapped` diyordu.
 - `appdyno simulator lean` ve `--undo`, bir simulator'ın `disabled.plist` dosyasında `defaults write` ile kendi kapattığınız servisleri kapalı bırakıyor. O komut dosyayı başka bir biçimde bırakıyor; dosya boş sayılıp üzerine yazıldığı için servisler yeniden açılıyordu.
 - Kaydet'e iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.
+- Veri panelindeki gerçek değerler, **Gerçek Değerleri Göster**'i kapattığınızda, örneğin telefon çıkarıldığı için uygulamanın verisi yeniden okunamasa da gidiyor. Listede ve değerin alanında kalıyorlardı.
 - Pencerede kaydedilen bir akış, form kendiliğinden sonraki ekrana geçtiğinde, cihazın kendi klavyesinde yazdığınızın yerine alanın eski metnini artık yazmıyor. Yazılanın kaydedilmediğini söylüyor.
 - Cihaz çerçevesindeki bir düğme, örneğin Kilitle ya da ses düğmesi, işaretçi üzerinden kaydırılıp bırakılınca artık basılmış sayılmıyor. İşaretçi nerede olursa olsun basılıyordu.
 - **Ekranı Kayda Al**'a iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.

@@ -124,6 +124,7 @@
 - **iOS: what the share sheet holds is read, touched and swiped where it stands.** iOS tells its rows from the sheet's own corner, as another process draws them: Copy read 480 points above where it was, a touch on it went to the page over the sheet and closed the sheet, and the answer said `tapped`.
 - `appdyno simulator lean` and its `--undo` keep the services you had turned off yourself with `defaults write` in a simulator's `disabled.plist`. That leaves the file in another format, which was read as empty and written over, so they were on again.
 - Record pressed twice, or a window closed right after it, no longer leaves a recorder of a simulator or an emulator running by itself for up to an hour.
+- Real values in the Data pane go when you turn **Show Real Values** off, even where the app's data cannot be read again, as with the phone unplugged. They stayed in the list and in the value's field.
 - A flow recorded in the window no longer writes a field's old text for what you typed on the device's own keyboard, where the form went on to the next screen by itself. It says that the typing is not recorded.
 - A button on a device's frame, as Lock or a volume key, presses nothing when you let go of it off the button. It was pressed wherever the pointer was by then.
 - **Record Screen** pressed twice, or a window closed right after it, no longer leaves a recorder of a simulator or an emulator running by itself for up to an hour.
