@@ -17,6 +17,8 @@ MVWaitView *_Nullable MVHubWaitIn(NSView *view);
 /// The sheet that makes a device, and a system it downloads.
 void MVCheckHubSheet(void);
 void MVCheckHubDownload(void);
+/// SelfTestLighter.m's: a light device's single features, as one is made and on one that exists.
+void MVCheckLighter(void);
 /// What the hub's rows say of a device an agent holds, whole, and Side by Side for those it holds.
 void MVCheckHubHeld(void);
 /// What the hub's window and its room say of what stands in them, and what VoiceOver hears as a device comes or goes.

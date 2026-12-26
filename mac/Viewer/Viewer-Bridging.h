@@ -7,6 +7,7 @@
 #import "Figma.h"
 #import "FoldButton.h"
 #import "HarWindow.h"
+#import "Lighter.h"
 #import "List.h"
 #import "Network.h"
 #import "NetworkCard.h"

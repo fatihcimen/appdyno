@@ -111,6 +111,7 @@ static const double kBelowLights = 46;
     item.identifier = one[2];
     item.target = self;
   }
+  [rowMenu addItem:[self lighterItem:@selector(lighterClicked:)]];
   _list.rowMenu = rowMenu;
   NSStackView *top = [NSStackView stackViewWithViews:@[_search, _new]];
   top.spacing = 6;

@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, needShown, notRunningLog, wordsOf, type Need } from '@appdyno/core';
-import { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from '@appdyno/driver-android';
-import { NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driver-apple';
+import {
+  AVD_FEATURES,
+  HOLDS_COMPOSE,
+  NOT_DEBUGGABLE,
+  PLACED_BY_COMPOSE,
+} from '@appdyno/driver-android';
+import { LEAN_FEATURES, NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
   CALL_WORDS,
@@ -227,6 +232,16 @@ describe('the table of words', () => {
       'Measured. Open shows what the app did.',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has each feature a light device may have off, what does not work then, and what that saves', () => {
+    const said = [...LEAN_FEATURES, ...AVD_FEATURES].flatMap((f) => [
+      f.name,
+      f.stops,
+      ...(f.measured ? [f.measured] : []),
+    ]);
+    expect(said.length).toBeGreaterThan(25);
+    expect(said.filter((w) => !english.has(w))).toEqual([]);
   });
 
   it("has each question the app's sheet asks, and what may come of it, as the sheet says them", () => {
