@@ -106,6 +106,19 @@ describe('what covers the app', () => {
     }),
   );
 
+  it('says it of another app the session opened, not of one that came to the front by itself', async () => {
+    const over = `a dialog is open over the app: "Emin misiniz?"; ${CLOSES}; `;
+    const d = new FakeDevice();
+    d.fixture = recorded('android-fixture-dialog');
+    const { call } = await connect(d, { defaults: { app: 'dev.example.first' } });
+    const check = () => call('check_element', { selector: { text: 'Next' } });
+    expect((await check()).text).not.toContain('open over the app');
+    await call('launch_app', { app: 'dev.appdyno.fixture', read: 'none' });
+    expect((await check()).text).toContain(`CHECK_FAILED: ${over}text="Next" is not on the screen`);
+    const tap = await call('tap_screen', { selector: { text: 'Next' }, read: 'none' });
+    expect(tap.text).toContain(`NOT_FOUND: ${over}no element matches text="Next" after`);
+  });
+
   it('says nothing where the app is whole: a keyboard, a share sheet, a permission prompt, the launcher', async () => {
     for (const [name, app] of [
       ['android-fixture-keyboard', 'dev.appdyno.fixture'],

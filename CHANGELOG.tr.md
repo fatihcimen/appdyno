@@ -92,6 +92,7 @@
 
 ### Düzeltilenler
 
+- Bir hedef altında kaldığı için bulunamadığında, dialog ya da sheet artık seçili uygulamadan başka bir uygulamada da adlandırılır; yeter ki o uygulamayı `launch_app` açmış olsun. Kontrol, sözcüklerin üstünde uygulamanın kendi ipucu açıkken yalnızca ekranda olmadıklarını söylüyordu.
 - Kütüphaneyi kullanan bir program `close()` sonrasında, bir okuma sürüyor olsa da bitiyor. Okumanın sonraki adımı cihazdaki ajana yeniden bağlanıyor, o bağlantıyı kapatan olmuyor ve program sonsuza dek açık kalıyordu.
 - `until` ve bir `role` ile `swipe_screen`, sözcükleri başka bir role ile geçtiğinde bunu söylüyor. `heading` olarak istenen bir web sayfası başlığı sayfanın sonuna kadar geçiliyor, ekranda durmuş olduğu söylenmeden bulunamadı deniyordu.
 - Android'de `measure_performance` `snapshot`, bir uygulama belleğini ve CPU'sunu okuduğu ana sürecinden başka süreçler de çalıştırdığında bunu söylüyor: bir tarayıcı 187 MB okunuyordu, öteki dört süreci ise bundan fazlasını tutuyordu. Dışarıda bırakıldıklarını hiçbir şey söylemiyordu.
