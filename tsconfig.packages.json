@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
+  // what extends this only checks, and says so itself: the lint reads these configs too, with no flag to add
   "compilerOptions": {
+    "noEmit": true,
     "rootDir": ".",
     "paths": {
       "@appdyno/protocol": ["./packages/protocol/src/index.ts"],
