@@ -1,0 +1,146 @@
+---
+import type { Words } from '../../i18n/index.ts';
+import { NPM, RELEASES, REPO, pathIn, type Lang } from '../../site.ts';
+import Rest from '../mascot/Rest.astro';
+import Logo from './Logo.astro';
+
+interface Props {
+  lang: Lang;
+  t: Words;
+  /** The page has the dragon: the foot holds the button that rests it. */
+  mascot?: boolean;
+}
+const { lang, t, mascot = false } = Astro.props;
+const { footer: f } = t;
+const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
+const page = (path: string) => pathIn(lang, path);
+// where a visitor goes on to: the site's own pages, the guides asked for most, the reference, the project
+const groups: [string, [string, string][]][] = [
+  [
+    f.product,
+    [
+      [page('/start/'), t.nav.start],
+      [page('/playground/'), t.nav.playground],
+      [page('/mac/'), t.nav.mac],
+      [page('/benchmarks/'), t.nav.benchmarks],
+      [page('/docs/'), f.docs],
+    ],
+  ],
+  [
+    f.start,
+    [
+      [page('/docs/guides/clients/'), f.clients],
+      [page('/docs/guides/flows/'), f.flows],
+      [page('/docs/guides/performance/'), f.performance],
+      [page('/docs/guides/accessibility-baseline/'), f.accessibility],
+      [page('/docs/examples/shop/'), f.example],
+    ],
+  ],
+  [
+    f.reference,
+    [
+      [page('/docs/reference/tools/'), f.tools],
+      [page('/docs/reference/cli/'), f.cli],
+      [page('/docs/reference/library/'), f.library],
+      [page('/docs/reference/mirror/'), f.hub],
+      [page('/docs/reference/ci/'), f.ci],
+    ],
+  ],
+  [
+    f.project,
+    [
+      [REPO, f.github],
+      [NPM, f.npm],
+      [RELEASES, f.releases],
+      [file('CHANGELOG'), f.changelog],
+      [file('CONTRIBUTING'), f.contributing],
+      [file('SECURITY'), f.security],
+      ['/llms.txt', 'llms.txt'],
+    ],
+  ],
+];
+---
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="groups">
+      {
+        groups.map(([name, links]) => (
+          <nav aria-label={name}>
+            <h2>{name}</h2>
+            <ul>
+              {links.map(([href, said]) => (
+                <li>
+                  <a href={href}>{said}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
+    <div class="base">
+      <Logo label="appdyno" />
+      <p>{f.tagline}</p>
+      <p class="counted">{f.analytics}</p>
+      {mascot && <Rest t={t} />}
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-foot {
+    padding-block: var(--s-8) var(--s-7);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-6) var(--s-5);
+  }
+  @media (max-width: 760px) {
+    .groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  h2 {
+    font: 600 var(--t-small) / 1.4 var(--f-ui);
+    letter-spacing: 0;
+    color: var(--ink);
+    margin-bottom: var(--s-3);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-1);
+  }
+  a {
+    display: inline-block;
+    padding-block: var(--s-1);
+    color: var(--ink-3);
+    font-size: var(--t-small);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-8);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+  .counted {
+    flex-basis: 100%;
+    font-size: var(--t-micro);
+  }
+</style>

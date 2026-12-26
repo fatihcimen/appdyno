@@ -1,0 +1,68 @@
+---
+import type { Words } from '../../i18n/index.ts';
+
+interface Props {
+  t: Words;
+  /** What a person runs, the same in every language. */
+  command: string;
+}
+const { t, command } = Astro.props;
+---
+
+{/* a command with a button that copies it, and a line that tells one who cannot see the button's word change */}
+<div class="cmd">
+  <span class="prompt" aria-hidden="true">$</span>
+  <code>{command}</code>
+  <button
+    type="button"
+    data-copy={command}
+    data-copied={t.install.copied}
+    aria-label={`${t.install.copyLabel}: ${command}`}>{t.install.copy}</button
+  >
+  <span class="said" role="status" data-said></span>
+</div>
+
+<style>
+  .cmd {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    max-width: 100%;
+    min-height: 52px;
+    padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+    background: var(--term);
+    color: var(--term-ink);
+    border: 1px solid var(--term-line);
+    border-radius: var(--r-2);
+    font: 400 0.9375rem / 1.4 var(--f-mono);
+  }
+  .prompt {
+    color: var(--term-bad);
+  }
+  /* a command longer than the line wraps, a part of a word at a time if it must: it is copied whole */
+  code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: inherit;
+  }
+  button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 var(--s-3);
+    font: 600 var(--t-small) / 1 var(--f-ui);
+    color: var(--term-ink);
+    background: transparent;
+    border: 1px solid var(--term-edge);
+    border-radius: var(--r-1);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--term-raised);
+  }
+  button[data-done] {
+    color: var(--term-ok);
+    border-color: var(--term-ok);
+  }
+</style>

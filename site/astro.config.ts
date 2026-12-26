@@ -1,0 +1,116 @@
+import { readdirSync } from 'node:fs';
+import starlight from '@astrojs/starlight';
+import { defineConfig, fontProviders } from 'astro/config';
+import { docsImages } from './src/docs/images.ts';
+import { SITE_HEAD } from './src/head.ts';
+import { en } from './src/i18n/en.ts';
+import { tr } from './src/i18n/tr.ts';
+import { REPO, SITE } from './src/site.ts';
+
+/** A group of the docs' sidebar, named in both languages. */
+const group = (name: keyof typeof en.docs) => ({
+  label: en.docs[name],
+  translations: { tr: tr.docs[name] },
+});
+
+/**
+ * The guides as journeys: connecting a client first, then a device of each kind, then what to do with it. Every other
+ * guide falls to Guides, so a new page is never left out, and the upgrade guides, newest first, stay reachable in a
+ * group of their own, out of a first-time reader's way.
+ */
+const START = ['clients'];
+const DEVICES = ['ios-simulator', 'iphone', 'android-emulator', 'android-phone'];
+const FIRST = ['flows', 'evidence', 'performance', 'accessibility-baseline'];
+const guides = readdirSync(new URL('../docs/guides/', import.meta.url))
+  .filter((file) => file.endsWith('.md') && !file.endsWith('.tr.md'))
+  .map((file) => file.slice(0, -3));
+const upgrades = guides
+  .filter((page) => page.startsWith('upgrade-'))
+  .sort()
+  .reverse();
+const rest = guides
+  .filter((page) => ![...START, ...DEVICES, ...upgrades].includes(page))
+  .sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
+const pages = (names: string[]) => names.map((name) => `docs/guides/${name}`);
+
+// the letters Turkish adds are in latin-ext
+const subsets: [string, ...string[]] = ['latin', 'latin-ext'];
+
+export default defineConfig({
+  site: SITE,
+  trailingSlash: 'always',
+  // the mascot's stage is three.js, 0.7 MB in a chunk of its own, which a page asks for only once the mascot is shown
+  vite: {
+    build: {
+      chunkSizeWarningLimit: 800,
+      // a page's own small stylesheet goes in its HTML, so its first paint waits on no request for it; Starlight's
+      // large one stays a file the docs share; scripts, fonts and pictures keep the default
+      assetsInlineLimit: (file, content) =>
+        file.endsWith('.css') && content.length < 20_000 ? true : undefined,
+    },
+  },
+  integrations: [
+    starlight({
+      title: 'appdyno',
+      description: en.meta.description,
+      logo: {
+        light: '../docs/images/logo.svg',
+        dark: '../docs/images/logo.dark.svg',
+        replacesTitle: true,
+      },
+      favicon: '/favicon.svg',
+      defaultLocale: 'root',
+      locales: {
+        root: { label: 'English', lang: 'en' },
+        tr: { label: 'Türkçe', lang: 'tr' },
+      },
+      social: [{ icon: 'github', label: 'GitHub', href: REPO }],
+      head: SITE_HEAD,
+      // what a page of the docs adds to its own head: src/docs/route.ts
+      routeMiddleware: './src/docs/route.ts',
+      // the pages are read from the repository's docs/, where Starlight's own Markdown steps are to run too
+      markdown: { processedDirs: ['../docs'] },
+      // one 404.html is all GitHub Pages serves: src/pages/404.astro says it in both languages
+      disable404Route: true,
+      components: {
+        Footer: './src/components/starlight/Footer.astro',
+        SocialIcons: './src/components/starlight/SocialIcons.astro',
+        Sidebar: './src/components/starlight/Sidebar.astro',
+      },
+      // code stays on a dark ground in both looks, as the site's own terminal does
+      expressiveCode: { themes: ['starlight-dark'], styleOverrides: { codeBackground: '#0b0e1f' } },
+      customCss: ['./src/styles/docs.css'],
+      sidebar: [
+        { ...group('start'), items: pages(START) },
+        { ...group('devices'), items: pages(DEVICES) },
+        { ...group('guides'), items: pages(rest) },
+        { ...group('reference'), items: [{ autogenerate: { directory: 'docs/reference' } }] },
+        { ...group('examples'), items: ['docs/examples/shop'] },
+        { ...group('architecture'), items: ['docs/architecture'] },
+        { ...group('upgrading'), collapsed: true, items: pages(upgrades) },
+      ],
+    }),
+    docsImages(),
+  ],
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Bricolage Grotesque',
+      cssVariable: '--f-display',
+      // headings alone are set in it, at one weight
+      weights: [800],
+      styles: ['normal'],
+      subsets,
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: 'JetBrains Mono',
+      cssVariable: '--f-mono',
+      weights: [400, 700],
+      styles: ['normal'],
+      subsets,
+      fallbacks: ['ui-monospace', 'Menlo', 'monospace'],
+    },
+  ],
+});

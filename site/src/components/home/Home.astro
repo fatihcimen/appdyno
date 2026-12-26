@@ -1,0 +1,89 @@
+---
+import { getImage } from 'astro:assets';
+import pkg from '../../../../packages/appdyno/package.json';
+import poster from '../../assets/home/checkout-crash.webp';
+import { withClients } from '../../clients.ts';
+import { words } from '../../i18n/index.ts';
+import { home } from '../../i18n/home/index.ts';
+import Page from '../../layouts/Page.astro';
+import { NPM, REPO, SITE, pathIn, shareImageOf, type Lang } from '../../site.ts';
+import Mascot from '../mascot/Mascot.astro';
+import Close from './Close.astro';
+import Devices from './Devices.astro';
+import Faq from './Faq.astro';
+import Hero from './Hero.astro';
+import Loop from './Loop.astro';
+import MacBand from './MacBand.astro';
+import Outcomes from './Outcomes.astro';
+import Trust from './Trust.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = words[lang];
+// the clients the answers name are the README's
+const h = { ...home[lang], faq: { ...home[lang].faq, items: home[lang].faq.items.map((item) => ({ ...item, a: withClients(lang, item.a) })) } };
+const small = await getImage({ src: poster, format: 'webp', width: 640 });
+const large = await getImage({ src: poster, format: 'webp', width: 1240 });
+const sizes = '(max-width: 900px) calc(100vw - 32px), 640px';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'appdyno',
+    url: SITE + pathIn(lang, '/'),
+    inLanguage: lang,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'appdyno',
+    description: t.meta.description,
+    url: SITE + pathIn(lang, '/'),
+    image: SITE + shareImageOf(lang, 'landing'),
+    applicationCategory: 'DeveloperApplication',
+    // the server, the command line and the library also run on Linux, for Android
+    operatingSystem: 'macOS, Linux',
+    softwareVersion: pkg.version,
+    license: 'https://opensource.org/license/mit',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    downloadUrl: NPM,
+    sameAs: [REPO, NPM],
+    inLanguage: lang,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: h.faq.items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<Page
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  path="/"
+  jsonLd={jsonLd}
+  preload={{ href: large.src, srcset: `${small.src} 640w, ${large.src} 1240w`, sizes }}
+  mascot>
+  <Hero lang={lang} t={t} h={h} poster={{ small: small.src, large: large.src }} />
+  <Loop lang={lang} t={t} h={h} />
+  <Outcomes lang={lang} t={t} h={h} />
+  <Devices lang={lang} h={h} />
+  <MacBand lang={lang} t={t} h={h} />
+  <Trust lang={lang} t={t} h={h} />
+  <Faq h={h} />
+  <Close lang={lang} t={t} h={h} />
+  <Mascot t={t} slot="after" />
+</Page>
+<script>
+  import './home.client.ts';
+</script>

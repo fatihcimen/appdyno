@@ -1,0 +1,30 @@
+[
+  {
+    "testIdentifier": "PerfMetricsTests/testLaunch()",
+    "testIdentifierURL": "test://com.apple.xcode/Appdyno/Runner/PerfMetricsTests/testLaunch",
+    "testRuns": [
+      {
+        "device": { "deviceId": "2EB7B5A9-0041-425C-8AFE-7D8C2134E0FB", "deviceName": "appdyno-p" },
+        "metrics": [
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "Duration (AppLaunch)",
+            "identifier": "com.apple.dt.XCTMetric_ApplicationLaunch-AppLaunch.duration",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [3.5314004580000002, 3.552572875, 3.622931625, 3.5789374580000004],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "s"
+          }
+        ],
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ]
+  }
+]

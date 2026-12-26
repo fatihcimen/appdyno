@@ -1,0 +1,71 @@
+/**
+ * A sign-up frame as appdyno's own frame JSON has it, on white: a title, a hint planted too faint (#9E9E9E on white,
+ * 2.68:1, which fails at any size), a button whose words stand on its own blue, a close button planted too small (20 by
+ * 20, clear of every other target), and a tab bar, which holds a tab and is no control itself. Every other text is over
+ * 7:1, so that only what was planted is found, at AAA too.
+ */
+export const SIGN_UP = {
+  frame: { name: 'Sign up', width: 393, height: 852, fill: '#FFFFFF' },
+  nodes: [
+    {
+      id: '1:2',
+      type: 'TEXT',
+      x: 24,
+      y: 100,
+      w: 345,
+      h: 34,
+      text: 'Create your account',
+      ink: '#111111',
+      fontSize: 28,
+      fontWeight: 700,
+    },
+    {
+      id: '1:3',
+      type: 'TEXT',
+      x: 24,
+      y: 150,
+      w: 345,
+      h: 20,
+      text: 'We never share your email',
+      ink: '#9E9E9E',
+      fontSize: 15,
+      fontWeight: 400,
+    },
+    {
+      id: '1:4',
+      name: 'Button/Primary',
+      type: 'INSTANCE',
+      x: 24,
+      y: 610,
+      w: 345,
+      h: 50,
+      fill: '#0D47A1',
+    },
+    {
+      id: '1:5',
+      type: 'TEXT',
+      x: 160,
+      y: 624,
+      w: 73,
+      h: 22,
+      text: 'Sign up',
+      ink: '#FFFFFF',
+      fontSize: 17,
+      fontWeight: 600,
+    },
+    { id: '1:6', name: 'Icon button/Close', type: 'INSTANCE', x: 345, y: 56, w: 20, h: 20 },
+    { id: '1:7', name: 'Tab bar', type: 'FRAME', x: 0, y: 769, w: 393, h: 83, fill: '#F5F5F5' },
+    { id: '1:8', name: 'Tab/Home', type: 'INSTANCE', x: 24, y: 775, w: 64, h: 49 },
+    {
+      id: '1:9',
+      type: 'TEXT',
+      x: 36,
+      y: 805,
+      w: 40,
+      h: 14,
+      text: 'Home',
+      ink: '#424242',
+      fontSize: 11,
+    },
+  ],
+};

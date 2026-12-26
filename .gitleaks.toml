@@ -1,0 +1,32 @@
+# Each file below holds made-up values that look like keys, there to prove appdyno hides them, or the site's
+# counter token, which is public in every page by design. A new file is added here only after it is read.
+title = "appdyno"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "made-up values in tests and fixtures, and the site's public counter token"
+paths = [
+  '''^packages/ops/test/diagnose\.test\.ts$''',
+  '''^packages/ops/test/truth\.test\.ts$''',
+  '''^packages/appdyno/test/device-surface\.test\.ts$''',
+  '''^packages/hub/test/window-panes\.test\.ts$''',
+  '''^packages/driver-apple/test/apns\.test\.ts$''',
+  '''^packages/protocol/fixtures/requests\.json$''',
+  '''^android/agent/src/test/kotlin/dev/appdyno/agent/ServerPartsTest\.kt$''',
+  '''^ios/Fixture/NetworkScreen\.swift$''',
+  # its copy, as a build lays the iOS sources out in a package, which git ignores
+  '''^packages/[^/]+/agents/ios-src/Fixture/NetworkScreen\.swift$''',
+  '''^site/src/site\.ts$''',
+]
+
+# Two made-up values in tests, marked on their lines, which the history holds as they were first written: RFC 6455's
+# sample WebSocket key, and a token of the shape a CI checkout puts in a repository's address. By the value alone, so
+# that nothing else of their files passes unread.
+[[allowlists]]
+description = "made-up values the history holds unmarked"
+regexes = [
+  '''^dGhlIHNhbXBsZSBub25jZQ==$''',
+  '''^ghs_0123456789abcdef$''',
+]

@@ -1,0 +1,164 @@
+---
+import type { Words } from '../../i18n/index.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { HEADINGS, inline, readmeTable, releases } from '../../repo.ts';
+import { RELEASES, REPO, pathIn, type Lang } from '../../site.ts';
+
+interface Props {
+  lang: Lang;
+  t: Words;
+  h: HomeWords;
+}
+const { lang, h } = Astro.props;
+const { trust } = h;
+const speed = readmeTable(lang, HEADINGS.speed[lang]);
+// two rows of the README's speed table: reading the screen, and a tap, on each kind of device
+const rows = speed.rows.filter((_, i) => i === 0 || i === 2);
+const latest = releases(lang);
+const firstSentence = (text: string) => /^.+?\.(?=\s|$)/.exec(text)?.[0] ?? text;
+const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
+---
+
+{/* Why to believe it: figures with what they were run on, what stays on the Mac, and every release in the open. */}
+<section class="section trust">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-perch>{trust.title}</h2>
+    </div>
+    <div class="cols">
+      <div class="col measured">
+        <h3>{trust.measured.name}</h3>
+        <p>{trust.measured.text}</p>
+        <div class="scroll" role="region" aria-label={trust.measured.name} tabindex="0">
+          <table>
+            <thead>
+              <tr>{speed.head.map((cell) => <th scope="col">{cell}</th>)}</tr>
+            </thead>
+            <tbody>
+              {
+                rows.map(([call, ...cells]) => (
+                  <tr>
+                    <th scope="row">{call}</th>
+                    {cells.map((cell) => (
+                      <td>{cell}</td>
+                    ))}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="provenance" set:html={inline(speed.before)} />
+        <a href={pathIn(lang, '/benchmarks/')}>{trust.measured.link} →</a>
+      </div>
+      <div class="col">
+        <h3>{trust.local.name}</h3>
+        <ul>{trust.local.items.map((item) => <li>{item}</li>)}</ul>
+        <a href={file('SECURITY')}>{trust.local.link} →</a>
+      </div>
+      <div class="col">
+        <h3>{trust.open.name}</h3>
+        <p>{trust.open.text}</p>
+        <ol class="releases">
+          {
+            latest.map((release) => (
+              <li>
+                <a href={`${RELEASES}/tag/v${release.version}`}>{release.version}</a>
+                <time datetime={release.date}>{release.date}</time>
+                <span set:html={inline(firstSentence(release.summary))} />
+              </li>
+            ))
+          }
+        </ol>
+        <a href={file('CHANGELOG')}>{trust.open.link} →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+  .col {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+  }
+  h3 {
+    padding-bottom: var(--s-2);
+    border-bottom: 2px solid var(--ink);
+  }
+  .col > p,
+  ul {
+    color: var(--ink-2);
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: var(--s-2);
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-small);
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    text-align: right;
+    padding: var(--s-2) var(--s-2);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  th:first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+  thead th {
+    font-weight: 500;
+    color: var(--ink-3);
+    white-space: normal;
+    vertical-align: bottom;
+  }
+  td {
+    font-family: var(--f-mono);
+    font-size: var(--t-micro);
+  }
+  .releases {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .releases li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 var(--s-3);
+    font-size: var(--t-small);
+    color: var(--ink-2);
+  }
+  .releases a {
+    font-weight: 700;
+    font-family: var(--f-mono);
+  }
+  time {
+    color: var(--ink-3);
+    font: 400 var(--t-micro) / 1.9 var(--f-mono);
+  }
+  .releases span {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 980px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

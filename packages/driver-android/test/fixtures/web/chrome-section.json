@@ -1,0 +1,1686 @@
+{
+  "windows": [
+    {
+      "type": 1,
+      "pkg": "com.android.chrome",
+      "layer": 0,
+      "b": [0, 0, 1080, 2400],
+      "active": true,
+      "focused": true
+    }
+  ],
+  "nodes": [
+    {
+      "p": -1,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "android.widget.LinearLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 1,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 2,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 3,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "android:id/content",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 4,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 5,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 6,
+      "w": 0,
+      "c": "android.view.ViewGroup",
+      "id": "com.android.chrome:id/coordinator",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/compositor_view_holder",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/toolbar_progress_bar_container",
+      "b": [0, 284, 1080, 289],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "com.android.chrome:id/edge_to_edge_bottom_chin",
+      "b": [0, 2337, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 8,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 8,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "android.view.SurfaceView",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 12,
+      "w": 0,
+      "c": "android.webkit.WebView",
+      "t": "Istanbul - Wikipedia",
+      "b": [0, 136, 1080, 2400],
+      "f": 277
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [0, 136, 1080, 136],
+      "f": 16
+    },
+    {
+      "p": 15,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw-mf-viewport",
+      "b": [0, 136, 1080, 136],
+      "f": 16
+    },
+    {
+      "p": 16,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw-mf-page-center",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 17,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "content",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 18,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "bodyContent",
+      "b": [42, 136, 1039, 2400],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw-content-text",
+      "b": [42, 136, 1039, 2400],
+      "f": 17
+    },
+    {
+      "p": 20,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwAQ",
+      "b": [42, 136, 1039, 193],
+      "f": 17
+    },
+    {
+      "p": 20,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwyA",
+      "t": "Names",
+      "b": [42, 233, 1039, 2400],
+      "f": 17
+    },
+    {
+      "p": 21,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwng",
+      "b": [42, 136, 1039, 193],
+      "f": 17
+    },
+    {
+      "p": 22,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [42, 233, 1039, 388],
+      "f": 17
+    },
+    {
+      "p": 22,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "Names-collapsible-content",
+      "b": [42, 385, 1039, 2400],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ". Istanbul is vulnerable to earthquakes as it is in close proximity to the ",
+      "b": [42, 136, 994, 183],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwwg",
+      "d": "North Anatolian Fault",
+      "b": [157, 136, 556, 183],
+      "f": 23
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ".",
+      "b": [553, 136, 567, 183],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-27",
+      "b": [564, 136, 622, 164],
+      "f": 17
+    },
+    {
+      "p": 24,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "Names",
+      "t": "Names",
+      "b": [97, 264, 1039, 353],
+      "f": 16401
+    },
+    {
+      "p": 24,
+      "w": 0,
+      "c": "android.widget.Button",
+      "t": "Names",
+      "b": [42, 285, 84, 332],
+      "f": 31
+    },
+    {
+      "p": 25,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwyg",
+      "b": [42, 385, 1039, 469],
+      "f": 17
+    },
+    {
+      "p": 25,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwyw",
+      "b": [42, 487, 1039, 2083],
+      "f": 17
+    },
+    {
+      "p": 25,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwAQY",
+      "b": [42, 2123, 1039, 2400],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "North Anatolian Fault",
+      "b": [157, 136, 556, 183],
+      "f": 17
+    },
+    {
+      "p": 29,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwww",
+      "d": "[23]",
+      "b": [564, 136, 622, 164],
+      "f": 23
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Main article: ",
+      "b": [57, 406, 252, 448],
+      "f": 17
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "Names of Istanbul",
+      "b": [249, 406, 522, 448],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "The first known name of the city is ",
+      "b": [42, 498, 693, 550],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwzA",
+      "b": [690, 498, 884, 550],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [42, 566, 57, 619],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwzg",
+      "d": "Ancient Greek",
+      "b": [55, 566, 320, 619],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ": ",
+      "b": [315, 566, 338, 619],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Βυζάντιον",
+      "b": [336, 566, 532, 619],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ", ",
+      "b": [530, 566, 551, 619],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw0A",
+      "t": "Byzántion",
+      "b": [548, 566, 729, 619],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "), the name given to it at its foundation by ",
+      "b": [42, 566, 937, 689],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw0Q",
+      "d": "Megarian",
+      "b": [601, 637, 782, 689],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " colonists around 657 BC.",
+      "b": [42, 637, 963, 758],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-Britannica-Istanbul_28-0",
+      "b": [325, 700, 383, 739],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-roo177_29-0",
+      "b": [380, 700, 435, 739],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " Megarian colonists claimed a direct line back to the founders of the city, Byzas, the son of the god Poseidon and the nymph Ceroëssa.",
+      "b": [42, 705, 1021, 897],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-roo177_29-1",
+      "b": [979, 839, 1034, 878],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " Modern excavations have raised the possibility that the name Byzantium might reflect the sites of native ",
+      "b": [42, 913, 1013, 1033],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw3g",
+      "d": "Thracian",
+      "b": [42, 1052, 207, 1104],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " settlements that preceded the fully-fledged town.",
+      "b": [42, 1052, 1015, 1172],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-FOOTNOTEGeorgacas1947352ff_30-0",
+      "b": [144, 1115, 199, 1157],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [196, 1120, 210, 1172],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw4w",
+      "d": "Constantinople",
+      "b": [204, 1120, 493, 1172],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [488, 1120, 517, 1172],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw5A",
+      "d": "Greek",
+      "b": [514, 1120, 624, 1172],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ": ",
+      "b": [622, 1120, 645, 1172],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Κωνσταντινούπολις",
+      "b": [643, 1120, 1026, 1172],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ", ",
+      "b": [1023, 1120, 1034, 1172],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "romanized",
+      "b": [42, 1196, 210, 1241],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ":",
+      "b": [207, 1196, 220, 1241],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [217, 1196, 228, 1241],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Kōnstantinoupolis",
+      "b": [225, 1191, 556, 1243],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "; ",
+      "b": [553, 1191, 577, 1243],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw5g",
+      "d": "Latin",
+      "b": [572, 1191, 669, 1243],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ": ",
+      "b": [666, 1191, 690, 1243],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Constantinopolis",
+      "b": [685, 1191, 997, 1243],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ") comes from the Latin name ",
+      "b": [42, 1191, 1010, 1312],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw6A",
+      "t": "Constantinus",
+      "b": [564, 1259, 816, 1312],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ", after ",
+      "b": [813, 1259, 924, 1312],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw6g",
+      "d": "Constantine the Great",
+      "b": [42, 1330, 451, 1382],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ", the Roman emperor who refounded the city in 324 AD.",
+      "b": [42, 1330, 929, 1451],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-roo177_29-2",
+      "b": [574, 1393, 632, 1432],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " Constantine had initially called the city ",
+      "b": [42, 1398, 947, 1519],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw7w",
+      "d": "New Rome",
+      "b": [448, 1466, 656, 1519],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [651, 1466, 679, 1519],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw8A",
+      "d": "Ancient Greek",
+      "b": [677, 1466, 942, 1519],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ": ",
+      "b": [937, 1466, 960, 1519],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Νέα Ῥώμη",
+      "b": [42, 1466, 1039, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "; ",
+      "b": [149, 1537, 173, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw8g",
+      "t": "Nea Rhomē",
+      "b": [170, 1537, 385, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "; ",
+      "b": [380, 1537, 404, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw9A",
+      "d": "Latin",
+      "b": [401, 1537, 496, 1590],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ": ",
+      "b": [493, 1537, 517, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Nova Roma",
+      "b": [514, 1537, 727, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ").",
+      "b": [724, 1537, 753, 1590],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-Britannica-Istanbul_28-1",
+      "b": [750, 1532, 805, 1571],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " Constantinople remained the most common name for the city in the West until the 1930s, when Turkish authorities began to press for the use of ",
+      "b": [42, 1606, 1013, 1797],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw-g",
+      "t": "Istanbul",
+      "b": [795, 1745, 945, 1797],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " in foreign languages. ",
+      "b": [42, 1745, 989, 1865],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw-w",
+      "t": "Ḳosṭanṭīnīye",
+      "b": [396, 1813, 624, 1865],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [619, 1813, 648, 1865],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw_A",
+      "d": "Ottoman Turkish",
+      "b": [645, 1813, 958, 1865],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ": ",
+      "b": [955, 1813, 968, 1865],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "قسطنطینیه",
+      "b": [42, 1884, 215, 1936],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ") and ",
+      "b": [212, 1884, 320, 1936],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw_g",
+      "t": "İstanbul",
+      "b": [317, 1884, 467, 1936],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [462, 1884, 490, 1936],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwAQA",
+      "t": "استانبول",
+      "b": [488, 1884, 622, 1936],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ") were the names used alternatively by the Ottomans during their rule.",
+      "b": [42, 1884, 945, 2075],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "cite_ref-FOOTNOTENecipoğlu2010262_31-0",
+      "b": [120, 2015, 178, 2057],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "The name ",
+      "b": [42, 2133, 241, 2186],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwAQc",
+      "t": "İstanbul",
+      "b": [236, 2133, 385, 2186],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [380, 2133, 409, 2186],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "pronounced",
+      "b": [406, 2138, 598, 2183],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [595, 2133, 609, 2186],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "[isˈtanbuɫ]",
+      "b": [606, 2133, 790, 2186],
+      "f": 23
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "ooui-php-4",
+      "b": [798, 2133, 847, 2186],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [845, 2128, 879, 2167],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ", ",
+      "b": [876, 2133, 887, 2186],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "colloquially",
+      "b": [42, 2207, 223, 2251],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [220, 2201, 233, 2254],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "[ɯsˈtambuɫ]",
+      "b": [231, 2201, 454, 2254],
+      "f": 23
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ") is commonly held to derive from the ",
+      "b": [42, 2201, 979, 2325],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwAQ0",
+      "d": "Medieval Greek",
+      "b": [210, 2272, 498, 2325],
+      "f": 23
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " phrase ",
+      "b": [496, 2272, 648, 2325],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwAQ4",
+      "b": [643, 2272, 868, 2325],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " (",
+      "b": [866, 2272, 892, 2325],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwAQ8",
+      "t": "εἰς τὴν Πόλιν",
+      "b": [42, 2272, 1029, 2393],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": ", ",
+      "b": [149, 2341, 173, 2393],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "pronounced",
+      "b": [170, 2346, 362, 2390],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [359, 2341, 372, 2393],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "[is tim ˈbolin]",
+      "b": [367, 2341, 603, 2393],
+      "f": 23
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "), literally \"to the city\",",
+      "b": [42, 2341, 900, 2400],
+      "f": 17
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwxA",
+      "b": [564, 136, 622, 164],
+      "f": 17
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Names of Istanbul",
+      "b": [249, 406, 522, 448],
+      "f": 17
+    },
+    {
+      "p": 40,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwzQ",
+      "d": "Byzantium",
+      "b": [690, 498, 884, 550],
+      "f": 23
+    },
+    {
+      "p": 42,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Ancient Greek",
+      "b": [55, 566, 320, 619],
+      "f": 17
+    },
+    {
+      "p": 48,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Megarian",
+      "b": [601, 637, 782, 689],
+      "f": 17
+    },
+    {
+      "p": 50,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw0g",
+      "d": "[24]",
+      "b": [325, 700, 383, 739],
+      "f": 23
+    },
+    {
+      "p": 51,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw1g",
+      "d": "[25]",
+      "b": [380, 700, 435, 739],
+      "f": 23
+    },
+    {
+      "p": 53,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw2g",
+      "d": "[25]",
+      "b": [979, 839, 1034, 878],
+      "f": 23
+    },
+    {
+      "p": 55,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Thracian",
+      "b": [42, 1052, 207, 1104],
+      "f": 17
+    },
+    {
+      "p": 57,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw3w",
+      "d": "[26]",
+      "b": [144, 1115, 199, 1157],
+      "f": 23
+    },
+    {
+      "p": 59,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Constantinople",
+      "b": [204, 1120, 493, 1172],
+      "f": 17
+    },
+    {
+      "p": 61,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Greek",
+      "b": [514, 1120, 624, 1172],
+      "f": 17
+    },
+    {
+      "p": 65,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "romanized",
+      "b": [42, 1196, 210, 1241],
+      "f": 17
+    },
+    {
+      "p": 70,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Latin",
+      "b": [572, 1191, 669, 1243],
+      "f": 17
+    },
+    {
+      "p": 76,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Constantine the Great",
+      "b": [42, 1330, 451, 1382],
+      "f": 17
+    },
+    {
+      "p": 78,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw6w",
+      "d": "[25]",
+      "b": [574, 1393, 632, 1432],
+      "f": 23
+    },
+    {
+      "p": 80,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "New Rome",
+      "b": [448, 1466, 656, 1519],
+      "f": 17
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Ancient Greek",
+      "b": [677, 1466, 942, 1519],
+      "f": 17
+    },
+    {
+      "p": 88,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Latin",
+      "b": [401, 1537, 496, 1590],
+      "f": 17
+    },
+    {
+      "p": 92,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw9g",
+      "d": "[24]",
+      "b": [750, 1532, 805, 1571],
+      "f": 23
+    },
+    {
+      "p": 98,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Ottoman Turkish",
+      "b": [645, 1813, 958, 1865],
+      "f": 17
+    },
+    {
+      "p": 106,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwAQI",
+      "d": "[27]",
+      "b": [120, 2015, 178, 2057],
+      "f": 23
+    },
+    {
+      "p": 112,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "[",
+      "b": [606, 2133, 622, 2186],
+      "f": 17
+    },
+    {
+      "p": 112,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "isˈtanbuɫ",
+      "b": [616, 2133, 779, 2186],
+      "f": 17
+    },
+    {
+      "p": 112,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "]",
+      "b": [777, 2133, 790, 2186],
+      "f": 17
+    },
+    {
+      "p": 113,
+      "w": 0,
+      "c": "android.widget.Button",
+      "d": "Play audio",
+      "b": [798, 2133, 847, 2186],
+      "f": 23
+    },
+    {
+      "p": 114,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "ⓘ",
+      "b": [845, 2128, 879, 2167],
+      "f": 23
+    },
+    {
+      "p": 118,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "[",
+      "b": [231, 2201, 244, 2254],
+      "f": 17
+    },
+    {
+      "p": 118,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "ɯsˈtambuɫ",
+      "b": [241, 2201, 443, 2254],
+      "f": 17
+    },
+    {
+      "p": 118,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "]",
+      "b": [441, 2201, 454, 2254],
+      "f": 17
+    },
+    {
+      "p": 120,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Medieval Greek",
+      "b": [210, 2272, 498, 2325],
+      "f": 17
+    },
+    {
+      "p": 122,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "eis tḕn ",
+      "b": [643, 2272, 777, 2325],
+      "f": 17
+    },
+    {
+      "p": 122,
+      "w": 0,
+      "c": "android.view.View",
+      "d": "Pólin",
+      "b": [774, 2272, 868, 2325],
+      "f": 23
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "[",
+      "b": [367, 2341, 383, 2393],
+      "f": 17
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "is",
+      "b": [380, 2341, 414, 2393],
+      "f": 17
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [412, 2341, 425, 2393],
+      "f": 17
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "tim",
+      "b": [422, 2341, 488, 2393],
+      "f": 17
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": " ",
+      "b": [483, 2341, 496, 2393],
+      "f": 17
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "ˈbolin",
+      "b": [493, 2341, 593, 2393],
+      "f": 17
+    },
+    {
+      "p": 128,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "]",
+      "b": [590, 2341, 603, 2393],
+      "f": 17
+    },
+    {
+      "p": 130,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwxQ",
+      "t": "[",
+      "b": [564, 136, 577, 164],
+      "f": 17
+    },
+    {
+      "p": 130,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "23",
+      "b": [574, 136, 611, 164],
+      "f": 17
+    },
+    {
+      "p": 130,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwxg",
+      "t": "]",
+      "b": [609, 136, 622, 164],
+      "f": 17
+    },
+    {
+      "p": 132,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Byzantium",
+      "b": [690, 498, 884, 550],
+      "f": 17
+    },
+    {
+      "p": 135,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw0w",
+      "b": [325, 700, 383, 739],
+      "f": 17
+    },
+    {
+      "p": 136,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw1w",
+      "b": [380, 700, 435, 739],
+      "f": 17
+    },
+    {
+      "p": 137,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw2w",
+      "b": [979, 839, 1034, 878],
+      "f": 17
+    },
+    {
+      "p": 139,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw4A",
+      "b": [144, 1115, 199, 1157],
+      "f": 17
+    },
+    {
+      "p": 145,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw7A",
+      "b": [574, 1393, 632, 1432],
+      "f": 17
+    },
+    {
+      "p": 149,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mw9w",
+      "b": [750, 1532, 805, 1571],
+      "f": 17
+    },
+    {
+      "p": 151,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "mwAQM",
+      "b": [120, 2015, 178, 2057],
+      "f": 17
+    },
+    {
+      "p": 156,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "ⓘ",
+      "b": [845, 2128, 879, 2167],
+      "f": 17
+    },
+    {
+      "p": 162,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Pólin",
+      "b": [774, 2272, 868, 2325],
+      "f": 17
+    },
+    {
+      "p": 174,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw1A",
+      "t": "[",
+      "b": [325, 700, 338, 739],
+      "f": 17
+    },
+    {
+      "p": 174,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "24",
+      "b": [336, 700, 375, 739],
+      "f": 17
+    },
+    {
+      "p": 174,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw1Q",
+      "t": "]",
+      "b": [370, 700, 383, 739],
+      "f": 17
+    },
+    {
+      "p": 175,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw2A",
+      "t": "[",
+      "b": [380, 700, 391, 739],
+      "f": 17
+    },
+    {
+      "p": 175,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "25",
+      "b": [388, 700, 425, 739],
+      "f": 17
+    },
+    {
+      "p": 175,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw2Q",
+      "t": "]",
+      "b": [422, 700, 435, 739],
+      "f": 17
+    },
+    {
+      "p": 176,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw3A",
+      "t": "[",
+      "b": [979, 839, 992, 878],
+      "f": 17
+    },
+    {
+      "p": 176,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "25",
+      "b": [987, 839, 1026, 878],
+      "f": 17
+    },
+    {
+      "p": 176,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw3Q",
+      "t": "]",
+      "b": [1023, 839, 1034, 878],
+      "f": 17
+    },
+    {
+      "p": 177,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw4Q",
+      "t": "[",
+      "b": [144, 1115, 154, 1157],
+      "f": 17
+    },
+    {
+      "p": 177,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "26",
+      "b": [152, 1115, 189, 1157],
+      "f": 17
+    },
+    {
+      "p": 177,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw4g",
+      "t": "]",
+      "b": [186, 1115, 199, 1157],
+      "f": 17
+    },
+    {
+      "p": 178,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw7Q",
+      "t": "[",
+      "b": [574, 1393, 588, 1432],
+      "f": 17
+    },
+    {
+      "p": 178,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "25",
+      "b": [585, 1393, 622, 1432],
+      "f": 17
+    },
+    {
+      "p": 178,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw7g",
+      "t": "]",
+      "b": [619, 1393, 632, 1432],
+      "f": 17
+    },
+    {
+      "p": 179,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw-A",
+      "t": "[",
+      "b": [750, 1532, 761, 1571],
+      "f": 17
+    },
+    {
+      "p": 179,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "24",
+      "b": [758, 1532, 798, 1571],
+      "f": 17
+    },
+    {
+      "p": 179,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mw-Q",
+      "t": "]",
+      "b": [792, 1532, 805, 1571],
+      "f": 17
+    },
+    {
+      "p": 180,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwAQQ",
+      "t": "[",
+      "b": [120, 2015, 133, 2057],
+      "f": 17
+    },
+    {
+      "p": 180,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "27",
+      "b": [128, 2015, 168, 2057],
+      "f": 17
+    },
+    {
+      "p": 180,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "id": "mwAQU",
+      "t": "]",
+      "b": [165, 2015, 178, 2057],
+      "f": 17
+    }
+  ],
+  "truncated": false,
+  "elapsedMs": 0,
+  "hash": "recorded"
+}

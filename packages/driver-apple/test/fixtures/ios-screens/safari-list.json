@@ -1,0 +1,1375 @@
+{
+  "windows": [
+    {
+      "type": 1,
+      "pkg": "com.apple.mobilesafari",
+      "layer": 0,
+      "b": [0, 0, 402, 874],
+      "active": true,
+      "focused": true
+    }
+  ],
+  "nodes": [
+    {
+      "p": -1,
+      "w": 0,
+      "c": "Application",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "Window",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "Window",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 1,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 2,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 3,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 4,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 5,
+      "w": 0,
+      "c": "Other",
+      "id": "SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=00000000-0000-4000-8000-000000000000&UsingLoweredBar=true&IsSecure=true&IsTabBarAvailable=false",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "Other",
+      "id": "CapsuleViewController",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 8,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 9,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 10,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 49],
+      "f": 17
+    },
+    {
+      "p": 10,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 62],
+      "f": 17
+    },
+    {
+      "p": 10,
+      "w": 0,
+      "c": "ScrollView",
+      "b": [0, 0, 402, 874],
+      "f": 273
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "Other",
+      "b": [34, 792, 82, 840],
+      "f": 17
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "Other",
+      "b": [90, 792, 312, 840],
+      "f": 17
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "Other",
+      "b": [320, 792, 368, 840],
+      "f": 17
+    },
+    {
+      "p": 12,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 49],
+      "f": 17
+    },
+    {
+      "p": 12,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 49],
+      "f": 17
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "Other",
+      "id": "TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=00000000-0000-4000-8000-000000000000&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=13608",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "Other",
+      "t": "%0",
+      "d": "Horizontal scroll bar, 1 page",
+      "b": [62, 841, 340, 871],
+      "f": 16
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "Other",
+      "t": "%0",
+      "d": "Horizontal scroll bar, 1 page",
+      "b": [62, 841, 340, 871],
+      "f": 16
+    },
+    {
+      "p": 15,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 16,
+      "w": 0,
+      "c": "Other",
+      "b": [34, 792, 82, 840],
+      "f": 17
+    },
+    {
+      "p": 17,
+      "w": 0,
+      "c": "Other",
+      "b": [90, 792, 312, 840],
+      "f": 17
+    },
+    {
+      "p": 18,
+      "w": 0,
+      "c": "Other",
+      "b": [320, 792, 368, 840],
+      "f": 17
+    },
+    {
+      "p": 21,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 102],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "WebView",
+      "id": "WebView",
+      "b": [0, 0, 402, 874],
+      "f": 273
+    },
+    {
+      "p": 24,
+      "w": 0,
+      "c": "Other",
+      "b": [334, 868, 341, 871],
+      "f": 17
+    },
+    {
+      "p": 25,
+      "w": 0,
+      "c": "Other",
+      "b": [334, 868, 341, 871],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "Button",
+      "id": "BackButton",
+      "d": "Back",
+      "b": [34, 792, 82, 840],
+      "f": 3
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [90, 792, 312, 840],
+      "f": 17
+    },
+    {
+      "p": 29,
+      "w": 0,
+      "c": "Button",
+      "id": "TabOverviewButton",
+      "d": "Tabs",
+      "b": [320, 792, 368, 840],
+      "f": 19
+    },
+    {
+      "p": 31,
+      "w": 0,
+      "c": "WebView",
+      "b": [0, 0, 402, 874],
+      "f": 273
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "Other",
+      "id": "CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false",
+      "b": [90, 792, 312, 840],
+      "f": 81
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "WebView",
+      "b": [0, 0, 402, 874],
+      "f": 273
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "Other",
+      "t": "%0",
+      "d": "Vertical scroll bar, 3 pages",
+      "b": [369, 62, 399, 812],
+      "f": 16
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "Other",
+      "t": "%0",
+      "d": "Horizontal scroll bar, 1 page",
+      "b": [62, 841, 340, 871],
+      "f": 16
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "Other",
+      "t": "%0",
+      "d": "Vertical scroll bar, 3 pages",
+      "b": [369, 62, 399, 812],
+      "f": 16
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "Other",
+      "t": "%0",
+      "d": "Horizontal scroll bar, 1 page",
+      "b": [62, 841, 340, 871],
+      "f": 16
+    },
+    {
+      "p": 39,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 40,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 41,
+      "w": 0,
+      "c": "Button",
+      "id": "MoreMenuButton",
+      "d": "Page Menu",
+      "b": [90, 792, 138, 840],
+      "f": 19
+    },
+    {
+      "p": 41,
+      "w": 0,
+      "c": "TextField",
+      "id": "TabBarItemTitle",
+      "t": "‎en.wikipedia.org",
+      "d": "Address",
+      "b": [140, 806, 267, 826],
+      "f": 149
+    },
+    {
+      "p": 41,
+      "w": 0,
+      "c": "Button",
+      "id": "ReloadButton",
+      "d": "refresh",
+      "b": [281, 805, 299, 827],
+      "f": 19
+    },
+    {
+      "p": 42,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 89],
+      "f": 17
+    },
+    {
+      "p": 42,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 736, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 43,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 44,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 89],
+      "f": 17
+    },
+    {
+      "p": 44,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 736, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 45,
+      "w": 0,
+      "c": "Other",
+      "b": [396, 65, 399, 391],
+      "f": 17
+    },
+    {
+      "p": 46,
+      "w": 0,
+      "c": "Other",
+      "b": [65, 868, 337, 871],
+      "f": 17
+    },
+    {
+      "p": 47,
+      "w": 0,
+      "c": "Other",
+      "b": [396, 65, 399, 391],
+      "f": 17
+    },
+    {
+      "p": 48,
+      "w": 0,
+      "c": "Other",
+      "b": [65, 868, 337, 871],
+      "f": 17
+    },
+    {
+      "p": 49,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 776, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 56,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 64,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 62, 402, 936],
+      "f": 17
+    },
+    {
+      "p": 65,
+      "w": 0,
+      "c": "Other",
+      "d": "Galata (disambiguation) - Wikipedia",
+      "b": [0, 62, 402, 1897],
+      "f": 25
+    },
+    {
+      "p": 66,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 61, 402, 71],
+      "f": 25
+    },
+    {
+      "p": 66,
+      "w": 0,
+      "c": "Other",
+      "d": "banner",
+      "b": [0, 61, 402, 116],
+      "f": 25
+    },
+    {
+      "p": 66,
+      "w": 0,
+      "c": "Other",
+      "d": "main",
+      "b": [0, 116, 402, 1520],
+      "f": 25
+    },
+    {
+      "p": 68,
+      "w": 0,
+      "c": "Other",
+      "d": "navigation",
+      "b": [4, 67, 48, 111],
+      "f": 25
+    },
+    {
+      "p": 68,
+      "w": 0,
+      "c": "Link",
+      "d": "Wikipedia",
+      "b": [53, 78, 193, 100],
+      "f": 27
+    },
+    {
+      "p": 68,
+      "w": 0,
+      "c": "Other",
+      "d": "search",
+      "b": [193, 67, 336, 111],
+      "f": 25
+    },
+    {
+      "p": 68,
+      "w": 0,
+      "c": "Other",
+      "d": "User navigation, navigation",
+      "b": [336, 62, 398, 116],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "t": "1",
+      "d": "Galata (disambiguation)",
+      "b": [16, 137, 386, 175],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 186, 386, 217],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "d": "navigation",
+      "b": [4, 215, 398, 266],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 274, 386, 303],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 319, 386, 348],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 356, 386, 383],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 390, 386, 481],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 483, 386, 510],
+      "f": 25
+    },
+    {
+      "p": 69,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 517, 386, 885],
+      "f": 25
+    },
+    {
+      "p": 70,
+      "w": 0,
+      "c": "Other",
+      "b": [4, 67, 48, 111],
+      "f": 25
+    },
+    {
+      "p": 71,
+      "w": 0,
+      "c": "Image",
+      "d": "Wikipedia",
+      "b": [53, 78, 193, 100],
+      "f": 25
+    },
+    {
+      "p": 72,
+      "w": 0,
+      "c": "Button",
+      "d": "Search",
+      "b": [292, 67, 336, 111],
+      "f": 27
+    },
+    {
+      "p": 73,
+      "w": 0,
+      "c": "Other",
+      "b": [336, 67, 398, 111],
+      "f": 25
+    },
+    {
+      "p": 74,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Galata (disambiguation)",
+      "d": "Galata (disambiguation)",
+      "b": [16, 140, 309, 172],
+      "f": 25
+    },
+    {
+      "p": 75,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 186, 61, 217],
+      "f": 25
+    },
+    {
+      "p": 75,
+      "w": 0,
+      "c": "Other",
+      "b": [75, 186, 103, 215],
+      "f": 25
+    },
+    {
+      "p": 76,
+      "w": 0,
+      "c": "Other",
+      "b": [4, 216, 398, 265],
+      "f": 25
+    },
+    {
+      "p": 77,
+      "w": 0,
+      "c": "Link",
+      "d": "Galata",
+      "b": [16, 277, 69, 300],
+      "f": 27
+    },
+    {
+      "p": 77,
+      "w": 0,
+      "c": "StaticText",
+      "t": " is a district of Istanbul, Turkey.",
+      "d": "is a district of Istanbul, Turkey.",
+      "b": [68, 277, 303, 300],
+      "f": 25
+    },
+    {
+      "p": 78,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Galata may also refer to:",
+      "d": "Galata may also refer to:",
+      "b": [16, 322, 205, 345],
+      "f": 25
+    },
+    {
+      "p": 79,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 356, 386, 383],
+      "f": 25
+    },
+    {
+      "p": 79,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 356, 386, 366],
+      "f": 25
+    },
+    {
+      "p": 80,
+      "w": 0,
+      "c": "Other",
+      "b": [32, 390, 386, 418],
+      "f": 25
+    },
+    {
+      "p": 80,
+      "w": 0,
+      "c": "Other",
+      "d": ", the first bascule bridge in the world",
+      "b": [32, 427, 386, 480],
+      "f": 25
+    },
+    {
+      "p": 81,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 483, 386, 510],
+      "f": 25
+    },
+    {
+      "p": 81,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 483, 386, 493],
+      "f": 25
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Other",
+      "d": ", a village in the municipality , Aetolia-Acarnania",
+      "b": [32, 517, 386, 571],
+      "f": 25
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Other",
+      "d": ", a village in the municipality, Crete",
+      "b": [32, 580, 386, 633],
+      "f": 25
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Other",
+      "d": ", a village in",
+      "b": [32, 643, 386, 670],
+      "f": 25
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Other",
+      "d": ", a village in the municipality, Heraklion regional unit",
+      "b": [32, 679, 386, 759],
+      "f": 25
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Other",
+      "d": ", a village in the municipality, Preveza regional unit",
+      "b": [32, 768, 386, 822],
+      "f": 25
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Other",
+      "d": ", a town in the northeastern part of the Peloponnese",
+      "b": [32, 831, 386, 885],
+      "f": 25
+    },
+    {
+      "p": 86,
+      "w": 0,
+      "c": "Other",
+      "d": "User menu",
+      "b": [336, 67, 398, 111],
+      "f": 25
+    },
+    {
+      "p": 88,
+      "w": 0,
+      "c": "Link",
+      "d": "Article",
+      "b": [16, 190, 61, 208],
+      "f": 27
+    },
+    {
+      "p": 89,
+      "w": 0,
+      "c": "Link",
+      "d": "Talk",
+      "b": [75, 190, 103, 208],
+      "f": 27
+    },
+    {
+      "p": 90,
+      "w": 0,
+      "c": "Other",
+      "b": [4, 216, 266, 265],
+      "f": 25
+    },
+    {
+      "p": 90,
+      "w": 0,
+      "c": "Other",
+      "b": [266, 216, 310, 265],
+      "f": 25
+    },
+    {
+      "p": 90,
+      "w": 0,
+      "c": "Other",
+      "b": [310, 216, 354, 265],
+      "f": 25
+    },
+    {
+      "p": 90,
+      "w": 0,
+      "c": "Other",
+      "b": [354, 216, 398, 265],
+      "f": 25
+    },
+    {
+      "p": 91,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Galata",
+      "d": "Galata",
+      "b": [16, 277, 69, 300],
+      "f": 25
+    },
+    {
+      "p": 94,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Also in Turkey",
+      "d": "Also in Turkey",
+      "b": [16, 359, 125, 380],
+      "f": 25
+    },
+    {
+      "p": 96,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 393, 21, 414],
+      "f": 25
+    },
+    {
+      "p": 96,
+      "w": 0,
+      "c": "Link",
+      "d": "Galata Tower",
+      "b": [32, 393, 127, 414],
+      "f": 27
+    },
+    {
+      "p": 97,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 430, 21, 451],
+      "f": 25
+    },
+    {
+      "p": 97,
+      "w": 0,
+      "c": "Link",
+      "d": "Galata Bridge",
+      "b": [32, 430, 131, 451],
+      "f": 27
+    },
+    {
+      "p": 97,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", the first bascule bridge in the world",
+      "d": ", the first bascule bridge in the world",
+      "b": [32, 430, 351, 477],
+      "f": 25
+    },
+    {
+      "p": 98,
+      "w": 0,
+      "c": "StaticText",
+      "t": "In Greece",
+      "d": "In Greece",
+      "b": [16, 486, 90, 507],
+      "f": 25
+    },
+    {
+      "p": 100,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 520, 21, 541],
+      "f": 25
+    },
+    {
+      "p": 100,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas, Aetolia-Acarnania",
+      "b": [32, 520, 224, 541],
+      "f": 27
+    },
+    {
+      "p": 100,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a village in the municipality ",
+      "d": ", a village in the municipality",
+      "b": [32, 520, 336, 568],
+      "f": 25
+    },
+    {
+      "p": 100,
+      "w": 0,
+      "c": "Link",
+      "d": "Nafpaktia",
+      "b": [122, 547, 193, 568],
+      "f": 27
+    },
+    {
+      "p": 100,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", Aetolia-Acarnania",
+      "d": ", Aetolia-Acarnania",
+      "b": [192, 547, 330, 568],
+      "f": 25
+    },
+    {
+      "p": 101,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 583, 21, 604],
+      "f": 25
+    },
+    {
+      "p": 101,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas, Chania",
+      "b": [32, 583, 146, 604],
+      "f": 27
+    },
+    {
+      "p": 101,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a village in the municipality",
+      "d": ", a village in the municipality",
+      "b": [145, 583, 349, 604],
+      "f": 25
+    },
+    {
+      "p": 101,
+      "w": 0,
+      "c": "Link",
+      "d": "Chania",
+      "b": [32, 609, 82, 630],
+      "f": 27
+    },
+    {
+      "p": 101,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", Crete",
+      "d": ", Crete",
+      "b": [81, 609, 131, 630],
+      "f": 25
+    },
+    {
+      "p": 102,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 646, 21, 667],
+      "f": 25
+    },
+    {
+      "p": 102,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas, Corinthia",
+      "b": [32, 646, 161, 667],
+      "f": 27
+    },
+    {
+      "p": 102,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a village in ",
+      "d": ", a village in",
+      "b": [160, 646, 250, 667],
+      "f": 25
+    },
+    {
+      "p": 102,
+      "w": 0,
+      "c": "Link",
+      "d": "Corinthia",
+      "b": [249, 646, 315, 667],
+      "f": 27
+    },
+    {
+      "p": 103,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 682, 21, 703],
+      "f": 25
+    },
+    {
+      "p": 103,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas, Heraklion",
+      "b": [32, 682, 164, 703],
+      "f": 27
+    },
+    {
+      "p": 103,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a village in the municipality",
+      "d": ", a village in the municipality",
+      "b": [163, 682, 367, 703],
+      "f": 25
+    },
+    {
+      "p": 103,
+      "w": 0,
+      "c": "Link",
+      "d": "Minoa Pediada",
+      "b": [32, 709, 139, 730],
+      "f": 27
+    },
+    {
+      "p": 103,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", Heraklion regional unit",
+      "d": ", Heraklion regional unit",
+      "b": [138, 709, 309, 730],
+      "f": 25
+    },
+    {
+      "p": 103,
+      "w": 0,
+      "c": "Other",
+      "b": [48, 732, 386, 759],
+      "f": 25
+    },
+    {
+      "p": 104,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 771, 21, 792],
+      "f": 25
+    },
+    {
+      "p": 104,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas, Preveza",
+      "b": [32, 771, 153, 792],
+      "f": 27
+    },
+    {
+      "p": 104,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a village in the municipality",
+      "d": ", a village in the municipality",
+      "b": [152, 771, 356, 792],
+      "f": 25
+    },
+    {
+      "p": 104,
+      "w": 0,
+      "c": "Link",
+      "d": "Ziros",
+      "b": [32, 798, 69, 819],
+      "f": 27
+    },
+    {
+      "p": 104,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", Preveza regional unit",
+      "d": ", Preveza regional unit",
+      "b": [68, 798, 229, 819],
+      "f": 25
+    },
+    {
+      "p": 105,
+      "w": 0,
+      "c": "Other",
+      "d": "•",
+      "b": [14, 834, 21, 855],
+      "f": 25
+    },
+    {
+      "p": 105,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas, Troizina",
+      "b": [32, 834, 152, 855],
+      "f": 27
+    },
+    {
+      "p": 105,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a town in the northeastern part of the Peloponnese",
+      "d": ", a town in the northeastern part of the Peloponnese",
+      "b": [32, 834, 384, 881],
+      "f": 25
+    },
+    {
+      "p": 107,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Article",
+      "d": "Article",
+      "b": [16, 190, 61, 208],
+      "f": 25
+    },
+    {
+      "p": 108,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Talk",
+      "d": "Talk",
+      "b": [75, 190, 103, 208],
+      "f": 25
+    },
+    {
+      "p": 109,
+      "w": 0,
+      "c": "Button",
+      "d": "Language",
+      "b": [4, 218, 48, 263],
+      "f": 27
+    },
+    {
+      "p": 110,
+      "w": 0,
+      "c": "Button",
+      "d": "Save",
+      "b": [266, 218, 310, 263],
+      "f": 27
+    },
+    {
+      "p": 111,
+      "w": 0,
+      "c": "Button",
+      "d": "Edit",
+      "b": [310, 218, 354, 263],
+      "f": 27
+    },
+    {
+      "p": 112,
+      "w": 0,
+      "c": "Button",
+      "d": "Share",
+      "b": [354, 218, 398, 263],
+      "f": 27
+    },
+    {
+      "p": 116,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galata Tower",
+      "d": "Galata Tower",
+      "b": [32, 393, 127, 414],
+      "f": 25
+    },
+    {
+      "p": 118,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galata Bridge",
+      "d": "Galata Bridge",
+      "b": [32, 430, 131, 451],
+      "f": 25
+    },
+    {
+      "p": 122,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galatas, Aetolia-Acarnania",
+      "d": "Galatas, Aetolia-Acarnania",
+      "b": [32, 520, 224, 541],
+      "f": 25
+    },
+    {
+      "p": 124,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Nafpaktia",
+      "d": "Nafpaktia",
+      "b": [122, 547, 193, 568],
+      "f": 25
+    },
+    {
+      "p": 127,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galatas, Chania",
+      "d": "Galatas, Chania",
+      "b": [32, 583, 146, 604],
+      "f": 25
+    },
+    {
+      "p": 129,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Chania",
+      "d": "Chania",
+      "b": [32, 609, 82, 630],
+      "f": 25
+    },
+    {
+      "p": 132,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galatas, Corinthia",
+      "d": "Galatas, Corinthia",
+      "b": [32, 646, 161, 667],
+      "f": 25
+    },
+    {
+      "p": 134,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Corinthia",
+      "d": "Corinthia",
+      "b": [249, 646, 315, 667],
+      "f": 25
+    },
+    {
+      "p": 136,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galatas, Heraklion",
+      "d": "Galatas, Heraklion",
+      "b": [32, 682, 164, 703],
+      "f": 25
+    },
+    {
+      "p": 138,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Minoa Pediada",
+      "d": "Minoa Pediada",
+      "b": [32, 709, 139, 730],
+      "f": 25
+    },
+    {
+      "p": 140,
+      "w": 0,
+      "c": "Other",
+      "d": ", a Minoan archaeological site",
+      "b": [64, 732, 386, 759],
+      "f": 25
+    },
+    {
+      "p": 142,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galatas, Preveza",
+      "d": "Galatas, Preveza",
+      "b": [32, 771, 153, 792],
+      "f": 25
+    },
+    {
+      "p": 144,
+      "w": 0,
+      "c": "StaticText",
+      "t": "Ziros",
+      "d": "Ziros",
+      "b": [32, 798, 69, 819],
+      "f": 25
+    },
+    {
+      "p": 147,
+      "w": 0,
+      "c": "StaticText",
+      "t": "• Galatas, Troizina",
+      "d": "Galatas, Troizina",
+      "b": [32, 834, 152, 855],
+      "f": 25
+    },
+    {
+      "p": 165,
+      "w": 0,
+      "c": "Other",
+      "d": "◦",
+      "b": [46, 735, 53, 756],
+      "f": 25
+    },
+    {
+      "p": 165,
+      "w": 0,
+      "c": "Link",
+      "d": "Galatas Palace",
+      "b": [64, 735, 171, 756],
+      "f": 27
+    },
+    {
+      "p": 165,
+      "w": 0,
+      "c": "StaticText",
+      "t": ", a Minoan archaeological site",
+      "d": ", a Minoan archaeological site",
+      "b": [170, 735, 385, 756],
+      "f": 25
+    },
+    {
+      "p": 170,
+      "w": 0,
+      "c": "StaticText",
+      "t": "◦ Galatas Palace",
+      "d": "Galatas Palace",
+      "b": [64, 735, 171, 756],
+      "f": 25
+    }
+  ],
+  "truncated": false,
+  "elapsedMs": 0,
+  "hash": "recorded"
+}

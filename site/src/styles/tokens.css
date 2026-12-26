@@ -1,0 +1,122 @@
+/* The site's tokens, one set for every page outside the docs. A colour that differs by look is light-dark(light, dark):
+   the system's setting picks, and the switch's choice, the docs' own, is laid over it. Every text colour is held to
+   4.5:1 on each ground it is written on by test/contrast.test.ts. --f-display and --f-mono come from astro.config.ts. */
+:root {
+  color-scheme: light dark;
+
+  /* grounds, from the page to what sits on it */
+  --bg: light-dark(#f5f6fb, #0a0c1a);
+  --surface: light-dark(#ffffff, #11142a);
+  --sunken: light-dark(#eceef6, #1a1d33);
+  --line: light-dark(#d9ddf0, #252a4d);
+  --line-strong: light-dark(#b4bbde, #3a4070);
+
+  /* ink: the logo's navy by day */
+  --ink: light-dark(#12163a, #eef0fc);
+  --ink-2: light-dark(#343964, #c5cae9);
+  --ink-3: light-dark(#565b87, #9ba1c8);
+
+  /* what is done: the mark's blue, a button's fill and a link's colour */
+  --action: #3358f0;
+  --action-hover: #2745d2;
+  --on-action: #ffffff;
+  --link: light-dark(#2745d2, #8eabff);
+  --focus: light-dark(#2745d2, #8eabff);
+
+  /* a verdict's tone: its words on its tint. Never alone: a glyph and a word say it too */
+  --info: light-dark(#2745d2, #8eabff);
+  --info-tint: light-dark(#e6ecff, #141c44);
+  --ok: light-dark(#0b6b48, #5fd3a6);
+  --ok-tint: light-dark(#e3f5ec, #0f2a22);
+  --bad: light-dark(#a3177f, #f472c8);
+  --bad-tint: light-dark(#fbe6f3, #2c1028);
+  --expected: light-dark(#6a3de0, #b9a2ff);
+  --expected-tint: light-dark(#efe9fd, #1e1640);
+  --warn: light-dark(#855600, #ffbe3d);
+  --warn-tint: light-dark(#fbf1dc, #2a2010);
+  --none: light-dark(#565b87, #9ba1c8);
+  --none-tint: light-dark(#eceef6, #1a1d33);
+
+  /* a terminal is dark in either look, as the one on the visitor's own Mac */
+  --term: #0b0e1f;
+  --term-line: #252a4d;
+  --term-edge: #3a4070;
+  --term-raised: #1a1f3d;
+  --term-ink: #d6daf5;
+  --term-dim: #8f96c4;
+  --term-call: #8eabff;
+  --term-ok: #5fd3a6;
+  --term-bad: #f472c8;
+  --term-time: #ffbe3d;
+  --term-ask: #b9a2ff;
+  /* a verdict's ground inside the terminal */
+  --term-ok-tint: #0f2a22;
+  --term-bad-tint: #2c1028;
+  --term-ask-tint: #1e1640;
+
+  /* the shop example's phone is light under either look, as the app is */
+  --app: #f2f2f7;
+  --app-card: #ffffff;
+  --app-ink: #1b1b1f;
+  --app-muted: #6b6b75;
+  --app-tint: #0a63d6;
+  --app-line: #e3e3e8;
+  --frame: #1c1f3d;
+
+  /* type */
+  --f-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --t-hero: clamp(2.5rem, 1.55rem + 3.7vw, 4.375rem);
+  --t-h2: clamp(1.875rem, 1.35rem + 1.9vw, 2.875rem);
+  --t-h3: clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem);
+  --t-lede: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+  --t-micro: 0.8125rem;
+  --t-code: 0.875rem;
+
+  /* space, on a 4 px step */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --section: clamp(64px, 9vw, 128px);
+  --gutter: clamp(16px, 4vw, 40px);
+
+  /* widths */
+  --w-page: 1200px;
+  --w-text: 66ch;
+
+  /* edges */
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 16px;
+  --r-pill: 999px;
+  --shadow:
+    0 1px 2px light-dark(rgb(18 22 58 / 6%), rgb(0 0 0 / 30%)),
+    0 18px 40px -24px light-dark(rgb(18 22 58 / 28%), rgb(0 0 0 / 70%));
+
+  /* motion: quick out of the way, gone where it is not wanted */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --d-1: 120ms;
+  --d-2: 220ms;
+  --d-3: 420ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-1: 0ms;
+    --d-2: 0ms;
+    --d-3: 0ms;
+  }
+}
+/* what the switch chose, here or in the docs */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

@@ -1,0 +1,71 @@
+---
+import type { Words } from '../../i18n/index.ts';
+import type { State } from '../../verdict.ts';
+interface Props {
+  t: Words;
+  state: State;
+  /** Marks the verdict a script keeps up to date, by this id. */
+  id?: string;
+}
+const { t, state, id } = Astro.props;
+---
+
+<span class="verdict" data-state={state} id={id}>
+  <svg aria-hidden="true"><use href={`#v-${state}`}></use></svg>
+  <span class="word">{t.verdict[state]}</span>
+</span>
+
+<style is:global>
+  /* global: a script sets data-state on a verdict the page drew, and its tone follows */
+  .verdict {
+    --tone: var(--none);
+    --tint: var(--none-tint);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 32px;
+    padding: 0 var(--s-3) 0 var(--s-2);
+    border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+    border-radius: var(--r-pill);
+    background: var(--tint);
+    color: var(--tone);
+    font: 600 var(--t-small) / 1.2 var(--f-ui);
+    white-space: nowrap;
+  }
+  .verdict svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .verdict[data-state='running'] {
+    --tone: var(--info);
+    --tint: var(--info-tint);
+  }
+  .verdict[data-state='passed'] {
+    --tone: var(--ok);
+    --tint: var(--ok-tint);
+  }
+  .verdict[data-state='crash'],
+  .verdict[data-state='regression'] {
+    --tone: var(--bad);
+    --tint: var(--bad-tint);
+  }
+  .verdict[data-state='expected'] {
+    --tone: var(--expected);
+    --tint: var(--expected-tint);
+  }
+  .verdict[data-state='inconclusive'] {
+    --tone: var(--warn);
+    --tint: var(--warn-tint);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .verdict[data-state='running'] svg {
+      animation: verdict-turn 0.9s linear infinite;
+    }
+  }
+  @keyframes verdict-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+</style>

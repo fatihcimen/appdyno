@@ -1,0 +1,148 @@
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { createInterface } from 'node:readline/promises';
+import { parseArgs } from 'node:util';
+import {
+  appCommand,
+  download,
+  followMove,
+  install,
+  installedBy,
+  manifestOf,
+  putOnPath,
+  serverOf,
+  takeOffPath,
+  update,
+} from '@appdyno/cli';
+import { listAll, run, type DeviceProvider } from '@appdyno/core';
+import {
+  Adb,
+  emulatorBin,
+  installAdb,
+  installBundletool,
+  installTools,
+  PLATFORM_TOOLS,
+} from '@appdyno/driver-android';
+import { COMMANDS, usage } from './usage.js';
+
+const out = (line: string) => console.log(line);
+
+/** `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved. */
+export async function installCommand(
+  args: string[],
+  root: string,
+  err: (line: string) => void,
+): Promise<number> {
+  const { values } = parseArgs({ args, options: COMMANDS.install.flags });
+  const server = serverOf(root, manifestOf(root).name);
+  // a copy that is not the app has no entry to follow, and must not write the npm package's over one
+  if (values.moved && !server) return 0;
+  if (values.moved && server) followMove(homedir(), server.command);
+  const { stdin: input, stdout: output } = process;
+  const terminal = input.isTTY ? createInterface({ input, output }) : undefined;
+  try {
+    return await install({
+      home: homedir(),
+      env: process.env,
+      yes: values.yes || values.moved,
+      remove: values.remove,
+      dryRun: values['dry-run'],
+      moved: values.moved,
+      server,
+      ask: terminal && ((question) => terminal.question(question)),
+      out,
+      err,
+    });
+  } finally {
+    terminal?.close();
+  }
+}
+
+/** What `update --check` says, whole, for the hub's window to put in a person's words: a failure is its last line. */
+export async function updateLook(root: string): Promise<string> {
+  const lines: string[] = [];
+  await update({ root, run, get: download, check: true, out: (l) => lines.push(l) }).catch(
+    (e: unknown) => lines.push(e instanceof Error ? e.message : String(e)),
+  );
+  return lines.join('\n');
+}
+
+/** `update`. */
+export async function updateCommand(args: string[], root: string): Promise<number> {
+  const { values } = parseArgs({ args, options: COMMANDS.update.flags });
+  return update({ root, run, get: download, check: values.check, out });
+}
+
+/** `tools install [adb|bundletool]`: adb only with a person's word on Google's terms. */
+export async function toolsCommand(args: string[], err: (line: string) => void): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: COMMANDS['tools install'].flags,
+  });
+  const [verb, tool] = positionals;
+  if (verb !== 'install' || (tool && tool !== 'adb' && tool !== 'bundletool')) {
+    err(usage('tools install'));
+    return 2;
+  }
+  if (tool === 'bundletool') {
+    out(await installBundletool(err));
+    return 0;
+  }
+  if (tool !== 'adb') {
+    out(await installTools(err));
+    return 0;
+  }
+  if (!values['accept-license']) {
+    err(`adb comes from Google, under its terms: ${PLATFORM_TOOLS.terms}`);
+    err('--accept-license says you accept them, and it is downloaded');
+    return 2;
+  }
+  out(await installAdb(err));
+  return 0;
+}
+
+/**
+ * `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. A driver that
+ * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1.
+ */
+export async function devicesCommand(
+  args: string[],
+  providers: DeviceProvider[],
+  err: (line: string) => void,
+) {
+  const { values } = parseArgs({ args, options: COMMANDS.devices.flags });
+  const { listed: found, failed } = await listAll(providers);
+  for (const { message, hint } of failed) {
+    err(message);
+    if (hint) err(`     fix: ${hint}`);
+  }
+  if (values.json) {
+    const adb = await run(new Adb().bin, ['version']).then(
+      () => true,
+      () => false,
+    );
+    const why = failed.map(({ message, hint }) => ({ said: message, ...(hint && { fix: hint }) }));
+    out(
+      JSON.stringify({
+        devices: found,
+        adb,
+        emulator: existsSync(emulatorBin()),
+        ...(why.length > 0 && { failed: why }),
+      }),
+    );
+  } else for (const d of found) out(`${d.serial}\t${d.state}\t${d.model ?? ''}`);
+  return !found.length && failed.length ? 1 : 0;
+}
+
+/** `path`: only the app has a command to put there. */
+export async function pathCommand(args: string[], root: string, err: (line: string) => void) {
+  const { values } = parseArgs({ args, options: COMMANDS.path.flags });
+  const place = installedBy(root, manifestOf(root).name);
+  if (!('bundle' in place)) {
+    err(`this appdyno is ${place.by}, and its own manager keeps its command`);
+    return 1;
+  }
+  const o = { home: homedir(), command: appCommand(place.bundle), run, out };
+  return values.remove ? takeOffPath(o) : putOnPath(o);
+}

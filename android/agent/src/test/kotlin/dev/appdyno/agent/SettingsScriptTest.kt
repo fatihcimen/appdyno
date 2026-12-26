@@ -1,0 +1,108 @@
+package dev.appdyno.agent
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsScriptTest {
+    @Test
+    fun theScalesComeBackAsTheyWere() {
+        val script = SettingsScript.restore("global", listOf("a" to "1.0", "b" to "null", "c" to "0.5"))
+        assertEquals("settings put global a 1.0; settings delete global b; settings put global c 0.5", script)
+    }
+
+    @Test
+    fun aKeyOfAnotherNamespaceComesBackThere() {
+        val script = SettingsScript.restore("system", listOf("user_rotation" to "0", "accelerometer_rotation" to "1"))
+        assertEquals("settings put system user_rotation 0; settings put system accelerometer_rotation 1", script)
+    }
+
+    @Test
+    fun aTurnPutBackWritesTheLockAgainAfterTheSystemsOwn() {
+        val script = SettingsScript.restoreTurn(listOf("user_rotation" to "0", "accelerometer_rotation" to "1"))
+        assertEquals(
+            "settings put system user_rotation 0; settings put system accelerometer_rotation 1; " +
+                "for i in 1 2 3; do sleep 1; settings put system accelerometer_rotation 1; done",
+            script,
+        )
+    }
+
+    @Test
+    fun aTurnWhoseLockIsOnIsWrittenOnceAndNotAgainOverTheHosts() {
+        val script = SettingsScript.restoreTurn(listOf("user_rotation" to "1", "accelerometer_rotation" to "0"))
+        assertEquals("settings put system user_rotation 1; settings put system accelerometer_rotation 0", script)
+    }
+
+    /** Runs a script as the device's shell would, each of its commands a stand-in that says what was asked of it. */
+    private fun ran(script: String, front: String, sdk: Int = 37): List<String> {
+        val fakes = """
+            getprop() { echo $sdk; }
+            dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 $front t13068}"; }
+            cmd() { echo priority=0; echo com.oem.home/.Launcher; }
+            settings() { echo "settings ${'$'}*" >&3; }
+            timeout() { echo "timeout ${'$'}1" >&3; shift; "${'$'}@"; }
+            am() { echo "am ${'$'}1 ${'$'}2" >&3; }
+            input() { echo "input ${'$'}*" >&3; }
+        """.trimIndent()
+        val p = ProcessBuilder("sh", "-c", "exec 3>&1\n$fakes\n$script").start()
+        val out = p.inputStream.bufferedReader().readLines()
+        p.waitFor()
+        return out
+    }
+
+    @Test
+    fun aLockedTurnUndoneUnderTheHomeScreenLeavesItForAMoment() {
+        val back = SettingsScript.undoTurn(listOf("user_rotation" to "0", "accelerometer_rotation" to "0"))
+        val puts = listOf("settings put system user_rotation 0", "settings put system accelerometer_rotation 0")
+        // waited for, as the system writes the rotation it kept once the page is in front, for no longer than 5 s, and
+        // twice, as it now and then misses that the home screen was left
+        val page = listOf("timeout 5", "am start -W")
+        val left = listOf("settings put system accelerometer_rotation 1") + page + page
+        assertEquals(left + puts + "input keyevent HOME", ran(back, "com.oem.home/.Launcher"))
+        assertEquals(puts, ran(back, "dev.appdyno.fixture/.ListActivity"))
+        assertEquals(puts, ran(back, "com.oem.home/.Launcher", sdk = 33))
+    }
+
+    @Test
+    fun aTurnUndoneToTheSensorIsPutBackAsBefore() {
+        val turn = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        assertEquals(SettingsScript.restoreTurn(turn), SettingsScript.undoTurn(turn))
+    }
+
+    @Test
+    fun whatTheSystemWroteAsItLetGoIsPutBackAsItStoodBefore() {
+        val on = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        val locked = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        assertEquals(SettingsScript.restoreTurn(on), SettingsScript.keepTurn(on, locked))
+        assertEquals(SettingsScript.restoreTurn(locked), SettingsScript.keepTurn(locked, on))
+        val turned = listOf("user_rotation" to "0", "accelerometer_rotation" to "0")
+        assertEquals(SettingsScript.restoreTurn(locked), SettingsScript.keepTurn(locked, turned))
+    }
+
+    @Test
+    fun aRotationTheSystemLeftIsNotWrittenAgain() {
+        val locked = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        assertEquals(null, SettingsScript.keepTurn(locked, locked))
+        // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
+        val on = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        assertEquals(null, SettingsScript.keepTurn(on, listOf("user_rotation" to "1", "accelerometer_rotation" to "1")))
+    }
+
+    @Test
+    fun anythingButANumberIsLeftAlone() {
+        assertEquals("true", SettingsScript.restore("global", listOf("a" to "1; reboot")))
+    }
+
+    @Test
+    fun theWatcherWaitsForTheAgentToGoFirst() {
+        val w = SettingsScript.watch(42, SettingsScript.restore("system", listOf("a" to "1")))
+        assertTrue(w, w.startsWith("while kill -0 42 2>/dev/null; do sleep 1; done; settings put system a 1"))
+    }
+
+    @Test
+    fun aTurnIsPutBackByItsWatcherAsByARelease() {
+        val turn = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        val w = SettingsScript.watch(42, SettingsScript.restoreTurn(turn))
+        assertEquals("while kill -0 42 2>/dev/null; do sleep 1; done; ${SettingsScript.restoreTurn(turn)}", w)
+    }
+}

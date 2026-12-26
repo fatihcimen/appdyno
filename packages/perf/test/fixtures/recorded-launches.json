@@ -1,0 +1,942 @@
+{
+  "com.google.samples.apps.nowinandroid.demo.debug": [
+    [
+      {
+        "schema": 1,
+        "run": "run-36bd1372",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T13:48:34.108Z",
+        "id": "run-36bd1372-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2881,
+        "samples": [2432, 2881, 3118],
+        "spread": {
+          "min": 2432,
+          "max": 3118,
+          "mad": 237
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [7.57, 41.83, 69.13],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-36bd1372",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T13:48:34.108Z",
+        "id": "run-36bd1372-1",
+        "kind": "launch.ttfd_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 4302,
+        "samples": [4067, 4302, 5200],
+        "spread": {
+          "min": 4067,
+          "max": 5200,
+          "mad": 235
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [7.57, 41.83, 69.13],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-36bd1372",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T13:48:34.108Z",
+        "id": "run-36bd1372-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 3118,
+        "samples": [3118],
+        "spread": {
+          "min": 3118,
+          "max": 3118,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [7.57, 41.83, 69.13],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-05ba3da0",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:24:00.283Z",
+        "id": "run-05ba3da0-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2621,
+        "samples": [3124, 2467, 2621],
+        "spread": {
+          "min": 2467,
+          "max": 3124,
+          "mad": 154
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [7.87, 9.1, 13.84],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-05ba3da0",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:24:00.283Z",
+        "id": "run-05ba3da0-1",
+        "kind": "launch.ttfd_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 4670,
+        "samples": [5517, 4670, 4061],
+        "spread": {
+          "min": 4061,
+          "max": 5517,
+          "mad": 609
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [7.87, 9.1, 13.84],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-05ba3da0",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:24:00.283Z",
+        "id": "run-05ba3da0-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 3124,
+        "samples": [3124],
+        "spread": {
+          "min": 3124,
+          "max": 3124,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [7.87, 9.1, 13.84],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-4572d4e9",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:13:38.410Z",
+        "id": "run-4572d4e9-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2774,
+        "samples": [2853, 2729, 2774],
+        "spread": {
+          "min": 2729,
+          "max": 2853,
+          "mad": 45
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [11.52, 13.32, 19.22],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-4572d4e9",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:13:38.410Z",
+        "id": "run-4572d4e9-1",
+        "kind": "launch.ttfd_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 6239,
+        "samples": [6239, 6543, 6173],
+        "spread": {
+          "min": 6173,
+          "max": 6543,
+          "mad": 66
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [11.52, 13.32, 19.22],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-4572d4e9",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:13:38.410Z",
+        "id": "run-4572d4e9-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2853,
+        "samples": [2853],
+        "spread": {
+          "min": 2853,
+          "max": 2853,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [11.52, 13.32, 19.22],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-05eea751",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T10:52:40.058Z",
+        "id": "run-05eea751-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2663,
+        "samples": [2829, 2659, 2663],
+        "spread": {
+          "min": 2659,
+          "max": 2829,
+          "mad": 4
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [15.2, 38.69, 34.12],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-05eea751",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T10:52:40.058Z",
+        "id": "run-05eea751-1",
+        "kind": "launch.ttfd_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 5967,
+        "samples": [5338, 5967, 5971],
+        "spread": {
+          "min": 5338,
+          "max": 5971,
+          "mad": 4
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [15.2, 38.69, 34.12],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-05eea751",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T10:52:40.058Z",
+        "id": "run-05eea751-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2829,
+        "samples": [2829],
+        "spread": {
+          "min": 2829,
+          "max": 2829,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [15.2, 38.69, 34.12],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-b8f437eb",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T08:36:16.109Z",
+        "id": "run-b8f437eb-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 5144.5,
+        "samples": [5029, 5260],
+        "spread": {
+          "min": 5029,
+          "max": 5260,
+          "mad": 115.5
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [193.86, 127.88, 161.09],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-b8f437eb",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T08:36:16.109Z",
+        "id": "run-b8f437eb-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 5260,
+        "samples": [5260],
+        "spread": {
+          "min": 5260,
+          "max": 5260,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [193.86, 127.88, 161.09],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-7bd39eb8",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T08:28:26.579Z",
+        "id": "run-7bd39eb8-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 3010,
+        "samples": [3204, 2922, 3025, 2955, 3010],
+        "spread": {
+          "min": 2922,
+          "max": 3204,
+          "mad": 55
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [27.97, 132.61, 201.76],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-7bd39eb8",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T08:28:26.579Z",
+        "id": "run-7bd39eb8-1",
+        "kind": "launch.ttfd_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 6435,
+        "samples": [6443, 6225, 6608, 6304, 6435],
+        "spread": {
+          "min": 6225,
+          "max": 6608,
+          "mad": 131
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [27.97, 132.61, 201.76],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-7bd39eb8",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T08:28:26.579Z",
+        "id": "run-7bd39eb8-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 3204,
+        "samples": [3204],
+        "spread": {
+          "min": 3204,
+          "max": 3204,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [27.97, 132.61, 201.76],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-58bebf64",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T07:09:15.355Z",
+        "id": "run-58bebf64-0",
+        "kind": "launch.ttid_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2888,
+        "samples": [2888, 2897, 2883],
+        "spread": {
+          "min": 2883,
+          "max": 2897,
+          "mad": 5
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [6.74, 6.12, 7.31],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-58bebf64",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T07:09:15.355Z",
+        "id": "run-58bebf64-1",
+        "kind": "launch.ttfd_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 6243,
+        "samples": [6657, 5829],
+        "spread": {
+          "min": 5829,
+          "max": 6657,
+          "mad": 414
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [6.74, 6.12, 7.31],
+          "hostCpus": 10
+        }
+      },
+      {
+        "schema": 1,
+        "run": "run-58bebf64",
+        "app": "com.google.samples.apps.nowinandroid.demo.debug",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T07:09:15.355Z",
+        "id": "run-58bebf64-2",
+        "kind": "launch.worst_cold_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2897,
+        "samples": [2897],
+        "spread": {
+          "min": 2897,
+          "max": 2897,
+          "mad": 0
+        },
+        "deviceClass": "android-virtual-Google_sdk_gphone64_arm64-15",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "android",
+          "model": "Google sdk_gphone64_arm64",
+          "os": "15",
+          "virtual": true
+        },
+        "load": {
+          "host": [6.74, 6.12, 7.31],
+          "hostCpus": 10
+        }
+      }
+    ]
+  ],
+  "com.ranchero.NetNewsWire.iOS-DEBUG": [
+    [
+      {
+        "schema": 1,
+        "run": "run-64fea7a1",
+        "app": "com.ranchero.NetNewsWire.iOS-DEBUG",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T13:56:15.843Z",
+        "id": "run-64fea7a1-0",
+        "kind": "launch.until_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2216,
+        "samples": [2167, 2102, 2299, 2228, 2216],
+        "spread": {
+          "min": 2102,
+          "max": 2299,
+          "mad": 49
+        },
+        "deviceClass": "ios-virtual-iPhone18_3-26",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "ios",
+          "model": "iPhone18,3",
+          "os": "26.5",
+          "virtual": true
+        },
+        "load": {
+          "host": [11.65, 16.18, 44.04],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-115c48a7",
+        "app": "com.ranchero.NetNewsWire.iOS-DEBUG",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:25:38.962Z",
+        "id": "run-115c48a7-0",
+        "kind": "launch.until_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2255,
+        "samples": [3129, 2246, 2255, 2221, 2300],
+        "spread": {
+          "min": 2221,
+          "max": 3129,
+          "mad": 34
+        },
+        "deviceClass": "ios-virtual-iPhone18_3-26",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "ios",
+          "model": "iPhone18,3",
+          "os": "26.5",
+          "virtual": true
+        },
+        "load": {
+          "host": [8.31, 8.44, 13.02],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-1e2a17f9",
+        "app": "com.ranchero.NetNewsWire.iOS-DEBUG",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T11:23:48.004Z",
+        "id": "run-1e2a17f9-0",
+        "kind": "launch.until_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2010,
+        "samples": [1947, 2044, 2055, 2010, 1907],
+        "spread": {
+          "min": 1907,
+          "max": 2055,
+          "mad": 45
+        },
+        "deviceClass": "ios-virtual-iPhone18_3-26",
+        "noise": ["debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "ios",
+          "model": "iPhone18,3",
+          "os": "26.5",
+          "virtual": true
+        },
+        "load": {
+          "host": [6.72, 8.92, 13.83],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-0def6e16",
+        "app": "com.ranchero.NetNewsWire.iOS-DEBUG",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T07:16:23.409Z",
+        "id": "run-0def6e16-0",
+        "kind": "launch.until_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 1833,
+        "samples": [1831, 1893, 1833, 1837, 1816],
+        "spread": {
+          "min": 1816,
+          "max": 1893,
+          "mad": 4
+        },
+        "deviceClass": "ios-virtual-iPhone18_3-26",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "ios",
+          "model": "iPhone18,3",
+          "os": "26.5",
+          "virtual": true
+        },
+        "load": {
+          "host": [9.22, 8.37, 7.91],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-72f34796",
+        "app": "com.ranchero.NetNewsWire.iOS-DEBUG",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T07:16:07.824Z",
+        "id": "run-72f34796-0",
+        "kind": "launch.until_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 1911,
+        "samples": [1911],
+        "spread": {
+          "min": 1911,
+          "max": 1911,
+          "mad": 0
+        },
+        "deviceClass": "ios-virtual-iPhone18_3-26",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "ios",
+          "model": "iPhone18,3",
+          "os": "26.5",
+          "virtual": true
+        },
+        "load": {
+          "host": [10.24, 8.51, 7.95],
+          "hostCpus": 10
+        }
+      }
+    ],
+    [
+      {
+        "schema": 1,
+        "run": "run-db0522e3",
+        "app": "com.ranchero.NetNewsWire.iOS-DEBUG",
+        "scenario": "launch-cold",
+        "build": "debug",
+        "at": "2026-11-14T06:44:55.247Z",
+        "id": "run-db0522e3-0",
+        "kind": "launch.until_ms",
+        "unit": "ms",
+        "better": "lower",
+        "value": 2009,
+        "samples": [2009, 1981, 2060],
+        "spread": {
+          "min": 1981,
+          "max": 2060,
+          "mad": 28
+        },
+        "deviceClass": "ios-virtual-iPhone18_3-26",
+        "noise": ["high-host-load", "debuggable-build"],
+        "source": "perf_launch",
+        "raw": "",
+        "tool": "1.1.1",
+        "device": {
+          "serial": "recorded",
+          "platform": "ios",
+          "model": "iPhone18,3",
+          "os": "26.5",
+          "virtual": true
+        },
+        "load": {
+          "host": [32.02, 23.06, 16.0],
+          "hostCpus": 10
+        }
+      }
+    ]
+  ]
+}

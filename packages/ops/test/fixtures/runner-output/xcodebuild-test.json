@@ -1,0 +1,147 @@
+{
+  "output": [
+    {
+      "at": 1794944800643,
+      "text": "Test Suite 'All tests' started at 2026-11-17 22:46:40.628."
+    },
+    {
+      "at": 1794944800643,
+      "text": "Test Suite 'MarkedTests.xctest' started at 2026-11-17 22:46:40.628."
+    },
+    {
+      "at": 1794944800643,
+      "text": "Test Suite 'CrashTests' started at 2026-11-17 22:46:40.629."
+    },
+    {
+      "at": 1794944800643,
+      "text": "Test Case '-[MarkedTests.CrashTests testCrashesOnPurpose]' started."
+    },
+    {
+      "at": 1794944800838,
+      "text": "Swift/ContiguousArrayBuffer.swift:692: Fatal error: Index out of range"
+    },
+    {
+      "at": 1794944800841,
+      "text": "2026-11-17 22:46:40.838575+0300 xctest[28886:20056497] Swift/ContiguousArrayBuffer.swift:692: Fatal error: Index out of range"
+    },
+    {
+      "at": 1794944803777,
+      "text": ""
+    },
+    {
+      "at": 1794944803777,
+      "text": "Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches."
+    },
+    {
+      "at": 1794944803777,
+      "text": ""
+    },
+    {
+      "at": 1794944803793,
+      "text": "Test Suite 'Selected tests' started at 2026-11-17 22:46:43.793."
+    },
+    {
+      "at": 1794944803795,
+      "text": "Test Suite 'MarkedTests.xctest' started at 2026-11-17 22:46:43.793."
+    },
+    {
+      "at": 1794944803795,
+      "text": "Test Suite 'CrashTests' started at 2026-11-17 22:46:43.793."
+    },
+    {
+      "at": 1794944803795,
+      "text": "Test Suite 'CrashTests' passed at 2026-11-17 22:46:43.793."
+    },
+    {
+      "at": 1794944803795,
+      "text": "\t Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds"
+    },
+    {
+      "at": 1794944803795,
+      "text": "Test Suite 'ListTests' started at 2026-11-17 22:46:43.794."
+    },
+    {
+      "at": 1794944803797,
+      "text": "Test Case '-[MarkedTests.ListTests test_Open_2Times]' started."
+    },
+    {
+      "at": 1794944804098,
+      "text": "Test Case '-[MarkedTests.ListTests test_Open_2Times]' passed (0.304 seconds)."
+    },
+    {
+      "at": 1794944804099,
+      "text": "Test Case '-[MarkedTests.ListTests testFailsOnPurpose]' started."
+    },
+    {
+      "at": 1794944804101,
+      "text": "2026-11-17 22:46:44.099543+0300 xctest[31211:20059218] APPDYNO_MARK list.load begin"
+    },
+    {
+      "at": 1794944804602,
+      "text": "2026-11-17 22:46:44.600164+0300 xctest[31211:20059218] APPDYNO_MARK list.load end"
+    },
+    {
+      "at": 1794944804845,
+      "text": "/Users/me/Marked/Tests/MarkedTests/ListTests.swift:16: error: -[MarkedTests.ListTests testFailsOnPurpose] : failed - on purpose"
+    },
+    {
+      "at": 1794944804845,
+      "text": "Test Case '-[MarkedTests.ListTests testFailsOnPurpose]' failed (0.746 seconds)."
+    },
+    {
+      "at": 1794944804846,
+      "text": "Test Case '-[MarkedTests.ListTests testScrollsList]' started."
+    },
+    {
+      "at": 1794944804846,
+      "text": "APPDYNO_MARK list.scroll begin"
+    },
+    {
+      "at": 1794944805855,
+      "text": "APPDYNO_MARK list.scroll end"
+    },
+    {
+      "at": 1794944805857,
+      "text": "Test Case '-[MarkedTests.ListTests testScrollsList]' passed (1.008 seconds)."
+    },
+    {
+      "at": 1794944805857,
+      "text": "Test Suite 'ListTests' failed at 2026-11-17 22:46:45.854."
+    },
+    {
+      "at": 1794944805857,
+      "text": "\t Executed 3 tests, with 1 failure (0 unexpected) in 2.058 (2.061) seconds"
+    },
+    {
+      "at": 1794944805866,
+      "text": "Test Suite 'MarkedTests.xctest' failed at 2026-11-17 22:46:45.857."
+    },
+    {
+      "at": 1794944805866,
+      "text": "\t Executed 3 tests, with 1 failure (0 unexpected) in 2.058 (2.064) seconds"
+    },
+    {
+      "at": 1794944805866,
+      "text": "Test Suite 'Selected tests' failed at 2026-11-17 22:46:45.857."
+    },
+    {
+      "at": 1794944805866,
+      "text": "\t Executed 3 tests, with 1 failure (0 unexpected) in 2.058 (2.065) seconds"
+    }
+  ],
+  "log": {
+    "source": "log stream --style compact",
+    "lines": [
+      "2026-11-17 22:46:44.099 Df xctest[31211:1321452] (Foundation) APPDYNO_MARK list.load begin",
+      "2026-11-17 22:46:44.600 Df xctest[31211:1321452] (Foundation) APPDYNO_MARK list.load end"
+    ],
+    "marks": [
+      {
+        "at": 1794944804099
+      },
+      {
+        "at": 1794944804600
+      }
+    ]
+  }
+}

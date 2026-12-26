@@ -1,0 +1,55 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "2EB7B5A9-0041-425C-8AFE-7D8C2134E0FB",
+      "deviceName": "appdyno-p",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "24B8117",
+      "osVersion": "27.2",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "duration": "Ran for 35 seconds",
+  "durationInSeconds": 35.78091096878052,
+  "hasMediaAttachments": false,
+  "hasPerformanceMetrics": true,
+  "startTime": 1795510390.057,
+  "testDescription": "Test case with 1 run",
+  "testIdentifier": "PerfMetricsTests/testLaunch()",
+  "testIdentifierURL": "test://com.apple.xcode/Appdyno/Runner/PerfMetricsTests/testLaunch",
+  "testName": "testLaunch()",
+  "testPlanConfigurations": [{ "configurationId": "1", "configurationName": "Test Scheme Action" }],
+  "testResult": "Failed",
+  "testRuns": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                { "name": "PerfMetricsTests.testLaunch()", "nodeType": "Source Code Reference" }
+              ],
+              "name": "Received unexpected number of metrics: 0 in iteration with index 4. Got 1 in iteration with index 0",
+              "nodeType": "Test Case Run",
+              "result": "Failed"
+            }
+          ],
+          "duration": "35s",
+          "durationInSeconds": 35.78091096878052,
+          "name": "Test Scheme Action",
+          "nodeIdentifier": "1",
+          "nodeType": "Test Plan Configuration",
+          "result": "Failed"
+        }
+      ],
+      "details": "iOS Simulator 27.2",
+      "duration": "35s",
+      "durationInSeconds": 35.78091096878052,
+      "name": "iPhone 17 Pro",
+      "nodeIdentifier": "2EB7B5A9-0041-425C-8AFE-7D8C2134E0FB",
+      "nodeType": "Device",
+      "result": "Failed"
+    }
+  ]
+}

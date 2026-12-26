@@ -1,0 +1,116 @@
+---
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { pathIn, type Lang } from '../../site.ts';
+
+interface Props {
+  lang: Lang;
+  h: HomeWords;
+}
+const { lang, h } = Astro.props;
+const { devices: d } = h;
+---
+
+{/* Where it runs: each kind of device with what it needs and its guide, and the limits in the same place. */}
+<section class="section devices" id="devices">
+  <div class="wrap grid">
+    <div class="head">
+      <h2 data-perch>{d.title}</h2>
+      <p>{d.sub}</p>
+    </div>
+    <div>
+      <dl>
+        {
+          d.kinds.map(([name, needs, guide]) => (
+            <div>
+              <dt>
+                <a href={pathIn(lang, guide ?? '/docs/')}>{name}</a>
+              </dt>
+              <dd>{needs}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="note">{d.versions} {d.linux}</p>
+    </div>
+    <aside class="limits">
+      <h3>{d.limits}</h3>
+      <ul>{d.limitItems.map((item) => <li>{item}</li>)}</ul>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 0 var(--s-8);
+  }
+  .head {
+    margin-bottom: var(--s-5);
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    gap: var(--s-1) var(--s-5);
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line);
+  }
+  dl div:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  dt {
+    font-weight: 700;
+  }
+  dt a {
+    color: var(--ink);
+    text-decoration-color: var(--line-strong);
+  }
+  dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  .note {
+    margin-top: var(--s-4);
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+  .limits {
+    grid-column: 2;
+    margin-top: var(--s-6);
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-2);
+    background: var(--surface);
+  }
+  .limits h3 {
+    font-size: var(--t-body);
+    font-family: var(--f-ui);
+    font-weight: 700;
+    letter-spacing: 0;
+    margin-bottom: var(--s-2);
+  }
+  .limits ul {
+    margin: 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: var(--s-2);
+    color: var(--ink-2);
+    font-size: var(--t-small);
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .limits {
+      grid-column: 1;
+    }
+  }
+  @media (max-width: 560px) {
+    dl div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

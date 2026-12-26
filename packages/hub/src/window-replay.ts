@@ -1,0 +1,183 @@
+import { basename } from 'node:path';
+import { inCall, type Device, type ViewerOrder, type WindowControl } from '@appdyno/core';
+import { stepLine } from '@appdyno/flows';
+import {
+  askInApp,
+  ciLineOf,
+  opsFor,
+  ownReach,
+  readFlow,
+  ToolError,
+  type ServerContext,
+} from '@appdyno/ops';
+import { toastOf } from './controls.js';
+import { failedSays, flowRows, type Says } from './flow-words.js';
+import { WINDOW, windowContext } from './measures.js';
+
+/**
+ * How a replay stands: under way, or how it ended and in how long; `why`: why its step failed, in a person's words;
+ * `detail`: all the run said of its failure; `at`: the step it failed at, which the pane offers to go on from.
+ */
+export type Replay = {
+  state: 'running' | 'passed' | 'failed' | 'stopped';
+  ms?: number;
+  why?: Says;
+  detail?: string;
+  at?: number;
+};
+
+/** What a run says as each step begins, and the first line of its failure. */
+const BEGINS = /^step (\d+) of \d+/;
+const FAILED = /\bstep (\d+) failed: /;
+
+/** The run's word to an agent on how to go on, a command: a person has a button for it. */
+const GO_ON = 'to go on from here: ';
+const goesOn = (line: string) => line.startsWith(GO_ON);
+
+/** A run's timings, as `run_flow run` answers them. */
+type Timing = { n: number; ms: number; skipped?: string };
+
+/**
+ * A flow's file run again from the Flow pane, as `run_flow run` runs it for an agent: each step's outcome and time as it
+ * goes, and the step that failed with why. A flow that begins by opening its app starts it anew first, as a person's
+ * recording began with the app and not with the screen it was left on; one with a `fresh` line has its own say. One that
+ * goes on `from` a later step goes on as the device stands.
+ */
+export function windowReplay(
+  ctx: ServerContext,
+  device: Device,
+  names: () => ReadonlyMap<string, string>,
+  tell: (m: ViewerOrder) => void,
+) {
+  // a person's own file, picked or saved by the window: read where it is, as their command line reads it
+  const policy = ownReach(ctx.policy);
+  const own = windowContext(ctx, device, policy);
+  let stop: AbortController | undefined;
+
+  /** A flow's file, read as the pane shows it: its lines and its steps in a person's words. */
+  const read = (file: string) => {
+    const flow = readFlow(file, policy);
+    return { flow, lines: flow.steps.map(stepLine), rows: flowRows(flow, names()) };
+  };
+
+  const run = async (file: string, from = 1) => {
+    const { flow, lines, rows } = read(file);
+    const began = Date.now();
+    let at = 0;
+    let since = began;
+    const show = (run: Replay) =>
+      tell({ op: 'flow', on: false, starting: false, look: [], file, lines, steps: rows, run });
+    const step = (n: number) => rows[n - 1];
+    const passed = (n: number) => {
+      const row = step(n);
+      if (row?.ran === 'running') Object.assign(row, { ran: 'passed', ms: Date.now() - since });
+    };
+    const progress = (line: string) => {
+      const n = Number(BEGINS.exec(line)?.[1] ?? 0);
+      const row = step(n);
+      if (!row || n === at) return;
+      passed(at);
+      at = n;
+      since = Date.now();
+      row.ran = 'running';
+      show({ state: 'running' });
+    };
+    const ending = new AbortController();
+    stop = ending;
+    show({ state: 'running' });
+    try {
+      if (from === 1 && !flow.fresh && flow.app && flow.steps[0]?.action === 'launch')
+        await device.terminate(flow.app).catch(() => undefined);
+      const op = opsFor(own).run_flow;
+      if (!op) throw new Error('No replay here');
+      const { data } = await inCall(
+        { client: WINDOW, signal: ending.signal, progress, ask: askInApp(ctx) },
+        () => op.handler(op.input.parse({ action: 'run', file, ...(from > 1 && { from }) })),
+      );
+      for (const t of (data as { timings?: Timing[] }).timings ?? []) {
+        const row = step(t.n);
+        if (row) Object.assign(row, { ran: t.skipped ? 'skipped' : 'passed', ms: t.ms });
+      }
+      show({ state: 'passed', ms: Date.now() - began });
+    } catch (e) {
+      const lines = (e instanceof Error ? e.message : String(e)).split('\n');
+      const failedAt = Number(FAILED.exec(lines[0] ?? '')?.[1] ?? 0);
+      const n = failedAt || at;
+      for (let i = 1; i < n; i++) passed(i);
+      const row = step(n);
+      if (row) Object.assign(row, { ran: 'failed', ms: Date.now() - since });
+      // a failed step's first line of its own, after where it is in the file; else what refused the run
+      const said = (FAILED.test(lines[0] ?? '') ? lines[1] : lines[0]) ?? '';
+      const code = e instanceof ToolError ? e.code : undefined;
+      const why = said && failedSays(flow.steps[n - 1], code, said);
+      show({
+        state: ending.signal.aborted ? 'stopped' : 'failed',
+        ms: Date.now() - began,
+        ...(!ending.signal.aborted && why && { why }),
+        // the run's whole words, as an agent reads them: where in the file, what the screen showed
+        ...(!ending.signal.aborted && {
+          detail: lines.filter((l) => !goesOn(l)).join('\n'),
+          ...(failedAt > 0 && lines.some(goesOn) && { at: failedAt }),
+        }),
+      });
+    } finally {
+      if (stop === ending) stop = undefined;
+    }
+  };
+
+  /** A flow's file as Maestro YAML, by `run_flow export`'s own writer, to the file chosen in a panel that asked before it replaced one. */
+  const exported = async (file: string, to: string) => {
+    const op = opsFor(own).run_flow;
+    if (!op) throw new Error('No export here');
+    await op.handler(op.input.parse({ action: 'export', file, to, overwrite: true }));
+    tell(toastOf(`Exported as ${basename(to)}`, to));
+  };
+
+  return {
+    /**
+     * The pane's Replay and its Stop, a flow opened by File › Open…, and a recording asked for while a replay runs;
+     * false: another's. `recording`: one runs, and no replay or open may meanwhile.
+     */
+    control(m: WindowControl, recording: boolean, say: (text: string) => void) {
+      if (m.op !== 'control') return false;
+      if (m.name === 'recordFlow' && stop) say('Wait for the replay to end, or stop it');
+      else if (m.name === 'recordFlow') return false;
+      else if (m.name === 'replayFlow') {
+        if (recording) say('Stop the recording first');
+        else if (!stop)
+          void run(m.file, m.from).catch((e: unknown) =>
+            say(e instanceof Error ? e.message : String(e)),
+          );
+      } else if (m.name === 'openFlow') {
+        // File › Open…: its steps stand as a recording saved there stands, Replay ready, and nothing runs
+        if (recording) say('Stop the recording first');
+        else if (stop) say('Wait for the replay to end, or stop it');
+        else
+          try {
+            const { lines, rows } = read(m.file);
+            tell({
+              op: 'flow',
+              on: false,
+              starting: false,
+              look: [],
+              file: m.file,
+              lines,
+              steps: rows,
+            });
+          } catch (e) {
+            say(e instanceof Error ? e.message : String(e));
+          }
+      } else if (m.name === 'exportFlow')
+        void exported(m.file, m.to).catch((e: unknown) =>
+          say(e instanceof Error ? e.message : String(e)),
+        );
+      else if (m.name === 'copyFlowCI') {
+        tell({ op: 'copyText', text: ciLineOf(m.file) });
+        tell(toastOf('Copied'));
+      } else if (m.name === 'replayStop') stop?.abort();
+      else return false;
+      return true;
+    },
+    stop: () => stop?.abort(),
+  };
+}

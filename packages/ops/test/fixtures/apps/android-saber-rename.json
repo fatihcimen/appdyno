@@ -1,0 +1,461 @@
+{
+  "windows": [
+    {
+      "type": 1,
+      "pkg": "com.adilhanney.saber",
+      "layer": 0,
+      "b": [0, 0, 1080, 2400],
+      "active": true,
+      "focused": true
+    },
+    {
+      "type": 3,
+      "pkg": "com.android.systemui",
+      "layer": 1,
+      "b": [0, 0, 1080, 74],
+      "active": false,
+      "focused": false
+    }
+  ],
+  "nodes": [
+    {
+      "p": -1,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": -1,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 74],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "android.widget.LinearLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 1,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/status_bar_launch_animation_container",
+      "b": [0, 0, 1080, 74],
+      "f": 4113
+    },
+    {
+      "p": 1,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/status_bar_container",
+      "b": [0, 0, 1080, 74],
+      "f": 4113
+    },
+    {
+      "p": 2,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "android:id/content",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 4,
+      "w": 1,
+      "c": "androidx.compose.ui.platform.ComposeView",
+      "b": [0, 0, 1080, 74],
+      "f": 17
+    },
+    {
+      "p": 5,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 4117
+    },
+    {
+      "p": 6,
+      "w": 1,
+      "c": "android.view.View",
+      "b": [0, 0, 1080, 74],
+      "f": 4113
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 8,
+      "w": 1,
+      "c": "androidx.compose.ui.viewinterop.ViewFactoryHolder",
+      "b": [0, 0, 1080, 74],
+      "f": 17
+    },
+    {
+      "p": 9,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 10,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/status_bar",
+      "b": [0, 0, 1080, 74],
+      "f": 17
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 12,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/status_bar_contents",
+      "b": [47, 0, 1027, 74],
+      "f": 4113
+    },
+    {
+      "p": 13,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 13,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "d": "Dismiss",
+      "b": [0, 0, 1080, 2400],
+      "f": 23
+    },
+    {
+      "p": 14,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/status_bar_start_side_container",
+      "b": [47, 1, 459, 74],
+      "f": 4113
+    },
+    {
+      "p": 14,
+      "w": 1,
+      "c": "android.view.View",
+      "id": "com.android.systemui:id/cutout_space_view",
+      "b": [459, 1, 604, 74],
+      "f": 4113
+    },
+    {
+      "p": 14,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/status_bar_end_side_container",
+      "b": [604, 1, 1016, 74],
+      "f": 4113
+    },
+    {
+      "p": 15,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 17,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/status_bar_start_side_content",
+      "b": [47, 1, 162, 74],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/status_bar_end_side_content",
+      "b": [789, 1, 1016, 74],
+      "f": 4113
+    },
+    {
+      "p": 20,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 0, 1080, 2400],
+      "f": 4113
+    },
+    {
+      "p": 21,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/status_bar_start_side_except_heads_up",
+      "b": [47, 1, 162, 74],
+      "f": 4113
+    },
+    {
+      "p": 22,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/system_icons",
+      "b": [789, 8, 1016, 66],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [0, 136, 1080, 2337],
+      "f": 4113
+    },
+    {
+      "p": 24,
+      "w": 1,
+      "c": "android.widget.TextView",
+      "id": "com.android.systemui:id/clock",
+      "t": "2:10",
+      "d": "2:10 PM",
+      "b": [47, 8, 162, 66],
+      "f": 17
+    },
+    {
+      "p": 24,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/start_side_notif_and_chip_container",
+      "b": [162, 1, 162, 74],
+      "f": 4112
+    },
+    {
+      "p": 24,
+      "w": 1,
+      "c": "androidx.compose.ui.platform.ComposeView",
+      "b": [162, 1, 162, 74],
+      "f": 16
+    },
+    {
+      "p": 25,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/statusIcons",
+      "b": [797, 8, 925, 66],
+      "f": 4113
+    },
+    {
+      "p": 25,
+      "w": 1,
+      "c": "androidx.compose.ui.platform.ComposeView",
+      "b": [925, 20, 1005, 54],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [173, 953, 908, 1520],
+      "f": 4113
+    },
+    {
+      "p": 28,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/notification_icon_area",
+      "b": [162, 1, 162, 74],
+      "f": 4112
+    },
+    {
+      "p": 29,
+      "w": 1,
+      "c": "android.view.View",
+      "b": [162, 1, 162, 1],
+      "f": 4112
+    },
+    {
+      "p": 30,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/mobile_combo",
+      "d": "T-Mobile, two bars.",
+      "b": [797, 8, 858, 66],
+      "f": 17
+    },
+    {
+      "p": 30,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "b": [797, 37, 797, 37],
+      "f": 4112
+    },
+    {
+      "p": 30,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "b": [797, 37, 797, 37],
+      "f": 4112
+    },
+    {
+      "p": 30,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/wifi_combo",
+      "b": [858, 8, 917, 66],
+      "f": 4113
+    },
+    {
+      "p": 31,
+      "w": 1,
+      "c": "android.view.View",
+      "b": [925, 20, 1005, 54],
+      "f": 4113
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "d": "Rename note",
+      "b": [236, 1016, 845, 1100],
+      "f": 21
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [236, 1142, 845, 1268],
+      "f": 4113
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "android.widget.Button",
+      "id": "",
+      "d": "Cancel",
+      "b": [447, 1331, 624, 1457],
+      "f": 23
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "android.widget.Button",
+      "id": "",
+      "d": "Rename",
+      "b": [645, 1331, 845, 1457],
+      "f": 23
+    },
+    {
+      "p": 33,
+      "w": 1,
+      "c": "android.view.ViewGroup",
+      "id": "com.android.systemui:id/notificationIcons",
+      "b": [162, 1, 162, 74],
+      "f": 4112
+    },
+    {
+      "p": 35,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/mobile_group",
+      "b": [805, 8, 850, 66],
+      "f": 4113
+    },
+    {
+      "p": 38,
+      "w": 1,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.systemui:id/wifi_group",
+      "b": [866, 8, 909, 66],
+      "f": 4113
+    },
+    {
+      "p": 39,
+      "w": 1,
+      "c": "android.view.View",
+      "id": "com.android.systemui:id/battery",
+      "b": [925, 20, 1005, 54],
+      "f": 4113
+    },
+    {
+      "p": 41,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "",
+      "b": [236, 1142, 845, 1268],
+      "f": 4113
+    },
+    {
+      "p": 45,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "b": [805, 21, 850, 53],
+      "f": 4113
+    },
+    {
+      "p": 46,
+      "w": 1,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.systemui:id/wifi_combo",
+      "b": [866, 21, 909, 53],
+      "f": 4113
+    },
+    {
+      "p": 47,
+      "w": 1,
+      "c": "android.view.View",
+      "d": "Battery charging, 100 percent.",
+      "b": [925, 20, 988, 54],
+      "f": 8209
+    },
+    {
+      "p": 48,
+      "w": 0,
+      "c": "android.widget.EditText",
+      "id": "",
+      "t": "26-11-20 Untitled (2)",
+      "h": "Note name",
+      "b": [236, 1142, 845, 1268],
+      "f": 151
+    },
+    {
+      "p": 49,
+      "w": 1,
+      "c": "android.widget.ImageView",
+      "id": "com.android.systemui:id/mobile_signal",
+      "b": [805, 21, 850, 53],
+      "f": 4113
+    },
+    {
+      "p": 50,
+      "w": 1,
+      "c": "android.widget.ImageView",
+      "id": "com.android.systemui:id/wifi_signal",
+      "d": "Wifi signal full.",
+      "b": [866, 21, 909, 53],
+      "f": 17
+    }
+  ],
+  "truncated": false,
+  "elapsedMs": 189,
+  "hash": "2c765284e4dece8f"
+}

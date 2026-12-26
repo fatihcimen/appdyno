@@ -1,0 +1,8 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: ٢٠٢٦-١١-٢٦ ١٣:٥٩:٥٨.١٠٢
+  package: dev.appdyno.fixture
+    Historical Process Exit for uid=10193
+        ApplicationExitInfo #0:
+          timestamp=٢٠٢٦-١١-٢٦ ١٤:٠٠:١٩.٩٧٨ pid=14695 realUid=10193 packageUid=10193 definingUid=10193 user=0
+          process=dev.appdyno.fixture reason=4 (APP CRASH(EXCEPTION)) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null

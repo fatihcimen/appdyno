@@ -1,0 +1,9 @@
+# The form again, as a flow: what flows.test.ts runs
+app dev.appdyno.fixture
+
+stop
+launch
+tap text="Form"
+type "Grace Hopper" id=name_input replace
+tap id=submit
+assert id=result check=text equals="Sent: Grace Hopper"

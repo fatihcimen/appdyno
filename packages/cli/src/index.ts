@@ -1,0 +1,17 @@
+export {
+  BROWSER_CLIENTS,
+  CLIENTS,
+  clientNamed,
+  type Client,
+  type Named,
+  type Stdio,
+} from './clients.js';
+export { clientRows, entryCommand, type ClientRow } from './client-state.js';
+export { apply, changedLines, changes, fileOf, install, outcomeFor } from './install.js';
+export { download } from './appcast.js';
+export { appCommand, installCheck, installedBy, manifestOf, serverOf } from './installed.js';
+export { followMove, putOnPath, takeOffPath } from './on-path.js';
+export { commandIn, DOCK_PATH, forTheDock, personPath, personPathSoon } from './person-path.js';
+export { verifyRelease, type Run } from './release.js';
+export { update } from './update.js';
+export * from './commands.js';

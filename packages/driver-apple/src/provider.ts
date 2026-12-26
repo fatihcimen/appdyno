@@ -1,0 +1,161 @@
+import { join } from 'node:path';
+import { run, stateDir, unlisted, type Check, type DeviceProvider } from '@appdyno/core';
+import { firstLaunchCheck } from './first-launch.js';
+import { IosSimulatorDevice } from './simulator.js';
+import { Simulators } from './simulators.js';
+import { phoneRunnerApp } from './phone.js';
+import { checkoutBehind, iosProducts } from './runner-build.js';
+import { fetchedFor } from './runner-fetch.js';
+import { DirectSim } from './simdirect.js';
+import { phoneSigningFromEnv } from './signing.js';
+import { signingCheck } from './signing-check.js';
+import { isLean } from './sim-lean.js';
+import { memoryCheck } from './sim-memory.js';
+import { isWatch, Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
+import { WatchSimulatorDevice } from './sim-watch.js';
+import { queryTraceFile } from './trace.js';
+import { listPhones } from './usbmux.js';
+import { PHONE_ID } from './phone-provider.js';
+import { noXcode } from './xcode-said.js';
+
+const RUNNER_NOT_BUILT =
+  "at first use a simulator's is fetched or built, and an iPhone's built (a few minutes); or now: appdyno ios build";
+
+/** A simulator is named by its id. */
+const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+
+/** A serial an iOS device goes by: a simulator's UDID, or an iPhone's. */
+export const iosSerial = (serial: string) => SIMULATOR_ID.test(serial) || PHONE_ID.test(serial);
+
+/** iOS (optional, so warnings): Xcode, the runner builds, the iPhone signing and the connected phones. */
+export async function iosChecks(now = Date.now()): Promise<Check[]> {
+  const out: Check[] = [];
+  const warn = (name: string, detail: string, fix?: string): Check => ({
+    name,
+    ok: false,
+    warn: true,
+    detail,
+    ...(fix && { fix }),
+  });
+  try {
+    const { stdout } = await run('xcodebuild', ['-version'], { timeout: 30_000, env: xcodeEnv() });
+    out.push({ name: 'xcode', ok: true, detail: stdout.trim().split('\n').join(', ') });
+  } catch {
+    out.push({ ...warn('xcode', 'not found', 'install Xcode (iOS only)'), blocks: true });
+    return out;
+  }
+  const firstLaunch = await firstLaunchCheck();
+  if (firstLaunch) out.push(firstLaunch);
+  // of a runner kept in the state folder: a checkout's, or a folder a person named, is theirs to know
+  const obtained = (products: string) => {
+    const version = fetchedFor(products);
+    if (version) return `, fetched for v${version}`;
+    return products.startsWith(stateDir()) ? ', built here' : '';
+  };
+  // looked up only: a missing runner is fetched or built once on its first use, never by doctor
+  const runner = (name: string, kind: 'simulator' | 'device', products?: string, at = products) => {
+    if (!products || !at) return warn(name, 'not built yet', RUNNER_NOT_BUILT);
+    const behind = checkoutBehind(kind, products);
+    return behind
+      ? warn(name, `older than its sources in ios/: ${at}`, behind)
+      : { name, ok: true, detail: `${at}${obtained(products)}` };
+  };
+  const sim = await iosProducts('simulator', false).catch(() => undefined);
+  out.push(runner('ios runner (simulator)', 'simulator', sim));
+  const phone = await phoneRunnerApp(false).catch(() => undefined);
+  // the app is Debug-iphoneos/Runner-Runner.app in the products
+  out.push(runner('ios runner (iPhone)', 'device', phone && join(phone, '../..'), phone));
+  const phones = (await listPhones().catch(() => [])).map((p) => p.udid);
+  const explicit = phoneSigningFromEnv();
+  if (!phones.length && !explicit)
+    out.push(warn('iPhone signing', 'chosen when a phone is connected (needed for iPhones only)'));
+  for (const udid of phones.length ? phones : explicit ? [undefined] : [])
+    out.push(await signingCheck(udid, now));
+  return out;
+}
+
+/** The simulator's direct input and read: answering, else the runner does the work (slower, still right). */
+export async function directChecks(udid: string, direct = new DirectSim(udid)): Promise<Check[]> {
+  const check = (name: string, how: string): Check =>
+    how === 'ok'
+      ? { name, ok: true, detail: 'answers' }
+      : { name, ok: false, warn: true, detail: `${how}; the runner does this instead` };
+  const r = await direct.probe().catch((e: unknown) => {
+    const why = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+    return { input: why, read: why };
+  });
+  return [
+    check(`simulator ${udid} direct input`, r.input),
+    check(`simulator ${udid} direct read`, r.read),
+  ];
+}
+
+/** What `list` gives, and none where Xcode is missing: a Mac set up for Android alone has no simulator to list. */
+export const listedOrNone = (list: () => Promise<Simulator[]>) => () =>
+  list().catch((e: unknown) => {
+    if (noXcode(e)) return [];
+    throw e;
+  });
+
+const bootedSimulators = listedOrNone(async () =>
+  (await new Simctl().list()).filter((d) => d.state === 'Booted'),
+);
+
+const SIMCTL_FIX = 'run `xcrun simctl list devices` in a terminal: it says why';
+
+/** Booted simulators. Xcode's checks, which iPhones stand on too, are this driver's: it is the first of the two. */
+export function simulatorProvider(
+  booted = bootedSimulators,
+  opts: { behind?: boolean } = {},
+): DeviceProvider {
+  return {
+    // a lean one is said so, as launchd's own store has it, in words that cost no field of their own
+    list: async () =>
+      (
+        await booted().catch((e: unknown) => {
+          throw unlisted('Simulators', e, SIMCTL_FIX, 'simctl list: ');
+        })
+      ).map((d) => ({
+        serial: d.udid,
+        state: 'booted',
+        ready: true,
+        model: `${isLean(d.udid, d.runtime) ? 'lean ' : ''}${d.runtime.includes('.watchOS-') ? 'watchOS' : 'iOS'} simulator ${d.name}`,
+        name: d.name,
+      })),
+    handles: (serial) => SIMULATOR_ID.test(serial),
+    virtual: new Simulators(new Simctl()),
+    open: (serial) =>
+      isWatch(serial)
+        ? new WatchSimulatorDevice(serial)
+        : new IosSimulatorDevice(serial, undefined, undefined, opts),
+    doctor: async (serial) => [
+      ...(await iosChecks()),
+      ...(await booted().then(
+        async (all) => [
+          ...all.map((s) => ({
+            name: `simulator ${s.udid}`,
+            ok: true,
+            detail: `${s.name}, booted`,
+          })),
+          // of a named one alone, as every one of a runtime reads the same
+          ...(await Promise.all(
+            all.filter((s) => s.udid === serial).map((s) => memoryCheck(new Simctl(), s)),
+          ).then((checks) => checks.filter((c) => c !== undefined))),
+        ],
+        (e: unknown) => [
+          {
+            name: 'simulators',
+            ok: false,
+            warn: true,
+            detail: (e as Error).message,
+            fix: (e as { hint?: string }).hint ?? SIMCTL_FIX,
+          },
+        ],
+      )),
+      // a named simulator only: the helpers run inside it
+      ...(serial ? await directChecks(serial) : []),
+    ],
+    tools: xcodeTools,
+    queryTrace: queryTraceFile,
+  };
+}

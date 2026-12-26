@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- a newer release on Maven or of the Gradle plugin is no fault of a change -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <!-- Trust asks the platform's own manager first, and takes one CA more only where it refused: the device suite
+         proves a certificate of another issuer still refused under it -->
+    <issue id="CustomX509TrustManager">
+        <ignore path="src/main/java/dev/appdyno/netprobe/Trust.java" />
+    </issue>
+    <!-- never installed: its classes are loaded into another app -->
+    <issue id="MissingApplicationIcon">
+        <ignore path="src/main/AndroidManifest.xml" />
+    </issue>
+</lint>

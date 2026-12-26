@@ -1,0 +1,1565 @@
+{
+  "schema": 1,
+  "version": "1.5.3",
+  "commit": "089a2a4d40a03d3c86cab4190ae206eb0009789f",
+  "runs": [
+    {
+      "kind": "simulator",
+      "device": "iPhone 17 Pro simulator",
+      "os": "iOS 27.2 (24B8117)",
+      "host": {
+        "macOS": "26.7.3",
+        "xcode": "27.2 (27B52)",
+        "node": "v26.13.1"
+      },
+      "at": "2026-12-09T03:25:50Z",
+      "steps": [
+        {
+          "step": "ios-build",
+          "exit": 0,
+          "seconds": 25
+        },
+        {
+          "step": "fixture-release",
+          "exit": 0,
+          "seconds": 11
+        },
+        {
+          "step": "soak-fixture",
+          "exit": 0,
+          "seconds": 0
+        },
+        {
+          "step": "soak",
+          "exit": 0,
+          "seconds": 3043
+        }
+      ],
+      "suites": [
+        {
+          "file": "gate-why",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 952,
+          "failures": []
+        },
+        {
+          "file": "ios-perf",
+          "exit": 0,
+          "passed": 17,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 356,
+          "failures": []
+        },
+        {
+          "file": "journey-names",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 269,
+          "failures": []
+        },
+        {
+          "file": "mac-speed",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 129,
+          "failures": []
+        },
+        {
+          "file": "mac-use",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 185,
+          "failures": []
+        },
+        {
+          "file": "measure-wrap",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 7,
+          "seconds": 102,
+          "failures": []
+        },
+        {
+          "file": "measures-sim",
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 193,
+          "failures": []
+        },
+        {
+          "file": "mirror.record",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 16,
+          "seconds": 233,
+          "failures": []
+        },
+        {
+          "file": "perf-compare",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 289,
+          "failures": []
+        },
+        {
+          "file": "timeline",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 53,
+          "failures": []
+        },
+        {
+          "file": "a11y-sweep",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 62,
+          "failures": []
+        },
+        {
+          "file": "alert-unasked.simulator",
+          "exit": 0,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 228,
+          "failures": []
+        },
+        {
+          "file": "allow-apps",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 5,
+          "seconds": 18,
+          "failures": []
+        },
+        {
+          "file": "app-browse",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 11,
+          "seconds": 32,
+          "failures": []
+        },
+        {
+          "file": "app-data",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 4,
+          "failures": []
+        },
+        {
+          "file": "ask-person",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 27,
+          "failures": []
+        },
+        {
+          "file": "audit-change.simulator",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 46,
+          "failures": []
+        },
+        {
+          "file": "back.simulator",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 19,
+          "failures": []
+        },
+        {
+          "file": "build-and-run",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 13,
+          "failures": []
+        },
+        {
+          "file": "clipboard.simulator",
+          "exit": 3,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 2,
+          "failures": []
+        },
+        {
+          "file": "covered",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 9,
+          "seconds": 19,
+          "failures": []
+        },
+        {
+          "file": "crashes",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 14,
+          "failures": []
+        },
+        {
+          "file": "diagnose",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 10,
+          "seconds": 13,
+          "failures": []
+        },
+        {
+          "file": "evidence",
+          "exit": 0,
+          "passed": 24,
+          "failed": 0,
+          "skipped": 45,
+          "seconds": 134,
+          "failures": []
+        },
+        {
+          "file": "flow-phases",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 111,
+          "failures": []
+        },
+        {
+          "file": "flows-ci",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 264,
+          "failures": []
+        },
+        {
+          "file": "flows",
+          "exit": 0,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 21,
+          "seconds": 173,
+          "failures": []
+        },
+        {
+          "file": "flutter",
+          "exit": 3,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 1,
+          "failures": []
+        },
+        {
+          "file": "fold",
+          "exit": 3,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 12,
+          "seconds": 1,
+          "failures": []
+        },
+        {
+          "file": "guards",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 9,
+          "seconds": 21,
+          "failures": []
+        },
+        {
+          "file": "hub.device",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 33,
+          "failures": []
+        },
+        {
+          "file": "hub.network-window",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 29,
+          "failures": []
+        },
+        {
+          "file": "hub.panes",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 27,
+          "failures": []
+        },
+        {
+          "file": "hub.run-page",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 43,
+          "failures": []
+        },
+        {
+          "file": "install-ipa",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 3,
+          "failures": []
+        },
+        {
+          "file": "install-packages",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 6,
+          "failures": []
+        },
+        {
+          "file": "ios",
+          "exit": 0,
+          "passed": 43,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 378,
+          "failures": []
+        },
+        {
+          "file": "keys",
+          "exit": 0,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 17,
+          "seconds": 102,
+          "failures": []
+        },
+        {
+          "file": "launch-settle.simulator",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 142,
+          "failures": []
+        },
+        {
+          "file": "links-push",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 74,
+          "failures": []
+        },
+        {
+          "file": "mcp-stdio",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 47,
+          "failures": []
+        },
+        {
+          "file": "mirror.hud",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 80,
+          "failures": []
+        },
+        {
+          "file": "mirror.window",
+          "exit": 0,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 49,
+          "failures": []
+        },
+        {
+          "file": "network-fail.simulator",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 37,
+          "failures": []
+        },
+        {
+          "file": "network-hold.simulator",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 47,
+          "failures": []
+        },
+        {
+          "file": "network-messages.simulator",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 26,
+          "failures": []
+        },
+        {
+          "file": "network-send.simulator",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 26,
+          "failures": []
+        },
+        {
+          "file": "network-web.simulator",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 17,
+          "failures": []
+        },
+        {
+          "file": "network.simulator",
+          "exit": 0,
+          "passed": 18,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 359,
+          "failures": []
+        },
+        {
+          "file": "open-settings",
+          "exit": 0,
+          "passed": 23,
+          "failed": 0,
+          "skipped": 30,
+          "seconds": 65,
+          "failures": []
+        },
+        {
+          "file": "person-prompts",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 39,
+          "failures": []
+        },
+        {
+          "file": "picture-words",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 4,
+          "seconds": 30,
+          "failures": []
+        },
+        {
+          "file": "push",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 10,
+          "seconds": 42,
+          "failures": []
+        },
+        {
+          "file": "run-report",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 4,
+          "seconds": 34,
+          "failures": []
+        },
+        {
+          "file": "scroll",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 49,
+          "failures": []
+        },
+        {
+          "file": "settings-app.simulator",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 220,
+          "failures": []
+        },
+        {
+          "file": "settings",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 18,
+          "seconds": 47,
+          "failures": []
+        },
+        {
+          "file": "small-tools",
+          "exit": 0,
+          "passed": 11,
+          "failed": 0,
+          "skipped": 20,
+          "seconds": 56,
+          "failures": []
+        },
+        {
+          "file": "steps",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 12,
+          "seconds": 86,
+          "failures": []
+        },
+        {
+          "file": "typing.simulator",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 157,
+          "failures": []
+        },
+        {
+          "file": "views.simulator",
+          "exit": 0,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 60,
+          "failures": []
+        },
+        {
+          "file": "watch",
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 14,
+          "seconds": 88,
+          "failures": []
+        },
+        {
+          "file": "web-page.simulator",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 165,
+          "failures": []
+        },
+        {
+          "file": "window.push-token",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 3,
+          "failures": []
+        },
+        {
+          "file": "window.sends",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 18,
+          "failures": []
+        },
+        {
+          "file": "driving",
+          "exit": 0,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 41,
+          "seconds": 226,
+          "failures": []
+        },
+        {
+          "file": "hub-switch",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 376,
+          "failures": []
+        },
+        {
+          "file": "hub",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 263,
+          "failures": []
+        },
+        {
+          "file": "lifecycle",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 266,
+          "failures": []
+        },
+        {
+          "file": "mirror.simulator",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 22,
+          "failures": []
+        },
+        {
+          "file": "simulator-create",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 45,
+          "failures": []
+        }
+      ],
+      "soak": {
+        "minutes": 30.5,
+        "asked": 30,
+        "seed": 498670662,
+        "threshold": 99,
+        "ratePct": 100,
+        "calls": 1382,
+        "failedCalls": 0,
+        "mismatches": 0,
+        "passed": true
+      },
+      "mcp": {
+        "minutes": 20.1,
+        "asked": 20,
+        "seed": 0,
+        "threshold": 99,
+        "ratePct": 100,
+        "calls": 1288,
+        "failedCalls": 0,
+        "mismatches": 0,
+        "passed": true,
+        "judged": 20,
+        "over": 0,
+        "serverMb": [
+          211.9,
+          213.6
+        ],
+        "agentMb": [
+          352,
+          352.1
+        ],
+        "leftBehind": 0
+      },
+      "gate": {
+        "at": "2026-12-09T03:02:25Z",
+        "commit": "089a2a4d40a03d3c86cab4190ae206eb0009789f",
+        "clean": true,
+        "steps": [
+          {
+            "step": "install",
+            "exit": 0,
+            "seconds": 2
+          },
+          {
+            "step": "format",
+            "exit": 0,
+            "seconds": 16
+          },
+          {
+            "step": "lint",
+            "exit": 0,
+            "seconds": 63
+          },
+          {
+            "step": "lint-native",
+            "exit": 0,
+            "seconds": 583
+          },
+          {
+            "step": "typecheck",
+            "exit": 0,
+            "seconds": 51
+          },
+          {
+            "step": "unit",
+            "exit": 0,
+            "seconds": 645
+          },
+          {
+            "step": "agent",
+            "exit": 0,
+            "seconds": 13
+          },
+          {
+            "step": "build",
+            "exit": 0,
+            "seconds": 14
+          },
+          {
+            "step": "runner-core",
+            "exit": 0,
+            "seconds": 17
+          }
+        ]
+      }
+    },
+    {
+      "kind": "android",
+      "device": "sdk_gphone64_arm64 emulator",
+      "os": "Android 17 (API 37)",
+      "host": {
+        "macOS": "26.7.3",
+        "xcode": "27.2 (27B52)",
+        "node": "v26.13.1"
+      },
+      "at": "2026-12-09T06:31:36Z",
+      "steps": [
+        {
+          "step": "fixture-install",
+          "exit": 0,
+          "seconds": 2
+        },
+        {
+          "step": "soak-fixture",
+          "exit": 0,
+          "seconds": 0
+        },
+        {
+          "step": "soak",
+          "exit": 0,
+          "seconds": 3024
+        }
+      ],
+      "suites": [
+        {
+          "file": "baseline-profile",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 231,
+          "failures": []
+        },
+        {
+          "file": "frame-cause",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 78,
+          "failures": []
+        },
+        {
+          "file": "function-diff",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 44,
+          "failures": []
+        },
+        {
+          "file": "gate-why",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 733,
+          "failures": []
+        },
+        {
+          "file": "journey-names",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 221,
+          "failures": []
+        },
+        {
+          "file": "journey-remeasure",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 187,
+          "failures": []
+        },
+        {
+          "file": "journey",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 224,
+          "failures": []
+        },
+        {
+          "file": "mac-speed",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 119,
+          "failures": []
+        },
+        {
+          "file": "measure-wrap",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 45,
+          "failures": []
+        },
+        {
+          "file": "measures-android",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 107,
+          "failures": []
+        },
+        {
+          "file": "mirror.record",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 16,
+          "seconds": 223,
+          "failures": []
+        },
+        {
+          "file": "perf-compare",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 158,
+          "failures": []
+        },
+        {
+          "file": "perf",
+          "exit": 0,
+          "passed": 21,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 296,
+          "failures": []
+        },
+        {
+          "file": "start-info",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 103,
+          "failures": []
+        },
+        {
+          "file": "timeline",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 159,
+          "failures": []
+        },
+        {
+          "file": "vitals",
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 255,
+          "failures": []
+        },
+        {
+          "file": "a11y-sweep",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 18,
+          "failures": []
+        },
+        {
+          "file": "allow-apps",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 4,
+          "seconds": 9,
+          "failures": []
+        },
+        {
+          "file": "android",
+          "exit": 0,
+          "passed": 48,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 281,
+          "failures": []
+        },
+        {
+          "file": "app-browse",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 12,
+          "seconds": 12,
+          "failures": []
+        },
+        {
+          "file": "app-data",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 2,
+          "failures": []
+        },
+        {
+          "file": "ask-person",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 4,
+          "failures": []
+        },
+        {
+          "file": "battery",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 109,
+          "failures": []
+        },
+        {
+          "file": "build-and-run",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 10,
+          "failures": []
+        },
+        {
+          "file": "console.android",
+          "exit": 0,
+          "passed": 11,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 45,
+          "failures": []
+        },
+        {
+          "file": "covered",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 8,
+          "failures": []
+        },
+        {
+          "file": "crashes",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 11,
+          "failures": []
+        },
+        {
+          "file": "diagnose",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 5,
+          "seconds": 42,
+          "failures": []
+        },
+        {
+          "file": "display.android",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 19,
+          "failures": []
+        },
+        {
+          "file": "evidence",
+          "exit": 0,
+          "passed": 34,
+          "failed": 0,
+          "skipped": 35,
+          "seconds": 113,
+          "failures": []
+        },
+        {
+          "file": "exits",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 33,
+          "failures": []
+        },
+        {
+          "file": "flow-phases",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 49,
+          "failures": []
+        },
+        {
+          "file": "flows-ci",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 101,
+          "failures": []
+        },
+        {
+          "file": "flows",
+          "exit": 0,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 21,
+          "seconds": 97,
+          "failures": []
+        },
+        {
+          "file": "flutter",
+          "exit": 3,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 1,
+          "failures": []
+        },
+        {
+          "file": "fold",
+          "exit": 3,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 12,
+          "seconds": 1,
+          "failures": []
+        },
+        {
+          "file": "guards",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 41,
+          "failures": []
+        },
+        {
+          "file": "hub.device",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 37,
+          "failures": []
+        },
+        {
+          "file": "hub.measure",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 16,
+          "failures": []
+        },
+        {
+          "file": "hub.network-window",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 19,
+          "failures": []
+        },
+        {
+          "file": "hub.panes",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 19,
+          "failures": []
+        },
+        {
+          "file": "install-consent",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 3,
+          "failures": []
+        },
+        {
+          "file": "install-packages",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 8,
+          "failures": []
+        },
+        {
+          "file": "keys",
+          "exit": 0,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 18,
+          "seconds": 34,
+          "failures": []
+        },
+        {
+          "file": "links-push",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 20,
+          "failures": []
+        },
+        {
+          "file": "list-devices",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 1,
+          "seconds": 2,
+          "failures": []
+        },
+        {
+          "file": "mcp-stdio",
+          "exit": 0,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 26,
+          "failures": []
+        },
+        {
+          "file": "memory-play",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 55,
+          "failures": []
+        },
+        {
+          "file": "mirror.hud",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 61,
+          "failures": []
+        },
+        {
+          "file": "mirror.letters",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 18,
+          "failures": []
+        },
+        {
+          "file": "mirror.window.android",
+          "exit": 3,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 12,
+          "seconds": 1,
+          "failures": []
+        },
+        {
+          "file": "network-hold.android",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 22,
+          "failures": []
+        },
+        {
+          "file": "network-trust.android",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 34,
+          "failures": []
+        },
+        {
+          "file": "network.android",
+          "exit": 0,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 61,
+          "failures": []
+        },
+        {
+          "file": "notifications.android",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 7,
+          "failures": []
+        },
+        {
+          "file": "open-settings",
+          "exit": 0,
+          "passed": 24,
+          "failed": 0,
+          "skipped": 29,
+          "seconds": 23,
+          "failures": []
+        },
+        {
+          "file": "page-late.android",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 18,
+          "failures": []
+        },
+        {
+          "file": "permissions.android",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 43,
+          "failures": []
+        },
+        {
+          "file": "person-prompts",
+          "exit": 0,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 4,
+          "seconds": 40,
+          "failures": []
+        },
+        {
+          "file": "picture-words",
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 4,
+          "seconds": 17,
+          "failures": []
+        },
+        {
+          "file": "power.android",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 18,
+          "failures": []
+        },
+        {
+          "file": "proxy.android",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 21,
+          "failures": []
+        },
+        {
+          "file": "push",
+          "exit": 0,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 8,
+          "seconds": 16,
+          "failures": []
+        },
+        {
+          "file": "run-report",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 4,
+          "seconds": 14,
+          "failures": []
+        },
+        {
+          "file": "scroll",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 34,
+          "failures": []
+        },
+        {
+          "file": "settings",
+          "exit": 0,
+          "passed": 16,
+          "failed": 0,
+          "skipped": 6,
+          "seconds": 68,
+          "failures": []
+        },
+        {
+          "file": "small-tools",
+          "exit": 0,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 21,
+          "seconds": 24,
+          "failures": []
+        },
+        {
+          "file": "smoke",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 3,
+          "failures": []
+        },
+        {
+          "file": "steps",
+          "exit": 0,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 12,
+          "seconds": 35,
+          "failures": []
+        },
+        {
+          "file": "surface",
+          "exit": 0,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 73,
+          "failures": []
+        },
+        {
+          "file": "views.android",
+          "exit": 0,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 28,
+          "failures": []
+        },
+        {
+          "file": "watch",
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 14,
+          "seconds": 50,
+          "failures": []
+        },
+        {
+          "file": "window.sends",
+          "exit": 0,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 2,
+          "seconds": 5,
+          "failures": []
+        },
+        {
+          "file": "driving",
+          "exit": 0,
+          "passed": 23,
+          "failed": 0,
+          "skipped": 40,
+          "seconds": 89,
+          "failures": []
+        },
+        {
+          "file": "lifecycle",
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 7,
+          "seconds": 31,
+          "failures": []
+        },
+        {
+          "file": "mirror.android",
+          "exit": 0,
+          "passed": 17,
+          "failed": 0,
+          "skipped": 3,
+          "seconds": 79,
+          "failures": []
+        }
+      ],
+      "soak": {
+        "minutes": 30.3,
+        "asked": 30,
+        "seed": 2101432691,
+        "threshold": 99,
+        "ratePct": 100,
+        "calls": 2784,
+        "failedCalls": 0,
+        "mismatches": 0,
+        "passed": true
+      },
+      "mcp": {
+        "minutes": 20.1,
+        "asked": 20,
+        "seed": 0,
+        "threshold": 99,
+        "ratePct": 100,
+        "calls": 2142,
+        "failedCalls": 0,
+        "mismatches": 0,
+        "passed": true,
+        "judged": 22,
+        "over": 0,
+        "serverMb": [
+          151.5,
+          197.8
+        ],
+        "agentMb": [
+          54.3,
+          54.6
+        ],
+        "leftBehind": 0
+      },
+      "gate": {
+        "at": "2026-12-09T03:02:25Z",
+        "commit": "089a2a4d40a03d3c86cab4190ae206eb0009789f",
+        "clean": true,
+        "steps": [
+          {
+            "step": "install",
+            "exit": 0,
+            "seconds": 2
+          },
+          {
+            "step": "format",
+            "exit": 0,
+            "seconds": 16
+          },
+          {
+            "step": "lint",
+            "exit": 0,
+            "seconds": 63
+          },
+          {
+            "step": "lint-native",
+            "exit": 0,
+            "seconds": 583
+          },
+          {
+            "step": "typecheck",
+            "exit": 0,
+            "seconds": 51
+          },
+          {
+            "step": "unit",
+            "exit": 0,
+            "seconds": 645
+          },
+          {
+            "step": "agent",
+            "exit": 0,
+            "seconds": 13
+          },
+          {
+            "step": "build",
+            "exit": 0,
+            "seconds": 14
+          },
+          {
+            "step": "runner-core",
+            "exit": 0,
+            "seconds": 17
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+// The live numbers beside the device: a card a measure, each as the Performance pane draws it, with a line of its last
+// minute and its state in words and a symbol as well as a colour. What a device cannot give is a dash with the reason, never 0.
+#import "Place.h"
+#import "Readings.h"
+#import "Wait.h"
+#import "Words.h"
+
+static const double kCardTall = 8, kCardSide = 12, kCardRound = 10;
+// a frame this long is seen as a stutter, and marked where it fell
+static const double kStutterMs = 100;
+// the share of frames that may come late: past the first `measure_performance scroll` has a finding, past the second Android vitals calls
+// a session slow
+static const double kLateWatch = 0.10, kLatePoor = 0.25;
+
+MVLiveState MVStateOf(NSString *field, double value) {
+  if ([field isEqual:@"jankyFrames"]) return value <= 0 ? MVLiveGood : value <= 3 ? MVLiveWarning
+                                                                                  : MVLiveCritical;
+  if ([field isEqual:@"frozenFrames"]) return value <= 0 ? MVLiveGood : MVLiveCritical;
+  if ([field isEqual:@"cpuPercent"]) return value < 60 ? MVLiveGood : value < 90 ? MVLiveWarning
+                                                                                 : MVLiveCritical;
+  return MVLiveNeutral;
+}
+
+MVLiveState MVFramesState(NSDictionary *sample) {
+  double drawn = [sample[@"framesDrawn"] doubleValue];
+  id late = sample[@"jankyFrames"];
+  if (drawn <= 0 || ![late isKindOfClass:NSNumber.class]) return MVLiveNeutral;
+  double share = [late doubleValue] / drawn;
+  return share <= kLateWatch ? MVLiveGood : share <= kLatePoor ? MVLiveWarning
+                                                               : MVLiveCritical;
+}
+
+/// The words of a state: a state is never a colour alone.
+static NSString *wordsOf(MVLiveState state) {
+  return state == MVLiveGood ? @"Good" : state == MVLiveWarning ? @"Watch"
+                                     : state == MVLiveCritical  ? @"Poor"
+                                                                : @"";
+}
+
+static NSColor *colorOf(MVLiveState state) {
+  return state == MVLiveGood ? MVGreen() : state == MVLiveWarning ? MVOrange()
+                                       : state == MVLiveCritical  ? MVRed()
+                                                                  : MVAccent();
+}
+
+static NSString *symbolOf(MVLiveState state) {
+  return state == MVLiveGood ? @"checkmark.circle.fill" : state == MVLiveWarning ? @"exclamationmark.triangle.fill"
+                                                      : state == MVLiveCritical  ? @"xmark.octagon.fill"
+                                                                                 : nil;
+}
+
+NSNumber *MVReadingOf(NSDictionary *sample, NSString *field, NSNumber *pictureRate) {
+  id value = sample[field];
+  if ([value isKindOfClass:NSNumber.class]) return value;
+  // what the device does not count, the window does: the picture's own rate
+  return [field isEqual:@"fps"] ? pictureRate : nil;
+}
+
+NSString *MVReadingWords(double v, NSString *unit) {
+  if ([unit isEqual:@"%"]) return MVPercent(v);
+  if ([unit isEqual:@"frames"] && v == 1) return MVWord(@"1 frame");
+  // a decimal in the window's language, as a percent is: 29,6 MB in Turkish beside %1,8
+  return v >= 100 || v == round(v) ? [NSString stringWithFormat:@"%.0f %@", v, unit] : [NSString stringWithFormat:@"%@ %@", MVDecimal(v), unit];
+}
+
+NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
+  NSFontDescriptor *rounded = [[NSFont systemFontOfSize:size weight:weight].fontDescriptor fontDescriptorWithDesign:NSFontDescriptorSystemDesignRounded];
+  // each digit as wide as another: a reading that changes each second stays where it stood
+  NSDictionary *even = @{NSFontFeatureTypeIdentifierKey: @(kNumberSpacingType),
+                         NSFontFeatureSelectorIdentifierKey: @(kMonospacedNumbersSelector)};
+  rounded = [rounded fontDescriptorByAddingAttributes:@{NSFontFeatureSettingsAttribute: @[even]}];
+  return [NSFont fontWithDescriptor:rounded size:size] ?: [NSFont monospacedDigitSystemFontOfSize:size weight:weight];
+}
+
+static NSTextField *small(NSString *text) {
+  NSTextField *field = MVText(text, MVStyleSub);
+  field.font = [NSFont systemFontOfSize:11 weight:NSFontWeightMedium];
+  return field;
+}
+
+/// A card's ground: solid, as its numbers and lines stand over a moving picture, and glass is for controls. They read
+/// on glass as the picture under them let them.
+@interface MVHudCard : NSView
+@end
+
+@implementation MVHudCard
+- (BOOL)wantsUpdateLayer {
+  return YES;
+}
+
+- (void)updateLayer {
+  self.layer.backgroundColor = MVSurfaceFill().CGColor;
+  self.layer.borderColor = MVCardEdge().CGColor;
+}
+
+/// Its ground from the moment it stands in a window, in the window's look, not from its first draw: the picture under it
+/// may draw first.
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  if (self.window) [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
+    [self updateLayer];
+  }];
+}
+@end
+
+/// A page whose top is its first card's.
+@interface MVHudPage : NSView
+@end
+
+@implementation MVHudPage
+- (BOOL)isFlipped {
+  return YES;
+}
+@end
+
+/// A card's solid ground around what it holds, as each of the HUD's stands.
+static MVHudCard *grounded(NSView *content) {
+  MVHudCard *pane = [MVHudCard new];
+  pane.wantsLayer = YES;
+  pane.layer.cornerRadius = kCardRound;
+  pane.layer.cornerCurve = kCACornerCurveContinuous;
+  pane.layer.borderWidth = 1;
+  MVPinEdges(content, pane);
+  return pane;
+}
+
+/// The reading of the Performance pane, on the solid ground of the window's cards. How it stands keeps its line where it
+/// is judged at all, so that no card moves as a screen comes to a stop; its minute's figures are the pane's to say.
+static MVTrend *cardOf(NSString *field) {
+  MVTrend *card = MVTrendOf(field, MVHudWidth - 2 * kCardSide);
+  card.minute.hidden = YES;
+  card.now.stringValue = @"\u2013";
+  card.line.hidden = YES;
+  NSView *inside = [NSView new];
+  MVInsetIn(inside, card.body, NSEdgeInsetsMake(kCardTall, kCardSide, kCardTall, kCardSide));
+  card.view = grounded(inside);
+  card.view.toolTip = card.about;
+  return card;
+}
+
+@implementation MVHud {
+  NSMutableArray<MVTrend *> *_cards;
+  NSTextField *_noise;
+  NSNumber *_pictureRate;
+  /// From its showing to its first reading, what its cards wait for, on a card over them.
+  MVWaitView *_waits;
+  NSView *_waitsCard;
+}
+
+- (void)setPictureRate:(double)rate {
+  _pictureRate = @(rate);
+}
+
+/// Its cards, made the first time it shows or is told something: a device's room never shows it, as its numbers are the
+/// Inspector's there.
+- (void)build {
+  if (_cards) return;
+  _cards = [NSMutableArray array];
+  _waits = MVNewWait(MVStyleCallout, MVHudWidth - 2 * kCardSide);
+  NSStackView *inset = [NSStackView stackViewWithViews:@[_waits]];
+  inset.edgeInsets = NSEdgeInsetsMake(10, kCardSide, 10, kCardSide);
+  [_waits.widthAnchor constraintEqualToAnchor:inset.widthAnchor constant:-2 * kCardSide].active = YES;
+  _waitsCard = grounded(inset);
+  _waitsCard.hidden = YES;
+  NSMutableArray<NSView *> *panes = [NSMutableArray arrayWithObject:_waitsCard];
+  for (NSString *field in MVTrendFields()) {
+    [_cards addObject:cardOf(field)];
+    [panes addObject:_cards.lastObject.view];
+  }
+  _noise = small(@"The mirror is on, and costs the device a little too.");
+  _noise.lineBreakMode = NSLineBreakByWordWrapping;
+  _noise.maximumNumberOfLines = 0;
+  _noise.preferredMaxLayoutWidth = MVHudWidth - 12;
+  MVHoldContent(_noise);
+  [_noise setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  NSStackView *stack = [NSStackView stackViewWithViews:panes];
+  stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+  stack.alignment = NSLayoutAttributeLeading;
+  stack.spacing = 8;
+  stack.translatesAutoresizingMaskIntoConstraints = NO;
+  for (NSView *pane in panes) [pane.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
+  // the cards scroll in a window too short for all of them, where half fell off its foot; and are no taller than they
+  // are where it has the room, so the note stands under the last
+  NSScrollView *scroll = [NSScrollView new];
+  scroll.drawsBackground = NO;
+  scroll.hasVerticalScroller = YES;
+  scroll.autohidesScrollers = YES;
+  scroll.translatesAutoresizingMaskIntoConstraints = NO;
+  MVHudPage *page = [MVHudPage new];
+  page.translatesAutoresizingMaskIntoConstraints = NO;
+  [page addSubview:stack];
+  scroll.documentView = page;
+  NSLayoutConstraint *fits = [scroll.heightAnchor constraintEqualToAnchor:page.heightAnchor];
+  // under the window's own size, which holds at 500: above it, a short window was made as tall as all its cards
+  fits.priority = NSLayoutPriorityWindowSizeStayPut - 10;
+  _noise.translatesAutoresizingMaskIntoConstraints = NO;
+  [self addSubview:scroll];
+  [self addSubview:_noise];
+  [NSLayoutConstraint activateConstraints:@[
+    [page.topAnchor constraintEqualToAnchor:scroll.contentView.topAnchor],
+    [page.leadingAnchor constraintEqualToAnchor:scroll.contentView.leadingAnchor],
+    [page.widthAnchor constraintEqualToAnchor:scroll.contentView.widthAnchor],
+    [stack.topAnchor constraintEqualToAnchor:page.topAnchor],
+    [stack.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
+    [stack.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
+    [stack.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
+    [scroll.topAnchor constraintEqualToAnchor:self.topAnchor],
+    [scroll.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+    [scroll.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+    fits,
+    [_noise.bottomAnchor constraintLessThanOrEqualToAnchor:self.bottomAnchor],
+    [_noise.topAnchor constraintEqualToAnchor:scroll.bottomAnchor
+                                     constant:6],
+    [_noise.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
+                                         constant:6],
+    [_noise.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
+                                                    constant:-6],
+  ]];
+}
+
+- (void)setHidden:(BOOL)hidden {
+  if (!hidden) [self build];
+  BOOL shows = self.hidden && !hidden;
+  super.hidden = hidden;
+  // shown again, it waits again for its first reading: nothing is read for it while it is put away
+  if (shows) [self waitForReadings];
+}
+
+/// Its cards have nothing to say until a reading comes, as a device's source starts: a card over them says what they wait
+/// for, and how long once past 3 s. Hiding it is what stops its readings: it has no Stop of its own.
+- (void)waitForReadings {
+  _waits.words = MVWord(@"Waiting for the first readings…");
+  _waits.since = [NSDate date];
+  _waitsCard.hidden = NO;
+}
+
+- (NSString *)shownFor:(NSString *)field {
+  [self build];
+  for (MVTrend *card in _cards)
+    if ([card.field isEqual:field]) return card.now.stringValue;
+  return @"";
+}
+
+- (NSString *)whyFor:(NSString *)field {
+  [self build];
+  for (MVTrend *card in _cards)
+    if ([card.field isEqual:field]) return card.reason.hidden ? @"" : card.why.stringValue;
+  return @"";
+}
+
+- (void)show:(NSDictionary *)message {
+  [self build];
+  // a reading came: one it cannot give is an answer too, a dash with why
+  if (!_waitsCard.hidden) _waitsCard.hidden = YES;
+  NSDictionary *sample = message[@"sample"];
+  BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;
+  for (MVTrend *card in _cards) {
+    NSNumber *value = MVReadingOf(sample, card.field, _pictureRate);
+    // the rate is the app's where the device counts it, else the mirror's, as the Performance pane names the two
+    if ([card.field isEqual:@"fps"]) card.title.stringValue = MVWord([sample[@"fps"] isKindOfClass:NSNumber.class] || !value ? @"Frame rate" : @"Mirror frame rate");
+    // what a source says of a reading, as the Performance pane says it: a tool's words for its parts are not a person's
+    card.why.stringValue = MVReasonOf(sample, card.field);
+    card.reason.hidden = !card.why.stringValue.length;
+    card.line.hidden = card.judged.hidden = !value;
+    if (!value) {
+      card.now.stringValue = @"\u2013";
+      continue;
+    }
+    // a still screen sends nothing to count, and is no fault
+    BOOL still = [card.field isEqual:@"fps"] && value.doubleValue <= 0;
+    card.now.stringValue = still ? MVWord(@"Still") : MVReadingWords(value.doubleValue, card.unit);
+    if (stutter && [card.field isEqual:@"fps"]) [card.line mark];
+    else [card.line pass];
+    [card.line add:value.doubleValue];
+    MVJudge(card, value.doubleValue, sample);
+    // memory and the network have no threshold to be judged by, and no line that says so; another keeps its line empty
+    card.state.hidden = NO;
+    card.judged.hidden = [@[@"memoryMb", @"networkInKbps"] containsObject:card.field];
+  }
+  // whose numbers these are, and that a stream ran beside them
+  BOOL mirrored = [message[@"noise"] containsObject:@"mirrored"];
+  NSString *app = [sample[@"app"] isKindOfClass:NSString.class] ? sample[@"app"] : nil;
+  // the app's name is its own: only the words beside it are said in the Mac's language
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  if (app) [said addObject:app];
+  if (mirrored) [said addObject:MVWord(@"The mirror is on, and costs the device a little too.")];
+  _noise.stringValue = [said componentsJoinedByString:@"\n"];
+  _noise.hidden = _noise.stringValue.length == 0;
+}
+
+@end
+
+CGFloat MVHudWide(NSScrollerStyle style) {
+  return MVHudWidth + (style == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:style] : 0);
+}
+
+NSString *MVLiveWords(MVLiveState state) {
+  return wordsOf(state);
+}
+
+NSString *MVLiveSymbol(MVLiveState state) {
+  return symbolOf(state);
+}
+
+NSColor *MVLiveColor(MVLiveState state) {
+  return colorOf(state);
+}

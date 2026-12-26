@@ -1,0 +1,48 @@
+---
+import Footer from '../components/site/Footer.astro';
+import Glyphs from '../components/site/Glyphs.astro';
+import Header from '../components/site/Header.astro';
+import { words } from '../i18n/index.ts';
+import { SITE, pathIn, type Lang } from '../site.ts';
+import Base from './Base.astro';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** The page's path with no language. */
+  path: string;
+  jsonLd?: object[];
+  preload?: { href: string; srcset?: string; sizes?: string };
+  /** The page has the dragon. */
+  mascot?: boolean;
+  /** The page's name in the trail from the home page, for any page but that one. */
+  crumb?: string;
+}
+const { lang, path, mascot, crumb, jsonLd = [], ...head } = Astro.props;
+const t = words[lang];
+// where a page stands, as schema.org's BreadcrumbList: the site, then the page
+const trail = crumb && {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { name: 'appdyno', item: SITE + pathIn(lang, '/') },
+    { name: crumb, item: SITE + pathIn(lang, path) },
+  ].map((step, i) => ({ '@type': 'ListItem', position: i + 1, ...step })),
+};
+---
+
+{/* A page of the site outside the docs: its header, its own sections, and the foot every page shares. */}
+<Base lang={lang} path={path} jsonLd={trail ? [...jsonLd, trail] : jsonLd} {...head}>
+  <a class="skip" href="#main">{t.nav.skip}</a>
+  <Glyphs />
+  <Header lang={lang} t={t} path={path} />
+  <main id="main">
+    <slot />
+  </main>
+  <Footer lang={lang} t={t} mascot={mascot} />
+  <slot name="after" />
+</Base>
+<script>
+  import '../components/site/site.client.ts';
+</script>

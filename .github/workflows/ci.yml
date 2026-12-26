@@ -1,0 +1,369 @@
+name: ci
+
+on:
+  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the two device jobs, the
+  # viewer's self test and the Linux one, and not the Mac's check
+  push:
+    branches: [main, 'ci-trial/**']
+  pull_request:
+  # the gate of a release
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      real_app:
+        description: After the Android smoke, Wikipedia's own app on its emulator, by device-tests/real-apps
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# a newer push to a pull request or a trial branch leaves the run before it nothing to say, and ends it. Any other run is
+# in a group of its own, which no other ends: main's, whose result a release takes for its tag, a tag's own and one by hand
+concurrency:
+  group: >-
+    ci-${{ (github.event_name == 'pull_request' ||
+    (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ci-trial/'))) && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # what a pull request's Mac jobs wait for: it ends as linux-unit does. Anywhere else it is done at once, as a `needs` on
+  # linux-unit itself would hold main and a release back by its 12 minutes. It fails with linux-unit, so that a run again
+  # of the failed jobs runs it and the Macs again too
+  linux-first:
+    runs-on: ubuntu-24.04
+    # past the wait below, which is past linux-unit's own limit
+    timeout-minutes: 45
+    permissions:
+      # this run's own jobs
+      actions: read
+    steps:
+      - name: The end of linux-unit
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          for _ in {1..80}; do
+            end="$(gh api "$jobs" --jq '.jobs[] | select(.name == "linux-unit") | .conclusion // empty')" || end=
+            [ "$end" = success ] && exit 0
+            [ -n "$end" ] && { echo "::error::linux-unit ended in $end"; exit 1; }
+            sleep 30
+          done
+          echo '::warning::GitHub did not say in 40 minutes how linux-unit ended: the Macs run all the same'
+
+  check:
+    # a trial branch tries the simulator job, and this one keeps a cache, which outlives a run
+    needs: linux-first
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/heads/ci-trial/') }}
+    # all pull requests together take one Mac at a time, and none after Linux failed: one that Linux had failed held up
+    # v1.6.1's tag by 21 minutes. A job kept from its Mac so fails, on Linux: one left out reads as a check that passed
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-check-{0}-{1}', matrix.node, github.run_id) }}
+      queue: max
+    # a run takes 12 to 27 minutes: a hang ends here, not at GitHub's six hours
+    timeout-minutes: 45
+    strategy:
+      # one Node's failure leaves the other's run to its end, so that a run says all that fails on either
+      fail-fast: false
+      matrix:
+        # the long-term release we develop on, and the oldest that engines lets in
+        node: [26, 22]
+    steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: pnpm install --frozen-lockfile
+      # on both: eslint and its typescript-eslint run on the Node a contributor has
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # but the viewer's self test, which has a runner of its own, below
+      - run: pnpm test --exclude packages/core/test/viewer-self-test.test.ts
+      # before `pnpm build`, which packages it
+      - name: Android agent and network probe
+        run: scripts/gradle.sh "$RUNNER_TEMP/gradle.log" :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease
+      - run: pnpm build
+      - name: Runner core unit tests
+        run: swift test --package-path ios/RunnerCore
+
+  # the viewer's self test, alone on its runner: beside the other tests its passes timed on the main thread took 4 to 5
+  # times this Mac's, past their budgets, as the runner's three cores went to them as well
+  viewer-self-test:
+    needs: linux-first
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-viewer-self-test-{0}', github.run_id) }}
+      queue: max
+    # 7 to 10 minutes in 1.5, past 10 in 1.6: a hang ends by the test's silence first, and here
+    timeout-minutes: 45
+    steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm vitest run packages/core/test/viewer-self-test.test.ts
+
+  # the linters of all that is not TypeScript, beside the check and not in it: on a hosted Mac they take 17 to 22
+  # minutes, Android Lint, the viewer's compiles and the analyzer most of it, and with the tests ran past its limit
+  native-lint:
+    needs: linux-first
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/heads/ci-trial/') }}
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-native-lint-{0}', github.run_id) }}
+      queue: max
+    timeout-minutes: 40
+    steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # the cask's version is read by Node; nothing is installed with it
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.11.4
+          # the linters .mise.toml pins: Node and Java are the steps above
+          install_args: uv pipx:clang-format shellcheck shfmt actionlint zizmor swiftlint ktlint
+      - name: Native lint
+        run: scripts/lint-native.sh
+        env:
+          # the audits of zizmor that ask GitHub
+          GH_TOKEN: ${{ github.token }}
+
+  # cases of the device suites on a simulator of the image's own Xcode, which scripts/sim-smoke.mjs makes and deletes,
+  # by the runner alone where the host has no helpers for a simulator. It publishes nothing and keeps no cache: what it
+  # leaves is its artifact, with the run
+  sim-smoke:
+    needs: linux-first
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.linux-first.result == 'success' && 'macos-latest' || 'ubuntu-24.04' }}
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && 'ci-pull-request-mac' || format('ci-sim-smoke-{0}', github.run_id) }}
+      queue: max
+    # 4 minutes on a Mac; a hosted runner is slower and starts with nothing built: a hang ends here, not at GitHub's
+    # six hours
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Linux passed first
+        if: needs.linux-first.result != 'success'
+        run: echo '::error::linux-unit did not pass, so no Mac runs this job'; exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # the flows run by the built command line
+      - run: pnpm build
+      - run: node scripts/sim-smoke.mjs
+      # report.json and device-summary.md, of a run that failed too; a release attaches the summary. One for each
+      # attempt: a job run again keeps the logs of the attempt before beside its own
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sim-smoke-attempt-${{ github.run_attempt }}
+          path: .ci/smoke
+          if-no-files-found: error
+          # .ci is a hidden folder, which the upload leaves out unless told
+          include-hidden-files: true
+          retention-days: 30
+
+  # lint, types, the unit suite and the build on Linux, as a person who drives Android from Linux has them. Ubuntu
+  # 24.04 by name: ubuntu-latest moved to 26.04 and back while it was tried, and three tests fail there, as
+  # docs/reference/ci.md says. A step after install runs whatever the one before it said, so a run lists all that fails
+  linux-unit:
+    runs-on: ubuntu-24.04
+    # 8 minutes on its trials: a hang ends here, not at GitHub's six hours
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # what scripts/ci.sh is written in, which a test runs; the image has none
+      - name: zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - id: install
+        run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+
+  # the Android twin of sim-smoke, on GitHub's Linux runner, as no macOS runner it has can start an emulator: an API 34
+  # emulator under KVM, the agent, the network probe and the fixture built, then `scripts/ci.sh --smoke-android` on it.
+  # It publishes nothing and keeps no cache: what a run leaves is its artifact. By hand, real_app runs Wikipedia's own app
+  # after it, once
+  android-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      # Android 14 with none of Google's apps: on a runner, the Google image's search app died of SIGILL in the
+      # background and took the system with it, and no suite of the smoke asks for one of them
+      IMAGE: system-images;android-34;default;x86_64
+      # what the agent, the probe and the fixture are built with, beside the emulator and its image
+      SDK_PACKAGES: platforms;android-37.2 build-tools;37.0.0 ndk;30.0.16248370 cmake;4.1.2 emulator
+      SERIAL: emulator-5554
+      # the job's own files; scripts/ci.sh leaves its own in .ci/smoke-android, .ci/logs and .ci/runs
+      LOGS: ${{ github.workspace }}/.ci/android
+      APPDYNO_SILENT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # scripts/ci.sh is written in zsh, and the emulator's QEMU is linked to PulseAudio's library, -no-audio or not:
+      # the image has neither
+      - name: zsh and PulseAudio's library
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh libpulse0
+      # timed apart from the boot: 28 and 33 s on its trials, which a cache of the same bytes would not better. A
+      # release waits on this job, so a fetch that failed, as a repository's outage on one runner does, is tried once
+      # more and says so; nothing else is. The steps after it find the SDK's tools on the path
+      - name: SDK packages
+        run: |
+          mkdir -p "$LOGS"
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          read -ra packages <<<"$SDK_PACKAGES $IMAGE"
+          fetch() { yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}" >"$LOGS/sdkmanager.log" 2>&1; }
+          start=$(date +%s)
+          if ! fetch; then
+            echo "::warning::retrying in 30 s, as sdkmanager's fetch failed: $(grep -v '^\[' "$LOGS/sdkmanager.log" | tail -1)"
+            sleep 30
+            fetch || { tail -40 "$LOGS/sdkmanager.log"; exit 1; }
+          fi
+          echo "in $(($(date +%s) - start)) s"
+      - run: pnpm install --frozen-lockfile
+      # once more where only the fetch of what it builds with failed, and never a build that failed
+      - name: Android agent, network probe and fixture
+        run: scripts/gradle.sh "$LOGS/gradle.log" :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug
+      - run: pnpm build
+      - name: Boot an API 34 emulator under KVM, timed from its start
+        id: boot
+        timeout-minutes: 15
+        run: |
+          # one folder for the AVD, which avdmanager and the emulator look for in different places
+          export ANDROID_AVD_HOME=$RUNNER_TEMP/avd
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >>"$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name appdyno-smoke --package "$IMAGE" --device pixel_6
+          emulator -version | head -1
+          start=$(date +%s)
+          # a cold boot each time: it took 41 s on its trial, and a snapshot is of one emulator build and processor
+          nohup emulator -avd appdyno-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$LOGS/emulator.log" 2>&1 &
+          pid=$!
+          # ten minutes, or the emulator's end, and then what it said: a step's own limit leaves nothing to read
+          until [ "$(timeout 10 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 $pid 2>/dev/null || (($(date +%s) - start > 600)); then
+              echo "no boot after $(($(date +%s) - start)) s; the emulator $(kill -0 $pid 2>/dev/null && echo runs || echo ended)"
+              timeout 10 adb devices
+              tail -80 "$LOGS/emulator.log"
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "booted in $(($(date +%s) - start)) s"
+      # the twin of the simulator job's cases; a failure's test output is in the job's log, as the step's own is a file
+      - name: The Android smoke
+        timeout-minutes: 40
+        run: |
+          scripts/ci.sh --smoke-android "$SERIAL" || {
+            sed 's/\x1b\[[0-9;]*m//g' .ci/logs/*-smoke-android.log | tail -300
+            exit 1
+          }
+      # by hand: Wikipedia's own app, as Wikimedia releases it, held to its sha256, then its flow
+      - name: Wikipedia's own flow
+        if: ${{ !cancelled() && inputs.real_app && steps.boot.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          APK: https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50616-r-2026-11-03.apk
+          APK_SHA256: a11fcbd8561979f22af8c53da552f778a3118ba95e143e4a9bcc5e503d7557e6
+        run: |
+          curl -sSfL --max-time 600 -o "$RUNNER_TEMP/wikipedia.apk" "$APK"
+          echo "$APK_SHA256  $RUNNER_TEMP/wikipedia.apk" | sha256sum -c -
+          adb -s "$SERIAL" install -r -g "$RUNNER_TEMP/wikipedia.apk"
+          node packages/appdyno/dist/main.js test device-tests/real-apps --device "$SERIAL" --artifacts "$LOGS/wikipedia"
+      # an emulator that never came up leaves adb waiting on it: bounded, so the artifact still goes up
+      - name: The emulator's log
+        if: ${{ !cancelled() && steps.boot.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: timeout 60 adb -s "$SERIAL" logcat -d >"$LOGS/logcat.txt" || true
+      # device-summary.md and report.json of a run that failed too; a release attaches the summary. The state folder,
+      # which holds the agent's launch token, is under the runner's home and stays with the run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: android-smoke
+          path: |
+            .ci/smoke-android
+            .ci/logs
+            .ci/runs
+            .ci/android
+          if-no-files-found: error
+          # .ci is a hidden folder, which the upload leaves out unless told
+          include-hidden-files: true
+          # a job run again leaves its own
+          overwrite: true
+          retention-days: 30

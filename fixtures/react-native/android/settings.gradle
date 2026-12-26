@@ -1,0 +1,15 @@
+pluginManagement {
+  // the template's own, but with Maven Central and Google first: Gradle's cache here holds their copies of what the
+  // settings plugin takes, and an offline build reads no copy kept for another repository
+  repositories {
+    google()
+    mavenCentral()
+    gradlePluginPortal()
+  }
+  includeBuild("../node_modules/@react-native/gradle-plugin")
+}
+plugins { id("com.facebook.react.settings") }
+extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+rootProject.name = 'dev.appdyno.rnfixture'
+include ':app'
+includeBuild('../node_modules/@react-native/gradle-plugin')

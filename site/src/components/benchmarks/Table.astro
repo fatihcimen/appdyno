@@ -1,0 +1,93 @@
+---
+import { inline, type Table as Read } from '../../repo.ts';
+
+interface Props {
+  table: Read & { before: string };
+  caption: string;
+  /** Columns past the first that hold numbers, set right and in even figures. */
+  numeric?: number[];
+}
+const { table, caption, numeric = [] } = Astro.props;
+---
+
+{/* a table of the README as it stands, its first column as each row's head */}
+<div class="scroll" role="region" aria-label={caption} tabindex="0">
+  <table>
+    <caption>{caption}</caption>
+    <thead>
+      <tr>{table.head.map((cell, i) => <th scope="col" class:list={{ num: numeric.includes(i) }}>{cell}</th>)}</tr>
+    </thead>
+    <tbody>
+      {
+        table.rows.map(([first = '', ...cells]) => (
+          <tr>
+            <th scope="row" set:html={inline(first)} />
+            {cells.map((cell, i) => (
+              <td class:list={{ num: numeric.includes(i + 1) }} set:html={inline(cell)} />
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  /* wider than a phone, it scrolls in itself: a shade at the right edge says there is more, until there is not */
+  .scroll {
+    --shade: color-mix(in srgb, var(--ink) 24%, transparent);
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-2);
+    background:
+      linear-gradient(to left, var(--surface) 40%, transparent) right / 2.5rem 100% no-repeat local,
+      radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.875rem 100% no-repeat scroll,
+      var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-small);
+  }
+  caption {
+    text-align: left;
+    padding: var(--s-3) var(--s-4);
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-4);
+    border-top: 1px solid var(--line);
+  }
+  thead th {
+    color: var(--ink-3);
+    font-weight: 500;
+    border-top: 0;
+    vertical-align: bottom;
+  }
+  tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  td.num {
+    font-family: var(--f-mono);
+    font-size: var(--t-micro);
+  }
+  /* and each row keeps its name in view while its figures pass */
+  @media (max-width: 700px) {
+    tbody th,
+    thead th:first-child {
+      position: sticky;
+      left: 0;
+      background: var(--surface);
+    }
+  }
+</style>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Android 17 holds an app that targets it off the Mac at 10.0.2.2 and the LAN without this -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- the conditions screen reads the network apps are given, and posts the app's own notification -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application android:name=".FixtureApp" android:icon="@drawable/ic_launcher" android:label="appdyno fixture" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config" android:supportsRtl="true">
+        <!-- the device's own window extensions, which tell the fold screen its posture, where a device has them -->
+        <uses-library android:name="androidx.window.extensions" android:required="false" />
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="appdyno-fixture" android:host="open" />
+            </intent-filter>
+            <!-- an App Link of a domain that cannot prove it, for a test to read its state -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="example.com" android:pathPrefix="/order" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".FormActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ListActivity" />
+        <activity android:name=".FrozenActivity" />
+        <activity android:name=".BatteryActivity" />
+        <receiver android:name=".FixtureReceiver" android:exported="true" />
+        <service android:name=".SlowService" android:process=":slow" android:exported="false" />
+        <service android:name=".FixtureJob" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity android:name=".StallListActivity" />
+        <activity android:name=".HeavyListActivity" />
+        <activity android:name=".DialogActivity" />
+        <activity android:name=".ComposeActivity" />
+        <activity android:name=".ComposeStartActivity" />
+        <activity android:name=".TickerActivity" />
+        <activity android:name=".DelayedActivity" />
+        <activity android:name=".PermissionActivity" />
+        <activity android:name=".SlowFocusActivity" />
+        <activity android:name=".WebActivity" />
+        <activity android:name=".NetworkActivity" />
+        <activity android:name=".FaultsActivity" />
+        <activity android:name=".SecureActivity" />
+        <activity android:name=".ShowcaseActivity" />
+        <activity android:name=".FramesActivity" />
+        <activity android:name=".MemoryActivity" />
+        <activity android:name=".CpuActivity" />
+        <activity android:name=".LeakActivity" />
+        <activity android:name=".LateActivity" />
+        <activity android:name=".DataActivity" />
+        <activity android:name=".BiometricActivity" />
+        <activity android:name=".CrashActivity" />
+        <activity android:name=".SurfaceActivity" />
+        <activity android:name=".CanvasActivity" />
+        <activity android:name=".MarqueeActivity" />
+        <activity android:name=".BannerActivity" />
+        <activity android:name=".LocaleActivity" />
+        <activity android:name=".LifecycleActivity" />
+        <activity android:name=".FoldActivity" />
+        <activity android:name=".ConditionsActivity" />
+        <!-- every change a fold makes, taken by the activity itself: the system keeps it -->
+        <activity android:name=".FoldKeptActivity" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode" />
+        <activity android:name=".PhotosActivity" />
+        <activity android:name=".GesturesActivity" />
+        <activity android:name=".A11yActivity" />
+        <activity android:name=".A11yP3Activity" android:colorMode="wideColorGamut" />
+        <activity android:name=".CodeActivity" android:windowSoftInputMode="stateVisible" />
+        <activity android:name=".SheetActivity" />
+        <activity android:name=".CoveredActivity" />
+        <activity android:name=".MovesOnActivity" />
+        <activity android:name=".OnwardActivity" />
+        <activity android:name=".LayoutsActivity" />
+    </application>
+</manifest>

@@ -1,0 +1,36 @@
+{
+  "name": "appdyno-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter './packages/*' build",
+    "icons": "node scripts/build-icons.mjs",
+    "typecheck": "pnpm -r typecheck && tsc -p device-tests/tsconfig.json --noEmit && tsc -p tsconfig.json",
+    "test": "vitest run --maxWorkers=2",
+    "test:device": "vitest run --config vitest.device.config.ts",
+    "lint": "NODE_OPTIONS=--max-old-space-size=4096 eslint packages scripts device-tests '*.{js,ts}' && prettier --check packages scripts device-tests docs ios mac site .github '*.{md,json,js,ts,yaml,yml}'",
+    "format": "prettier --write packages scripts device-tests docs ios site .github '*.{md,json,js,ts,yaml,yml}'",
+    "ci": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@appdyno/cli": "workspace:*",
+    "@appdyno/core": "workspace:*",
+    "@appdyno/driver-android": "workspace:*",
+    "@appdyno/perf": "workspace:*",
+    "@appdyno/testing": "workspace:*",
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
