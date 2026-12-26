@@ -11,10 +11,10 @@ The checks themselves, `scripts/ci.sh` and the device suites, are in [The checks
 1. Raise the version and date its changelog heading, in both languages. Commit it, before the night whose soak the release is to take.
 2. Run `scripts/ci.sh --quick`.
 3. Push the branch and start GitHub's run of it: `gh workflow run ci.yml --ref <branch>`.
-4. Run `scripts/ci.sh --release-evidence --all-on <serial>` on a simulator, then on an Android emulator.
+4. Run `scripts/ci.sh --release-evidence --all-on <serial>` on a simulator, then on an Android emulator. For a new minor version, as 1.7.0, run it on an iPhone and on an Android phone too.
 5. Run what failed again, once each, with `--rerun <suite>`.
 6. Commit the evidence, `docs/reference/evidence/<version>.json`, and wait for `main` to be green with it.
-7. Push the tag, within 7 days of the older of the two runs.
+7. Push the tag, within 7 days of the oldest of the runs.
 
 The check stops a tag nobody ran on devices, and one whose run was of other code. It does not stop a file written by hand: it is a gate against haste.
 
@@ -22,7 +22,7 @@ The check stops a tag nobody ran on devices, and one whose run was of other code
 
 `scripts/ci.sh --release-evidence --all-on <serial>` makes what a release is held to, one device a run.
 
-It runs every step `--all-on` runs, puts the fixture on the device again and runs the soak on it for 30 minutes, then one MCP server on it for 20, in the one `soak` step, but on an iPhone.
+It runs every step `--all-on` runs, puts the fixture on the device again and runs the soak on it for 30 minutes, then one MCP server on it for 20, in the one `soak` step, but on a phone, which has [suites of its own](ci.md#a-persons-own-phone) and no soak.
 
 It goes with no `--smoke-android`, which runs none of the steps before the devices.
 
@@ -125,8 +125,9 @@ The steps before the devices are held to every change but the docs', as `lint`, 
 
 Before anything is published, `node packages/appdyno/scripts/release-evidence.mjs check` needs this version's evidence:
 
-- a sweep of a simulator and one of an Android device, with every suite each takes and none failed
-- a soak of each, its own or an earlier one's, of 30 minutes or more held to 99 % or more
+- a sweep of a simulator and one of an Android emulator, with every suite each takes and none failed
+- of a new minor version, from 1.7.0 on, a sweep of an iPhone and one of an Android phone, each with the suites of its list, none failed, and the phone left as it was found; a patch goes out without them
+- a soak of the simulator and of the emulator, its own or an earlier one's, of 30 minutes or more held to 99 % or more
 - a run of one MCP server on each, of 20 minutes or more held to the same 99 %, with a budget judged, none over and nothing left behind
 - the steps before the devices, each passed: `install`, `format`, `lint`, `lint-native`, `typecheck`, `unit`, `agent`, `build`
 

@@ -316,7 +316,8 @@ describe('a sweep whose clicks macOS refuses on the way', () => {
     expect(text).toContain(
       '\n  windows=("${(@f)$($mx node scripts/device-suites.mjs windows)}")\n',
     );
-    const stop = text.indexOf('\n  if ! sweep; then\n    keep_record\n    exit 1\n  fi\n');
+    const stop = text.indexOf('\n  if ((! whole)); then\n    keep_record\n    exit 1\n  fi\n');
+    expect(stop).toBeGreaterThan(text.indexOf('\n  sweep || whole=0\n'));
     expect(stop).toBeGreaterThan(text.indexOf('before_sweep $variable $all_on'));
     expect(stop).toBeLessThan(text.lastIndexOf('\nkeep_record\n'));
   });

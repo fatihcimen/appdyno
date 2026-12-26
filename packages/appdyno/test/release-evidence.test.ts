@@ -243,7 +243,7 @@ describe('what a device is, as the evidence names it', () => {
       { kind: 'simulator', device: 'iPhone 18 Pro simulator', os: 'iOS 27.2 (24C101)', host },
       { kind: 'iphone', device: 'iPhone 17 Pro', os: 'iOS 27.1 (24B83)', host },
       { kind: 'android', device: 'Pixel 9 emulator', os: 'Android 16 (API 36)', host },
-      { kind: 'android', device: 'Pixel 9', os: 'Android 16 (API 36)', host },
+      { kind: 'android-phone', device: 'Pixel 9', os: 'Android 16 (API 36)', host },
     ]);
     expect(JSON.stringify(facts)).not.toMatch(
       /\/Users\/|\/Applications\/|Someone|[0-9A-F]{8}-[0-9A-F]{4}-|emulator-\d|3A121FDJG000XY|F2LXK0ABCD/i,
