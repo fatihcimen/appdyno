@@ -1,4 +1,4 @@
-# The strict lint
+# The strict lint: how the code meets the type-checked rules
 
 [Türkçe](lint.tr.md)
 

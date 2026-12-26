@@ -1,6 +1,8 @@
-# Accessibility baseline
+# Accessibility in CI: fail only on new findings, with a baseline
 
 [Türkçe](accessibility-baseline.tr.md)
+
+Keep the accessibility findings your team knows about in a file, so that CI fails only on a new one.
 
 An app you already ship has accessibility findings. A gate that fails on every one of them is turned off within a week. This guide keeps the findings your team accepts as known in a file the repository commits, `.appdyno/a11y-baseline.json`, so that a flow's `audit` step, and CI with it, fails only on a finding that is new. Waivers in the same file let a finding through on purpose, each with its reason and, if you like, a day it ends.
 

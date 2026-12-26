@@ -35,7 +35,7 @@ audit gate=certain max=2
 
 Bir kayıt, saydığı eşiği `audit gate=all max=2` gibi yazar; böylece `max=` değeri o eşiğin sayısı olarak kalır. 1.5.1 ile yapılmış bir kayıt hiçbir eşik yazmadı ve `certain` eşiğinin saydığını `max=` olarak tuttu: `audit` adımlarına `gate=certain` ekleyin ya da `max=` değerini yeniden belirleyin. 1.4 ile yapılmış bir kaydın tuttuğu `max=`, her sorunun sayısıydı ve yeniden her bulgunun sayısıdır.
 
-CI'ı yalnızca yeni bir bulguda başarısız kılmak isteyen bir ekip, bir `max=` yerine bir baseline tutar: kabul ettiği bulgular `--update-baselines` ile `.appdyno/a11y-baseline.json` dosyasına girer ve adım yalnızca yeni bir bulguda başarısız olur. Adımları [Erişilebilirlik baseline'ı](accessibility-baseline.tr.md) sayfasında. Adımın her seçeneği [Flow'lar](flows.tr.md#sayılar-pano-bir-bildirim-ve-bir-denetim) sayfasında.
+CI'ı yalnızca yeni bir bulguda başarısız kılmak isteyen bir ekip, bir `max=` yerine bir baseline tutar: kabul ettiği bulgular `--update-baselines` ile `.appdyno/a11y-baseline.json` dosyasına girer ve adım yalnızca yeni bir bulguda başarısız olur. Adımları [Erişilebilirlik baseline'ı](accessibility-baseline.tr.md) sayfasında. Adımın her seçeneği [Flow'lar](../reference/flow-files.tr.md#bakan-ve-bekleyen-adımlar) sayfasında.
 
 ## Bir sorunun kuralı appdyno'nun kendi kimliğidir
 

@@ -6,35 +6,51 @@ appdyno, bir kod ajanının iOS ve Android uygulamalarını Mac'inizden kullanma
 
 Yeni misiniz? [Hızlı başlangıç](quick-start.tr.md) beş dakika sürer: ajanınız bir iOS simulator'ında bir uygulamayı kullanır. Sonra [alışveriş örneğindeki](examples/shop/README.tr.md) crash'i bulun.
 
+Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) onu sözcükleriyle bulur.
+
 ## Hazırlık
 
-| sayfa                                                    | ne için okunur                                        |
-| -------------------------------------------------------- | ----------------------------------------------------- |
-| [Hızlı başlangıç](quick-start.tr.md)                     | sıfırdan ilk dokunuşa beş dakikada varmak             |
-| [İstemci bağlamak](guides/clients.tr.md)                 | appdyno'yu ajanınızla konuştuğunuz uygulamaya eklemek |
-| [iOS simulator'ı](guides/ios-simulator.tr.md)            | bir simulator hazırlamak                              |
-| [Android emulator'ı](guides/android-emulator.tr.md)      | bir emulator hazırlamak                               |
-| [Gerçek bir iPhone](guides/iphone.tr.md)                 | imzalama dahil, bir iPhone hazırlamak                 |
-| [Gerçek bir Android telefon](guides/android-phone.tr.md) | kabloyla ya da Wi-Fi üzerinden bir telefon hazırlamak |
+| sayfa                                                    | ne için okunur                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Hızlı başlangıç](quick-start.tr.md)                     | sıfırdan ilk dokunuşa beş dakikada varmak                          |
+| [İstemci bağlamak](guides/clients.tr.md)                 | appdyno'yu ajanınızla konuştuğunuz uygulamaya eklemek              |
+| [Mac uygulaması](guides/mac-app.tr.md)                   | terminal açmadan istemci eklemek ve cihazları bir pencerede görmek |
+| [iOS simulator'ı](guides/ios-simulator.tr.md)            | bir simulator hazırlamak                                           |
+| [Android emulator'ı](guides/android-emulator.tr.md)      | bir emulator hazırlamak                                            |
+| [Gerçek bir iPhone](guides/iphone.tr.md)                 | imzalama dahil, bir iPhone hazırlamak                              |
+| [Gerçek bir Android telefon](guides/android-phone.tr.md) | kabloyla ya da Wi-Fi üzerinden bir telefon hazırlamak              |
+| [Linux](guides/linux.tr.md)                              | bir Android emulator'ını Linux'tan kullanmak                       |
+| [Güncellemek](guides/updating.tr.md)                     | son sürüme geçmek                                                  |
 
 ## Bir iş yapmak
 
-| sayfa                                                             | ne için okunur                                                                     |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek, modelsiz yeniden oynatmak, CI'da çalıştırmak           |
-| [Kanıt](guides/evidence.tr.md)                                    | geride bir video, bir rapor ya da görsel bir fark bırakmak                         |
-| [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek, yavaşlatan pull request'i durdurmak |
-| [Erişilebilirlik baseline'ı](guides/accessibility-baseline.tr.md) | CI'ı yalnızca yeni erişilebilirlik bulgularında düşürmek                           |
+| sayfa                                                             | ne için okunur                                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Sorun giderme](guides/troubleshooting.tr.md)                     | bir hata iletisinden çıkış yolunu bulmak                                    |
+| [Bir hatanın nedenini bulmak](guides/debugging.tr.md)             | uygulamanın neden kapandığını, donduğunu ya da bozulduğunu anlamak          |
+| [Ağ hatalarını ayıklamak](guides/network.tr.md)                   | başarısız isteği yakalamak, ikisini karşılaştırmak, bir yanıtı taklit etmek |
+| [Ağı bilerek bozmak](guides/network-faults.tr.md)                 | sunucu hatasında ya da bağlantı yokken uygulamanın ne yaptığını görmek      |
+| [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek ve test olarak yeniden oynatmak                  |
+| [GitHub Actions'ta testler](guides/flows-ci.tr.md)                | flow'ları her pull request'te çalıştırmak                                   |
+| [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek                               |
+| [Erişilebilirlik baseline'ı](guides/accessibility-baseline.tr.md) | CI'ı yalnızca yeni erişilebilirlik bulgularında düşürmek                    |
+| [Kanıt](guides/evidence.tr.md)                                    | geride bir video, bir rapor ya da görsel bir fark bırakmak                  |
+| [Hedefler](guides/goals.tr.md)                                    | bütün bir işin çağrılarını appdyno'ya sıralatmak                            |
+| [React Native uygulamaları](guides/react-native.tr.md)            | testID'leri, JS konsolunu ve yeniden yüklemeyi kullanmak                    |
+| [Flutter uygulamaları](guides/flutter.tr.md)                      | semantics'i kullanmak ve bir öğenin arkasındaki widget'ı görmek             |
 
 ## Bakmak için
 
-| sayfa                                    | içindekiler                                             |
-| ---------------------------------------- | ------------------------------------------------------- |
-| [Araçlar](reference/tools.tr.md)         | her araç, girdileri ve her platformun neyi yapabildiği  |
-| [Komut satırı](reference/cli.tr.md)      | her komut, sunucunun seçenekleri ve değişkenleri        |
-| [Kütüphane](reference/library.tr.md)     | bir cihazı TypeScript'ten kullanmak                     |
-| [Pencere ve hub](reference/mirror.tr.md) | canlı pencerenin her denetimi ve paneli                 |
-| [Performans](reference/perf.tr.md)       | her ölçümün neyi okuduğu ve kapının nasıl karar verdiği |
+| sayfa                                           | içindekiler                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| [Araçlar](reference/tools.tr.md)                | her araç, girdileri ve her platformun neyi yapabildiği                 |
+| [Komut satırı](reference/cli.tr.md)             | her komut, sunucunun seçenekleri ve değişkenleri                       |
+| [Flow dosyaları](reference/flow-files.tr.md)    | bir `.flow`'un her adımı, seçeneği ve denetimi                         |
+| [Bir flow'un ağı](reference/flow-network.tr.md) | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                 |
+| [appdyno test](reference/flow-runs.tr.md)       | raporlar, çıkış kodları, yeniden denemeler, parçalar, lane'ler ve pool |
+| [Kütüphane](reference/library.tr.md)            | bir cihazı TypeScript'ten kullanmak                                    |
+| [Pencere ve hub](reference/mirror.tr.md)        | canlı pencerenin her denetimi ve paneli                                |
+| [Performans](reference/perf.tr.md)              | her ölçümün neyi okuduğu ve kapının nasıl karar verdiği                |
 
 ## Örnekler
 

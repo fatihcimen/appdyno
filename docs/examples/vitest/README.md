@@ -1,6 +1,8 @@
-# Vitest
+# Vitest: test a mobile app in TypeScript
 
 [Türkçe](README.tr.md)
+
+Write an app's device tests the way your team writes its other tests.
 
 An app's tests written as a team writes its other tests, in [Vitest](https://vitest.dev) 5: a fixture opens the device once for a file and lets it go at the end, one file drives the app through [`appdyno/device`](../../reference/library.md#the-device-itself), and another runs `.flow` files through [`runTests`](../../reference/library.md#test-runs). The tests use `expect` on what a read gives, with no matcher library. The simulator smoke of [CI and releases](../../reference/ci.md) runs this folder on each pull request, as a project that installed appdyno has it.
 

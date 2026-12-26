@@ -1,14 +1,14 @@
-# Evidence
+# Evidence: videos, reports, visual and design comparisons
 
 [Türkçe](evidence.tr.md)
 
-What an agent can leave behind to show what happened, and how it looks inside an app.
+Leave something a person can look at: a video, a report of every step, one timeline, or a picture of what changed.
 
 ## Video
 
 `record_session` with `kind` `video` and `action` `start` (`file`, `maxSeconds`, default 1,800) and `stop`, one recording per device. It
 outlives the process that started it, so `appdyno record-session video start` and `appdyno record-session video stop` work as two commands. A session's
-end stops a recording it left running. `appdyno test --video` records each file of a run: see [A run's report](flows.md#a-runs-report).
+end stops a recording it left running. `appdyno test --video` records each file of a run: see [A run's report](../reference/flow-runs.md#what-a-run-leaves).
 
 A `start` while a recording runs is refused `DEVICE_CLAIMED`, and its hint says how that one ends. One that has ended by itself, at its `maxSeconds` or as its recorder went, holds nothing: the next `start` keeps its file as `stop` would, and its answer says when it ended and where the file is. So does a timeline's or the flight recorder's start; theirs is refused while they run. `appdyno test --video` keeps such a one too, then films its goes; one that still runs it leaves alone, and films none.
 

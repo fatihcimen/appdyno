@@ -35,7 +35,7 @@ audit gate=certain max=2
 
 A recording writes the gate it counted by, as `audit gate=all max=2`, so that its `max=` stays that gate's count. A recording made with 1.5.1 wrote no gate and kept as `max=` what the `certain` gate counted: add `gate=certain` to its `audit` steps, or set `max=` again. A `max=` that a 1.4 recording kept was a count of every issue, and is a count of every finding again.
 
-A team that would fail CI only on a new finding keeps a baseline in place of a `max=`: the findings it accepted go into `.appdyno/a11y-baseline.json` with `--update-baselines`, and the step fails on a new one alone. [Accessibility baseline](accessibility-baseline.md) has the steps. [Flows](flows.md#counts-the-clipboard-a-notification-and-an-audit) has every option of the step.
+A team that would fail CI only on a new finding keeps a baseline in place of a `max=`: the findings it accepted go into `.appdyno/a11y-baseline.json` with `--update-baselines`, and the step fails on a new one alone. [Accessibility baseline](accessibility-baseline.md) has the steps. [Flows](../reference/flow-files.md#steps-that-look-and-wait) has every option of the step.
 
 ## An issue's rule is appdyno's own
 

@@ -1,6 +1,8 @@
-# Library
+# TypeScript library: drive a device and run flows from code
 
 [Türkçe](library.tr.md)
+
+Call every tool, replay flows and write device tests from TypeScript.
 
 `appdyno` exports three functions, `connect`, `runTests` and `poolStatus`; a second entry point, `appdyno/device`, gives the device itself, and is described at the end of this page. The object `connect` returns calls any tool by name, with its arguments and its answer typed from the tool's own schema, and replays flows. A refused call throws, with `code`, `hint` and `dispatched`. The types stand alone: a project needs nothing else installed, zod included.
 
@@ -38,7 +40,7 @@ export async function drive(flow: string, log: (line: string) => void) {
 
 `close` puts back what the tools changed on the device, as the end of a session does, and lets the device go. It answers `{ cleanup }`: what it could not put back, a line each, empty where all went back; each line is also written to stderr. It does not reject for them, so a `finally` that closes stays as it was.
 
-`replay` answers `passed`, `steps`, and the `failure` that ended them. A flow with a [setup or a teardown](../guides/flows.md#setup-and-teardown) also has `setup` and `teardown`, the second with the teardown's `steps` and each step of it that `failed`. `passed` is `false` when the teardown failed, even if every step of the flow passed, as `appdyno test` exits 1 for it: `teardownFailed` is then `true` and `failure` is absent, so check `passed`, and read `teardownFailed` to tell the two apart. A step has `n`, `step` (its line, never a value), `ms`, `settledMs` and, where it is the other platform's, `skipped`; a failure has `n`, `step`, `message`, `code`, `hint` and `phase`, `setup` or `teardown` where it is not the flow's own. `passed` is also `false` where the mock rules the flow's steps added could not be taken out after them: `cleanup` then says why.
+`replay` answers `passed`, `steps`, and the `failure` that ended them. A flow with a [setup or a teardown](flow-files.md#setup-and-teardown) also has `setup` and `teardown`, the second with the teardown's `steps` and each step of it that `failed`. `passed` is `false` when the teardown failed, even if every step of the flow passed, as `appdyno test` exits 1 for it: `teardownFailed` is then `true` and `failure` is absent, so check `passed`, and read `teardownFailed` to tell the two apart. A step has `n`, `step` (its line, never a value), `ms`, `settledMs` and, where it is the other platform's, `skipped`; a failure has `n`, `step`, `message`, `code`, `hint` and `phase`, `setup` or `teardown` where it is not the flow's own. `passed` is also `false` where the mock rules the flow's steps added could not be taken out after them: `cleanup` then says why.
 
 An `AbortSignal` stops a call: `tool` takes `{ signal }` as its third argument, of the type `CallOptions`, and `replay` takes `signal` among its options. `signal` is of the type `StopSignal`, what a call needs of an `AbortSignal`, so the types need no library that declares one. What a server does when its client cancels a call happens here, down to the device's own wait. The stopped call rejects with the code `CANCELLED`. Its `dispatched` is `false` when the call was stopped before it began, or while it waited for the action before it, so nothing reached the device, and `'unknown'` once its action had left for the device, which may have made the touch: read the screen before trying again. A stopped `replay` rejects the same way, with `dispatched` `true` once a step was done, a setup's too, and `'unknown'` while one had begun.
 
@@ -50,7 +52,7 @@ A tool takes here the arguments it takes over MCP and on the command line: `devi
 
 ## Test runs
 
-`runTests` runs flow files on devices as `appdyno test` does and leaves the same folder, `appdyno-artifacts` unless `artifacts` names another: `run.json`, `verdict.txt`, `index.html`, `junit.xml`, `pr.md` and what each failure left, as [A run's report](../guides/flows.md#a-runs-report) says. It answers with the record, of the type `RunRecord`: the `verdict` and `why`, and for each case its `outcome`, its `attempts` with each failure's step and files, and `rerun`, the command that runs that file alone. A run that failed answers with a record whose `verdict` is `FAIL`; it throws only when it cannot begin, as for a folder that holds no flow. It runs a flow's `prepare` commands and the project's `cleanup`, and clears an app's data for a `fresh clear`, with nothing asked, as `appdyno test` does, since the program that calls it is the person's own. It takes `connect`'s options but `device`, and `devices`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` and `timings`, as `appdyno test` takes `--device`, `--tag` and its other flags; `log` is given each line the command would print. [The Vitest example](../examples/vitest/README.md) runs it beside tests that open the device in a fixture.
+`runTests` runs flow files on devices as `appdyno test` does and leaves the same folder, `appdyno-artifacts` unless `artifacts` names another: `run.json`, `verdict.txt`, `index.html`, `junit.xml`, `pr.md` and what each failure left, as [A run's report](flow-runs.md#what-a-run-leaves) says. It answers with the record, of the type `RunRecord`: the `verdict` and `why`, and for each case its `outcome`, its `attempts` with each failure's step and files, and `rerun`, the command that runs that file alone. A run that failed answers with a record whose `verdict` is `FAIL`; it throws only when it cannot begin, as for a folder that holds no flow. It runs a flow's `prepare` commands and the project's `cleanup`, and clears an app's data for a `fresh clear`, with nothing asked, as `appdyno test` does, since the program that calls it is the person's own. It takes `connect`'s options but `device`, and `devices`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` and `timings`, as `appdyno test` takes `--device`, `--tag` and its other flags; `log` is given each line the command would print. [The Vitest example](../examples/vitest/README.md) runs it beside tests that open the device in a fixture.
 
 ```ts
 import { runTests, type RunRecord } from 'appdyno';
@@ -64,7 +66,7 @@ export async function check(folder: string, artifacts: string, log: (line: strin
 }
 ```
 
-`poolStatus` answers what `appdyno pool status --json` prints: each device of [the pool](../guides/flows.md#the-pool), running or stopped and who holds it, who waits in line for one, and this Mac's free memory, load and cores.
+`poolStatus` answers what `appdyno pool status --json` prints: each device of [the pool](flow-runs.md#the-pool), running or stopped and who holds it, who waits in line for one, and this Mac's free memory, load and cores.
 
 ## The device itself
 

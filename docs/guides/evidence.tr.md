@@ -1,14 +1,14 @@
-# Kanıt
+# Kanıt: videolar, raporlar, görsel ve tasarım karşılaştırmaları
 
 [English](evidence.md)
 
-Bir ajanın ne olduğunu göstermek için geride bırakabildikleri ve bunun bir uygulamanın içinde nasıl göründüğü.
+Bir insanın bakabileceği bir şey bırakın: bir video, her adımın raporu, tek bir zaman çizelgesi ya da neyin değiştiğini gösteren bir resim.
 
 ## Video
 
 `record_session`, `kind` olarak `video` ve `action` olarak `start` (`file`, `maxSeconds`, varsayılan 1.800) ve `stop` alır; cihaz başına bir kayıt. Kayıt,
 onu başlatan süreçten uzun yaşar; bu yüzden `appdyno record-session video start` ve `appdyno record-session video stop` iki ayrı komut olarak çalışır. Bir oturumun
-sonu, oturumun çalışır bıraktığı bir kaydı durdurur. `appdyno test --video` bir çalıştırmanın her dosyasını kaydeder: bkz. [Bir çalıştırmanın raporu](flows.tr.md#bir-çalıştırmanın-raporu).
+sonu, oturumun çalışır bıraktığı bir kaydı durdurur. `appdyno test --video` bir çalıştırmanın her dosyasını kaydeder: bkz. [Bir çalıştırmanın raporu](../reference/flow-runs.tr.md#bir-çalıştırma-ne-bırakır).
 
 Bir kayıt çalışırken gelen bir `start` `DEVICE_CLAIMED` ile reddedilir ve ipucu o kaydın nasıl bittiğini söyler. Kendiliğinden, `maxSeconds`'ında ya da kaydedicisi gidince biten bir kayıt hiçbir şeyi tutmaz: sonraki `start` onun dosyasını `stop`'un yapacağı gibi saklar ve yanıtı kaydın ne zaman bittiğini ve dosyanın nerede olduğunu söyler. Bir timeline'ın ya da flight recorder'ın başlangıcı da aynısını yapar; onlarınki ise onlar çalıştıkça reddedilir. `appdyno test --video` da böyle birini saklar, sonra denemelerini kaydeder; hâlâ çalışan birine dokunmaz ve hiçbirini kaydetmez.
 

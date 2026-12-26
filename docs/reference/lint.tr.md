@@ -1,4 +1,4 @@
-# Sıkı lint
+# Sıkı lint: kod tipe dayalı kuralları nasıl karşılar
 
 [English](lint.md)
 

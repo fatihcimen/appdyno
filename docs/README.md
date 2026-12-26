@@ -6,35 +6,51 @@ appdyno lets a coding agent drive, test and measure iOS and Android apps from yo
 
 New here? The [quick start](quick-start.md) takes five minutes: your agent taps through an app in an iOS simulator. Then find the crash in [the shop example](examples/shop/README.md).
 
+An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by its words.
+
 ## Set up
 
-| page                                              | read it to                                        |
-| ------------------------------------------------- | ------------------------------------------------- |
-| [Quick start](quick-start.md)                     | get from nothing to a first tap, in five minutes  |
-| [Connecting a client](guides/clients.md)          | join appdyno to the app you talk to your agent in |
-| [An iOS simulator](guides/ios-simulator.md)       | get a simulator ready                             |
-| [An Android emulator](guides/android-emulator.md) | get an emulator ready                             |
-| [A real iPhone](guides/iphone.md)                 | get an iPhone ready, signing included             |
-| [A real Android phone](guides/android-phone.md)   | get a phone ready, on a cable or over Wi-Fi       |
+| page                                              | read it to                                                             |
+| ------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Quick start](quick-start.md)                     | get from nothing to a first tap, in five minutes                       |
+| [Connecting a client](guides/clients.md)          | add appdyno to the app you talk to your agent in                       |
+| [The Mac app](guides/mac-app.md)                  | add clients with a click and see devices in a window, with no terminal |
+| [An iOS simulator](guides/ios-simulator.md)       | get a simulator ready                                                  |
+| [An Android emulator](guides/android-emulator.md) | get an emulator ready                                                  |
+| [A real iPhone](guides/iphone.md)                 | get an iPhone ready, signing included                                  |
+| [A real Android phone](guides/android-phone.md)   | get a phone ready, on a cable or over Wi-Fi                            |
+| [Linux](guides/linux.md)                          | drive an Android emulator from Linux                                   |
+| [Updating](guides/updating.md)                    | move to the latest release                                             |
 
 ## Do a task
 
-| page                                                       | read it to                                                                 |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Flows](guides/flows.md)                                   | record what an agent did, replay it with no model, run it in CI            |
-| [Evidence](guides/evidence.md)                             | leave a video, a report or a visual diff behind                            |
-| [Measuring performance](guides/performance.md)             | find out whether the app got slower, and stop a pull request that slows it |
-| [Accessibility baseline](guides/accessibility-baseline.md) | fail CI only on new accessibility findings                                 |
+| page                                                       | read it to                                                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| [Troubleshooting](guides/troubleshooting.md)               | find the way out of an error message                       |
+| [Debugging a failure](guides/debugging.md)                 | find out why the app crashed, froze or went wrong          |
+| [Network debugging](guides/network.md)                     | catch a failed request, compare two, mock an answer        |
+| [Breaking the network](guides/network-faults.md)           | see what the app does with a server error or no connection |
+| [Flows](guides/flows.md)                                   | record what an agent did, and replay it as a test          |
+| [Tests in GitHub Actions](guides/flows-ci.md)              | run flows on every pull request                            |
+| [Measuring performance](guides/performance.md)             | find out whether the app got slower                        |
+| [Accessibility baseline](guides/accessibility-baseline.md) | fail CI only on new accessibility findings                 |
+| [Evidence](guides/evidence.md)                             | leave a video, a report or a visual diff behind            |
+| [Goals](guides/goals.md)                                   | let appdyno plan the calls of a whole task                 |
+| [React Native apps](guides/react-native.md)                | use testIDs, the JS console and reload                     |
+| [Flutter apps](guides/flutter.md)                          | use semantics, and see the widget behind an element        |
 
 ## Look it up
 
-| page                                          | what it holds                                         |
-| --------------------------------------------- | ----------------------------------------------------- |
-| [Tools](reference/tools.md)                   | every tool, its inputs, and what each platform can do |
-| [Command line](reference/cli.md)              | every command, and the server's flags and variables   |
-| [Library](reference/library.md)               | driving a device from TypeScript                      |
-| [The window and the hub](reference/mirror.md) | every control and pane of the live window             |
-| [Performance](reference/perf.md)              | what each measure reads, and how the gate decides     |
+| page                                          | what it holds                                            |
+| --------------------------------------------- | -------------------------------------------------------- |
+| [Tools](reference/tools.md)                   | every tool, its inputs, and what each platform can do    |
+| [Command line](reference/cli.md)              | every command, and the server's flags and variables      |
+| [Flow files](reference/flow-files.md)         | every step, option and check of a `.flow`                |
+| [A flow's network](reference/flow-network.md) | mock rules, recordings, scenarios and faults             |
+| [appdyno test](reference/flow-runs.md)        | reports, exit codes, retries, shards, lanes and the pool |
+| [Library](reference/library.md)               | driving a device from TypeScript                         |
+| [The window and the hub](reference/mirror.md) | every control and pane of the live window                |
+| [Performance](reference/perf.md)              | what each measure reads, and how the gate decides        |
 
 ## Examples
 
