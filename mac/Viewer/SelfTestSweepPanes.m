@@ -1,9 +1,9 @@
 // The Inspector's Apps, Logs, Data and Accessibility panes in the states a person meets past the first one each shows:
-// the apps awaited and a filter that finds none; the app's first line awaited and a search that counts; a search of
-// the app's data that finds nothing, a key that a write would quit the app for, and a table's rows under their columns;
-// the log and the data at Large text; findings with their chips, a check with settings under way with its Stop, and
-// what Check With Settings… and Update Baseline… ask first. Each is looked at as the sweep looks at a surface, in a
-// window of its own, so that the sweep's own pictures of the panes stand as they were.
+// the apps awaited, one chosen with what is done to it, and a filter that finds none; the app's first line awaited and a
+// search that counts; a search of the app's data that finds nothing, a key that a write would quit the app for, and a
+// table's rows under their columns; the log and the data at Large text; findings with their chips, a check with settings
+// under way with its Stop, and what Check With Settings… and Update Baseline… ask first. Each is looked at as the sweep
+// looks at a surface, in a window of its own, so that the sweep's own pictures of the panes stand as they were.
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "Choices.h"
@@ -29,6 +29,9 @@ static void appsStates(MVWindow *window, NSSize size) {
   [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture",
                                             @"name": @"appdyno fixture",
                                             @"own": @YES}]}];
+  NSScrollView *list = [window.inspector.apps valueForKey:@"_apps"];
+  [(NSTableView *)list.documentView selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+  MVSweepLook(window.nsWindow, @"window: apps, one chosen");
   typed([window.inspector.apps valueForKey:@"_filter"], @"Shop Preview Build");
   MVSweepLook(window.nsWindow, @"window: apps, no app matches");
 }
