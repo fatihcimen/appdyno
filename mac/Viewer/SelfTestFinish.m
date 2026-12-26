@@ -3,6 +3,7 @@
 #import "SelfTestFinish.h"
 #import "Choices.h"
 #import "List.h"
+#import "Network.h"
 #import "Place.h"
 #import "Window.h"
 #import "WindowParts.h"
@@ -175,7 +176,22 @@ static void checkPlate(void) {
   [window close];
 }
 
+/// What a pane says with nothing to list stands in the middle of its room, a little over it, whatever else the pane holds.
+static void checkMiddle(void) {
+  MVNetworkSide *side = [[MVNetworkSide alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
+  MVOffscreenWindow *window = windowOf(side);
+  [window setContentSize:NSMakeSize(288, 700)];
+  side.frame = NSMakeRect(0, 0, 288, 700);
+  [window layoutIfNeeded];
+  NSView *none = [side valueForKey:@"_none"];
+  double middle = NSMidY([none convertRect:none.bounds toView:side]) / 700;
+  if (!side.isFlipped) middle = 1 - middle;
+  MVCheck(@"empty: what the Network pane says with no request stands in the middle of its room", MVStands(none, side) && middle > 0.33 && middle < 0.55, [NSString stringWithFormat:@"%.2f of the way down", middle]);
+  [window orderOut:nil];
+}
+
 void MVCheckFinish(void) {
+  checkMiddle();
   checkPointer();
   checkPlate();
   checkOwnBar();

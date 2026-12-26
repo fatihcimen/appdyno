@@ -234,8 +234,9 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   _window.identifier = @"appdynoSettings";
   _window.releasedWhenClosed = NO;
   _window.offscreen = MVPlaceIsBehind();
-  // the page every other window of the app has, which is a little blue in dark
+  // the page every other window of the app has, which is a little blue in dark, under its bar too
   _window.backgroundColor = MVPageColor();
+  _window.titlebarAppearsTransparent = YES;
   _window.toolbarStyle = NSWindowToolbarStylePreference;
   NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"appdynoSettings"];
   bar.delegate = self;
