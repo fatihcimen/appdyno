@@ -15,6 +15,7 @@ import { compareScans, verdictKey, type LastScan } from './compare.js';
 import type { Words } from './contrast.js';
 import { fixOf } from './fix.js';
 import { anchorsOf, elementKeyOf, findingIds } from './ids.js';
+import { inSentence } from './inline.js';
 import type { Judged } from './judged.js';
 import { drawnOf, originOf, toolkitsOf, type OriginEvidence } from './origin.js';
 import { A11Y_RULES, a11yRuleOf, type A11yRule } from './rules.js';
@@ -83,14 +84,18 @@ const shown = (e: UiElement): e is UiElement & { rect: Rect } =>
   e.visible !== false && !!e.rect && e.rect.width > 0 && e.rect.height > 0;
 
 /**
- * The element an issue is of: the one at its rect, of its kind where two are. None where the issue gives no place or no
- * element is there: a finding is never put on a container that only holds its place.
+ * The element an issue is of: the one at its rect, of its kind where two are, and of its words where those are alike, as
+ * a browser's view around a footnote's link is. None where the issue gives no place or no element is there: a finding is
+ * never put on a container that only holds its place.
  */
 export function elementFor(issue: AuditIssue, els: readonly UiElement[]): number | undefined {
   if (!issue.b) return undefined;
   const r = rectOf(issue.b);
   const at = els.flatMap((e, i) => (e.rect && near(e.rect, r) ? [i] : []));
-  return at.find((i) => els[i]?.type === issue.element?.c) ?? at[0];
+  const { c, t, d } = issue.element ?? {};
+  const alike = at.filter((i) => els[i]?.type === c);
+  const says = (i: number) => (t ? els[i]?.text === t : !!d && els[i]?.label === d);
+  return alike.find(says) ?? alike[0] ?? at[0];
 }
 
 /**
@@ -209,6 +214,7 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
       ...(tap && { rect: inUnit(tap) }),
       unit: ctx.unit,
       others: others(i),
+      inSentence: () => i !== undefined && inSentence(els, i),
       slack: 1 / ctx.scale,
     });
     if (out === 'passed') return [];

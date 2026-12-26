@@ -97,6 +97,8 @@ Bir AA standardında kaçırılan bir AAA ölçütü `advisory` diye adlandırı
 
 Bir bulgunun `rule` alanı, bu tablodaki gibi, kuralının kimliğidir; iOS'un kendi denetiminin bir bulgusunda `apple:` ve denetimin türü vardır: `apple:hitRegion`. O denetimin dokunmak için fazla küçük bulduğu, ağacın ise dokunulabilir göstermediği bir öğe, bir cümlenin kendi metni gibi, bir insanın kararına kalır.
 
+Bir cümlenin içindeki küçük bir bağlantı da iki platformda bir insanın kararına kalır: boyunu içinde durduğu satır belirler ve 2.5.8 bunu satır içi (inline) diye dışarıda tutar. Ağaç böyle bir bağlantıyı web sayfasında yanında aynı paragraftan bir metin durduğunda, uygulamada ise onu tutan metnin sözcükleri bağlantınınkinden çok olduğunda gösterir. Tek başına duran bir bağlantı, bir listedeki ya da yalnızca bir sayının yanındaki gibi, boyuna göre değerlendirilir.
+
 iOS'ta sistemin kendi denetimi de çalışır ve bulguları listeye katılır. `scan.json` içinde, bir kuralın sınayıp aykırı bir şey bulmadığı ölçüt daha fazla sınama gerektiğini söyler: geçtiği hiçbir zaman iddia edilmez.
 
 ## Bir kontrast bulgusu ne kadar emindir
