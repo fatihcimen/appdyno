@@ -424,13 +424,16 @@ export class CloudDevice extends DeviceActions implements Device {
 }
 
 /** Reads that take in a keyboard and a system alert, and wait little for an app that never rests. */
+/** What lies deeper than `snapshotMaxDepth` is left out with no word of it: at 70 and 50, unless asked for more. */
 const SETTINGS: Record<Platform, Record<string, unknown>> = {
   // https://github.com/appium/appium-uiautomator2-driver/tree/master/docs/reference (settings)
-  android: { enableMultiWindows: true, waitForIdleTimeout: 500 },
+  android: { enableMultiWindows: true, waitForIdleTimeout: 500, snapshotMaxDepth: 128 },
   // https://appium.github.io/appium-xcuitest-driver/latest/reference/settings/
   ios: {
     respectSystemAlerts: true,
     waitForIdleTimeout: 1,
+    // the most that XCTest gives
+    snapshotMaxDepth: 62,
     // each costs a question an element, and a long screen seconds
     pageSourceExcludedAttributes: 'visible,accessible',
   },
