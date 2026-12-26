@@ -225,3 +225,22 @@ void MVCheckApprovalFed(MVWindow *window) {
   MVPump(0.2);
   MVCheck(@"approval: fed questions with a key missing or of another type, the window stays up and asks the next that is right, alone", fed > 60 && sheets == 1 && deny && !window.nsWindow.attachedSheet, [NSString stringWithFormat:@"%lu fed; %lu sheets", (unsigned long)fed, (unsigned long)sheets]);
 }
+
+void MVCheckRunSheetFed(NSWindow *window) {
+  NSDictionary *right = @{@"devices": @[@{@"platform": @"ios"}, @{@"platform": @"android"}],
+                          @"running": @[@{@"serial": @"emulator-5554", @"name": @"Pixel 9"}]};
+  MVRunSheet *sheet = [MVRunSheet new];
+  __block NSDictionary *asked;
+  NSUInteger fed = feed(right, ^(NSDictionary *pool) {
+    [[MVRunSheet new] askIn:window folder:@"/flows" pool:pool done:^(__unused NSDictionary *what){}];
+    [window endSheet:window.attachedSheet];
+  });
+  [sheet askIn:window
+        folder:@"/flows"
+          pool:right
+          done:^(NSDictionary *what) {
+            asked = what;
+          }];
+  [(NSButton *)MVFindControl(window.attachedSheet.contentView, @"runSheetStart") performClick:nil];
+  MVCheck(@"lanes: the sheet fed a pool with a key missing or of another type stays up, and asks for the next that is right", fed > 100 && [asked isEqual:@{@"name": @"lanes", @"folder": @"/flows", @"devices": @"pool:ios:1"}], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, asked]);
+}

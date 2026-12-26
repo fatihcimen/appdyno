@@ -534,7 +534,7 @@ describe('the table of words', () => {
       'PoolLanes.swift',
       'PoolPane.swift',
       'PoolTold.swift',
-      'RunSheet.m',
+      'RunSheet.swift',
     ].flatMap((file) =>
       [...source(file).matchAll(/@"([A-Z][^"]* [^"]*)"/g)]
         .map((m) => must(m[1], 'a sentence'))

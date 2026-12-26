@@ -290,6 +290,7 @@ NS_SWIFT_UI_ACTOR
 @end
 
 /// The sheet a run in lanes starts from: what it asks is given to `done`, once, if it is not cancelled.
+NS_SWIFT_UI_ACTOR
 @interface MVRunSheet : NSObject
 - (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
 @end

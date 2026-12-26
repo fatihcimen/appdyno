@@ -274,6 +274,7 @@ static void checkSheet(MVHub *hub, MVToolsPane *tools) {
   [hub showClients:@{@"run": @{@"name": @"lanes", @"code": @3, @"count": @{@"passed": @1, @"failed": @1, @"all": @2}}}];
   MVPump(0.1);
   MVCheck(@"lanes: what the gate could not decide is said so, and is no failure", [wordsOf(hub) containsString:MVWord(@"Could not judge")] && ![wordsOf(hub) containsString:MVFormat(@"%@ of %@ flows passed.", @[@"1", @"2"])], wordsOf(hub));
+  MVCheckRunSheetFed(window);
 }
 
 static void checkLanes(MVHub *hub, MVToolsPane *tools) {
