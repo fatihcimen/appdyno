@@ -112,6 +112,35 @@ describe('a check of a header that is hidden', () => {
   });
 });
 
+/** A saved file has `•••` where a value was hidden: what stood there is not known, and is no proof of none. */
+describe('a check of a body that has a value hidden', () => {
+  const at = (text: string) => ({
+    headers: { 'Content-Type': JSON_TYPE },
+    type: JSON_TYPE,
+    body: Buffer.from(text),
+  });
+  const { took, check } = capture();
+  took(at('{"user":"Ada","token":"•••","to":["•••"]}'), at('token=•••&n=1'));
+  const why = /could not be looked in whole.*its (request|response) body has a value hidden/;
+
+  it.each(['token=abc', 'token.value=abc', 'to[0]=a@b.test', '4111111111111111', '"token":"abc"'])(
+    'cannot tell of %s in JSON',
+    async (asked) => {
+      expect(await check(asked, { absent: true })).toMatch(why);
+    },
+  );
+
+  it('cannot tell of a field in a form', async () => {
+    expect(await check('response: token=abc', { absent: true })).toMatch(why);
+  });
+
+  it('tells of a value that is not hidden, and of a place that is not there', async () => {
+    expect(await check('user=Grace', { absent: true })).toMatch(/^none: /);
+    expect(await check('to[1]=a@b.test', { absent: true })).toMatch(/^none: /);
+    expect(await check('user=Ada', { count: 1 })).toMatch(/^found 1/);
+  });
+});
+
 /** Protobuf is read as rows of what its bytes print to, each as long as a text is kept. */
 describe('a check of a protobuf body', () => {
   const PROTO = 'application/x-protobuf';
