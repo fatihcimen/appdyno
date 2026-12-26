@@ -40,6 +40,8 @@ export type CloudTrouble = {
   running?: number;
   /** How long a session takes to start. */
   startMs?: number;
+  /** A session begins and nobody hears of it: its connection drops, or a gateway before the service gives up. */
+  unheard?: 'dropped' | 'gateway';
   /** How long the plan takes to say what room it has. */
   roomMs?: number;
   /** The app does not leave its first screen, so that a flow fails. */
@@ -108,6 +110,10 @@ export class FakeCloud {
     const said = allowed
       ? await this.answer(method, path, req, body)
       : { status: 401, body: 'HTTP Basic: Access denied.\n' };
+    if (this.trouble.unheard && method === 'POST' && path.endsWith('/session')) {
+      if (this.trouble.unheard === 'dropped') return void req.socket.destroy();
+      Object.assign(said, { status: 504, body: '504 Gateway Time-out' });
+    }
     const text = typeof said.body === 'string' ? said.body : JSON.stringify(said.body);
     res.writeHead(said.status ?? 200, {
       'content-type': typeof said.body === 'string' ? 'text/plain' : 'application/json',

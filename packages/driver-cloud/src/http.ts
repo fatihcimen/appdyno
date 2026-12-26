@@ -66,6 +66,7 @@ export class CloudHttp {
         'OFFLINE',
         `${name} cannot be reached: ${this.hide(causeOf(e))}`,
         `it is at ${new URL(url).host}: check this machine's network and its proxy`,
+        { cause: e },
       );
     }
   }
@@ -94,6 +95,14 @@ const parsed = (text: string): unknown => {
     return text;
   }
 };
+
+/** Whether a request without an answer may have reached the service: it timed out, or its connection dropped. */
+export const mayHaveGone = (e: unknown): e is DeviceError =>
+  e instanceof DeviceError &&
+  (e.code === 'TIMEOUT' ||
+    /^(ECONNRESET|EPIPE|ETIMEDOUT|UND_ERR_(SOCKET|HEADERS_TIMEOUT|BODY_TIMEOUT))$/.test(
+      String((e.cause as { cause?: { code?: string } } | undefined)?.cause?.code),
+    ));
 
 /** What a failed fetch says of its cause, as `ENOTFOUND`: its own message is only "fetch failed". */
 function causeOf(e: unknown) {
