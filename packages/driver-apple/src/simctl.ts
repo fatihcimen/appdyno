@@ -57,6 +57,8 @@ export type Simulator = {
 };
 
 const HOME_SCREEN = 'com.apple.springboard';
+/** How long the simulator has to forget a process that crashed. */
+const LAUNCH_AGAIN_MS = 1_000;
 
 /** The Mac's list of processes with parents (`ps -o pid=,ppid=,stat=,command=`), a row each. */
 const rowsOf = (processes: string) =>
@@ -375,13 +377,23 @@ export class Simctl {
   }
 
   /** Every launch of an app this tool makes, with what it is held with (`heldLaunch`). */
-  private start(flags: string[], udid: string, bundle: string, own: LaunchOptions) {
+  private async start(flags: string[], udid: string, bundle: string, own: LaunchOptions) {
     const { args, env } = heldLaunch(assertUdid(udid), assertBundle(bundle), own);
     const child = Object.entries(env).map(([k, v]): [string, string] => [`SIMCTL_CHILD_${k}`, v]);
-    return this.exec(['launch', ...flags, udid, bundle, ...args], 60_000, {
-      ...this.env,
-      ...Object.fromEntries(child),
-    });
+    const launch = () =>
+      this.exec(['launch', ...flags, udid, bundle, ...args], 60_000, {
+        ...this.env,
+        ...Object.fromEntries(child),
+      });
+    try {
+      return await launch();
+    } catch (e) {
+      // as the app has only just crashed, the simulator may still name the process that went: nothing was started
+      if (!(e instanceof DeviceError && e.message.includes('did not return a process handle')))
+        throw e;
+      await sleep(LAUNCH_AGAIN_MS);
+      return launch();
+    }
   }
   async terminate(udid: string, bundle: string) {
     await this.exec(['terminate', assertUdid(udid), assertBundle(bundle)], 60_000).catch(
