@@ -1,5 +1,13 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  leanTurns,
+  leanWords,
+  type LEAN_IDS,
+  type LeanAsk,
+  type LeanFeature,
+  type LeanState,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Adb } from './adb.js';
 import { apiOfAvd } from './emulator-fetch.js';
@@ -7,28 +15,84 @@ import { commandLines, qemuOn } from './emulator-processes.js';
 import { emulatorRuns } from './emulator-runs.js';
 
 /**
- * The flags an AVD made lean starts with beside its own, by the API of its image, and the RAM it was measured at; an
- * API not here starts as any AVD does. Measured on emulator 37.2.12 on a Mac with Apple silicon, API 36 with Google
- * APIs, its feature suites passing so: `-lowram` keeps the AVD's own 2048 MB, which the emulator raises to 2560
- * otherwise, so this Mac holds 512 MB less for it, and the guest sees nothing else of it but `dalvik.vm.heapsize` 512m
- * for 576m; `-no-audio` opens no CoreAudio stream, by which a stalled coreaudiod ended an emulator as a call rang;
- * `-no-window` draws no window of its own, as appdyno's shows its picture by the emulator's gRPC. API 37, whose emulator
- * raises 2048 MB to 4096, at 3072 so: this Mac holds 0.7 to 0.9 GB less for it at the same idle CPU, and its feature
- * suites passed with no process ended for low memory, where at 2048 its system ended 16. An API 37 AVD with less, as
- * Android Studio and avdmanager make one, starts at 3072 by `-memory` (`lifts`), its config left alone: the emulator
- * raises it past that otherwise. API 34 and 35 had no feature suite run so.
+ * The RAM an AVD made lean was measured at, by the API of its image; an API not here starts as any AVD does. Measured on
+ * emulator 37.2.12 on a Mac with Apple silicon, API 36 with Google APIs, its feature suites passing so with every feature
+ * below off: `-lowram` keeps the AVD's own 2048 MB, which the emulator raises to 2560 otherwise, so this Mac holds 512 MB
+ * less for it, and the guest sees nothing else of it but `dalvik.vm.heapsize` 512m for 576m. API 37, whose emulator raises
+ * 2048 MB to 4096, at 3072 so: this Mac holds 0.7 to 0.9 GB less for it at the same idle CPU, and its feature suites passed
+ * with no process ended for low memory, where at 2048 its system ended 16. An API 37 AVD with less, as Android Studio and
+ * avdmanager make one, starts at 3072 by `-memory` (`lifts`), its config left alone: the emulator raises it past that
+ * otherwise. API 34 and 35 had no feature suite run so.
  */
-type Profile = { ram: number; flags: readonly string[]; lifts?: true };
+type Profile = { ram: number; lifts?: true };
 export const LEAN_PROFILES: Readonly<Partial<Record<number, Profile>>> = {
-  36: { ram: 2048, flags: ['-lowram', '-no-audio', '-no-window'] },
-  37: { ram: 3072, flags: ['-lowram', '-no-audio', '-no-window'], lifts: true },
+  36: { ram: 2048 },
+  37: { ram: 3072, lifts: true },
 };
 
-/** The file in an AVD's folder that says appdyno starts it lean: only that it is there is read, never what it says. */
+type Feature = LeanFeature & { id: (typeof LEAN_IDS.emulator)[number]; flag: string };
+
+/**
+ * What a lean emulator does without, each by the flag that takes it: `-lowram`, the RAM the emulator adds; `-no-audio`, as
+ * a stalled coreaudiod ended an emulator as a call rang, its stream open; `-no-window`, as appdyno's window shows its
+ * picture by the emulator's gRPC. No other flag was shown both safe and worth it.
+ */
+const FEATURES: readonly Feature[] = [
+  {
+    id: 'memory',
+    flag: '-lowram',
+    name: 'Full memory',
+    stops:
+      'an app comes back from the background later (about 190 ms, not 100, on API 36), and Android keeps fewer apps there',
+    saves: 'memory',
+    measured: '512 MB less on API 36, 0.7 to 0.9 GB less on API 37',
+  },
+  {
+    id: 'sound',
+    flag: '-no-audio',
+    name: 'Sound',
+    stops: 'nothing the device plays is heard on this Mac',
+    saves: 'unmeasured',
+  },
+  {
+    id: 'window',
+    flag: '-no-window',
+    name: 'Window of its own',
+    stops: "only appdyno's window shows the device, and it shares no clipboard with this Mac",
+    saves: 'unmeasured',
+  },
+];
+
+/** The features as a person knows them, for a new one. */
+export const AVD_FEATURES: readonly LeanFeature[] = FEATURES.map(({ flag: _, ...f }) => f);
+
+/**
+ * The file in an AVD's folder that says appdyno starts it lean: that it is there says every feature is off, but those a
+ * line of it names, as `on: sound`. An earlier appdyno wrote no such line, and reads none.
+ */
 const MARK = 'appdyno-lean';
 const SAYS = `appdyno starts this AVD lean while this file is here: appdyno emulator lean <avd> --undo removes it\n`;
 const AVD_NAME = /^[\w.-]+$/;
 const markOf = (avds: string, avd: string) => join(avds, `${avd}.avd`, MARK);
+
+/** The features off as appdyno starts an AVD next, by its mark. */
+function offIn(avds: string, avd: string): Feature[] {
+  const mark = markOf(avds, avd);
+  if (!existsSync(mark)) return [];
+  const on = leanWords(/^on: (.*)$/m.exec(readFileSync(mark, 'utf8'))?.[1] ?? '');
+  return FEATURES.filter((f) => !on.includes(f.id));
+}
+
+/** The mark that has these off, and none where all are on. */
+function writeMark(avds: string, avd: string, off: Feature[]) {
+  const mark = markOf(avds, avd);
+  if (!off.length) {
+    rmSync(mark, { force: true });
+    return;
+  }
+  const on = FEATURES.filter((f) => !off.includes(f)).map((f) => f.id);
+  writeFileSync(mark, `${SAYS}${on.length ? `on: ${on.join(', ')}\n` : ''}`);
+}
 
 const configOf = (avds: string, avd: string) => {
   try {
@@ -48,42 +112,56 @@ const ramOf = (config: string) => {
   return n ? Number(n) * (unit?.toUpperCase() === 'G' ? 1024 : 1) : undefined;
 };
 
-/** The profile an AVD would start lean with, or why it has none: its API has none yet, or its RAM is not the one measured. */
-function profileOf(config: string): { flags: readonly string[] } | { why: string } {
+/**
+ * The flags an AVD would start with to have these features off, or why it cannot: its API has no profile yet, or its RAM is
+ * not the one measured, which its memory alone needs.
+ */
+function flagsFor(
+  config: string,
+  off: Feature[],
+): { flags: string[] } | { why: string; hint?: string } {
   const api = apiOfAvd(config);
   const profile = api === undefined ? undefined : LEAN_PROFILES[api];
   if (!profile) return { why: `API ${String(api ?? 'unknown')} has no lean profile yet` };
+  const flags = off.map((f) => f.flag);
+  if (!off.some((f) => f.id === 'memory')) return { flags };
   const ram = ramOf(config);
   if (ram !== undefined && profile.lifts && ram < profile.ram)
-    return { flags: ['-memory', String(profile.ram), ...profile.flags] };
+    return { flags: ['-memory', String(profile.ram), ...flags] };
   if (ram !== profile.ram)
     return {
       why: `its RAM is ${String(ram ?? 'unknown')} MB, and API ${String(api)} was measured lean at ${String(profile.ram)} MB`,
+      hint: 'with memory kept on it is started with the RAM it has',
     };
-  return profile;
+  return { flags };
 }
 
-/** The flags an AVD starts with beside its own: those of its profile where it was made lean and still has one. */
+/** The flags an AVD starts with beside its own: those of what is off in it, while its profile still holds. */
 export function leanStart(avds: string, avd: string) {
-  if (!existsSync(markOf(avds, avd))) return undefined;
-  const profile = profileOf(configOf(avds, avd) ?? '');
-  return 'flags' in profile ? profile.flags : undefined;
-}
-
-/** An AVD just made, marked lean where its profile allows and `full` was not asked; what it says of how it was made. */
-export function madeLean(avds: string, avd: string, full: boolean) {
-  if (full) return undefined;
-  const profile = profileOf(configOf(avds, avd) ?? '');
-  if ('why' in profile) return `made full: ${profile.why}`;
-  writeFileSync(markOf(avds, avd), SAYS);
-  return `made lean: it starts with ${profile.flags.join(' ')} (appdyno emulator lean ${avd} --undo starts it as before)`;
+  const off = offIn(avds, avd);
+  if (!off.length) return undefined;
+  const lean = flagsFor(configOf(avds, avd) ?? '', off);
+  return 'flags' in lean ? lean.flags : undefined;
 }
 
 /**
- * Marks an AVD lean, a person's too, or takes the mark off (`undo`): the file in its folder alone, nothing on the
- * device. `why`: it could not be lean, and nothing changed.
+ * An AVD just made, marked lean where its profile allows, but for what is kept; `keep` undefined: a full one was asked. What
+ * it says of how it was made.
  */
-export function setAvdLean(avds: string, avd: string, undo = false) {
+export function madeLean(avds: string, avd: string, keep?: readonly string[]) {
+  if (!keep) return undefined;
+  const change = setAvdLean(avds, avd, { keep });
+  if (change.why !== undefined) return `made full: ${change.why}`;
+  if (!change.flags?.length) return 'made full: every feature is kept on';
+  const but = keep.length ? ` but for ${keep.join(', ')}` : '';
+  return `made lean${but}: it starts with ${change.flags.join(' ')} (appdyno emulator lean ${avd} --undo starts it as before)`;
+}
+
+/** Whether an AVD's API has a lean profile, so that its features may be off; false too for one not here. */
+export const canBeLean = (avds: string, avd: string) =>
+  'flags' in flagsFor(configOf(avds, avd) ?? '', []);
+
+const configNamed = (avds: string, avd: string) => {
   const config = AVD_NAME.test(avd) ? configOf(avds, avd) : undefined;
   if (config === undefined)
     throw new DeviceError(
@@ -91,16 +169,54 @@ export function setAvdLean(avds: string, avd: string, undo = false) {
       `no AVD ${avd} in ${avds}`,
       'emulator -list-avds lists them',
     );
-  const mark = markOf(avds, avd);
-  const was = existsSync(mark);
-  if (undo) {
-    rmSync(mark, { force: true });
-    return { changed: was };
-  }
-  const profile = profileOf(config);
-  if ('why' in profile) return { changed: false, why: profile.why };
-  if (!was) writeFileSync(mark, SAYS);
-  return { changed: !was, flags: profile.flags };
+  return config;
+};
+
+/**
+ * Turns the features of an AVD off or on again as asked (every one off, where nothing is), a person's too: the file in its
+ * folder alone, nothing on the device. `flags`: what it starts with then; `why`: it could not, and nothing changed.
+ */
+export function setAvdLean(
+  avds: string,
+  avd: string,
+  ask: LeanAsk = { keep: [] },
+): { changed: boolean; flags?: string[]; why?: string; hint?: string } {
+  const turns = leanTurns('emulator', ask);
+  const config = configNamed(avds, avd);
+  const was = offIn(avds, avd);
+  const off = FEATURES.filter(
+    (f) => (turns.get(f.id) ?? (was.includes(f) ? 'off' : 'on')) === 'off',
+  );
+  const lean = off.length ? flagsFor(config, off) : { flags: [] };
+  if ('why' in lean) return { changed: false, ...lean };
+  const changed = off.length !== was.length || off.some((f) => !was.includes(f));
+  if (changed) writeMark(avds, avd, off);
+  return { changed, flags: lean.flags };
+}
+
+/**
+ * The features of an AVD as appdyno starts it next, by its mark; `line`, the command line of its QEMU where it runs, says
+ * which of them it runs the other way until then.
+ */
+export function avdFeatures(avds: string, avd: string, line?: string) {
+  const config = configNamed(avds, avd);
+  const can = flagsFor(config, []);
+  const system = `API ${String(apiOfAvd(config) ?? 'unknown')}`;
+  if ('why' in can) return { system, features: [], why: can.why };
+  const off = offIn(avds, avd);
+  const words = line?.split(/\s+/);
+  return {
+    system,
+    features: FEATURES.map((f, i): LeanState => {
+      const isOff = off.includes(f);
+      const waits = words !== undefined && words.includes(f.flag) !== isOff;
+      return {
+        ...(AVD_FEATURES[i] ?? f),
+        state: isOff ? 'off' : 'on',
+        ...(waits && { waits }),
+      };
+    }),
+  };
 }
 
 /** The RAM an AVD of this system is made with to be lean, by its API: none where it has no lean profile. */
@@ -123,13 +239,19 @@ export function setAvdConfig(avds: string, avd: string, settings: Record<string,
 export const withLean = <S extends { id: string }>(system: S) =>
   leanRam(system.id) === undefined ? system : { ...system, lean: true as const };
 
-/** Whether an emulator's QEMU, by its process line, runs with all of its AVD's lean profile: what it runs as, not its mark. */
+/**
+ * Whether an emulator's QEMU, by its process line, runs lean: with the flags of its AVD's profile that hold its memory, what
+ * it runs as and not its mark. One with no sound or window alone, as a CI's, is no lighter by any measurement.
+ */
 export function startedLean(line: string | undefined, avds: string) {
   const avd = line && /\s-avd (\S+)/.exec(line)?.[1];
   if (!line || !avd) return false;
-  const profile = profileOf(configOf(avds, avd) ?? '');
+  const memory = flagsFor(
+    configOf(avds, avd) ?? '',
+    FEATURES.filter((f) => f.id === 'memory'),
+  );
   const words = line.split(/\s+/);
-  return 'flags' in profile && profile.flags.every((f) => words.includes(f));
+  return 'flags' in memory && memory.flags.every((f) => words.includes(f));
 }
 
 /** Whether an emulator's process, by its pid, was read to run lean: a process keeps the flags it started with. */
