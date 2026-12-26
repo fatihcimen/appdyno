@@ -183,16 +183,17 @@ describe('a server that may touch another app alone', () => {
     expect(next.text).not.toContain('debug_app');
   });
 
-  it.each([{ action: 'detach' }, { action: 'break', at: 'main', app: OTHER }])(
-    'takes no debugger off that one: %j',
-    async (args) => {
-      const { call, lldb, device } = await beside();
-      const r = await call('debug_app', args);
-      expect(r.error).toBe(true);
-      expect(lldb.closed).toBe(0);
-      expect(debugged.read(device.serial)?.app).toBe(APP);
-    },
-  );
+  it.each([
+    { action: 'detach' },
+    { action: 'detach', app: OTHER },
+    { action: 'break', at: 'main', app: OTHER },
+  ])('takes no debugger off that one: %j', async (args) => {
+    const { call, lldb, device } = await beside();
+    const r = await call('debug_app', args);
+    expect(r.error).toBe(true);
+    expect(lldb.closed).toBe(0);
+    expect(debugged.read(device.serial)?.app).toBe(APP);
+  });
 
   it('leaves its end for the command line to be told', async () => {
     const { call, command, lldb, held } = await beside();

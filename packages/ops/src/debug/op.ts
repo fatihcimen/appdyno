@@ -49,7 +49,7 @@ export function debugOps(ctx: ServerContext) {
         return debug.ask(ask);
       }
       case 'detach': {
-        const was = await letGo(serial);
+        const was = await letGo(serial, app);
         return {
           done: was ? `the debugger let ${was} go: it runs on` : 'no app is debugged here',
           lines: [],
