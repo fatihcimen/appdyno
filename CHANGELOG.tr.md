@@ -42,7 +42,7 @@
 
 ### Değişenler
 
-- Araç listesi 28 aracın hepsiyle 32.723 karakter; 46.690'dı. Yaklaşık 11.300 yerine 7.900 token tutuyor. Her araç yine ne zaman kullanılacağını, ne zaman başka bir aracın kullanılacağını, neyi değiştirdiğini ve ne döndürdüğünü söylüyor. Bir argümanın tam açıklaması `appdyno <command> --help` çıktısında ve yanlış biçimde verilen argümanın reddinde duruyor. Hiçbir ad, argüman ya da değer değişmedi.
+- Araç listesi 28 aracın hepsiyle 35.499 karakter; 46.690'dı. Yaklaşık 11.300 yerine 8.500 token tutuyor. Her araç yine ne zaman kullanılacağını, ne zaman başka bir aracın kullanılacağını, neyi değiştirdiğini ve ne döndürdüğünü, her argüman da adının söylemediğini söylüyor. Bir argümanın tam açıklaması `appdyno <command> --help` çıktısında ve yanlış biçimde verilen argümanın reddinde duruyor. Hiçbir ad, argüman ya da değer değişmedi.
 - Süzgeçsiz bir `capture_network` `read`, bir MCP istemcisine veri olarak en yeni 50 isteği ya da `limit`'in istediği kadarını veriyor. 200 istek veriyordu; bu, hepsini anlatan 380 token'lık metnin yanında yaklaşık 11.700 token demekti. `limit: 200` onları eskisi gibi veriyor.
 - Bir işlemin yanıtındaki `screen changed` satırı, bir öğenin nasıl yazıldığını artık yinelemiyor. Bunu, farkın alındığı bütün ekran söylüyor.
 - Ağ listesi bir isteği, bitişinden sonra yaklaşık çeyrek saniye içinde gösteriyor, duraklatılanı da. Liste 3 s'de bir, duraklatan bir kural varken saniyede bir okunuyordu.

@@ -773,20 +773,20 @@ Bir istemci her oturumda bütün araç listesini okur. `--toolsets` ya da ortam�
 appdyno mcp --toolsets core,network,perf
 ```
 
-Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 32.723 karakterdir.
+Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 35.499 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 11.542 |
-| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.744  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4.715  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 5.624  |
-| `network`  | `capture_network`                                                                                                                                                                               | 2.943  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.210  |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12.561 |
+| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.824  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5.149  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 6.002  |
+| `network`  | `capture_network`                                                                                                                                                                               | 3.116  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.902  |
 
-Listenin tümü, açık `o200k_base` tokenizer'ıyla sayıldığında yaklaşık 7.900 token'dır. Bunun yaklaşık 7.400'ü modele verilir: başlıklar ve ipuçları istemci ve kişi içindir. Bazı istemciler daha azını yükler: önce araçların adlarını ve sunucunun yönergelerini, bir aracın sözlerini ise onu ararken okurlar.
+Listenin tümü, açık `o200k_base` tokenizer'ıyla sayıldığında yaklaşık 8.500 token'dır. Bunun yaklaşık 8.000'i modele verilir: başlıklar ve ipuçları istemci ve kişi içindir. Bazı istemciler daha azını yükler: önce araçların adlarını ve sunucunun yönergelerini, bir aracın sözlerini ise onu ararken okurlar.
 
-Liste, bir argüman için modelin onu seçip doldurmasına yetecek kadarını söyler. Gerisi sorulduğu yerdedir:
+Liste, her argümanın adının söylemediğini birkaç sözcükle söyler. Gerisi sorulduğu yerdedir:
 
 - `appdyno <command> --help` her argümanı tam olarak anlatır.
 - Yanlış biçimde verilen bir argüman, tam açıklamasıyla reddedilir.

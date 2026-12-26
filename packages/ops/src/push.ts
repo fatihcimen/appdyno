@@ -49,7 +49,7 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
       name: 'send_push',
       title: 'Send push notification',
       description:
-        'Send the app a push notification as its server would, by APNs or FCM, to test how it takes one; those it posted: read_logs. Bare, it sends nothing and lists the types this device takes, with their fields. Returns what was sent and the screen after (read).',
+        'Send the app a push notification as its server would, by APNs or FCM, to test how it takes one; those it posted: read_logs. Bare, it sends nothing and lists the types this device takes, with their fields. Returns what was sent and the screen after.',
       words: {
         type: 'alert, background, rich, live_activity, tapped, voip, widgets',
         title: 'its title; a title or body alone is an alert',

@@ -773,20 +773,20 @@ A client reads the whole list of tools in every session. `--toolsets`, or `APPDY
 appdyno mcp --toolsets core,network,perf
 ```
 
-The sizes are characters of the list a client is sent; the whole list is 32,723.
+The sizes are characters of the list a client is sent; the whole list is 35,499.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 11,542 |
-| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,744  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4,715  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 5,624  |
-| `network`  | `capture_network`                                                                                                                                                                               | 2,943  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,210  |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12,561 |
+| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,824  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5,149  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 6,002  |
+| `network`  | `capture_network`                                                                                                                                                                               | 3,116  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,902  |
 
-The whole list is about 7,900 tokens, counted with the open `o200k_base` tokenizer. A model is given about 7,400 of them: titles and hints are for the client and the person. Some clients load less: the tools' names and the server's instructions first, and a tool's words when they look for one.
+The whole list is about 8,500 tokens, counted with the open `o200k_base` tokenizer. A model is given about 8,000 of them: titles and hints are for the client and the person. Some clients load less: the tools' names and the server's instructions first, and a tool's words when they look for one.
 
-The list says of an argument what a model needs to choose and fill it. The rest is said where it is asked for:
+The list says of each argument, in a few words, what its name does not. The rest is said where it is asked for:
 
 - `appdyno <command> --help` has each argument in full.
 - An argument in the wrong form is refused with its full words.

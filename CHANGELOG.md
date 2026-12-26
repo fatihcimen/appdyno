@@ -42,7 +42,7 @@
 
 ### Changed
 
-- The list of tools is 32,723 characters, from 46,690, with all 28 tools in it: about 7,900 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
+- The list of tools is 35,499 characters, from 46,690, with all 28 tools in it: about 8,500 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back, and each argument what its name does not. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
 - A plain `capture_network` `read` gives an MCP client the latest 50 requests as data, or as many as `limit` asks. It gave 200, about 11,700 tokens beside a text of 380 that tells of them all. `limit: 200` gives them as before.
 - The line `screen changed` of an action's answer no longer repeats how an element is written. The whole screen it differs from says it.
 - The Network list shows a request within about a quarter of a second of its end, a held one too. It was read every 3 s, and every second under a rule that pauses.
