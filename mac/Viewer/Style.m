@@ -154,6 +154,19 @@ NSTextField *MVWrappedText(NSString *text, MVStyle style) {
   return field;
 }
 
+NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says) {
+  // what a Mac below 14 has in place of each newer one: a tab, a tile or a menu's item with nothing on it says nothing
+  NSString *older = @{
+    @"cable.connector.slash": @"cable.connector",
+    @"gauge.with.dots.needle.33percent": @"gauge.medium",
+    @"gauge.with.dots.needle.67percent": @"speedometer",
+    @"point.topleft.down.to.point.bottomright.curvepath": @"point.topleft.down.curvedto.point.bottomright.up",
+    @"smartphone": @"candybarphone",
+  }[name];
+  NSImage *now = [NSImage imageWithSystemSymbolName:name accessibilityDescription:says];
+  return now || !older ? now : [NSImage imageWithSystemSymbolName:older accessibilityDescription:says];
+}
+
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight) {
   // the system's shape at a size is the same each time: a list's first show asked it once a row, 0.5 ms of 17
   static NSCache<NSString *, NSImage *> *shapes;
@@ -237,19 +250,6 @@ NSString *_Nullable MVLastAnnounced(void) {
 CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce) {
   if (@available(macOS 14, *)) {
     CASpringAnimation *spring = [[CASpringAnimation alloc] initWithPerceptualDuration:seconds bounce:bounce];
-NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says) {
-  // what a Mac below 14 has in place of each newer one: a tab, a tile or a menu's item with nothing on it says nothing
-  NSString *older = @{
-    @"cable.connector.slash": @"cable.connector",
-    @"gauge.with.dots.needle.33percent": @"gauge.medium",
-    @"gauge.with.dots.needle.67percent": @"speedometer",
-    @"point.topleft.down.to.point.bottomright.curvepath": @"point.topleft.down.curvedto.point.bottomright.up",
-    @"smartphone": @"candybarphone",
-  }[name];
-  NSImage *now = [NSImage imageWithSystemSymbolName:name accessibilityDescription:says];
-  return now || !older ? now : [NSImage imageWithSystemSymbolName:older accessibilityDescription:says];
-}
-
     spring.keyPath = keyPath;
     spring.duration = spring.settlingDuration;
     return spring;
