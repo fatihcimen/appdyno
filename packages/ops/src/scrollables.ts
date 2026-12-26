@@ -1,6 +1,9 @@
-import type { Rect, Screen } from '@appdyno/core';
+import { KEYBOARD_REF, type Rect, type Screen } from '@appdyno/core';
 import type { Point } from '@appdyno/protocol';
 import type { Clean } from './answer-summary.js';
+import { overApp } from './between.js';
+import type { Session } from './session.js';
+import { ToolError } from './tool.js';
 
 /** The scrollables an answer names, of many. */
 const SCROLLABLES_SHOWN = 4;
@@ -48,4 +51,65 @@ export function nothingScrolls(screen: Screen, at: Point, swipes: number, clean:
         said: `${none} moved nothing, and nothing on this screen says it scrolls`,
         hint: 'look for it on another screen; where a part does move under a finger, give x and y on it',
       };
+}
+
+/**
+ * The biggest scrolling container, the one under x,y if given; else the whole window. Sideways, a row across the
+ * page where one says it scrolls, as the page is the bigger and does not move that way. With the keyboard up, the
+ * part above it. `over`: a sheet or a dialog open over the app, all a stroke at a place in it keeps to.
+ */
+export const scrollArea = (
+  screen: Screen,
+  a: { x?: number; y?: number },
+  w: { w: number; h: number },
+  vertical: boolean,
+  over?: Rect,
+) => {
+  const under = (r: { x: number; y: number; width: number; height: number }) =>
+    a.x === undefined ||
+    a.y === undefined ||
+    (a.x >= r.x && a.x <= r.x + r.width && a.y >= r.y && a.y <= r.y + r.height);
+  const boxes = screen.elements
+    .flatMap((e) =>
+      e.scrollable && e.rect && e.visible !== false && under(e.rect) ? [e.rect] : [],
+    )
+    .sort((p, q) => q.width * q.height - p.width * p.height);
+  const row = vertical ? undefined : boxes.findLast((r) => r.width > r.height);
+  const inIt = over && a.x !== undefined && a.y !== undefined && under(over) ? over : undefined;
+  const box = row ?? boxes[0] ?? inIt ?? { x: 0, y: 0, width: w.w, height: w.h };
+  // a stroke that starts on the keyboard moves no list, and may type: the list is what shows above it
+  const k = screen.list.find((e) => e.ref === KEYBOARD_REF)?.rect;
+  return k && box.y < k.y && box.y + box.height > k.y ? { ...box, height: k.y - box.y } : box;
+};
+
+/** Where a finger crosses a box: on the line through the point asked for, as that is what it is to move. */
+export const strokeCentre = (box: Rect, a: { x?: number; y?: number }, vertical: boolean) => ({
+  x: Math.round(vertical && a.x !== undefined ? a.x : box.x + box.width / 2),
+  y: Math.round(!vertical && a.y !== undefined ? a.y : box.y + box.height / 2),
+});
+
+/**
+ * The refusal of swipes that look for `what`, or go a distance, with a sheet or a dialog open over the app in which
+ * nothing says it scrolls: a stroke across the screen begins outside it, which closed a dialog's question unanswered.
+ * None where a place in it is given. `near`: the nearest of what is on it.
+ */
+export function notSwiped(
+  s: Session,
+  screen: Screen,
+  a: { x?: number; y?: number },
+  clean: Clean,
+  what?: string,
+  near = '',
+  /** Swipes that went before it opened. */
+  sent = 0,
+) {
+  if (a.x !== undefined && a.y !== undefined) return undefined;
+  const over = overApp(s, screen, clean);
+  if (!over || screen.elements.some((e) => e.scrollable && e.visible !== false)) return undefined;
+  return new ToolError(
+    `${over}${what ? `${what} not found: ` : ''}nothing in it says it scrolls, so no ${sent > 0 ? 'more swipes were' : 'swipe was'} sent${near}`,
+    'NOT_FOUND',
+    'close it first; where a part of it does move under a finger, give x and y on that',
+    sent > 0,
+  );
 }

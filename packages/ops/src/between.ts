@@ -35,6 +35,9 @@ const isOpen = (o: Overlay, screen: Screen, clean: Clean) => {
   return `${/^[aeiou]/.test(o.kind) ? 'an' : 'a'} ${o.kind} is open over the app${name ? `: ${name}` : ''}`;
 };
 
+/** Where what is open over the app lies; none where nothing is. */
+export const openOver = (s: Session, screen: Screen) => overlayOf(s, screen)?.rect;
+
 /**
  * What the app shows over the rest of its screen, said first where a target was not found there: what stands between a
  * step and its target. Empty where nothing does.

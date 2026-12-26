@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- `swipe_screen` with `until` or `distance` sends no swipe past a menu, a sheet or a dialog that is open and has nothing to scroll: it says what is open and how it closes. Its second stroke began outside, which closed the app's question, "Are you sure?", unanswered, and the answer said nothing of it.
 - On Android a tap by its place with `read: none` is refused with `STALE` where another window came in front since the last read, as one with a read after it is. After an app had crashed, the tap went to the app behind it, and the answer said `tapped`.
 - A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
 - A swipe that looks for an element where nothing scrolls says so, `2 swipes moved nothing, and nothing on this screen says it scrolls`, with the dialog that is open over the app or what scrolls elsewhere. It said `the list did not move after 2 swipes, so this is its end`, of a screen with no list.

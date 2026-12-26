@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
-import { scrollArea, strokeCentre } from '../../src/scroll.js';
+import { scrollArea, strokeCentre } from '../../src/scrollables.js';
 import { connect, act, ScrollingList } from './shared.js';
 
 /** A dialog over the whole of the app, as the agent read it on a device. */
@@ -135,16 +135,34 @@ describe('scroll_to', () => {
     expect(once.text).toContain(
       '1 swipe moved nothing, and nothing on this screen says it scrolls',
     );
-    const d = new FakeDevice();
-    d.fixture = JSON.parse(readFileSync(DIALOG, 'utf8')) as Tree;
-    const under = await connect(d, { defaults: { app: 'dev.appdyno.fixture' } });
-    expect((await under.call('swipe_screen', { until: { text: 'Next' } })).text).toMatch(
-      /^NOT_FOUND: a dialog is open over the app: "Emin misiniz\?"; close it \(.+\) or act in it; text="Next" not found: 2 swipes moved nothing/,
-    );
     const by = await call('swipe_screen', { direction: 'up', distance: 600, exact: true });
     expect(by.text).toContain(
       'scrolled up 0 of 600 in 1 stroke: 1 swipe moved nothing, and nothing on this screen says it scrolls',
     );
+  });
+
+  it('sends no swipe past a dialog, which a touch outside it would close', async () => {
+    const d = new FakeDevice();
+    d.fixture = JSON.parse(readFileSync(DIALOG, 'utf8')) as Tree;
+    const { call } = await connect(d, { defaults: { app: 'dev.appdyno.fixture' } });
+    const open = String.raw`a dialog is open over the app: "Emin misiniz\?"; close it \(.+\) or act in it`;
+    for (const how of [{ until: { text: 'Next' } }, { distance: 600, exact: true }]) {
+      const r = await call('swipe_screen', { direction: 'up', ...how });
+      expect(r.text).toMatch(
+        new RegExp(`^NOT_FOUND: ${open}; .*nothing in it says it scrolls, so no swipe was sent`),
+      );
+      expect(r.data.dispatched).toBe(false);
+    }
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+    // with a place in it named, it is swiped there and nowhere else: x 28 to 1052 and y 995 to 1508
+    const inIt = await call('swipe_screen', { until: { text: 'Next' }, x: 540, y: 1100 });
+    expect(inIt.text).toMatch(new RegExp(`^NOT_FOUND: ${open}; .*2 swipes moved nothing`));
+    const strokes = d.calls.flatMap((c) => {
+      const a = c.args[0] as ActParams;
+      return c.name === 'act' && a.kind === 'gesture' ? must(a.pointers[0], 'a path') : [];
+    });
+    expect(strokes.length).toBeGreaterThan(0);
+    expect(strokes.every((p) => p.y > 995 && p.y < 1508)).toBe(true);
   });
 
   it('says of a place beside the row that scrolls that nothing there does, and where the row is', async () => {
