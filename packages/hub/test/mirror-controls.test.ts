@@ -243,7 +243,7 @@ describe("a window's captures", () => {
 
   describe("a movie by the device's own recorder, which takes a moment to start", () => {
     const slow = () => {
-      let up = () => undefined as void;
+      let up: () => void = () => undefined;
       const start = vi.fn(() => new Promise((r) => (up = () => r({ file: '/movies/out.mov' }))));
       const stop = vi.fn(() => Promise.resolve({ files: ['/movies/out.mov'] }));
       const recorder = { extension: 'mov', start, stop } as unknown as Device['recorder'];
