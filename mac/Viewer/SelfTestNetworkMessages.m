@@ -94,6 +94,12 @@ static void checkOpenSocket(MVNetworkPane *pane) {
   [pane show:at(6100, 5)];
   NSString *tab = MVFindControl(card, @"networkMessages").accessibilityLabel;
   MVCheck(@"messages: a socket still open is said to be, for as long as the list says, and its tab counts what came since", [card.head containsString:MVFormat(@"Open for %@", @[@"6.1 s"])] && [tab hasSuffix:@", 6"], [NSString stringWithFormat:@"%@ | %@", card.head, tab]);
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSString * (^status)(NSInteger) = ^(NSInteger row) {
+    return ((MVNetworkCell *)[list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"status"] row:row makeIfNecessary:YES]).words;
+  };
+  MVRow *open = pane.rows.firstObject, *tunnel = pane.rows.lastObject;
+  MVCheck(@"messages: an open socket's row says that it is live and turns no spinner, as a request under way does", [status(0) isEqual:MVWord(@"Live")] && !open.spins && [open.symbol isEqual:@"dot.radiowaves.left.and.right"] && [status(3) isEqual:@"…"] && tunnel.spins, [NSString stringWithFormat:@"%@ %@ | %@ %@", open.symbol, status(0), tunnel.symbol, status(3)]);
   MVCheck(@"messages: its address stays as its parts have it, which may be the real one", [card.head containsString:@"token=real"], card.head);
 }
 
