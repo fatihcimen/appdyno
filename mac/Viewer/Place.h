@@ -268,6 +268,7 @@ NSString *MVSaid(NSDictionary *said);
 NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nullable front);
 
 /// The pool in Tools: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
+NS_SWIFT_UI_ACTOR
 @interface MVPoolPane : NSObject
 @property(nonatomic, readonly) NSView *view;
 /// What the parent says of the pool: `pool status --json`, with what this Mac can copy (`bases`) and what runs (`running`).

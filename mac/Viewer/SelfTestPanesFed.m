@@ -142,3 +142,37 @@ void MVCheckPathFed(void) {
   NSDictionary *item = pane.items.firstObject;
   MVCheck(@"goals: fed steps with a key missing or of another type, the pane stays up and shows the next that are right", fed > 300 && pane.items.count == 1 && [item[@"title"] isEqual:@"Replay it"] && [item[@"state"] isEqual:@"now"] && [item[@"detail"] hasSuffix:@"\nappdyno test"], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, item]);
 }
+
+void MVCheckPoolFed(void) {
+  MVPoolPane *pane = [MVPoolPane new];
+  NSDictionary *by = @{@"pid": @4121,
+                       @"tool": @"appdyno test",
+                       @"since": @"10:02"};
+  NSDictionary *device = @{@"serial": @"C1", @"name": @"appdyno-pool-1", @"platform": @"ios", @"state": @"running", @"heldBy": by};
+  NSDictionary *base = @{@"id": @"Pixel_9", @"name": @"Pixel_9", @"platform": @"android"}, *wait = @{@"for": @"pool:ios",
+                                                                                                     @"pid": @4130,
+                                                                                                     @"tool": @"appdyno mcp",
+                                                                                                     @"since": @"10:05"};
+  NSDictionary *host = @{@"freeMb": @18432,
+                         @"load": @2.5,
+                         @"cores": @10,
+                         @"mostUp": @5};
+  NSUInteger fed = feed(@{@"devices": @[device, device],
+                          @"waiting": @[wait],
+                          @"bases": @[base, base],
+                          @"host": host},
+                        ^(NSDictionary *pool) {
+    [pane show:pool];
+    [pane asked]; });
+  [pane show:@{@"devices": @[device],
+               @"bases": @[base],
+               @"host": host}];
+  MVCheck(@"pool: fed devices and figures with a key missing, of another type or past any count, it stays up and shows the next that are right", fed > 400 && pane.size == 1 && [pane.asked isEqual:@{@"ios": @"2"}] && !pane.lacks, [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, pane.asked]);
+  fed = feed(@{@"started": @YES,
+               @"text": @"[lane 1] C1:\n",
+               @"line": @"[C1] a.flow"},
+             ^(NSDictionary *run) { [pane heard:run]; });
+  [pane heard:@{@"started": @YES}];
+  [pane heard:@{@"text": @"[lane 1] C1:\n[C1] a.flow\n[] none\n[C1]\nlane\n"}];
+  MVCheck(@"lanes: fed a run's words of another type, it stays up and shows the next that are right", fed > 40 && [pane.laneLines isEqual:@[@"C1 a.flow"]], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, pane.laneLines]);
+}
