@@ -65,10 +65,10 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
   if (!sheet) return [NSString stringWithFormat:@"no sheet stood to take %@", named];
   if (!button || [returns.identifier isEqual:button]) {
     NSEvent *escape = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:sheet.windowNumber context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53];
-    if (button) MVSheetIn(window.nsWindow, NULL);
-    __block NSDictionary *clicked = nil;
+    double stood = 0;
+    if (button) MVSheetIn(window.nsWindow, &stood);
     MVSheetPoseKey(sheet, ^{
-      if (button) clicked = MVClickControl(sheet, returns, button);
+      if (button) MVClickControl(sheet, returns, button);
       else if (![sheet performKeyEquivalent:escape]) [sheet sendEvent:escape];
     });
     // answered, it slides out over passes of its own
@@ -76,9 +76,9 @@ static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
           return window.nsWindow.attachedSheet != sheet;
         }))
       return nil;
-    why = [NSString stringWithFormat:@"%@ left the sheet standing%@", named, clicked ? [NSString stringWithFormat:@", its click on %@: %@, the sheet is window %ld", clicked[@"under"], MVClickCame(), (long)sheet.windowNumber] : @""];
+    why = [NSString stringWithFormat:@"%@ left the sheet standing%@", named, button ? MVClickAgain(sheet, returns, stood) : @""];
   }
-  [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
+  if (window.nsWindow.attachedSheet == sheet) [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
   MVPump(0.1);
   return why;
 }
