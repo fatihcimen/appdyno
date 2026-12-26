@@ -528,3 +528,9 @@ What these runs left failing or unexplained, each as it was seen:
 - **A simulator's turn.** Put back since 1.3.1: the runner reads the turn before one is made, and `set_device` `restore`, a session's end and a test file turn it back. On an iPhone 17 simulator, iOS 26.5, found at `landscape_right` and turned upright, each of the three stood Safari wide again, 9 checks of 9, and the file after the one that turned it started with nothing changed.
 - **The four emulator cases** of [1.3.0 on the emulators](#130-on-the-emulators).
 - **The fixture's network measure on the iPhone,** and **auto-rotate on the Xiaomi** after cases that end its agent: [An iPhone on iOS 27.2](#an-iphone-on-ios-272) and [A Xiaomi on HyperOS 3](#a-xiaomi-on-hyperos-3).
+
+## Long sessions
+
+On 2026-12-02, on an M1 Pro, an iPhone 17 Pro simulator on iOS 27.2 and a Pixel 6 emulator on API 37 were each driven for 30 minutes through the library and for 20 minutes through one MCP server. The library made 1,382 calls on the simulator and 2,784 on the emulator, and the server 1,264 and 2,097: every call was answered.
+
+The iOS runner stayed at 345 MB and the Android agent at 48 to 56 MB from start to end, and nothing was left running after either session closed. The release sweep judges memory growth and late-against-early latency for each call, and fails a run that grows or slows: [CI and releases](ci.md).

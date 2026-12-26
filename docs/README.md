@@ -43,7 +43,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 | page                                          | what it holds                                            |
 | --------------------------------------------- | -------------------------------------------------------- |
-| [Tools](reference/tools.md)                   | every tool, its inputs, and what each platform can do    |
+| [Tools](reference/tools.md)                   | the 28 tools on one screen, then each with its inputs    |
 | [Command line](reference/cli.md)              | every command, and the server's flags and variables      |
 | [Flow files](reference/flow-files.md)         | every step, option and check of a `.flow`                |
 | [A flow's network](reference/flow-network.md) | mock rules, recordings, scenarios and faults             |

@@ -580,6 +580,11 @@ Okunmayanlar: yalnızca uygulama okuduğu için yanıtın adlandırdığı Andro
 
 ## Önce kişiye sorulanlar
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/approval.tr.dark.svg">
+  <img src="../images/approval.tr.svg" alt="Bir yapay zekâ ajanı bir uygulamanın verisini silmek ister. appdyno durur, çünkü bu veri kaybettirir, ve kişiye istemcinin kendi penceresinde sorar: uygulamayı, cihazı ve neyin kaybolacağını söyler. Kişi evet der; appdyno ancak o zaman veriyi siler ve ajana yanıt verir. Hayır derse ya da yanıt gelmezse hiçbir şey yapılmaz">
+</picture>
+
 Bunlar bir kişinin isteyebileceği bir şeyi kaybettirir, bu yüzden her biri kişinin evet demesini bekler:
 
 - `manage_app uninstall`: uygulama ve cihazda tuttuğu her şey
@@ -755,6 +760,10 @@ Linux'ta appdyno yalnızca Android'i sürer; yalnızca bir Mac'in yaptığı şe
 `list_devices` Android cihazlarını listeler ve sonunda iOS satırını bir kez söyler. Yalnızca pencerenin sorabileceği, istemcinin soramadığı bir soru, ekranı olmayan bir Mac'teki gibi reddedilir. Diğer araçlar bir Android cihazını bir Mac'te olduğu gibi alır. PATH üzerindeki `openssl`, `zip`'in `appdyno test share --zip`'i paketlediği gibi, appdyno'nun ağ proxy'sinin CA'sını yapar ve `set_device certificate`'ın bir emulator'a koyduğu bir CA'yı adlandırır: hiç olmayan bir host `install openssl` ile `UNSUPPORTED` olarak reddedilir.
 
 ## Push bildirimleri
+
+![Gerçek bir çalıştırma: bir MCP istemcisi, hub'daki bir iPhone simulator'ında bir test uygulamasının açtığı bağlantıları listeliyor, deep link'ini açıyor, uygulamanın kendi kodunun gösterdiği bir push gönderiyor, ardından ana ekrana bir tane daha; altta her çağrının gerçek süresi ve yanıtının ilk satırı](../images/push-and-link.webp)
+
+<p align="center"><sub>Bir simulator'da, MCP üzerinden gerçek bir çalıştırma; süreler, yükü yüksek bir Mac'te ölçüldüğü gibi.</sub></p>
 
 `send_push` uygulamaya `type`'a göre bir push gönderir: alanlardan (`title`, `body`, `image`, `data`) ya da platformun kendi JSON'u olan `payload`'dan; iOS'ta APNs'inki, Android'de bir FCM mesajı. İkisi birden verilirse reddeder. Bir push her zaman uygulamanın kendisinindir: hiçbir şey bir bildirimi uygulamanınkinden başka bir adla göstermez; uygulamaya bir push verilemeyen yerde `send_push` neye ihtiyacı olduğunu söyleyerek reddeder.
 

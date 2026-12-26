@@ -639,3 +639,11 @@ Sessiz çalıştırmanın bütün kaybı yayının ilk saniyesindedir. O gürül
 Bir iPhone'un canlı sayıları instruments servisinden gelir, saniyede bir örnek; aynı 13 Pro Max'te, tutulan bir yayın altında, yük yaklaşık 370'teyken: 36 KB/s, okumak için bir Mac çekirdeğinin %0,6 ile %1,5'i ve onlar çalışırken `DTServiceHub`'ın kendisi için bir telefon çekirdeğinin yaklaşık %6'sı. Kareler uygulamayı değil ekranı sayar: gürültü ekranında 59 ile 60, bir yayın altındaki durgun bir ekranda 19 ile 20, karanlık bir telefonda 0.
 
 Bir simulator'ın dönüşleri, ekranını okuyan yardımcı tarafından saniyede dört kez okunur; yardımcı çalışmıyorsa bir yansıtma onu başlatır: yük 94'te durgun bir ekranda bir çekirdeğin %0,3'ü ve 98 MB yerleşik bellek.
+
+## Gerçek uygulamalar
+
+Beş açık kaynak uygulamanın yedi build'i, her biri deposunun derlediği gibi, 2026-11-13'te bir M5 Pro'da ölçüldü. Sayılar README'nin [Gerçek uygulamalarda](../../README.tr.md#gerçek-uygulamalarda) tablosundadır.
+
+Cold launch, bir ısınmanın ardından 5 açılışın medyanıdır: Android'de sistemin bildirdiği ilk kareye kadar geçen süre, simulator'da kare probunun gördüğü ilk kareye kadar geçen süre. Bellek, kaydırmadan sonra Android'in PSS'i ve iOS'un fiziksel ayak izidir. Kaydırma, 5 kaydırmalık 3 turun medyanıdır. Android'deki Wonderous kendine ait bir yüzeye, sistemin saydığı karelerin dışında çizer, bu yüzden onun yerine o yüzeyin kareleri okunur. Bir debug build, bir release build'den yavaştır.
+
+Onları denemek appdyno'da neyin düzeltilmesi gerektiğini gösterdi. LeakCanary'li bir debug build gibi iki launcher activity'si olan bir uygulama sistemin seçicisini başlatıyor ve 0 ms'lik bir cold launch ölçüyordu; iki satıra bölünen bir bağlantıya dokunuş da satırların arasına iniyordu. Her düzeltme [değişiklik günlüğünde](../../CHANGELOG.tr.md).

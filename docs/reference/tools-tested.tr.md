@@ -528,3 +528,9 @@ Bu çalıştırmaların kalan ya da açıklanamamış olarak bıraktıkları, he
 - **Bir simulator'ın dönüşü.** 1.3.1'den beri geri konur: runner, bir dönüş yapılmadan önce dönüşü okur; `set_device` `restore`, bir oturumun sonu ve bir test dosyası onu geri çevirir. iOS 26.5'li bir iPhone 17 simulator'ında, `landscape_right` durumunda bulunup dik çevrildiğinde, üçünün her biri Safari'yi yeniden yatay yaptı, 9 denetimin 9'u tuttu ve onu çeviren dosyadan sonraki dosya hiçbir şey değişmemiş olarak başladı.
 - [Emulator'larda 1.3.0](#emulatorlarda-130) bölümündeki **dört emulator durumu**.
 - **iPhone'da fixture'ın ağ ölçümü** ve agent'ını sonlandıran durumlardan sonra **Xiaomi'de otomatik döndürme**: [iOS 27.2'li bir iPhone](#ios-272li-bir-iphone) ve [HyperOS 3'lü bir Xiaomi](#hyperos-3lü-bir-xiaomi).
+
+## Uzun oturumlar
+
+2026-12-02'de, bir M1 Pro'da, iOS 27.2'li bir iPhone 17 Pro simulator'ı ve API 37'li bir Pixel 6 emulator'ı, her biri kütüphane üzerinden 30 dakika ve tek bir MCP sunucusu üzerinden 20 dakika kullanıldı. Kütüphane simulator'da 1.382, emulator'da 2.784 çağrı yaptı, sunucu ise 1.264 ve 2.097: her çağrı yanıtlandı.
+
+iOS runner'ı baştan sona 345 MB'ta, Android ajanı 48 ile 56 MB arasında kaldı ve iki oturum da kapandıktan sonra çalışan hiçbir şey kalmadı. Sürüm taraması her çağrı için bellek büyümesini ve geç çağrıların erken çağrılara göre gecikmesini değerlendirir; büyüyen ya da yavaşlayan bir çalıştırmayı başarısız sayar: [CI ve sürümler](ci.tr.md).

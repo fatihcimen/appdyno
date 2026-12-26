@@ -21,6 +21,13 @@ With no Homebrew, download `Appdyno-<version>-arm64.dmg` from the [releases](htt
 
 The app works without an AI client too. The welcome in the hub walks through the same steps; Help → Welcome shows it again.
 
+<p>
+  <img src="../images/window.webp" width="40.8%" alt="An iPhone simulator's own window in its light look, with the push it just sent on the home screen: Order 42 shipped, Arriving today">
+  <img src="../images/window-push.webp" width="58.2%" alt="An iPhone simulator's own window in its dark look with a test app open, and its Send panel beside it on Push: the app, the type Alert and what it is, the types a simulator takes only from Apple's servers, and a title, a body and data filled in">
+</p>
+
+<p align="center"><sub>A device's own window, light and dark. Its Send panel sends a push by <code>send_push</code>, as an agent does, with the types this device takes.</sub></p>
+
 ## Connect a phone
 
 Open the + menu over the sidebar and choose Connect a Phone. It goes through USB debugging or Trust one step at a time, by what the phone itself says, and asks only what this phone needs.
