@@ -15,10 +15,10 @@ afterEach(() => fake.stop());
 const PIXEL = { platform: 'android', model: 'Google Pixel 9', version: '16.0' } as const;
 const session = (
   name: 'browserstack' | 'testmu' = 'browserstack',
-  o: { keys?: CloudKeys; idleMs?: number; madeMs?: number } = {},
+  o: { keys?: CloudKeys; idleMs?: number; madeMs?: number; startMs?: number } = {},
 ) => {
   const http = new CloudHttp(servicesAt(fake.url)[name], o.keys ?? CLOUD_KEYS);
-  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs, o.madeMs);
+  return new CloudSession(http, { id: `${name}:x-1`, ...PIXEL }, o.idleMs, o.madeMs, o.startMs);
 };
 const refused = async (p: Promise<unknown>) => {
   const e = (await p.then(
@@ -45,6 +45,14 @@ describe.each(['browserstack', 'testmu'] as const)('a session of %s', (name) => 
     // what is typed is masked in the logs the service keeps
     expect(JSON.stringify(options)).toMatch(/[mM]askCommands":(\["setValues"\]|"setValues")/);
     expect(await s.send('GET', 'window/rect')).toMatchObject({ width: 1080 });
+  });
+
+  it('is still there after the minute without a command that Appium gives one', async () => {
+    fake.second = 2;
+    const s = session(name);
+    await s.start('bs://app0');
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await s.send('GET', 'orientation')).toBe('PORTRAIT');
   });
 
   it('is ended once, and refuses what comes after without a new one', async () => {
@@ -99,9 +107,55 @@ describe('a session that ends by itself', () => {
       /^DEVICE_GONE: .*ended by BrowserStack: \[BROWSERSTACK_IDLE_TIMEOUT\]/,
     );
     await s.start('bs://app0');
-    fake.end(must(fake.open[0], 'it'), 'lost');
+    const message = '[BROWSERSTACK_UI_STOPPED] The session was manually stopped from the dashboard';
+    fake.trouble.command = { error: 'unknown error', message };
+    expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE: .*UI_STOPPED/);
+    await s.start('bs://app0');
+    fake.end(must(fake.open.at(-1), 'it'), 'lost');
     expect(await refused(s.send('GET', 'source'))).toContain('terminated or not started');
   });
+});
+
+it("is over by the hub's own words, and its end is then no failure", async () => {
+  const s = session();
+  await s.start('bs://app0');
+  const words = 'Session not started or terminated';
+  fake.trouble.command = { error: words, message: words };
+  expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE/);
+  expect(await s.end('was let go')).toBeUndefined();
+
+  // one that was over at the service before: what is asked of it to be sure is refused, and that is no failure either
+  await s.start('bs://app0');
+  fake.end(must(fake.open.at(-1), 'it'), 'lost');
+  expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE/);
+  expect(await s.end('was let go')).toBeUndefined();
+  expect(fake.requests.filter((r) => r.startsWith('DELETE'))).toHaveLength(2);
+});
+
+describe('a refusal while the session runs on', () => {
+  it.each([
+    ['unexpected alert open', 'Modal dialog present with text: Your session has timed out'],
+    ['unknown error', 'Xcode was terminated because of a session of its own'],
+    ['timeout', 'The session of the app was not started in 20000 ms'],
+  ])('is its own, whatever it says of a session: %s, %s', async (error, message) => {
+    const s = session();
+    await s.start('bs://app0');
+    fake.trouble.command = { error, message };
+    expect(await refused(s.send('POST', 'actions'))).toMatch(/^\w+: the device refused: /);
+    expect(await s.send('GET', 'orientation')).toBe('PORTRAIT');
+    expect(fake.open).toHaveLength(1);
+  });
+});
+
+it("is ended at the service where the phone's own server has lost its session", async () => {
+  const s = session();
+  await s.start('bs://app0');
+  // the server on the phone says it in the same words as Appium before it, whose session runs on
+  const message = 'A session is either terminated or not started';
+  fake.trouble.command = { error: 'invalid session id', message };
+  expect(await refused(s.send('GET', 'source'))).toMatch(/^DEVICE_GONE/);
+  expect(await s.end('was let go')).toBeUndefined();
+  expect(fake.open).toEqual([]);
 });
 
 describe('a session that does not start', () => {
@@ -170,11 +224,34 @@ describe('a session that does not start', () => {
     expect(s.running).toBeUndefined();
   });
 
+  const AT = 'end it at https://app-automate.browserstack.com';
+  it.each([
+    ['no answer came in its time', { startMs: 250 }, /^TIMEOUT: BrowserStack did not answer/],
+    ['the connection dropped', { unheard: 'dropped' }, /^OFFLINE: BrowserStack cannot be reached/],
+    ['a gateway gave up on it', { unheard: 'gateway' }, /^\w+: BrowserStack refused: 504/],
+  ] as const)('may run on there where %s, which is said', async (_, trouble, why) => {
+    fake.trouble = trouble;
+    const said = await refused(session('browserstack', { startMs: 100 }).start('bs://app0'));
+    expect(said).toMatch(why);
+    expect(said).toContain('a session may run there');
+    expect(said).toContain(AT);
+    await expect.poll(() => fake.open.length).toBe(1);
+  });
+
+  it('may run on there where its end was asked for before, which that end says', async () => {
+    fake.trouble = { startMs: 150, unheard: 'dropped' };
+    const s = session();
+    const start = refused(s.start('bs://app0'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await s.end('was let go')).toContain(AT);
+    await start;
+  });
+
   it('says a service that cannot be reached, as a network that is down', async () => {
     const s = session();
     await fake.stop();
     expect(await refused(s.start('bs://app0'))).toMatch(
-      /^OFFLINE: BrowserStack cannot be reached: .*ECONNREFUSED/,
+      /^OFFLINE: BrowserStack cannot be reached: [^:]*ECONNREFUSED [\d.:]+$/,
     );
     fake = await FakeCloud.start();
   });

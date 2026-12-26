@@ -123,7 +123,7 @@ Both services sign an iOS build again with a certificate of theirs, so a feature
 
 ## What they keep
 
-The build you send stays at the service: 30 days at BrowserStack, and at TestMu until it has not been used for 30 days. The video shows all that was on the screen. appdyno asks both to leave typed text out of their logs, but it cannot take it out of the video. So sign in with a test account, and send only a build you may share with them.
+The build you send stays at the service: 30 days at BrowserStack, and at TestMu until it has not been used for 30 days. The video shows all that was on the screen. appdyno asks both to mask what it types in the session's text log. That covers neither the video nor, [by BrowserStack's own word](https://www.browserstack.com/docs/app-automate/appium/hide-sensitive-data), its Appium log. TestMu's Appium log [records every command](https://www.testmuai.com/support/docs/debugging-logs/), and its documentation does not say that the mask covers it. So take what is typed there as readable on the session's page: sign in with a test account, and send only a build you may share with them.
 
 ## What was tried
 

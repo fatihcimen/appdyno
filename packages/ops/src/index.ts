@@ -146,6 +146,7 @@ export {
   UNLOCKED,
 } from './passcode.js';
 export { offeredBy, offeredLines } from './cloud.js';
+export { notInCloud } from './runner-only.js';
 export * from './policy.js';
 export { projectHidden } from './redact-file.js';
 export { databasesOf, queryOf, systemStore, tablesOf, withCopy } from './data-sqlite.js';

@@ -4,12 +4,19 @@ import type { Answers } from '../answers.js';
 import { summaryOf } from '../answer-summary.js';
 import type { Session } from '../session.js';
 import { reply, text, type ToolResult } from '../tool.js';
-import { endedOn, held, standing } from './held.js';
+import { debuggedOn, endedOn, held, standing } from './held.js';
 
 type Clean = (t: string) => string;
 
+/** Whether the device's debugger, which may be another command's, is on an app that this session may not touch. */
+const onOthers = (s: Session) => {
+  const app = debuggedOn(s.device.serial);
+  return app !== undefined && !s.mayTouch(app);
+};
+
 /** Where the app stopped under a call that began at `since`: its line, its stack and the values there. */
 async function stopSince(s: Session, clean: Clean, since: number) {
+  if (onOthers(s)) return undefined;
   const { serial } = s.device;
   const at = standing(serial);
   // in the debugger of a process that alone can ask it, that one's own call tells of the stop
@@ -21,7 +28,7 @@ async function stopSince(s: Session, clean: Clean, since: number) {
 
 /** A debugger that ended under a call, as with an app started anew: what the next would wait for in vain. */
 function endUnder(s: Session) {
-  const e = endedOn(s.device.serial);
+  const e = onOthers(s) ? undefined : endedOn(s.device.serial);
   return e && `${e.message}; ${e.hint ?? ''}`;
 }
 

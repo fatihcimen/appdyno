@@ -151,3 +151,56 @@ describe('a debugger of the command line', () => {
     expect(r.text).toContain('the process that held the debugger has ended');
   });
 });
+
+describe('a server that may touch another app alone', () => {
+  const OTHER = 'dev.other';
+  /** The command line's app at its breakpoint or on its way to it, and a server beside it with an allowlist. */
+  async function beside() {
+    const line = open();
+    await line.command('debug_app', { action: 'break', at: 'Cart.swift:31' });
+    const { call } = await connect(line.device, {
+      policy: { apps: [OTHER] },
+      defaults: { app: OTHER },
+    });
+    return { ...line, call };
+  }
+  const shown = /Cart|total|n: Int/;
+
+  it('is told neither the stop nor the values of the one it may not, under its call or at the next', async () => {
+    const { call, device, lldb } = await beside();
+    const launch = device.launch.bind(device);
+    device.launch = async (app) => {
+      await launch(app);
+      lldb.stop(HIT, STACK);
+      await expect.poll(() => debugged.read(device.serial)?.stop).toBeTruthy();
+    };
+    const under = await call('launch_app', { app: OTHER });
+    expect(under.text + JSON.stringify(under.data)).not.toMatch(shown);
+    const next = await call('read_screen');
+    expect(next.data).toMatchObject({ code: 'APP_STOPPED' });
+    expect(next.text).toContain(`${APP}, which is not an allowed app`);
+    expect(next.text + JSON.stringify(next.data)).not.toMatch(shown);
+    expect(next.text).not.toContain('debug_app');
+  });
+
+  it.each([
+    { action: 'detach' },
+    { action: 'detach', app: OTHER },
+    { action: 'break', at: 'main', app: OTHER },
+  ])('takes no debugger off that one: %j', async (args) => {
+    const { call, lldb, device } = await beside();
+    const r = await call('debug_app', args);
+    expect(r.error).toBe(true);
+    expect(lldb.closed).toBe(0);
+    expect(debugged.read(device.serial)?.app).toBe(APP);
+  });
+
+  it('leaves its end for the command line to be told', async () => {
+    const { call, command, lldb, held } = await beside();
+    lldb.exit();
+    await must(held[0], 'the holder').ended;
+    expect((await call('launch_app', { app: OTHER })).text).not.toContain('no longer debugged');
+    const told = await command('debug_app', { action: 'wait', seconds: 1 });
+    expect(told.data).toMatchObject({ code: 'APP_NOT_RUNNING' });
+  });
+});

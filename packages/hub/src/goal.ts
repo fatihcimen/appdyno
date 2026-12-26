@@ -1,9 +1,15 @@
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { kindOf, must, stateDir } from '@appdyno/core';
-import { inside, ToolError, type ServerContext } from '@appdyno/ops';
-import { PATH_IDS, type OpenPath, type PathId, type PathState } from './path-checks.js';
+import { inside, notInCloud, ToolError, type ServerContext } from '@appdyno/ops';
+import {
+  PATH_IDS,
+  type Capability,
+  type OpenPath,
+  type PathId,
+  type PathState,
+} from './path-checks.js';
 import { lookOf, openPath, pathOn, pathState, type Opened } from './path-state.js';
-import { deviceKind, seenLine, type DeviceKind } from './path-verified.js';
+import { cloudLine, deviceKind, seenLine } from './path-verified.js';
 import { pathOf, paths } from './paths.js';
 
 /** What a goal is asked for with: each may be left out. `new` closes what is open on the device and begins this one. */
@@ -60,7 +66,7 @@ const since = (o: OpenPath) => new Date(o.began).toISOString();
 function stepsText(
   s: PathState,
   serial: string,
-  kind: DeviceKind,
+  seen: (c: Capability) => string,
   opened: Extract<Opened, { was: string }>,
 ) {
   const path = pathOf(s.open.path);
@@ -87,7 +93,7 @@ function stepsText(
       ...(command ? [`Command: ${command}.`] : []),
       `Done when ${st.doneWhen}.`,
       ...(now ? [`Now: ${now}.`] : []),
-      ...(needs ? [`${seenLine(needs, kind)}.`] : []),
+      ...(needs ? [`${seen(needs)}.`] : []),
     ].join(' ');
   });
   return [...head, ...lines].join('\n');
@@ -127,7 +133,9 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
   if (ask.flow) inside(ctx.policy, ask.flow);
   // a goal's calls name no device, and record_session no app: the ones it is for are the ones in use, as use_device makes them
   const s = await ctx.use(ask.device || (await ctx.defaultSerial()), ask.app || undefined);
-  const serial = s.device.serial;
+  const { serial, cloud } = s.device;
+  const none = goal === 'check_slowdown' && notInCloud(s, `${goal} is not for this phone`);
+  if (none) throw none;
   const needs = NEEDS[goal];
   const goesOn = !ask.new && pathOn(serial)?.path === goal;
   if (needs && !ask[needs.name] && !goesOn)
@@ -160,7 +168,9 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
     'the path just opened',
   );
   const listed = (await ctx.devices()).find((d) => d.serial === serial) ?? { serial, state: '' };
-  return stepsText(state, serial, deviceKind(kindOf(listed), s.device.platform), opened);
+  const kind = deviceKind(kindOf(listed), s.device.platform);
+  const seen = (c: Capability) => (cloud ? cloudLine(c, cloud.service) : seenLine(c, kind));
+  return stepsText(state, serial, seen, opened);
 }
 
 /**

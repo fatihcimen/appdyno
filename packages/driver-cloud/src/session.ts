@@ -1,6 +1,6 @@
 import { callSignal, cancelled } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { refusalOf, saidIn, type CloudHttp } from './http.js';
+import { mayHaveGone, refusalOf, saidIn, type CloudHttp } from './http.js';
 import { textAt, type Wanted } from './service.js';
 import { SessionOver, valueOf } from './webdriver.js';
 
@@ -22,6 +22,16 @@ export type Running = {
   page: string;
 };
 
+/** A start with no answer: a session may run for it that nobody here knows the id of; `left` says where to end it. */
+class Unheard extends DeviceError {
+  constructor(
+    e: DeviceError,
+    readonly left: string,
+  ) {
+    super(e.code, `${e.message}; ${left}`, e.hint);
+  }
+}
+
 /**
  * One device's session at its service, which is what costs money: none until a build is installed, one at a time, ended
  * after `idleMs` without a request, and never begun again by itself.
@@ -32,8 +42,7 @@ export class CloudSession {
   /** A start asked for and not sent yet: an end that comes by then is its end too. */
   private asking: { ended?: string } | undefined;
   /** One being made as its end came: ended as soon as it is there, whether or not a call still waits for that. */
-  private late:
-    { made: Promise<Running | undefined>; ended: Promise<string | undefined> } | undefined;
+  private late: { made: Promise<unknown>; ended: Promise<string | undefined> } | undefined;
   private why = 'has no session yet';
   private inFlight = 0;
   private idle: NodeJS.Timeout | undefined;
@@ -43,6 +52,7 @@ export class CloudSession {
     private readonly device: Wanted,
     private readonly idleMs = IDLE_MS,
     private readonly madeMs = MADE_MS,
+    private readonly startMs = START_MS,
   ) {}
 
   /** The session that runs now; the last one's page stays readable in `last`. */
@@ -106,18 +116,27 @@ export class CloudSession {
 
   private async make(app: string): Promise<Running> {
     const { service, account } = this.http;
-    const answer = await this.http.send('POST', `${service.hub}/session`, {
-      body: {
-        capabilities: {
-          alwaysMatch: service.capabilities(this.device, app, account),
-          firstMatch: [{}],
+    const unheard = (e: DeviceError) => new Unheard(e, this.mayRun('a session may run there'));
+    const answer = await this.http
+      .send('POST', `${service.hub}/session`, {
+        body: {
+          capabilities: {
+            alwaysMatch: service.capabilities(this.device, app, account),
+            firstMatch: [{}],
+          },
         },
-      },
-      ms: START_MS,
-      own: true,
-    });
+        ms: this.startMs,
+        own: true,
+      })
+      .catch((e: unknown) => {
+        throw mayHaveGone(e) ? unheard(e) : e;
+      });
     const id = textAt(answer.body, 'value', 'sessionId');
-    if (!id) throw refusalOf(service, answer.status, saidIn(answer.body) ?? 'no session came back');
+    if (!id) {
+      const e = refusalOf(service, answer.status, saidIn(answer.body) ?? 'no session came back');
+      // a gateway's word that it waited no longer, and none of the service's
+      throw [502, 504].includes(answer.status) ? unheard(e) : e;
+    }
     const caps = ['value', 'capabilities'];
     const own = ['appPackage', 'bundleId', 'CFBundleIdentifier'].flatMap((n) => [n, `appium:${n}`]);
     return {
@@ -151,7 +170,12 @@ export class CloudSession {
       );
     } catch (e) {
       if (!(e instanceof SessionOver)) throw e;
-      if (this.up === up) this.over(`was ended by ${this.http.service.name}: ${e.message}`);
+      if (this.up === up) {
+        this.over(`was ended by ${this.http.service.name}: ${e.message}`);
+        // the server on the phone says so in Appium's own words, and Appium's session may run on without it
+        const ended = this.close(up);
+        this.leaves({ made: ended, ended });
+      }
       throw this.none();
     } finally {
       this.inFlight--;
@@ -204,16 +228,20 @@ export class CloudSession {
     if (starting) {
       this.starting = undefined;
       this.why = why;
-      const made = starting.catch(() => undefined);
-      const late = { made, ended: made.then((m) => m && this.close(m)) };
-      this.late = late;
-      void late.ended.then(() => {
-        if (this.late === late) this.late = undefined;
-      });
+      const made = starting.catch((e: unknown) => (e instanceof Unheard ? e : undefined));
+      const ended = made.then((m) => (m instanceof Unheard ? m.left : m && this.close(m)));
+      this.leaves({ made, ended });
     }
     if (up) this.over(why);
     const [left, still] = await Promise.all([up && this.close(up), this.lateEnd()]);
     return left ?? still;
+  }
+
+  private leaves(late: NonNullable<CloudSession['late']>) {
+    this.late = late;
+    void late.ended.then(() => {
+      if (this.late === late) this.late = undefined;
+    });
   }
 
   /** What the end of one still being made came to, which is waited for as long as an end can. */

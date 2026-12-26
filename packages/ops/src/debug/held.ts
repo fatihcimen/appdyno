@@ -14,6 +14,8 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { checkApp } from '../policy.js';
+import { notInCloud } from '../runner-only.js';
 import type { Session } from '../session.js';
 import { askHolder } from './holder-socket.js';
 import { work, type Ask, type Told } from './work.js';
@@ -109,6 +111,9 @@ export function standing(serial: string): Standing | undefined {
   return { app: kept.app, stop: kept.stop, ...(!kept.socket && { by: kept.owner }) };
 }
 
+/** The app of the device's debugger, whichever process has it, though it may have ended. */
+export const debuggedOn = (serial: string) => here.get(serial)?.app ?? debugged.read(serial)?.app;
+
 /** Told of each change of this process's debugger on the device: none where it holds none. */
 export const onChange = (serial: string, heard: () => void) => here.get(serial)?.onChange(heard);
 
@@ -185,19 +190,24 @@ export const once = (ctx: ServerContext, s: Session, app: string, ask: Ask) =>
     }
   });
 
+const onAnother = (app: string) =>
+  new DeviceError(
+    'INVALID_ARGUMENT',
+    `the debugger is on ${app}, and only one app of a device is in it at a time`,
+    `debug_app detach with app ${app} lets that one go`,
+  );
+
 /** `forNow`: for one ask, and so by this process, whoever asks. */
 async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false) {
+  const none = notInCloud(s, 'debug_app is not for this phone');
+  if (none) throw none;
   const { serial } = s.device;
   const now = held(serial);
   if (now?.app === app) return now;
   // a read of one app takes no other's breakpoints away
-  if (now && forNow)
-    throw new DeviceError(
-      'INVALID_ARGUMENT',
-      `the debugger is on ${now.app}, and only one app of a device is in it at a time`,
-      'debug_app detach lets that one go; then ask again',
-    );
+  if (now && forNow) throw onAnother(now.app);
   if (now) {
+    checkApp(ctx.policy, now.app);
     await letGo(serial);
     noteInAnswer(`the debugger let ${now.app} go first`);
   }
@@ -213,9 +223,10 @@ async function putOn(ctx: ServerContext, s: Session, app: string, forNow = false
   return heldOn(serial, app);
 }
 
-/** Lets the app go, if one is debugged there: which it was. */
-export async function letGo(serial: string) {
+/** Lets the app go, if one is debugged there: which it was. With `app`, that one alone. */
+export async function letGo(serial: string, app?: string) {
   const now = held(serial);
+  if (now && app !== undefined && now.app !== app) throw onAnother(now.app);
   if (!now) {
     // one that ended by itself has nothing left to let go of
     endedOn(serial);

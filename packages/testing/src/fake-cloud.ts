@@ -22,6 +22,7 @@ export type CloudSession = {
   app: string;
   screen: 'home' | 'welcome';
   typed: string;
+  settings: Json;
   /** How it ended: by a DELETE, by the service's own idle limit, or as its device went away. */
   ended?: 'deleted' | 'idle' | 'lost';
   verdicts: { status: string; reason: string }[];
@@ -40,8 +41,14 @@ export type CloudTrouble = {
   running?: number;
   /** How long a session takes to start. */
   startMs?: number;
+  /** A session begins and nobody hears of it: its connection drops, or a gateway before the service gives up. */
+  unheard?: 'dropped' | 'gateway';
   /** How long the plan takes to say what room it has. */
   roomMs?: number;
+  /** The next command to the device fails so, while its session runs on. */
+  command?: { error: string; message: string };
+  /** How many views stand around the screen's elements, one in the other. */
+  deep?: number;
   /** The app does not leave its first screen, so that a flow fails. */
   stuck?: boolean;
 };
@@ -108,6 +115,10 @@ export class FakeCloud {
     const said = allowed
       ? await this.answer(method, path, req, body)
       : { status: 401, body: 'HTTP Basic: Access denied.\n' };
+    if (this.trouble.unheard && method === 'POST' && path.endsWith('/session')) {
+      if (this.trouble.unheard === 'dropped') return void req.socket.destroy();
+      Object.assign(said, { status: 504, body: '504 Gateway Time-out' });
+    }
     const text = typeof said.body === 'string' ? said.body : JSON.stringify(said.body);
     res.writeHead(said.status ?? 200, {
       'content-type': typeof said.body === 'string' ? 'text/plain' : 'application/json',
@@ -267,6 +278,9 @@ export class FakeCloud {
       this.end(s, 'deleted');
       return { body: { value: null } };
     }
+    const { command } = this.trouble;
+    delete this.trouble.command;
+    if (command) return failed(500, command.error, command.message);
     return this.device(s, method, call, given);
   }
 
@@ -293,6 +307,7 @@ export class FakeCloud {
       app,
       screen: 'home',
       typed: '',
+      settings: {},
       verdicts: [],
     };
     this.sessions.set(id, s);
@@ -305,11 +320,16 @@ export class FakeCloud {
     };
   }
 
-  /** The service's own idle limit, begun again at each request. */
+  /**
+   * The service's own idle limit or Appium's, whichever is first, begun again at each request. Appium's is 60 s unless
+   * the session asks for another, which TestMu documents too:
+   * https://www.testmuai.com/support/docs/desired-capabilities-in-appium/
+   */
   private idle(s: CloudSession) {
     clearTimeout(s.timer);
     const options = (s.caps['bstack:options'] ?? s.caps['LT:Options']) as Json;
-    const seconds = Number(options.idleTimeout ?? 90);
+    const appiums = s.caps['appium:newCommandTimeout'] ?? options.newCommandTimeout ?? 60;
+    const seconds = Math.min(Number(options.idleTimeout ?? 90), Number(appiums));
     s.timer = setTimeout(() => this.end(s, 'idle'), seconds * this.second);
     s.timer.unref();
   }
@@ -325,7 +345,7 @@ export class FakeCloud {
     if (call === 'source') return ok(this.source(s));
     if (call === 'window/rect') return ok({ x: 0, y: 0, width: w, height: h });
     if (call === 'orientation') return ok(method === 'GET' ? 'PORTRAIT' : null);
-    if (call === 'appium/settings') return ok();
+    if (call === 'appium/settings') return ok(void (s.settings = given.settings as Json));
     if (call === 'screenshot') return ok(encodePng(GREY).toString('base64'));
     if (call === 'actions') return ok(this.touch(s, given));
     if (call === 'element/active') return ok({ 'element-6066-11e4-a52e-4f735466cecf': 'e1' });
@@ -337,7 +357,17 @@ export class FakeCloud {
     return failed(404, 'unknown command', `The requested resource could not be found: ${call}`);
   }
 
+  /**
+   * What lies deeper than `snapshotMaxDepth` is left out, with no word of it: 50 on iOS and 70 on Android unless asked.
+   * https://appium.github.io/appium-xcuitest-driver/latest/reference/settings/
+   */
   private source(s: CloudSession) {
+    const most = Number(s.settings.snapshotMaxDepth ?? (isIos(s) ? 50 : 70));
+    if ((this.trouble.deep ?? 0) < most) return this.page(s);
+    return this.page(s).replace(/(<(\S+(?:FrameLayout|Window)) [^>]*>)[^]*<\/\2>/, '$1</$2>');
+  }
+
+  private page(s: CloudSession) {
     if (isIos(s)) return s.screen === 'home' ? IOS_HOME : IOS_WELCOME;
     return s.screen === 'home' ? ANDROID_HOME(s.typed) : ANDROID_WELCOME(s.typed);
   }

@@ -66,6 +66,7 @@ export class CloudHttp {
         'OFFLINE',
         `${name} cannot be reached: ${this.hide(causeOf(e))}`,
         `it is at ${new URL(url).host}: check this machine's network and its proxy`,
+        { cause: e },
       );
     }
   }
@@ -95,6 +96,14 @@ const parsed = (text: string): unknown => {
   }
 };
 
+/** Whether a request without an answer may have reached the service: it timed out, or its connection dropped. */
+export const mayHaveGone = (e: unknown): e is DeviceError =>
+  e instanceof DeviceError &&
+  (e.code === 'TIMEOUT' ||
+    /^(ECONNRESET|EPIPE|ETIMEDOUT|UND_ERR_(SOCKET|HEADERS_TIMEOUT|BODY_TIMEOUT))$/.test(
+      String((e.cause as { cause?: { code?: string } } | undefined)?.cause?.code),
+    ));
+
 /** What a failed fetch says of its cause, as `ENOTFOUND`: its own message is only "fetch failed". */
 function causeOf(e: unknown) {
   if (!(e instanceof Error)) return String(e);
@@ -117,6 +126,11 @@ export const saidIn = (body: unknown) =>
  */
 const MEANINGS: { said: RegExp; code: ErrorCode; hint: (s: CloudService) => string }[] = [
   {
+    said: /UI_STOPPED/,
+    code: 'CANCELLED',
+    hint: (s) => `someone stopped it at ${s.dashboard}: install the build again for a new one`,
+  },
+  {
     said: /PARALLELS_IN_USE|QUEUE_(SIZE|TIME)|parallel|concurrency|queue/i,
     code: 'DEVICE_CLAIMED',
     hint: (s) => `end a session at ${s.dashboard}, or try again once one has ended`,
@@ -128,7 +142,7 @@ const MEANINGS: { said: RegExp; code: ErrorCode; hint: (s: CloudService) => stri
       'the list of devices with `cloud`, as `appdyno devices --cloud` prints it, names those offered',
   },
   {
-    said: /_APP_|APP_(CAP|URL)|UI_STOPPED|LAUNCH_APP|install|lt:\/\/|bs:\/\//i,
+    said: /_APP_|APP_(CAP|URL)|LAUNCH_APP|install|lt:\/\/|bs:\/\//i,
     code: 'INVALID_ARGUMENT',
     hint: () =>
       'the build must be for a real phone: a signed .ipa, or an .apk with the libraries of an ARM phone',
