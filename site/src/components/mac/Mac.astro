@@ -353,7 +353,10 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
   .end {
     --focus: var(--shop-link);
     padding-top: var(--section);
-    background: var(--shop);
+    /* its foot is the shelf's plank, from edge to edge */
+    background:
+      linear-gradient(var(--counter) 0 0) bottom / 100% 24px no-repeat,
+      var(--shop);
     color: var(--shop-ink);
     overflow: hidden;
   }
@@ -382,20 +385,21 @@ const whole = '(max-width: 1280px) calc(100vw - 32px), 1200px';
     color: var(--shop-link);
     font-weight: 700;
   }
-  /* one plank from edge to edge, and as many phones as the page is wide for */
+  /* as many phones on it as the page is wide for */
   .row {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    column-gap: var(--s-5);
+    justify-content: space-around;
+    column-gap: var(--s-4);
     height: 236px;
     margin-top: var(--s-7);
     overflow: hidden;
-    background: linear-gradient(var(--counter) 0 0) bottom / 100% 24px no-repeat;
   }
+  /* a drawing is half as wide again as the phone in it */
   .row :global(svg) {
-    width: 124px;
+    width: 180px;
     height: 212px;
+    margin-inline: -30px;
   }
   /* beside the window where there is room, so that a part and its name are seen together */
   @media (min-width: 1000px) {

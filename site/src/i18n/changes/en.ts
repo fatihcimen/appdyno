@@ -8,8 +8,6 @@ export const en = {
   sub: 'Every release, newest first, for whoever is about to upgrade.',
   feed: 'Follow by RSS',
   releases: 'Releases on GitHub',
-  /** What opens a part's list: its name in the changelog and how many it lists. */
-  count: '{name} ({count})',
   /** The foot of a release's receipt. */
   sum: 'Changes',
   breaking: 'Has breaking changes',

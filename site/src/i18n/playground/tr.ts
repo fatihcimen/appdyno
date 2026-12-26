@@ -107,9 +107,9 @@ export const tr: PlaygroundWords = {
       why: 'Push, uygulamanın kendi adıyla geldi.',
     },
     launch: {
-      name: 'Soğuk açılış',
-      prompt: 'Soğuk açılışı ölç ve baseline ile karşılaştır.',
-      kept: 'üç soğuk açılış, tek bir çalıştırma olarak saklandı',
+      name: 'Cold launch',
+      prompt: 'Cold launch süresini ölç ve baseline ile karşılaştır.',
+      kept: 'üç cold launch, tek bir çalıştırma olarak saklandı',
       rule: 'iki taraftan birinde 5 örnekten az varsa karar verilmez',
       why: 'Üç açılış, yavaşladı ya da yavaşlamadı demeye yetmez; denetim de tahmin yürütmez.',
     },

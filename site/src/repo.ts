@@ -93,6 +93,28 @@ export const changesIn = (text: string): Changes[] =>
     })),
   );
 
+/**
+ * A release's summary as it is read at a glance: what its first sentence says up to a colon, without the name and the
+ * version the page has over it already, and then what follows, a sentence at a time.
+ */
+export const told = (summary: string, lang: Lang) => {
+  const opens = (text: string) => text.slice(0, 1).toLocaleUpperCase(lang) + text.slice(1);
+  const [first = '', ...rest] = summary
+    .replace(/^appdyno \d+\.\d+\.\d+(?:['’]\p{L}+|,)?\s+/u, '')
+    .split(/(?<=\.)\s+/);
+  const colon = first.indexOf(': ');
+  return {
+    headline: opens(colon < 0 ? first.replace(/\.$/, '') : first.slice(0, colon)),
+    points: colon < 0 ? rest : [opens(first.slice(colon + 2)), ...rest],
+  };
+};
+
+/** The changelog's name, in each language, for what an upgrade must mind. */
+export const BREAKING: Readonly<Record<Lang, string>> = {
+  en: 'Breaking',
+  tr: 'Uyumluluğu bozan değişiklikler',
+};
+
 /** Every release, newest first, in a language, with all it lists. */
 export const allChanges = (lang: Lang) => changesIn(read('CHANGELOG', lang));
 
@@ -100,12 +122,19 @@ export const allChanges = (lang: Lang) => changesIn(read('CHANGELOG', lang));
 export const releases = (lang: Lang, count = 3) =>
   releasesIn(read('CHANGELOG', lang)).slice(0, count);
 
+/** The apostrophe of a word as the site's own words write it: the repository's Markdown keeps the straight one. */
+const curly = (md: string) =>
+  md.replace(
+    /(`[^`]+`|\]\([^)]*\))|(?<=[\p{L}\p{N}`])'(?=\p{L})/gu,
+    (_, kept?: string) => kept ?? '’',
+  );
+
 /**
  * Markdown's inline code and links in a line, as HTML: code kept, a link as its words, or as `link` writes it.
  * Everything else is escaped.
  */
 export const inline = (md: string, link = (words: string, _to: string) => words) =>
-  md
+  curly(md)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

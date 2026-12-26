@@ -5,7 +5,7 @@ export const tr: BenchWords = {
   title: 'Ölçümler: appdyno her cihazda ne kadar hızlı yanıt veriyor',
   crumb: 'Ölçümler',
   description:
-    'Dört tür cihazda her çağrının süresi, depolarının derlediği gibi ölçülen açık kaynak uygulamalar ve uzun oturumlar; her biri tarihiyle.',
+    'Bir simulator’da, emulator’da, iPhone’da ve Android telefonda her çağrının süresi, açık kaynak uygulamaların yedi build’inde ölçülenler; her biri tarihiyle.',
   heading: 'Ölçümler',
   sub: 'Bir simulator’ın ekranını okumak {read} sürer. Bir dokunuş {tap} sürer; bunun çoğu uygulamanızın durulmasını beklemektir.',
   speed: { title: 'Bir çağrı ne kadar sürer' },
@@ -17,5 +17,4 @@ export const tr: BenchWords = {
   },
   method: 'Nasıl çalıştırıldı',
   table: 'Aynı süreler, tablo olarak',
-  long: 'Yarım saat süren oturumlarda ne oldu',
 };
