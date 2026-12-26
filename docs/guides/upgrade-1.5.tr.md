@@ -1,8 +1,14 @@
-# 1.4'ten 1.5'e geçiş
+# 1.4'ten 1.5'e geçiş: erişilebilirlik bulguları nasıl sayılır
 
 [English](upgrade-1.5.md)
 
-1.5 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri, erişilebilirliğin nasıl değerlendirildiğindedir: bir flow'un `audit` adımı WCAG'e göre değerlendirilen bulguları sayar, 1.5.1'in yalnızca kesin başarısızlıkları saydığı yerde 1.5.2'den başlayarak her birini, ve bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır. Bir tane daha var: sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama, dışa aktarılan dosyasından okunur. Bu sayfa her birini anlatır.
+Sürüm 1.5 hiçbir şeyin adını değiştirmez. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri burada, çoğu erişilebilirliğin değerlendirilmesinde.
+
+28 araç adlarını, komutlarını ve argümanlarını korur, yeni olan hiçbir şey zorunlu değildir. Üç şey farklıdır:
+
+- Bir flow'un `audit` adımı WCAG'e göre değerlendirilen bulguları sayar. 1.5.1 yalnızca kesin başarısızlıkları sayıyordu, 1.5.2'den beri her bulgu sayılır.
+- Bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır.
+- Sizin çalıştırdığınız bir proxy uygulaması üzerinden yapılan yakalama, dışa aktarılan dosyasından okunur.
 
 ## Kısaca
 
@@ -35,7 +41,7 @@ audit gate=certain max=2
 
 Bir kayıt, saydığı eşiği `audit gate=all max=2` gibi yazar; böylece `max=` değeri o eşiğin sayısı olarak kalır. 1.5.1 ile yapılmış bir kayıt hiçbir eşik yazmadı ve `certain` eşiğinin saydığını `max=` olarak tuttu: `audit` adımlarına `gate=certain` ekleyin ya da `max=` değerini yeniden belirleyin. 1.4 ile yapılmış bir kaydın tuttuğu `max=`, her sorunun sayısıydı ve yeniden her bulgunun sayısıdır.
 
-CI'ı yalnızca yeni bir bulguda başarısız kılmak isteyen bir ekip, bir `max=` yerine bir baseline tutar: kabul ettiği bulgular `--update-baselines` ile `.appdyno/a11y-baseline.json` dosyasına girer ve adım yalnızca yeni bir bulguda başarısız olur. Adımları [Erişilebilirlik baseline'ı](accessibility-baseline.tr.md) sayfasında. Adımın her seçeneği [Flow'lar](flows.tr.md#sayılar-pano-bir-bildirim-ve-bir-denetim) sayfasında.
+CI'ı yalnızca yeni bir bulguda başarısız kılmak isteyen bir ekip, bir `max=` yerine bir baseline tutar: kabul ettiği bulgular `--update-baselines` ile `.appdyno/a11y-baseline.json` dosyasına girer ve adım yalnızca yeni bir bulguda başarısız olur. Adımları [Erişilebilirlik baseline'ı](accessibility-baseline.tr.md) sayfasında. Adımın her seçeneği [Flow'lar](../reference/flow-files.tr.md#bakan-ve-bekleyen-adımlar) sayfasında.
 
 ## Bir sorunun kuralı appdyno'nun kendi kimliğidir
 
@@ -51,13 +57,13 @@ Bir erişilebilirlik sorununun `check_screen` verisindeki ve kütüphanenin `aud
 | `android.textClipped`                              | `text-clipped`                                |
 | iOS'ta `XCUIAccessibilityAuditType.hitRegion`      | `apple:hitRegion`: `apple:` ve denetimin türü |
 
-iOS'ta, kontrastını appdyno'nun kendi ölçüsünün başarısız saydığı bir metin bir `text-contrast` bulgusudur ve sistemin denetiminden ikinci bir bulgu gelmez. [Erişilebilirlik standartları](../reference/tools.tr.md#erişilebilirlik-standartları) her kuralı, ölçütlerini ve neyi değerlendirdiğini listeler; yalnızca bir ayar altında çalışan kurallar da oradadır.
+iOS'ta, kontrastını appdyno'nun kendi ölçüsünün başarısız saydığı bir metin bir `text-contrast` bulgusudur ve sistemin denetiminden ikinci bir bulgu gelmez. [Erişilebilirlik standartları](../reference/accessibility.tr.md#standartlar) her kuralı, ölçütlerini ve neyi değerlendirdiğini listeler; yalnızca bir ayar altında çalışan kurallar da oradadır.
 
 Her bulgunun ayrıca bir `id` alanı vardır ve öğenin kendi düzeltmesinden sonra aynı kalır: bir bulguyu taramadan taramaya izleyen bir filtre `rule` alanını değil, `id` alanını okur.
 
 ## Sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama
 
-appdyno artık, bir proxy uygulaması üzerinden yapılan bir yakalamanın oturumunu o uygulamanın komut satırı aracına sormaz. Oturumu HAR olarak dışa aktarın ve `capture_network` `read` aracına `har` olarak verin ya da Mac uygulamasının Dosya › **Aç…** komutuyla açın; böyle bir yakalamanın okunması bunu söyler. appdyno'nun kendi proxy'si ya da probe'u ile bir yakalama neyse odur: [Ağ](evidence.tr.md#ağ).
+appdyno artık, bir proxy uygulaması üzerinden yapılan bir yakalamanın oturumunu o uygulamanın komut satırı aracına sormaz. Oturumu HAR olarak dışa aktarın ve `capture_network` `read` aracına `har` olarak verin ya da Mac uygulamasının Dosya › **Aç…** komutuyla açın; böyle bir yakalamanın okunması bunu söyler. appdyno'nun kendi proxy'si ya da probe'u ile bir yakalama neyse odur: [Ağ](../reference/network-sources.tr.md#hangi-yolu-seçmeli).
 
 ## Aynı kalanlar
 

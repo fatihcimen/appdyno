@@ -15,11 +15,11 @@ import { ok, opsOn } from './helpers.js';
  * androidx.collection:collection-jvm:1.4.4's: it was fetched once by a build of that module alone, google() its one
  * repository and filtered to that module, so nothing else could come in; every build after is offline.
  *
- *   npx @react-native-community/cli@20.2.0 init RnFixture --version 0.88.1 --package-name dev.appdyno.rnfixture \
+ *   npx @react-native-community/cli@21.1.2 init RnFixture --version 0.89.1 --package-name dev.appdyno.rnfixture \
  *     --skip-install --skip-git-init true --pm npm --directory rn-fixture
  *   cp -R fixtures/react-native/. rn-fixture/ && cd rn-fixture
  *   npm ci --ignore-scripts                     # no package of it has an install script
- *   # Gradle 9.9.1, the repo's, with kotlin-metadata.gradle for it; Metro on 8082, so the two platforms' sweeps never
+ *   # Gradle 9.9.4, the repo's, with kotlin-metadata.gradle for it; Metro on 8082, so the two platforms' sweeps never
  *   # share one
  *   (cd android && ./gradlew --offline :app:assembleDebug -PreactNativeArchitectures=arm64-v8a \
  *     -PreactNativeDevServerPort=8082 -Pandroid.builder.sdkDownload=false --init-script kotlin-metadata.gradle)
@@ -27,7 +27,7 @@ import { ok, opsOn } from './helpers.js';
  *   # by Swift Package Manager, no CocoaPods; the debug frameworks alone, as `spm add` would fetch release's too, and
  *   # a Debug build never links the Release slot they stand in
  *   export RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED=0 ART=$PWD/ios/build/spm-artifacts
- *   node node_modules/react-native/scripts/spm/download-spm-artifacts.js --version 0.88.1 --flavor debug \
+ *   node node_modules/react-native/scripts/spm/download-spm-artifacts.js --version 0.89.1 --flavor debug \
  *     --output $ART/debug && ln -sfn debug $ART/release
  *   # the template's project comes wired for CocoaPods, which `spm add` refuses: its own advice is to unwire it by hand
  *   sed -i '' -E '/Pods-RnFixture\.(debug|release)\.xcconfig|libPods-RnFixture\.a/d;

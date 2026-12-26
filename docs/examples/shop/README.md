@@ -1,8 +1,10 @@
-# Shop
+# Shop: a sample iOS app with a crash to find
 
 [Türkçe](README.tr.md)
 
-A small iOS app to try appdyno on: a catalog, a cart and a checkout, with one bug left in on purpose. A line of three or more of one product reads past the end of the discount table, and the app dies at **Place order**.
+Try appdyno on a small iOS app: a catalog, a cart and a checkout, with one bug left in on purpose.
+
+A line of three or more of one product reads past the end of the discount table, and the app dies at **Place order**.
 
 ## Build it
 

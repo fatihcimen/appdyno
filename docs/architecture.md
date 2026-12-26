@@ -1,8 +1,10 @@
-# Architecture
+# Architecture: how appdyno's parts fit
 
 [Türkçe](architecture.tr.md)
 
-This page is for someone about to change appdyno. It says how the parts fit, and why they are shaped this way. Once you have read it, the folder you need should be easy to find.
+For someone about to change appdyno: how the parts fit, and why they are shaped this way.
+
+Once you have read it, the folder you need should be easy to find.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/overview.dark.svg">

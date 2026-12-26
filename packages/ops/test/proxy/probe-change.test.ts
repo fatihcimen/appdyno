@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { holdLonger, listHeld, onMac, probeEntries, sleep } from '@appdyno/core';
+import { gzipSync } from 'node:zlib';
+import { folderDetail, holdLonger, listHeld, onMac, probeEntries, sleep } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { log } from './proxy-net.js';
@@ -21,11 +22,20 @@ int main(int argc, const char *argv[]) {
     for (int i = 1; i < argc; i++) {
       NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@(argv[i])]];
       [request setValue:@"mine" forHTTPHeaderField:@"X-Plan"];
+      // an address that ends in ?file=<path> is posted with what the file holds, as gzip
+      NSString *file = [@(argv[i]) containsString:@"?file="] ? [@(argv[i]) componentsSeparatedByString:@"?file="].lastObject : nil;
+      if (file) {
+        request.HTTPMethod = @"POST";
+        request.HTTPBody = [NSData dataWithContentsOfFile:file];
+        [request setValue:@"gzip" forHTTPHeaderField:@"Content-Encoding"];
+        [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+      }
       // an address that ends in ?pad=<n> is posted, with as many bytes beside its user
       NSInteger pad = [[@(argv[i]) componentsSeparatedByString:@"?pad="].lastObject integerValue];
       if ([@(argv[i]) containsString:@"?pad="]) {
         request.HTTPMethod = @"POST";
-        request.HTTPBody = [[NSString stringWithFormat:@"{\"user\":{\"id\":7},\"pad\":\"%@\"}", [@"" stringByPaddingToLength:pad withString:@"x" startingAtIndex:0]] dataUsingEncoding:NSUTF8StringEncoding];
+        [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+        request.HTTPBody = [[NSString stringWithFormat:@"{\"pad\":\"%@\",\"user\":{\"id\":7}}", [@"" stringByPaddingToLength:pad withString:@"x" startingAtIndex:0]] dataUsingEncoding:NSUTF8StringEncoding];
       }
       dispatch_semaphore_t done = dispatch_semaphore_create(0);
       [[session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
@@ -152,20 +162,44 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     const lines = ['127.0.0.1/json has=user.id=7 status=203'];
     const [rule] = rulesOf(lines.map(ruleLine));
     const before = existsSync(join(dir, 'log.jsonl')) ? probeEntries(log(dir)).length : 0;
-    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: false, rules: [rule] }));
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [rule] }));
+    mkdirSync(join(dir, 'bodies'), { recursive: true });
+    const pad = 'x'.repeat(1024 * 1024);
+    const json = JSON.stringify({ pad, user: { id: 7 } });
+    const [zipped, broken] = [join(dir, 'zipped'), join(dir, 'broken')];
+    writeFileSync(zipped, gzipSync(json));
+    writeFileSync(broken, json);
     await promisify(execFile)(
       client,
-      ['json?pad=10', `json?pad=${String(70 * 1024)}`, 'text?pad=70000'].map(
-        (p) => `http://127.0.0.1:${String(port)}/${p}`,
-      ),
+      [
+        'json?pad=10',
+        `json?pad=${String(3 * 1024 * 1024)}`,
+        `json?file=${zipped}`,
+        `json?pad=${String(5 * 1024 * 1024)}`,
+        `json?file=${broken}`,
+        'text?pad=70000',
+      ].map((p) => `http://127.0.0.1:${String(port)}/${p}`),
       { env: { ...process.env, APPDYNO_NET_DIR: dir }, timeout: 30_000 },
     );
     const seen = probeEntries(log(dir)).slice(before);
     expect(seen.map((e) => [e.status, e.how, e.rule, e.unasked])).toEqual([
       [203, 'mocked', rule?.id, undefined],
+      [203, 'mocked', rule?.id, undefined],
+      [203, 'mocked', rule?.id, undefined],
+      [200, undefined, undefined, rule?.id],
       [200, undefined, undefined, rule?.id],
       [200, undefined, undefined, undefined],
     ]);
+    // and each to 4 MB is kept whole, a compressed one as its text; of a longer one its size is known
+    const h = { via: 'probe' as const, dir, log: join(dir, 'log.jsonl') };
+    const [, long, opened, over, odd] = await Promise.all(
+      seen.map((_, i) => folderDetail(h, before + i)),
+    );
+    expect(long?.requestBody).toHaveLength(long?.requestBodySize ?? 0);
+    expect(opened).toMatchObject({ requestBody: json, requestOpened: true });
+    expect(over?.requestBodySize).toBeGreaterThan(5 * 1024 * 1024);
+    expect(odd).toMatchObject({ requestBodySize: json.length });
+    for (const d of [over, odd]) expect(d).not.toHaveProperty('requestBody');
   });
 
   it('holds a request longer where a person asks, and lets it go at its new time, no sooner', async () => {
