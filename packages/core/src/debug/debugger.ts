@@ -49,6 +49,8 @@ export class Debugger {
   private unread = '';
   /** The app stands still, at a stop of its own or one asked for. */
   private still = false;
+  /** Its last stop being read, which says only at its end whether the app stays there. */
+  private meeting: Promise<void> = Promise.resolve();
   private last: Promise<unknown> = Promise.resolve();
   private hold: NodeJS.Timeout | undefined;
   /** Set while the app stands still from the attach: nobody may be left to ask, as the command that wanted it ended. */
@@ -302,6 +304,7 @@ export class Debugger {
 
   /** `ask` with the app standing still, and running after where it ran before. */
   private async stood<T>(ask: () => Promise<T>): Promise<T> {
+    await this.meeting;
     if (!this.still) {
       const still = this.nextStop();
       await this.request('pause', { threadId: 1 });
@@ -335,7 +338,7 @@ export class Debugger {
 
   private told({ event, body }: DebugEvent) {
     if (event === 'module') this.loaded(body as { module?: Record<string, string> });
-    else if (event === 'stopped') void this.met(body as StopBody).catch(() => undefined);
+    else if (event === 'stopped') this.meeting = this.met(body as StopBody).catch(() => undefined);
     else if (event === 'output') this.unread = unreadBy(this.unread, body as { output?: string });
     else if (event === 'exited' || event === 'terminated') void this.end('the app ended');
   }

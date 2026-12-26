@@ -80,6 +80,21 @@ describe('a breakpoint', () => {
     expect(debug.breakpoints.map((b) => b.at)).toEqual(['Cart.swift:31', 'total']);
   });
 
+  it('is met as another is set: the app stays there', async () => {
+    const { lldb, debug } = await attached();
+    await debug.breakAt({ at: 'Cart.swift:31' });
+    const { frames } = lldb;
+    // a first stack reads symbols, which takes the debugger longer than setting a breakpoint does
+    lldb.answers.stackTrace = async () => {
+      await new Promise((r) => setTimeout(r, 40));
+      return { stackFrames: frames };
+    };
+    lldb.stop(HIT, frames);
+    await debug.breakAt({ at: 'total' });
+    expect(await debug.waitStop(1_000)).toMatchObject({ why: 'breakpoint' });
+    expect(lldb.running).toBe(false);
+  });
+
   it('is refused where there is no code, and is not kept', async () => {
     const { lldb, debug } = await attached();
     await expect(debug.breakAt({ at: 'Cart.swift:999' })).rejects.toMatchObject({
