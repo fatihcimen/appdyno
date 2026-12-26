@@ -442,6 +442,14 @@ describe("launchd's store, in a place anyone can write in", () => {
     expect(readdirSync(folder(MADE))).toEqual(['disabled.plist']);
   });
 
+  it('is not written under a launchd that starts or ends, which keeps a store of its own', async () => {
+    for (const state of ['Booting', 'Shutting Down'])
+      await expect(setLean(fakeSimctl(), { ...sim(), state })).rejects.toThrow(
+        `Mine is ${state.toLowerCase()}: nothing was changed`,
+      );
+    expect(existsSync(folder(MADE))).toBe(false);
+  });
+
   it('is never written through a link, nor in a folder others can write in, and says why', async () => {
     const elsewhere = mkdtempSync(join(tmpdir(), 'appdyno-elsewhere-'));
     symlinkSync(elsewhere, folder(MADE));
