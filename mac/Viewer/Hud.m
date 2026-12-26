@@ -127,7 +127,7 @@ static MVHudCard *grounded(NSView *content) {
 /// The reading of the Performance pane, on the solid ground of the window's cards. How it stands keeps its line where it
 /// is judged at all, so that no card moves as a screen comes to a stop; its minute's figures are the pane's to say.
 static MVTrend *cardOf(NSString *field) {
-  MVTrend *card = MVTrendOf(field, MVHudWidth - 2 * kCardSide);
+  MVTrend *card = [[MVTrend alloc] initWithField:field wide:MVHudWidth - 2 * kCardSide];
   card.minute.hidden = YES;
   card.now.stringValue = @"\u2013";
   card.line.hidden = YES;
@@ -272,7 +272,7 @@ static MVTrend *cardOf(NSString *field) {
     if (stutter && [card.field isEqual:@"fps"]) [card.line mark];
     else [card.line pass];
     [card.line add:value.doubleValue];
-    MVJudge(card, value.doubleValue, sample);
+    [card judge:value.doubleValue sample:sample];
     // memory and the network have no threshold to be judged by, and no line that says so; another keeps its line empty
     card.state.hidden = NO;
     card.judged.hidden = [@[@"memoryMb", @"networkInKbps"] containsObject:card.field];

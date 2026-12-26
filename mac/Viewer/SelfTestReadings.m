@@ -89,7 +89,7 @@ static void checkWhose(void) {
                                               @"memoryMb": @64,
                                               @"fps": @60})];
   MVTrend *memory = trendOf(pane, @"memoryMb");
-  MVCheck(@"performance: an app back in front starts its lines again: one line is one app's", memory.seen.count == 1 && [[pane shownFor:@"memoryMb"] isEqual:@"64 MB"] && away.hidden && !memory.view.hidden, [NSString stringWithFormat:@"%lu readings, %@", (unsigned long)memory.seen.count, [pane shownFor:@"memoryMb"]]);
+  MVCheck(@"performance: an app back in front starts its lines again: one line is one app's", [[memory valueForKey:@"_seen"] count] == 1 && [[pane shownFor:@"memoryMb"] isEqual:@"64 MB"] && away.hidden && !memory.view.hidden, [NSString stringWithFormat:@"%lu readings, %@", (unsigned long)[[memory valueForKey:@"_seen"] count], [pane shownFor:@"memoryMb"]]);
 }
 
 /// What a source sends while no app is in front, or while it cannot read a device at all: each measure absent, for one reason.
