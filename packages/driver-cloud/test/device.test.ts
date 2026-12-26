@@ -89,6 +89,18 @@ describe('installing a build on a device of a service', () => {
     expect(device.agentUp).toBe(true);
   });
 
+  it('starts none again where a person stopped it on the page as it started', async () => {
+    const device = await started();
+    await device.leave?.();
+    fake.trouble.start = '[BROWSERSTACK_UI_STOPPED] The session was manually stopped';
+    const starts = () => fake.requests.filter((r) => r === 'POST /wd/hub/session').length;
+    const had = starts();
+    const e = await failure(device.apps.install(build('shop.apk')));
+    expect(e).toMatchObject({ code: 'CANCELLED' });
+    expect(starts()).toBe(had + 1);
+    expect(fake.uploads).toHaveLength(1);
+  });
+
   it('refuses before anything is sent: an app not allowed, a file of another kind, one it cannot read', async () => {
     const { apps } = provider().open(PIXEL);
     const no = new DeviceError('POLICY_DENIED', 'not that app');
