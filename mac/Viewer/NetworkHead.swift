@@ -33,7 +33,7 @@ struct Ended {
       words = MVNetworkFigures(entry)
     } else if let code = row.code {
       words = "\(code) \(Self.meaning(status))"
-      if !done.isEmpty { facts.append((done, row.tint)) }
+      if !done.isEmpty { facts.append((done, how == "lost" ? MVOrange() : row.tint)) }
     } else {
       words = done.isEmpty ? MVWord(error.isEmpty ? "No answer" : "Failed") : done
     }
