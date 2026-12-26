@@ -207,10 +207,12 @@ static NSArray<NSString *> *namesOf(id said) {
   if (![self acts:name]) return;
   if ([name isEqual:@"networkSave"]) return [self saveHar];
   if (![name isEqual:@"networkReal"]) return [self send:name];
-  self.real = !_real;
+  BOOL hides = _real;
+  if (hides) [self hideReal];
+  else self.real = YES;
   [self showDetail:_list.selected.key];
   // each request open in a window of its own is asked for again, as it was sent or hidden
-  [self askRequests];
+  if (!hides) [self askRequests];
   [self followRequests];
 }
 
