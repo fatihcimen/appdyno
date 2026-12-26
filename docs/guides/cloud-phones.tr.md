@@ -123,7 +123,7 @@ Bu servisler bir programın ekrana dokunmasına, onu okumasına ve görüntüsü
 
 ## Neyi saklarlar
 
-Gönderdiğiniz build serviste kalır: BrowserStack'te 30 gün, TestMu'da ise 30 gün kullanılmayana kadar. Video, ekranda görünen her şeyi gösterir. appdyno ikisinden de yazılan metni loglarının dışında bırakmasını ister, ama onu videodan çıkaramaz. Bu yüzden bir test hesabıyla oturum açın ve yalnızca onlarla paylaşabileceğiniz bir build gönderin.
+Gönderdiğiniz build serviste kalır: BrowserStack'te 30 gün, TestMu'da ise 30 gün kullanılmayana kadar. Video, ekranda görünen her şeyi gösterir. appdyno ikisinden de yazdığını oturumun metin logunda maskelemesini ister. Bu, videoyu kapsamaz; [BrowserStack'in kendi belgesine göre](https://www.browserstack.com/docs/app-automate/appium/hide-sensitive-data) oradaki Appium logunu da kapsamaz. TestMu'nun Appium logu [her komutu kaydeder](https://www.testmuai.com/support/docs/debugging-logs/), belgeleri maskenin onu kapsadığını söylemez. Bu yüzden orada yazılanı oturumun sayfasında okunabilir sayın: bir test hesabıyla oturum açın ve yalnızca onlarla paylaşabileceğiniz bir build gönderin.
 
 ## Neler denendi
 

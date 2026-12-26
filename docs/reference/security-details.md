@@ -243,7 +243,7 @@ BrowserStack and TestMu lend their own phones, over HTTPS at their addresses, to
 - **The keys.** A user name and an access key for each, read from the environment by the names each service gives them, sent to that service alone and written nowhere. An answer, a log, a report and an error show `•••` in their place. Whoever has them can use the account, so give them to a job as secrets.
 - **Who may use one.** A server that a model drives, only where the person who starts it gives `--allow-cloud`; `--locked` refuses it. `appdyno test` and a program take one by its name, which a person wrote. `--allow-devices` and `--allow-apps` hold there as anywhere, the build's id read before it is sent.
 - **What is sent.** The one file `manage_app install` or `appdyno test --install` names, said before it goes in a run and with its size after. It stays at the service for 30 days or more.
-- **What is seen.** The service films the session and keeps the film on its page. appdyno asks it to leave typed text out of its logs, which does not take it off the screen.
+- **What is seen.** The service films the session and keeps the film on its page. appdyno asks it to mask typed text in the session's text log. The film and the Appium log may still show it, so type nothing there that its page may not hold.
 - **When it ends.** As the work does, at a stop by a signal, after 4 minutes without a call, and by the service itself 5 minutes after a process that was killed.
 
 ## A CA on a device
