@@ -357,7 +357,7 @@ static NSString *stateWords(NSDictionary *device) {
   _starts.hidden = YES;
   _about.hidden = NO;
   _about.stringValue = MVWord(message[@"fix"] ?: @"");
-  [_mark paint:MVNeedSymbol(message[@"need"]) color:stuck ? MVOrange() : MVQuietColor()];
+  [_mark paint:MVNeedSymbol(message[@"need"]) color:stuck ? MVMarkAmber() : MVQuietColor()];
   _held = message[@"stage"];
   _again.hidden = !stuck;
   _start.hidden = YES;
