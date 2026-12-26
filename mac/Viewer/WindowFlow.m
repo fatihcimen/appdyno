@@ -12,10 +12,13 @@
   // one not made yet holds no click and looks at nothing: Flow chosen has made it
   MVFlowPane *pane = (MVFlowPane *)[self.inspector madePane:MVPaneFlow];
   MVView *view = (MVView *)self.screenView;
-  BOOL flowing = self.inspecting && self.inspector.flowing, wanted = flowing || _selecting;
+  BOOL flowing = self.inspecting && self.inspector.flowing;
   // a click to copy or assert is the pane's: left, a click touches again, and the pane says Touch when it comes back
   if (!flowing && pane.clickDoes) [pane chooseClick:@""];
-  if (flowing && _selecting && !pane.clickDoes) [pane chooseClick:@"copy"];
+  // one to select an element copies, whatever a person had chosen there before it
+  if (flowing && _selecting && ![pane.clickDoes isEqual:@"copy"]) [pane chooseClick:@"copy"];
+  // the pane's change of click may have ended the selection
+  BOOL wanted = flowing || _selecting;
   view.clickDoes = flowing ? pane.clickDoes : _selecting ? @"copy"
                                                          : nil;
   if (wanted == view.inspects) return;

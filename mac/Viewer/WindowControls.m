@@ -347,8 +347,8 @@ void MVKeepArrowKeys(void) {
   if ([name isEqual:@"measureStop"]) return perf.measuring;
   if ([name isEqual:@"measureAgain"]) return perf.offersAgain;
   if ([name isEqual:@"install"]) return ![(MVAppsPane *)[_inspector madePane:MVPaneApps] answer].waiting;
-  // no picture to select on, nor a screen read over a measure's numbers
-  if ([name isEqual:@"selectElement"]) return _line.live && !perf.measuring;
+  // no picture to select on, as under a page of the app's, nor a screen read over a measure's numbers
+  if ([name isEqual:@"selectElement"]) return _line.live && !perf.measuring && !self.screenView.isHiddenOrHasHiddenAncestor;
   if ([name isEqual:@"beside"]) return _room.besideMenu && _room.besideMenu();
   return YES;
 }
