@@ -141,7 +141,8 @@ if ((quick)); then
 fi
 variable=""
 if [[ -n $all_on ]]; then
-  suites=("${(@f)$($mx node scripts/device-suites.mjs of $all_on)}")
+  # a release's sweep of a person's own phone takes the suites that touch nothing of theirs
+  suites=("${(@f)$($mx node scripts/device-suites.mjs of $all_on $( ((evidence)) && echo release))}")
   variable=$suites[1]
   shift suites
   measuring=("${(@f)$($mx node scripts/device-suites.mjs measuring)}")
@@ -149,8 +150,8 @@ if [[ -n $all_on ]]; then
   restarting=("${(@f)$($mx node scripts/device-suites.mjs restarting)}")
 fi
 if ((soaking)); then
-  if [[ $variable == APPDYNO_IPHONE_UDID ]]; then
-    echo "--soak takes a simulator or an Android device: an iPhone has no soak" >&2
+  if a_phone $variable $all_on; then
+    echo "--soak takes a simulator or an emulator: a phone has no soak" >&2
     exit 2
   fi
   suites=()
@@ -311,12 +312,24 @@ if [[ -n $all_on ]]; then
     keep_soak || exit 1
   fi
   export $variable=$all_on
+  # what the phone has before anything is installed on it: a sweep that cannot tell what it leaves does not begin
+  phone=0
+  ((evidence)) && a_phone $variable $all_on && phone=1
+  if ((phone)) && ! step phone-before $mx node scripts/phone-found.mjs before $all_on .ci/phone-before.json; then
+    stopped="the phone did not say which apps it has"
+    keep_record
+    exit 1
+  fi
   before_sweep $variable $all_on
   # a case that fails leaves the device's screen, and on a simulator the runner's and the system's logs, by its name
   export APPDYNO_SMOKE_OUT=$PWD/.ci/logs/$stamp-failed
   mkdir -p $APPDYNO_SMOKE_OUT
   # a sweep stopped on the way is no sweep a release takes: its record is kept, and nothing is written into the evidence
-  if ! sweep; then
+  whole=1
+  sweep || whole=0
+  # as it was, after a sweep that stopped on the way too
+  ((phone)) && step phone-as-found $mx node scripts/phone-found.mjs after $all_on .ci/phone-before.json
+  if ((! whole)); then
     keep_record
     exit 1
   fi

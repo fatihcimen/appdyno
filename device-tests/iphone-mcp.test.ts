@@ -2,12 +2,15 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { shownRef, toolCaller } from './helpers.js';
-import { IosPhoneDevice } from './workspace.js';
+import { IPHONE as udid, IPHONE_FIXTURE, shownRef, toolCaller } from './helpers.js';
+import { Devicectl, IosPhoneDevice } from './workspace.js';
 
-/** The built MCP server over stdio on a real iPhone (APPDYNO_IPHONE_UDID), on Settings: read, open General, screenshot. */
-const udid = process.env.APPDYNO_IPHONE_UDID ?? '';
-const APP = 'com.apple.Preferences';
+/**
+ * The built MCP server over stdio on a real iPhone (APPDYNO_IPHONE_UDID), as a client starts it, on the fixture
+ * (APPDYNO_IPHONE_FIXTURE_APP): read, open a screen, type, screenshot. It was on Settings, whose first screen is its
+ * person's name and account.
+ */
+const APP = 'dev.appdyno.fixture';
 const MAIN = fileURLToPath(new URL('../packages/appdyno/dist/main.js', import.meta.url));
 
 describe.skipIf(!udid)('appdyno mcp over stdio (iPhone)', () => {
@@ -16,6 +19,7 @@ describe.skipIf(!udid)('appdyno mcp over stdio (iPhone)', () => {
   const ref = shownRef;
 
   beforeAll(async () => {
+    await new Devicectl(udid).install(IPHONE_FIXTURE);
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [
@@ -43,16 +47,23 @@ describe.skipIf(!udid)('appdyno mcp over stdio (iPhone)', () => {
     };
   });
 
-  it('lists the phone and drives Settings: launch, read, tap by ref, screenshot', async () => {
+  it('lists the phone and drives the fixture: launch, read, tap by ref, type, screenshot', async () => {
     expect((await call('list_devices')).text).toContain(`${udid} usb iPhone`);
-    // a known start: a launch brings a running Settings back on whatever page another suite left it
+    // a known start: a launch brings a running app back on whatever screen another suite left it
     expect((await call('manage_app', { action: 'stop' })).error).toBe(false);
     expect((await call('launch_app')).error).toBe(false);
     const home = await call('read_screen');
     expect(home.text).toContain(`foreground: ${APP}`);
-    const tapped = await call('tap_screen', { ref: ref(home.text, 'Genel') });
-    expect(tapped.text).toMatch(/^tapped @[\w-]+ "Genel"/);
-    expect(tapped.text).toContain('Hakkında');
+    const tapped = await call('tap_screen', { ref: ref(home.text, 'Form') });
+    expect(tapped.text).toMatch(/^tapped @[\w-]+ "Form"/);
+    expect(tapped.text).toContain('Your name');
+    const typed = await call('type_text', {
+      ref: ref(tapped.text, 'Your name'),
+      text: 'Ada',
+      replace: true,
+    });
+    expect(typed.text).toMatch(/^typed/);
+    expect((await call('read_screen')).text).toContain('Ada');
     const shot = await call('take_screenshot');
     expect(shot.content.map((c) => c.type)).toEqual(['text', 'image']);
   }, 300_000);

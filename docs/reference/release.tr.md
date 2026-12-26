@@ -11,10 +11,10 @@ Denetimlerin kendisi, `scripts/ci.sh` ve cihaz suite'leri, [Denetimler](ci.tr.md
 1. Sürümü yükseltin ve changelog başlığını iki dilde tarihleyin. Bunu, soak'u alınacak geceden önce commit edin.
 2. `scripts/ci.sh --quick` çalıştırın.
 3. Dalı gönderin ve GitHub'daki çalıştırmasını başlatın: `gh workflow run ci.yml --ref <branch>`.
-4. `scripts/ci.sh --release-evidence --all-on <serial>` komutunu bir simulator'da, sonra bir Android emulator'ında çalıştırın.
+4. `scripts/ci.sh --release-evidence --all-on <serial>` komutunu bir simulator'da, sonra bir Android emulator'ında çalıştırın. 1.7.0 gibi yeni bir ara sürüm için onu bir iPhone'da ve bir Android telefonda da çalıştırın.
 5. Başarısız olanı `--rerun <suite>` ile, her birini bir kez, yeniden çalıştırın.
 6. Kanıtı, `docs/reference/evidence/<version>.json` dosyasını, commit edin ve `main`'in onunla yeşil olmasını bekleyin.
-7. Tag'i, iki çalıştırmadan eskisinin ardından 7 gün içinde gönderin.
+7. Tag'i, çalıştırmaların en eskisinin ardından 7 gün içinde gönderin.
 
 Denetim, kimsenin cihazlarda çalıştırmadığı bir tag'i ve çalıştırması başka bir kodun olan bir tag'i durdurur. Elle yazılmış bir dosyayı durdurmaz: aceleye karşı bir kapıdır.
 
@@ -22,7 +22,7 @@ Denetim, kimsenin cihazlarda çalıştırmadığı bir tag'i ve çalıştırmas�
 
 `scripts/ci.sh --release-evidence --all-on <serial>`, bir sürümün tutulduğu şeyi, her çalıştırmada bir cihaz olmak üzere üretir.
 
-`--all-on`'un çalıştırdığı her adımı çalıştırır, fixture'ı cihaza yeniden koyar ve bir iPhone dışında onun üzerinde 30 dakika soak, ardından 20 dakika tek bir MCP sunucusu çalıştırır, tek `soak` adımında.
+`--all-on`'un çalıştırdığı her adımı çalıştırır, fixture'ı cihaza yeniden koyar ve onun üzerinde 30 dakika soak, ardından 20 dakika tek bir MCP sunucusu çalıştırır, tek `soak` adımında; [kendi suite'leri](ci.tr.md#bir-kişinin-kendi-telefonu) olan bir telefonda ise soak yoktur.
 
 `--smoke-android` ile birlikte kullanılmaz, çünkü o cihazlardan önceki adımların hiçbirini çalıştırmaz.
 
@@ -125,8 +125,9 @@ Cihazlardan önceki adımlar, belgeler dışındaki her değişikliğe bağlı t
 
 Hiçbir şey yayımlanmadan önce `node packages/appdyno/scripts/release-evidence.mjs check` bu sürümün kanıtını ister:
 
-- bir simulator'ın ve bir Android cihazının taraması, her birinin aldığı her suite ile ve hiçbiri başarısız olmadan
-- her birinin, kendisinin ya da daha önceki, 30 dakika ya da daha uzun ve %99 ya da daha yükseğe bağlı tutulan bir soak'u
+- bir simulator'ın ve bir Android emulator'ının taraması, her birinin aldığı her suite ile ve hiçbiri başarısız olmadan
+- 1.7.0'dan başlayarak yeni bir ara sürüm için bir iPhone'un ve bir Android telefonun taraması; her biri kendi listesinin suite'leriyle, hiçbiri başarısız olmadan ve telefon bulunduğu gibi bırakılarak; bir yama sürümü onlarsız çıkar
+- simulator'ın ve emulator'ın, kendisinin ya da daha önceki, 30 dakika ya da daha uzun ve %99 ya da daha yükseğe bağlı tutulan bir soak'u
 - her birinde tek bir MCP sunucusunun, 20 dakika ya da daha uzun ve aynı %99'a bağlı tutulan bir çalışması; en az bir ölçütü değerlendirilmiş, hiçbiri aşılmamış ve geride bir şey bırakılmamış olarak
 - cihazlardan önceki adımlar, her biri geçmiş: `install`, `format`, `lint`, `lint-native`, `typecheck`, `unit`, `agent`, `build`
 
