@@ -11,10 +11,12 @@ import {
   type ScreenElement,
   type Selector as SelectorOf,
 } from '@appdyno/core';
-import type { ActResult } from '@appdyno/protocol';
+import type { ActResult, Point } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { SETTLE } from './answers.js';
+import { overApp } from './between.js';
 import { slowingPath } from './gesture-paths.js';
+import { nothingScrolls } from './scrollables.js';
 import type { Session } from './session.js';
 import { type Direction, showSelector } from './step-schemas.js';
 import { coveredRefusal, listed, partly } from './targets.js';
@@ -236,6 +238,19 @@ const scrollTo = async (
   const sign = a.direction === 'up' || a.direction === 'left' ? -1 : 1;
   let pushed = false;
   const passed = passing(a.selector, clean);
+  // where no swipe of the call moved anything and nothing there says it scrolls, no list has ended
+  const nowhere = (on: Screen, at: Point, swipes: number) => {
+    const none = still === swipes ? nothingScrolls(on, at, swipes, clean) : undefined;
+    return (
+      none &&
+      new ToolError(
+        `${overApp(s, on, clean)}${what} not found: ${none.said}${passed.said()}${offer(on.list, a.selector.text)}`,
+        'NOT_FOUND',
+        passed.hint(none.hint),
+        true,
+      )
+    );
+  };
   for (let swipes = 0; ; swipes++) {
     let hits = selectIn(screen.list, a.selector);
     if (hits.length === 0) passed.see(screen.list);
@@ -275,6 +290,7 @@ const scrollTo = async (
         };
       pushed = true;
     }
+    const at = strokeCentre(box, a, vertical);
     if (swipes >= a.maxSwipes)
       throw brought || swipes === 0
         ? new ToolError(
@@ -283,13 +299,14 @@ const scrollTo = async (
             passed.hint('raise maxSwipes'),
             swipes > 0,
           )
-        : new ToolError(
-            `${what} not found after ${swipes} swipes, which brought no new rows into view: the list may be at its end this way, as a pull to refresh at its top moves it and brings none${passed.said()}${offer(screen.list, a.selector.text)}`,
-            'NOT_FOUND',
-            passed.hint(atEnd(screen, 'try the other direction')),
-            true,
-          );
-    const { x: cx, y: cy } = strokeCentre(box, a, vertical);
+        : (nowhere(screen, at, swipes) ??
+            new ToolError(
+              `${what} not found after ${swipes} swipes, which brought no new rows into view: the list may be at its end this way, as a pull to refresh at its top moves it and brings none${passed.said()}${offer(screen.list, a.selector.text)}`,
+              'NOT_FOUND',
+              passed.hint(atEnd(screen, 'try the other direction')),
+              true,
+            ));
+    const { x: cx, y: cy } = at;
     const inBox = (e: ScreenElement) =>
       e.x >= box.x && e.x <= box.x + box.width && e.y >= box.y && e.y <= box.y + box.height;
     const onLine = (e: ScreenElement) => e.rect.y <= cy && cy <= e.rect.y + e.rect.height;
@@ -324,11 +341,14 @@ const scrollTo = async (
     if (still > 0 && !fromMiddle) lost++;
     // a read that holds the target has found it, whatever is said of the list
     if (still >= STILL_STROKES && selectIn(next.list, a.selector).length === 0)
-      throw new ToolError(
-        `${what} not found: the list did not move after ${swipes + 1} swipes, so this is its end${passed.said()}${offer(next.list, a.selector.text)}`,
-        'NOT_FOUND',
-        passed.hint(atEnd(next, 'try the other direction, or give x and y on the list')),
-        true,
+      throw (
+        nowhere(next, at, swipes + 1) ??
+        new ToolError(
+          `${what} not found: the list did not move after ${swipes + 1} swipes, so this is its end${passed.said()}${offer(next.list, a.selector.text)}`,
+          'NOT_FOUND',
+          passed.hint(atEnd(next, 'try the other direction, or give x and y on the list')),
+          true,
+        )
       );
     screen = next;
   }
@@ -354,7 +374,7 @@ const stopped = async (s: Session, first: Screen, box: Box, vertical: boolean) =
  * longer moves has ended, which is no failure.
  */
 const scrollBy = async (
-  { windowSize }: Around,
+  { windowSize, clean }: Around,
   s: Session,
   a: { direction: z.infer<typeof Direction>; distance: number; x?: number; y?: number },
 ) => {
@@ -407,7 +427,8 @@ const scrollBy = async (
     screen = next;
     last = { ...last, ...(last.tree && { tree: screen.tree }) };
   }
-  const end = ended ? ': the list ended' : '';
+  const none = ended && moved === 0 && nothingScrolls(screen, c, strokes, clean);
+  const end = none ? `: ${none.said}` : ended ? ': the list ended' : '';
   return {
     r: last,
     done: `scrolled ${a.direction} ${moved} of ${a.distance} in ${strokes} stroke${strokes === 1 ? '' : 's'}${end}`,

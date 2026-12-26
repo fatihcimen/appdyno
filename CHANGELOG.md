@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A swipe that looks for an element where nothing scrolls says so, `2 swipes moved nothing, and nothing on this screen says it scrolls`, with the dialog that is open over the app or what scrolls elsewhere. It said `the list did not move after 2 swipes, so this is its end`, of a screen with no list.
 - An AVD made lean whose RAM you changed afterwards started with its sound and its window too, though they need no set amount. Now only its memory is as on a full one, and `appdyno emulator features` says why.
 - A note in the Mac app that nearly fit on a line could lose its last words. It has the line they need.
 - A read says what a web page holds and the accessibility tree does not also where the page gives it no id, as a button that is only a picture. Any listed element with no id of its own kept all such lines out.
