@@ -19,6 +19,7 @@ const SHEET_CLOSES = 'close it (swipe it down, or a tap outside) or act in it';
 /** A number pad an iPad shows in a popover, which the app's screen under it is not read past. */
 const PAD_CLOSES =
   'the app under it is not read: closing the keyboard closes it, as a tap beside it does';
+const TALL_CLOSES = 'close it (swipe it down) or act in it';
 const MENU_CLOSES = 'choose one of its rows, or tap outside it';
 
 /** An alert or an action sheet, by its type. */
@@ -64,9 +65,20 @@ function menuList(tree: Tree, elements: UiElement[], screen: Rect | undefined) {
 }
 
 /**
- * The app's own alert or action sheet, the home screen app's being a system alert; else a menu; else a sheet by the
- * region a tap outside it closes it by, beside it, as UIKit's and SwiftUI's have. Under any, a read lists nothing of
- * the app.
+ * What stands around a sheet: the region a tap closes it by. Around one as tall as it gets iOS 27.2 gives it no name;
+ * its size tells it, three screens each way about the one shown.
+ */
+function aroundSheet(elements: UiElement[], screen: Rect | undefined) {
+  const named = elements.find((x) => x.identifier === DISMISS_REGION);
+  if (named || !screen) return named;
+  const { width, height } = screen;
+  const about = { x: -width, y: -height, width: 3 * width, height: 3 * height };
+  return elements.find((x) => x.rect && same(x.rect, about));
+}
+
+/**
+ * The app's own alert or action sheet, the home screen app's being a system alert; else a menu; else a sheet, beside
+ * what stands around it, as UIKit's and SwiftUI's have. Under any, a read lists nothing of the app.
  */
 export function overlayOf(
   tree: Tree,
@@ -78,18 +90,18 @@ export function overlayOf(
     return { kind: bare(e.type), rect: e.rect, close: 'answer it with one of its buttons' };
   const menu = elements[menuList(tree, elements, screen)]?.rect;
   if (menu) return { kind: 'menu', rect: menu, close: MENU_CLOSES };
-  const region = elements.find((x) => x.identifier === DISMISS_REGION);
-  const sheet = elements.find(
-    (x) => x.parent === region?.parent && x.identifier !== DISMISS_REGION,
-  )?.rect;
-  const pad = elements.some((x) => x.identifier === KEY_LAYOUT);
-  return (
-    region &&
-    sheet &&
-    (pad
-      ? { kind: 'number pad', rect: sheet, close: PAD_CLOSES }
-      : { kind: 'sheet', rect: sheet, close: SHEET_CLOSES })
-  );
+  const region = aroundSheet(elements, screen);
+  const rect = elements.find((x) => x.parent === region?.parent && x !== region)?.rect;
+  // one on its way out is told below the screen, and what stood around it for half a second more
+  if (!region || !rect || (screen && rect.y >= end(screen))) return undefined;
+  const named = region.identifier === DISMISS_REGION;
+  // the page a sheet leaves stands beside such a view for that time too, from the screen's top
+  if (!named && (rect.y <= 0 || rect.width < (screen?.width ?? 0))) return undefined;
+  if (elements.some((x) => x.identifier === KEY_LAYOUT))
+    return { kind: 'number pad', rect, close: PAD_CLOSES };
+  return named
+    ? { kind: 'sheet', rect, close: SHEET_CLOSES }
+    : { kind: 'sheet', rect, close: TALL_CLOSES, whole: true };
 }
 
 /**

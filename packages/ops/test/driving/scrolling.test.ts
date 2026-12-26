@@ -24,6 +24,7 @@ type Bounds = [number, number, number, number];
 /** A half-height sheet over a list, on iOS: a stroke down at its top closes it, one up makes it as tall as the page. */
 class OverSheet extends FakeDevice {
   sheet: 'half' | 'tall' | 'closed' = 'half';
+  scrolls = true;
   strokes = 0;
   override current(): Tree {
     const all: Bounds = [0, 0, 402, 874];
@@ -42,10 +43,12 @@ class OverSheet extends FakeDevice {
       nodes: [
         node(-1, 'Application', all),
         node(0, 'Window', all),
-        node(1, 'Other', [-402, -874, 804, 1748], {
+        node(1, 'Other', this.sheet === 'closed' ? all : [-402, -874, 804, 1748], {
           ...(this.sheet === 'half' && { id: 'PopoverDismissRegion' }),
         }),
-        node(1, 'CollectionView', box, { f: 17 | 256 }),
+        node(1, this.scrolls ? 'CollectionView' : 'Other', box, {
+          f: this.scrolls ? 17 | 256 : 17,
+        }),
         ...[1, 2, 3].map((n) =>
           node(3, 'StaticText', [24, box[1] + 60 * n, 378, box[1] + 60 * n + 40], {
             d: `${words} ${n}`,
@@ -62,7 +65,8 @@ class OverSheet extends FakeDevice {
       this.strokes++;
       const p = must(action.pointers[0], 'a path');
       const down = must(p.at(-1), 'its end').y > must(p[0], 'its start').y;
-      if (this.sheet === 'half') this.sheet = down ? 'closed' : 'tall';
+      if (down) this.sheet = 'closed';
+      else if (this.sheet === 'half') this.sheet = 'tall';
     }
     return super.act(action, opts);
   }
@@ -250,6 +254,21 @@ describe('scroll_to', () => {
     const up = await call('swipe_screen', { direction: 'up', until: { text: 'Nowhere' } });
     expect(up.text).toContain('the list did not move');
     expect(d.strokes).toBeGreaterThan(1);
+  });
+
+  it('stops where it closed a sheet as tall as the screen too, of which a read says nothing', async () => {
+    const d = Object.assign(new OverSheet(), { platform: 'ios', platformScreen: iosScreen });
+    d.sheet = 'tall';
+    const { call } = await connect(d, { defaults: { app: 'dev.app' } });
+    expect((await call('read_screen')).text).not.toContain('is open over the app');
+    const r = await call('swipe_screen', { direction: 'down', until: { text: 'Nowhere' } });
+    expect(r.text).toContain('swipe 1 closed the sheet that was open over the app ("Choice 1")');
+    expect(d.strokes).toBe(1);
+    // a stroke in one begins in it: what is drawn as one picture there may move and say nothing of it
+    Object.assign(d, { sheet: 'tall', strokes: 0, scrolls: false });
+    const up = await call('swipe_screen', { direction: 'up', until: { text: 'Nowhere' } });
+    expect(up.text).toContain('2 swipes moved nothing');
+    expect(d.strokes).toBe(2);
   });
 
   it('says of a place beside the row that scrolls that nothing there does, and where the row is', async () => {

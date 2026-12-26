@@ -3,7 +3,13 @@ import type { AlertAction, AlertButton, AlertWords, SystemAlert } from './alert.
 import type { Rect, UiElement } from './elements.js';
 
 /** What the app shows over its own screen, keeping the rest from a read and a touch: its kind, where, and how it closes. */
-export type Overlay = { kind: string; rect: Rect; close: string };
+export type Overlay = {
+  kind: string;
+  rect: Rect;
+  close: string;
+  /** As tall as it gets, with nothing of the app beside it: as good as a page of its own. Set only when true. */
+  whole?: true;
+};
 
 /** What only a platform knows about what its screen shows. */
 export type PlatformScreen = {

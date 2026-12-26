@@ -101,6 +101,39 @@ describe('what is open over the app and holds nothing past its box', () => {
   });
 });
 
+describe('a sheet as tall as it gets', () => {
+  const tall = (around: Box, list: Box = [0, 62, 402, 874]) =>
+    screenOf([
+      node(1, 'Other', around),
+      node(1, 'Other', list),
+      node(3, 'CollectionView', list, { f: SEEN | SCROLLS }),
+      node(4, 'StaticText', [16, 97, 386, 149], { d: 'Choice 1' }),
+    ]);
+
+  it('is one by what stands around it, three screens each way, which iOS gives no name there', () => {
+    expect(overlay(tall([-402, -874, 804, 1748]))).toEqual({
+      kind: 'sheet',
+      rect: { x: 0, y: 62, width: 402, height: 812 },
+      close: 'close it (swipe it down) or act in it',
+      whole: true,
+    });
+  });
+
+  it('is none once it is told below the screen, as iOS has it while it still slides out', () => {
+    expect(overlay(tall([-402, -874, 804, 1748], [0, 531, 402, 1343]))?.kind).toBe('sheet');
+    expect(overlay(tall([-402, -874, 804, 1748], [0, 874, 402, 1686]))).toBeUndefined();
+    // of a half-height one the app is told by then, its own page beside such a view, from the screen's top
+    expect(overlay(tall([-402, -874, 804, 1748], [0, 0, 402, 874]))).toBeUndefined();
+  });
+
+  it('is none beside a view of another size', () => {
+    expect(overlay(tall([0, 0, 402, 874]))).toBeUndefined();
+    expect(overlay(tall([0, 0, 804, 1748]))).toBeUndefined();
+    // nor is a narrower one, beside which the app may show
+    expect(overlay(tall([-402, -874, 804, 1748], [60, 62, 342, 800]))).toBeUndefined();
+  });
+});
+
 describe('a menu', () => {
   it('is said to be open, by its panel', () => {
     expect(overlay(menu(3, 220))).toEqual({
