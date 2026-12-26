@@ -45,8 +45,10 @@ static BOOL unfinished(NSString *word) {
   return [word isEqual:@"Could not judge"] || [word isEqual:@"Saved, but it needs more runs to compare with."];
 }
 
-static NSString *durationOf(double seconds) {
+/// How long a run took; nothing of one that took no second.
+static NSString *_Nullable durationOf(double seconds) {
   int all = (int)round(seconds);
+  if (!all) return nil;
   return MVWord(all < 60 ? [NSString stringWithFormat:@"%d s", all] : [NSString stringWithFormat:@"%d min %d s", all / 60, all % 60]);
 }
 
@@ -177,9 +179,12 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   MVAnnounce(sentence);
   self.running = nil;
   _button.title = MVWord(_verb);
-  NSString *took = durationOf(-_began.timeIntervalSinceNow);
-  _meta.stringValue = _device ? [NSString stringWithFormat:@"%@ · %@", _device, took] : took;
-  _meta.hidden = !_began;
+  NSString *took = _began ? durationOf(-_began.timeIntervalSinceNow) : nil;
+  NSMutableArray<NSString *> *meta = [NSMutableArray array];
+  if (_device) [meta addObject:_device];
+  if (took) [meta addObject:took];
+  _meta.stringValue = [meta componentsJoinedByString:@" · "];
+  _meta.hidden = !_meta.stringValue.length;
   self.file = run[@"file"];
   _open.hidden = !self.file;
   if (![sentence isEqual:@"It failed."] || !_logCard.hidden) return;

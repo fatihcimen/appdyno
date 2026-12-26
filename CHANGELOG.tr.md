@@ -80,6 +80,7 @@
 
 ### Düzeltilenler
 
+- Araçlar'da yazılmış bir gösterge panelinin yanında iki Aç düğmesi duruyordu. Paneli yazan düğmenin adı artık **Oluştur**. Bir saniyeden kısa süren çalıştırma "0 sn" demiyor, okunan pool'un yanında da bir bekleme göstergesi dönüyor.
 - Ağ penceresinin altındaki bir ret yazısı pencerenin genişliğini kullanıyor. Denetçi'nin 264 puntosunda satır kırıyor, geniş bir pencerede beş satıra yayılıyordu.
 - Yeni başlayan bir yakalama, bir öncekinin isteklerini listelemiyor. İlk okumaya dek eski liste duruyor, onda seçili bir soket de yeni yakalamadan isteniyordu: pencerenin altında "no request 0: this capture has 0" yazısı kalıyordu.
 - Hâlâ açık bir WebSocket ya da akış, Ağ penceresindeki kartında izleniyor: listedeki gibi "6,1 s süredir açık" yazıyor, **Mesajlar** sekmesi sonradan gelenleri de sayıyor, **Tümü** ile gruplar onu bir kez sayıyor. Kart "0,3 s süredir yolda" yazısında ve o andaki mesajlarda kalıyor, **Tümü** de tek isteğin üstünde 2 gösteriyordu.

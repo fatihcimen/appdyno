@@ -3,9 +3,10 @@
 // go, each under its device. What it runs is the rows' below it, each the command a person would type.
 #import "HubPage.h"
 #import "Place.h"
+#import "Wait.h"
 #import "Words.h"
 
-static const double kLaneName = 150, kFromWide = 220;
+static const double kLaneName = 150, kFromWide = 220, kWaitWide = 320;
 
 /// A size in GB, with the Mac's decimal mark.
 static NSString *gb(id mb) {
@@ -21,6 +22,13 @@ static NSString *kindOf(NSString *platform) {
 static NSView *saying(NSString *words, NSString *_Nullable more) {
   NSTextField *line = MVParagraph(words, MVStyleBody);
   return MVMarkedRow(nil, line, more ? MVPlaceColumn(@[line, MVParagraph(more, MVStyleSub)], 1) : line);
+}
+
+/// The pool not read yet, as every wait is shown.
+static NSView *reading(void) {
+  MVWaitView *wait = MVNewWait(MVStyleBody, kWaitWide);
+  wait.words = MVWord(@"Reading the pool");
+  return MVMarkedRow(nil, MVText(@"", MVStyleBody), wait);
 }
 
 @implementation MVPoolPane {
@@ -80,7 +88,7 @@ static NSView *saying(NSString *words, NSString *_Nullable more) {
   _pool = [pool isKindOfClass:NSDictionary.class] ? pool : @{};
   NSArray *devices = [_pool[@"devices"] isKindOfClass:NSArray.class] ? _pool[@"devices"] : @[];
   NSMutableArray<NSView *> *rows = [NSMutableArray array];
-  if (!_pool.count) [rows addObject:saying(@"Reading the pool", nil)];
+  if (!_pool.count) [rows addObject:reading()];
   else if (!devices.count) [rows addObject:saying(@"The pool has no device yet.", [_pool[@"bases"] count] ? nil : @"To add one, this Mac needs a simulator or an emulator that is shut down, to copy.")];
   for (NSDictionary *d in devices) [rows addObject:[self rowOf:d]];
   for (NSDictionary *w in _pool[@"waiting"]) {
