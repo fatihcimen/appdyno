@@ -232,6 +232,12 @@ describe('evidence whose lint, types and unit tests are of GitHub', () => {
       `release evidence: ${EMULATOR.device}: ${going}\n`,
     );
     r.commit('the evidence');
+    // nor are they named anew: GitHub is waited for, and nothing is run again here
+    const early = await run(r, 'regate');
+    expect([early.status, early.stderr]).toEqual([
+      2,
+      `release evidence: ${gate.file} does not answer for this commit's gates: ${going}\n`,
+    ]);
 
     Object.assign(github, { runs: [], jobs: {} });
     hosts(head, but('viewer-self-test', 'failure'));
@@ -411,15 +417,27 @@ mkdir -p "$APPDYNO_SOAK_OUT" && cp "$HOME/.tools/soak.json" "$HOME/.tools/soak-m
     expect(readFileSync(join(r.dir, 'calls'), 'utf8')).not.toContain('device-tests/');
     expect((await run(r, 'regate')).status).toBe(0);
     expect(kept(r).runs[0]?.gate).toMatchObject({ hosted: { run: RUN, passed: HOSTED_JOBS } });
-  }, 60_000);
 
-  it('asks at once, for a sweep that has no gates of its commit, and for no rerun, night or plain run', () => {
+    // a device test changed, on a commit nothing was built of: run alone, it runs what is built for it first
+    r.write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL, mended\n');
+    const mended = r.commit('a device test');
+    hosts(mended);
+    const rerun = await sweep(['--rerun', 'android', '--all-on', EMU]);
+    expect([rerun.status, rerun.stderr]).toEqual([0, '']);
+    expect([...rerun.gates].sort()).toEqual([...HERE].sort());
+    const [run_] = kept(r).runs;
+    expect(run_?.gate).toMatchObject({ commit: mended, hosted: { passed: HOSTED_JOBS } });
+    expect(run_?.reruns).toMatchObject([{ of: 'android', commit: mended }]);
+    expect(run_?.reruns?.[0]?.steps.map((s) => s.step)).toEqual(['fixture-install']);
+    r.commit('the evidence');
+    expect((await run(r, 'check')).stderr).toBe('release evidence: no sweep of a simulator\n');
+  }, 90_000);
+
+  it('asks at once, for a sweep or a rerun that has no gates of its commit, and for no night or plain run', () => {
     const ci = readFileSync(join(root, 'scripts/ci.sh'), 'utf8');
     const asked = ci.indexOf('release-evidence.mjs hosted $head)');
     const block = ci.slice(ci.lastIndexOf('\n  if ', asked), asked);
-    expect(block).toMatch(
-      /^\n {2}if \(\(evidence\)\) && \[\[ -z \$rerun && -z \$gate_run \]\]; then\n/,
-    );
+    expect(block).toMatch(/^\n {2}if \(\(evidence\)\) && \[\[ -z \$gate_run \]\]; then\n/);
     expect(asked).toBeGreaterThan(ci.indexOf('release-evidence.mjs gate $head)'));
     expect(asked).toBeLessThan(ci.indexOf('\n  preflight '));
   });

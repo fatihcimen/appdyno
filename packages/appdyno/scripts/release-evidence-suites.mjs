@@ -84,7 +84,8 @@ export function afterRerun(said, x, r, s) {
 
 /**
  * The runs alone of a suite, or of the soak, that say something of it as it is now: those since which its file did not
- * change. One is allowed: another is asked for by a change of the file, and by no failure.
+ * change, but one the busy host postponed, which measured nothing. One is allowed: another is asked for by a change of
+ * the file, and by no failure.
  * @param {Run} r
  * @param {string} of
  * @param {Since} since
@@ -93,25 +94,45 @@ export const aloneOf = (r, of, since) =>
   (r.reruns ?? []).filter(
     (x) =>
       x.of === of &&
+      !x.suite?.postponed &&
       !(x.commit
         ? suiteChanged(of, since(x.commit, x.tree))
         : suiteChanged(of, since(r.commit ?? '', r.tree))),
   );
 
 /**
+ * What a suite's run alone skipped of a file that failed before it was changed: it skips no more than that run did, or
+ * a change of one word would clear the case that failed, which nothing ran again. A case that could not judge what it
+ * measured counts among the skipped, and is not one that may be skipped.
+ * @param {Suite[]} before its runs before this one, the sweep's among them
+ * @param {Suite | undefined} s
+ * @param {string[]} idle
+ */
+function dropped(before, s, idle) {
+  const red = before.filter((b) => !b.postponed && suiteProblem(b, idle));
+  const may = Math.min(...red.map((b) => b.skipped - (b.unjudged?.length ?? 0)));
+  return s && s.skipped > may
+    ? `${s.file} skipped ${s.skipped} where the run that failed skipped ${may}`
+    : undefined;
+}
+
+/**
  * What a suite whose file changed since its sweep lacks: what the sweep made of it was of another file, so its run
  * alone answers for it by itself, and as many cases as before are not asked of it.
  * @param {Run} r
- * @param {string} file
+ * @param {Suite} swept the suite as the sweep ran it
  * @param {Rerun | undefined} x
  * @param {string[]} idle
  */
-function changedProblems(r, file, x, idle) {
-  const runs = [r.commit, ...(r.reruns ?? []).filter((y) => y.of === file).map((y) => y.commit)];
+function changedProblems(r, swept, x, idle) {
+  const { file } = swept;
+  const others = (r.reruns ?? []).filter((y) => y.of === file && y !== x && !y.suite?.postponed);
+  const runs = [r.commit, ...others.map((y) => y.commit)];
   const on = (/** @type {string | undefined} */ c) =>
     `${file} changed since it ran on ${String(c).slice(0, 12)}`;
   if (!x) return [`${on(runs.at(-1) ?? r.commit)}: run it again alone`];
-  const said = rerunProblem(x, idle) ?? early(x, r);
+  const before = [swept, ...others.flatMap((y) => y.suite ?? [])];
+  const said = rerunProblem(x, idle) ?? early(x, r) ?? dropped(before, x.suite, idle);
   return said ? [`${on(r.commit)}, and run again alone, ${said}`] : [];
 }
 
@@ -144,7 +165,7 @@ export function suitesProblems(r, since, expected) {
       out.push(...afterRerun(said ? [said] : [], x, r, s));
     } else if (!expected.length || expected.includes(s.file))
       // one that device takes no more has nothing left to run
-      out.push(...changedProblems(r, s.file, x, idle));
+      out.push(...changedProblems(r, s, x, idle));
   }
   return out;
 }

@@ -112,6 +112,29 @@ describe('a device test changed after its sweep', () => {
     ]);
   });
 
+  it('skips no more after a red run than it did there: a change of a word clears no failed case', () => {
+    const red = sweep(['keys.test']);
+    const { suite, ...run } = alone('keys', FIXED);
+    const with_ = (counts: object) => ({ ...run, suite: { ...suite, ...counts } });
+    expect(lacks(evidence(red, [with_({ passed: 1, skipped: 2 })], FIXED), fixed)).toEqual([
+      'keys changed since it ran on aaaaaaaaaaaa, and run again alone, keys skipped 2 where the run that failed skipped 0',
+    ]);
+    // a case taken out of the file is no case skipped
+    expect(lacks(evidence(red, [with_({ passed: 2 })], FIXED), fixed)).toEqual([]);
+    // nor is one that a device's gate keeps from running, in a file whose runs all passed
+    expect(lacks(evidence(sweep(), [with_({ passed: 1, skipped: 2 })], FIXED), fixed)).toEqual([]);
+    // what failed may be an earlier run alone, of the file as it was then
+    const twice = history(
+      { fixed: ['device-tests/keys.test.ts'], later: ['device-tests/keys.test.ts'] },
+      LATER,
+    );
+    const second = { ...with_({ passed: 1, skipped: 2 }), at: alone('keys', LATER, 4).at };
+    const reruns = [alone('keys', FIXED, 3, true), { ...second, commit: LATER }];
+    expect(lacks(evidence(sweep(), reruns, LATER), twice)).toEqual([
+      'keys changed since it ran on aaaaaaaaaaaa, and run again alone, keys skipped 2 where the run that failed skipped 0',
+    ]);
+  });
+
   it('has one rerun for each time its file changed, and an older one says nothing of the file as it is', () => {
     const twice = history({ fixed: ['device-tests/keys.test.ts'] }, LATER);
     const once = evidence(sweep(), [alone('keys', FIXED, 3, true)], LATER);
@@ -222,6 +245,18 @@ describe('what a device never runs', () => {
     expect(named.filter((f) => BESIDE_DEVICES.test(f))).toEqual([]);
   });
 
+  it('is no device test that another one takes something from: its change would be theirs too', () => {
+    const suites = join(root, 'device-tests');
+    const taken = readdirSync(suites)
+      .filter((f) => f.endsWith('.ts'))
+      .filter((f) =>
+        /(?:from|import)\s*\(?\s*['"][^'"]+\.test(?:\.[jt]s)?['"]/.test(
+          readFileSync(join(suites, f), 'utf8'),
+        ),
+      );
+    expect(taken).toEqual([]);
+  });
+
   it('leaves the devices of an earlier commit standing, and has the gates run again', () => {
     const since = history(
       { fixed: ['packages/core/test/device.test.ts', '.github/workflows/ci.yml'] },
@@ -267,6 +302,14 @@ describe('the command, of a device test changed after a sweep', () => {
     expect(check.stdout).toContain(`| android | ${head.slice(0, 12)} | `);
     // the evidence itself is no change of the product
     r.commit('the evidence');
+    expect(r.run('check').stderr).toBe(NO_SIMULATOR);
+  });
+
+  it('leaves it standing with a file of the docs whose name git writes in quotes', () => {
+    const r = repoOf({ adb: ADB });
+    r.run('add', ran(r, 3, { gates: true }), EMU, r.first);
+    r.write('docs/guides/ağ kayıtları.md', 'words\n');
+    r.commit('the docs, and the evidence');
     expect(r.run('check').stderr).toBe(NO_SIMULATOR);
   });
 

@@ -19,7 +19,8 @@
 #                                           this commit passed them, nor lint, types and unit tests where GitHub's did
 #   scripts/ci.sh --release-evidence --rerun <suite> --all-on <serial>
 #                                         one suite alone, kept beside that sweep: one it failed, its soak, or one whose
-#                                           file changed or was written since, once for each state of the file
+#                                           file changed or was written since, once for each state of the file. On a
+#                                           commit with no run of the steps before the devices, those run first
 #   scripts/ci.sh --release-evidence      the steps before the devices alone, as a sweep runs them, with lint, types and
 #                                           unit tests left to GitHub's run of the commit: for the sweeps to come, or
 #                                           for release-evidence.mjs regate after a change that no device runs
@@ -180,7 +181,7 @@ if ((evidence || soaking)); then
   gate_run=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs gate $head)
   # lint, types and the unit tests run once a commit on GitHub: a sweep leaves them to its run of this commit, one that
   # passed them or still runs them, and holds the evidence to what became of it
-  if ((evidence)) && [[ -z $rerun && -z $gate_run ]]; then
+  if ((evidence)) && [[ -z $gate_run ]]; then
     hosted=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs hosted $head) &&
       echo "gate: lint, typecheck and unit are GitHub's, in run $hosted of this commit"
   fi
@@ -224,10 +225,10 @@ measured() { # report name, test files…: as ran, with this Mac to itself under
   ran "$@"
 }
 
-# the smoke runs on what its job built and checked, a rerun on what its sweep built, and a sweep with the commit's
-# gates passed on what that run built
+# the smoke runs on what its job built and checked, and a sweep or a rerun with the commit's gates passed on what that
+# run built. A rerun with none runs them itself: what is built here may be of another commit, or of another branch
 [[ -n $gate_run ]] && echo "gate: $gate_run passed this commit's gates, and its steps are not run again"
-if [[ -z $smoke && -z $rerun && -z $gate_run ]]; then
+if [[ -z $smoke && -z $gate_run ]]; then
   step install mise exec -- pnpm install --frozen-lockfile
   step format mise exec -- pnpm exec prettier --check .
   if [[ -z $hosted ]]; then
@@ -330,7 +331,7 @@ if ((evidence)); then
   if [[ -z $all_on ]]; then
     echo "gate: these are this commit's, for the next sweep of it; release-evidence.mjs regate names them in the evidence there is"
   elif [[ -n $rerun ]]; then
-    mise exec -- node packages/appdyno/scripts/release-evidence.mjs rerun $rerun $all_on $head .ci/runs/$stamp.json $gate_run || failed=1
+    mise exec -- node packages/appdyno/scripts/release-evidence.mjs rerun $rerun $all_on $head .ci/runs/$stamp.json ${gate_run:-.ci/runs/$stamp.json} || failed=1
   else
     mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head $gate_run || failed=1
   fi

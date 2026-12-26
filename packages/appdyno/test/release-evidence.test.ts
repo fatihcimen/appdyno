@@ -567,7 +567,10 @@ describe('the command, in a repository of its own', () => {
     const steps = [...GATES, 'fixture-install', 'android.test', 'soak-fixture', 'soak'];
     r.write(
       '.ci/runs/run.json',
-      JSON.stringify({ stamp, steps: steps.map((step) => ({ step, exit: 0, seconds: 2 })) }),
+      JSON.stringify({
+        ...{ stamp, head: r.git('rev-parse', 'HEAD'), clean: true },
+        steps: steps.map((step) => ({ step, exit: 0, seconds: 2 })),
+      }),
     );
     r.write(`.ci/logs/${stamp}-android.test.json`, JSON.stringify(report));
     r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));

@@ -44,7 +44,8 @@ export function contentOf(commit, left = AFTER_RUN) {
  * What changed from a commit to `to`, none where it is neither `to`, nor one before it, nor one of the same content: a
  * history replayed without its merges holds each file as it was, in commits of its own. The content is as git says it
  * of that commit, and as the run recorded it only where git has the commit no longer, as GitHub never had it. A file
- * moved into the docs is one taken from the code: both of its paths.
+ * moved into the docs is one taken from the code: both of its paths. They are asked for unquoted: git writes a name with
+ * a letter such as `ğ` in quotes, and it was then taken for one outside the docs.
  * @param {string} to
  * @returns {Since}
  */
@@ -52,7 +53,7 @@ export const sinceTo = (to) => (from, tree) => {
   if (!/^[0-9a-f]{40}$/.test(from)) return undefined;
   if (from === to) return [];
   if (holds('merge-base', '--is-ancestor', from, to))
-    return git('diff', '--name-only', '--no-renames', from, to).split('\n').filter(Boolean);
+    return git('diff', '--name-only', '-z', '--no-renames', from, to).split('\0').filter(Boolean);
   const held = contentOf(from) ?? tree;
   return held && held === contentOf(to) ? [] : undefined;
 };
