@@ -1,0 +1,90 @@
+// Panes fed messages that are wrong: a key that is missing, a value of another type, a number no clock and no count can
+// hold, a list with nothing in it. Each pane stays up, and shows the next message that is right.
+#import "SelfTestPanesFed.h"
+#import "List.h"
+#import "SelfTest.h"
+
+/// What no parent should say under any key.
+static NSArray *oddValues(void) {
+  return @[NSNull.null, @"", @"odd", @0, @-1, @YES, @(NAN), @(INFINITY), @(-INFINITY), @1e300, @(LLONG_MAX), @(LLONG_MIN), @[], @{}, @[@1, @"odd", NSNull.null, @[], @{}], @{@"odd": @1}];
+}
+
+/// `value` with one thing wrong in it, for each thing that can be: a key left out, a value or an item replaced by each odd
+/// one, and the same inside what it holds.
+static NSArray *spoiled(id value) {
+  NSMutableArray *all = [NSMutableArray array];
+  if ([value isKindOfClass:NSDictionary.class]) {
+    for (NSString *key in value) {
+      NSMutableDictionary *without = [value mutableCopy];
+      [without removeObjectForKey:key];
+      [all addObject:without];
+      for (id odd in [oddValues() arrayByAddingObjectsFromArray:spoiled(value[key])]) {
+        NSMutableDictionary *with = [value mutableCopy];
+        with[key] = odd;
+        [all addObject:with];
+      }
+    }
+  } else if ([value isKindOfClass:NSArray.class]) {
+    for (NSUInteger at = 0; at < [value count]; at++)
+      for (id odd in [oddValues() arrayByAddingObjectsFromArray:spoiled(value[at])]) {
+        NSMutableArray *with = [value mutableCopy];
+        with[at] = odd;
+        [all addObject:with];
+      }
+  }
+  return all;
+}
+
+/// Each spoiled telling of `message`, shown; how many there were.
+static NSUInteger feed(NSDictionary *message, void (^show)(NSDictionary *message)) {
+  NSArray *all = spoiled(message);
+  for (NSDictionary *one in all) @autoreleasepool {
+      show(one);
+    }
+  return all.count;
+}
+
+void MVCheckLogsFed(void) {
+  MVLogPane *pane = [MVLogPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  void (^show)(NSDictionary *) = ^(NSDictionary *message) {
+    [pane show:message];
+  };
+  NSDictionary *line = @{@"text": @"first\nsecond",
+                         @"level": @"warn",
+                         @"at": @1795000000000};
+  NSUInteger fed = feed(@{@"op": @"logs",
+                          @"reset": @YES,
+                          @"app": @"Dev App",
+                          @"note": @"",
+                          @"none": @NO,
+                          @"lines": @[line, line]},
+                        show);
+  fed += feed(@{@"op": @"logs",
+                @"lines": @[line]},
+              show);
+  show(@{@"op": @"logs",
+         @"reset": @YES,
+         @"app": @"Dev App",
+         @"note": @""});
+  show(@{@"op": @"logs",
+         @"lines": @[line, @{}, @{@"text": @"at no time",
+                                  @"at": @(NAN)}]});
+  NSString *drawn = ((NSTextView *)[pane valueForKey:@"_text"]).string;
+  MVCheck(@"logs: fed lines with a key missing, of another type or at no time, it stays up and shows the next that are right", fed > 200 && [pane.shownLines isEqual:@[@"first\nsecond", @"", @"at no time"]] && [drawn containsString:@" W  first\nsecond\n"] && [drawn hasSuffix:@"\n   at no time\n"], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, drawn]);
+  NSDictionary *report = @{@"at": @"2026-11-09 12:00", @"reason": @"SIGABRT", @"detail": @"0 abort", @"file": @"/tmp/dev.ips", @"symbolicated": @"/tmp/dev.txt"};
+  void (^list)(NSDictionary *) = ^(NSDictionary *message) {
+    [pane showCrashes:message];
+    [(MVSegments *)[pane valueForKey:@"_sections"] onChoose](1);
+    [(MVSegments *)[pane valueForKey:@"_sections"] onChoose](0);
+  };
+  fed = feed(@{@"op": @"crashes",
+               @"reports": @[report, report],
+               @"note": @"none"},
+             list);
+  list(@{@"op": @"crashes",
+         @"reports": @[report]});
+  NSString *open = ((NSTextView *)[pane valueForKey:@"_report"]).string;
+  MVCheck(@"crashes: fed reports with a key missing or of another type, it stays up, and the next that is right opens whole", fed > 150 && pane.crashRows.count == 1 && [pane.crashRows[0].title isEqual:@"SIGABRT"] && [open hasPrefix:@"SIGABRT\n\n2026-11-09 12:00\n\n0 abort"] && [open containsString:@"/tmp/dev.txt"], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, open]);
+}
