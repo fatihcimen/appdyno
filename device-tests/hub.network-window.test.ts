@@ -409,6 +409,11 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
     async () => {
       await ok('press_key', { key: 'home' });
       await click('networkGo');
+      // the request kept above goes with the list, which the window asks about first
+      await within('the question about it', OPENED_MS, Date.now(), (p) =>
+        p.some((x) => x.text === 'Start Without Saving'),
+      );
+      await click('networkStartNow');
       await within('why, in words a person can act on', LISTED_MS * 5, Date.now(), (p) =>
         p.some((x) => x.text.includes('requests show only from a debuggable build')),
       );
