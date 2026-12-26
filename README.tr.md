@@ -60,6 +60,7 @@ Bir engel mi var? `npx -y appdyno doctor` bu Mac'te neyin eksik olduğunu, [Soru
 | istediğiniz                                                                     | okuyun                                                                                                                   |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | uygulamanın neden kapandığını, donduğunu ya da bozulduğunu bulmak               | [Bir hatanın nedenini bulmak](https://appdyno.dev/tr/docs/guides/debugging/)                                             |
+| uygulamayı bir satırda durdurup değişkenlerini okumak                           | [Hata ayıklayıcı](https://appdyno.dev/tr/docs/reference/debugger/)                                                       |
 | başarısız bir isteği yakalamak, ikisini karşılaştırmak, bir yanıtı taklit etmek | [Ağ hatalarını ayıklamak](https://appdyno.dev/tr/docs/guides/network/)                                                   |
 | sunucusu hata verdiğinde uygulamanın ne yaptığını görmek                        | [Ağı bilerek bozmak](https://appdyno.dev/tr/docs/guides/network-faults/)                                                 |
 | ajanın yaptığını test olarak yeniden oynatmak                                   | [Flow'lar](https://appdyno.dev/tr/docs/guides/flows/)                                                                    |

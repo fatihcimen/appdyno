@@ -60,6 +60,7 @@ Something in the way? `npx -y appdyno doctor` says what this Mac is missing, and
 | you want to                                         | read                                                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | find out why the app crashed, froze or went wrong   | [Debugging a failure](https://appdyno.dev/docs/guides/debugging/)                                                  |
+| stop the app at a line and read its variables       | [The debugger](https://appdyno.dev/docs/reference/debugger/)                                                       |
 | catch a failed request, compare two, mock an answer | [Network debugging](https://appdyno.dev/docs/guides/network/)                                                      |
 | see what the app does when its server fails         | [Breaking the network on purpose](https://appdyno.dev/docs/guides/network-faults/)                                 |
 | replay what the agent did as a test                 | [Flows](https://appdyno.dev/docs/guides/flows/)                                                                    |
