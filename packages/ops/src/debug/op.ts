@@ -4,7 +4,7 @@ import type { ServerContext } from '../context.js';
 import { checkApp, checkLocked, noApp, redactLog } from '../policy.js';
 import type { Session } from '../session.js';
 import { defineOp, DESTRUCTIVE, reply } from '../tool.js';
-import { held, heldOn, letGo, on, standing } from './held.js';
+import { held, heldOn, letGo, on, once, standing } from './held.js';
 import { stacksText } from './words.js';
 import { Ask, checkAsk, Told } from './work.js';
 
@@ -32,15 +32,7 @@ export function debugOps(ctx: ServerContext) {
         // read beside the app where that can be done: only one that stands still is its debugger's to read
         const still = standing(serial)?.app === app;
         const seen = still ? undefined : await s.device.debug?.stacks?.(app);
-        if (seen) return stacksText(app, seen);
-        const there = held(serial)?.app === app;
-        const { ask: asked } = await on(ctx, s, app, true);
-        try {
-          return await asked(ask);
-        } finally {
-          // one put on for this alone goes with it: the app is as it was
-          if (!there) await letGo(serial);
-        }
+        return seen ? stacksText(app, seen) : once(ctx, s, app, ask);
       }
       case 'break': {
         if (ask.when) await approved(s, app);
