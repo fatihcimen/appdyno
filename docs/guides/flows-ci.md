@@ -34,9 +34,59 @@ In a GitHub Actions job each failed step is also printed as an annotation, at it
 
 ## Android
 
-Android emulators run on GitHub's Linux runner on x86-64. [The workflow](../reference/ci.md#an-android-emulator-on-githubs-linux-runner) is ready to copy: put in your build step, your APK's path and your flows' folder.
+Android emulators run on GitHub's Linux runner on x86-64. Copy this workflow, and put in your build step, your APK's path and your flows' folder:
 
-It was tried on Ubuntu 24.04 and 26.04 with an API 34 emulator, and on no other runner. `macos-latest` is arm64 and cannot run an Android emulator.
+```yaml
+name: android-flows
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  flows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IMAGE: system-images;android-34;default;x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # KVM for the emulator, and PulseAudio's library, which its QEMU will not start without
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
+      # one AVD folder for avdmanager and the emulator, which look in different places by default
+      - run: |
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/avd" >>"$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/avd"
+      - run: |
+          yes | sdkmanager --install emulator "$IMAGE" >/dev/null
+          echo no | avdmanager create avd --name ci --package "$IMAGE" --device pixel_6
+          nohup emulator -avd ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          until [ "$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            sleep 5
+          done
+      - run: adb -s emulator-5554 install -r -g app/build/outputs/apk/debug/app-debug.apk
+      - run: npx -y appdyno test flows/ --device emulator-5554 --artifacts report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flows
+          path: report
+```
+
+- These are the steps this repository's own Android job takes, with your app in place of its own. It was tried on Ubuntu 24.04 and 26.04 with an API 34 emulator, and on no other runner.
+- `macos-latest` is arm64 and cannot run an Android emulator.
+- The image has none of Google's apps. If a flow needs one, use `google_apis` in place of `default`: its search app has crashed in the background on a runner.
+- If the emulator does not start, `appdyno doctor --serial emulator-5554` says what the machine lacks.
+- Each action is pinned by its commit, so that a moved tag cannot change what runs.
 
 ## iOS
 
@@ -66,6 +116,7 @@ For GitHub's code scanning, add `--sarif appdyno.sarif` and [upload that file](.
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a test depends on what the last one left | `fresh stop` or `fresh clear` in the flow: [Setup and teardown](../reference/flow-files.md#setup-and-teardown)                                     |
 | a server that is not there in CI         | `--record-network` once, then `--replay-network` in the job: [recorded network](../reference/flow-network.md#a-runs-network-recorded-and-replayed) |
+| a screen that must survive a bad network | `--scenarios offline,slow` runs each file once in each: [Scenarios](../reference/flow-network.md#scenarios)                                        |
 | a failure now and then                   | `--retries 1` marks it flaky, and `--fail-on-flaky` fails on it: [Retries](../reference/flow-runs.md#retries)                                      |
 | a failure you cannot explain             | `--video on-failure` keeps a video of it                                                                                                           |
 

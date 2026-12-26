@@ -91,7 +91,8 @@ Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../
 | sayfa                                                            | içindekiler                                               |
 | ---------------------------------------------------------------- | --------------------------------------------------------- |
 | [Mimari](architecture.tr.md)                                     | parçaların nasıl ve neden birleştiği                      |
-| [CI ve sürümler](reference/ci.tr.md)                             | denetimler, cihaz suite'leri, bir sürümün nasıl yapıldığı |
+| [Denetimler](reference/ci.tr.md)                                 | hangi denetim ne zaman çalışır, cihaz suite'leri          |
+| [Sürüm çıkarmak](reference/release.tr.md)                        | bir sürümün adımları, kanıtı ve bir tag'in ne yaptığı     |
 | [Araçların iç yapısı](reference/tools-internals.tr.md)           | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü     |
 | [Araçlar nasıl test edildi](reference/tools-tested.tr.md)        | her aracın neyin üzerinde çalıştırıldığı ve ne gösterdiği |
 | [Performans nasıl ölçülür](reference/perf-details.tr.md)         | ölçümlerin ve kapının her kaynağı, kuralı ve sabiti       |
