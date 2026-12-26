@@ -42,7 +42,7 @@ static NSView *reading(void) {
   NSMutableSet<NSString *> *_touched;
   /// Each lane by the name its lines come under, in the order they came, and what came of a line not yet whole.
   NSMutableArray<NSString *> *_laneOrder;
-  NSMutableDictionary<NSString *, NSTextField *> *_laneSaid;
+  NSMutableDictionary<NSString *, NSTextField *> *_laneSaid, *_laneWho;
   NSMutableString *_partial;
 }
 
@@ -229,6 +229,7 @@ static NSView *reading(void) {
     for (NSView *view in _lanes.arrangedSubviews) [view removeFromSuperview];
     _laneOrder = [NSMutableArray array];
     _laneSaid = [NSMutableDictionary dictionary];
+    _laneWho = [NSMutableDictionary dictionary];
     _partial = [NSMutableString string];
     _run.hidden = NO;
   }
@@ -256,6 +257,8 @@ static NSView *reading(void) {
       _laneSaid[device] = _laneSaid[name];
       [_laneSaid removeObjectForKey:name];
       _laneOrder[[_laneOrder indexOfObject:name]] = device;
+      _laneWho[device] = _laneWho[name];
+      _laneWho[device].stringValue = device;
     }
     name = device;
   }
@@ -277,6 +280,7 @@ static NSView *reading(void) {
     row.spacing = 8;
     [_lanes addArrangedSubview:row];
     _laneSaid[key] = said;
+    _laneWho[key] = who;
     [_laneOrder addObject:key];
   }
   said.stringValue = line;
