@@ -22,6 +22,8 @@ export type DebugTarget = {
 
 /** What a device's driver gives a debugger: absent where a device has none. */
 export type DebugSource = {
+  /** Its apps are processes of this Mac, as a simulator's are: what an expression runs reaches this Mac's files. */
+  onThisMac?: boolean;
   open(app: string): Promise<DebugTarget>;
   /** The stacks read with no debugger, the app never standing still: undefined where that could not be done. */
   stacks?(app: string): Promise<DebugStacks | undefined>;

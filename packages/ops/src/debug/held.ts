@@ -38,21 +38,31 @@ const here = new Map<string, Debugger>();
 export const holdsHere = (serial: string) => here.has(serial);
 
 /** A debugger on an app of a device, held by this process or by one that outlives its command. */
-export type Held = { app: string; trusted: boolean; ask: (a: Ask) => Promise<Told> };
+export type Held = {
+  app: string;
+  /** The person said yes to expressions in the app while this debugger is on it. */
+  trusted: boolean;
+  /** Keeps that yes, with this debugger alone: another may be on the device by the time the person said it. */
+  trust: () => void;
+  ask: (a: Ask) => Promise<Told>;
+};
 
 export function held(serial: string): Held | undefined {
   const kept = debugged.read(serial);
   const trusted = kept?.trusted === true;
+  const trust = () =>
+    debugged.update(serial, (now) =>
+      now && now.pid === kept?.pid && now.owner.pid === kept.owner.pid
+        ? { ...now, trusted: true }
+        : now,
+    );
   const mine = here.get(serial);
-  if (mine) return mine.over ? undefined : { app: mine.app, trusted, ask: (a) => work(mine, a) };
+  if (mine)
+    return mine.over ? undefined : { app: mine.app, trusted, trust, ask: (a) => work(mine, a) };
   const { app, socket, ended, owner } = kept ?? {};
   if (!app || !socket || ended || !owner || !isAlive(owner)) return undefined;
-  return { app, trusted, ask: (a) => askHolder(socket, a) };
+  return { app, trusted, trust, ask: (a) => askHolder(socket, a) };
 }
-
-/** The person's yes, kept with the debugger it was said of. */
-export const trust = (serial: string) =>
-  debugged.update(serial, (now) => now && { ...now, trusted: true });
 
 /** A debugger that ended by itself since it was last asked for, as with its app: said once. */
 export function endedOn(serial: string) {

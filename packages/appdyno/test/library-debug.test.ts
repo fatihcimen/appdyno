@@ -9,6 +9,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 const debuggers: FakeDebugger[] = [];
 const device = Object.assign(new FakeDevice(), {
   debug: {
+    onThisMac: true,
     open: (app: string) => {
       const lldb = new FakeDebugger();
       debuggers.push(lldb);
@@ -55,5 +56,20 @@ describe('a debugger from a program', () => {
     }
     expect(debuggers.at(-1)?.running).toBe(true);
     expect(debuggers.at(-1)?.asked.at(-1)?.command).toBe('disconnect');
+  });
+
+  it('evaluates where the program allows what runs on this Mac', async () => {
+    const d = library.connect({ app: 'dev.app', allowBuild: true });
+    try {
+      await d.tool('debug_app', { action: 'break', at: 'Cart.swift:31' });
+      const lldb = debuggers.at(-1);
+      lldb?.stop({ reason: 'breakpoint', hitBreakpointIds: [1] });
+      if (lldb) lldb.answers.evaluate = () => ({ result: '3', type: 'Int', variablesReference: 0 });
+      await expect(
+        d.tool('debug_app', { action: 'evaluate', expression: 'n' }),
+      ).resolves.toMatchObject({ data: { done: 'n: Int = 3' } });
+    } finally {
+      await d.close();
+    }
   });
 });

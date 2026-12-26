@@ -233,6 +233,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Its value is lost, unless appdyno puts it back at the session end.", "appdyno oturum sonunda geri koymadıkça değeri gider."},
     {"Run expressions in %@ while it is debugged?", "%@ içinde, hatası ayıklandığı sürece ifadeler çalıştırılsın mı?"},
     {"They run as the app's own code: they can change, send or delete what it holds.", "Uygulamanın kendi kodu gibi çalışırlar: içinde duranı değiştirebilir, gönderebilir ya da silebilirler."},
+    {"They run as the app's own code, and a simulator's app runs on this Mac: they can read, change or delete the files of this Mac as you can.", "Uygulamanın kendi kodu gibi çalışırlar, bir simulator'ın uygulaması da bu Mac'te çalışır: bu Mac'in dosyalarını sizin gibi okuyabilir, değiştirebilir ya da silebilirler."},
     {"Its build runs the project's own scripts on this Mac, with all that this user may do.", "Derlemesi projenin kendi betiklerini bu Mac'te, bu kullanıcının yapabileceği her şeyle çalıştırır."},
     {"It runs with all that this user may do.", "Bu kullanıcının yapabileceği her şeyle çalışır."},
     {"%@ does not say it opens %@: links, so another app or the system takes it, and may install, send or run what it names.", "%1$@, %2$@: bağlantılarını açtığını söylemiyor; bu yüzden onu başka bir uygulama ya da sistem alır ve adını verdiği şeyi kurabilir, gönderebilir ya da çalıştırabilir."},
