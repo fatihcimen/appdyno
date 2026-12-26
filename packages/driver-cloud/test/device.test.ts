@@ -141,6 +141,15 @@ describe('driving a phone of a service', () => {
     expect(device.hello).toMatchObject({ osVersion: '16.0', screen: { w: 1080, h: 2424 } });
   });
 
+  it.each([
+    [PIXEL, 'sign_in', 100],
+    [IPHONE, 'sign-in', 58],
+  ])('sees on %s what lies in many views, as a React Native app has them', async (on, id, deep) => {
+    fake.trouble.deep = deep;
+    const device = await started(on);
+    expect(selectIn((await see(device)).list, { id })).toHaveLength(1);
+  });
+
   it('reads an iPhone, whose keys the phone does not have are refused by name', async () => {
     const device = await started(IPHONE);
     const screen = await see(device);
