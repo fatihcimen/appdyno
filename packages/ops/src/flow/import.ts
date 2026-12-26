@@ -52,7 +52,10 @@ const reader = (policy: Policy) => (path: string) => {
       throw new FlowError('it is outside the folders a tool reads in', 0);
     throw e;
   }
-  if (statSync(real).size > MOST_BYTES) throw new FlowError('it is larger than 2 MB', 0);
+  const at = statSync(real);
+  // a pipe or a device has no size and no end
+  if (!at.isFile()) throw new FlowError('it is no file', 0);
+  if (at.size > MOST_BYTES) throw new FlowError('it is larger than 2 MB', 0);
   return readFileSync(real, 'utf8');
 };
 

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -109,6 +110,13 @@ describe('run_flow import', () => {
     const { data } = await call({ file: at, to });
     const texts = (data.flows ?? []).map((f) => readFileSync(f, 'utf8'));
     expect(texts.join('')).toMatch(/One[^]*Two|Two[^]*One/);
+  });
+
+  it('reads no device or pipe a file names, which would never end', async () => {
+    const at = maestro({ 'a.yaml': 'appId: dev.app\n---\n- runFlow: pipe.yaml\n- back\n' });
+    execFileSync('mkfifo', [join(at, 'pipe.yaml')]);
+    const { text } = await call({ file: join(at, 'a.yaml') });
+    expect(text).toContain('pipe.yaml cannot be read: it is no file');
   });
 
   it('refuses a file that is no Maestro flow, one it cannot read, and a folder with none', async () => {
