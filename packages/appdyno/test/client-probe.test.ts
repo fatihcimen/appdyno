@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { probeCommand } from '@appdyno/mcp';
+import { lastWords, probeCommand } from '@appdyno/mcp';
 
 const fake = join(import.meta.dirname, 'fake-mcp.mjs');
 const row = (serial: string, kind: string, more: object = {}) => ({
@@ -37,6 +37,26 @@ async function tried(
   const asked = existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : [];
   return { screen: found.ok ? found.screen : found, asked, told };
 }
+
+describe('what a server said last', () => {
+  it('is its reason, which a stack of calls stands after, and not the stack', () => {
+    const frames = Array.from(
+      { length: 12 },
+      (_, n) => `    at call${String(n)} (node:internal/x:1:1)`,
+    );
+    const crash = ['/a/b.js:3', "throw new Error('no such luck')", '^', '', 'Error: no such luck'];
+    expect(lastWords([...crash, ...frames, '', 'Node.js v26.13.1', ''].join('\n'))).toBe(
+      "/a/b.js:3\nthrow new Error('no such luck')\n^\nError: no such luck",
+    );
+  });
+
+  it('is the end of what is long, and all of what is short', () => {
+    expect(lastWords('boom\n')).toBe('boom');
+    const long = lastWords(`${'x'.repeat(900)} the reason`);
+    expect(long).toHaveLength(300);
+    expect(long).toMatch(/x the reason$/);
+  });
+});
 
 describe('a client tried as far as a screen', () => {
   const some = [row('P', 'phone'), row('S', 'simulator', HELD), row('E', 'emulator')];
