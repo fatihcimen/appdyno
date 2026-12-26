@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Android'de yeriyle verilen ve `read: none` olan bir dokunuş, son okumadan beri öne başka bir pencere geldiyse, ardından okuma yapılan bir dokunuş gibi `STALE` ile reddediliyor. Bir uygulama çöktükten sonra dokunuş arkasındaki uygulamaya gidiyor, yanıt ise `tapped` diyordu.
 - Bir menünün, sheet'in ya da iletişim kutusunun altında yapılan okuma, her şeyi göstermediğini söylüyor: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. Dokunulabilenleri listeliyor, uygulamanın kendi ekranının hâlâ orada olduğunu ise hiçbir şey söylemiyordu.
 - Hiçbir şeyin kaymadığı yerde öğe arayan bir kaydırma bunu söylüyor: `2 swipes moved nothing, and nothing on this screen says it scrolls`; uygulamanın üstünde açık duran iletişim kutusunu ya da ekranın başka yerinde kayanı da adlandırıyor. Listesi olmayan bir ekran için `the list did not move after 2 swipes, so this is its end` diyordu.
 - 5.000 öğede kesilen bir okuma bunu, Android'de en az kaç öğenin daha bulunduğunu da söylüyor. Uzun bir web sayfasının okuması hiçbir şey demeden bitiyor, gerisi sayfada yokmuş gibi görünüyordu.
