@@ -43,8 +43,10 @@ const tying = new Map<string, { since: number; tied: Map<number, Named> }>();
 /** What the app asks on a timer, by device, of every capture this process saw on it. */
 const timed = new Map<string, Timed[]>();
 
+type Numbered = NetworkEntry & { id: number };
+
 /** A request of the app's: none this Mac sent again, nor a tunnel of HTTPS passed unread, which is a connection. */
-const theApps = (e: NetworkEntry): e is NetworkEntry & { id: number } =>
+export const theApps = (e: NetworkEntry): e is Numbered =>
   e.id !== undefined && e.how !== 'resent' && e.method !== 'CONNECT';
 
 /** A request's host and path, with no query: what is no URL is cut at its query. */
@@ -63,7 +65,7 @@ export const placeOf = (url?: string) => {
   return `${host}${path}`;
 };
 
-const named = (e: NetworkEntry & { id: number }): Named => ({
+const named = (e: Numbered): Named => ({
   id: e.id,
   method: e.method ?? 'GET',
   place: placeOf(e.url),
@@ -72,22 +74,25 @@ const named = (e: NetworkEntry & { id: number }): Named => ({
   ...(e.inFlight && { inFlight: true }),
 });
 
+/** What the app asks on a timer among its requests, each address by its method; `began`: when each action began. */
+export const timersOf = (entries: Numbered[], began: number[]) =>
+  timersIn(
+    entries
+      .map((e) => ({
+        id: e.id,
+        key: `${e.method ?? 'GET'} ${placeOf(e.url)}`,
+        at: startOf(e),
+        ms: e.ms ?? 0,
+        ok: !e.error && (e.status ?? 0) < 400,
+      }))
+      .filter((a) => !Number.isNaN(a.at)),
+    began,
+  );
+
 /** The requests among `entries` on a timer, kept as the capture's: a few on one beat are seen to be only in time. */
-function onTimer(
-  serial: string,
-  since: number,
-  entries: (NetworkEntry & { id: number })[],
-  mine: Tie[],
-) {
-  const asks = entries.map((e) => ({
-    id: e.id,
-    key: `${e.method ?? 'GET'} ${placeOf(e.url)}`,
-    at: startOf(e),
-    ms: e.ms ?? 0,
-    ok: !e.error && (e.status ?? 0) < 400,
-  }));
-  const timers = timersIn(
-    asks.filter((a) => !Number.isNaN(a.at)),
+function onTimer(serial: string, since: number, entries: Numbered[], mine: Tie[]) {
+  const timers = timersOf(
+    entries,
     mine.map((t) => t.began),
   ).map(({ key, ...timer }) => {
     const [method = '', place = ''] = key.split(' ', 2);
@@ -107,7 +112,7 @@ function tieUp(list: Tie[], serial: string, since: number, entries: NetworkEntry
   let now = tying.get(serial);
   if (now?.since !== since) tying.set(serial, (now = { since, tied: new Map() }));
   const mine = list.filter((t) => t.since === since);
-  const taken = new Map<Tie, (NetworkEntry & { id: number })[]>();
+  const taken = new Map<Tie, Numbered[]>();
   const own = entries.filter(theApps);
   const beats = onTimer(serial, since, own, mine);
   for (const e of own) {

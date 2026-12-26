@@ -50,7 +50,7 @@ static const double kFourWide = 840;
     _compare.hidden = YES;
     _few = MVText(@"", MVStyleCallout);
     _few.textColor = MVQuietColor();
-    _group = [MVScopeMenu menuNamed:@"networkGroupOf" words:MVWord(@"Group") tip:MVWord(@"Groups the list by host or by endpoint, and sorts it")];
+    _group = [MVScopeMenu menuNamed:@"networkGroupOf" words:MVWord(@"Group") tip:MVWord(@"Groups the list by host, endpoint or action, and sorts it")];
     _group.symbol = @"list.bullet.indent";
     _group.onClear = ^{
       if (weak.onAct) weak.onAct(@"networkByNone");
@@ -101,7 +101,7 @@ static const double kFourWide = 840;
 - (void)setGrouping:(MVNetworkGrouping)grouping {
   _grouping = grouping;
   [self nameGroup:NO];
-  _group.choice = grouping == MVNetworkGroupingNone ? nil : MVWord(grouping == MVNetworkGroupingHost ? @"Host" : @"Endpoint");
+  _group.choice = grouping == MVNetworkGroupingNone ? nil : MVWord(@[@"None", @"Host", @"Endpoint", @"Action"][(NSUInteger)grouping]);
 }
 
 /// Its words, or where the bar has no room for them its mark alone; to a screen reader the same.

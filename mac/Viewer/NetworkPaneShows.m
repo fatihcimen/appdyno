@@ -124,6 +124,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
   _list.counts = narrowed ? nil : _counts;
   _list.narrowed = narrowed;
+  _list.groups.acts = _acts;
   _list.rows = left;
 }
 
@@ -178,6 +179,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
   entry[@"pinned"] = @([self holds:[self deedKeys:key]]);
+  entry[@"came"] = MVNetworkCame(e, _acts);
   [self dress:_detailView];
   _detailView.foundIn = [self partFound:key];
   [self setOut:_detailView key:key entry:entry];

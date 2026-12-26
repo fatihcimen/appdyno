@@ -97,7 +97,7 @@
   _told = _found = _past = @[];
   _pins = nil;
   _matched = nil;
-  _counts = nil;
+  _counts = _acts = nil;
   [_list selectKey:nil];
 }
 

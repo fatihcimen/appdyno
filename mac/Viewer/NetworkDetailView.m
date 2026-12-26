@@ -272,9 +272,9 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   if ([parts[@"request"] isKindOfClass:NSDictionary.class]) {
     NSMutableDictionary *entry = [parts[@"request"] mutableCopy];
     entry[@"id"] = parts[@"id"];
-    // what its answer held and whether it is kept, which the list alone heard
+    // what its answer held, whether it is kept and what it came after, which the list alone heard
     BOOL same = [[_entry[@"id"] description] isEqual:[parts[@"id"] description]];
-    for (NSString *own in same ? @[@"graphqlErrors", @"pinned"] : @[]) entry[own] = _entry[own];
+    for (NSString *own in same ? @[@"graphqlErrors", @"pinned", @"came", @"act"] : @[]) entry[own] = _entry[own];
     // its parts are read once, and one under way goes on: the list has heard more of it since
     BOOL later = same && [entry[@"inFlight"] boolValue] && [_entry[@"ms"] doubleValue] > [entry[@"ms"] doubleValue];
     for (NSString *own in later ? @[@"ms", @"messages", @"bytes"] : @[]) entry[own] = _entry[own] ?: entry[own];

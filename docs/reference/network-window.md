@@ -36,6 +36,7 @@ While no capture runs, the phone has no network through this Mac, so set its pro
 - **Method**, **Status**, **Type** and **Host** narrow the list by what it holds.
 - The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `failed` and `#12` work too.
 - **Group** puts requests under their **Host** or their **Endpoint**, with calls, failures and times for each. Sorted by **Duration**, the slowest endpoint is on top.
+- **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **On a Timer** has what the app asks for again and again by itself, and **On Its Own** what came long after any action.
 - **Hide This Host**, in a row's menu, takes a noisy host out of the list.
 
 The list holds the latest 200 requests, and the counts and the search cover all of them. **Keep** (Space) holds a request in the list past those 200 and past **Clear List**.
@@ -60,6 +61,8 @@ Choose a row and its card opens. Return or a double click opens it in a window o
 **Find in Body** (⇧⌘F) marks each match. Choose a value in a JSON body and the line under it shows its path, such as `$.data.items[0].price`: a click copies it. The value's menu can search the list for it, or answer with another value.
 
 The window shows, searches and copies all that the capture kept of a body, up to 4 MB, and a picture up to 4 MB. Of a longer body it shows the text alone, and says how much: “first 4.2 MB shown”.
+
+Under the address the card says what was done on the device right before the request, such as “Tapped Place order, 120 ms before”. Time alone ties the two, so a request that begins more than 10 seconds after an action ended is tied to none. A touch on the device itself is not known here, only one in this window.
 
 Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values** shows them to you, never to an agent.
 

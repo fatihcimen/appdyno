@@ -1,4 +1,4 @@
-// The groups of the Network window's list: a row for each host, or for each endpoint, over its requests, which a press
+// The groups of the Network window's list: a row for each host, endpoint or action, over its requests, which a press
 // on it closes over them and opens again. What a person closed stays closed as more comes and in the next capture;
 // while words or the scope bar narrow the list every group is open, or what was looked for would stand out of sight.
 import AppKit
@@ -17,7 +17,8 @@ private struct Folds {
 }
 
 @objc @implementation extension MVNetworkGroups {
-  @nonobjc private final var hosts = Folds(closed: false), endpoints = Folds(closed: true)
+  /// By how the list is grouped. An action's requests stand under it at first, as a host's do.
+  @nonobjc private final var standing: [MVNetworkGrouping: Folds] = [.endpoint: Folds(closed: true)]
   /// How the groups stand while the list is narrowed.
   @nonobjc private final var sought: Folds?
   /// Every group of the list last made.
@@ -25,13 +26,11 @@ private struct Folds {
   private var listed: [MVRow] = []
 
   var grouping = MVNetworkGrouping.none
+  var acts: [AnyHashable: Any]?
 
   @nonobjc private final var folds: Folds {
-    get { sought ?? (grouping == .endpoint ? endpoints : hosts) }
-    set {
-      if sought != nil { sought = newValue; return }
-      if grouping == .endpoint { endpoints = newValue } else { hosts = newValue }
-    }
+    get { sought ?? standing[grouping] ?? Folds(closed: false) }
+    set { if sought != nil { sought = newValue } else { standing[grouping] = newValue } }
   }
 
   var narrowed = false {
@@ -71,12 +70,10 @@ private struct Folds {
     if grouping == .host {
       names.sort { $0.localizedStandardCompare($1) == (down ? .orderedDescending : .orderedAscending) }
     }
-    let heads = names.map { name in
-      let under = own[name] ?? [], whole = counted(name)
-      return grouping == .endpoint ? Endpoint(name, under, whole).head : host(name, under, whole)
-    }
+    if grouping == .act { names = names.actsFirst }
+    let heads = names.map { head($0, own[$0] ?? [], counted($0)) }
     // one host's alone, as an app's own server's, are told apart by nothing it says
-    if Set(heads.map(\.aside)).count == 1 { heads.forEach { $0.aside = nil } }
+    if grouping == .endpoint, Set(heads.map(\.aside)).count == 1 { heads.forEach { $0.aside = nil } }
     for head in heads {
       let under = own[head.title] ?? []
       // no request's: a request's key is its number
@@ -87,6 +84,15 @@ private struct Folds {
       listed += under
     }
     return out
+  }
+
+  /// The row of a group, by what the list is grouped by.
+  @nonobjc private final func head(_ name: String, _ own: [MVRow], _ counted: [NSNumber]?) -> MVRow {
+    switch grouping {
+    case .endpoint: Endpoint(name, own, counted).head
+    case .act: MVRow.act(name, own, acts as NSDictionary?)
+    default: host(name, own, counted)
+    }
   }
 
   /// A host's row: its name, its counts, and the words a screen reader has of it.

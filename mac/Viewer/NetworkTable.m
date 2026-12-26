@@ -162,7 +162,7 @@ static const double kHostHigh = 26;
   _shown = _requests;
   if (_groups.grouping != MVNetworkGroupingNone) {
     NSSortDescriptor *by = _table.sortDescriptors.firstObject;
-    NSDictionary *counts = _counts[_groups.grouping == MVNetworkGroupingHost ? @"hosts" : @"endpoints"];
+    NSDictionary *counts = _groups.grouping == MVNetworkGroupingAct ? nil : _counts[_groups.grouping == MVNetworkGroupingHost ? @"hosts" : @"endpoints"];
     _shown = [_groups rowsOf:_requests
         by:^(MVRow *row) { return [self groupOf:row]; }
         counted:^NSArray<NSNumber *> *(NSString *name) { return [counts isKindOfClass:NSDictionary.class] ? counts[name] : nil; }

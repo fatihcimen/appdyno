@@ -95,6 +95,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   if (item.action == @selector(findChosen:)) return [_detailView finds:item.tag];
   if (item.action == @selector(tabStepped:)) return !_detailView.hidden && _detailView.tabs;
+  // a file says nothing of what was done on a device
+  if (_har && [name isEqual:@"networkByAct"]) return NO;
   BOOL sorts = [name isEqual:[@"networkSort" stringByAppendingString:_list.sortKey.capitalizedString]];
   item.state = sorts || [name isEqual:MVNetworkGroupingName(_list.grouping)] || (_real && [name isEqual:@"networkReal"]) ? NSControlStateValueOn : NSControlStateValueOff;
   return [self acts:name] || [name hasPrefix:@"networkBy"] || [name hasPrefix:@"networkSort"];

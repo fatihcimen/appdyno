@@ -38,6 +38,8 @@ void MVCheckNetworkFolds(void);
 void MVCheckNetworkGroupsHigh(MVNetworkTable *list, NSString *when);
 /// The list under a row for each endpoint: off at first, what a row says of its calls, and its rows by the keyboard.
 void MVCheckNetworkEndpoints(void);
+/// What each request came after: the line of its card, and the list under a row for each act.
+void MVCheckNetworkCame(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
 /// The list's columns by its width and by a person's choice.

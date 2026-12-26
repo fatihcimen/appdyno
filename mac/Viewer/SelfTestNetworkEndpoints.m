@@ -190,7 +190,7 @@ static void checkMenu(MVNetworkPane *pane, MVNetworkTable *list, MVScopeMenu *me
     if ([pane validateMenuItem:item] && item.state == NSControlStateValueOn) [on addObject:item.identifier];
   }
   menu.onClear();
-  MVCheck(@"endpoints: the menu over the list has the groups and the orders, what holds checked, and the mark on it lists the requests with no groups", [names isEqual:(@[@"networkByNone", @"networkByHost", @"networkByEndpoint", @"networkFold", @"networkSortAt", @"networkSortMs", @"networkSortStatus", @"networkSortSize"])] && [on isEqual:(@[@"networkByEndpoint", @"networkSortAt"])] && list.grouping == MVNetworkGroupingNone && [menu.title isEqual:MVWord(@"Group")], [NSString stringWithFormat:@"%@ on %@, %@", names, on, menu.title]);
+  MVCheck(@"endpoints: the menu over the list has the groups and the orders, what holds checked, and the mark on it lists the requests with no groups", [names isEqual:(@[@"networkByNone", @"networkByHost", @"networkByEndpoint", @"networkByAct", @"networkFold", @"networkSortAt", @"networkSortMs", @"networkSortStatus", @"networkSortSize"])] && [on isEqual:(@[@"networkByEndpoint", @"networkSortAt"])] && list.grouping == MVNetworkGroupingNone && [menu.title isEqual:MVWord(@"Group")], [NSString stringWithFormat:@"%@ on %@, %@", names, on, menu.title]);
 }
 
 void MVCheckNetworkEndpoints(void) {

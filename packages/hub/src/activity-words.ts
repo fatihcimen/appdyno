@@ -34,6 +34,14 @@ export const CALL_WORDS: Record<Listed, string> = {
   debug_app: 'Debug the app',
 };
 
+/** What a person did in this window itself, said to them: the act a request came after may be their own. */
+export const OWN_WORDS = {
+  tapped: 'You tapped',
+  swiped: 'You swiped',
+  typed: 'You typed',
+  pressed: 'You pressed a key',
+} as const;
+
 /** Why a call failed, by its code alone: its message may quote the screen, and its hint is said to an agent. */
 export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   TIMEOUT: 'Took too long',

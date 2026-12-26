@@ -32,6 +32,7 @@
 
 /// The name of the group a request stands under, as the list is grouped.
 - (NSString *)groupOf:(MVRow *)row {
+  if (self.grouping == MVNetworkGroupingAct) return self.groups.acts ? MVNetworkActKey(row.entry) : @"";
   return self.grouping == MVNetworkGroupingHost ? [self hostOf:row] : MVNetworkEndpointOf(row);
 }
 
@@ -88,7 +89,7 @@
 
 - (BOOL)bands:(NSInteger)at {
   MVRow *row = at < (NSInteger)self.shown.count ? self.shown[(NSUInteger)at] : nil;
-  return row.header && (self.grouping == MVNetworkGroupingHost || !row.closed);
+  return row.header && (self.grouping != MVNetworkGroupingEndpoint || !row.closed);
 }
 
 @end

@@ -414,15 +414,19 @@ export function networkAnswers(ctx: ServerContext) {
     });
   };
 
-  /** One request whole, as its lines; a socket's or a stream's messages in their parts too, to a person's window. */
+  /**
+   * One request whole, as its lines, with what it came `after`; a socket's or a stream's messages in their parts too, to
+   * a person's window.
+   */
   const whole = (
     e: NetworkEntry,
     d: NetworkDetail | undefined,
     asked: Asked,
-    { via, bodies }: Pick<Capture, 'via' | 'bodies'>,
+    { via, bodies, after = [] }: Pick<Capture, 'via' | 'bodies'> & { after?: string[] },
     saved?: string,
   ) => {
-    const lines = detailLines(e, d, clean, asked, bodies);
+    const [first = '', ...rest] = detailLines(e, d, clean, asked, bodies);
+    const lines = [first, ...after.map(clean), ...rest];
     const data = { entries: [e], source: via, detail: lines, ...(saved && { saved }) };
     return reply([...lines, ...(saved ? [saved] : [])].join('\n'), {
       ...data,

@@ -86,6 +86,12 @@ const describe = (serial: string, s: MirrorStatus) => {
   }
 };
 
+const both =
+  <T>(...parts: ((said: T) => void)[]) =>
+  (said: T) => {
+    for (const part of parts) part(said);
+  };
+
 /** The mirrors of one invocation, each with its own viewer; one failing leaves the others alone. */
 export class Parent {
   readonly sessions = new Map<string, MirrorSession>();
@@ -229,7 +235,7 @@ export class Parent {
         this.untaken.add(m.name);
         this.o.log(`${serial}: the window sent "${m.name}", which nothing here takes`);
       },
-      onInput: flow.input,
+      onInput: both(flow.input, network.input),
       options: this.o.options,
       title: serial,
       noInput: this.o.noInput,
@@ -268,7 +274,7 @@ export class Parent {
         watches();
         asked();
       },
-      controls.heard,
+      both(network.heard, controls.heard),
     );
     this.done.set(
       serial,

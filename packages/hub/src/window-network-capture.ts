@@ -210,6 +210,16 @@ const startOf = (via: NetworkVia, app: string | undefined, bodies: boolean) => (
 /** What the stop wrote and listed, told before the pane is. */
 type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
 
+/** How the window stands as the capture is read: whether its pane shows, and what else goes on in it. */
+type PaneNow = {
+  wanted(): boolean;
+  recording(): boolean;
+  measuring(): boolean;
+  /** Another number once a call on the device is heard that the list is to say. */
+  heard(): number;
+  named?: Named;
+};
+
 /**
  * The capture as the Network pane shows it: read by the op an agent reads it with, from where a person cleared the
  * list; started and stopped for a person, and read again while a probe's requests come in and the pane shows.
@@ -222,7 +232,7 @@ export function paneCapture(
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
-  o: { wanted(): boolean; recording(): boolean; measuring(): boolean; named?: Named },
+  o: PaneNow,
 ) {
   const { serial } = device;
   const appOf = appNames(device);
@@ -240,7 +250,7 @@ export function paneCapture(
   let turn = 0;
   const looks = pace(
     () => read(),
-    () => logMark(captures.read(serial)),
+    () => [logMark(captures.read(serial)), o.heard()].join(' '),
   );
 
   /** What the capture has seen so far, by the op an agent reads it with. */

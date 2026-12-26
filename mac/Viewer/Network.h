@@ -5,10 +5,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// How the list is grouped: not at all, as at first, under a row for each host, or under one for each endpoint.
+/// How the list is grouped: not at all, as at first, or under a row for each host, each endpoint, or each thing done on
+/// the device before the requests.
 typedef NS_ENUM(NSInteger, MVNetworkGrouping) { MVNetworkGroupingNone,
                                                 MVNetworkGroupingHost,
-                                                MVNetworkGroupingEndpoint };
+                                                MVNetworkGroupingEndpoint,
+                                                MVNetworkGroupingAct };
 
 /// Plain HTTP text shared by the rule and pause editors. The caller sizes the enclosing view.
 NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *_Nonnull __strong *_Nonnull well);
