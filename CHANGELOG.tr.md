@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Bir simulator uygulamasının macOS'in `sample` komutuyla okunan CPU profili `/tmp` içinde dosya bırakmıyor. Her biri raporun tamamını, uygulamanın işlevleri ve yollarıyla, orada bırakıyordu.
 - **Yapay Zekâ İstemcileri**'ndeki **Test Et**, istemcinin ayar dosyasındaki bir anahtar ya da parola sunucunun kapanmadan önce yazdıklarında geçiyorsa yerine `•••` gösteriyor; `APPDYNO_SECRETS` içindeki her metin için de öyle. Sunucunun yazdığı olduğu gibi gösteriliyordu.
 - JSON olmayan bir MCP istemcisi ayar dosyası, bozulduğu satır söylenerek reddediliyor: `not JSON: Unexpected token 's' in line 12`. `appdyno install` ile Mac uygulamasının iletisi o yerin çevresindeki yaklaşık 20 karakteri alıntılıyordu; bu, dosyadaki başka bir sunucunun anahtarının bir parçası olabiliyordu.
 - Bir menünün, sheet'in ya da iletişim kutusunun altında yapılan okuma, her şeyi göstermediğini söylüyor: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. Dokunulabilenleri listeliyor, uygulamanın kendi ekranının hâlâ orada olduğunu ise hiçbir şey söylemiyordu.

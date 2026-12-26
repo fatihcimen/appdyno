@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A CPU profile of a simulator's app read with macOS's `sample` leaves no file in `/tmp`. Each one left the whole report there, with the app's functions and paths.
 - **Test** in **AI Clients** shows `•••` for a key or a password of the client's settings file in what its server said before it stopped, and for each text of `APPDYNO_SECRETS`. What the server wrote was shown as it was.
 - An MCP client's settings file that is not JSON is refused by the line it breaks at: `not JSON: Unexpected token 's' in line 12`. The message of `appdyno install` and of the Mac app quoted the text around that place, about 20 characters, which could be part of a key another server has there.
 - A read under a menu, a sheet or a dialog says that it is not all: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. It listed what can be touched, and nothing told that the app's own screen was still there.
