@@ -21,6 +21,7 @@ import { appInFront } from './apps-guard.js';
 import { lookedUnder, screenFor } from './covered-look.js';
 import { unlocked } from './past-lock.js';
 import { whileItRuns, type May } from './debug/still.js';
+import { InputsSent } from './inputs-sent.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
@@ -231,7 +232,7 @@ export class Session {
     if (guard)
       this.device = guardInputs(
         whileItRuns(device, mayTouch),
-        (input) => guard(this, input).then(() => this.sending()),
+        (input) => guard(this, input).then(() => this.inputs.sending()),
         () => this.acted(),
         () => this.inputs.sending(),
       );

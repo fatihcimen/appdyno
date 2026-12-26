@@ -10,12 +10,14 @@ export async function sampleReport(pid: number, seconds: number, everyMs = 1) {
   const dir = await mkdtemp(join(tmpdir(), 'appdyno-sample-'));
   const file = join(dir, 'report.txt');
   try {
-    await run('sample', [String(pid), String(seconds), String(everyMs), '-mayDie', '-file', file], {
+    const asked = [String(pid), String(seconds), String(everyMs), '-mayDie', '-file', file];
+    const { stdout } = await run('sample', asked, {
       timeout: (seconds + 60) * 1000,
       maxBuffer: 64 * 1024 * 1024,
       ...(signal && { signal }),
     });
-    return await readFile(file, 'utf8');
+    // one that saw nothing may write none: what it printed holds no sample either, and the caller says why
+    return await readFile(file, 'utf8').catch(() => stdout);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
