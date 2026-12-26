@@ -2,6 +2,7 @@
 // its Inspector's chosen tab are layers, which keep the colour they were given, so each is given it again.
 #import "InspectorParts.h"
 #import "SelfTest.h"
+#import "SelfTestFinish.h"
 #import <QuartzCore/QuartzCore.h>
 
 /// Whether a layer's colour is `color` as it is in the look named.
@@ -14,6 +15,7 @@ static BOOL isIn(CGColorRef layer, NSColor *color, NSAppearanceName look) {
 }
 
 void MVCheckLook(void) {
+  MVCheckFinish();
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"look",
