@@ -68,6 +68,8 @@ export const en = {
     wake: 'Wake the dragon',
   },
   footer: {
+    /** What a screen reader calls the site's links under a page of the docs. */
+    more: 'More of the site',
     tagline: 'Open source, MIT. Runs on your Mac, with no cloud and no telemetry.',
     npm: 'npm',
     github: 'GitHub',

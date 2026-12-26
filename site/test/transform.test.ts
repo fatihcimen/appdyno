@@ -133,7 +133,8 @@ test('a table stands in a frame that can scroll, named by what its columns hold'
       `<p>a</p>${table('<th></th><th style="text-align:right"><code>tap</code> &amp; type</th>')}`,
     ),
     '<p>a</p><div class="frame" data-scrolls="tap &amp;amp; type">'.replace('&amp;amp;', '&amp;') +
-      `${table('<th></th><th style="text-align:right"><code>tap</code> &amp; type</th>')}</div>`,
+      // a corner with nothing in it heads no column
+      `${table('<td></td><th style="text-align:right"><code>tap</code> &amp; type</th>')}</div>`,
   );
   assert.equal(framed('<p>none</p>'), '<p>none</p>');
 });

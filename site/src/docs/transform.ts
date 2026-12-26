@@ -59,14 +59,15 @@ const plain = (markdown: string) =>
 
 /**
  * Each table of a rendered page in a frame that scrolls by itself where the page is narrow, so the table keeps being
- * one to a screen reader. `data-scrolls` is the name the frame has while it does scroll: what the columns hold.
+ * one to a screen reader. `data-scrolls` is the name the frame has while it does scroll: what the columns hold. A
+ * corner with nothing in it is a cell: it heads no column.
  */
 export const framed = (html: string) =>
   html.replace(/<table>[^]*?<\/table>/g, (table) => {
     const heads = [...table.matchAll(/<th\b[^>]*>([^]*?)<\/th>/g)]
       .map(([, cell = '']) => cell.replace(/<[^>]+>/g, '').trim())
       .filter(Boolean);
-    return `<div class="frame" data-scrolls="${heads.join(', ').replaceAll('"', '&quot;')}">${table}</div>`;
+    return `<div class="frame" data-scrolls="${heads.join(', ').replaceAll('"', '&quot;')}">${table.replace(/<th\b([^>]*)>\s*<\/th>/g, '<td$1></td>')}</div>`;
   });
 
 const MAX_DESCRIPTION = 160;
