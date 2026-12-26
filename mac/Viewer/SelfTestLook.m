@@ -27,7 +27,9 @@ void MVCheckLook(void) {
   [window showPane:MVPaneLogs];
   MVPump(0.3);
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
-  NSView *tab = [window.inspector valueForKey:@"_plate"];
+  NSButton *tab;
+  for (NSButton *one in [window.inspector valueForKey:@"_tabs"])
+    if (one.tag == MVTabOf(MVPaneLogs)) tab = one;
   NSColor *ground = [MVAccent() colorWithAlphaComponent:MVTabAlpha];
   // light first, whatever look this Mac is in: the app's own look gave the colour, and a dark Mac's showed here
   BOOL ringLight = isIn(ring.strokeColor, MVAgent(), NSAppearanceNameAqua), tabLight = isIn(tab.layer.backgroundColor, ground, NSAppearanceNameAqua);
@@ -40,6 +42,6 @@ void MVCheckLook(void) {
     return ringDark && tabDark;
   });
   NSString *said = [NSString stringWithFormat:@"ring light %@ dark %@; tab light %@ dark %@", ringLight ? @"yes" : @"no", ringDark ? @"yes" : @"no", tabLight ? @"yes" : @"no", tabDark ? @"yes" : @"no"];
-  MVCheck(@"look: a window turned from light to dark as it shows gives its device's ring and the plate under its chosen tab their dark colours", ringLight && ringDark && tabLight && tabDark, said);
+  MVCheck(@"look: a window turned from light to dark as it shows gives its device's ring and its chosen tab their dark colours", ringLight && ringDark && tabLight && tabDark, said);
   [window.nsWindow orderOut:nil];
 }
