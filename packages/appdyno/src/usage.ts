@@ -25,6 +25,7 @@ const under = (flag: string, says: string) => ({ type: 'string', says, under: fl
 const on = { type: 'boolean' } as const;
 const unsaidValue = { type: 'string', unsaid: true } as const;
 const unsaidOn = { type: 'boolean', unsaid: true } as const;
+const ofApp = { device: value('S'), app: value('A') } as const;
 
 /** In the order help lists them. */
 export const COMMANDS = {
@@ -278,6 +279,11 @@ export const COMMANDS = {
     },
     what: 'every device of this Mac in one window: start, stop, make one, open its window',
   },
+  debug: {
+    takes: 'stacks|break|clear|wait|variables|evaluate|over|into|out|continue|detach [place]',
+    flags: { ...ofApp, when: value('C'), hits: value('N'), frame: value('N'), seconds: value('N') },
+    what: 'a debugger on a running app: debug stacks says what each thread does now; debug break Cart.swift:31 stops it there, and the command that meets the breakpoint, as tap-screen, prints the stack and the variables; the app stays stopped until debug continue or debug detach, or 10 minutes with no command; evaluate and --when run code in the app, and ask first (--yes says yes)',
+  },
   'perf compare|baseline|budget': {
     flags: {
       app: value('A'),
@@ -422,8 +428,8 @@ export function helpFor(command: string | undefined, words: string[]) {
     (Object.keys(COMMANDS) as Name[]).filter((n) => n === prefix || n.startsWith(`${prefix} `));
   const sub = words[0]?.startsWith('-') ? undefined : words[0];
   const exact = sub ? starting(`${command} ${sub}`) : [];
-  // `perf compare` goes on to its operation
-  const toOp = sub && command === 'perf';
+  // `perf compare` goes on to its operation, as `debug break` does
+  const toOp = sub && (command === 'perf' || command === 'debug');
   const names = exact.length > 0 || toOp ? exact : starting(command);
   if (names.length === 0) return undefined;
   return names
