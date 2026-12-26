@@ -115,6 +115,7 @@
 - Ağ penceresinin listesinde seçili istekler, metin boyutu değişince seçili kalıyor. Seçimleri kalkıyor, birinin ayrıntıları hiçbir satırı seçili olmayan bir listenin yanında duruyordu.
 - Ağ penceresinde yanıtını beklerken açılan bir istek, yanıtı gelince onu gösterir. Kartı, başka bir istek seçilene kadar isteğin **yolda** olduğunu söylüyordu.
 - Bir isteğin kendi penceresinde **Yeniden Gönder**, **Sürdür** ve **Başarısız Kıl** dediklerini yapar. Orada hiçbir şey göndermiyorlardı: yalnızca listenin yanındaki kart gönderiyordu.
+- Anahtarında satır sonu olan bir tercih **Veri** panelinde kendisi olarak gösterilir, ayarlanır ve kaldırılır. Kaldırılınca, uygulamada varsa, adı onun son satırı olan anahtar kaldırılıyordu.
 
 ## 1.6.2 - 2026-12-26
 

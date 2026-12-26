@@ -115,6 +115,7 @@
 - The requests chosen in the Network window's list stay chosen when the text size changes. They were let go, and the details of one stood beside a list with no row chosen.
 - A request opened in the Network window while it waits for its answer shows that answer when it comes. Its card said **In flight** until another request was chosen.
 - **Send Again**, **Resume** and **Fail** in a request's own window do what they say. They sent nothing there: only the card beside the list did.
+- A preference whose key holds a line break is shown, set and removed in the **Data** pane as itself. Removing it took away the key named as its last line instead, where the app had one.
 
 ## 1.6.2 - 2026-12-26
 
