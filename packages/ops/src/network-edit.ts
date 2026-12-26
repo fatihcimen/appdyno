@@ -118,7 +118,11 @@ export function edited(side: Edited, e: Edits, answer = false): Edited {
     throw wrong(
       `${stray.join(', ')} ${answer ? "are a request's" : "is an answer's"}, not this one's`,
     );
-  const out: Edited = { ...side, headers: { ...side.headers } };
+  // a body given in its place goes as it is, under no header that says it is compressed
+  const kept = Object.entries(side.headers).filter(
+    ([k]) => e.body === undefined || !/^content-encoding$/i.test(k),
+  );
+  const out: Edited = { ...side, headers: Object.fromEntries(kept) };
   if (e.method) out.method = e.method;
   if (e.status !== undefined) out.status = e.status;
   if ((e.path !== undefined || e.query !== undefined) && side.url) {
