@@ -172,8 +172,13 @@ export const COMMANDS = {
   },
   'simulator lean': {
     takes: '<udid|name>',
-    flags: { undo: on },
-    what: "the services a test device does not use turned off on that simulator, a person's own too, from its next boot, as a simulator appdyno makes has them; --undo turns exactly those on again; it says which jobs it changed",
+    flags: { keep: value('a,b'), undo: on },
+    what: "the services a test device does not use turned off on that simulator, a person's own too, from its next boot, as a simulator appdyno makes has them; --keep names the features that stay on, as siri,widgets; --undo turns exactly those on again; it says which jobs it changed",
+  },
+  'simulator features': {
+    takes: '[udid|name]',
+    flags: { on: value('a,b'), off: value('a,b'), json: on },
+    what: 'what a lean simulator has off, each by its name, with what stops working then; of the simulator named, whether each is on, and --on and --off change those alone, from its next boot',
   },
   'emulator lean': {
     takes: '<avd>',

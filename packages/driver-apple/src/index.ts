@@ -1,6 +1,13 @@
 export { iosChecks, iosSerial, simulatorProvider } from './provider.js';
 export { NO_RUNTIME } from './simulators.js';
-export { launchdFiles, leanListOf, setLean, type LeanChange } from './sim-lean.js';
+export { LEAN_FEATURES } from './lean-list.js';
+export {
+  launchdFiles,
+  leanListOf,
+  setLean,
+  simulatorFeatures,
+  type LeanChange,
+} from './sim-lean.js';
 export { PHONE_PREFS } from './phone-data.js';
 export { NOT_READY } from './xcode-said.js';
 export { iphoneProvider } from './phone-provider.js';

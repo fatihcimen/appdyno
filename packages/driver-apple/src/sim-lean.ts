@@ -9,9 +9,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { leanTurns, type DeviceFeatures, type LeanAsk, type LeanState } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { readBplist } from './bplist.js';
-import { LEAN_LISTS, type LeanList } from './lean-list.js';
+import { featureOf, LEAN_LISTS, type LeanList } from './lean-list.js';
 import { assertUdid, type Simctl, type Simulator } from './simctl.js';
 
 /**
@@ -153,19 +154,31 @@ export function labelsOf(root: string) {
 export const leanListOf = (runtime: string): LeanList | undefined =>
   LEAN_LISTS[Number(/SimRuntime\.iOS-(\d+)-/.exec(runtime)?.[1])];
 
-const jobsOf = (list: LeanList) => list.off.flatMap((g) => g.jobs);
+type Group = LeanList['off'][number];
 
 /**
- * Whether a simulator is lean, by launchd's own store: the jobs of its runtime's list that the store names are all off,
- * and it names one at least. A job its runtime lacks is never written, and one turned on again is kept as on.
+ * Whether a simulator is lean, by launchd's own store: of one feature at least of its runtime's list, the jobs the store
+ * names are all off, and it names one at least. A job its runtime lacks is never written, and one turned on again is kept
+ * as on.
  */
 export function isLean(udid: string, runtime: string) {
   const list = leanListOf(runtime);
   if (!list) return false;
   const store = readStore(udid);
-  const named = jobsOf(list).filter((j) => j in store);
-  return named.length > 0 && named.every((j) => store[j]);
+  return list.off.some((g) => {
+    const named = g.jobs.filter((j) => j in store);
+    return named.length > 0 && named.every((j) => store[j]);
+  });
 }
+
+/**
+ * What an operation says where what it needs is a feature off on a simulator, by the job that does it: the way back turns
+ * that feature on alone. None where the job is on.
+ */
+export const offNote = (udid: string, id: Group['id'], job: string, what: string) =>
+  readStore(udid)[job]
+    ? `this simulator's ${what}: appdyno simulator features ${udid} --on ${id} turns that on from its next boot`
+    : undefined;
 
 /** A runtime as simctl lists it: its name as people say it, and its root, where its jobs are. */
 type Runtime = { identifier: string; name: string; runtimeRoot?: string };
@@ -179,12 +192,52 @@ async function runtimeNamed(simctl: Simctl, id: string): Promise<Runtime> {
   return found;
 }
 
-/** What the list did to one simulator: the jobs it turned off or on, and those of the list its runtime lacks. */
+/** Whether a runtime has a job, by its own folders of them; every one where its root is not known. */
+function hasJob(runtime: Runtime) {
+  const here = runtime.runtimeRoot ? labelsOf(runtime.runtimeRoot) : undefined;
+  return (job: string) => here?.has(job) ?? true;
+}
+
+/** Why a runtime's simulators have no feature to turn off. */
+const noList = (runtime: Runtime) => `${runtime.name} has no lean list here`;
+
+/**
+ * The jobs off on a simulator, and on again, as a boot from now would read them: a booted one's launchd says them itself, as
+ * it writes its store seconds after a change, up to a minute as it was seen to.
+ */
+async function storeNow(simctl: Simctl, { udid, state }: Simulator): Promise<Store> {
+  if (state !== 'Booted') return readStore(udid);
+  const said = await simctl.exec(['spawn', udid, 'launchctl', 'print-disabled', 'system']);
+  return Object.fromEntries(
+    [...said.matchAll(/"([^"]+)" => (disabled|enabled)/g)].map((m): [string, boolean] => [
+      m[1] ?? '',
+      m[2] === 'disabled',
+    ]),
+  );
+}
+
+/** As many jobs as launchctl is told of at once: each is a process in the simulator, near a second on a loaded Mac. */
+const AT_ONCE = 8;
+
+async function tellLaunchd(simctl: Simctl, udid: string, next: Store) {
+  const jobs = Object.entries(next);
+  for (let at = 0; at < jobs.length; at += AT_ONCE)
+    await Promise.all(
+      jobs
+        .slice(at, at + AT_ONCE)
+        .map(([job, isOff]) =>
+          simctl.exec(['spawn', udid, 'launchctl', isOff ? 'disable' : 'enable', `system/${job}`]),
+        ),
+    );
+}
+
+/** What was asked did to one simulator: the jobs it turned off and on, and those of the list its runtime lacks. */
 export type LeanChange = {
   runtime: string;
   /** None where the runtime has no list, and nothing was done. */
   list?: LeanList;
-  changed: string[];
+  off: string[];
+  on: string[];
   /** What an earlier appdyno's list had off on it and this one keeps on, turned on again with either. */
   back: string[];
   lacks: string[];
@@ -193,37 +246,83 @@ export type LeanChange = {
 };
 
 /**
- * Turns the list's jobs off on one simulator, or on again (`undo`), and those alone, with what an earlier list had off:
- * its own word that it was lean is a job of the list off already, as without one what is off is a person's choice. One
- * shut down has its store written, which launchd reads as it boots, a first boot too; a booted one is told by its own
- * launchctl, which keeps the store.
+ * Turns the jobs of the list's features off on one simulator, or on again, as asked (every feature off, where nothing is),
+ * and those alone, with what an earlier list had off: its own word that it was lean is a job of the list off already, as
+ * without one what is off is a person's choice. One shut down has its store written, which launchd reads as it boots, a
+ * first boot too; a booted one is told by its own launchctl, which keeps the store.
  */
-export async function setLean(simctl: Simctl, sim: Simulator, undo = false): Promise<LeanChange> {
+export async function setLean(
+  simctl: Simctl,
+  sim: Simulator,
+  ask: LeanAsk = { keep: [] },
+): Promise<LeanChange> {
+  const turns = leanTurns('simulator', ask);
   const runtime = await runtimeNamed(simctl, sim.runtime);
   const list = leanListOf(sim.runtime);
   const booted = sim.state === 'Booted';
-  const none = { runtime: runtime.name, changed: [], back: [], lacks: [], booted };
+  const none = { runtime: runtime.name, off: [], on: [], back: [], lacks: [], booted };
   if (!list) return none;
-  const here = runtime.runtimeRoot ? labelsOf(runtime.runtimeRoot) : undefined;
-  const all = jobsOf(list);
-  const jobs = here ? all.filter((j) => here.has(j)) : all;
-  const store = readStore(sim.udid);
-  const changed = jobs.filter((j) => (store[j] ?? false) === undo);
+  const has = hasJob(runtime);
+  const store = await storeNow(simctl, sim);
+  const turned = (to: 'on' | 'off') =>
+    list.off
+      .filter((g) => turns.get(g.id) === to)
+      .flatMap((g) => g.jobs)
+      .filter((j) => has(j) && (store[j] ?? false) === (to === 'on'));
+  const [off, on] = [turned('off'), turned('on')];
+  const all = list.off.flatMap((g) => g.jobs);
   const wasLean = all.some((j) => store[j]);
   const back = list.kept.flatMap((k) => (k.wasOff && wasLean && store[k.job] ? [k.job] : []));
   const next: Store = Object.fromEntries([
-    ...changed.map((j) => [j, !undo] as const),
-    ...back.map((j) => [j, false] as const),
+    ...off.map((j) => [j, true] as const),
+    ...[...on, ...back].map((j) => [j, false] as const),
   ]);
-  if (booted)
-    for (const [job, isOff] of Object.entries(next))
-      await simctl.exec([
-        'spawn',
-        sim.udid,
-        'launchctl',
-        isOff ? 'disable' : 'enable',
-        `system/${job}`,
-      ]);
+  if (booted) await tellLaunchd(simctl, sim.udid, next);
   else if (Object.keys(next).length) writeStore(sim.udid, { ...store, ...next });
-  return { ...none, list, changed, back, lacks: all.filter((j) => !jobs.includes(j)) };
+  return { ...none, list, off, on, back, lacks: all.filter((j) => !has(j)) };
+}
+
+/** The labels a booted simulator's launchd has now, running or to be started: a job off as it booted is not among them. */
+async function loadedOn(simctl: Simctl, udid: string) {
+  const listed = await simctl.exec(['spawn', udid, 'launchctl', 'list']);
+  return new Set(listed.split('\n').flatMap((line) => line.split('\t')[2]?.trim() ?? []));
+}
+
+/** How one feature stands by the store, and whether what runs is still the other way. */
+function stateOf(
+  group: Group,
+  jobs: string[],
+  store: Store,
+  loaded?: Set<string>,
+): Pick<LeanState, 'state' | 'waits'> {
+  const off = jobs.filter((j) => store[j]);
+  const on = jobs.filter((j) => !store[j]);
+  const state =
+    off.length === 0 ? 'on' : on.every((j) => group.later?.includes(j)) ? 'off' : 'part';
+  // launchd lists every job that was on as it booted, running or not: all 79 were, on a simulator with none off
+  const missing = (j: string) => !loaded?.has(j) && !group.flagged?.includes(j);
+  const waits = loaded && (off.some((j) => loaded.has(j)) || on.some(missing));
+  return { state, ...(waits && { waits }) };
+}
+
+/**
+ * The features of one simulator, each as its launchd's store has it, so that one made lean by any version, or by hand, reads
+ * as it is; of a booted one, against the jobs its launchd has, which are those it booted with.
+ */
+export async function simulatorFeatures(simctl: Simctl, sim: Simulator): Promise<DeviceFeatures> {
+  const runtime = await runtimeNamed(simctl, sim.runtime);
+  const list = leanListOf(sim.runtime);
+  const running = sim.state === 'Booted';
+  const said = { id: sim.udid, name: sim.name, system: runtime.name, running };
+  if (!list) return { ...said, features: [], why: noList(runtime) };
+  const has = hasJob(runtime);
+  const store = await storeNow(simctl, sim);
+  const loaded = running ? await loadedOn(simctl, sim.udid) : undefined;
+  return {
+    ...said,
+    features: list.off.map((g) => ({
+      ...featureOf(g),
+      ...stateOf(g, g.jobs.filter(has), store, loaded),
+    })),
+  };
 }

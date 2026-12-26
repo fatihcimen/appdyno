@@ -3,14 +3,21 @@ import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { opsOn, SIM_FIXTURE, ok } from './helpers.js';
-import { launchdFiles, leanListOf, must, Simctl, simulatorProvider } from './workspace.js';
+import {
+  launchdFiles,
+  leanListOf,
+  must,
+  Simctl,
+  simulatorProvider,
+  type LeanAsk,
+} from './workspace.js';
 
 /**
  * A simulator appdyno makes is lean before its first boot, and drives as any other. Two are made here of the newest
  * runtime installed that runs the model and has a lean list, named appdyno-leanlane-*: a full one, booted to its first
  * screenshot and deleted, then a lean one, whose jobs are read off in launchd's store before it boots and by its
  * launchctl after, then shot, tapped, typed into, pushed to with the banner tapped, and its log read, over the tools,
- * then booted again, still lean; then it is deleted too, store and all. The two times from create to first screenshot
+ * then booted again, still lean, and once more with one feature turned on; then it is deleted too, store and all. The two times from create to first screenshot
  * are printed side by side. Runs with APPDYNO_IOS_UDID set, for a Mac with simulators; no other simulator is touched. A
  * Mac with no runtime that has a list, as one whose Xcode brought only a newer iOS, skips it and says why.
  */
@@ -210,6 +217,32 @@ describe.skipIf(!LEAN.runtime)('a lean simulator', () => {
       expect(await simctl.exec(['spawn', lean, 'launchctl', 'list'])).not.toMatch(
         /\tcom\.apple\.chronod$/m,
       );
+    },
+    LONG_MS,
+  );
+
+  it(
+    'has one feature on again from its next boot, as asked while it runs, and the others off still',
+    async () => {
+      expect(lean).not.toBe('');
+      const standing = async (asked?: LeanAsk) => {
+        const { features } = asked
+          ? await must(simulators.setFeatures?.(lean, asked), 'setFeatures')
+          : await must(simulators.features?.(lean), 'features');
+        return Object.fromEntries(
+          features.map((f) => [f.id, `${f.state}${f.waits ? ', waits' : ''}`]),
+        );
+      };
+      const were = await standing();
+      expect(new Set(Object.values(were))).toEqual(new Set(['off']));
+      // read of its launchd, which writes its store only later
+      expect(await standing({ on: ['widgets'] })).toEqual({ ...were, widgets: 'on, waits' });
+      await simulators.shutdown(lean);
+      await simulators.boot(lean);
+      expect(await standing()).toEqual({ ...were, widgets: 'on' });
+      const loaded = await simctl.exec(['spawn', lean, 'launchctl', 'list']);
+      expect(loaded).toMatch(/\tcom\.apple\.chronod$/m);
+      expect(loaded).not.toMatch(/\tcom\.apple\.healthd$/m);
     },
     LONG_MS,
   );
