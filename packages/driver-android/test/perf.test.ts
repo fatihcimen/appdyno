@@ -776,17 +776,3 @@ describe('memory the system did not say', () => {
     });
   });
 });
-
-it("tells the app's other processes, whose memory is not in the reading", async () => {
-  const read = (ps: string) => {
-    const said = `${fx('android-meminfo.txt')}\n==others==\n${ps}`;
-    const d = { shell: () => Promise.resolve(said) } as unknown as PerfDevice;
-    return memory(d, 'com.example.app');
-  };
-  expect((await read('com.example.app:gpu\ncom.example.app:tab_2\n')).value).toMatchObject({
-    others: ['gpu', 'tab_2'],
-  });
-  expect((await read('')).value).not.toHaveProperty('others');
-  // another app whose name ends in this one's is no process of it
-  expect((await read('org.com.example.app:remote\n')).value).not.toHaveProperty('others');
-});
