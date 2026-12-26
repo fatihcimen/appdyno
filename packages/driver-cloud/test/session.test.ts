@@ -136,6 +136,26 @@ describe('a session that does not start', () => {
     expect(s.running).toBeUndefined();
   });
 
+  it('begins none where the client stopped waiting while the plan was asked for its room', async () => {
+    fake.trouble.roomMs = 200;
+    const s = session();
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 50);
+    const said = await refused(inCall({ signal: stop.signal }, () => s.start('bs://app0')));
+    expect(said).toMatch(/^CANCELLED/);
+    expect(fake.requests.filter((r) => r.startsWith('POST'))).toEqual([]);
+  });
+
+  it('begins none where the end comes while the plan is asked for its room', async () => {
+    fake.trouble.roomMs = 200;
+    const s = session();
+    const start = refused(s.start('bs://app0'));
+    await new Promise((r) => setTimeout(r, 50));
+    await s.end('was let go');
+    expect(await start).toMatch(/^DEVICE_GONE: .* was let go/);
+    expect(fake.sessions.size).toBe(0);
+  });
+
   it('says a service that cannot be reached, as a network that is down', async () => {
     const s = session();
     await fake.stop();
