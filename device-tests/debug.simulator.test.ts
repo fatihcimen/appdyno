@@ -1,4 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -8,10 +11,12 @@ import {
   keepSimulatorCrashReports,
   opsOn,
   shownRef,
+  SUITE_POLICY,
   toolCaller,
   type Answer,
 } from './helpers.js';
-import { IosSimulatorDevice, pause, simulatorProvider } from './workspace.js';
+import { installedXcodes, xcodeEnv, xcodeTool } from '../packages/driver-apple/src/xcode-env.js';
+import { adapterOf, IosSimulatorDevice, pause, simulatorProvider } from './workspace.js';
 
 /**
  * A debugger on the fixture app of a simulator (APPDYNO_IOS_UDID, the fixture installed there from a Debug build): what
@@ -76,7 +81,11 @@ const said = (r: Answer) => {
 const taps = (screen: string) => Number(/Taps: (\d+)/.exec(screen)?.[1]);
 
 describe.skipIf(!udid)("a debugger on a simulator's app", () => {
-  const { ctx, call } = opsOn(simulatorProvider(), udid, APP);
+  const { ctx, call } = opsOn(simulatorProvider(), udid, APP, undefined, {
+    ...SUITE_POLICY,
+    // an expression in a simulator's app runs on this Mac
+    allowBuild: true,
+  });
   const debug = (action: string, args: Record<string, unknown> = {}) =>
     timed(`debug_app ${action}`, () => call('debug_app', { action, ...args }));
   /** The screen that keeps the main thread busy for as long as `ms` says, its button found. */
@@ -159,6 +168,74 @@ describe.skipIf(!udid)("a debugger on a simulator's app", () => {
     expect(taps(said(await call('read_screen')))).toBe(before + 2);
   }, 180_000);
 
+  it("reaches this Mac's files by an expression, which --allow-build alone allows ahead", async () => {
+    const light = await stall(7);
+    said(await debug('break', { at: 'StallScreen.swift:9' }));
+    expect(said(await call('tap_screen', { ref: light }))).toContain('is stopped at');
+    // this test's own folder, outside the app's container
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-debug-'));
+    writeFileSync(join(dir, 'mine.txt'), 'a line of this test');
+    const read = `try! String(contentsOfFile: "${join(dir, 'mine.txt')}")`;
+    expect(said(await debug('evaluate', { expression: read }))).toContain('a line of this test');
+    const wrote = join(dir, 'wrote.txt');
+    const write = `try! "by the app".write(toFile: "${wrote}", atomically: true, encoding: .utf8)`;
+    said(await debug('evaluate', { expression: write }));
+    expect(readFileSync(wrote, 'utf8')).toBe('by the app');
+  }, 180_000);
+
+  it('says that a breakpoint stopped where its condition is no expression', async () => {
+    const light = await stall(7);
+    said(await debug('break', { at: 'StallScreen.swift:9', when: 'nosuch > 2' }));
+    const tap = said(await call('tap_screen', { ref: light }));
+    console.log(tap.split('\n').slice(0, 4).join('\n'));
+    expect(tap).toContain('as its condition could not be evaluated');
+  }, 180_000);
+
+  it('stops the steps of run_steps and of a flow where the app stops, and lets go after', async () => {
+    const light = await stall(7);
+    said(await debug('break', { at: 'StallScreen.swift:9' }));
+    const steps = [
+      { tool: 'tap_screen', ref: light },
+      { tool: 'tap_screen', ref: light },
+    ];
+    const ran = await timed('run_steps into it', () => call('run_steps', { steps }));
+    console.log(ran.text);
+    expect(ran.text).toContain('is stopped at breakpoint StallScreen.swift:9');
+    said(await debug('continue'));
+
+    const file = join(mkdtempSync(join(tmpdir(), 'appdyno-debug-')), 'light.flow');
+    writeFileSync(file, `app ${APP}\n\ntap text="Light"\ntap text="Light"\n`);
+    const flow = await timed('a flow into it', () => call('run_flow', { action: 'run', file }));
+    console.log(flow.text);
+    expect(flow.text).toContain('is stopped at breakpoint StallScreen.swift:9');
+    said(await debug('detach'));
+    await free();
+    expect((await call('run_flow', { action: 'run', file })).text).not.toContain('APP_STOPPED');
+  }, 240_000);
+
+  it('is installed anew while it stands still, and runs after', async () => {
+    const light = await stall(7);
+    said(await debug('break', { at: 'StallScreen.swift:9' }));
+    expect(said(await call('tap_screen', { ref: light }))).toContain('is stopped at');
+    // the very app that is there, from a copy
+    const there = execFileSync('xcrun', ['simctl', 'get_app_container', udid, APP], {
+      encoding: 'utf8',
+      env: xcodeEnv(),
+    }).trim();
+    const path = join(mkdtempSync(join(tmpdir(), 'appdyno-debug-')), 'Fixture.app');
+    cpSync(there, path, { recursive: true });
+    const install = await timed('an install over it', () =>
+      call('manage_app', { action: 'install', path }),
+    );
+    console.log(install.text);
+    said(install);
+    const next = await debug('variables');
+    console.log(next.text);
+    expect(next.error).toBe(true);
+    said(await call('launch_app', { app: APP }));
+    await free();
+  }, 240_000);
+
   it('catches a crash at its line, and lets it happen', async () => {
     // on another line: a crash needs no breakpoint of its own
     said(await debug('break', { at: 'StallScreen.swift:9' }));
@@ -231,6 +308,77 @@ describe.skipIf(!udid)("a debugger on a simulator's app", () => {
     },
     240_000,
   );
+});
+
+const TICK = `#include <unistd.h>
+static int step(int n) { return n + 1; }
+int main(void) { int n = 0; for (int i = 0; i < 600; i++) { n = step(n); usleep(100000); } return n == 0; }
+`;
+
+/**
+ * lldb-dap takes lldb's own commands in an expression, by a backtick before it or by itself, where its context is `repl`:
+ * one of them opens a shell on this Mac.
+ * https://github.com/llvm/llvm-project/blob/main/lldb/tools/lldb-dap/README.md
+ */
+describe.skipIf(!udid).each(installedXcodes())('the debugger of Xcode $version', ({ dir }) => {
+  it("takes no command of lldb's own in an expression or a condition", async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'appdyno-debug-'));
+    const [source, program, ran] = ['tick.c', 'tick', 'ran'].map((f) => join(folder, f));
+    assert(source && program && ran);
+    writeFileSync(source, TICK);
+    const env = { ...xcodeEnv(), DEVELOPER_DIR: dir };
+    execFileSync('xcrun', ['clang', '-g', '-O0', '-o', program, source], { env });
+    const child = spawn(...xcodeTool('lldb-dap', [], env), {
+      env,
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const lldb = adapterOf(child);
+    onTestFinished(() => lldb.close());
+    const next = (event: string) =>
+      new Promise<void>((heard) => {
+        const off = lldb.listen((e) => {
+          if (e.event !== event) return;
+          off();
+          heard();
+        });
+      });
+    const functions = (condition?: string) =>
+      lldb.request('setFunctionBreakpoints', { breakpoints: [{ name: 'step', condition }] });
+    await lldb.request('initialize', { clientID: 'a', adapterID: 'a', pathFormat: 'path' }, 60_000);
+    const [ready, first] = [next('initialized'), next('stopped')];
+    const launched = lldb.request('launch', { program }, 60_000);
+    await Promise.race([ready, launched]);
+    await functions();
+    await lldb.request('configurationDone');
+    await launched;
+    await first;
+    const { threads } = (await lldb.request('threads')) as { threads: { id: number }[] };
+    const threadId = threads[0]?.id;
+    const frame = async () =>
+      (
+        (await lldb.request('stackTrace', { threadId, levels: 1 })) as {
+          stackFrames: { id: number }[];
+        }
+      ).stackFrames[0]?.id;
+    const command = `platform shell touch ${ran}`;
+    for (const expression of [`\`${command}`, `\`${command}\``, command, '`version', 'version']) {
+      const watch = { expression, frameId: await frame(), context: 'watch' };
+      await expect(lldb.request('evaluate', watch, 20_000), expression).rejects.toThrow('error');
+    }
+    for (const condition of [`\`${command}`, `\`${command}\``, command]) {
+      await functions(condition);
+      const met = next('stopped');
+      await lldb.request('continue', { threadId });
+      await met;
+    }
+    expect(existsSync(ran)).toBe(false);
+    // that it is a command, and would have run
+    const repl = { expression: command, frameId: await frame(), context: 'repl' };
+    await lldb.request('evaluate', repl, 20_000);
+    expect(existsSync(ran)).toBe(true);
+    await lldb.request('disconnect', { terminateDebuggee: true });
+    rmSync(folder, { recursive: true });
+  }, 180_000);
 });
 
 /** A command of the built tool, to its end: what it said, and its exit code. */
