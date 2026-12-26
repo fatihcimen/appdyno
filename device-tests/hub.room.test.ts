@@ -96,7 +96,7 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
   }, 60_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     server.close();

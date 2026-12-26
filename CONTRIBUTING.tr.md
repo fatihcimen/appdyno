@@ -53,7 +53,7 @@ scripts/lint-native.sh                        # TypeScript olmayan her şey; Xco
 (cd ios/RunnerCore && swift test)             # iOS runner'ının çekirdeği
 ```
 
-`pnpm lint`, eslint'i ve `prettier --check`'i çalıştırır; `pnpm format` biçimi düzeltir. Aynı kontroller `.github/workflows/ci.yml` içinde de çalışır. eslint, bütün TypeScript ve JavaScript'i derleyicinin tipleriyle typescript-eslint'in `strictTypeChecked` ve `stylisticTypeChecked` kurallarına bağlı tutar. Tipler, lint'lediği her dosyayı kapsayan tek bir programındır, `tsconfig.eslint.json`; yeni bir kod klasörü onun `include`'una eklenir.
+`pnpm lint`, oxlint'i ve `prettier --check`'i çalıştırır; `pnpm format` biçimi düzeltir. Aynı kontroller `.github/workflows/ci.yml` içinde de çalışır. oxlint, bütün TypeScript ve JavaScript'i derleyicinin tipleriyle typescript-eslint'in `strictTypeChecked` ve `stylisticTypeChecked` kurallarına, her kuralı adıyla sayan `.oxlintrc.json` ile bağlı tutar. Tipler, dosyanın üstündeki klasörlerde onu kapsayan en yakın `tsconfig.json`'undur; yeni bir kod klasörü birinin `include`'una eklenir.
 
 `scripts/lint-native.sh`, `.mise.toml`'un sabitlediği linter'ları çalıştırır ve herhangi bir uyarıda başarısız olur: shell betikleri için shellcheck ve shfmt (`ci.sh` zsh'tir, shellcheck onu okumaz, bu yüzden onu `zsh -n` ayrıştırır), workflow'lar için actionlint ve zizmor, `.swiftlint.yml` ile `--strict` altında SwiftLint, `android/.editorconfig` ile ktlint ve her modülün `lint.xml`'i ile, uyarılar hata sayılarak Android Lint, CI'da cask için `brew style` (Homebrew'a gem kurar, bu yüzden size ait bir Mac'te onun yerine `ruby -c` geçer), Objective-C için de `.clang-format` ile clang-format, Xcode'un önerdiği uyarılar hata olarak ve clang statik analizörü. Pencerenin Swift'i de uyarılara karşı denetlenir; neye hangi thread'den erişilebileceğine Swift 6'nın kurallarıyla bakılır. `clang-format -i <file>` bir biçimi düzeltir, ara sıra ikinci bir geçişte. Bir API'nin bloğunun ya da callback'inin verdiği ve kodun okumadığı bir parametre `__unused` ile işaretlenir. Uyarılar yalnızca lint'e aittir: bir Mac'in viewer'ı ve yardımcıları ilk kullanımda derlediği bayraklar olduğu gibi kalır, çünkü daha yeni bir clang'ın yeni bir uyarısı bir kişiyi viewer'sız bırakmamalıdır.
 
@@ -147,7 +147,7 @@ Yalnızca kodun gösteremediği neden için yorum yazın. Kodun ne yaptığını
 
 ## Tipler ve sıkı lint
 
-Kod typescript-eslint'in tipe dayalı kurallarını kendisi karşılar: bir kural, orada yanlış olduğu yerde yalnızca tek bir satır için, `-- why` ile kapatılır ve `eslint.config.js` ayarladığı her kural için nedenini söyler. Bir düzeltme kodun yaptığını hiçbir zaman değiştirmez. Bir seçim bırakan bir kuralı nasıl karşıladığı [lint başvurusundadır](docs/reference/lint.tr.md).
+Kod typescript-eslint'in tipe dayalı kurallarını kendisi karşılar: bir kural, orada yanlış olduğu yerde yalnızca tek bir satır için, `-- why` ile kapatılır ve `.oxlintrc.json` ayarladığı her kural için nedenini söyler. Bir düzeltme kodun yaptığını hiçbir zaman değiştirmez. Bir seçim bırakan bir kuralı nasıl karşıladığı [lint başvurusundadır](docs/reference/lint.tr.md).
 
 ## Belgeler
 

@@ -100,7 +100,7 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
   }, 120_000);
 
   afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
     if (page) rmSync(dirname(page), { recursive: true, force: true });
