@@ -234,6 +234,26 @@ describe('a request sent from this Mac', () => {
     expect(network?.readsOnly?.({ action: 'send' })).toBe(true);
   });
 
+  it("reaches a server of this Mac that an emulator's app calls at 10.0.2.2, by that address in all it says", async () => {
+    const ctx = context();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    at.probe.sharesMacNetwork = false;
+    captured('GET', undefined, `http://10.0.2.2:${port}/v1/cart`);
+    const again = await call('capture_network', { action: 'send', id: 0 });
+    expect(again.text).toMatch(
+      new RegExp(
+        `^sent again from this Mac, not the device: 1 GET http://10\\.0\\.2\\.2:${port}/v1/cart 200 `,
+      ),
+    );
+    const url = `url=http://10.0.2.2:${port}/v1/new`;
+    await call('capture_network', { action: 'send', edit: [url] });
+    expect(got.map((r) => [r.url, r.headers.host])).toEqual([
+      ['/v1/cart', `10.0.2.2:${port}`],
+      ['/v1/new', `10.0.2.2:${port}`],
+    ]);
+  });
+
   it('with no id, makes a new request of its words alone, to a host the app reached, and stands as a row of its own', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });

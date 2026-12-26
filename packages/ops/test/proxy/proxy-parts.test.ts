@@ -7,7 +7,7 @@ import { EventEmitter } from 'node:events';
 import { gzipSync } from 'node:zlib';
 import { Folder, must } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
-import { guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
+import { fromMac, guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
 import { EARLIER_MS, keptCa, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
 import { heldUntil } from '../../src/proxy/wire.js';
 
@@ -165,5 +165,11 @@ describe('where the proxy sends', () => {
     const own = ['localhost', 'x.localhost', '127.1.2.3', '[::1]', '0.0.0.0', '::ffff:7f00:1'];
     expect([...own, '[::ffff:127.0.0.1]'].every(isLoopback)).toBe(true);
     expect(['10.0.2.2', 'localhost.test', '192.168.1.2'].some(isLoopback)).toBe(false);
+    // an emulator's name for this Mac, and an address of the network as any other on a phone
+    expect([
+      fromMac('10.0.2.2', true),
+      fromMac('10.0.2.2', false),
+      fromMac('a.test', true),
+    ]).toEqual([...['127.0.0.1', '10.0.2.2', 'a.test']]);
   });
 });
