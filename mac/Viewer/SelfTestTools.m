@@ -80,6 +80,9 @@ void MVCheckTools(MVHub *hub) {
   MVCheckRowClick(@"tools: a real click on its row takes the room", hub.placeShown == tools, nil);
   [tools chooseApp:@"" folder:@""];
   [tools fillDevice:nil];
+  // a pool not read yet is a wait of its own, which SelfTestPool looks at
+  [tools showPool:@{@"devices": @[],
+                    @"bases": @[]}];
   NSView *top = hub.room.window.contentView;
   [top layoutSubtreeIfNeeded];
   NSView *appName = labelSaying(top, MVWord(@"App")), *appList = MVFindControl(top, @"appList");
@@ -157,6 +160,11 @@ void MVCheckTools(MVHub *hub) {
   [hub showClients:@{@"run": @{@"name": @"dashboard", @"code": @0, @"file": @"/x/index.html"}}];
   MVPump(0.1);
   MVCheck(@"tools: a dashboard opens as it is done, and no page opens from a test", [MVLastOpened() isEqual:@"/x/index.html"], MVLastOpened());
+  // the page is opened by one button and written anew by the other: both were Open
+  NSButton *openPage = MVFindControl(hub.room.window.contentView, @"open:dashboard"), *create = MVFindControl(hub.room.window.contentView, @"run:dashboard");
+  MVCheck(@"tools: with its page there, the dashboard's two buttons have two names", [openPage.title isEqual:MVWord(@"Open")] && !openPage.hiddenOrHasHiddenAncestor && [create.title isEqual:MVWord(@"Create")], [NSString stringWithFormat:@"%@, %@", openPage.title, create.title]);
+  NSTextField *meta = [[tools valueForKey:@"_rows"][@"dashboard"] valueForKey:@"_meta"];
+  MVCheck(@"tools: a run that took no second says no time", meta && ![meta.stringValue containsString:MVFormat(@"%@ s", @[@"0"])], meta.stringValue);
   [hub showClients:@{@"run": @{@"name": @"timeline", @"started": @YES, @"command": @"appdyno timeline"}}];
   [hub showClients:@{@"run": @{@"name": @"timeline", @"code": @0, @"file": @"/x/timeline.html", @"count": @{@"frames": @1800}}}];
   MVPump(0.1);

@@ -1,7 +1,8 @@
 // The arithmetic a window rests on, checked with no device and no window: a turned picture's corners, a point of the
-// view as the device's, a Mac key as the device's, and the stream's counts.
+// view as the device's, a Mac key as the device's, the stream's counts, and how a time is judged.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestTime.h"
 #import <Carbon/Carbon.h>
 
 /// Where the surface's corner that upright has at its top left comes to in the picture's parent.
@@ -49,6 +50,7 @@ void MVCheckInputMaths(void) {
 }
 
 void MVCheckStats(void) {
+  MVCheckLeastMs();
   MVStats *stats = [MVStats new];
   for (int i = 1; i <= 100; i++) [stats arrived:1000 captureMs:i];
   [stats dropped:2];

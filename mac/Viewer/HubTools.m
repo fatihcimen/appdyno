@@ -51,7 +51,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
         @[@"measure", @"Measure While I Test", @"Watch the app while you run your own tests elsewhere, until you stop it.", @"ad", @"Start"],
       ]},
     @{@"title": @"Reports",
-      @"rows": @[@[@"dashboard", @"Dashboard", @"Write one page of what was measured, and open it.", @"", @"Open"]]},
+      @"rows": @[@[@"dashboard", @"Dashboard", @"Write one page of what was measured, and open it.", @"", @"Create"]]},
     // the one section whose rows differ from the app or not
     @{@"title": @"This Mac",
       @"mac": @YES,
