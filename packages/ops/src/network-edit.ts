@@ -51,6 +51,16 @@ const FIXED =
 
 const wrong = (what: string) => new ToolError(what, 'INVALID_ARGUMENT', `an edit is ${EDIT_FORMS}`);
 
+/** Refuses a text that holds a value as an answer hides it, which a server would get as those three dots. */
+export function noneHidden(text: string) {
+  if (!text.includes('•••')) return text;
+  throw new ToolError(
+    '••• stands for a value that an answer hides, and is no value to send',
+    'INVALID_ARGUMENT',
+    'leave it out of edit: what is not edited goes as the app sent it',
+  );
+}
+
 /**
  * The words of `edit` as what they change. `body=@file` reads that file where a tool reads; a word of none of the forms
  * is refused, naming them.
@@ -61,6 +71,7 @@ export function editsOf(policy: Policy, words: string[] = []): Edits {
   const e: Edits = { headers: {}, fields: [] };
   for (const word of words) {
     if (word.length > MAX_EDIT) throw wrong('an edit is at most 4 MB');
+    noneHidden(word);
     const [, key, value = ''] = /^(method|path|query|status|body|fail)=([\s\S]*)$/.exec(word) ?? [];
     if (key === 'method') {
       if (!TOKEN.test(value)) throw wrong(`method is a word: ${value}`);
@@ -77,7 +88,7 @@ export function editsOf(policy: Policy, words: string[] = []): Edits {
       e.status = n;
     } else if (key === 'body')
       e.body = value.startsWith('@')
-        ? readFileSync(fileInside(policy, value.slice(1)), 'utf8')
+        ? noneHidden(readFileSync(fileInside(policy, value.slice(1)), 'utf8'))
         : value;
     else if (key === 'fail') {
       const f = NETWORK_FAILS.find((w) => w === value);

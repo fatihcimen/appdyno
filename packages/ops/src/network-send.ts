@@ -5,7 +5,7 @@ import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '
 import { approveSend, URLS_AHEAD } from './approval.js';
 import { line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
-import { EDIT_FORMS, edited, editsOf, type Edits } from './network-edit.js';
+import { EDIT_FORMS, edited, editsOf, noneHidden, type Edits } from './network-edit.js';
 import { packedBy, sentBody } from './network-kept.js';
 import type { Policy } from './policy.js';
 import { fromMac, guardedLookup, isLoopback, serverName } from './proxy/reach.js';
@@ -186,7 +186,7 @@ function newRequest(
   words: string[],
   clean: (text: string) => string,
 ): Made {
-  const href = words.findLast((w) => w.startsWith('url='))?.slice(4) ?? '';
+  const href = noneHidden(words.findLast((w) => w.startsWith('url='))?.slice(4) ?? '');
   const url = URL.canParse(href) ? new URL(href) : undefined;
   if (!url || !/^https?:$/.test(url.protocol))
     throw new ToolError(

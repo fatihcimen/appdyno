@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- `capture_network` `send` and `release` refuse an edit that holds `•••`, which stands in an answer for a value it hides. A header, a query or a body copied from an answer went to the server with those dots in place of the token, and came back as a 401 that said nothing of why. What is not edited goes as the app sent it, as before.
 - A password or a token that has a quotation mark in it is hidden to its end, in what a network capture, a log and an app's data show. In JSON, `"password":"ab\"cd"` was hidden up to that mark, and `cd` was shown.
 - `capture_network` `read` with `path` or `diff`, a `check`'s refusal and the Network window's comparison hide what is under a credential's key too, as `token.value` of `"token": {"value": …}`, and what is under a name in `.appdyno/redact`. The body itself hid that object, and its value was shown where it was asked for alone.
 - `capture_network` `check` cannot tell of a protobuf body of which only the start is shown, and says that it was kept in part: one that came compressed and opens to more than 64 kB, or prints to more. `absent` passed on what came after.
