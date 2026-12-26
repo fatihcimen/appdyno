@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- An iPhone over Wi-Fi gets the last of an answer after which the connection closes, however slowly it reads: up to 64 kB of it that were still on their way to the phone were dropped.
 - A capture by `dart` keeps no text of a body the app's client left compressed, as an answer in br: its bytes were kept as if they were its text, and `check` with `absent` passed on them.
 - `capture_network` `check` on a capture by `dart` no longer passes over a body that is no text and whose length the app's list leaves out, as one sent in chunks: it was taken for no body at all. Its size is now read from the request's full record.
 - On a simulator, an answer in an encoding that iOS does not open, as zstd, keeps no text, and a check says that its body was not kept. Its bytes were kept as if they were its text, and `check` with `absent` passed on them.

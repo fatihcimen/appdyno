@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Wi-Fi üzerinden bağlanan bir iPhone, ardından bağlantının kapandığı bir yanıtın sonunu, ne kadar yavaş okursa okusun alıyor: yanıtın telefona hâlâ yolda olan en çok 64 kB'ı düşüyordu.
 - `dart` ile yapılan bir yakalama, uygulamanın istemcisinin sıkıştırılmış bıraktığı bir gövdenin (br ile gelen bir yanıt gibi) metnini saklamıyor: baytları metniymiş gibi saklanıyor, `absent` ile `check` onlara bakıp onay veriyordu.
 - `dart` ile yapılan bir yakalamada `capture_network` `check`, metin olmayan ve uzunluğu uygulamanın listesinde bulunmayan (parça parça gönderilen gibi) bir gövdeyi artık atlamıyor: böyle bir gövde hiç yokmuş gibi okunuyordu. Boyutu artık isteğin tam kaydından okunuyor.
 - Simülatörde, iOS'un açmadığı bir kodlamadaki (zstd gibi) yanıtın metni saklanmıyor, `check` de gövdesinin saklanmadığını söylüyor. Baytları metniymiş gibi saklanıyor, `absent` ile `check` onlara bakıp onay veriyordu.

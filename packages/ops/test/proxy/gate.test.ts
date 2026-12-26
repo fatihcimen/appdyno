@@ -1,6 +1,8 @@
+import { once } from 'node:events';
 import { createServer, request, type Server } from 'node:http';
-import { connect, type AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { connect, createServer as createSocketServer, Socket, type AddressInfo } from 'node:net';
+import { sleep } from '@appdyno/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_CAPTURE, openGate, SPENT, type Gate } from '../../src/proxy/gate.js';
 import { Pairing } from '../../src/proxy/pairing.js';
 import { PROFILE_TYPE } from '../../src/proxy/profile.js';
@@ -41,6 +43,7 @@ const tunnel = (port: number) =>
 let gates: Gate[] = [];
 let servers: Server[] = [];
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const g of gates) g.close();
   for (const s of servers) s.close();
   gates = [];
@@ -180,5 +183,37 @@ describe("the gate a paired iPhone reaches appdyno's proxy by", () => {
         paired: () => undefined,
       }),
     ).rejects.toThrow(/EADDRNOTAVAIL/);
+  });
+
+  it('passes on all a capture said before it ended the connection, though the phone reads it later', async () => {
+    const piped = vi.spyOn(Socket.prototype, 'pipe');
+    const capture = createSocketServer();
+    capture.listen(0, HERE);
+    const { gate } = await gateFor(
+      new Pairing(HERE),
+      () => (capture.address() as AddressInfo).port,
+    );
+    const phone = connect({ host: HERE, port: gate.port });
+    let got = 0;
+    phone.on('data', (b: Buffer) => (got += b.length)).pause();
+    const [from] = (await once(capture, 'connection')) as [Socket];
+    // said until the system holds no more for the phone, and the gate has some of it left as it ends
+    const part = Buffer.alloc(8 * 1024);
+    let said = 0;
+    const left = () =>
+      piped.mock.calls.some(
+        ([to]) => to instanceof Socket && to.localPort === gate.port && to.writableLength > 0,
+      );
+    while (!left()) {
+      from.write(part);
+      said += part.length;
+      await sleep(1);
+    }
+    from.end();
+    await sleep(100);
+    phone.resume();
+    await once(phone, 'close');
+    capture.close();
+    expect(got).toBe(said);
   });
 });
