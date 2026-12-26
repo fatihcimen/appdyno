@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs';
-import { NETWORK_FAILS, type NetworkFail } from '@appdyno/core';
+import { callClient, NETWORK_FAILS, type NetworkFail } from '@appdyno/core';
 import { changeOf, setIn, type BodySet } from '@appdyno/flows';
+import { WINDOW } from './context-options.js';
 import { fileInside } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { ToolError } from './tool.js';
 
-/** The most edits one call makes, and the longest: a body's text to the cap a hold keeps. */
+/**
+ * The most edits one call makes, of an agent's and of a window's, where each header a person pasted is one; and the
+ * longest: a body's text to the cap a hold keeps.
+ */
 const MAX_EDITS = 20;
+const MAX_WRITTEN = 200;
 const MAX_EDIT = 4 * 1024 * 1024;
 
 export const EDIT_FORMS =
@@ -51,7 +56,8 @@ const wrong = (what: string) => new ToolError(what, 'INVALID_ARGUMENT', `an edit
  * is refused, naming them.
  */
 export function editsOf(policy: Policy, words: string[] = []): Edits {
-  if (words.length > MAX_EDITS) throw wrong(`${words.length} edits: at most ${MAX_EDITS}`);
+  const most = callClient() === WINDOW ? MAX_WRITTEN : MAX_EDITS;
+  if (words.length > most) throw wrong(`${words.length} edits: at most ${most}`);
   const e: Edits = { headers: {}, fields: [] };
   for (const word of words) {
     if (word.length > MAX_EDIT) throw wrong('an edit is at most 4 MB');

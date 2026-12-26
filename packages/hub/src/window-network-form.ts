@@ -189,9 +189,15 @@ function headerWord({ name = '', value }: { name?: string | undefined; value: st
   return word;
 }
 
-/** Each row that asks for a value of a body or for a text of it. */
+/**
+ * Each row that asks for a value of a body or for a text of it. A text that reads as a value at a path is refused: a rule
+ * would ask a body that is JSON for that value alone, and not for the text.
+ */
 const holdsWord = ({ is, name = '', value }: RuleCondition) => {
-  if (is === 'text') return value;
+  if (is === 'text') {
+    if (bodyMatch(value).path) throw wrong(`${value} asks for a value of the body, not for a text`);
+    return value;
+  }
   const word = `${name.trim()}=${value}`;
   if (!bodyMatch(word).path) throw wrong(noPath(name));
   return word;

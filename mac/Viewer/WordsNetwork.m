@@ -44,6 +44,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"An edited body cannot start with @. The editor accepts text only.", "Düzenlenen gövde @ ile başlayamaz. Düzenleyici yalnızca metin kabul eder."},
     {"That address is not a URL", "Bu adres bir URL değil"},
     {"Each header is a line of its own, as Name: value", "Her başlık Ad: değer biçiminde, ayrı bir satırda olmalı"},
+    {"Two headers have the same name. Only one of them can be sent.", "İki başlığın adı aynı. Yalnızca biri gönderilebilir."},
+    {"A header with no value cannot be sent. Give it a value or remove it.", "Değeri olmayan başlık gönderilemez. Bir değer yazın ya da başlığı silin."},
     {"The method and the status cannot be empty", "Yöntem ve durum boş bırakılamaz"},
     // a request sent again from this Mac, from its card, and the question a method that may change things asks
     {"Repeat", "Yinele"},

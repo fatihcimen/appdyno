@@ -85,6 +85,7 @@
 - `diff` in a capture that keeps no bodies says that they are not compared. It said that the bodies were the same.
 - Numbers too long for JavaScript keep their digits, as `9007199254740993`: a rule that changes one value of an answer rounded the ones beside it, and two that differ in the last digit were compared as the same.
 - `capture_network` `send` answers in 30 seconds where the server streams and never ends, with what came by then. It never answered.
+- Two headers of one name in an editor are refused at the field, as only the last was sent. A header left empty is refused too, where it was left out unsaid.
 - A body with a hidden value in it, saved as HAR, still counts as whole. `check` with `absent` took it for a cut one and gave no answer.
 - In AI Clients, a client removed or updated while its **Test** runs keeps what was done and **Undo**. The test's words took their place.
 - **Views** reads the screen a measure ended on. It stayed at "Not read while a measure runs" until the screen changed.

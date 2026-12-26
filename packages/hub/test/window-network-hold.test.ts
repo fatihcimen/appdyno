@@ -22,10 +22,13 @@ import {
   FILE_BODY,
   HELD_MOST,
   HIDDEN_SENT,
+  newWords,
+  NO_VALUE,
   NOT_HEADER,
   NOT_HELD,
   NOT_URL,
   OWN_HOST,
+  SAME_NAME,
   type HeldForm,
 } from '../src/window-network-hold.js';
 import { notCalled } from '../src/window-network-repeat.js';
@@ -100,6 +103,23 @@ describe("the edits a person's editor makes of a held request", () => {
     // an empty line is none
     const spaced = 'Authorization: •••\n\n  \nContent-Type: application/json\n';
     expect(editWords(SHOWN, { headers: spaced })).toEqual([]);
+  });
+
+  it('are refused where a name is given twice or a header has no value, as one of them would go unsaid', () => {
+    expect(() =>
+      newWords({ method: 'GET', url: 'https://api.test/a', headers: 'X-A: 1\nx-a: 2' }),
+    ).toThrow(SAME_NAME);
+    expect(() => newWords({ method: 'GET', url: 'https://api.test/a', headers: 'X-A:' })).toThrow(
+      NO_VALUE,
+    );
+    const both = 'Authorization: •••\nContent-Type: application/json';
+    expect(() =>
+      editWords(SHOWN, { headers: `${both}\nSet-Cookie: a=1\nSet-Cookie: b=2` }),
+    ).toThrow(SAME_NAME);
+    expect(() => editWords(SHOWN, { headers: `${both}\nX-Try:` })).toThrow(NO_VALUE);
+    // one that came with no value is left as it was
+    const empty = { ...SHOWN, headers: [...SHOWN.headers, { name: 'X-Try', value: '' }] };
+    expect(editWords(empty, { headers: `${both}\nX-Try:` })).toEqual([]);
   });
 
   it('are refused where a field is emptied, which sent as it was is not what the editor shows', () => {
