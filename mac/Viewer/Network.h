@@ -261,13 +261,17 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// Its own window, one to a device, which it fills under a toolbar of the capture's controls: made with the pane, and
 /// shown as a person or a poke asks. What it holds stays as the window closes; it closes and lets go of the pane as its
 /// device goes.
-@class MVNetworkSide;
+@class MVEmptyState, MVNetworkSide;
 /// What its summary in the Inspector says: how the capture stands, the way to start or stop it where there is one, what
 /// the card says while nothing is listed, how many requests, and the latest few, the newest first.
 @interface MVNetworkPane (Side)
 @property(nonatomic, readonly) NSString *stateSaid;
 @property(nonatomic, readonly, nullable) NSString *goTitle;
+/// Whether that way begins something, as another try after a capture that did not start does not.
+@property(nonatomic, readonly) BOOL begins;
 @property(nonatomic, readonly) NSString *cardTitle, *cardWords;
+/// The card's words, its mark and its wait, said in the Inspector's own as well.
+- (void)sayIn:(MVEmptyState *)room;
 @property(nonatomic, readonly) NSUInteger total;
 @property(nonatomic, readonly) BOOL capturing;
 - (NSArray<MVRow *> *)latest:(NSUInteger)count;

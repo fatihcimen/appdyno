@@ -251,7 +251,9 @@ NSString *MVNetworkWayName(NSString *via) {
   }
   [_card say:MVWord(title) words:[lines componentsJoinedByString:@"\n"]];
   BOOL failed = _unstarted || _refused;
-  [_card mark:failed ? @"exclamationmark.triangle" : @"network" color:failed ? MVOrange() : MVQuietColor()];
+  [self markRoom:_card];
+  // another try is no beginning
+  _begin.begins = !failed;
   _card.waits = waits || (_fileAlone ? !_refused : !_ways && !_capturing);
   NSMutableArray<NSString *> *details = [NSMutableArray array];
   for (NSString *one in @[way.lists ?: @"", way.misses ?: @"", _needs ?: @""])
@@ -259,6 +261,11 @@ NSString *MVNetworkWayName(NSString *via) {
   _card.detail = known && !failed ? [details componentsJoinedByString:@" "] : nil;
   if (!_fileAlone) _begin.title = MVWord(_unstarted ? @"Try Again" : @"Start");
   [self doubtLater:waits && !_listed && !doubts && way.misses];
+}
+
+- (void)markRoom:(MVEmptyState *)room {
+  BOOL failed = _unstarted || _refused;
+  [room mark:failed ? @"exclamationmark.triangle" : @"network" color:failed ? MVMarkAmber() : MVQuietColor()];
 }
 
 - (BOOL)doubtsBy:(NSDate *)now {

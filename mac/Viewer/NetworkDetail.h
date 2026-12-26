@@ -1,4 +1,5 @@
 // What the files of a request's card share: its head, its tabs and their pages, and the editors that stand in their place.
+#import "EmptyState.h"
 #import "Network.h"
 #import "NetworkCard.h"
 #import "Window.h"
@@ -13,7 +14,9 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVNetworkDetailView () <MVTakesTextSize> {
   MVNetworkHead *_top;
   NSLayoutConstraint *_topHigh;
-  NSTextField *_none;
+  /// Why the tab chosen has nothing to read, in the middle of the well; and the same as it was given.
+  MVEmptyState *_none;
+  NSString *_noneSaid;
   /// The request the editor was opened on to send it again, by its id.
   NSString *_repeating;
   /// A new request is written in the card's place.

@@ -186,6 +186,8 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
 @property(nonatomic, readonly, nullable) NSString *stoppedAt;
 /// In the room with no list: what a capture by this way does, that its first request is waited for, or why none runs.
 - (void)sayCard:(nullable NSString *)via;
+/// The mark of what `room` says: a warning where a capture did not start or a file was refused.
+- (void)markRoom:(MVEmptyState *)room;
 /// Whether the first request is waited for, so that after a while the room says what this capture does not see.
 - (void)doubtLater:(BOOL)waits;
 /// A capture asked for here was answered: where it did not start, the room says why, and not the foot.

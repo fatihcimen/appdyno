@@ -43,22 +43,10 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
       [weak tabChosen:name];
     };
     _changes = [MVCardChanges new];
-    _none = MVWrappedText(@"", MVStyleCallout);
-    _none.textColor = MVQuietColor();
-    _none.alignment = NSTextAlignmentCenter;
-    _none.maximumNumberOfLines = 0;
-    MVHoldContent(_none);
+    _none = [[MVEmptyState alloc] initWithName:@"networkCardNone" symbol:@"tray" acts:@[] inPane:YES];
     _well = [MVWellView new];
-    _none.translatesAutoresizingMaskIntoConstraints = NO;
-    [_well addSubview:_none];
-    [NSLayoutConstraint activateConstraints:@[
-      [_none.centerYAnchor constraintEqualToAnchor:_well.centerYAnchor],
-      [_none.leadingAnchor constraintEqualToAnchor:_well.leadingAnchor
-                                          constant:kInset],
-      [_none.trailingAnchor constraintEqualToAnchor:_well.trailingAnchor
-                                           constant:-kInset],
-      [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
-    ]];
+    MVInsetIn(_well, _none.room, NSEdgeInsetsZero);
+    [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     _rows = MVPaneStack(@[_top, _tabs], 8);
     NSView *head = MVInsetIn([NSView new], _rows, NSEdgeInsetsMake(kTop, kInset, 0, kInset));
@@ -73,7 +61,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 }
 
 - (void)takeTextSize {
-  _none.font = MVPaneFont(12, NSFontWeightRegular);
+  [_none takeTextSize];
 }
 
 /// The head as high as its words are at the width the card has now.
@@ -335,7 +323,12 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   if ([self fillEditor] || !_entry) return;
   [self fillHead];
   NSString *tab = _tabs.chosen, *none = [self noneIn:tab];
-  _none.stringValue = none ?: @"";
+  _noneSaid = none ?: @"";
+  if (none) {
+    [_none sayWhole:none];
+    [_none mark:[tab isEqual:kChanges] ? @"arrow.left.arrow.right" : @"tray" color:MVQuietColor()];
+    _none.waits = [none isEqual:MVWord(@"Reading")];
+  }
   _none.hidden = !none;
   for (NSString *name in _pages) _pages[name].hidden = none || ![name isEqual:tab];
   // a text size chosen as another tab showed
@@ -358,7 +351,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   [lines addObject:[_entry[@"url"] length] ? [NSString stringWithFormat:@"%@ %@", _entry[@"method"] ?: @"GET", _entry[@"url"]] : MVNetworkRow(_entry, 0).title];
   [lines addObject:MVNetworkFigures(_entry)];
   if ([_entry[@"at"] length]) [lines addObject:MVFormat(@"At %@", @[_entry[@"at"]])];
-  if (!_none.hidden) [lines addObject:_none.stringValue];
+  if (!_none.hidden) [lines addObject:_noneSaid];
   return [lines componentsJoinedByString:@"\n"];
 }
 
@@ -371,7 +364,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 }
 
 - (NSString *)shown {
-  return _none.hidden ? self.shownPage.shown ?: @"" : _none.stringValue;
+  return _none.hidden ? self.shownPage.shown ?: @"" : _noneSaid;
 }
 
 - (NSString *)head {

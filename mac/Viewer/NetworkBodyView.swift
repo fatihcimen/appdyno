@@ -83,7 +83,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
   private lazy final var tree = JsonTree(acts: acts)
   private lazy final var code = CodeText(named: "networkBodyText", label: "The body as text", acts: acts)
   private lazy final var picture = MVBodyPicture()
-  private final let why = MVWrappedText("", .callout)
+  @nonobjc private final let why = PageNone("tray")
 
   private final var key: String?
   private final var source: NSString?
@@ -114,11 +114,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
     line.identifier = NSUserInterfaceItemIdentifier("networkPath")
     line.isBordered = false
     line.toolTip = MVWord("The path of the value chosen. Click to copy it.")
-    why.textColor = MVQuietColor()
-    why.alignment = .center
-    why.maximumNumberOfLines = 0
-    MVHoldContent(why)
-    for part in [what, finder, opensFind, copyButton, line, why] { addSubview(part) }
+    for part in [what, finder, opensFind, copyButton, line] { addSubview(part) }
     finder.onWords = { [weak self] in self?.look(keeps: false) }
     finder.onStep = { [weak self] places in self?.step(places) }
     finder.onDone = { [weak self] in
@@ -141,6 +137,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
   @objc(takeTextSize) func take() {
     what.font = MVPaneDigits(11, .regular)
+    why.take()
     finder.say(find)
     needsLayout = true
   }
@@ -172,8 +169,8 @@ private final class PathLine: MVBarButton, MVShowsWords {
     kind.append(MVNetworkSize(size > 0 ? size : Double(text?.length ?? 0)))
     part = pictured ? 0 : (parts[answer ? "responseBodyKept" : "requestBodyKept"] as? NSNumber)?.doubleValue ?? 0
     if answer, MVNetworkEndOf(entry) == .cut { kind.insert(MVWord("Cut off"), at: 0) }
-    kinds = none.isEmpty ? kind : []
-    why.stringValue = none
+    what.stringValue = none.isEmpty ? kind.joined(separator: " · ") : ""
+    why.say(none, on: self)
     drawn = pictured
     if changed || reshaped { stand(keeps: same) } else { seed() }
     sayWhat()
@@ -199,7 +196,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
   }
 
   /// Whether there is a text to read: not where a picture is drawn, or where it says why there is none.
-  private final var reads: Bool { why.stringValue.isEmpty && !drawn }
+  private final var reads: Bool { why.said.isEmpty && !drawn }
 
   private final func showMode() {
     if tree.superview != nil { tree.isHidden = !reads || mode != .tree }
@@ -214,13 +211,13 @@ private final class PathLine: MVBarButton, MVShowsWords {
     MVTakeTextSizesNow(self)
     if reads, mode == .tree, let body {
       if tree.superview == nil {
-        tree.onValue = { [weak self] value in self?.chose(value) }
+        tree.onValue = { [weak self] value in self?.went(to: value) }
         addSubview(tree)
       }
       tree.show(lines, of: body, keeps: keeps)
     } else if reads {
       if code.superview == nil {
-        code.onValue = { [weak self] value in self?.chose(value) }
+        code.onValue = { [weak self] value in self?.went(to: value) }
         addSubview(code)
       }
       let shaped = mode == .shape
@@ -254,6 +251,16 @@ private final class PathLine: MVBarButton, MVShowsWords {
   private final func chose(_ value: Int?) {
     acts.value = value
     line.shownWords = value.flatMap { body?.shownPath($0) } ?? "$"
+    if line.isHidden == (value != nil) { needsLayout = true }
+  }
+
+  /// A person chose a value: the line its path takes at the foot leaves the value's own row in sight.
+  private final func went(to value: Int?) {
+    let isFirst = line.isHidden && value != nil
+    chose(value)
+    guard isFirst, window != nil else { return }
+    layoutSubtreeIfNeeded()
+    if mode == .tree { tree.showChosen() } else { code.showCaret() }
   }
 
   func finds(_ action: NSTextFinder.Action) -> Bool {
@@ -270,12 +277,12 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
   /// What it shows, as a person reads it: its rows, its text or why it has none.
   var shown: String {
-    if !why.stringValue.isEmpty { return why.stringValue }
+    if !why.said.isEmpty { return why.said }
     return drawn ? "" : mode == .tree ? tree.rows.joined(separator: "\n") : searched.text as String
   }
   func ink(of piece: String) -> NSColor? { mode == .tree ? tree.ink(of: piece) : code.ink(of: piece) }
 
-  var isBare: Bool { !why.stringValue.isEmpty }
+  var isBare: Bool { !why.said.isEmpty }
   var kind: String { what.stringValue }
   var count: String { finder.said }
   var path: String { line.shownWords }
@@ -379,8 +386,9 @@ extension MVBodyView {
   }
 
   func layBody() {
-    let scale = MVPaneTextScale(), top = why.stringValue.isEmpty ? layBar(ceil(28 * scale)) : hideBar()
-    line.isHidden = !reads || body == nil || mode == .shape
+    let scale = MVPaneTextScale(), top = why.said.isEmpty ? layBar(ceil(28 * scale)) : hideBar()
+    // of no value chosen it would hold a lone mark, under a rule of its own
+    line.isHidden = !reads || body == nil || mode == .shape || acts.value == nil
     let foot = line.isHidden ? 0 : ceil(22 * scale)
     line.frame = NSRect(x: 0, y: bounds.height - foot, width: bounds.width, height: foot)
     let rest = NSRect(x: 0, y: top, width: bounds.width, height: max(bounds.height - top - foot, 0))
@@ -392,11 +400,7 @@ extension MVBodyView {
       let hasRoom = rest.width > 2 * side && rest.height > 2 * side
       picture.frame = hasRoom ? rest.insetBy(dx: side, dy: side) : NSRect(origin: rest.origin, size: .zero)
     }
-    why.isHidden = why.stringValue.isEmpty
-    let width = max(bounds.width - 2 * side, 0)
-    why.preferredMaxLayoutWidth = width
-    let high = why.isHidden ? 0 : why.intrinsicContentSize.height
-    why.frame = NSRect(x: side, y: max(floor((rest.height - high) / 2), 0), width: width, height: high)
+    why.stand(in: rest)
   }
 
   private func hideBar() -> CGFloat {
