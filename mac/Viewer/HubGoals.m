@@ -69,8 +69,8 @@ static NSString *titleOf(NSString *path) {
     _measure = @"launch";
     _on = MVParagraph(@"Choose a running device to start a goal.", MVStyleCallout);
     _choice = MVDeviceChoice(self, @selector(deviceChosen:));
-    NSStackView *device = [NSStackView stackViewWithViews:@[MVText(@"Device", MVStyleStrong), _choice]];
-    device.spacing = 8;
+    // as Tools asks what it works on
+    NSView *device = MVFormBox(@[MVFormRow(@"Device", @[_choice])]);
     NSView *head = MVPageHead(@"Goals", @"Work through a goal on a device, one step at a time. appdyno checks each step and ticks it once it is done.");
     NSMutableArray<NSView *> *views = [NSMutableArray array];
     for (NSDictionary *goal in goals()) {
@@ -79,6 +79,7 @@ static NSString *titleOf(NSString *path) {
     }
     NSStackView *column = MVPlaceColumn([@[head, device, _on] arrayByAddingObjectsFromArray:views], 8);
     [column setCustomSpacing:16 afterView:head];
+    [column setCustomSpacing:16 afterView:device];
     // its head and the first goal stand in the pass that shows it, and the rest a goal a pass after
     MVPlaceLater(column, 4);
     NSScrollView *page = MVPlacePage(column);
@@ -97,7 +98,11 @@ static NSString *titleOf(NSString *path) {
   NSButton *open = MVPlaceButton(goal[@"open"] ?: measuresBy(_measure), [@"goal:" stringByAppendingString:path], self, @selector(openClicked:));
   _opens[path] = open;
   NSTextField *title = MVParagraph(goal[@"title"], MVStyleTitle);
-  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObjects:title, MVParagraph(goal[@"about"], MVStyleBody), nil];
+  NSTextField *about = MVParagraph(goal[@"about"], MVStyleCallout);
+  about.textColor = MVQuietColor();
+  // what opens it at the row's end, as Tools has its own
+  NSView *head = MVPlaceRow(MVPlaceColumn(@[title, about], 2), @[open]);
+  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObject:head];
   if ([path isEqual:kSlowdown]) [parts addObject:MVPageButtons(@[[self measureChoice]])];
   NSButton *choose = nil;
   if ([path isEqual:kSlowdown] || [path isEqual:kTest]) {
@@ -107,12 +112,10 @@ static NSString *titleOf(NSString *path) {
     // a file's path is a person's own
     MVHoldContent(file);
     _files[path] = file;
-    [parts addObject:file];
+    [parts addObject:MVPageButtons(@[choose, file])];
   }
   [parts addObject:[self noteFor:path]];
-  [parts addObject:MVPageButtons(choose ? @[choose, open] : @[open])];
   NSStackView *words = MVPlaceColumn(parts, 8);
-  [words setCustomSpacing:4 afterView:title];
   _rows[path] = MVMarkedRow(MVPageMark(goal[@"symbol"]), title, words);
   return _rows[path];
 }
