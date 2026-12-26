@@ -144,7 +144,7 @@ Each failure's files are named in two forms, as CI systems read different ones: 
 - **Share…** lists what the folder holds, with a tick for videos, for logs and crash reports, and for screen trees. Videos start unticked. It packs a copy and hands it to the system's share sheet.
 - **Run Again** lists the files and runs the one you choose, into `appdyno-again` beside the run's folder.
 
-Run Again refuses what a run's folder from someone else could abuse: a command it did not write itself, a file, build or env file named by a relative path, a run's folder, build or env file outside the flow's project, as a report in Downloads is, another file or device than its list names, and a project with a `prepare` or `cleanup` command. Run those from a terminal. The app does not see your shell's variables, so use `--env-file` for values.
+Run Again refuses what a run's folder from someone else could abuse: a command it did not write itself, a file, build or env file named by a relative path, an env file outside the flow's project, and a project with a `prepare` or `cleanup` command. A run that was not made on this Mac, as a report in Downloads, is also refused where its folder or build is outside the flow's project, or its command is for another file or device than its list names. appdyno knows this Mac's own runs by a digest it keeps of the last 500; a run from before 1.7.0, or one whose `run.json` was changed, counts as made elsewhere. Run those from a terminal. The app does not see your shell's variables, so use `--env-file` for values.
 
 ## Retries
 

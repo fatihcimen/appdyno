@@ -9,7 +9,7 @@ import {
 import { spawn } from 'node:child_process';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DEFAULT_POLICY, RunRecord, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, isOwnRun, RunRecord, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testCommand } from '../src/test-command.js';
 import { childFile } from './child-file.js';
@@ -88,6 +88,8 @@ describe('a parallel run', () => {
       'e.flow',
     ]);
     expect(record).toMatchObject({ verdict: 'FAIL', why: ['1 failed'] });
+    // made here, the lanes' own records too
+    expect([artifacts, join(artifacts, 'lane-1')].map(isOwnRun)).toEqual([true, true]);
     expect(record.command).toEqual(expect.arrayContaining(['--parallel']));
     expect(record.devices.map((d) => [d.serial, d.lane]).sort()).toEqual([
       ['emulator-5554', 1],

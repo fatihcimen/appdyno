@@ -6,6 +6,7 @@ import { esc, type DeviceProvider } from '@appdyno/core';
 import { parseFlow, RunRecord } from '@appdyno/flows';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ServerContext } from '../src/context.js';
+import { isOwnRun } from '../src/flow/own-runs.js';
 import { mergeRuns, readRun, shareLines, zipRun } from '../src/flow/share.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -63,6 +64,8 @@ describe("a reproduction's page", () => {
     expect(html).toContain('href="replay/index.html"');
     expect(html).toContain('What this folder holds');
     expect(html).not.toContain(SECRET);
+    // replayed on this Mac, so its record is one made here
+    expect(isOwnRun(dir)).toBe(true);
     const record = RunRecord.parse(JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')));
     expect(record.cases).toHaveLength(1);
     // what the replay left is named from the folder the record is in
