@@ -88,6 +88,21 @@ describe('Maestro import: commands', () => {
     expect(r.counts).toMatchObject({ differs: 0, none: 0 });
   });
 
+  it.each([
+    ['', 'tolerance=5'],
+    ['95', 'tolerance=5'],
+    ['99.9', 'tolerance=0.1'],
+    ['98.765', 'tolerance=1.235'],
+    ['100', 'tolerance=0'],
+  ])(
+    'writes the share of a picture that must match, %s, as what may differ',
+    (match, tolerance) => {
+      const said = match && `\n    thresholdPercentage: ${match}`;
+      const { lines } = flowOf(`- assertScreenshot:\n    path: home${said}`);
+      expect(lines.at(-1)).toBe(`visual home ${tolerance}`);
+    },
+  );
+
   it('hands a launch its arguments as Maestro does on each platform', () => {
     const { lines } = flowOf('- launchApp:\n    arguments:\n      env: staging\n      -v: "2"');
     expect(lines).toEqual([
