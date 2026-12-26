@@ -15,11 +15,13 @@ export type HubAction =
   | { action: 'pair'; serial: string; with: string }
   /** Each of these devices' own windows, in a row across the screen in this order. */
   | { action: 'side'; serials: string[] }
-  /** `fetch`: Create was pressed where it said what it downloads, and its terms; `full`: Lighter was unchecked. */
+  /** `fetch`: Create was pressed where it said what it downloads, and its terms; `full`: Lighter was unchecked; `keep`: what stays on. */
   | ({ action: 'new' } & NewDevice & Making)
   /** The sheet's Cancel, or the Stop on the row of one that downloads: what it downloads stops, and none is made. */
   | ({ action: 'cancel' } & Making)
   | { action: 'choices'; kind: string }
+  /** What a simulator or an emulator has off, once those of `on` and `off` a person changed are turned. */
+  | { action: 'features'; id: string; on?: string[]; off?: string[] }
   | PathAsk
   | SettingsAsk
   | (PoolAsk & {
