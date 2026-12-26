@@ -12,8 +12,9 @@ void MVRealClickHolding(NSWindow *window, NSPoint at, CGEventFlags keys);
 #ifdef MV_SELFTEST
 /// Lets the click `tag` names come through the window server and be handled, or tells its checks one was refused.
 void MVClickHandled(int64_t tag);
-/// What came of the last one, for a check that found nothing done by it: which window its press came to, and when.
-NSString *MVClickCame(void);
+/// What came of a click on a sheet's control that did nothing, `stood` ms after it was asked for: when its press came and
+/// to which window, how the sheet stood, and whether a second click took it.
+NSString *MVClickAgain(NSWindow *sheet, NSView *control, double stood);
 void MVClickRefused(void);
 #endif
 /// The same on a control, wherever it is scrolled to, and what the click landed on, for the parent.

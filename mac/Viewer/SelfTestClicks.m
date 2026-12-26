@@ -46,10 +46,6 @@ NSString *_Nullable MVClicksRefused(void) {
 
 static NSString *gCame = @"no click yet";
 
-NSString *MVClickCame(void) {
-  return gCame;
-}
-
 /// A click posted to this process comes back through the window server when it will: a slowed Mac's came up to 443 ms
 /// later and was handled up to 893 ms later, where a check after it pumped a fixed 0.1 or 0.3 s (a hosted runner's AI
 /// Clients from the guide, a loaded Mac's Inspector tab, each read as not done). A control's own tracking takes the
@@ -144,6 +140,18 @@ void MVSheetPoseKey(NSWindow *sheet, void (^act)(void)) {
   object_setClass(sheet, posing);
   act();
   object_setClass(sheet, was);
+}
+
+NSString *MVClickAgain(NSWindow *sheet, NSView *control, double stood) {
+  NSWindow *on = sheet.sheetParent;
+  NSString *first = [NSString stringWithFormat:@", clicked once it stood, %.0f ms after: %@; the sheet is window %ld, alpha %.2f, key %d, the app active %d", stood, gCame, (long)sheet.windowNumber, sheet.alphaValue, sheet.isKeyWindow, NSApp.active];
+  MVSheetPoseKey(sheet, ^{
+    MVClickControl(sheet, control, control.identifier ?: @"");
+  });
+  BOOL took = MVPumpUntil(5, ^BOOL {
+    return on.attachedSheet != sheet;
+  });
+  return [first stringByAppendingString:took ? @"; a second click took it" : @"; nor did a second click"];
 }
 
 void MVPumpUntilOpen(MVHub *hub) {
