@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Veri panelinde art arda açılan iki dosyadan ikincisi, ilki daha geç gelse de görünüyor. İlkinin kopyası ikincisininkini siliyor, resim boş kalıyordu.
 - Uygulamalar panelinde bir satırın menüsü, üzerinde açtığınız uygulamayı açıyor, kapatıyor ya da kaldırıyor. Menü açıkken üstüne başka bir uygulama geldiyse, bir kurulumun sonunda olduğu gibi, işlem o uygulamaya yapılıyordu.
 - Hub'ın kenar çubuğunda bir cihazın menüsündeki **Kapat** ve öteki öğeler, menüyü açtığınız cihaz için çalışıyor. Menü açıkken listede üstüne başka bir cihaz geldiyse, Hareketi Azalt açıkken ya da sıra değiştiğinde, kapanan o cihaz oluyordu.
 - `until` ya da `exact` bir `distance` ile `swipe_screen`, açık duran ve içinde kayacak bir şey olmayan bir menünün, sheet'in ya da iletişim kutusunun dışına kaydırma göndermiyor: neyin açık olduğunu ve nasıl kapandığını söylüyor. İkinci hareket dışarıda başlıyor, uygulamanın "Emin misiniz?" sorusunu yanıtlanmadan kapatıyor, yanıt da bundan söz etmiyordu. iOS'ta bir uyarının, action sheet'in ya da kısa bir menünün üstünden geçen hareket düğmelerinden birinin üstünde bitip ona basıyordu, **Delete** olsa bile, yanıt da `found` diyordu.

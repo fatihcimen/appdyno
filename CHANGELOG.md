@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- Two files opened in a row in the Data pane: the second shows, also where the first takes longer to come. The first one's copy took the second's away, and a picture stayed blank.
 - The menu of a row in the Apps pane launches, quits or removes the app you opened it on. Where another app came above it while the menu was open, as at the end of an install, it was that one.
 - **Shut Down** and the rest of a device's menu in the hub's sidebar act on the device you opened the menu for. Where another device was listed above it while the menu was open, with Reduce Motion on or as the order changed, that one was shut down.
 - `swipe_screen` with `until` or an `exact` `distance` sends no swipe past a menu, a sheet or a dialog that is open and has nothing to scroll: it says what is open and how it closes. Its second stroke began outside, which closed the app's question, "Are you sure?", unanswered, and the answer said nothing of it. On iOS a stroke over an alert, an action sheet or a short menu ended on one of its buttons and pressed it, a **Delete** too, and the answer said `found`.
