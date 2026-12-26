@@ -150,7 +150,7 @@ struct AuditSweep {
     var rows = ran.map { wordsRow($0.setting, $0.says, "slider.horizontal.3") }
     for one in left {
       let row = wordsRow(MVWord("Not restored"), sweepSaid(one), "exclamationmark.triangle")
-      row.tint = MVOrange()
+      row.tint = MVMarkAmber()
       rows.append(row)
     }
     // a Stop says so, what was checked before it standing: the op's own words of a call stopped are an agent's

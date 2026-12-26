@@ -65,7 +65,7 @@ private enum Standing {
   @MainActor var tint: NSColor {
     switch self {
     case .slower: MVRed()
-    case .undecided, .wrong: MVOrange()
+    case .undecided, .wrong: MVMarkAmber()
     case .faster, .fine: MVGreen()
     case .plain: MVHue(0)
     }
