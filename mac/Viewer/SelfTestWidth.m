@@ -351,8 +351,25 @@ static void checkWrapsAgain(void) {
   MVCheck(@"inspector: a name that wraps at its width, given less room and then more, stands as one given the more from the start", [stood[0] isEqual:stood[1]], [stood componentsJoinedByString:@" | "]);
 }
 
+/// Words given a little more or less than they ask, a point at a time: each time as tall as the lines they are drawn on.
+static void checkLastLine(void) {
+  NSTextField *words = MVWrappedText(@"", MVStyleSub);
+  MVHoldContent(words);
+  words.stringValue = @"When off, HealthKit gives an app no data, and Health keeps loading.";
+  MVWrapsAtItsWidth(words, 400);
+  CGFloat whole = words.intrinsicContentSize.width;
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (CGFloat wide = whole - 6; wide <= whole + 6; wide++) {
+    [words setFrameSize:NSMakeSize(wide, 60)];
+    CGFloat drawn = [words.cell cellSizeForBounds:NSMakeRect(0, 0, wide, 10000)].height;
+    if (words.intrinsicContentSize.height < drawn - 0.5) [cut addObject:[NSString stringWithFormat:@"%.0f of %.0f at %+.0f", words.intrinsicContentSize.height, drawn, wide - whole]];
+  }
+  MVCheck(@"inspector: words that wrap at their width lose no line where they nearly fit on one less", !cut.count, [cut componentsJoinedByString:@", "]);
+}
+
 void MVCheckInspectorWidth(void) {
   checkWrapsAgain();
+  checkLastLine();
   NSUserDefaults *store = [[NSUserDefaults alloc] initWithSuiteName:MVTestDomain(@"inspector")];
   [store removePersistentDomainForName:MVTestDomain(@"inspector")];
   checkOwn(store);
