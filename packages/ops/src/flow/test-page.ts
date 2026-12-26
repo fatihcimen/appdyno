@@ -112,6 +112,9 @@ function caseHtml(r: RunRecord, c: RunCase) {
   return `<article class="step card ${busy ? 'undecided' : 'failed'}"><div>${words}</div>${seen.shot}</article>`;
 }
 
+/** A line that ends in a page's address, as a device service's session, leads there. */
+const linked = (line: string) => line.replace(/https:\/\/\S+$/, '<a href="$&">$&</a>');
+
 /** Every file against every device, each cell leading to its case. */
 function gridHtml(r: RunRecord) {
   const devices = [...new Set(r.cases.map((c) => c.device))];
@@ -152,7 +155,7 @@ export function testPage(r: RunRecord) {
     // the sweep's table, its columns lined up as the terminal shows them
     ...[faultLines(r.cases).join('\n')].flatMap((t) => (t ? [`<pre>${esc(t)}</pre>`] : [])),
     `<ul class="note">${factsOf(r)
-      .map((f) => `<li>${esc(f)}</li>`)
+      .map((f) => `<li>${linked(esc(f))}</li>`)
       .join(
         '',
       )}<li>${esc(`${r.began} to ${r.ended}`)}</li>${r.command.length > 0 ? `<li>${esc(r.command.join(' '))}</li>` : ''}</ul>`,

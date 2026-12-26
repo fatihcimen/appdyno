@@ -42,6 +42,12 @@ const pre = (s: string) => `<pre>${esc(s)}</pre>`;
 /** The red an element is outlined in. */
 const MARK: [number, number, number] = [255, 59, 48];
 
+/** The ending of a PNG nothing was painted on: a phone of a device service gives no JPEG, which else says so. */
+const PLAIN_PNG = 'plain.png' as const;
+
+/** Whether a picture of a report's was painted over, by its name. */
+export const isPainted = (file: string) => file.endsWith('.png') && !file.endsWith(PLAIN_PNG);
+
 /** A rect's four edges, `t` wide, just outside it: what marks an element and hides none of it. */
 const edgesOf = ({ x, y, w, h }: PixelRect, t: number): PixelRect[] => [
   { x: x - t, y: y - t, w: w + 2 * t, h: t },
@@ -64,19 +70,18 @@ export async function paintedShot(
     quality = 60,
     outline,
   }: { maxPx?: number; quality?: number; outline?: Rect } = {},
-): Promise<{ data: Buffer; ext: 'jpg' | 'png'; marked?: Buffer } | undefined> {
+): Promise<{ data: Buffer; ext: 'jpg' | 'png' | typeof PLAIN_PNG; marked?: Buffer } | undefined> {
   const units = screen.window?.w ?? s.device.hello?.screen.w;
   const secret = (t?: string) => !!t && ctx.policy.secrets.some((x) => x && t.includes(x));
   const hiding = screen.elements.flatMap((e) =>
     e.rect && (e.password || [e.text, e.label, e.placeholder].some(secret)) ? [e.rect] : [],
   );
-  const plain =
-    hiding.length === 0
-      ? {
-          data: (await s.device.screenshot({ format: 'jpeg', quality, maxPx })).data,
-          ext: 'jpg' as const,
-        }
-      : undefined;
+  const shown =
+    hiding.length === 0 ? await s.device.screenshot({ format: 'jpeg', quality, maxPx }) : undefined;
+  const plain = shown && {
+    data: shown.data,
+    ext: shown.meta.format === 'png' ? PLAIN_PNG : ('jpg' as const),
+  };
   // a mark is drawn on a PNG: where nothing was painted, one picture more is taken for it
   if (plain && !outline) return plain;
   // a picture that cannot be had for the mark leaves the plain one as it was
@@ -333,7 +338,7 @@ export async function writeReport(
   const contents: Contents = {
     ...contentsOf(dir, [], ctx.policy.secrets.length),
     // each of its pictures is a PNG where it was painted over
-    painted: filesUnder(join(dir, 'shots')).filter((f) => f.endsWith('.png')).length,
+    painted: filesUnder(join(dir, 'shots')).filter(isPainted).length,
     trees: steps.filter((st) => st.screen).length + (now.length > 0 ? 1 : 0),
     logs: log.n > 0 ? 1 : 0,
     crashes: crashes.n,
