@@ -103,6 +103,11 @@ export function perfSnapshotOp(ctx: ServerContext) {
           m.kind === 'pss'
             ? `memory: PSS ${kb(m.kb)}, Java ${kb(m.javaHeapKb)}, native ${kb(m.nativeHeapKb)}${m.graphicsKb ? `, graphics ${kb(m.graphicsKb)}` : ''}${swappedMost(m) ? `; ${kb(m.swapPssKb)} of it swapped out to compressed memory (zram), which the heaps leave out` : ''}`
             : `memory: physical footprint ${kb(m.kb)}${m.peakKb !== undefined ? ` (peak ${kb(m.peakKb)})` : ''}`,
+          ...(m.others
+            ? [
+                `CPU and memory are the main process's alone: ${m.others.length} more of the app run (${m.others.slice(0, 3).join(', ')}${m.others.length > 3 ? ` and ${m.others.length - 3} more` : ''})`,
+              ]
+            : []),
           ...(f
             ? [
                 `frames (since the last reset): ${f.totalFrames}, janky ${f.jankyPercent}% (late for their deadline, as the system counts them), frozen ${f.frozenFrames}${f.p95Ms !== undefined ? `, p95 ${f.p95Ms} ms` : ''}${f.fewFrames ? ' (few frames: the share means little)' : ''}`,
