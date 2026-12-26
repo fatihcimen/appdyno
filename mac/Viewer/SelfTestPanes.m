@@ -8,6 +8,7 @@
 #import "Place.h"
 #import "SelfTestAudit.h"
 #import "SelfTestNetworkCompare.h"
+#import "SelfTestPanesFed.h"
 #import "SelfTestTold.h"
 #import "WindowParts.h"
 #import "Words.h"
