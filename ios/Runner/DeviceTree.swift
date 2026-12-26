@@ -82,13 +82,29 @@ extension Device {
         id == Device.springboardId ? springboard : XCUIApplication(bundleIdentifier: id)
     }
 
+    /// An element of a snapshot, where its parent stands among them and how deep it is.
+    private struct Pending {
+        let snap: XCUIElementSnapshot
+        let parent: Int
+        let depth: Int
+    }
+
+    /// All that `root` holds, level by level, and whether `maxDepth` or the job's end left some of it out.
+    private func levels(_ root: XCUIElementSnapshot, maxDepth: Int, job: Job?) -> (all: [Pending], cut: Bool) {
+        var queue = [Pending(snap: root, parent: -1, depth: 0)]
+        var head = 0, cut = false
+        while head < queue.count {
+            let pending = queue[head], index = head
+            head += 1
+            if job?.over == true { return (queue, true) }
+            if pending.depth + 1 >= maxDepth { cut = cut || !pending.snap.children.isEmpty; continue }
+            for c in pending.snap.children { queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1)) }
+        }
+        return (queue, cut)
+    }
+
     /// The app in front, or `pkg`'s whichever is in front: that read alone, with no alert of the home screen app's.
     func capture(maxDepth: Int = 128, maxNodes: Int = 5000, job: Job? = nil, pkg: String? = nil) throws -> Capture {
-        struct Pending {
-            let snap: XCUIElementSnapshot
-            let parent: Int
-            let depth: Int
-        }
         let (app, id) = pkg.map { (application($0), $0) } ?? front()
         var windows: [[String: Any]] = []
         var nodes: [Node] = []
@@ -96,18 +112,22 @@ extension Device {
         var busy = false
         var screen = CGRect.zero
         func add(_ root: XCUIElementSnapshot, window: Int, frame: (XCUIElementSnapshot) -> CGRect = { $0.frame }) {
-            var queue = [Pending(snap: root, parent: -1, depth: 0)]
-            var head = 0
-            while head < queue.count {
-                let pending = queue[head], snap = pending.snap
-                head += 1
-                if nodes.count >= maxNodes || job?.over == true { truncated = true; break }
-                let index = nodes.count
-                let node = Device.node(snap, frame: frame(snap), parent: pending.parent, window: window, screen: screen)
+            let (all, cut) = levels(root, maxDepth: maxDepth, job: job)
+            let room = maxNodes - nodes.count
+            truncated = truncated || cut || all.count > room
+            let taken = all.count > room
+                ? kept(parents: all.map(\.parent), shown: all.map { Device.shows(frame($0.snap), on: screen) },
+                       limit: room)
+                : Array(all.indices)
+            // where each one taken stands among the read's
+            var places: [Int: Int] = [:]
+            for index in taken {
+                let snap = all[index].snap
+                let node = Device.node(snap, frame: frame(snap), parent: places[all[index].parent] ?? -1,
+                                       window: window, screen: screen)
                 if snap.elementType == .activityIndicator, node.flags & Flag.visible != 0 { busy = true }
+                places[index] = nodes.count
                 nodes.append(node)
-                if pending.depth + 1 >= maxDepth { if !snap.children.isEmpty { truncated = true }; continue }
-                for c in snap.children { queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1)) }
             }
         }
         let snap = try snapshot(of: app, id: id, job: job, front: pkg == nil)
