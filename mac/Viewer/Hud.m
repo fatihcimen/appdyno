@@ -290,6 +290,10 @@ static MVTrend *cardOf(NSString *field) {
 
 @end
 
+CGFloat MVHudWide(NSScrollerStyle style) {
+  return MVHudWidth + (style == NSScrollerStyleLegacy ? [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:style] : 0);
+}
+
 NSString *MVLiveWords(MVLiveState state) {
   return wordsOf(state);
 }

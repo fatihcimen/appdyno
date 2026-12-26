@@ -297,6 +297,26 @@ static void checkShortHud(void) {
   [window close];
 }
 
+/// Scroll bars that always show, as with a mouse, stood on the cards' own room: a figure lost its last letters.
+static void checkHudBars(void) {
+  CGFloat wide = MVHudWide(NSScrollerStyleLegacy);
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, wide, 300) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVHud *hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, wide, 300)];
+  window.contentView = hud;
+  hud.hidden = NO;
+  for (NSView *part in hud.subviews)
+    if ([part isKindOfClass:NSScrollView.class]) ((NSScrollView *)part).scrollerStyle = NSScrollerStyleLegacy;
+  [hud show:@{@"sample": @{@"at": @1, @"fps": @60, @"framesDrawn": @60, @"jankyFrames": @0, @"frozenFrames": @0, @"cpuPercent": @72, @"memoryMb": @210, @"networkInKbps": @48}}];
+  [window layoutIfNeeded];
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (MVTrend *card in [hud valueForKey:@"_cards"])
+    for (NSTextField *words in @[card.title, card.now])
+      if (NSWidth(words.frame) < words.intrinsicContentSize.width - 1) [cut addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f)", words.stringValue, NSWidth(words.frame), words.intrinsicContentSize.width]];
+  MVCheck(@"hud: beside scroll bars that always show, each name and figure stands whole", !cut.count, [cut componentsJoinedByString:@"; "]);
+  [window close];
+}
+
 static BOOL sameColor(NSColor *one, NSColor *other) {
   // a colour of the palette is made anew each time it is asked for
   NSColor *mine = [one colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *its = [other colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
@@ -385,6 +405,7 @@ void MVCheckReadings(void) {
   checkSight();
   checkRestarts();
   checkShortHud();
+  checkHudBars();
   checkOneLook();
   checkScale();
   checkWhose();

@@ -6,6 +6,7 @@
 #import "Network.h"
 #import "Open.h"
 #import "Place.h"
+#import "Readings.h"
 #import "SendPanel.h"
 #import "Toast.h"
 #import "WindowParts.h"
@@ -164,7 +165,8 @@ static const double kOpensWide = 780;
   NSEdgeInsets under = _root.safeAreaInsets;
   _stage.frame = NSMakeRect(under.left, 0, all.size.width - [self sideWidth] - under.left - under.right, all.size.height);
   [self fitBar];
-  _hud.frame = NSMakeRect(all.size.width - under.right - MVHudWidth - kInset, kInset, MVHudWidth, all.size.height - kTop - kInset);
+  CGFloat hud = MVHudWide(NSScroller.preferredScrollerStyle);
+  _hud.frame = NSMakeRect(all.size.width - under.right - hud - kInset, kInset, hud, all.size.height - kTop - kInset);
   if (_picture.width <= 0) return;
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
@@ -224,7 +226,7 @@ static const double kOpensWide = 780;
 
 /// What the numbers beside the device take of the room it has.
 - (double)sideWidth {
-  return _hudding ? MVHudWidth + kInset : 0;
+  return _hudding ? MVHudWide(NSScroller.preferredScrollerStyle) + kInset : 0;
 }
 
 - (BOOL)inspecting {

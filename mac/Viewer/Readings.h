@@ -55,6 +55,9 @@ MVRow *MVResultRow(NSDictionary *result);
 /// When a line was measured, in ms since 1970: a kept run's as the hub says it, one of this session's as it came.
 double MVMeasuredAt(NSDictionary *result);
 
+/// The width of the numbers beside the device: with room for scroll bars that always show, which else stand on their cards'.
+CGFloat MVHudWide(NSScrollerStyle style);
+
 /// A state as the window's numbers say it: words, a symbol and a colour, never a colour alone.
 NSString *MVLiveWords(MVLiveState state);
 NSString *_Nullable MVLiveSymbol(MVLiveState state);
