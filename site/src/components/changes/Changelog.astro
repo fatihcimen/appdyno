@@ -158,8 +158,10 @@ const onGitHub = ({ version, date }: Changes) =>
   }
   .what {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
     max-width: 46rem;
+    overflow-wrap: anywhere;
   }
   .headline {
     font: 800 clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem) / 1.2 var(--f-display);
@@ -170,6 +172,7 @@ const onGitHub = ({ version, date }: Changes) =>
     margin: 0;
     padding-left: 1.2em;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
     color: var(--ink-2);
   }
