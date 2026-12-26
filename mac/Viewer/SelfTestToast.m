@@ -6,6 +6,7 @@
 #import "Toast.h"
 #import "Window.h"
 #import "Words.h"
+#import <QuartzCore/QuartzCore.h>
 
 static MVWindow *ownWindow(void) {
   MVWindow *window = [MVWindow new];
@@ -97,9 +98,11 @@ static void checkMotion(MVWindow *window) {
   BOOL atOnce = !still.superview;
   MVHoldStill(NO);
   MVToastView *moving = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
-  BOOL drops = [moving.layer animationForKey:@"drop"] != nil;
+  CAAnimation *drop = [moving.layer animationForKey:@"drop"];
+  // as soon as all that appears here does
+  BOOL drops = drop && fabs(drop.duration - MVSpring(@"transform.translation.y", 0.18, 0).duration) < 0.001;
   [moving leave];
-  MVCheck(@"toast: with less motion asked for it neither drops nor fades, and goes at once; with motion it drops in from the toolbar", none && atOnce && drops, [NSString stringWithFormat:@"still %d, at once %d, drops %d", none, atOnce, drops]);
+  MVCheck(@"toast: with less motion asked for it neither drops nor fades, and goes at once; with motion it drops in from the toolbar, as soon as all that appears", none && atOnce && drops, [NSString stringWithFormat:@"still %d, at once %d, drop of %.2f s", none, atOnce, drop.duration]);
 }
 
 /// A banner asks for a person: a toast stands below it, and rises again as it goes.
