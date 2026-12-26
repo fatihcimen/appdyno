@@ -9,6 +9,8 @@ static const double kRingSeconds = 0.24;
 // a held side button is the assistant, as on the device
 static const double kHoldSeconds = 0.7;
 static const double kPressedAlpha = 0.55;
+// a key is a few points thick: a hand that slips so far off it presses it still
+static const double kSlip = 8;
 
 // its two shadows: how soft, how far down and how dark each is, on a light stage and on a dark one
 static const double kNearRadius = 3, kNearOffset = 1, kNearAlpha = 0.2, kDarkNearAlpha = 0.5;
@@ -73,9 +75,20 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   self.needsDisplay = YES;
 }
 
+/// Let go of off it, it is not pressed, as any button of a Mac: a person who thinks better of it slides off.
+- (BOOL)holds:(NSEvent *)event {
+  return NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], NSInsetRect(self.bounds, -kSlip, -kSlip));
+}
+
+- (void)mouseDragged:(NSEvent *)event {
+  _pressed = [self holds:event];
+  self.needsDisplay = YES;
+}
+
 - (void)mouseUp:(NSEvent *)event {
   _pressed = NO;
   self.needsDisplay = YES;
+  if (![self holds:event]) return;
   BOOL held = event.timestamp - _downAt >= kHoldSeconds;
   [self.owner press:[self.name isEqual:@"lock"] && held ? @"siri" : self.name];
 }

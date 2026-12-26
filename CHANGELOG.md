@@ -107,6 +107,7 @@
 
 ### Fixed
 
+- A button on a device's frame, as Lock or a volume key, presses nothing when you let go of it off the button. It was pressed wherever the pointer was by then.
 - **Record Screen** pressed twice, or a window closed right after it, no longer leaves a recorder of a simulator or an emulator running by itself for up to an hour.
 - The Data pane keeps your filter, the row you chose and a value you are typing as it reads the app's data again, which it does as the screen changes. Each read that found something new cleared all three.
 - Two files opened in a row in the Data pane: the second shows, also where the first takes longer to come. The first one's copy took the second's away, and a picture stayed blank.
