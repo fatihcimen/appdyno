@@ -47,6 +47,17 @@ describe('requests an app sends on a timer', () => {
     ]);
   });
 
+  it('are told from the first, however long it goes on', () => {
+    const polls = asks(Array.from({ length: 450 }, (_, i) => i * 2 + (i % 3) / 10));
+    const [timer, ...more] = timersIn(polls, began(1, 300, 700));
+    expect(more).toEqual([]);
+    expect(timer?.ids).toEqual(polls.slice(1).map((a) => a.id));
+    expect(timer).toMatchObject({ everyMs: 2_000, first: 0 });
+    // one an action sent among the old ones is no poll
+    const [other] = asks([100.9]);
+    expect(timersIn([...polls, ...(other ? [other] : [])], [])[0]?.ids).toHaveLength(449);
+  });
+
   it.each<[string, Ask[], number[]]>([
     ['three alone, which chance spaces evenly too', asks([0, 5, 10]), began(2)],
     ['an uneven beat', asks([0, 3, 11, 14, 24]), began(2)],
