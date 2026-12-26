@@ -98,11 +98,13 @@ static void checkWhole(MVNetworkPane *pane, MVNetworkTable *list) {
 }
 
 /// Where the last ink of a part of the table stands, from the table's left: its figures' own right end. Ink is what
-/// differs from the part's top at the same place, so a ground or the line between two columns' names is none.
+/// differs from the part's top at the same place, so a ground or the line between two columns' names is none. It is drawn
+/// at two pixels a point on every Mac: at one, macOS sets each letter on a whole pixel, and a word ran 2 points on.
 static double inkEnds(NSView *drawn, NSRect box, NSView *table) {
-  NSBitmapImageRep *rep = [drawn bitmapImageRepForCachingDisplayInRect:box];
+  const double scale = 2;
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)ceil(NSWidth(box) * scale) pixelsHigh:(NSInteger)ceil(NSHeight(box) * scale) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSCalibratedRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  rep.size = NSMakeSize(rep.pixelsWide / scale, rep.pixelsHigh / scale);
   [drawn cacheDisplayInRect:box toBitmapImageRep:rep];
-  double scale = rep.pixelsWide / NSWidth(box);
   for (NSInteger x = rep.pixelsWide - 1; x >= 0; x--)
     for (NSInteger y = rep.pixelsHigh / 5; y < rep.pixelsHigh * 4 / 5; y++) {
       NSColor *at = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *top = [[rep colorAtX:x y:rep.pixelsHigh / 5] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
