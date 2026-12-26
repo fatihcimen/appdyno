@@ -14,7 +14,7 @@ static const double kHubSays = 124, kHubOverflow = 36;
 // over a device in a window of its own narrower than `kNarrow`, where a bar's items no longer all fit: where the title
 // starts, past the window's buttons; what the overflow's button, the Inspector's and Capture take; the room beside each
 // item; and the least a longer name stands at beside the state
-static const double kNarrow = 720, kTitleStarts = 101, kOverflowTakes = 48, kSwitchTakes = 52, kCaptureTakes = 108, kItemsApart = 8, kTitleKept = 96;
+static const double kNarrow = 720, kTitleStarts = 92, kOverflowTakes = 48, kSwitchTakes = 52, kCaptureTakes = 108, kItemsApart = 8, kTitleKept = 96;
 
 @implementation MVToolbar (Fit)
 

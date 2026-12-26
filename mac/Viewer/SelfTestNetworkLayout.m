@@ -98,6 +98,28 @@ static void checkCard(MVNetworkPane *pane) {
   [pane chooseRequest:@""];
 }
 
+/// A rule's form under the list, in a window too low for both: it has the room of all but four requests, and the list its
+/// own again as the form closes.
+static void checkForm(MVNetworkPane *pane) {
+  NSWindow *home = pane.home;
+  [home setContentSize:NSMakeSize(760, 480)];
+  [pane openRules];
+  [home layoutIfNeeded];
+  NSSplitView *split = [pane valueForKey:@"_split"];
+  NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
+  double (^list)(void) = ^double {
+    [home layoutIfNeeded];
+    return NSHeight(split.subviews.firstObject.frame);
+  };
+  double before = list(), four = NSHeight(table.headerView.frame) + 4 * table.rowHeight;
+  [(NSButton *)MVFindControl(pane.rules, @"networkRuleNew") performClick:nil];
+  double open = list();
+  [pane.rules leave:^{}];
+  double after = list();
+  MVCheck(@"layout: a rule's form under the list leaves it four requests, and closed gives it its room again", before >= 160 && fabs(open - four) < 1 && fabs(after - before) < 1, [NSString stringWithFormat:@"%.0f, then %.0f of %.0f, then %.0f", before, open, four, after]);
+  [pane closeRules];
+}
+
 /// A refusal at the window's foot, by the width the window has for it: at the Inspector's it took five lines of a
 /// window 1,180 points wide.
 static void checkFoot(MVNetworkPane *pane) {
@@ -119,6 +141,7 @@ void MVCheckNetworkLayout(void) {
   [pane openWindow:YES];
   checkRegions(pane);
   checkCard(pane);
+  checkForm(pane);
   checkFoot(pane);
   [pane leaveHome];
 }

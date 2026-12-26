@@ -9,6 +9,8 @@
 static const double kBeside = 900;
 /// The card's share as it opens, of the width and of the height; and the least each keeps, right and under.
 static const double kShare = 0.46, kShareUnder = 0.54, kListWide = 340, kCardWideLeast = 420, kListHigh = 160, kCardHigh = 240;
+/// The requests that stay in sight over a rule's form, which needs the rest of a low window: what it takes is marked there.
+static const NSInteger kRowsOverForm = 4;
 static NSString *const kUnderKept = @"networkCardUnder";
 
 @implementation MVNetworkPane (Layout)
@@ -57,7 +59,10 @@ static NSString *const kUnderKept = @"networkCardUnder";
 }
 
 - (CGFloat)lineLeast {
-  return _split.vertical ? self.listLeast : MIN(kListHigh, self.lineMost);
+  if (_split.vertical) return self.listLeast;
+  NSTableView *table = _list.tableView;
+  double high = _formOpen ? NSHeight(table.headerView.frame) + kRowsOverForm * table.rowHeight : kListHigh;
+  return MIN(high, self.lineMost);
 }
 
 - (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)least ofSubviewAt:(NSInteger)divider {
@@ -84,6 +89,7 @@ static NSString *const kUnderKept = @"networkCardUnder";
   [self turnSplit];
   [self layoutSubtreeIfNeeded];
   [_split adjustSubviews];
+  if (_formOpen && !_split.vertical) return [self setLine:self.lineLeast];
   CGFloat most = self.lineMost, share = self.splitLong * (_split.vertical ? kShare : kShareUnder);
   [_split setPosition:MAX(MIN(self.splitLong - _split.dividerThickness - round(share), most), self.lineLeast) ofDividerAtIndex:0];
 }
@@ -95,6 +101,19 @@ static NSString *const kUnderKept = @"networkCardUnder";
 
 - (void)setLine:(CGFloat)at {
   [_split setPosition:MAX(MIN(at, self.lineMost), self.lineLeast) ofDividerAtIndex:0];
+}
+
+/// A rule's form opens or closes: under the list it has all but a few rows, and the list its room again after.
+- (void)formOpens:(BOOL)opens {
+  if (opens == _formOpen) return;
+  _formOpen = opens;
+  NSView *now = _split.subviews.count > 1 ? _split.subviews[1] : nil;
+  BOOL stands = now && !now.hidden && NSHeight(now.frame) >= 1;
+  if (opens) _lineBefore = stands && !_split.vertical ? [self lineAt] : 0;
+  if (!stands || _split.vertical) return;
+  if (opens) [self setLine:self.lineLeast];
+  else if (_lineBefore > 0) [self setLine:_lineBefore];
+  else [self giveRoom];
 }
 
 - (void)keepRoom {

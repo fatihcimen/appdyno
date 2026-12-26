@@ -58,7 +58,7 @@ static void checkOrder(void) {
     [hub show:@{@"devices": someOfEach(),
                 @"kinds": bothKinds()}];
     NSMutableArray<NSString *> *want = [NSMutableArray array];
-    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL (API 36)", @"Workspace", @"Goals", @"Tools", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
+    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Workspace", @"Goals", @"Tools", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
     if (![hub.rowTitles isEqual:want]) [wrong addObject:[hub.rowTitles componentsJoinedByString:@"|"]];
     [hub.room.window orderOut:nil];
   }
@@ -79,11 +79,11 @@ static void checkMarks(void) {
   NSMutableArray<NSString *> *off = [NSMutableArray array];
   for (NSString *title in @[@"Goals", @"Tools", @"AI Clients", @"Help", @"Galaxy S25", @"iPhone 17 Pro"])
     if (!same(MVHubRowTitled(hub, title).tint, accent)) [off addObject:title];
-  for (NSString *title in @[@"iPhone 16e", @"Pixel 9 Pro XL (API 36)", @"iPhone 15"])
+  for (NSString *title in @[@"iPhone 16e", @"Pixel 9 Pro XL", @"iPhone 15"])
     if (!same(MVHubRowTitled(hub, title).tint, MVQuietColor())) [off addObject:title];
   MVCheck(@"sidebar: a place's mark and a running device's take the Mac's accent colour, and one that cannot be used yet is quiet", !off.count, [off componentsJoinedByString:@"|"]);
   MVRow *needs = MVHubRowTitled(hub, @"iPhone 15");
-  MVCheck(@"sidebar: a phone that waits for a person has that mark at its end, not the green of one that runs", same(needs.dot, MVOrange()) && [needs.dotShape isEqual:@"exclamationmark.triangle.fill"], needs.dotShape);
+  MVCheck(@"sidebar: a phone that waits for a person has that mark at its end, not the green of one that runs", same(needs.dot, MVMarkAmber()) && [needs.dotShape isEqual:@"exclamationmark.triangle.fill"], needs.dotShape);
   [hub.room.window orderOut:nil];
 }
 

@@ -14,6 +14,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL moves;
 @end
 
+/// What a column's figures have past their end, in a request's row and in a group's.
+static const CGFloat MVNetworkFigureEnd = 4;
+
 /// A group's row over its requests: its name, how many of them failed with the mark of it, and how many there are.
 @interface MVNetworkGroupCell : NSTableCellView
 - (void)show:(MVRow *)row;
@@ -120,6 +123,8 @@ NSString *MVNetworkTypeKey(MVRow *row);
 id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told);
 /// A cell of a column, made once and used again; and filled with a row's words as it stands now.
 MVNetworkCell *MVNetworkMakeCell(NSString *key);
+/// A group's figures stand under the columns they are of, and are drawn again as those move.
+void MVNetworkDrawGroups(NSTableView *table);
 void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString *_Nullable told);
 /// When a request began, by this Mac's clock: to the millisecond, or to a tenth of a second where `brief`.
 NSString *MVNetworkClock(NSString *_Nullable at, BOOL brief);

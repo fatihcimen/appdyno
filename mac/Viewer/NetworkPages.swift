@@ -175,7 +175,8 @@ func fields(_ told: Any?) -> [Field] {
   private lazy final var page = CardPage([
     PagePart(view: table) { [table] in table.high(in: $0) },
     PagePart(view: PageRule(), above: 8) { _ in 1 },
-    PagePart(view: body) { [body] _ in body.isBare ? 56 : nil }
+    // why there is none is a line under what stands over it, and with nothing there it has the page
+    PagePart(view: body) { [body, table] _ in body.isBare && !table.isHidden ? 56 : nil }
   ])
   private final var key: String?
 

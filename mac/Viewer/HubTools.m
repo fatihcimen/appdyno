@@ -9,7 +9,8 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kFieldWide = 300, kFolderWide = 214;
+/// Every control of the form is as wide, so that all three begin at one line; the folder's field, with Choose… beside it.
+static const double kFieldWide = 300;
 
 /// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button.
 static NSArray<NSDictionary *> *sections(BOOL fromApp) {
@@ -149,9 +150,11 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   _folder.accessibilityLabel = MVWord(@"Folder");
   _folder.delegate = self;
   NSView *folderPlate = MVFieldPlate(_folder, nil);
-  [folderPlate.widthAnchor constraintEqualToConstant:kFolderWide].active = YES;
+  [folderPlate setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
   _device = MVDeviceChoice(self, @selector(deviceChosen:));
+  [_device.widthAnchor constraintEqualToConstant:kFieldWide].active = YES;
   NSStackView *folder = [NSStackView stackViewWithViews:@[folderPlate, MVPlaceButton(@"Choose…", @"chooseFolder", self, @selector(chooseFolder:))]];
+  [folder.widthAnchor constraintEqualToConstant:kFieldWide].active = YES;
   [self fillDevice:_shownDevice];
   _target = MVParagraph(@"", MVStyleCallout);
   _target.textColor = MVQuietColor();

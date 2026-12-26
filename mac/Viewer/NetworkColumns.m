@@ -17,7 +17,7 @@ static const struct {
   double room;
 } kColumns[] = {
     {"mark", "", 22, 22, 22, NO, 0},
-    {"id", "ID", 48, 36, 90, YES, 900},
+    {"id", "ID", 52, 36, 90, YES, 900},
     {"status", "Status", 52, 44, 120, NO, 0},
     {"method", "Method", 58, 46, 120, NO, 0},
     {"path", "Path", 260, 160, 10000, NO, 0},
@@ -63,6 +63,8 @@ BOOL MVNetworkColumnStays(NSString *key) {
 static const double kStripeAlpha = 0.04, kBandAlpha = 0.08;
 /// The columns' names: their size, and how high the row they stand in is.
 static const double kNameSize = 11, kNamesHigh = 26;
+/// What the system leaves past the end of a column's name.
+static const double kNameEnd = 2;
 /// What a status's chip has beside its words, on both sides.
 static const double kChipSides = 10;
 
@@ -80,7 +82,7 @@ static NSFont *cellFont(NSString *key) {
 static double roomOf(NSArray<NSString *> *words, NSFont *font) {
   double widest = 0;
   for (NSString *word in words) widest = MAX(widest, ceil([word sizeWithAttributes:@{NSFontAttributeName: font}].width));
-  return widest + 2;
+  return widest + MVNetworkFigureEnd;
 }
 
 static NSURL *_Nullable urlOf(MVRow *row) {
@@ -266,6 +268,8 @@ void MVNetworkNameColumns(NSTableView *table) {
     NSMutableParagraphStyle *line = [NSMutableParagraphStyle new];
     line.alignment = cell.alignment;
     line.lineBreakMode = NSLineBreakByTruncatingTail;
+    // over the figures it names: a header ends its words 2 points in by itself
+    if (line.alignment == NSTextAlignmentRight) line.tailIndent = kNameEnd - MVNetworkFigureEnd;
     cell.font = MVPaneFont(kNameSize, sorts ? NSFontWeightSemibold : NSFontWeightMedium);
     cell.attributedStringValue = [[NSAttributedString alloc] initWithString:cell.stringValue attributes:@{NSFontAttributeName: cell.font, NSForegroundColorAttributeName: sorts ? MVInkColor() : nameInk(), NSParagraphStyleAttributeName: line}];
   }
@@ -294,6 +298,13 @@ void MVNetworkSizeColumns(NSTableView *table, double grown) {
     column.minWidth = least;
     column.width = MIN(MAX(width, least), column.maxWidth);
   }
+}
+
+void MVNetworkDrawGroups(NSTableView *table) {
+  [table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, __unused NSInteger at) {
+    NSView *group = view.numberOfColumns ? [view viewAtColumn:0] : nil;
+    if ([group isKindOfClass:MVNetworkGroupCell.class]) group.needsDisplay = YES;
+  }];
 }
 
 id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told) {

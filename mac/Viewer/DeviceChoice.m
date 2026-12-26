@@ -64,7 +64,7 @@ static NSImage *_Nullable markOf(NSDictionary *device) {
   static NSMutableDictionary<NSString *, NSImage *> *marks;
   marks = marks ?: [NSMutableDictionary dictionary];
   NSString *symbol = MVDeviceSymbol(device);
-  if (!marks[symbol]) marks[symbol] = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
+  if (!marks[symbol]) marks[symbol] = MVSystemSymbol(symbol, nil);
   return marks[symbol];
 }
 

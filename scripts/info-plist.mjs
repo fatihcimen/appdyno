@@ -12,9 +12,10 @@ const LANGUAGES = ['en', 'tr'];
  * No Dock icon of its own: a window's process takes one, and gives it up with the window. `folder`: a bundle's name
  * where it is not the app's. macOS shows a bundle by its folder's name where that differs from the name the bundle
  * gives, as one a person renamed: a device's window read "Appdyno Window". A display name localized
- * from one that is the folder's is taken whole, as the system's own apps' are.
+ * from one that is the folder's is taken whole, as the system's own apps' are. `accent`: the colour in the bundle's
+ * catalog that the system's controls wear where a person chose none in System Settings.
  * @param {string} to
- * @param {{ name: string; version: string; icon: string; minMacos: string; identifier: string; executable: string; folder?: string }} about
+ * @param {{ name: string; version: string; icon: string; minMacos: string; identifier: string; executable: string; folder?: string; accent?: string }} about
  */
 export function infoPlist(to, about) {
   const { name, version, icon, folder } = about;
@@ -40,6 +41,7 @@ export function infoPlist(to, about) {
     CFBundleVersion: version,
     LSApplicationCategoryType: 'public.app-category.developer-tools',
     LSMinimumSystemVersion: about.minMacos,
+    ...(about.accent && { NSAccentColorName: about.accent }),
   };
   const entries = Object.entries(keys).map(
     ([k, v]) => `  <key>${k}</key>\n  <string>${v}</string>`,

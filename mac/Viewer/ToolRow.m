@@ -171,7 +171,7 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
       symbol:plain ? @"stop.circle" : more          ? @"exclamationmark.triangle.fill"
                                   : good || stopped ? @"checkmark.circle.fill"
                                                     : @"xmark.octagon.fill"
-       color:plain ? MVQuietColor() : more          ? MVOrange()
+       color:plain ? MVQuietColor() : more          ? MVMarkAmber()
                                   : good || stopped ? MVGreen()
                                                     : MVRed()];
   [_resultLine layoutSubtreeIfNeeded];

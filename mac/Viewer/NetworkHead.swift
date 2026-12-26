@@ -33,7 +33,7 @@ struct Ended {
       words = MVNetworkFigures(entry)
     } else if let code = row.code {
       words = "\(code) \(Self.meaning(status))"
-      if !done.isEmpty { facts.append((done, row.tint)) }
+      if !done.isEmpty { facts.append((done, how == "lost" ? MVOrange() : row.tint)) }
     } else {
       words = done.isEmpty ? MVWord(error.isEmpty ? "No answer" : "Failed") : done
     }
@@ -81,7 +81,7 @@ func addressInks(_ address: String) -> NSAttributedString {
 }
 
 /// The ground of a status that is worth a chip: its hue, faint, and a line round it where more contrast is asked for.
-private final class ChipGround: NSView {
+final class ChipGround: NSView {
   var hue: NSColor? { didSet { needsDisplay = true } }
 
   override func draw(_: NSRect) {

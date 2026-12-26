@@ -79,7 +79,7 @@ NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action) {
     NSMenuItem *item = [menu addItemWithTitle:MVWord(@(row->title)) action:action keyEquivalent:row->key ? [NSString stringWithCharacters:&row->key length:1] : @""];
     item.keyEquivalentModifierMask = row->mods;
     item.identifier = @(row->name);
-    if (row->symbol) item.image = [NSImage imageWithSystemSymbolName:@(row->symbol) accessibilityDescription:nil];
+    if (row->symbol) item.image = MVSystemSymbol(@(row->symbol), nil);
     item.target = target;
   }
   return menu;

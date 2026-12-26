@@ -4,7 +4,7 @@
 #import "Place.h"
 #import "Window.h"
 
-static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledAlpha = 0.66;
+static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledWords = 0.4;
 static const double kButtonHigh = 24, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
 static const double kTileRound = 0.28, kTileLift = 0.14;
 static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 6, kFocusEdge = 2;
@@ -34,7 +34,7 @@ NSColor *MVFillFor(NSColor *color) {
 
 /// The words of one like the rest are regular, as the system's: weight is the one a person came for.
 static NSFont *buttonFont(BOOL quiet) {
-  return [NSFont systemFontOfSize:NSFont.systemFontSize weight:quiet ? NSFontWeightRegular : NSFontWeightSemibold];
+  return [NSFont systemFontOfSize:NSFont.systemFontSize weight:quiet ? NSFontWeightRegular : NSFontWeightMedium];
 }
 
 static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double angle) {
@@ -46,6 +46,11 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 - (void)setQuiet:(BOOL)quiet {
   _quiet = quiet;
   [self invalidateIntrinsicContentSize];
+  self.needsDisplay = YES;
+}
+
+- (void)setBegins:(BOOL)begins {
+  _begins = begins;
   self.needsDisplay = YES;
 }
 
@@ -74,33 +79,34 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 }
 
 - (NSColor *)wordsColor {
+  if (!self.enabled) return [MVSolid(MVInkColor()) colorWithAlphaComponent:kDisabledWords];
   if (!_quiet) return NSColor.whiteColor;
   // on a dark look the accent's blue read dimmer than the ink of one not chosen beside it: there it is lifted nearer the ink
   double lift = MVIsDark(self.effectiveAppearance) ? kDarkWordsLift : kWordsLift;
   return _hue ? [MVSolid(_hue) blendedColorWithFraction:lift ofColor:MVSolid(MVInkColor())] : MVInkColor();
 }
 
+/// What cannot be pressed has no colour, whatever it is for: a gradient at two thirds of itself still read as lit.
+- (NSColor *)ground {
+  BOOL dark = MVIsDark(self.effectiveAppearance);
+  if (!self.enabled || (_quiet && !_hue)) return MVRule(dark ? kDarkPlainAlpha : kPlainAlpha);
+  if (_quiet) return [_hue colorWithAlphaComponent:dark ? kDarkSoftAlpha : kSoftAlpha];
+  return self.hasDestructiveAction ? MVFillFor(MVRed()) : MVFill();
+}
+
 - (void)fill:(NSBezierPath *)shape {
-  if (self.hasDestructiveAction && !_quiet) {
-    [MVFillFor(MVRed()) setFill];
-    [shape fill];
-  } else if (!_quiet) {
-    fillGradient(shape, MVFillFor(MVFillFrom()), MVFillFor(MVFillTo()), 0);
-  } else {
-    BOOL dark = MVIsDark(self.effectiveAppearance);
-    [(_hue ? [_hue colorWithAlphaComponent:dark ? kDarkSoftAlpha : kSoftAlpha] : MVRule(dark ? kDarkPlainAlpha : kPlainAlpha)) setFill];
-    [shape fill];
-  }
+  if (_begins && self.enabled && !_quiet && !self.hasDestructiveAction) return fillGradient(shape, MVFillFor(MVFillFrom()), MVFillFor(MVFillTo()), 0);
+  [self.ground setFill];
+  [shape fill];
 }
 
 - (void)drawRect:(NSRect)dirty {
   NSRect box = NSInsetRect(self.bounds, 0.5, MAX((NSHeight(self.bounds) - kButtonHigh) / 2, 0) + 0.5);
   NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:box xRadius:kButtonRound yRadius:kButtonRound];
   [NSGraphicsContext saveGraphicsState];
-  if (!self.enabled) CGContextSetAlpha(NSGraphicsContext.currentContext.CGContext, kDisabledAlpha);
   [self fill:shape];
-  if (!_quiet || MVWithoutColor()) {
-    [(_quiet ? MVRule(kOutlineAlpha) : [NSColor colorWithWhite:1 alpha:kRimAlpha]) setStroke];
+  if (MVWithoutColor() && (_quiet || !self.enabled)) {
+    [MVRule(kOutlineAlpha) setStroke];
     shape.lineWidth = 1;
     [shape stroke];
   }

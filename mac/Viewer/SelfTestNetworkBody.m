@@ -185,6 +185,12 @@ static void checkValue(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   };
   NSArray *copies = @[does(2, @"Copy Value"), does(2, @"Copy Path"), does(2, @"Copy Key and Value"), does(4, @"Copy Key and Value"), does(9, @"Copy Path")];
   MVCheck(@"value: its menu copies it, its path, and it with its key; a path no rule can take is off, with why", [copies isEqual:(@[@"Grace", @"data.user.name", @"\"name\": \"Grace\"", @"{\"price\":3}", MVWord(@"A key on its way cannot stand in a path")])], [copies componentsJoinedByString:@" | "]);
+  NSView *path = MVViewNamed(body, @"networkPath");
+  [tree selectRowIndexes:[NSIndexSet indexSetWithIndex:2] byExtendingSelection:NO];
+  BOOL said = path && MVStands(path, body);
+  [tree deselectAll:nil];
+  BOOL left = path && MVStands(path, body);
+  MVCheck(@"value: its path stands at the foot while one is chosen, and no line of it with none", said && !left, [NSString stringWithFormat:@"chosen %d, none %d", said, left]);
   [sent removeAllObjects];
   NSString *hidden = does(8, @"Show Only Requests With This Value"), *whole = does(3, @"Show Only Requests With This Value");
   (void)does(5, @"Answer With Another Value…");

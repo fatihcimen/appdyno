@@ -45,7 +45,7 @@ MVRow *MVFlowRow(NSDictionary *step, NSUInteger i, BOOL replaying) {
     // its middle says why, which a line cut there kept to itself
     row.wraps = YES;
     row.symbol = @"exclamationmark.triangle.fill";
-    row.tint = MVOrange();
+    row.tint = MVMarkAmber();
   } else {
     double at = [step[@"at"] doubleValue] / 1000;
     row.detail = step[@"at"] ? [NSString stringWithFormat:@"%@ · %d:%02d", number, (int)at / 60, (int)at % 60] : number;

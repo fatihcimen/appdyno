@@ -129,7 +129,7 @@ static NSString *stateWords(NSDictionary *device) {
   _about.alignment = NSTextAlignmentCenter;
   _about.preferredMaxLayoutWidth = kWordsWide;
   _starts = [self startWait:MVNewWait(MVStyleBody, kWordsWide)];
-  _start = MVPlacePrimary(@"Start", @"start", self, @selector(togglePower:));
+  _start = MVPlaceBegin(@"Start", @"start", self, @selector(togglePower:));
   _start.keyEquivalent = @"\r";
   _again = MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:));
   _again.hidden = YES;
@@ -255,6 +255,7 @@ static NSString *stateWords(NSDictionary *device) {
   _starts.hidden = !waits;
   _about.hidden = waits;
   _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
+  _start.begins = !elsewhere;
   [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
   MVRow *row = device ? MVDeviceRow(device) : nil;
   NSString *title = row ? row.title : MVWord(@"Devices");
@@ -356,7 +357,7 @@ static NSString *stateWords(NSDictionary *device) {
   _starts.hidden = YES;
   _about.hidden = NO;
   _about.stringValue = MVWord(message[@"fix"] ?: @"");
-  [_mark paint:MVNeedSymbol(message[@"need"]) color:stuck ? MVOrange() : MVQuietColor()];
+  [_mark paint:MVNeedSymbol(message[@"need"]) color:stuck ? MVMarkAmber() : MVQuietColor()];
   _held = message[@"stage"];
   _again.hidden = !stuck;
   _start.hidden = YES;

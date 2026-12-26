@@ -10,14 +10,18 @@ private struct EmptyLook {
   let title, words: MVStyle
 
   static let window = EmptyLook(widest: 360, mark: 28, underMark: 12, underWords: 16, title: .hero, words: .body)
-  static let pane = EmptyLook(widest: 240, mark: 22, underMark: 8, underWords: 12, title: .strong, words: .callout)
+  static let pane = EmptyLook(widest: 240, mark: 28, underMark: 12, underWords: 16, title: .strong, words: .callout)
 }
 
 /// Under the title, and between what is offered.
 private let underTitle = 4.0, between = 10.0
+/// The sizes of a pane's words, before the text size chosen.
+private let titleSize = 13.0, wordsSize = 12.0
 /// Where its middle stands in the room: at the half, words read as too low.
 private let height = 0.9
 private let leastOver = 24.0, leastUnder = 12.0
+/// A wait's wheel is seen only past this, so that a quick answer never flashes one; and how long what appears takes to.
+private let wheelAfter = 0.3, comesIn = 0.18
 
 @objc @implementation extension MVEmptyState {
   let title: NSTextField
@@ -27,6 +31,8 @@ private let leastOver = 24.0, leastUnder = 12.0
   private final let wheel: NSProgressIndicator
   private final let more: MVFoldButton
   private final let about: NSTextField
+  /// The room has no height for its mark.
+  @nonobjc private final var isShort = false
 
   init(name: String, symbol: String, acts: [NSView], inPane: Bool) {
     look = inPane ? .pane : .window
@@ -87,8 +93,33 @@ private let leastOver = 24.0, leastUnder = 12.0
     set {
       if newValue == waits { return }
       wheel.isHidden = !newValue
-      picture.isHidden = newValue
+      picture.isHidden = newValue || isShort
+      holdWheel()
       turnWheel()
+    }
+  }
+
+  /// The wheel's place is its own from the first, and the wheel comes into it a moment later; at once for a person who
+  /// asked for less motion.
+  private final func holdWheel() {
+    guard waits, MVMoves() else { return }
+    wheel.alphaValue = 0
+    DispatchQueue.main.asyncAfter(deadline: .now() + wheelAfter) { [weak wheel] in
+      guard let wheel, wheel.alphaValue == 0 else { return }
+      wheel.alphaValue = 1
+      if let layer = wheel.layer { MVFade(layer, 0, 1, comesIn) }
+    }
+  }
+
+  func offer(_ acts: [NSView]) {
+    let under = (arrangedSubviews.firstIndex(of: words) ?? 0) + 1
+    for (place, act) in acts.enumerated() { insertArrangedSubview(act, at: under + place) }
+  }
+
+  /// It comes into sight as one, where a list or its room was.
+  override open var isHidden: Bool {
+    didSet {
+      if oldValue, !isHidden, window != nil, !isHiddenOrHasHiddenAncestor, let layer { MVFade(layer, 0, 1, comesIn) }
     }
   }
 
@@ -108,8 +139,30 @@ private let leastOver = 24.0, leastUnder = 12.0
     setCustomSpacing(words.isEmpty ? look.underWords : underTitle, after: self.title)
   }
 
+  func sayWhole(_ sentences: String) {
+    let first = sentences.range(of: ". "), title = first.map { String(sentences[..<$0.lowerBound]) } ?? sentences
+    say(
+      title.hasSuffix(".") ? String(title.dropLast()) : title,
+      words: first.map { String(sentences[$0.upperBound...]) } ?? "")
+  }
+
+  func takeTextSize() {
+    title.font = MVPaneFont(titleSize, .semibold)
+    words.font = MVPaneFont(wordsSize, .regular)
+  }
+
+  /// With its mark where all of it has the height, and without where not; whether that changed.
+  fileprivate final func fit(_ high: Double) -> Bool {
+    let mark = look.mark + look.underMark, stands = picture.isHidden && wheel.isHidden ? 0 : mark
+    let isShort = high > 0 && fittingSize.height - stands + mark + leastOver + leastUnder > high
+    if isShort == self.isShort { return false }
+    self.isShort = isShort
+    picture.isHidden = waits || isShort
+    return true
+  }
+
   func room() -> NSView {
-    let room = NSView()
+    let room = EmptyRoom(self)
     room.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .vertical)
     translatesAutoresizingMaskIntoConstraints = false
     room.addSubview(self)
@@ -155,4 +208,53 @@ private let leastOver = 24.0, leastUnder = 12.0
   private func turnMore(_: Any?) {
     about.isHidden = more.state == .off
   }
+}
+
+/// The room a state stands in the middle of.
+private final class EmptyRoom: NSView {
+  private weak var state: MVEmptyState?
+
+  init(_ state: MVEmptyState) {
+    self.state = state
+    super.init(frame: .zero)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  override func layout() {
+    super.layout()
+    if state?.fit(bounds.height) == true { super.layout() }
+  }
+}
+
+/// Why a page that lays itself out shows nothing, in the middle of the room it would take, wherever that is: made the
+/// first time there is something to say.
+@MainActor final class PageNone {
+  private let mark: String
+  private(set) var said = ""
+  private var state: MVEmptyState?, room: NSView?
+
+  init(_ mark: String) {
+    self.mark = mark
+  }
+
+  func say(_ said: String, waits: Bool = false, on page: NSView) {
+    self.said = said
+    if !said.isEmpty, state == nil {
+      let state = MVEmptyState(name: "networkPageNone", symbol: mark, acts: [], inPane: true), room = state.room()
+      state.takeTextSize()
+      page.addSubview(room)
+      (self.state, self.room) = (state, room)
+    }
+    // its words before it is shown, and they stay as it goes
+    if !said.isEmpty {
+      state?.sayWhole(said)
+      state?.waits = waits
+    }
+    room?.isHidden = said.isEmpty
+  }
+
+  func stand(in place: NSRect) { room?.frame = place }
+  func take() { state?.takeTextSize() }
 }

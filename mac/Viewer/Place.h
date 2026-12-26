@@ -8,10 +8,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class MVClientsPane, MVConnectPane, MVHelpPane, MVToolsPane;
 
-/// A capsule, in a colour of its own in any window. The one a person came for has the accent's gradient; `quiet` makes it like
-/// the rest, and `hue` gives a quiet one its part's colour.
+/// A button in a colour of its own in any window. The one a person came for is filled; `begins` gives it the gradient, for
+/// the one act of an empty state, which starts what the rest of the window is for; `quiet` makes it like the rest, and
+/// `hue` gives a quiet one its part's colour. One that cannot be pressed is a plain plate, whichever it is.
 @interface MVAccentButton : MVBarButton
 @property(nonatomic) BOOL quiet;
+@property(nonatomic) BOOL begins;
 @property(nonatomic, nullable) NSColor *hue;
 @end
 
@@ -132,6 +134,8 @@ id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable 
 NSButton *MVCheckbox(NSString *title, id target, SEL action);
 /// The one button of a row or card a person came for.
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action);
+/// The one act of an empty state: what a person does there first.
+MVAccentButton *MVPlaceBegin(NSString *title, NSString *name, id target, SEL action);
 /// The button as a screen reader says it, with what it is of, where a page has several of one word.
 NSButton *MVSaidOf(NSButton *button, NSString *what);
 /// A ground a little off the page's for what belongs together, `tall` above and below what it holds.

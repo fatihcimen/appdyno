@@ -105,6 +105,15 @@ void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
     NSGridRow *added = [grid addRowWithViews:@[named ? row.firstObject : NSGridCell.emptyContentView, control]];
     // a new group stands apart from the one before; a note under a box starts where the box's title does
     if (named && before) added.topPadding = kGroupRoom;
+    // a box is taller than its words, and says the baseline they would have in one that is not: its name stood 2 points
+    // over them
+    if (named && control.tag == kBoxTag) {
+      NSView *name = row.firstObject;
+      added.rowAlignment = NSGridRowAlignmentNone;
+      NSGridCell *beside = [grid cellForView:name];
+      beside.yPlacement = NSGridCellPlacementNone;
+      beside.customPlacementConstraints = @[[name.centerYAnchor constraintEqualToAnchor:control.centerYAnchor]];
+    }
     BOOL note = [control isKindOfClass:NSTextField.class] && !((NSTextField *)control).isEditable;
     if (note && before.tag == kBoxTag) {
       NSGridCell *under = [grid cellForView:control];
@@ -225,6 +234,9 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   _window.identifier = @"appdynoSettings";
   _window.releasedWhenClosed = NO;
   _window.offscreen = MVPlaceIsBehind();
+  // the page every other window of the app has, which is a little blue in dark. Its bar keeps the system's ground: over
+  // the page's own the plate of the tab chosen is darker than what it stands on, and not seen
+  _window.backgroundColor = MVPageColor();
   _window.toolbarStyle = NSWindowToolbarStylePreference;
   NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"appdynoSettings"];
   bar.delegate = self;
@@ -251,7 +263,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   if (!pane) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
   item.label = MVWord(pane[0]);
-  item.image = [NSImage imageWithSystemSymbolName:pane[1] accessibilityDescription:item.label];
+  item.image = MVSystemSymbol(pane[1], item.label);
   item.target = self;
   item.action = @selector(paneClicked:);
   return item;

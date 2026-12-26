@@ -42,6 +42,7 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__str
   button.imagePosition = NSImageOnly;
   button.toolTip = MVWord(label);
   button.accessibilityLabel = button.toolTip;
+  button.answersPointer = YES;
   button->_size = size;
   [button paint:symbol color:MVInkColor()];
   [button setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];

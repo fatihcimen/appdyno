@@ -94,6 +94,41 @@ describe('the flat grounds a list and its words stand on', () => {
   }
 });
 
+/** What the system's own controls wear beside ours, where a person chose no accent of their own. */
+describe('the accent the system wears', () => {
+  const file = '../../../mac/App/Accent.xcassets/AccentColor.colorset/Contents.json';
+  const { colors } = JSON.parse(readFileSync(join(import.meta.dirname, file), 'utf8')) as {
+    colors: { appearances?: unknown[]; color: { components: Record<string, string> } }[];
+  };
+  const worn = (isDark: boolean) => {
+    const parts = must(
+      colors.find((c) => Boolean(c.appearances) === isDark),
+      'a colour for each look',
+    ).color.components;
+    return `#${['red', 'green', 'blue'].map((part) => must(parts[part], part).slice(2)).join('')}`.toLowerCase();
+  };
+
+  it('is the palette in light, and between the accent and the main button in dark', () => {
+    expect(worn(false)).toBe(one(side('kLight'), 'accent'));
+    const [mark, fill] = [one(side('kDark'), 'accent'), one(side('kDark'), 'fill')];
+    expect(distance(worn(true), mark)).toBeLessThan(distance(fill, mark));
+    expect(distance(worn(true), fill)).toBeLessThan(distance(fill, mark));
+  });
+
+  it('holds a white mark, and stands as one on a page and in the sidebar, at 3:1 in either look', () => {
+    for (const isDark of [false, true]) {
+      const block = side(isDark ? 'kDark' : 'kLight');
+      for (const under of [
+        '#ffffff',
+        one(block, 'page'),
+        one(block, 'ground'),
+        one(block, 'surface'),
+      ])
+        expect(contrast(worn(isDark), under), under).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 /** All that a window's words stand on: behind a device, what lies over one, a page or a pane, and a group on it. */
 const GROUNDS = ['ground', 'surface', 'page', 'group'];
 
@@ -121,9 +156,9 @@ describe('the page and the viewer', () => {
       const decoration = [
         ...many(block, 'hues', 6),
         ...many(block, 'tiles', 6),
-        ...['accent', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
+        ...['accent', 'fill', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
       ];
-      for (const state of ['good', 'watch', 'bad'].map((field) => one(block, field)))
+      for (const state of ['good', 'watch', 'watchMark', 'bad'].map((field) => one(block, field)))
         for (const colour of decoration)
           expect(distance(state, colour), `${colour} beside ${state}`).toBeGreaterThanOrEqual(12);
     });
@@ -163,21 +198,27 @@ describe('the page and the viewer', () => {
           ).toBeGreaterThanOrEqual(4.5);
     });
 
+    it(`holds the amber of a mark at 3:1 on each ground, apart from failure's red, ${look}`, () => {
+      const mark = one(block, 'watchMark');
+      for (const under of GROUNDS)
+        expect(contrast(mark, one(block, under)), under).toBeGreaterThanOrEqual(3);
+      expect(distance(mark, one(block, 'bad'))).toBeGreaterThanOrEqual(12);
+    });
+
     it(`stands text on grounds near neutral, ${look}`, () => {
       for (const field of GROUNDS)
         expect(Math.hypot(...oklab(one(block, field)).slice(1)), field).toBeLessThan(0.02);
     });
 
     it(`holds white words on the main button, ${look}`, () => {
-      for (const end of ['fillFrom', 'fillTo'])
+      for (const end of ['fill', 'fillFrom', 'fillTo'])
         expect(contrast('#ffffff', one(block, end)), end).toBeGreaterThanOrEqual(4.5);
     });
 
     it(`holds a white symbol on every tile and on the accent's fill, ${look}`, () => {
       for (const colour of [
         ...many(block, 'tiles', 6),
-        one(block, 'fillFrom'),
-        one(block, 'fillTo'),
+        ...['fill', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
       ])
         expect(contrast('#ffffff', colour), colour).toBeGreaterThanOrEqual(3);
     });

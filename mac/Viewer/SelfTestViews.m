@@ -333,7 +333,7 @@ void MVCheckViews(NSString *fixtures) {
                @"text": @"no activity has the focus to read its views",
                @"views": @[]}];
   MVEmptyState *none = [pane valueForKey:@"_none"];
-  MVCheck(@"views: why none were read begins as a sentence does, whole in the views' place", !none.isHiddenOrHasHiddenAncestor && !none.waits && [none.title.stringValue isEqual:MVWord(@"No views to show")] && [none.words.stringValue isEqual:@"No activity has the focus to read its views"] && [pane.said isEqual:MVWord(@"The app's views")], none.words.stringValue);
+  MVCheck(@"views: why none were read begins as a sentence does, whole in the views' place", !none.isHiddenOrHasHiddenAncestor && !none.waits && [none.title.stringValue isEqual:MVWord(@"No views to show")] && [none.words.stringValue isEqual:@"No activity has the focus to read its views"] && !pane.said.length, none.words.stringValue);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @NO,

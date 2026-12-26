@@ -15,7 +15,7 @@
 // a new window takes at most this much of the screen
 static const double kFitScreen = 0.85;
 static const double kMargin = 24, kTop = 68, kBottom = 24, kInset = 10;
-static const double kFirstFrameSeconds = 0.2;
+static const double kFirstFrameSeconds = 0.18, kFirstFrameFrom = 0.985;
 /// A device folded or turned: its new shape fades in over the old, as a view's content changes.
 static const double kShapeSeconds = 0.25;
 static const CGSize kSmallest = {380, 420};
@@ -197,8 +197,9 @@ static const double kOpensWide = 780;
 
 - (void)setPicture:(CGSize)size {
   if (size.width <= 0 || size.height <= 0 || CGSizeEqualToSize(size, _picture)) return;
-  // the bezel stands at once, and the first frame comes up in it
-  if (_picture.width <= 0) MVFade(_view.layer, 0, 1, kFirstFrameSeconds);
+  // the bezel stands at once, and the first frame comes up in it as the device comes forward
+  BOOL first = _picture.width <= 0;
+  if (first) MVFade(_view.layer, 0, 1, kFirstFrameSeconds);
   else {
     // a picture of another shape is a device folded or turned, by an agent as well: the new one fades in over the old,
     // with no jump, and the Device pane's rows, shown, are read again, so that its fold row says the pose it now shows
@@ -218,6 +219,7 @@ static const double kOpensWide = 780;
   }
   if (_zoom <= 0) _zoom = [self fitZoom];
   [self setZoom:_zoom];
+  if (first) MVComeForward(_frame, kFirstFrameFrom, kFirstFrameSeconds);
 }
 
 - (NSString *)zoomKey {

@@ -126,7 +126,7 @@ static void mark(MVRow *row, NSDictionary *e) {
   if (MVNetworkPaused(e)) {
     // still, as it waits for a person: no motion says it is under way
     row.symbol = @"pause.circle.fill";
-    row.tint = MVOrange();
+    row.tint = MVMarkAmber();
   } else if ([e[@"inFlight"] boolValue] && [e[@"kind"] isKindOfClass:NSString.class]) {
     // a socket or a stream stands open for as long as the app wants it: nothing is waited for
     row.symbol = @"dot.radiowaves.left.and.right";
@@ -136,7 +136,7 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.spins = YES;
   } else if ([how isEqual:@"lost"]) {
     row.symbol = @"tortoise.fill";
-    row.tint = MVOrange();
+    row.tint = MVMarkAmber();
   } else if ([how isEqual:@"resent"]) {
     // a request of this Mac's own, not the app's
     row.symbol = @"arrow.clockwise.circle.fill";

@@ -43,6 +43,12 @@
 
 ### Değişenler
 
+- Maviden mora geçen renkler artık tek bir düğme türünde: henüz hiçbir şey yokken bir şey başlatan düğmede, **Başlat** ya da **Yeni Simulator…** gibi. Bir pencerenin asıl düğmesi tek bir mavi, basılamayan düğme ise gri: soluk bir **Aç** renklerini koruyor ve basılabilir görünüyordu.
+- **Aç**, **Kapat** ve **Kaldır** seçili uygulamanın satırının sonunda duruyor. Panelin altında, işlem yaptıkları uygulamadan uzaktaydılar.
+- Yalnızca simge olan düğmeler, Denetçi'nin sekmeleri ve bir panelin bölümleri imlece yanıt veriyor; bir bölümün altındaki zemin de seçilene kayıyor. Hareketi Azalt açıkken hemen orada duruyor.
+- Bağlanması biraz süren bir cihazda yalnızca dönen bir gösterge var. Cihazın üstünde, dar olanlardan daha geniş bir kart "Bağlanıyor" diyordu; pencerenin çubuğu da aynısını söylüyordu.
+- **Hedefler**'de her işlem satırının sonunda duruyor, **Araçlar**'da bir formun alanları aynı genişlikte.
+- **Yapay Zekâ İstemcileri**'nde düzenlenemeyen bir ayar dosyasının **Finder'da Göster** düğmesi var. Dosyayı okuyanın söylediği, "Unexpected end of JSON input" gibi, imlecin altında.
 - Yanıtın gövdesi ve resimler `bodies` ile 4 MB'a kadar saklanıyor; Ağ penceresi de bunun tamamını gösteriyor, arıyor ve kopyalıyor. Önceden 64 kB'ı aşan yanıt kesiliyor, resim hiç saklanmıyor, pencere de bunu söylemiyordu. Daha uzun olanın ne kadarının gösterildiği yazıyor. Kayıt başına uzun yanıtlara 40 MB, büyük resimlere 40 MB yer var.
 - Ağ listesi bir isteği, bitişinden sonra yaklaşık çeyrek saniye içinde gösteriyor, duraklatılanı da. Liste 3 s'de bir, duraklatan bir kural varken saniyede bir okunuyordu.
 - Bir yakalamanın günlüğünden yalnızca yeni gelenler okunuyor. 5.000 istekte Ağ listesi eskisinin üçte biri kadar iş yapıyor; bir eylemin isteklerini anan yanıt da artık hepsini baştan okumuyor.
@@ -56,7 +62,7 @@
 - Yapay Zekâ İstemcisi'ndeki **Flow'u Kayda Al** panelin ayağında duruyor, ne yaptığı imlecin altında yazıyor. Panelin asıl listesinin üstünde kalın bir düğme ve üç satır yazı vardı.
 - Görünümler'de seçili görünüm adını, metnini, yerini ve boyutunu birer satırda, onu yerleştirenlerin üstünde söylüyor. Hepsi tek satır koddu: `#uikit_label  "UIKit label"  16,116 370×20`.
 - Gösterecek bir şeyi olmayan panel bunu boşluğunun ortasında, hepsinde aynı görünümle söylüyor: neyi okuduğunu ya da beklediğini, yoksa neden bir şey olmadığını ve ne yapılacağını. Panele göre üstte küçük bir satır, bir kart, dönen bir simge ya da kırmızı bir banttı; “Verisini görmek için kendi uygulamalarınızdan birini açın” bir hatanın kırmızısıyla duruyordu.
-- Denetçi'nin seçili sekmesi adını simgesinin yanında söylüyor, paneller de yaklaşık 45 punto yukarıda başlıyor. Ad, cihaz ve durumu sekmelerin altında iki satır tutuyordu; oysa son ikisi pencerenin çubuğunda zaten yazılı. **Yenile** panelin ilk satırının sonunda.
+- Denetçi'nin seçili sekmesinin adı pencerenin çubuğunda duruyor, paneller yaklaşık 45 punto yukarıda başlıyor, sekmeler de Denetçi'nin genişliğini paylaşıyor. Ad, cihaz ve durumu sekmelerin altında iki satır tutuyordu; oysa son ikisi pencerenin çubuğunda zaten yazılı. **Yenile** panelin ilk satırının sonunda.
 - Denetçi'nin listeleri üstlerindeki filtreyle ve altlarındaki düğmelerle aynı hizada, kartsız duruyor. Seçili satır 10 ile 24 punto içerideydi, her panelde başka ölçüyle.
 - Ayarlar › Metin, boyutlarını **Standart**, **Büyük** ve **Daha Büyük** diye adlandırıyor. Açılıştaki boyutun adı Küçük'tü; boyutlar aynı.
 - Karşılama sayfasının üç adımı pencerenin kendi zemininde duruyor ve tek bir ana düğmesi var. İlk cihaza giden diğer yollar ilk adımın altında yan yana; üç düğme bir kutunun içinde üst üsteydi.
@@ -94,6 +100,11 @@
 ### Düzeltilenler
 
 - Bir simulator'da uygulama çöktükten hemen sonra `launch_app` onu başlatıyor. Simulator eski süreci henüz temizlerken ara sıra `INTERNAL`, "did not return a process handle" ile başarısız oluyordu; artık bir saniye sonra bir kez daha deniyor.
+- Denetçi'deki **Performans** ile **Adımlar** ve **Akışı Ölç** macOS 13'te simgeleriyle görünüyor. Simgelerinin yeri boştu.
+- Daha büyük bir metin boyutunda Denetçi'nin Ağ panelindeki yollar da sayılar gibi büyüyor, OPTIONS da orada artık kesilmiyor.
+- Bir cihazın kendi penceresinde cihazın adı pencere düğmelerinin yanında duruyor. Aralarında, o pencerede olmayan bir kenar çubuğunun çizgisi vardı; cihazın gölgesi de yukarı düşüyordu.
+- Ağ listesi endpoint'e göre gruplandığında çağrıların ne kadar sürdüğü **Süre**'nin, kaç tane oldukları **Başlangıç**'ın altında duruyor. Her biri yandaki sütunun altındaydı.
+- Alçak bir pencerede listenin altında yazılan bir kural, dört istek dışında bütün yeri alıyor. Host ve yol alanları görünmeyecek kadar yukarı kaymıştı.
 - Sıkıştırılmış gelen ve yalnızca bir bölümü saklanan yanıtın eksik olduğu artık biliniyor: metni gelenden uzun olduğu için `mock from=`, `shape` ve `diff` onu bütün sayıyordu. Açılınca 4 MB'ı aşan yanıt da oraya kadar saklanıyor; önceden hiç saklanmıyordu.
 - Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.

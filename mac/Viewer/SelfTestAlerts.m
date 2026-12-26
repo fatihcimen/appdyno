@@ -83,10 +83,8 @@ static void checkAll(NSString *language) {
   [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.app", @"name": @"Shop"}]}];
   MVList *apps = [window.inspector.apps valueForKey:@"_apps"];
   MVChooseRowForSetUp(apps, @"Shop");
-  // as a person's choice tells it, which turns the app's buttons on
-  apps.onSelect(apps.selected);
   [acted removeAllObjects];
-  // the pane's buttons are placed in a pass after its list
+  // what is done to an app comes to its row as it is chosen
   MVPumpUntil(2, ^BOOL {
     return MVFindControl(window.inspector.apps, @"appRemove") != nil;
   });

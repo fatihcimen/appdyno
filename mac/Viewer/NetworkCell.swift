@@ -12,6 +12,9 @@ private let chipHigh = 16.0, chipRound = 4.0, chipSide = 5.0, chipAlpha = 0.1
 /// The mark of a request kept: how large, and what it takes at the end of its path.
 private let keptMark = 10.0, keptWide = 18.0
 
+/// What a column's words begin in from its edge, as the name over them does.
+private let startIn = 2.0
+
 /// A mark in one ink, its shape kept.
 private func inked(_ mark: NSImage, _ ink: NSColor) -> NSImage {
   NSImage(size: mark.size, flipped: false) { box in
@@ -137,9 +140,10 @@ private let takenWide = 3.0
   }
 
   /// What stands before the words: a chip's side, which a status with none keeps so that all stand in a line.
-  private final var before: CGFloat { chips ? chipSide : 0 }
+  private final var before: CGFloat { chips ? chipSide : alignment == .left ? startIn : 0 }
+  private final var after: CGFloat { chip ? chipSide : alignment == .right ? MVNetworkFigureEnd : 0 }
 
-  var cut: Bool { own && !theirs && needs > bounds.width - before - (chip ? chipSide : 0) }
+  var cut: Bool { own && !theirs && needs > bounds.width - before - after }
 
   override open var isFlipped: Bool { true }
 
@@ -158,7 +162,7 @@ private let takenWide = 3.0
     if marked, let mark { drawMark(over.map { inked(mark, $0) } ?? mark, middle: bounds.width / 2) }
     if words.isEmpty { return }
     let high = ceil(font.ascender - font.descender + font.leading)
-    let room = bounds.width - before - (chip ? chipSide : 0) - (kept ? drawKept(over) : 0)
+    let room = bounds.width - before - after - (kept ? drawKept(over) : 0)
     if chip { drawChip(over) }
     var line = NSRect(x: before, y: floor((bounds.height - high) / 2), width: room, height: high)
     if let aside, !aside.isEmpty {

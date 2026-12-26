@@ -182,7 +182,7 @@ static void checkStatuses(MVNetworkPane *pane) {
   NSArray<MVRow *> *rows = pane.rows;
   BOOL red = same(rows[1].tint, MVMarkRed()) && same(rows[2].tint, MVMarkRed()) && same(rows[3].tint, MVMarkRed()) && same(rows[4].tint, MVMarkRed()) && same(rows[8].tint, MVMarkRed());
   NSSet *shapes = [NSSet setWithArray:@[rows[1].symbol, rows[2].symbol, rows[4].symbol, rows[8].symbol]];
-  MVCheck(@"ink: red is what failed, whoever failed it, each kind a shape of its own; amber waits, and purple is a rule's", red && shapes.count == 4 && same(rows[7].tint, MVOrange()) && same(rows[5].tint, MVAgent()) && same(rows[6].tint, MVAgent()), [[rows valueForKey:@"symbol"] componentsJoinedByString:@" "]);
+  MVCheck(@"ink: red is what failed, whoever failed it, each kind a shape of its own; amber waits, and purple is a rule's", red && shapes.count == 4 && same(rows[7].tint, MVMarkAmber()) && same(rows[5].tint, MVAgent()) && same(rows[6].tint, MVAgent()), [[rows valueForKey:@"symbol"] componentsJoinedByString:@" "]);
   NSMutableArray<NSString *> *methods = [NSMutableArray array];
   for (NSInteger row = 0; row < 9; row++) [methods addObject:same(cell(row, @"method").ink, MVAccent()) ? @"blue" : same(cell(row, @"method").ink, MVQuietColor()) ? @"quiet"
                                                                                                                                                                    : @"other"];
