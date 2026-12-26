@@ -63,9 +63,13 @@ struct DataOpened {
 struct DataFound {
   let table: DataTable
   let says: String
+  /// The table's row, by its key; none for a query's rows.
+  let key: String?
+  var isQuery: Bool { key == nil }
 
   init?(_ told: Told) {
     if told.all["table"] == nil { return nil }
+    key = told["table"].words("name").map { "t:\(told["table"].words("path") ?? "")\n\($0)" }
     let rows = told.list("rows"), count = MVCount(UInt(rows.count))
     table = DataTable(columns: told.list("columns").map { $0 as? String ?? "" }, rows: rows)
     says = told.flag("more") == true

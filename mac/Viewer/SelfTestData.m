@@ -107,6 +107,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
   MVCheck(@"data: a file chosen is asked for, and its text shown", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataOpen", @"path": @"Documents/notes.json"})] && [pane.preview hasSuffix:@"{\"notes\":[\"milk\"]}"], pane.preview);
   NSString *file = picture();
+  [pane choose:@"f:Library/Caches/a.png"];
   [pane.window layoutIfNeeded];
   CGFloat wide = NSWidth(pane.frame);
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Library/Caches/a.png", @"size": @"2.0 KB", @"picture": file}];

@@ -346,6 +346,7 @@ static void checkAccents(void) {
 }
 
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
+  MVCheckDataTrust(window, pane);
   checkAccents();
   checkBigTree(window, pane);
   checkBigGrid(window, pane);
