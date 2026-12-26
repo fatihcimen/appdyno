@@ -105,6 +105,8 @@
 
 ### Düzeltilenler
 
+- Başka bir uygulama seçiliyken `launch_app` ile başlatılan uygulama da izleniyor: kendiliğinden kapanırsa sonraki yanıt öldüğünü ya da önde olmadığını söylüyor, `read: none` ile de. Dokunuş ana ekrana denk geliyor, yanıt ise yalnızca `tapped` diyordu.
+- Öndeki uygulamaya `manage_app` ile `clear` ya da `uninstall` yapıldıktan sonra okuma, uygulama çökmüş olabilirmiş gibi onun önde olmadığı uyarısını artık vermiyor.
 - Hafif yapılmış bir AVD'nin RAM'ini sonradan değiştirirseniz sesi ve penceresi de açılıyordu, oysa bunlar belli bir RAM miktarı istemez. Artık yalnızca belleği tam bir cihazdaki gibi olur ve `appdyno emulator features` nedenini söyler.
 - Mac uygulamasında bir satıra ancak sığan bir not son sözcüklerini yitirebiliyordu. Artık gereken satırı alır.
 - Bir okuma, web sayfasında olup erişilebilirlik ağacında olmayanı, sayfa ona bir kimlik vermese de söylüyor; yalnızca bir resimden oluşan bir düğme gibi. Listedeki kimliksiz tek bir öğe bu satırların hepsini dışarıda bırakıyordu.

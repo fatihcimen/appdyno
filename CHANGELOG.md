@@ -105,6 +105,8 @@
 
 ### Fixed
 
+- An app that `launch_app` started while another one is selected is watched too: when it ends by itself, the next answer says that it died, or that it is not in front, with `read: none` as well. A tap then met the home screen, and the answer was `tapped` alone.
+- After `manage_app` `clear` or `uninstall` of the app in front, a read no longer warns that the app is not in the foreground, as if it might have crashed.
 - An AVD made lean whose RAM you changed afterwards started with its sound and its window too, though they need no set amount. Now only its memory is as on a full one, and `appdyno emulator features` says why.
 - A note in the Mac app that nearly fit on a line could lose its last words. It has the line they need.
 - A read says what a web page holds and the accessibility tree does not also where the page gives it no id, as a button that is only a picture. Any listed element with no id of its own kept all such lines out.

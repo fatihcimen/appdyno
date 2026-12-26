@@ -61,7 +61,8 @@ export const alertInFront = (s: Session, screen: Screen) =>
 
 /** The app check: a system alert points to alert; another app in front is said. */
 function appCheck(s: Session, screen: Screen) {
-  if (screen.foreground === s.appId) s.leftTheApp(false);
+  const app = s.watchedApp;
+  if (s.leftApp && screen.foreground === app) s.leftTheApp(false);
   if (s.wordless && screen.elements.some((e) => e.type === PICTURE_TEXT))
     return `\nno words in the tree: these were read from the picture, and their places are near${s.pictureLevel === 'fast' ? FAST_READ : ''}`;
   if (s.pictureFailed)
@@ -73,8 +74,8 @@ function appCheck(s: Session, screen: Screen) {
   if (asks) return `\n${systemAsks(asks)}`;
   // an iOS alert of two buttons has an allow by its place, the one a link's "Open in …?" asks with too
   if (s.device.platformScreen.alertButton(screen.elements, 'allow')) return `\n${ALERT_OPEN}`;
-  if (!s.appId || !screen.foreground || screen.foreground === s.appId || s.leftApp) return '';
-  return `${NOT_IN_FRONT} (${screen.foreground} is, not ${s.appId}): if it crashed, bring it back with launch_app`;
+  if (!app || !screen.foreground || screen.foreground === app || s.leftApp) return '';
+  return `${NOT_IN_FRONT} (${screen.foreground} is, not ${app}): if it crashed, bring it back with launch_app`;
 }
 
 const NOT_IN_FRONT = '\nWARNING: the app is not in the foreground';
@@ -84,7 +85,7 @@ const NOT_IN_FRONT = '\nWARNING: the app is not in the foreground';
  * app did not leave by an action of ours.
  */
 export function aimedAway(s: Session, aimedAt: Screen | undefined) {
-  if (!aimedAt || aimedAt.foreground === s.appId) return '';
+  if (!aimedAt || aimedAt.foreground === s.watchedApp) return '';
   const fg = appCheck(s, aimedAt);
   return fg.startsWith(NOT_IN_FRONT) ? fg : '';
 }
@@ -95,8 +96,9 @@ export function aimedAway(s: Session, aimedAt: Screen | undefined) {
  */
 export function broughtUp(s: Session, screen: Screen, fg: string) {
   if (!fg.startsWith(NOT_IN_FRONT)) return fg;
+  const app = s.watchedApp ?? '';
   s.leftTheApp();
-  return `\n${screen.foreground ?? ''} came to the front: launch_app brings ${s.appId ?? ''} back`;
+  return `\n${screen.foreground ?? ''} came to the front: launch_app brings ${app} back`;
 }
 
 /**

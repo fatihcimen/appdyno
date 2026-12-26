@@ -20,7 +20,7 @@ export function firstWords(screen: Screen, clean: Clean, area?: Rect): string | 
  */
 export function overApp(s: Session, screen: Screen, clean: Clean): string {
   // another app's window over it is that app's, said as the app not in front
-  if (s.appId && screen.foreground !== s.appId) return '';
+  if (s.watchedApp && screen.foreground !== s.watchedApp) return '';
   const o = s.device.platformScreen.overlay?.(screen.tree, screen.elements);
   if (!o) return '';
   const name = firstWords(screen, clean, o.rect);

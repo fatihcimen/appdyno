@@ -452,6 +452,75 @@ describe('gestures, keys, clipboard', () => {
     expect(await tap()).toBe(plain);
   });
 
+  it('watches the app a launch started last, though another is selected, until it is left on purpose', async () => {
+    const d = new FakeDevice();
+    let front = 'dev.app';
+    const shown = d.current.bind(d);
+    d.current = () => {
+      const t = shown();
+      for (const w of t.windows) w.pkg = front;
+      return t;
+    };
+    d.act = () => Promise.resolve({});
+    const { call } = await connect(d);
+    const tap = async (target: Record<string, unknown>) =>
+      (await call('tap_screen', { ...target, read: 'none' })).text;
+    const form = { selector: { text: 'Form' } };
+    await call('read_screen');
+    front = 'dev.other';
+    expect((await call('launch_app', { app: 'dev.other' })).text).not.toContain('WARNING');
+    const plain = await tap(form);
+    expect(plain).toMatch(/^tapped \S+ "Form"$/);
+    // it ended by itself, and the home screen has the touch
+    front = 'launcher';
+    const gone =
+      'WARNING: the app is not in the foreground (launcher is, not dev.other): if it crashed, bring it back with launch_app';
+    expect(await tap(form)).toBe(`${plain}\n${gone}`);
+    expect(await tap({ x: 10, y: 20 })).toBe(`tapped 10,20\n${gone}`);
+    expect((await call('tap_screen', { selector: { text: 'Nowhere' } })).text).toContain(
+      'dev.other is not in front (launcher)',
+    );
+    // left on purpose it is watched no more, nor once the selected app is launched again
+    await call('press_key', { key: 'home', read: 'none' });
+    expect(await tap(form)).toBe(plain);
+    front = 'dev.app';
+    await call('launch_app');
+    front = 'launcher';
+    expect(await tap(form)).toContain('(launcher is, not dev.app)');
+  });
+
+  it('says nothing of an app that is not in front as an action of ours ended it or put another over it', async () => {
+    const d = new FakeDevice();
+    let front = 'dev.app';
+    const shown = d.current.bind(d);
+    d.current = () => {
+      const t = shown();
+      for (const w of t.windows) w.pkg = front;
+      return t;
+    };
+    d.launch = (pkg) => ((front = pkg), Promise.resolve());
+    const ends = () => Promise.resolve();
+    Object.assign(d, { apps: { clearData: ends, uninstall: ends } });
+    const { call } = await connect(d, { policy: { allowDataLoss: 'all' } });
+    const warned = async (n: OpName, args: Record<string, unknown> = {}) =>
+      (await call(n, args)).text.includes('WARNING');
+    for (const app of ['dev.app', 'dev.other'])
+      for (const action of ['stop', 'clear', 'uninstall']) {
+        await call('launch_app', { app });
+        expect((await call('manage_app', { action, app })).error).toBeFalsy();
+        front = 'launcher';
+        expect([app, action, await warned('read_screen')]).toEqual([app, action, false]);
+      }
+    // the one chosen again, with the one a launch started still in front
+    await call('launch_app', { app: 'dev.other' });
+    await call('use_device', { device: d.serial, app: 'dev.app' });
+    expect(await warned('read_screen')).toBe(false);
+    front = 'dev.app';
+    expect(await warned('read_screen')).toBe(false);
+    front = 'launcher';
+    expect(await warned('read_screen')).toBe(true);
+  });
+
   it('says which app a touch brought to the front, where the app was in front and runs on', async () => {
     const d = new FakeDevice();
     let front = 'dev.app';

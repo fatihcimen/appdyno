@@ -27,17 +27,22 @@ type Clean = (s: string) => string;
 export type Died = { reason: string; file?: string; held?: true; unreported?: true; unkept?: true };
 
 /**
- * The app a death is looked for in: the one selected, else the one in front as the action aimed, which a launch or a
- * link earlier in a batch opened with no app selected.
+ * The app a death is looked for in: the one watched, else the one in front as the action aimed, which a link earlier in a
+ * batch opened with no app selected.
  */
-export const aimedApp = (s: Session, at = s.fresh) => s.appId ?? at?.foreground;
+export const aimedApp = (s: Session, at = s.fresh) => s.watchedApp ?? at?.foreground;
+
+/** The process of `app` before an action: the watched app's as last looked, else as the device says now. */
+export const pidBefore = async (s: Session, app: string) =>
+  (app === s.watchedApp ? s.appPid : undefined) ??
+  (await s.device.appPid?.(app).catch(() => undefined));
 
 /**
- * The app as a step began, by what was last seen in front: the one selected, else that one; whether it was in front;
+ * The app as a step began, by what was last seen in front: the one watched, else that one; whether it was in front;
  * its process. A step that fails as it is gone failed for its death.
  */
 export function asStepBegan(s: Session, seen: string | undefined) {
-  const app = s.appId ?? seen;
+  const app = s.watchedApp ?? seen;
   return { app, up: !!app && seen === app, pid: s.appPid };
 }
 

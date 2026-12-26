@@ -306,9 +306,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         if (!pkg) throw noApp();
         if (background) return endInBackground(s, pkg);
         await s.device.terminate(pkg);
-        if (pkg === s.appId) s.leftTheApp();
         s.acted();
-        s.forgetProcess();
+        s.forgetProcess(pkg);
         return reply(`stopped ${pkg}`, { done: `stopped ${pkg}` });
       },
     }),
@@ -397,7 +396,7 @@ function launchOp(
         unneeded && 'this device reads its views without a probe: read_screen views needs none';
       if (language) await askLanguage(policy, s, language, pkg);
       reportProgress(`launching ${pkg}`);
-      s.leftTheApp(pkg !== s.appId);
+      s.leftTheApp(false, pkg);
       const ran = await ctx.ranBeforeLaunch(s, pkg);
       if (!restart && !args && !env && !language && !withProbe) {
         const { was } = await changing(s, () => s.device.launch(pkg).catch(notThere(s, pkg)));
