@@ -11,23 +11,19 @@ export const tr: Words = {
   },
   share: {
     landing: {
-      kind: '',
-      lines: [
-        'Bir yapay zekâ ajanı iOS ve',
-        'Android uygulamanızı kullansın,',
-        'test etsin, ölçsün.',
-      ],
-      alt: 'appdyno ejderhası ve adı, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      title: 'Yapay zekâ ajanınıza bir telefon verin.',
+      said: 'iOS ya da Android uygulamanızı adım adım gezsin, neyin neden bozulduğunu göstersin.',
+      alt: 'Sarı duvarın önünde bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde duruyor; yanındaki yazarkasanın fişinde “Hadi, bozun” yazıyor',
     },
     guides: {
-      kind: 'Rehberler',
-      lines: ['İstemci bağlayın, cihazı kullanın,', 'flow çalıştırın, CI’da denetleyin.'],
-      alt: 'appdyno ejderhası ve adı, altında Rehberler sözü, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      title: 'Rehberler',
+      said: 'İstemciyi bağlayın, cihazı hazırlayın, flow kaydedip CI’da çalıştırın.',
+      alt: 'Rehberler sözü, yanında bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde, bir yazarkasanın yanında duruyor',
     },
     reference: {
-      kind: 'Başvuru',
-      lines: ['Her araç, komut ve çağrı;', 'her cihazın neler yapabildiği.'],
-      alt: 'appdyno ejderhası ve adı, altında Başvuru sözü, yanında hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone simulator’ı; Performans paneli kareleri, CPU’yu ve belleği okuyor',
+      title: 'Başvuru',
+      said: 'Her araç, komut ve çağrı; her cihazın neler yapabildiği.',
+      alt: 'Başvuru sözü, yanında bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde, bir yazarkasanın yanında duruyor',
     },
   },
   nav: {

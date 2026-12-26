@@ -11,19 +11,19 @@ export const en = {
   // a share's image for each part of the site: the lines on it, and what it shows
   share: {
     landing: {
-      kind: '',
-      lines: ['Let an AI agent drive, test and', 'measure your iOS and Android app.'],
-      alt: 'The appdyno dragon and name beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
+      title: 'Give your AI agent a phone.',
+      said: 'It taps through your iOS or Android app and shows you what broke, and why.',
+      alt: 'A coffee shop’s counter on a yellow wall: the appdyno dragon stands on a phone with the shop example’s list, beside a till whose slip says to go on and break it',
     },
     guides: {
-      kind: 'Guides',
-      lines: ['Connect a client, drive a device,', 'replay flows and gate in CI.'],
-      alt: 'The appdyno dragon and name over the word Guides, beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
+      title: 'Guides',
+      said: 'Connect a client, get a device ready, keep a flow and run it in CI.',
+      alt: 'The word Guides beside a coffee shop’s counter: the appdyno dragon stands on a phone with the shop example’s list, beside a till',
     },
     reference: {
-      kind: 'Reference',
-      lines: ['Every tool, command and call,', 'and what each device can do.'],
-      alt: 'The appdyno dragon and name over the word Reference, beside the hub: an iPhone simulator live in the shop example’s list while an AI client scrolls it, with the Performance pane reading frames, CPU and memory',
+      title: 'Reference',
+      said: 'Every tool, command and call, and what each kind of device can do.',
+      alt: 'The word Reference beside a coffee shop’s counter: the appdyno dragon stands on a phone with the shop example’s list, beside a till',
     },
   },
   nav: {

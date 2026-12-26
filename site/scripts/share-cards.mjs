@@ -1,40 +1,106 @@
 #!/usr/bin/env node
 /**
- * Draws the image a share of each part of the site shows, in each language, into public/share/: the
- * repository's own card, as scripts/icon-art.mjs draws it, with the part's name and lines from
- * src/i18n. The landing page's in English is the repository's own, docs/images/social.png, and is
- * left to scripts/build-icons.mjs. Needs a Mac, for sips.
+ * Pictures the card a share of each part of the site shows, in each language, into public/share/: the shop's front as
+ * the home page has it, with the part's title and words from src/i18n. It is taken from the built site, so build
+ * first, and again after it. Needs Chrome, or the browser of its kind that CHROME_PATH names.
  *
- *   pnpm --filter @appdyno/site share
+ *   pnpm --filter @appdyno/site build && pnpm --filter @appdyno/site share
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { faces, render } from '../../scripts/build-icons.mjs';
-import { social } from '../../scripts/icon-art.mjs';
+import { promisify } from 'node:util';
 import { words } from '../src/i18n/index.ts';
-import { LANGS, SHARE_IMAGE, SHARE_KINDS, shareImageOf } from '../src/site.ts';
+import { LANGS, SHARE, SHARE_KINDS, shareImageOf } from '../src/site.ts';
 
+const CHROME =
+  process.env['CHROME_PATH'] ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const site = fileURLToPath(new URL('..', import.meta.url));
-const made = mkdtempSync(join(tmpdir(), 'appdyno-share-'));
-const drawn = faces();
+const dist = join(site, 'dist');
+/** @type {typeof import('sharp')} */
+const sharp = createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('sharp');
 
-for (const lang of LANGS) {
-  // the hub was pictured in each language
-  const hub = join(made, `hub.${lang}.png`);
-  const picture = join(site, '../docs/images', lang === 'tr' ? 'hub.tr.webp' : 'hub.webp');
-  execFileSync('sips', ['-s', 'format', 'png', picture, '--out', hub], { stdio: 'pipe' });
-  for (const kind of SHARE_KINDS) {
-    const to = shareImageOf(lang, kind);
-    if (to === SHARE_IMAGE.path) continue;
-    const { lines, kind: name } = words[lang].share[kind];
-    render(
-      social(readFileSync(hub).toString('base64'), drawn, lines, name),
-      join(site, 'public', to),
-    );
-    console.log(to);
+/** Only the shop's front, at the size of the card: the logo over the title, and the counter along the whole foot. */
+const LOOK = `<style>
+  :root { color-scheme: light !important; }
+  body > :not(main), main > :not(.hero), .hero .get, .hero .model, .hero .spare { display: none !important; }
+  body { margin: 0; overflow: hidden; }
+  .hero { height: ${SHARE.height}px; --edge: 64px !important; }
+  .hero .grid {
+    height: 100%; box-sizing: border-box; max-width: none !important; padding: 0 0 0 64px !important;
+    grid-template: 'copy stage' 100% / 560px 1fr !important; column-gap: 0 !important;
   }
+  .hero .copy { align-content: center !important; gap: 24px !important; padding: 0 0 48px !important; }
+  .hero .copy .logo { width: 236px; height: auto; margin-bottom: 12px; }
+  .hero h1 { font-size: 84px !important; line-height: 0.98; }
+  .hero .sub { font-size: 31px !important; line-height: 1.32 !important; max-width: 530px !important; }
+  .hero .stage { zoom: 1.03; align-self: end; margin-right: -36px; }
+</style>`;
+
+/** @param {string} html @param {RegExp} what @param {string} by */
+const put = (html, what, by) => {
+  if (!what.test(html)) throw new Error(`The built home page has no ${String(what)}`);
+  return html.replace(what, by);
+};
+
+/** @param {import('../src/site.ts').Lang} lang @param {import('../src/site.ts').ShareKind} kind */
+const cardOf = (lang, kind) => {
+  const { title, said } = words[lang].share[kind];
+  const home = readFileSync(join(dist, lang === 'en' ? '' : lang, 'index.html'), 'utf8');
+  const logo = /<svg class="logo"[^]*?<\/svg>/.exec(home)?.[0] ?? '';
+  let html = home.replace(/<script\b[^]*?<\/script>/g, '');
+  html = put(html, /(<h1\b[^>]*>)[^]*?(?=<\/h1>)/, `$1${title}`);
+  html = put(html, /(<p class="sub"[^>]*>)[^]*?(?=<\/p>)/, `$1${said}`);
+  html = put(html, /(<div class="copy"[^>]*>)/, `$1${logo}`);
+  return put(html, /<\/head>/, `${LOOK}</head>`);
+};
+
+const TYPES = /** @type {Record<string, string>} */ ({ css: 'text/css', svg: 'image/svg+xml' });
+const server = createServer((asked, answer) => {
+  const { pathname } = new URL(asked.url ?? '/', 'http://localhost');
+  const [, lang, kind] = /^\/card\/(\w+)\/(\w+)$/.exec(pathname) ?? [];
+  try {
+    const body =
+      lang && kind
+        ? cardOf(/** @type {'en' | 'tr'} */ (lang), /** @type {'landing'} */ (kind))
+        : readFileSync(join(dist, normalize(pathname)));
+    const type = kind ? 'text/html; charset=utf-8' : TYPES[pathname.split('.').at(-1) ?? ''];
+    answer.writeHead(200, type ? { 'content-type': type } : {}).end(body);
+  } catch (e) {
+    answer.writeHead(kind ? 500 : 404).end(String(e));
+  }
+});
+await new Promise((ready) => server.listen(0, '127.0.0.1', () => ready(undefined)));
+const at = server.address();
+if (!at || typeof at === 'string') throw new Error('No port to serve the cards on');
+
+const made = mkdtempSync(join(tmpdir(), 'appdyno-share-'));
+try {
+  for (const lang of LANGS)
+    for (const kind of SHARE_KINDS) {
+      const taken = join(made, `${kind}.${lang}.png`);
+      await promisify(execFile)(CHROME, [
+        '--headless',
+        `--user-data-dir=${join(made, 'profile')}`,
+        `--window-size=${SHARE.width},${SHARE.height}`,
+        '--hide-scrollbars',
+        '--force-prefers-reduced-motion',
+        '--virtual-time-budget=4000',
+        `--screenshot=${taken}`,
+        `http://127.0.0.1:${at.port}/card/${lang}/${kind}`,
+      ]);
+      const to = shareImageOf(lang, kind);
+      // few colours and flat ones: a palette holds them in a fifth of the bytes
+      const { size } = await sharp(taken)
+        .png({ palette: true, quality: 92, effort: 10 })
+        .toFile(join(site, 'public', to));
+      console.log(to, size);
+    }
+} finally {
+  server.close();
+  rmSync(made, { recursive: true, force: true });
 }
-rmSync(made, { recursive: true, force: true });
