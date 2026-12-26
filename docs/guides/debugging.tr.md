@@ -86,4 +86,4 @@ Bir raporu göndermeden önce okuyun: resimlerinde parolalar boyanır, videoda b
 fix name: React Native accessibilityLabel
 ```
 
-Her araç takımının anahtarlarını [Bir bulgudan koda](evidence.tr.md#bir-bulgudan-koda) listeler.
+Her araç takımının anahtarlarını [Bir bulgudan koda](../reference/accessibility.tr.md#bir-bulgudan-koda) listeler.

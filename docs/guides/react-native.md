@@ -44,7 +44,7 @@ appdyno inspect-app rn_reload
 appdyno inspect-app rn_dev_menu
 ```
 
-Without `--target`, `rn_reload` reloads every app connected to that Metro. `rn_dev_menu` reaches the selected Android device by its menu key and a simulator by a shake. On an iPhone it goes through Metro and opens in every connected app.
+Without `--target`, `rn_reload` reloads every app connected to that Metro. `rn_dev_menu` reaches the selected Android device by its menu key and a simulator by a shake. On an iPhone it goes through Metro and opens in every connected app. The answer says whether the menu came up.
 
 ## See its requests
 

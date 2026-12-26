@@ -96,7 +96,7 @@ Farklı, eksik ve fazla olanlar aradaki farkla listelenir: "12 pt daha aşağıd
 
 Cihazın altındaki çubuk karşılaştırmayı orada çizer: **Kaplama** her farkın çevresini çizer, **Soğan Kabuğu** frame'in resmini ekranın üstüne serer, **Yan Yana** yanına koyar.
 
-Bağlantı, [Ayarlar](mirror.tr.md#ayarlar) › Figma'ya kaydedilen bir token ister. Dosya istemez. **Figma'da Yorum Yap…** yazdığınız yorumu gönderir ve yalnızca token yorum yazabiliyorsa görünür. Hiçbir ajan yorum gönderemez. Bkz. [Bir tasarıma karşı](../guides/evidence.tr.md#bir-tasarıma-karşı).
+Bağlantı, [Ayarlar](mirror.tr.md#ayarlar) › Figma'ya kaydedilen bir token ister. Dosya istemez. **Figma'da Yorum Yap…** yazdığınız yorumu gönderir ve yalnızca token yorum yazabiliyorsa görünür. Hiçbir ajan yorum gönderemez. Bkz. [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla).
 
 ## Ayarlar
 

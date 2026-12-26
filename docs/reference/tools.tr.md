@@ -575,7 +575,7 @@ Reddedilir:
 - `CHECK_FAILED`: `visual`, `tolerance`'tan çok fark ediyor
 - `NOT_FOUND`: bu adda kayıtlı bir resim yok. `visual_baseline` ile yapın
 
-Ayrıntısı: [Erişilebilirlik denetimi](accessibility.tr.md), [Bir tasarıma karşı](../guides/evidence.tr.md#bir-tasarıma-karşı).
+Ayrıntısı: [Erişilebilirlik denetimi](accessibility.tr.md), [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla).
 
 #### `read_logs`
 
@@ -679,7 +679,7 @@ Reddedilir:
 - `NOT_FOUND`: sayfada eşleşen bir şey yok, `metro`'da yanıt veren bir Metro yok ya da uygulamada, bir release build'de olduğu gibi, incelenebilen bir web view yok
 - `POLICY_DENIED`: `--locked` ile başlatılan bir sunucuda `web_eval`
 
-Ayrıntısı: [Web görünümleri](../guides/evidence.tr.md#web-görünümleri), [Bir React Native uygulamasını test etmek](../guides/react-native.tr.md).
+Ayrıntısı: [Web görünümleri](web-views.tr.md), [Bir React Native uygulamasını test etmek](../guides/react-native.tr.md).
 
 ### Ölçüm
 

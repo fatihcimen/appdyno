@@ -48,21 +48,21 @@ Code 3 comes only from the commands that judge or time: `perf compare`, `perf bu
 
 Setting up:
 
-| command                    | what it does                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out                                              |
-| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                 |
-| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                               |
-| `devices`, `version`       | the connected devices, and which version this is                                                                                             |
-| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                      |
-| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                               |
-| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                           |
-| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                  |
-| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                   |
-| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                          |
-| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode) |
-| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [Evidence](../guides/evidence.md#against-a-design)       |
-| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                  |
+| command                    | what it does                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out                                                  |
+| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                     |
+| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                   |
+| `devices`, `version`       | the connected devices, and which version this is                                                                                                 |
+| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                          |
+| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                   |
+| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                               |
+| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                      |
+| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                       |
+| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                              |
+| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)     |
+| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design) |
+| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                      |
 
 Devices and windows:
 
