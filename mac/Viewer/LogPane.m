@@ -341,6 +341,9 @@ static const double kSpinAfter = 0.1;
 - (void)append:(NSArray *)lines {
   // what comes while the log is made under a search follows it in
   if (_making) return [_later addObjectsFromArray:lines];
+  // no more than are kept, as after a pause: the oldest of more went by the room of lines not yet in the text, and the
+  // window stopped
+  if (lines.count > kKeep) lines = [lines subarrayWithRange:NSMakeRange(lines.count - kKeep, kKeep)];
   BOOL atEnd = NSMaxY(_text.visibleRect) >= NSMaxY(_text.bounds) - _look.size;
   NSMutableAttributedString *more = [NSMutableAttributedString new];
   for (NSDictionary *line in lines) {
