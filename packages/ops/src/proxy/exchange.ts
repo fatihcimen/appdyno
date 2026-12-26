@@ -23,6 +23,7 @@ import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
 import {
   closeOn,
+  drained,
   FAILED,
   goneOn,
   headersOf,
@@ -270,11 +271,7 @@ export async function exchange(
       keptBytes += Math.min(chunk.length, cap - keptBytes);
     }
     await sleep(p.link.passed(DOWN, c.throttle?.down ?? 0, chunk.length) - Date.now());
-    if (!res.write(chunk))
-      await new Promise<void>((r) => {
-        res.once('drain', r);
-        res.once('close', r);
-      });
+    if (!res.write(chunk)) await drained(res);
   };
 
   await sleep((rule?.delayMs ?? 0) + p.link.waitMs(c.throttle, request.size));
