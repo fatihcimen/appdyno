@@ -122,12 +122,16 @@ public func surrounded(_ nodes: [Node]) -> Bool {
     nodes.contains { $0.id == dismissRegion && shown($0) }
 }
 
-/// At most so many named in a web view: its page is yet to come, or a placeholder stands in its place.
+/// At most so many named in a web view: its page is yet to come, or a placeholder stands in its place, unless one of
+/// them is a paragraph.
 let pageToComeNamed = 2
+/// A text of so many characters is no placeholder's words, but a page's own: all there is to an episode's notes.
+let paragraphChars = 60
 
 /// What the first web view shown over half the screen or more names, on the screen or past it, but for its scroll
 /// bars; nil where none is. A page holds what is scrolled out of sight too, so one scrolled to a picture still names
-/// its words, where one not in the tree yet names none.
+/// its words, where one not in the tree yet names none. More than a page to come has where one is a paragraph: a text,
+/// as a page yet to come may be named by its title.
 func pageNamed(_ nodes: [Node]) -> Int? {
     func area(_ node: Node) -> Int { (node.right - node.left) * (node.bottom - node.top) }
     let screen = nodes.first.map(area) ?? 0
@@ -137,10 +141,15 @@ func pageNamed(_ nodes: [Node]) -> Int? {
         let parent = nodes[index].parent
         return parent == view || (parent > view && parent < index && inWeb(parent))
     }
-    return nodes.indices.filter { index in
+    let named = nodes.indices.filter { index in
         let node = nodes[index]
         return index > view && !(node.label ?? node.text ?? "").isEmpty && !isPercentage(node.text) && inWeb(index)
-    }.count
+    }
+    let paragraph = named.contains { index in
+        let node = nodes[index]
+        return node.type == "StaticText" && (node.label ?? node.text ?? "").unicodeScalars.count >= paragraphChars
+    }
+    return paragraph ? .max : named.count
 }
 
 /// A web view an action brought up whose page has yet to come: it names next to nothing now, and none was shown before
