@@ -170,7 +170,12 @@ export class CloudSession {
       );
     } catch (e) {
       if (!(e instanceof SessionOver)) throw e;
-      if (this.up === up) this.over(`was ended by ${this.http.service.name}: ${e.message}`);
+      if (this.up === up) {
+        this.over(`was ended by ${this.http.service.name}: ${e.message}`);
+        // the server on the phone says so in Appium's own words, and Appium's session may run on without it
+        const ended = this.close(up);
+        this.leaves({ made: ended, ended });
+      }
       throw this.none();
     } finally {
       this.inFlight--;
@@ -225,15 +230,18 @@ export class CloudSession {
       this.why = why;
       const made = starting.catch((e: unknown) => (e instanceof Unheard ? e : undefined));
       const ended = made.then((m) => (m instanceof Unheard ? m.left : m && this.close(m)));
-      const late = { made, ended };
-      this.late = late;
-      void late.ended.then(() => {
-        if (this.late === late) this.late = undefined;
-      });
+      this.leaves({ made, ended });
     }
     if (up) this.over(why);
     const [left, still] = await Promise.all([up && this.close(up), this.lateEnd()]);
     return left ?? still;
+  }
+
+  private leaves(late: NonNullable<CloudSession['late']>) {
+    this.late = late;
+    void late.ended.then(() => {
+      if (this.late === late) this.late = undefined;
+    });
   }
 
   /** What the end of one still being made came to, which is waited for as long as an end can. */
