@@ -71,13 +71,21 @@ async function reportOf(
   tries = REPORT_TRIES,
 ): Promise<{ report?: Died; unkept?: string }> {
   for (let i = 0; app && i < tries; i++) {
-    const { reports, unkept } = await s.device
+    const { reports, unkept, late } = await s.device
       .crashes({ app, since: since - CLOCK_SLACK_MS, limit: 1, own: true })
-      .catch(unknown(s, 'its crash reports', { reports: [], unkept: undefined }));
+      .then(
+        (read) => ({ ...read, late: false }),
+        (e: unknown) => ({
+          ...unknown(s, 'its crash reports', { reports: [], unkept: undefined })(e),
+          late: e instanceof DeviceError && e.code === 'TIMEOUT',
+        }),
+      );
     const r = reports[0];
     if (r) return { report: { reason: clean(r.reason), ...(r.file && { file: r.file }) } };
     // the system keeps no more of the app's reports: none is waited for
     if (unkept) return { unkept };
+    // a device too busy to answer in its time has taken that long already: the answer does not wait for it again
+    if (late) return {};
     await pause(REPORT_GAP_MS).catch(() => undefined);
   }
   return {};
