@@ -72,7 +72,7 @@ function untilStopped(serial: string) {
 
 /**
  * Lets go of the app this is about to end, or, where which one is not known yet, of whichever is debugged: one its
- * debugger holds stopped does not end, and `simctl install` over it had not come back after 5 minutes.
+ * debugger holds stopped does not end, and an install over it had not come back after 5 minutes.
  */
 async function letGoFirst(serial: string, app?: string) {
   const at = standing(serial);

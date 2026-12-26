@@ -93,8 +93,8 @@
 
 ### Düzeltilenler
 
-- Sıkıştırılmış gelen ve yalnızca bir bölümü saklanan yanıtın eksik olduğu artık biliniyor: metni gelenden uzun olduğu için `mock from=`, `shape` ve `diff` onu bütün sayıyordu. Açılınca 4 MB'ı aşan yanıt da oraya kadar saklanıyor; önceden hiç saklanmıyordu.
 - Bir simulator'da uygulama çöktükten hemen sonra `launch_app` onu başlatıyor. Simulator eski süreci henüz temizlerken ara sıra `INTERNAL`, "did not return a process handle" ile başarısız oluyordu; artık bir saniye sonra bir kez daha deniyor.
+- Sıkıştırılmış gelen ve yalnızca bir bölümü saklanan yanıtın eksik olduğu artık biliniyor: metni gelenden uzun olduğu için `mock from=`, `shape` ve `diff` onu bütün sayıyordu. Açılınca 4 MB'ı aşan yanıt da oraya kadar saklanıyor; önceden hiç saklanmıyordu.
 - Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
 - `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.

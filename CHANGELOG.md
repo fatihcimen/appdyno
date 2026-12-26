@@ -93,8 +93,8 @@
 
 ### Fixed
 
-- An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
 - `launch_app` right after an app crashed on a simulator starts it. Now and then it failed with `INTERNAL`, "did not return a process handle", as the simulator was still clearing the old process away; it now tries once more a second later.
+- An answer that came compressed and was kept in part is known as a part: `mock from=`, `shape` and `diff` took it for the whole, as its text is longer than what came. One that opens to more than 4 MB is kept as far as that; nothing of it was kept.
 - What a client's server said as it crashed is shown from its reason in **AI Clients**. The end of the stack of calls stood there, and the reason above it was cut.
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
 - `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.

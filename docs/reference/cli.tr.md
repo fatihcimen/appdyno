@@ -199,6 +199,7 @@ Kişiye sorulmadan ne yapılabilir:
 | `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | veri kaybettiren işlemler: `virtual` ile simulator'larda ve emulator'larda, `all` ile her cihazda                                                    |
 | `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | sistemin güç, acil durum ve silme denetimleri, aynı iki değerle                                                                                      |
 | `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | bu Mac'te çalışan: sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run` ve bir simulator'ın uygulamasında `debug_app evaluate` |
+| `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | [BrowserStack'in ya da TestMu'nun](../guides/cloud-phones.tr.md) dakikayla ücretlenen bir telefonu                                                   |
 | `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                                                                                  |
 | `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                                                                   |
 
