@@ -185,6 +185,20 @@ function partTeller(tell: (m: Record<string, unknown>) => void, quiet: () => boo
   return Object.assign(teller, { forget: () => told.clear() });
 }
 
+/** Tells what the pane last asked to see, or why not: what it asked before, come later, would stand in its place. */
+function lastAsked(tell: (m: Record<string, unknown>) => void, refused: (e: unknown) => void) {
+  let asked = 0;
+  return async (work: Promise<Record<string, unknown>>) => {
+    const mine = ++asked;
+    try {
+      const m = await work;
+      if (mine === asked) tell(m);
+    } catch (e) {
+      if (mine === asked) refused(e);
+    }
+  };
+}
+
 /**
  * A part read, or, where Android lets no shell into the app's data (a build not debuggable), the pane told it is shut:
  * the window says so in a person's words and shows nothing it could not use. The tool's own answer says it as it was.
@@ -324,17 +338,7 @@ export function windowData(
     () => reading || o.recording() || o.measuring(),
   );
 
-  /** Tells what the pane last asked to see, or why not: what it asked before, come later, would stand in its place. */
-  let asked = 0;
-  const latest = async (work: Promise<Record<string, unknown>>) => {
-    const mine = ++asked;
-    try {
-      const m = await work;
-      if (mine === asked) tell(m);
-    } catch (e) {
-      if (mine === asked) refused(e);
-    }
-  };
+  const latest = lastAsked(tell, refused);
 
   /** A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
   const open = async (path: string) => {
