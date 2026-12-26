@@ -152,7 +152,7 @@ export function imported(
   const made = `${flows.length} flow${flows.length === 1 ? '' : 's'}, ${stepsOf(steps)}`;
   const done =
     to === undefined
-      ? `${made}, from Maestro YAML: nothing is written, to names the folder for them`
+      ? `${made}, shown and not written: to, a folder, writes them`
       : `${made}, written to ${resolve(to)}`;
   const whole = to === undefined && flows.reduce((n, f) => n + f.text.length, 0) <= MOST_SHOWN;
   const none = notes.filter((n) => n.kind === 'none');

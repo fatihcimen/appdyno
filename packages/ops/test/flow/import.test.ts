@@ -58,7 +58,7 @@ describe('run_flow import', () => {
     const at = maestro({ 'login.yaml': LOGIN, 'parts/sign-in.yaml': SIGN_IN });
     const { text, data } = await call({ file: join(at, 'login.yaml') });
     expect(text.split('\n')[0]).toBe(
-      '2 flows, 5 steps, from Maestro YAML: nothing is written, to names the folder for them',
+      '2 flows, 5 steps, shown and not written: to, a folder, writes them',
     );
     expect(text).toContain('run "parts/_sign-in.flow"');
     expect(text).toContain('commands: 3 the same, 1 nearly, 1 with no step');
