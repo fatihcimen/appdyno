@@ -78,6 +78,12 @@ async function homeTouched(s: Session, screen: Screen, input: Input, front: stri
     : undefined;
 }
 
+/** Whether an app is an allowed one. */
+export const mayTouch =
+  ({ apps }: Policy) =>
+  (app: string) =>
+    apps.length === 0 || apps.includes(app);
+
 /** The guard of every input of a session, under `--allow-apps`: one that lands outside the allowed apps is refused. */
 export const appsGuard =
   (policy: Policy): InputGuard =>

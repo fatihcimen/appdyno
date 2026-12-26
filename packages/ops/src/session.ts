@@ -20,8 +20,7 @@ import { DeviceError, type Tree } from '@appdyno/protocol';
 import { appInFront } from './apps-guard.js';
 import { lookedUnder, screenFor } from './covered-look.js';
 import { unlocked } from './past-lock.js';
-import { whileItRuns } from './debug/still.js';
-import { InputsSent } from './inputs-sent.js';
+import { whileItRuns, type May } from './debug/still.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
@@ -222,6 +221,7 @@ export class Session {
     readonly personNeeded?: (what: string) => void,
     /** Opens a lock behind a saved passcode for the call that met it: whether the read is worth another try. */
     readonly unlock?: () => Promise<boolean>,
+    readonly mayTouch: May = () => true,
   ) {
     this.app = appId;
     this.inputs = new InputsSent(device.serial);
@@ -230,8 +230,8 @@ export class Session {
     if (device.addedMedia) device.addedMedia.owner = owner;
     if (guard)
       this.device = guardInputs(
-        whileItRuns(device),
-        (input) => guard(this, input).then(() => this.inputs.sending()),
+        whileItRuns(device, mayTouch),
+        (input) => guard(this, input).then(() => this.sending()),
         () => this.acted(),
         () => this.inputs.sending(),
       );
