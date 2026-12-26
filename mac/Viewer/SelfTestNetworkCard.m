@@ -180,11 +180,16 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVCheckNetworkViews(window, pane, parts);
 }
 
-/// The words of a request's card in the window of its own.
-static NSString *ownText(MVNetworkPane *pane, NSString *key) {
+/// A request's card in the window of its own.
+static MVNetworkDetailView *_Nullable ownCard(MVNetworkPane *pane, NSString *key) {
   for (NSView *view in pane.requestWindows[key].contentView.subviews)
-    if ([view isKindOfClass:MVNetworkDetailView.class]) return [NSString stringWithFormat:@"%@ %@", ((MVNetworkDetailView *)view).head, ((MVNetworkDetailView *)view).text];
-  return @"";
+    if ([view isKindOfClass:MVNetworkDetailView.class]) return (MVNetworkDetailView *)view;
+  return nil;
+}
+
+/// All a card shows and copies: its head, its words and the page drawn in it.
+static NSString *allOf(MVNetworkDetailView *_Nullable card) {
+  return [@[card.head ?: @"", card.text ?: @"", card.shown ?: @""] componentsJoinedByString:@" "];
 }
 
 /// Real values go from every card as the capture they showed in ends: the pane's own button no longer says they show, and
@@ -201,7 +206,10 @@ static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *s
                          @"requestHeaders": @[],
                          @"responseHeaders": @[@{@"name": @"X-Session", @"value": @"s3cret-of-41"}],
                          @"responseBody": @"{\"session\":\"s3cret-of-41\"}"};
-  for (NSNumber *kept in @[@YES, @NO]) {
+  // kept past its end, and not; and not, with the request out of the list by then, as an older one's window is
+  NSArray<NSString *> *ends = @[@"kept", @"not kept", @"not kept, nor listed"];
+  for (NSString *end in ends) {
+    NSNumber *kept = @([end isEqual:@"kept"]);
     [pane show:@{@"op": @"network",
                  @"capturing": @"probe",
                  @"since": @1793000000000,
@@ -212,7 +220,9 @@ static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *s
     [pane choose:@"networkRequestWindow"];
     [pane choose:@"networkReal"];
     [pane show:@{@"op": @"network", @"detail": real}];
-    BOOL shown = [ownText(pane, @"41") containsString:@"s3cret"] && [pane.detail containsString:@"s3cret"];
+    MVNetworkDetailView *beside = [pane valueForKey:@"_detailView"], *own = ownCard(pane, @"41");
+    for (MVNetworkDetailView *card in own ? @[beside, own] : @[]) MVNetworkChooseTab(card, @"networkResponse");
+    BOOL shown = [own.shown containsString:@"s3cret"] && [beside.shown containsString:@"s3cret"];
     [sent removeAllObjects];
     [pane show:@{@"op": @"network",
                  @"capturing": @NO,
@@ -220,14 +230,14 @@ static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *s
                  @"kept": kept,
                  @"bodies": kept,
                  @"ways": @[@"probe"],
-                 @"entries": @[of],
+                 @"entries": [end isEqual:ends.lastObject] ? @[] : @[of],
                  @"total": @1}];
     MVPump(0.05);
-    NSString *left = [NSString stringWithFormat:@"%@ | %@", ownText(pane, @"41"), pane.detail];
+    NSString *left = [NSString stringWithFormat:@"%@ | %@", allOf(own), beside.hidden ? @"closed" : allOf(beside)];
     BOOL asked = [sent containsObject:@{@"op": @"control",
                                         @"name": @"networkDetail",
                                         @"id": @41}];
-    MVCheck([NSString stringWithFormat:@"%@: real values go from each card as the capture ends, and what was kept is asked for again, hidden", kept.boolValue ? @"kept" : @"not kept"], shown && !pane.real && ![left containsString:@"s3cret"] && asked == kept.boolValue, [NSString stringWithFormat:@"shown %d, %@, sent %@", shown, left, sent]);
+    MVCheck([NSString stringWithFormat:@"%@: real values go from each card as the capture ends, and what was kept is asked for again, hidden", end], shown && !pane.real && ![left containsString:@"s3cret"] && asked == kept.boolValue, [NSString stringWithFormat:@"shown %d, %@, sent %@", shown, left, sent]);
     [pane.requestWindows[@"41"] close];
     MVPump(0.05);
   }
