@@ -44,8 +44,6 @@ NSString *_Nullable MVClicksRefused(void) {
   return gRefused ? MVClicksRefusedWhy : nil;
 }
 
-static NSString *gCame = @"no click yet";
-
 /// A click posted to this process comes back through the window server when it will: a slowed Mac's came up to 443 ms
 /// later and was handled up to 893 ms later, where a check after it pumped a fixed 0.1 or 0.3 s (a hosted runner's AI
 /// Clients from the guide, a loaded Mac's Inspector tab, each read as not done). A control's own tracking takes the
@@ -54,8 +52,6 @@ static NSString *gCame = @"no click yet";
 /// a window that is not: a test's window, kept behind and never key, poses as key from its click's down until the click
 /// is handled, and goes back as it was.
 void MVClickHandled(int64_t tag) {
-  double start = MVNowMs();
-  gCame = @"no press came";
   NSDate *end = [NSDate dateWithTimeIntervalSinceNow:kClickComesSeconds];
   BOOL (^mine)(NSEvent *_Nullable, NSEventType) = ^BOOL(NSEvent *e, NSEventType type) {
     return e.type == type && CGEventGetIntegerValueField(e.CGEvent, kCGEventSourceUserData) == tag;
@@ -64,15 +60,12 @@ void MVClickHandled(int64_t tag) {
   while (end.timeIntervalSinceNow > 0) {
     NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02] inMode:NSDefaultRunLoopMode dequeue:YES];
     if (!e) continue;
-    if (mine(e, NSEventTypeLeftMouseDown)) gCame = [NSString stringWithFormat:@"its press came to window %ld after %.0f ms", (long)e.windowNumber, MVNowMs() - start];
     if (!posed && mine(e, NSEventTypeLeftMouseDown) && [e.window conformsToProtocol:@protocol(MVKeptBehind)] && !((id<MVKeptBehind>)e.window).poses) {
       posed = (id<MVKeptBehind>)e.window;
       posed.poses = YES;
     }
     [NSApp sendEvent:e];
-    if (!mine(e, NSEventTypeLeftMouseUp) && !mine(NSApp.currentEvent, NSEventTypeLeftMouseUp)) continue;
-    gCame = [gCame stringByAppendingFormat:@", its release was handled at %.0f ms", MVNowMs() - start];
-    break;
+    if (mine(e, NSEventTypeLeftMouseUp) || mine(NSApp.currentEvent, NSEventTypeLeftMouseUp)) break;
   }
   posed.poses = NO;
 }
@@ -124,34 +117,37 @@ NSWindow *MVSheetIn(NSWindow *window, double *_Nullable ms) {
   return window.attachedSheet;
 }
 
-void MVSheetPoseKey(NSWindow *sheet, void (^act)(void)) {
-  Class was = object_getClass(sheet);
-  NSString *name = [@"MVKeyPosing_" stringByAppendingString:NSStringFromClass(was)];
-  Class posing = NSClassFromString(name);
-  if (!posing) {
-    posing = objc_allocateClassPair(was, name.UTF8String, 0);
-    Method key = class_getInstanceMethod(was, @selector(isKeyWindow));
-    class_addMethod(posing, @selector(isKeyWindow), imp_implementationWithBlock(^BOOL(__unused id me) {
-                      return YES;
-                    }),
-                    method_getTypeEncoding(key));
-    objc_registerClassPair(posing);
-  }
-  object_setClass(sheet, posing);
-  act();
-  object_setClass(sheet, was);
+/// The window that poses as key, whatever AppKit holds of it.
+static __weak NSWindow *gPosedKey;
+
+/// Gives a method that answers yes or no a yes more, where `yes` says, and its own answer elsewhere. `with` is what it
+/// was asked with, passed on unread: nothing at all, for a method that takes nothing.
+static void alsoYes(Class of, SEL asked, BOOL (^yes)(id me)) {
+  Method method = class_getInstanceMethod(of, asked);
+  BOOL (*was)(id, SEL, void *) = (BOOL (*)(id, SEL, void *))method_getImplementation(method);
+  method_setImplementation(method, imp_implementationWithBlock(^BOOL(id me, void *with) {
+                             return yes(me) || was(me, asked, with);
+                           }));
 }
 
-NSString *MVClickAgain(NSWindow *sheet, NSView *control, double stood) {
-  NSWindow *on = sheet.sheetParent;
-  NSString *first = [NSString stringWithFormat:@", clicked once it stood, %.0f ms after: %@; the sheet is window %ld, alpha %.2f, key %d, the app active %d", stood, gCame, (long)sheet.windowNumber, sheet.alphaValue, sheet.isKeyWindow, NSApp.active];
-  MVSheetPoseKey(sheet, ^{
-    MVClickControl(sheet, control, control.identifier ?: @"");
+void MVSheetPoseKey(NSWindow *sheet, void (^act)(void)) {
+  // by the methods, and by no class made of the sheet's: AppKit watches the frame of a sheet that slides in, through a
+  // class KVO makes for it and reads anew at each change, and one that ended its slide under another class was left 0 by
+  // 0 points, where no click reached its buttons
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    alsoYes(NSWindow.class, @selector(isKeyWindow), ^BOOL(NSWindow *me) {
+      return me == gPosedKey;
+    });
+    // a button whose act destroys takes no click that only makes its window key, and one in the key window is no such
+    alsoYes(NSButton.class, @selector(acceptsFirstMouse:), ^BOOL(NSButton *me) {
+      return me.window && me.window == gPosedKey;
+    });
   });
-  BOOL took = MVPumpUntil(5, ^BOOL {
-    return on.attachedSheet != sheet;
-  });
-  return [first stringByAppendingString:took ? @"; a second click took it" : @"; nor did a second click"];
+  NSWindow *before = gPosedKey;
+  gPosedKey = sheet;
+  act();
+  gPosedKey = before;
 }
 
 void MVPumpUntilOpen(MVHub *hub) {
@@ -185,6 +181,39 @@ void MVCheckClickAnswer(void) {
   NSDictionary *answer = MVClickControl(window, button, @"trial");
   // a test that reads `found` alone waited out its time for what the click would have done, and said nothing of why
   MVCheck(@"clicks: a click's answer says it was refused, and why, where macOS posts no click of this process, and only there", [answer[@"refused"] isEqual:MVClicksRefusedWhy] == !MVMayClick(), answer.description);
+  [window close];
+}
+
+void MVCheckSheetPose(void) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 600, 400) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVPresent(window, MVShowBehind);
+  NSAlert *alert = [NSAlert new];
+  alert.messageText = @"Trial";
+  NSButton *sure = [alert addButtonWithTitle:@"Trial"];
+  sure.hasDestructiveAction = YES;
+  [alert beginSheetModalForWindow:window completionHandler:nil];
+  NSWindow *sheet = alert.window;
+  MVPump(0.02);
+  NSSize whole = sheet.frame.size;
+  BOOL before = sheet.isKeyWindow;
+  __block BOOL posed = NO;
+  // past the end of its slide, whatever this Mac's takes
+  MVSheetPoseKey(sheet, ^{
+    posed = sheet.isKeyWindow;
+    MVPump(0.4);
+  });
+  NSSize now = sheet.frame.size;
+  MVCheck(@"clicks: a sheet that slides in while it poses as key answers as key until then alone, and keeps its size", !before && posed && !sheet.isKeyWindow && whole.width > 0 && NSEqualSizes(whole, now), [NSString stringWithFormat:@"key %d, then %d, then %d; %@, then %@", before, posed, sheet.isKeyWindow, NSStringFromSize(whole), NSStringFromSize(now)]);
+  MVSheetPoseKey(sheet, ^{
+    MVClickControl(sheet, sure, @"trial");
+  });
+  BOOL took = MVPumpUntil(5, ^BOOL {
+    return !window.attachedSheet;
+  });
+  MVCheckRowClick(@"clicks: a button whose act destroys takes a click in a sheet that poses as key", took, nil);
+  if (window.attachedSheet) [window endSheet:sheet returnCode:NSModalResponseAbort];
+  MVPump(0.1);
   [window close];
 }
 

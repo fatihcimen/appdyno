@@ -422,6 +422,7 @@ void MVCheckFrame(void) {
   MVCheckPairs();
   checkClicks();
   MVCheckClickAnswer();
+  MVCheckSheetPose();
   checkMenus();
   checkMenuBar();
   checkHubChoice();
