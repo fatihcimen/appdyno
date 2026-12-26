@@ -72,7 +72,8 @@ static const double kWide = 440;
   NSArray<NSDictionary *> *devices = _shown ? @[] : [self offered];
   _offers.hidden = !devices.count;
   NSArray<MVRow *> *said = [self rowsOffered:devices];
-  NSString *drawn = [[said valueForKey:@"help"] componentsJoinedByString:@"\n"];
+  // by its id too: a simulator deleted and made again by the same name is another device
+  NSString *drawn = [[[said valueForKey:@"key"] arrayByAddingObjectsFromArray:[said valueForKey:@"help"]] componentsJoinedByString:@"\n"];
   // the list comes again every few seconds, and says the same nearly always
   if (!devices.count || [drawn isEqual:_offersDrawn]) return;
   _offersDrawn = drawn;

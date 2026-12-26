@@ -189,6 +189,15 @@ static void checkOffers(void) {
     [listed addObjectsFromArray:offered(hub)];
   }
   MVCheck(@"room: with no device but the one its button starts, or none, it lists none", !listed.count, [listed componentsJoinedByString:@", "]);
+
+  NSMutableDictionary *again = [devices[2] mutableCopy];
+  again[@"id"] = @"off1-made-again";
+  for (NSDictionary *one in @[devices[2], again]) {
+    [hub show:@{@"devices": @[lean, one],
+                @"kinds": bothKinds()}];
+    [hub showDevice:nil];
+  }
+  MVCheck(@"room: a simulator deleted and made again by the same name is the one its row starts", [offered(hub) isEqual:@[@"off1-made-again"]], [offered(hub) componentsJoinedByString:@", "]);
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }
