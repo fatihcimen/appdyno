@@ -189,8 +189,13 @@ export const COMMANDS = {
   },
   'emulator lean': {
     takes: '<avd>',
-    flags: { undo: on },
-    what: "that AVD, a person's own too, starts lean from its next start by appdyno, as an emulator appdyno makes does: the RAM it was made with, no sound, no window of its own; --undo starts it as before; nothing on the device changes",
+    flags: { keep: value('a,b'), undo: on },
+    what: "that AVD, a person's own too, starts lean from its next start by appdyno, as an emulator appdyno makes does: the RAM it was made with, no sound, no window of its own; --keep names what it starts with all the same, as sound; --undo starts it as before; nothing on the device changes",
+  },
+  'emulator features': {
+    takes: '[avd|serial]',
+    flags: { on: value('a,b'), off: value('a,b'), json: on },
+    what: 'what a lean emulator does without, each by its name; of the AVD named, whether each is on, and --on and --off change those alone, from its next start by appdyno',
   },
   doctor: { flags: { serial: value('S') }, what: 'what this machine and that device lack' },
   'ios build': {

@@ -13,7 +13,14 @@ import { inCall, run } from '@appdyno/core';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
-import { leanStart, madeLean, ramNormal, setAvdLean, withLean } from '../src/emulator-lean.js';
+import {
+  avdFeatures,
+  leanStart,
+  madeLean,
+  ramNormal,
+  setAvdLean,
+  withLean,
+} from '../src/emulator-lean.js';
 import { gpuCheck } from '../src/emulator-gpu.js';
 import { emulatorRuns } from '../src/emulator-runs.js';
 import { AndroidEmulators } from '../src/emulators.js';
@@ -102,7 +109,7 @@ describe('the lean profile of an AVD', () => {
     expect(setAvdLean(avds, 'studio')).toEqual({ changed: true, flags });
     expect(leanStart(avds, 'studio')).toEqual(flags);
     expect(config()).toBe(before);
-    expect(madeLean(avds, 'studio', false)).toMatch(
+    expect(madeLean(avds, 'studio', [])).toMatch(
       /^made lean: it starts with -memory 3072 -lowram /,
     );
   });
@@ -112,11 +119,69 @@ describe('the lean profile of an AVD', () => {
     expect(setAvdLean(avds, 'mine').changed).toBe(true);
     expect(setAvdLean(avds, 'mine').changed).toBe(false);
     expect(leanStart(avds, 'mine')).toEqual(['-lowram', '-no-audio', '-no-window']);
-    expect(setAvdLean(avds, 'mine', true)).toEqual({ changed: true });
-    expect(setAvdLean(avds, 'mine', true)).toEqual({ changed: false });
+    expect(setAvdLean(avds, 'mine', { undo: true })).toEqual({ changed: true, flags: [] });
+    expect(setAvdLean(avds, 'mine', { undo: true })).toEqual({ changed: false, flags: [] });
     expect(leanStart(avds, 'mine')).toBeUndefined();
     expect(() => setAvdLean(avds, 'gone')).toThrow(`no AVD gone in ${avds}`);
     expect(() => setAvdLean(avds, '../mine')).toThrow('no AVD ../mine');
+  });
+
+  it('leaves on what a person keeps, and changes one alone, in the mark that says how it starts', () => {
+    avd('mine');
+    expect(setAvdLean(avds, 'mine', { keep: ['sound'] })).toEqual({
+      changed: true,
+      flags: ['-lowram', '-no-window'],
+    });
+    expect(leanStart(avds, 'mine')).toEqual(['-lowram', '-no-window']);
+    expect(setAvdLean(avds, 'mine', { on: ['window'], off: ['sound'] })).toEqual({
+      changed: true,
+      flags: ['-lowram', '-no-audio'],
+    });
+    expect(setAvdLean(avds, 'mine', { on: ['window'] }).changed).toBe(false);
+    // the last one on: it starts as any AVD does, with no mark
+    expect(setAvdLean(avds, 'mine', { on: ['memory', 'sound'] })).toEqual({
+      changed: true,
+      flags: [],
+    });
+    expect(marked('mine')).toBe(false);
+    // one alone off, on an AVD that had none
+    expect(setAvdLean(avds, 'mine', { off: ['window'] }).flags).toEqual(['-no-window']);
+    expect(() => setAvdLean(avds, 'mine', { keep: ['siri'] })).toThrow(
+      'an emulator has no feature siri',
+    );
+  });
+
+  it('reads the mark an earlier appdyno left as it was meant: all of it off', () => {
+    avd('mine');
+    writeFileSync(
+      join(avds, 'mine.avd/appdyno-lean'),
+      'appdyno starts this AVD lean while this file is here: appdyno emulator lean <avd> --undo removes it\n',
+    );
+    expect(leanStart(avds, 'mine')).toEqual(['-lowram', '-no-audio', '-no-window']);
+    expect(avdFeatures(avds, 'mine').features.map((f) => [f.id, f.state])).toEqual([
+      ['memory', 'off'],
+      ['sound', 'off'],
+      ['window', 'off'],
+    ]);
+  });
+
+  it('needs the RAM measured for its memory alone: with that kept, its sound and window may go', () => {
+    avd('large', API_36, 'hw.ramSize=4G');
+    expect(setAvdLean(avds, 'large', { keep: ['memory'] })).toEqual({
+      changed: true,
+      flags: ['-no-audio', '-no-window'],
+    });
+    expect(leanStart(avds, 'large')).toEqual(['-no-audio', '-no-window']);
+    // an API with no profile has none of them
+    avd('prior', API_35);
+    expect(setAvdLean(avds, 'prior', { off: ['sound'] })).toMatchObject({
+      changed: false,
+      why: 'API 35 has no lean profile yet',
+    });
+    expect(avdFeatures(avds, 'prior')).toMatchObject({
+      features: [],
+      why: 'API 35 has no lean profile yet',
+    });
   });
 
   it('starts an AVD lean only while it is marked and its profile still holds, as Studio may change its RAM', () => {
@@ -156,14 +221,14 @@ describe('the lean profile of an AVD', () => {
 describe('an AVD made', () => {
   it('is lean, its answer saying so and how to undo it, unless full was asked, as by the variable', async () => {
     avd('made');
-    expect(madeLean(avds, 'made', true)).toBeUndefined();
+    expect(madeLean(avds, 'made')).toBeUndefined();
     expect(marked('made')).toBe(false);
-    expect(madeLean(avds, 'made', false)).toBe(
+    expect(madeLean(avds, 'made', [])).toBe(
       'made lean: it starts with -lowram -no-audio -no-window (appdyno emulator lean made --undo starts it as before)',
     );
     expect(marked('made')).toBe(true);
     avd('prior', API_35);
-    expect(madeLean(avds, 'prior', false)).toBe('made full: API 35 has no lean profile yet');
+    expect(madeLean(avds, 'prior', [])).toBe('made full: API 35 has no lean profile yet');
     expect(marked('prior')).toBe(false);
     // made by the driver, as manage_simulator, appdyno manage-simulator and the hub make one
     mkdirSync(join(sdk, 'emulator'), { recursive: true });
@@ -180,6 +245,37 @@ describe('an AVD made', () => {
     vi.stubEnv('APPDYNO_FULL_SIMULATORS', '1');
     await emulators.create({ name: 'c', model: 'pixel_7', system });
     expect([marked('b'), marked('c')]).toEqual([false, false]);
+  });
+
+  it('keeps on what is asked, by the call or the variable, its answer naming it', async () => {
+    mkdirSync(join(sdk, 'emulator'), { recursive: true });
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\n', { mode: 0o755 });
+    mkdirSync(join(sdk, API_37), { recursive: true });
+    vi.stubEnv('ADB', '/usr/bin/true');
+    const emulators = new AndroidEmulators({} as Adb);
+    const system = 'system-images;android-37.0;google_apis;arm64-v8a';
+    const ram = (name: string) =>
+      /^hw\.ramSize=(\d+)$/m.exec(readFileSync(join(avds, `${name}.avd/config.ini`), 'utf8'))?.[1];
+    const make = async (name: string, keep?: string[]) => {
+      const notes: string[] = [];
+      await inCall({ notes }, () =>
+        emulators.create({ name, model: 'pixel_7', system, ...(keep && { keep }) }),
+      );
+      return notes;
+    };
+    expect(await make('a', ['sound', 'window'])).toEqual([
+      'made lean but for sound, window: it starts with -lowram (appdyno emulator lean a --undo starts it as before)',
+    ]);
+    // the emulator's own RAM is that of a full one
+    vi.stubEnv('APPDYNO_KEEP_FEATURES', 'memory,widgets');
+    expect((await make('b'))[0]).toMatch(/^made lean but for memory: it starts with -no-audio /);
+    expect([ram('a'), ram('b')]).toEqual(['3072', '2048']);
+    expect(await make('c', ['memory', 'sound', 'window'])).toEqual([
+      'made full: every feature is kept on',
+    ]);
+    expect(marked('c')).toBe(false);
+    await expect(make('d', ['siri'])).rejects.toThrow('an emulator has no feature siri');
+    expect(existsSync(join(avds, 'd.avd'))).toBe(false);
   });
 
   it('of API 37 is written with the 3072 MB it was measured lean at, and a full one with 2048', async () => {
@@ -319,6 +415,53 @@ describe('an AVD started', () => {
   });
 });
 
+describe('the features of an emulator', () => {
+  const adb = (running?: string) =>
+    ({
+      devices: () => Promise.resolve(running ? [{ serial: 'emulator-5554', state: 'device' }] : []),
+      run: () => Promise.resolve(`${running ?? ''}\nOK\n`),
+    }) as unknown as Adb;
+  const states = async (emulators: AndroidEmulators, id: string) => {
+    const { features, ...device } = await emulators.features(id);
+    return {
+      ...device,
+      features: features.map((f) => (f.waits ? `${f.id} ${f.state}, waits` : `${f.id} ${f.state}`)),
+    };
+  };
+
+  it('stand as its mark has them while it is shut down, by the name of its AVD', async () => {
+    avd('mine');
+    const emulators = new AndroidEmulators(adb());
+    expect(await states(emulators, 'mine')).toEqual({
+      id: 'mine',
+      name: 'mine',
+      system: 'API 36',
+      running: false,
+      features: ['memory on', 'sound on', 'window on'],
+    });
+    const set = await emulators.setFeatures('mine', { off: ['memory', 'sound'] });
+    expect(set.features.map((f) => f.state)).toEqual(['off', 'off', 'on']);
+    await expect(emulators.features('gone')).rejects.toThrow('no AVD gone');
+  });
+
+  it('of one that runs say which wait for its next start, by the flags its process has', async () => {
+    avd('mine');
+    setAvdLean(avds, 'mine', { keep: ['window'] });
+    listing([`${QEMU} -avd mine -port 5554 -no-audio -no-window -grpc 1`]);
+    const emulators = new AndroidEmulators(adb('mine'));
+    const lines = ['memory off, waits', 'sound off', 'window on, waits'];
+    expect(await states(emulators, 'emulator-5554')).toEqual({
+      id: 'emulator-5554',
+      name: 'mine',
+      system: 'API 36',
+      running: true,
+      features: lines,
+    });
+    // by its AVD's name too, as a person knows it
+    expect((await states(emulators, 'mine')).features).toEqual(lines);
+  });
+});
+
 describe('a device of normal RAM', () => {
   it('is what the guest says, and what a call that fails cannot deny', async () => {
     const adb = (said: Promise<string>) => ({ exec: () => said }) as unknown as Adb;
@@ -391,7 +534,7 @@ describe('list_devices', () => {
       .list()
       .then((all) => all.map((d) => d.model));
 
-  it('says lean of an emulator running with all of its profile, read from its flags and not from its mark', async () => {
+  it('says lean of an emulator running with the memory of its profile, read from its flags and not from its mark', async () => {
     avd('lean');
     avd('marked');
     setAvdLean(avds, 'marked');

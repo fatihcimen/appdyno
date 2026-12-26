@@ -13,6 +13,7 @@ import {
   inCall,
   LEAN_PROFILES,
   run,
+  type DeviceFeatures,
 } from './workspace.js';
 
 /**
@@ -115,6 +116,30 @@ describe.skipIf(!system)('a lean emulator', () => {
         await ctx.end().catch(() => []);
         ctx.close();
       }
+    },
+    LONG_MS,
+  );
+
+  it(
+    'says of one feature turned on while it runs that it waits, and starts with it after',
+    async () => {
+      expect(serial).not.toBe('');
+      const avd = name('lean');
+      const flags = async () => {
+        const { stdout } = await run('ps', ['-axww', '-o', 'args=']);
+        const qemu = stdout.split('\n').find((l) => l.includes(`-avd ${avd} `)) ?? '';
+        return ['-lowram', '-no-audio', '-no-window'].filter((f) => qemu.includes(` ${f}`));
+      };
+      const sound = ({ features }: DeviceFeatures) => features.find((f) => f.id === 'sound');
+      expect(sound(await emulators.setFeatures(avd, { on: ['sound'] }))).toMatchObject({
+        state: 'on',
+        waits: true,
+      });
+      expect(await flags()).toEqual(['-lowram', '-no-audio', '-no-window']);
+      await emulators.shutdown(serial);
+      serial = await emulators.boot(avd);
+      expect(await flags()).toEqual(['-lowram', '-no-window']);
+      expect(sound(await emulators.features(avd))).not.toHaveProperty('waits');
     },
     LONG_MS,
   );
