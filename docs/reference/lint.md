@@ -2,7 +2,7 @@
 
 [Türkçe](lint.tr.md)
 
-How the code meets typescript-eslint's type-checked rules where a rule leaves a choice.
+How the code meets typescript-eslint's type-checked rules, which oxlint runs, where a rule leaves a choice.
 
 [CONTRIBUTING](../../CONTRIBUTING.md) says how the lint runs, and when a rule may be turned off for a line.
 

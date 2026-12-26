@@ -56,7 +56,7 @@ Cihaz olmadan:
 | adım                    | ne çalıştırır                                                             |
 | ----------------------- | ------------------------------------------------------------------------- |
 | install                 | `pnpm install --frozen-lockfile`                                          |
-| format, lint, typecheck | prettier, eslint, tsc                                                     |
+| format, lint, typecheck | prettier, oxlint, tsc                                                     |
 | lint-native             | native linter'lar, `scripts/lint-native.sh`                               |
 | unit                    | vitest, `--maxWorkers=2` ile                                              |
 | agent                   | Gradle: ajan ve birim testleri, ağ probe'u, iki fixture uygulaması        |
@@ -198,7 +198,9 @@ Her birinde görülen ve yalnızca çıkarsanan:
 - `proxy`, "takes a host whose client refuses its certificate by its host from then on": ret, appdyno'nun sertifikasını kabul etmeyen bir bağlantı olarak değil, TLS el sıkışmasından sonra istek olmadan biten bir bağlantı olarak alınır. Çıkarsanan: 26.04'ün curl'ü ve OpenSSL'i reddedilen bir el sıkışmayı, buranın okuduğu uyarı olmadan bitirir.
 - `proxy`, "says a connection the app ended after its handshake with no request": tek bir bağlantı yapılan yerde böyle iki bağlantı sayılır. Çıkarsanan: aynı neden.
 
-`linux-unit` orada lint'i, tipleri, birim testlerini ve build'i çalıştırır; Android'i Linux'tan süren bir kişinin elindeki gibi. Lint ve tipler yalnızca orada, önce Node 26'da, sonra Node 22'de çalışır, hiçbir Mac'te çalışmaz: ikisinde de aynı sonucu verirler ve `main` ile bir sürümün `check` için beklediği 28 dakikanın 7'sini alıyorlardı.
+`linux-unit` orada lint'i, tipleri, birim testlerini ve build'i çalıştırır; Android'i Linux'tan süren bir kişinin elindeki gibi.
+
+Lint ve tipler yalnızca orada, önce Node 26'da, sonra Node 22'de çalışır, hiçbir Mac'te çalışmaz: ikisinde de aynı sonucu verirler ve `main` ile bir sürümün `check` için beklediği 28 dakikanın 7'sini alıyorlardı.
 
 ### Android smoke'u
 
@@ -314,15 +316,22 @@ Yerindeki hiçbir çağrının p50'si %11'den, p95'i %25'ten fazla oynamadı; so
 
 Bir tarama gibi reddedilir: commit edilmemiş bir değişiklik içeren bir ağaçta, çağıranın bir `APPDYNO_` değişkeniyle, neredeyse dolu bir diskte, başka bir çalıştırmanın yanında ya da meşgul bir host'ta.
 
-Ürettiğini `~/.appdyno-ci/soaks` içinde, gece başına bir dosyada tutar; bir sürümün taraması onu bu Mac'teki hangi checkout'ta olursa olsun orada bulur: cihaz, commit, ağacın commit edildiği gibi olup olmadığı, soak'un ve sunucunun sayıları.
+Ürettiğini `~/.appdyno-ci/soaks` içinde, soak başına bir dosyada tutar; bir sürümün taraması onu bu Mac'teki hangi checkout'ta olursa olsun orada bulur: cihaz, commit, ağacın commit edildiği gibi olup olmadığı, soak'un ve sunucunun sayıları.
 
-Sürümün taraması da cihaz başına yaklaşık 50 dakikalık kendi soak'unun yerine son gecenin soak'unu alır; yeter ki şunların hepsi olsun: aynı model ve OS; aynı ürün dosyaları, yani belgeler, site, changelog'lar, README'ler, `.github/` ve soak'unkiler dışındaki testler dışında her şey; commit edildiği gibi bir ağaç; bir sürümün tutulduğu oranlarla yarım saat ve 20 dakika; başladığından beri 2 günden az, bunun 12 saati taramaya ve tag'e kalacak biçimde.
+Soak'u kendisi yapan bir tarama da kendi soak'unu orada tutar, taramayla birlikte değil soak biter bitmez; `--rerun soak` da öyle: aynı ürünün yeniden yapılan taraması ikinci kez soak yapmaz.
+
+Sürümün taraması, şunların hepsi varsa, cihaz başına yaklaşık 50 dakikalık kendi soak'unun yerine tutulan son soak'u alır:
+
+- aynı model ve OS
+- commit edildiği gibi bir ağaçtan aynı [ürün](release.tr.md#cihazları-yeniden-çalıştıran-nedir)
+- bir sürümün tutulduğu oranlarla yarım saat ve 20 dakika
+- başladığından beri 2 günden az, bunun 24 saati taramaya ve tag'e kalacak biçimde
 
 Son yeşil olan değil, sonuncusu sayılır: başarısız olmuş ya da kısa kesilmiş bir soak'un ötesine, ondan öncekine bakılmaz; öldürülmüş olan da başladığı andan beri, soak'suz olarak oradadır.
 
-Gecenin soak'unun bir eksiği varsa tarama soak'u kendisi yapar.
+O soak'un bir eksiği varsa tarama soak'u kendisi yapar.
 
-Kanıt, gecenin commit'ini, zamanını ve sayılarını `night` altında adlandırır; tag'in denetimi bunların hepsini yeniden sorar, bu Mac'te daha sonraki bir gecenin kırmızı olup olmadığını da; reddettiğini tek bir `--rerun soak` düzeltir.
+Kanıt onun commit'ini, zamanını ve sayılarını `night` altında adlandırır; tag'in denetimi bunların hepsini yeniden sorar, bu Mac'te daha sonraki bir soak'un kırmızı olup olmadığını da; reddettiğini tek bir `--rerun soak` düzeltir.
 
 Yükseltilmiş bir sürüm numarası başka bir üründür, çünkü yayımlanan şey sürümünü adlandırır: numarayı, soak'unu sürümün alacağı geceden önce yükseltip commit edin.
 

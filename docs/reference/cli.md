@@ -100,7 +100,7 @@ This is what `appdyno <command> --help` prints. `[]` may be left out, and `...` 
 
 ```text
 appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
-appdyno install [--yes] [--dry-run] [--remove]
+appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
 appdyno devices [--cloud words]

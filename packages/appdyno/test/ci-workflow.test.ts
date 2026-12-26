@@ -193,7 +193,7 @@ describe('the lint and the types', () => {
     expect(macs.map(([name, job]) => [name, ran(job)])).toEqual(macs.map(([name]) => [name, []]));
   });
 
-  it("run on Linux on each Node of the check's, as eslint runs on the one a contributor has", () => {
+  it("run on Linux on each Node of the check's, as oxlint starts on the one a contributor has", () => {
     const nodes = must(
       /^ {8}node: \[(.+)\]$/m.exec(must(jobs.check, 'the check'))?.[1],
       'its Nodes',

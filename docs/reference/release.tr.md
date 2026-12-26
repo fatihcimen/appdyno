@@ -52,7 +52,7 @@ Hiçbir seri numarasını ve bu Mac'in hiçbir yolunu adlandırmaz.
 
 Cihazın modeli ve OS'u ilk adımdan önce, cihaz yanıt verirken okunur ve çalıştırmanın kaydında saklanır; böylece sondan önce ölen bir cihaz yine olduğu gibi adlandırılır ve onun üzerindeki bir `--rerun` taramasını bulur.
 
-Başka bir cihazın çalıştırması ona eklenir: aynı commit'te ya da o zamandan beri yalnızca `docs/`, `site/`, changelog'lar ve README'lerde değişiklik olan daha sonraki bir commit'te, bir tag'in denetiminin okuduğu gibi; aynı cihazın yeniden çalıştırması onun yerini alır; başka herhangi bir değişiklik içeren bir commit'teki çalıştırma ise dosyayı baştan başlatır. Her çalıştırma üzerinde çalıştığı commit'i, dosya da bunların en eskisini adlandırır.
+Başka bir cihazın çalıştırması ona eklenir: aynı commit'te ya da aynı [ürünün](#cihazları-yeniden-çalıştıran-nedir) daha sonraki bir commit'inde. Aynı cihazın yeniden çalıştırması onun yerini alır, başka bir ürünün commit'indeki çalıştırma ise dosyayı baştan başlatır. Her çalıştırma üzerinde çalıştığı commit'i, dosya da bunların en eskisini adlandırır.
 
 `node packages/appdyno/scripts/release-evidence.mjs show` onu bir sayfa olarak yazdırır.
 
@@ -64,13 +64,19 @@ Bir çalıştırmanın kaydı commit'inin tamamını ve ağacının commit edild
 
 Cihazlardan önceki kendi adımlarından biri başarısız olursa tarama orada, cihaz suite'lerinden önce, 1 çıkış koduyla durur: çalıştırmanın kaydı bunu `stopped` içinde söyler ve kanıta hiçbir şey yazılmaz, çünkü orada bir cihazın çalıştırması öncekinin yerini alır.
 
-Cihazlardan önceki başarısız bir adım böyle yeniden çalıştırılmaz: yalın bir `scripts/ci.sh` aynı commit'te ya da o zamandan beri yalnızca belgeleri değişmiş olan daha sonraki bir commit'te geçtikten sonra, `node packages/appdyno/scripts/release-evidence.mjs regate` o çalıştırmayı kanıtta her taramanın kendi adımlarının yerine adlandırır.
+Cihazlardan önceki başarısız bir adım `--rerun` ile yeniden çalıştırılmaz. Yalın bir `scripts/ci.sh` aynı commit'te ya da o zamandan beri yalnızca belgeleri değişmiş olan daha sonraki bir commit'te geçtikten sonra, `node packages/appdyno/scripts/release-evidence.mjs regate` o çalıştırmayı kanıtta her taramanın kendi adımlarının yerine adlandırır.
 
 ### Başarısız olan bir suite, yeniden
 
-Suite'lerini çalıştırmış bir tarama, yayımın denetimi onu reddedecek olsa da yazılır, bir `--rerun` onu düzeltebilsin diye.
+Suite'lerini çalıştırmış bir tarama, yayımın denetimi onu reddedecek olsa da yazılır, bir `--rerun` onu düzeltebilsin diye. Kaydı başka bir commit'i ya da yolda değişmiş bir ağacı adlandıran bir tarama yazılmaz; öyle bir yeniden çalıştırma da yazılmaz.
 
-Onunla birlikte `--rerun <suite>`, o cihazın taramasının başarısız olduğu tek bir suite'i, ya da soak'u için `soak`'u, taramanın suite'lerinden önce yerine koyduklarıyla birlikte tek başına çalıştırır ve sonucu, üzerinde çalıştığı commit'le birlikte taramanın kendi sonucunun yanına yazar: suite başına bir kez, geçmemiş olan için, taramanın commit'inde ya da o zamandan beri yalnızca belgeleri değişmiş olan daha sonraki bir commit'te.
+Onunla birlikte `--rerun <suite>`, tek bir suite'i, taramanın suite'lerinden önce yerine koyduklarıyla birlikte tek başına çalıştırır ve sonucu, üzerinde çalıştığı commit'le birlikte taramanın kendi sonucunun yanına yazar. Şunları alır:
+
+- o cihazın taramasında başarısız olan bir suite
+- dosyası o zamandan beri değişen ya da o zamandan beri yazılan bir suite
+- soak'u için `soak`
+
+Bunu suite ve dosyasının her hali başına bir kez yapar; taramanın commit'inde ya da aynı ürünün daha sonraki bir commit'inde. `.ci/runs` içinde cihazlardan önceki adımların son çalıştırması o commit'in değilse, önce onları taramanın yaptığı gibi çalıştırır ve kanıt onları adlandırır: o sırada derlenmiş olan başka bir commit'inki olabilir.
 
 ### Lint, tipler ve birim testleri, GitHub'da bir kez
 
@@ -90,13 +96,38 @@ Bu yüzden sürümün dalını gönderin ve o çalıştırmayı taramadan önce 
 
 Merge'leri olmadan yeniden yazılan bir geçmiş her dosyayı olduğu gibi, ama kendi commit'lerinde tutar; bunun için cihazların yeniden çalışması gerekmez. Bu yüzden her çalıştırma, her yeniden çalıştırma ve kapıların her çalıştırması commit'inin yanında `tree` değerini de adlandırır: o commit'in, bir çalıştırmadan sonra değişebilecek olanlar (`docs/`, `site/`, changelog'lar ve README'ler) dışındaki her dosyasının yolu, kipi ve içeriği üzerinden tek bir hash.
 
-Tag'in commit'i de ondan önceki bir commit de olmayan bir commit, iki hash aynıysa onun yerini tutar: denetim, sonraki taramanın kapıları, yeniden çalıştırma ve öteki cihazın çalıştırması için aynı biçimde.
+Tag'in commit'i de ondan önceki bir commit de olmayan bir commit, iki hash aynıysa onun yerini tutar: denetim, sonraki taramanın kapıları, yeniden çalıştırma ve öteki cihazın çalıştırması için aynı biçimde. O içerik tag'in commit'inin kendi çizgisinde daha geride duruyorsa, o zamandan beri neyin değiştiği, tag'inkinden önceki bir commit'te olduğu gibi oradan okunur.
 
 Hash git'ten alınır; dosyadan yalnızca git'te o commit yoksa alınır, yeri değiştirilmiş bir commit'in hiç gönderilmediği GitHub'da olduğu gibi.
 
 Bir kaynağın, testin, betiğin, workflow'un ya da lockfile'ın tek bir baytı başka bir hash verir; fazla, eksik ya da adı değişmiş bir dosya da öyle: o zaman cihazlar yeniden çalışır.
 
 Bundan önceki, `tree` içermeyen kanıt yalnızca kendi commit çizgisinin yerini tutar.
+
+## Cihazları yeniden çalıştıran nedir
+
+Bir cihazın taraması ve soak'u bir ürünündür ve aynı ürünün daha sonraki her commit'inde geçerlidir.
+
+Şu dosyalar ürünün parçası değildir:
+
+- `docs/`, `site/`, changelog'lar ve README'ler, bir de `.github/`
+- `packages/*/test/` içindeki birim testleri
+- kanıtı değerlendirenler, `packages/appdyno/scripts/release-evidence*.mjs`
+- tek tek her cihaz testi
+
+Başka her dosya parçasıdır, birinin değişmesi kanıtı baştan başlatır. `scripts/`, lockfile ve yapılandırmalar, `docs/examples/`, `docs/images/social.png`, `soak.test.ts`, `soak-mcp.test.ts` ve cihaz testlerinin ortak dosyaları da buna girer.
+
+### Değişen bir cihaz testi
+
+Taramadan sonra değişen ya da yazılan bir cihaz testi, onu alan her cihazda `--rerun <suite>` ile tek başına çalıştırılır; denetim, o geçene kadar çalıştırmayı reddeder: bir testin düzeltilmesi bir testtir, bir tarama değil.
+
+Dosyasının her hali için böyle bir çalıştırması vardır, başarısız bir suite'in tek yeniden çalıştırması olduğu gibi; meşgul makinenin ertelediği çalıştırma hiçbir şey ölçmemiştir ve sayılmaz.
+
+Suite, dosyası değişmeden önce başarısız olduysa, tek başına çalıştırması başarısız olan çalıştırmadan daha çok test atlayamaz; yoksa bir kelimenin değişmesi, hiçbir şeyin yeniden çalıştırmadığı bir testi temize çıkarırdı.
+
+### Cihazlardan önceki adımlar, yeni bir commit'te
+
+Cihazlardan önceki adımlar, belgeler dışındaki her değişikliğe bağlı tutulur, çünkü `lint`, `typecheck` ve `unit` bu dosyaların hepsini okur: cihaz verilmeden `scripts/ci.sh --release-evidence` onları yeni commit'te, GitHub'ınkileri bir taramadaki gibi ona bırakarak çalıştırır, `node packages/appdyno/scripts/release-evidence.mjs regate` de o çalıştırmayı kanıtta adlandırır.
 
 ## Denetim ne ister
 
@@ -130,11 +161,13 @@ Cihazlardan önceki adımlar taramanın kendisinindir ya da adlandırdığı ça
 
 Başarısız olan bir suite ya da bir soak, tek yeniden çalıştırması sonradan geçtiyse geçer; bir suite'in yeniden çalıştırması, taramasında geçen ve başarısız olan test sayısı kadar test geçmiş olmalıdır, çünkü orada atlanan bir test başarı değildir: iki sonuç da dosyada ve sayfadadır, ve bir suite'in ikinci bir yeniden çalıştırması reddedilir.
 
+Dosyası taramasından sonra değişen bir suite, dosyanın şimdiki haliyle tek başına çalıştırılmasıyla geçer.
+
 ### Ne kadar eski, hangi commit'in
 
 Hepsi denetimin kendisinin çalıştığı andan önceki 7 gün içinde çalıştırılmıştır; ölçü commit'in tarihi değil, saattir: tag, iki çalıştırmadan eskisinin ardından 7 gün içinde push edilir, ve bundan sonra yeniden çalıştırılan bir sürüm job'ı, cihazlar yeniden çalıştırılana kadar reddedilir.
 
-Her çalıştırma ve her yeniden çalıştırma kendi commit'ine göre böyle tutulur: tag'lenen commit'te ya da o zamandan beri yalnızca `docs/`, `site/`, changelog'lar ve README'lerde değişiklik olan daha önceki bir commit'te yapılmıştır; bu yüzden iki tarama böyle iki ayrı commit'e ait olabilir, örneğin ilkinin kanıtı ikincisi çalışmadan önce commit edildiğinde.
+Her çalıştırma ve her yeniden çalıştırma kendi commit'ine göre böyle tutulur: tag'lenen commit'te ya da aynı ürünün daha önceki bir commit'inde yapılmıştır; bu yüzden iki tarama böyle iki ayrı commit'e ait olabilir, örneğin ilkinin kanıtı ikincisi çalışmadan önce commit edildiğinde.
 
 `docs/` içinden, bir cihaz suite'inin okuduğu şey kod sayılır: `docs/examples/` ve `docs/images/social.png`.
 
@@ -151,7 +184,7 @@ Bir tag yayımlar, başka hiçbir şey yayımlamaz. `.github/workflows/release.y
 5. Sürüm notları, geri alınamayan her şeyden önce yazılır.
 6. Disk imajı ve masaüstü eklentisi birer derleme provenance'ı alır.
 7. `npm publish --provenance --access public`.
-8. GitHub sürümü yapılır, sonra cask [Homebrew tap'ine](#homebrew-tapi) gider.
+8. GitHub sürümü yapılır, sonra cask [Homebrew tap'ine](#homebrew-tapi), sürüm de [MCP kayıt defterine](#mcp-kayıt-defteri) gider.
 
 Sonraki bir adım başarısız olduktan sonra yeniden çalıştırılan bir çalışma sürümü npm'de bulur ve GitHub sürümüne geçer.
 
@@ -180,6 +213,12 @@ Sürüm herkese açık olunca `tap` job'ı onun cask'ını Homebrew tap'ine, [fa
 O cask'ı zaten tutan bir tap olduğu gibi bırakılır, böylece push'u başarısız olduğunda job tek başına yeniden çalıştırılabilir.
 
 Bir prova cask'ı kendi çalışmasından alır, onu aynı şekilde kendi `SHA256SUMS`'ına bağlı tutar ve bir tag'in ne yazacağını yazdırır; hiçbir şey push edilmez.
+
+### MCP kayıt defteri
+
+Tap'in yanında `registry` job'ı sürümü resmî MCP kayıt defterine `scripts/mcp-registry.sh` ile yazar: npm paketi sunana kadar bekler, bu 1.6.1'de 8 dakika sürdü, ve `server.json`'ı bir token'la değil, GitHub'ın çalışmaya verdiği kimlikle, deponun kendisi olarak yayımlar.
+
+Kayıt defterinde zaten bulunan bir sürüm olduğu gibi bırakılır, böylece job tek başına yeniden çalıştırılabilir. Bir prova bir tag'in ne yayımlayacağını yazdırır. Bu daha önce elle yapılıyordu ve 1.6.1 atlanmıştı.
 
 ### checks job'ı neye bakar
 

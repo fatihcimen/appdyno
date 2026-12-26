@@ -109,7 +109,7 @@ Model kullanımı harcar ve bir görevin tek çalıştırması tek bir gözlemdi
 
 ## Kod nereye aittir
 
-- **`packages/core`**, iki sürücünün de yaptığını tutar. `protocol`'ü içe aktarabilir, başka hiçbir şeyi değil; `driver-android` ve `driver-apple` de birbirini hiçbir zaman içe aktarmaz. Her paketin kuralı `boundaries.test.ts` içindedir. Bir paketin testleri de aynı kurala uyar, o testin adıyla saydığı birkaçı dışında.
+- **`packages/core`**, iki sürücünün de yaptığını tutar. `protocol`'ü içe aktarabilir, başka hiçbir şeyi değil; `driver-android`, `driver-apple` ve `driver-cloud` da birbirini hiçbir zaman içe aktarmaz. Her paketin kuralı `boundaries.test.ts` içindedir. Bir paketin testleri de aynı kurala uyar, o testin adıyla saydığı birkaçı dışında.
 - **`packages/ops`** bir istemcinin çağırdığıdır, `packages/hub` ise onun üstünde hub'ın ve bir pencerenin denetleyicisi. Hub'ın `ops`'tan aldığı, `ops`'un `index.ts`'inde dışarı verdiğidir.
 - **`ios/RunnerCore`**, iOS runner'ının cihaz olmadan verdiği kararları tutar. Android ajanınınkiler, içinde framework olmayan, birim testinin ulaştığı kendine ait bir sınıftadır.
 

@@ -56,7 +56,7 @@ Without a device:
 | step                    | what it runs                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------- |
 | install                 | `pnpm install --frozen-lockfile`                                              |
-| format, lint, typecheck | prettier, eslint, tsc                                                         |
+| format, lint, typecheck | prettier, oxlint, tsc                                                         |
 | lint-native             | the native linters, `scripts/lint-native.sh`                                  |
 | unit                    | vitest, with `--maxWorkers=2`                                                 |
 | agent                   | Gradle: the agent and its unit tests, the network probe, the two fixture apps |
@@ -198,7 +198,9 @@ What was seen of each, and what is only inferred:
 - `proxy`, "takes a host whose client refuses its certificate by its host from then on": the refusal is taken for a connection ended after its TLS handshake with no request, not for one that did not accept appdyno's certificate. Inferred: 26.04's curl and OpenSSL end a refused handshake without the alert this reads.
 - `proxy`, "says a connection the app ended after its handshake with no request": two such connections are counted where one was made. Inferred: the same cause.
 
-`linux-unit` runs lint, types, the unit suite and the build there, as a person who drives Android from Linux has them. Lint and types run there alone, on Node 26 and then on Node 22, and on no Mac: they say the same on both, and took 7 of the 28 minutes `main` and a release wait for `check`.
+`linux-unit` runs lint, types, the unit suite and the build there, as a person who drives Android from Linux has them.
+
+Lint and types run there alone, on Node 26 and then on Node 22, and on no Mac: they say the same on both, and took 7 of the 28 minutes `main` and a release wait for `check`.
 
 ### The Android smoke
 
@@ -314,15 +316,22 @@ What the run found is in the changelog: 1.4.2's runner went from 374 to 1476 MB 
 
 It is refused as a sweep is, on a tree with a change not committed, with an `APPDYNO_` variable of the caller's, on a nearly full disk, beside another run or on a busy host.
 
-It keeps what it made in `~/.appdyno-ci/soaks`, one file a night, where a release's sweep in any checkout of this Mac finds it: the device, the commit, whether the tree was as committed, and the soak's and the server's numbers.
+It keeps what it made in `~/.appdyno-ci/soaks`, one file a soak, where a release's sweep in any checkout of this Mac finds it: the device, the commit, whether the tree was as committed, and the soak's and the server's numbers.
 
-A release's sweep then takes the last night's soak in place of its own, some 50 minutes a device, where that one has all of this: the same model and OS; the same product files, which are all but the docs, the site, the changelogs, the READMEs, `.github/` and the tests other than the soak's own; a tree as committed; half an hour and 20 minutes at the rates a release is held to; and less than 2 days since it began, 12 hours of them left for the sweep and the tag.
+A sweep that soaks for itself keeps its own there too, as it ends and not with the sweep, and so does `--rerun soak`: a sweep made again of the same product soaks no second time.
+
+A release's sweep then takes the last soak kept in place of its own, some 50 minutes a device, if it has all of this:
+
+- the same model and OS
+- the same [product](release.md#what-makes-the-devices-run-again), from a tree as committed
+- half an hour and 20 minutes, at the rates a release is held to
+- less than 2 days since it began, 24 hours of them left for the sweep and the tag
 
 The last one counts and not the last green one: a soak that failed, or was cut short, is not looked past for the one before it, and one that was killed is there from its beginning, with no soak.
 
-Where the night's soak lacks anything, the sweep soaks for itself.
+Where that soak lacks anything, the sweep soaks for itself.
 
-The evidence names the night's commit, time and numbers under `night`, and the tag's check asks all of it again, on this Mac also whether a later night was red; what it refuses, one `--rerun soak` mends.
+The evidence names its commit, time and numbers under `night`, and the tag's check asks all of it again, on this Mac also whether a later soak was red; what it refuses, one `--rerun soak` mends.
 
 A version raised is another product, as what ships names its version: raise it, and commit it, before the night whose soak the release is to take.
 

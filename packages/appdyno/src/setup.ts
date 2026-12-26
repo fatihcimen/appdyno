@@ -23,7 +23,8 @@ import {
   installTools,
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
-import { offeredBy, offeredLines } from '@appdyno/ops';
+import { checkLine, offeredBy, offeredLines } from '@appdyno/ops';
+import { checkClients } from './client-check.js';
 import { COMMANDS, usage } from './usage.js';
 
 const out = (line: string) => console.log(line);

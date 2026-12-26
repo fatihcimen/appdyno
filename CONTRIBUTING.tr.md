@@ -92,49 +92,9 @@ Commit başına tek değişiklik. Konu, en fazla 72 karakterlik tek bir satırd�
 type(scope): what changed
 ```
 
-`ios/` değiştiğinde `node packages/appdyno/dist/main.js ios build` checkout'un runner'larını, simulator'ınkini ve iPhone'unkini yeniden derler; daha önce derlenmiş birini alan bir oturum da bunu yanıtında, onu derleyen satırla söyler. Bir sunucu yeni bir build'i runner'ını bir sonraki başlatışında alır.
-
-Yalnızca elinizdeki cihazın değişkenini ayarlayın: bir emulator ya da Android telefon için `APPDYNO_ANDROID_SERIAL`, bir simulator için `APPDYNO_IOS_UDID`, bir iPhone için `APPDYNO_IPHONE_UDID`; sonuncusu [Araçlar](docs/guides/android-phone.tr.md#kurmak) sayfasındaki imzalama değişkenlerini de ister. `APPDYNO_WATCH_UDID`, fixture'ın saat uygulamasını `ios/FixtureWatch`'tan kendisi derleyen `apple-watch.test.ts`'e bir Apple Watch simulator'ı adlandırır. Cihazı adlandırılmamış bir suite atlanır. `pnpm test:device device-tests/android.test.ts` tek bir dosyayı çalıştırır. iOS derlemesi runner'ı ve her simulator suite'inin kurduğu fixture uygulamasını yapar. Fixture'ın, `measure-wrap.test.ts` suite'inin appdyno olmayan bir runner olarak çalıştırdığı kendi test case'leri Android'de test APK'sı, iOS'ta ise o suite'in derlediği `ios/FixtureTests`'tir. Bkz. `vitest.device.config.ts` ve hangi suite'in nerede çalıştığını da söyleyen [CI başvurusu](docs/reference/ci.tr.md); `scripts/ci.sh` her kontrolü yerelde çalıştırır ve sonuçları kaydeder.
-
-Bir suite bir cihazı kullanmadan önce hub'ı, yani `appdyno hub`'ın ve Mac uygulamasının penceresini kapatın. Bir suite durumunu kendi klasöründe (`APPDYNO_STATE_DIR`), hub ise varsayılan klasörde tutar; bu yüzden hiçbiri diğerinin token'ını okuyamaz ve bir cihazda aynı anda tek bir ajan çalışır: ikinci gelen `AGENT_CONFLICT` ile durur. Açık bir hub ayrıca çalışan her emulator'ı ve simulator'ı kendiliğinden alır; bir suite'in cihazını da iki bağlantısı arasında alabilir.
-
-### Bir görevin bir ajana maliyeti
-
-İki betik, bir ajanın bir görevi bitirmek için ne ödediğini çağrı sayısı ve okuması gereken metin olarak ölçer. Bir yanıtı, bir ipucunu, bir aracın açıklamasını ya da sunucunun yönergelerini değiştirmeden önce ve sonra çalıştırın.
-
-`node scripts/efficiency.mjs` cihaz istemez. Bu süreçteki bir istemci, test fixture'ları arasında kayıtlı ekranlarda on bir görevi, sunucunun kendi sözlerini izleyen bir okuyucunun yapacağı gibi yapar: ekranı yönergelerin söylediği ya da bir yanıtın göstermediği yerde okur, bilinen işlemleri ancak yönergeler öyle diyorsa tek çağrıda gönderir, bir crash'in raporunu ya da logunu bir ipucu oraya yolluyorsa ister. Her görevin çağrılarını ve yanıtlarının karakter sayısını, metin ve yapılandırılmış içerik olarak, ayrıca kataloğun, yönergelerin ve birkaç tekil yanıtın boyutunu yazdırır; `--answers` her yanıtın tamamını ekler. Aynı görevler bir birim testidir, `packages/ops/test/efficiency`; her görevi çağrı sayısına bağlar, böylece bir göreve bir çağrı daha ödeten değişiklik `pnpm test`'i başarısız kılar.
-
-`pnpm build && node scripts/bench.mjs <simulator id>` beş görevi gerçek bir modelle, her birini bir kez, bir MCP istemcisinin yazdırma kipindeki komut satırı üzerinden (`claude -p`, oturum açılmış) fixture kurulu bir simulator'da yapar: bir formu doldurup göndermek, sepete üç ürün koymak, simulator'ın Ayarlar uygulamasında bir ayarı bulup değiştirmek, uygulamayı çökertip nedenini log satırıyla söylemek, bir flow kaydedip yeniden oynatmak. İstemciye yalnızca bu çalışma kopyasının sunucusu verilir; her görevin geride bıraktığı, modelin sözünden alınmaz, sonradan cihaza sorulur. Her görev için yapılıp yapılmadığını, çağrıları, modele verilen yanıtların karakter sayısını, giren ve çıkan token'ları, turları ve süreyi yazdırır. `--android <serial>`, o emulator ve simulator üzerinde, ikisinde de fixture kurulu, ikisini de kullanabilen bir sunucuyla iki görev ekler: iki ekran arasında neyin farklı olduğu, bir kişinin soracağı gibi, ve aynısı, `use_device` ile bir seferde bir cihazda sorularak. `--tasks login,crash` bazılarını çalıştırır, `--model` modeli adlandırır, `--out` satırları JSON olarak, `--keep <dir>` her çalıştırmanın akışını yazar. Model kullanımı harcar, görev başına en çok `--budget` dolar (verilmezse 2); bir görevin tek çalıştırması tek bir gözlemdir: bir model aynı adımları iki kez atmaz.
-
-## İç değişkenler
-
-Bir kişinin ayarlayabilecekleri [CLI başvurusunda](docs/reference/cli.tr.md#sunucu-seçenekleri) ve onun yönlendirdiği sayfalardadır. Aşağıdaki değişkenler iç değişkenlerdir: appdyno'nun süreçlerinden biri onları bir başkasına verir ya da bir test ayarlar. Başka hiçbir şey onları ayarlamamalıdır ve herhangi biri değişebilir. `packages/appdyno/test/environment.test.ts`, TypeScript kaynaklarındaki her `APPDYNO_` adını belgelere ya da bu tabloya bağlı tutar.
-
-| değişken                     | ayarlayan                                     | ne için                                                                                                              |
-| ---------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `APPDYNO_HELPERS`            | Mac uygulamasının `appdyno` komutu            | uygulamanın hazır derlenmiş görüntüleyicisinin ve yardımcılarının yeri: ilk kullanımda hiçbir şey derlenmez          |
-| `APPDYNO_DEFAULTS`           | `scripts/check-app.mjs` ve testler            | uygulama ve pencereleri için koşunun kendi tercih alanı: kişinin tercihleri olduğu gibi kalır                        |
-| `APPDYNO_VERSION`            | her `appdyno` komutu, pencereleri için        | bir pencerenin Hakkında'sının söylediği sürüm: npm paketinden çalışan görüntüleyicinin okuyacağı bir bundle'ı yoktur |
-| `APPDYNO_NATIVE_DIR`         | testler ve `build-helpers.mjs`                | görüntüleyicinin ve yardımcıların `~/Library/Caches/appdyno/native` yerine derlendiği yer                            |
-| `APPDYNO_RUNNER_URL`         | testler                                       | simulator runner'ının zip'inin, sürümün sayfası yerine istendiği yer: sha256'sı yine paketinkidir                    |
-| `APPDYNO_HELD_BY_HUB`        | hub, çalıştırdığı bir komut için              | komut hub ile birlikte biter                                                                                         |
-| `APPDYNO_FORM_ALLOW_DEVICES` | masaüstü eklentisinin manifest dosyası        | kurulum formunun `--allow-devices` alanı: boş bırakılırsa liste yoktur                                               |
-| `APPDYNO_FORM_ALLOW_APPS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-apps` için                                                                                          |
-| `APPDYNO_FORM_ALLOW_URLS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-urls` için                                                                                          |
-| `APPDYNO_FORM_ALLOW_WRITE`   | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-write` için: aralarında iki nokta olan klasörler, ev klasörü için `~`                               |
-| `APPDYNO_FORM_TOOLSETS`      | masaüstü eklentisinin manifest dosyası        | aynısı, `--toolsets` için: aralarında virgül olan araç grupları                                                      |
-| `APPDYNO_PROBE_OUT`          | kare probe'unun başlatılışı, uygulama için    | uygulamadaki probe'un karelerini yazdığı dosya                                                                       |
-| `APPDYNO_VIEW_SOCKET`        | görünüm probe'unun başlatılışı, uygulama için | uygulamadaki probe'un yanıt verdiği soket                                                                            |
-| `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`               | bir Android kaydının parçası, yoksa 180 sn; böylece uzun bir kaydın testi kısa sürer                                 |
-| `APPDYNO_VIEWER_NO_CLICKS`   | `viewer-self-test.test.ts`                    | tıklama gönderemeyen bir görüntüleyici, yalnızca öz testin derlemesinde: tıklayan denetimler nedeniyle atlanır       |
-
-## Modüller
-
-`packages/` altındaki her paket yalnızca kendi kuralının izin verdiği paketleri içe aktarabilir. Örneğin `core` `protocol`'ü içe aktarabilir, başka hiçbir şeyi değil; `driver-android`, `driver-apple` ve `driver-cloud` da birbirini hiçbir zaman içe aktarmaz. Kurallar ve onları uygulayan test `packages/appdyno/test/boundaries.test.ts` içindedir. Bir paketin testleri de aynı kurala uyar; yalnızca o testin adıyla saydığı birkaçı dışında. Mimari gerektiriyorsa kuralı orada değiştirin, etrafından dolaşmayın.
-
-`packages/appdyno/test/structure.test.ts`, `packages/*/src` içindeki her dosyayı ve bizim yazdığımız her `.kt`, `.java`, `.swift`, `.m` ve `.h` dosyasını 450 satıra, bir paketin `test`'indeki ya da `device-tests`'teki her test dosyasını da 800 satıra bağlı tutar; testin bir gerekçeyle adını verdiği dosyalar dışında. Kaynaklarda iki kez geçen 8 satırlık bir diziyi de reddeder. İki sürücünün de yaptığı şey `core`'a aittir; iOS runner'ının cihaz olmadan verdiği kararlar `ios/RunnerCore`'a, Android ajanınınkiler ise içinde framework olmayan, birim testinin ulaştığı kendine ait bir sınıfa.
-
-`packages/appdyno/test/function-size.test.ts` aynısını bir TypeScript fonksiyonu için 200 satırda yapar ve içindeki bir closure'ı da ayrıca sayar: bir dosyanın sınırı, bir sınıf kadar durum tutan tek bir closure'ı hiç görmez. Sınırı aşanların her biri, neyinin uzun olduğuyla birlikte adıyla anılır.
+- `type`; `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci` ya da `chore`'dur. Kapsam isteğe bağlıdır, `fix(ios): ...` gibi.
+- Nedeni ve okurun bunun ötesinde gereksindiği, boş bir satırdan sonra gövdeye girer.
+- `git log` içindeki eski konular daha uzundur. Yenilerini buna göre yazın.
 
 ## Değişiklik günlüğü
 

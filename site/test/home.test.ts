@@ -26,7 +26,7 @@ test('the home page says the same things in each language, and nothing in either
   for (const lang of LANGS) assert.deepEqual(empty(home[lang], lang), []);
 });
 
-test('the first screen says what the example proves, as its own files have it', () => {
+test('the home page says what the example proves, as its own files have it', () => {
   const readme = readFileSync(
     new URL('../../docs/examples/shop/README.md', import.meta.url),
     'utf8',
@@ -37,11 +37,10 @@ test('the first screen says what the example proves, as its own files have it', 
   const bag = CATALOG.find((p) => p.name === 'Coffee beans')?.cents ?? 0;
   const paid = `$${(Math.round((3 * bag * 95) / 100) / 100).toFixed(2)}`;
   for (const lang of LANGS) {
-    const { sub, broke, fixed } = home[lang].hero;
-    assert.ok(sub.includes(cause) && sub.includes(paid), `${lang}: ${sub}`);
-    assert.equal(broke.proof, cause);
-    assert.equal(fixed.proof, `Order placed: ${paid}`);
-    assert.equal(home[lang].loop.placed, fixed.proof);
+    const { loop, keep } = home[lang];
+    assert.ok(loop.cause.startsWith(cause), `${lang}: ${loop.cause}`);
+    assert.equal(keep.placed, `Order placed: ${paid}`);
+    assert.ok(keep.after.includes(paid), `${lang}: ${keep.after}`);
   }
 });
 

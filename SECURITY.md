@@ -16,14 +16,15 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 
 ## In short
 
-- A release: the package asks the npm registry only while you run `appdyno update`. The Mac app asks this repository's releases when it opens and once a day, unless Check for Updates Automatically is off, and installs nothing until you say so. The MCP server never does.
-- adb, from Google, only when you accept Google's terms: in the app's menu bar, or with `appdyno tools install adb --accept-license`.
-- An Android emulator and a system image, from Google, only when a person says yes to Google's terms, as `manage_simulator` `create` with `name: android` or the hub's New Emulator… asks on a Mac with Apple silicon that has no emulator or no image. Each zip comes from `dl.google.com` and is checked before it is unpacked, into appdyno's own tools folder: the emulator and the image the package names by the sha256 it pins and the sha1 Google's repository lists, and an image chosen from Google's list by the sha1 that list gives, read over HTTPS at the time, whose name must be plain folder names.
-- Google's bundletool, pinned to 1.18.3, which turns an Android App Bundle into the APKs a device takes. The first time `manage_app install` is given an `.aab` or an `.apks` and this Mac has none, nor does `APPDYNO_BUNDLETOOL` name one, the person is asked, then it is fetched once from Google's release on GitHub, checked by its sha256, into appdyno's own tools folder; with no yes nothing is fetched. `appdyno tools install bundletool` fetches it ahead. It runs on this Mac's own Java and reads the device by appdyno's adb, by its serial alone.
-- Perfetto's trace processor, pinned to v60.0, which reads Android's traces. The first time an Android trace needs it, and neither the app carries one nor `APPDYNO_TRACE_PROCESSOR` names one, it is fetched once from Google's release of it on GitHub, and checked by its sha256. Besides the Mac app's look for a release, this and the simulator's helper are the files that come by themselves.
-- appdyno's helper for an iOS simulator, which each release builds and attaches to its page on GitHub. The first time a simulator needs it and this Mac has none, it is fetched once from `github.com/fatihcimen/appdyno/releases`, under 1 MB, and used only if its sha256 is the one the package carries; otherwise it is built here from the sources in the package. The request is a download of a public file and sends nothing of yours: GitHub sees the address it comes from, and the release and the helper's sources in the file's name. `--no-fetch` on the server or on `appdyno ios build`, or `APPDYNO_NO_FETCH=1`, turns it off.
-- A `send_push` by Apple's or Google's service, once a person has set that service up with `appdyno push setup`, goes to that service, signed with the key given for it. The payload and the device's push token leave this Mac then, and at no other time.
-- A phone of BrowserStack or TestMu, once a person has set that service's keys and named one of its phones: the build they give for it goes to that company, and what is typed and shown there is on its phone. See [below](#a-phone-in-the-cloud).
+| you ask                               | the answer                                                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Does anything of mine leave this Mac? | not unless you set it up. There is no telemetry, and no service of ours                                           |
+| Can something connect to it?          | not by default. The server speaks over stdio to the client that started it, and opens no port                     |
+| What can a model do with it?          | what a person holding the device can: read the screen, tap, type, open apps and links, read an app's logs         |
+| What does it ask me first?            | whatever loses data, acts on the device's power, places a call, or runs a project's own scripts                   |
+| Can the model say yes for me?         | no. Nothing a tool call carries stands for a yes                                                                  |
+| What does it never do?                | restart, reset or erase a device, or delete a simulator                                                           |
+| How do I hold it tighter?             | with lists of the devices, apps and links it may touch, and with [`--locked`](#--locked) where nobody is watching |
 
 **Use a test device and test accounts.** Do not point the server at a device that holds real data: what the screen shows, the model sees.
 
@@ -44,6 +45,8 @@ A client that runs `npx -y appdyno` has npx ask the npm registry at each start. 
 
 `send_push` can go through Apple's or Google's own service, once you have set it up with `appdyno push setup`. The push and the device's push token leave this Mac then, and at no other time.
 
+A phone of BrowserStack or TestMu is used only once a person has set that service's keys and named one of its phones. The build given for it goes to that company, and what is typed and shown there is on its phone: see [A phone in the cloud](docs/reference/security-details.md#a-phone-in-the-cloud).
+
 ## What you can limit
 
 You give these where the server is registered. No tool call can change them.
@@ -61,7 +64,7 @@ You give these where the server is registered. No tool call can change them.
 
 **Files.** A tool reads and writes files only in the folder the server runs in, in appdyno's own folders for what tools make, and in the folders you add with `--allow-write`. Any other path is refused `POLICY_DENIED`, also where a link leads out of those folders.
 
-`--locked` is the setting for a server nobody watches: a CI job, or a Mac that several people use. It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and refuses to start with `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` or `--allow-write`, by flag, variable or the install form alike. Then:
+**Secrets.** They are hidden in text alone. A screenshot and a video show the screen as it was, and the answer says so where you have listed secrets.
 
 **Requests.** What a network capture shows is cleaned with nothing listed: credentials by their name, and tokens, card numbers and e-mail addresses by their look. See [What is hidden](docs/reference/network.md#what-is-hidden).
 
@@ -71,7 +74,7 @@ You give these where the server is registered. No tool call can change them.
 
 For a server nobody watches: a CI job, or a Mac several people use. What loses data is refused before anything is asked, as a client may answer a question by itself with no person shown it.
 
-It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and not at all with `--allow-data-loss`, `--allow-power`, `--allow-build` or `--allow-write`. Then:
+It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and not at all with `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` or `--allow-write`. Then:
 
 - Everything on [the list of what asks first](docs/reference/tools.md#what-asks-the-person-first) is refused, and nobody is asked.
 - Nothing of a project's own runs on this Mac: no `manage_app build_and_run`, no `prepare` command of a flow, no `cleanup` command.
@@ -95,7 +98,7 @@ This is the main threat for a tool that an AI drives. A label, a log line, a web
 
 **What it cannot do:** none of this keeps a model from being misled by what it reads, and from acting on it with the tools it is allowed. So where the app, or the pages it shows, are not yours:
 
-- leave `--allow-data-loss`, `--allow-power` and `--allow-build` off
+- leave `--allow-data-loss`, `--allow-power`, `--allow-build` and `--allow-cloud` off
 - keep your client's own approval of each call on
 - use a test device and test accounts
 - on CI or a shared Mac, start it with [`--locked`](#--locked)
@@ -143,17 +146,7 @@ On Android the pairing is adb's own, and adb keeps it.
 
 `appdyno passcode set` and `set_device` `passcode` save a device's passcode in the login Keychain on a Mac, and in the secret service on Linux. It is never in a file, an environment variable or a flag.
 
-## A phone in the cloud
-
-BrowserStack and TestMu lend their own phones, over HTTPS at their addresses, to whoever has an account's keys: [the guide](docs/guides/cloud-phones.md).
-
-- **The keys.** A user name and an access key for each, read from the environment by the names each service gives them, sent to that service alone and written nowhere. An answer, a log, a report and an error show `•••` in their place. Whoever has them can use the account, so give them to a job as secrets.
-- **Who may use one.** A server that a model drives, only where the person who starts it gives `--allow-cloud`; `--locked` refuses it. `appdyno test` and a program take one by its name, which a person wrote. `--allow-devices` and `--allow-apps` hold there as anywhere, the build's id read before it is sent.
-- **What is sent.** The one file `manage_app install` or `appdyno test --install` names, said before it goes in a run and with its size after. It stays at the service for 30 days or more.
-- **What is seen.** The service films the session and keeps the film on its page. appdyno asks it to leave typed text out of its logs, which does not take it off the screen.
-- **When it ends.** As the work does, at a stop by a signal, after 4 minutes without a call, and by the service itself 5 minutes after a process that was killed.
-
-## A saved device passcode
+Nothing reads it back: answers, logs and reports show `•••`. It is typed only on that device's own lock screen, and three wrong in a row stop it until a person opens the device.
 
 A passcode you give an agent in chat stays in your client's transcript, which is not appdyno's. `appdyno passcode set` asks for it in a hidden prompt. More: [A saved device passcode](docs/reference/device-settings.md#a-saved-device-passcode).
 
