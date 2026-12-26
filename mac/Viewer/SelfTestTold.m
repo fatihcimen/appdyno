@@ -141,6 +141,49 @@ static void checkData(void) {
   MVCheck(@"data: and what it is told after them shows as ever", [[pane.rows valueForKey:@"title"] isEqual:@[@"Library"]], [[pane.rows valueForKey:@"title"] description]);
 }
 
+static void checkPerf(void) {
+  MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 900) target:NSNull.null];
+  NSDictionary *sample = @{@"at": @1,
+                           @"app": @"dev.app",
+                           @"fps": @58,
+                           @"framesDrawn": @58,
+                           @"jankyFrames": @2,
+                           @"cpuPercent": @12.5,
+                           @"memoryMb": @212,
+                           @"absent": @{@"networkInKbps": @"too slow to read each second here"}};
+  tellWrong(@"performance, a reading", pane, @[@{@"sample": sample}], ^(NSDictionary *message) {
+    [pane show:message];
+  });
+  double now = NSDate.date.timeIntervalSince1970 * 1000;
+  NSDictionary *kept = @{@"ok": @YES,
+                         @"title": @"Cold launch",
+                         @"value": @"412 ms",
+                         @"detail": @"median of 6",
+                         @"verdict": @"regression",
+                         @"why": @"the device was warm",
+                         @"at": @(now - 90e3)};
+  NSDictionary *refused = @{@"ok": @NO,
+                            @"title": @"Scroll",
+                            @"detail": @"no app of yours is in front",
+                            @"hint": @"open your app first",
+                            @"again": @YES,
+                            @"flagged": @NO,
+                            @"stopped": @NO};
+  tellWrong(@"performance, a result", pane, @[kept, refused], ^(NSDictionary *message) {
+    [pane showMeasuring:@"launch 3 of 6"];
+    [pane showMeasured:message];
+  });
+  NSDictionary *history = @{@"app": @"Dev App",
+                            @"appId": @"dev.app",
+                            @"notYours": @"com.apple.springboard",
+                            @"results": @[kept]};
+  tellWrong(@"performance, its history", pane, @[history], ^(NSDictionary *message) {
+    [pane showHistory:message];
+  });
+  [pane show:@{@"sample": sample}];
+  MVCheck(@"performance: and what it is told after them shows as ever", [[pane shownFor:@"memoryMb"] isEqual:@"212 MB"] && [pane.lastResult containsString:@"412 ms"], [@[[pane shownFor:@"memoryMb"], pane.lastResult] componentsJoinedByString:@"|"]);
+}
+
 /// What more than one pane says by one function: a null, or a list where a word belongs, threw in each of them.
 static void checkShared(void) {
   NSMutableArray<NSString *> *threw = [NSMutableArray array];
@@ -179,4 +222,5 @@ static void checkShared(void) {
 void MVCheckTold(void) {
   checkShared();
   checkData();
+  checkPerf();
 }
