@@ -98,7 +98,13 @@ export function networkSetting(
         ? undefined
         : action === 'mock'
           ? // what was made of answers joins the rules that are there, unless rules came with it to replace them
-            await setRules(s, ctx.policy, target, lines, add ?? rules === undefined, rule, bodies)
+            await setRules(s, ctx.policy, target, lines, {
+              add: add ?? rules === undefined,
+              rule,
+              bodies,
+              // set again, a recording is played from its first answer, as the notes say
+              anew: made?.lines,
+            })
           : await setThrottle(s, target, throttle ?? 'full', bodies);
     const kept = keeps ? await setKept(s, target, { strict, unmatched }, bodies) : undefined;
     const capture = must(kept?.capture ?? set?.capture, 'the capture');

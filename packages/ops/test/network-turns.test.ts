@@ -104,3 +104,26 @@ describe('a request a recording answered in turn', () => {
     expect(times(3, ask)).toEqual([200, 200, 200]);
   });
 });
+
+describe('a recording with more answers than a capture has rules', () => {
+  const ticker = Array.from({ length: 60 }, (_, i) => ({
+    request: { method: 'GET', url: 'https://api.test/ticker' },
+    response: { status: 200, content: { text: `{"price":${i}}`, mimeType: 'application/json' } },
+  }));
+
+  it('gives the request answered the most often its last answer alone, and says so', async () => {
+    const { lines, notes, ask } = await replayed([...ticker, entry(401), entry(201)]);
+    // the request answered twice keeps its turns
+    expect(lines).toHaveLength(3);
+    expect(times(3, ask)).toEqual([401, 201, 201]);
+    expect(notes.join('\n')).toContain(
+      'a rule gives one answer, the last, and these got others before it: GET api.test/ticker (request 0: 200;',
+    );
+  });
+
+  it('is refused by the name of that request where each answer has to be given', async () => {
+    await expect(replayed([...ticker, entry(201)], 'fail')).rejects.toThrow(
+      /has 61 answers to give, 60 of them to GET api\.test\/ticker in turn, and a capture holds 50 rules/,
+    );
+  });
+});
