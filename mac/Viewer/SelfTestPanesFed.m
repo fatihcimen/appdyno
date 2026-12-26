@@ -176,3 +176,36 @@ void MVCheckPoolFed(void) {
   [pane heard:@{@"text": @"[lane 1] C1:\n[C1] a.flow\n[] none\n[C1]\nlane\n"}];
   MVCheck(@"lanes: fed a run's words of another type, it stays up and shows the next that are right", fed > 40 && [pane.laneLines isEqual:@[@"C1 a.flow"]], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, pane.laneLines]);
 }
+
+void MVCheckPushFed(void) {
+  MVPushPane *pane = [MVPushPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  NSDictionary *app = @{@"id": @"dev.app", @"name": @"Dev"};
+  NSDictionary *type = @{@"type": @"rich",
+                         @"route": @"APNs' sandbox",
+                         @"fields": @[@"title", @"data"],
+                         @"template": @"{\"aps\":{}}",
+                         @"tokens": @[@"device", @"start"]};
+  NSDictionary *refused = @{@"type": @"voip", @"why": @"it takes no push with nothing to see"};
+  NSDictionary *right = @{@"op": @"answer",
+                          @"name": @"push",
+                          @"asked": @"dev.app",
+                          @"app": @"dev.app",
+                          @"platform": @"ios",
+                          @"apps": @[app],
+                          @"types": @[type, refused]};
+  NSUInteger fed = feed(right, ^(NSDictionary *message) {
+    [pane show:message];
+    [pane showApps:message];
+    [pane pick:message];
+    [pane state];
+  });
+  fed += feed(@{@"app": @"dev.app", @"type": @"rich"}, ^(NSDictionary *what) {
+    [pane pick:what];
+  });
+  [pane fill:@{@"app": @"dev.app"}];
+  [pane show:right];
+  NSDictionary *state = pane.state;
+  MVCheck(@"push: fed types and apps with a key missing or of another type, it stays up and offers the next that are right", fed > 400 && [state[@"chosen"] isEqual:@"rich"] && [state[@"fields"] isEqual:@[@"title", @"data"]] && [state[@"cannot"] length] && [state[@"send"] boolValue], [NSString stringWithFormat:@"%lu fed; %@", (unsigned long)fed, state]);
+}
