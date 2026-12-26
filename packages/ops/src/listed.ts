@@ -20,6 +20,7 @@ const SHARED: Record<string, string> = {
 export const LISTED: Record<string, Record<string, string>> = {
   list_devices: {
     selected: 'only the one in use, with its OS',
+    cloud: 'BrowserStack, TestMu: pixel 16',
   },
   use_device: {
     app: 'id, for later calls',
@@ -260,9 +261,9 @@ export const LISTED: Record<string, Record<string, string>> = {
     limit: 'query: rows',
   },
   run_flow: {
-    action: 'save: one stopped with no file; export: Maestro YAML',
-    file: '',
-    to: 'test: report folder; export: .yaml',
+    action: 'save: one stopped with no file; export, import: Maestro YAML',
+    file: 'import: a .yaml or folder',
+    to: 'test: report folder; export: .yaml; import: folder, none only shows',
     from: 'first step, from 1',
     params: 'NAME=value, ${NAME} in the file',
     envFile: 'NAME=value lines',
@@ -271,6 +272,12 @@ export const LISTED: Record<string, Record<string, string>> = {
     retries: 'test: of a failed flow',
     tags: 'flows with any',
     devices: 'run, test: several at once, serials',
+  },
+  debug_app: {
+    at: 'Cart.swift:31, a function, or throw; clear: none is all',
+    expression: 'evaluate: as items.count',
+    frame: 'its # in the stack',
+    seconds: 'wait: at most',
   },
 };
 

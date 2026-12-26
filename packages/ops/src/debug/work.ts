@@ -33,12 +33,25 @@ export const Ask = z.object({
       'detach',
     ])
     .describe('over, into, out: step'),
-  at: z.string().max(300).optional().describe('Cart.swift:31, a function, or throw'),
+  at: z
+    .string()
+    .max(300)
+    .optional()
+    .describe('break: Cart.swift:31, a function, or throw; clear: that one, none: all'),
   when: z.string().max(1_000).optional().describe('break: a condition'),
   hits: z.number().int().min(1).optional().describe('break: from this time on'),
-  expression: z.string().max(2_000).optional().describe('evaluate'),
-  frame: z.number().int().min(0).optional().describe('its # in the stack'),
-  seconds: z.number().min(1).max(WAIT_S.most).optional().describe('wait: at most'),
+  expression: z
+    .string()
+    .max(2_000)
+    .optional()
+    .describe("evaluate: code in the app's language, as items.count"),
+  frame: z.number().int().min(0).optional().describe('variables, evaluate: its # in the stack'),
+  seconds: z
+    .number()
+    .min(1)
+    .max(WAIT_S.most)
+    .optional()
+    .describe(`wait: at most, 1 to ${WAIT_S.most}, default ${WAIT_S.given}`),
 });
 export type Ask = z.infer<typeof Ask>;
 

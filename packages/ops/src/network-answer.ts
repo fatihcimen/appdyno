@@ -309,7 +309,6 @@ export function networkAnswers(ctx: ServerContext) {
   ) => {
     saved ??= s && (await exportHar(s, c, entries, asked));
     const limit = asked.limit ?? DEFAULT_ENTRIES;
-    const window = callClient() === WINDOW;
     // a socket or a stream is listed open, as its messages come while it is; what a filter leaves of them, `hits`
     const held = entries
       .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }))
@@ -335,11 +334,11 @@ export function networkAnswers(ctx: ServerContext) {
           hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
           limit,
         );
-    const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     // a client may hand its model the data in place of the text, which tells of every request in a few lines: it has as
     // many whole as were asked for, where a program or the Mac app has the latest of a long list
     const most = window || callClient() === undefined ? MAX_LISTED : limit;
     const list = folded ? hits.slice(-most) : hits.slice(hits.length - kept.length);
+    const told = window ? list.length : all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     const last = hits.at(-1)?.id;
     const counted = folded ? hits : list;
     const withBody = counted.filter((e) => e.body).length;
