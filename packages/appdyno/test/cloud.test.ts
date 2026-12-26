@@ -152,11 +152,14 @@ describe('a device service in the tools', () => {
       ['capture_network', { action: 'start', via: 'probe' }],
       ['show_mirror', { action: 'open' }],
       ['record_session', { kind: 'flight', action: 'start' }],
+      ['debug_app', { action: 'stacks' }],
     ] as const) {
       const r = await call(name, args);
       expect([name, r.text.split(':')[0]]).toEqual([name, 'UNSUPPORTED']);
       // none sends the reader to another way that is not there either
-      expect(r.text).not.toMatch(/use proxy|signed runner|appdyno mirror/);
+      expect(r.text).not.toMatch(
+        /use proxy|signed runner|appdyno mirror|read_logs|measure_performance/,
+      );
     }
   });
 
