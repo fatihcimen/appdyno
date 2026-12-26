@@ -309,6 +309,7 @@ export function networkAnswers(ctx: ServerContext) {
   ) => {
     saved ??= s && (await exportHar(s, c, entries, asked));
     const limit = asked.limit ?? DEFAULT_ENTRIES;
+    const window = callClient() === WINDOW;
     // a socket or a stream is listed open, as its messages come while it is; what a filter leaves of them, `hits`
     const held = entries
       .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }))
@@ -334,13 +335,17 @@ export function networkAnswers(ctx: ServerContext) {
           hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
           limit,
         );
-    const list = folded ? hits.slice(-MAX_LISTED) : hits.slice(hits.length - kept.length);
-    const told = window ? list.length : all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
+    const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
+    // a client may hand its model the data in place of the text, which tells of every request in a few lines: it has as
+    // many whole as were asked for, where a program or the Mac app has the latest of a long list
+    const most = window || callClient() === undefined ? MAX_LISTED : limit;
+    const list = folded ? hits.slice(-most) : hits.slice(hits.length - kept.length);
     const last = hits.at(-1)?.id;
-    const withBody = list.filter((e) => e.body).length;
+    const counted = folded ? hits : list;
+    const withBody = counted.filter((e) => e.body).length;
     // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
     const bodies = !c
-      ? `bodies: ${withBody} of ${list.length} in the file; read with har and id gives one request whole`
+      ? `bodies: ${withBody} of ${counted.length} in the file; read with har and id gives one request whole`
       : ids
         ? c.bodies !== true
           ? "bodies: not kept: start with bodies keeps them; read with id gives one request's headers"
@@ -361,9 +366,9 @@ export function networkAnswers(ctx: ServerContext) {
     ];
     // what ended with the capture is said by its first line, and listed no more
     const rules = stopped ? [] : controlLines(c, entries).map((l) => redact(ctx.policy, l));
+    const heard = s && c ? heardOperations(s.device.serial, c.since) : undefined;
     // a person's window counts the whole of what it lists the latest of, and is told a log not read apart from a list
     // of none: no agent's answer grows by either
-    const heard = s && c ? heardOperations(s.device.serial, c.since) : undefined;
     const whole = window
       ? windowCounts(
           held.filter((e) => !e.inFlight),
