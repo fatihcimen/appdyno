@@ -43,6 +43,8 @@ describe.skipIf(!udid)('the requests a tap began, by the probe on a simulator', 
     return async () => {
       await call('capture_network', { action: 'stop' });
       await call('manage_app', { action: 'stop' });
+      // the keyboard's corrections, off since the address was typed, go back as the session ends
+      await ctx.end();
       ctx.close();
       web.close();
     };
