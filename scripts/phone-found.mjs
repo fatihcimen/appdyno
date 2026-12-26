@@ -114,7 +114,11 @@ function main(command, serial, file) {
 
 /** @param {string} serial @param {string} path */
 async function install(serial, path) {
-  const { connect } = await import('../packages/appdyno/dist/index.js');
+  // typed by its source: the build's own types are not there where a clean checkout is linted
+  const built = '../packages/appdyno/dist/index.js';
+  const { connect } = /** @type {typeof import('../packages/appdyno/src/index.js')} */ (
+    await import(built)
+  );
   const phone = connect({ device: serial });
   try {
     console.log((await phone.tool('manage_app', { action: 'install', path })).text);
