@@ -5,6 +5,7 @@
 #import "DesignPane.h"
 #import "EmptyState.h"
 #import "Figma.h"
+#import "FirstRun.h"
 #import "FoldButton.h"
 #import "HarWindow.h"
 #import "HubPage.h"
