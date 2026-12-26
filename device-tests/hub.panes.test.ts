@@ -103,22 +103,20 @@ const PANES: readonly Pane[] = [
 ];
 
 type Part = { text: string; kind?: string; x: number; y: number; h: number };
-/** The Inspector's tabs, each a symbol alone but the chosen one, which says its name, and how far in they begin. */
+/** The Inspector's tabs, each a symbol in an equal share of its width, and how far in they begin. */
 const TABS = 7;
-const TABS_INSET = 10;
+const TABS_INSET = 16;
 /**
  * The Inspector's left edge, by its row of tabs: its width is a person's to drag, 320 to 560 points, and a cut at one
  * width left out what a wider one shows at its edge. Without the row there is no Inspector, and no word of it.
  */
 const inspectorEdge = (parts: Part[]) => {
   const rows = new Map<string, Part[]>();
-  for (const p of parts) {
+  for (const p of parts.filter((x) => x.kind === 'symbol')) {
     const row = `${String(p.y)} ${String(p.h)}`;
     rows.set(row, [...(rows.get(row) ?? []), p]);
   }
-  const tabs = [...rows.values()].find(
-    (row) => row.length === TABS && row.filter((p) => p.kind === 'symbol').length === TABS - 1,
-  );
+  const tabs = [...rows.values()].find((row) => row.length === TABS);
   return tabs ? Math.min(...tabs.map((p) => p.x)) - TABS_INSET : Infinity;
 };
 
