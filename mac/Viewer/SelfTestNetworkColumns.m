@@ -187,6 +187,9 @@ void MVCheckNetworkColumns(void) {
   [pane show:MVNetworkProbing(@[MVNetworkRequest(99999, @"GET", @"https://api.shop.test/v2/cart", 200, 5)])];
   MVNetworkCell *number = cell(pane, @"99999", @"id");
   MVCheck(@"columns: a request's number stands whole in its column as it starts, to five figures", [number.words isEqual:@"#99999"] && !number.cut, [NSString stringWithFormat:@"%@, %.0f of %.0f", number.words, NSWidth(number.frame), number.needs]);
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(13, @"GET", @"https://api.shop.test/v2/me?key=•••&page=2#top", 200, 5)])];
+  NSString *asked = cell(pane, @"13", @"path").query;
+  MVCheck(@"columns: a hidden value of a query stands as its dots after the path, as in the address itself", [asked isEqual:@"?key=•••&page=2"], asked);
   [pane show:MVNetworkProbing(@[MVNetworkRequest(11, @"GET", @"https://api.shop.test/v2/cart", 404, 5), far])];
   checkChosen(pane);
   checkFit(pane);
