@@ -18,6 +18,9 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *_Nonn
 /// A request's row in the pane's list, and one still under way as that; its figures in a line; and the key a person's
 /// choice of it is kept by.
 MVRow *MVNetworkRow(NSDictionary *entry, NSUInteger at);
+/// An address as the parent writes it, `•••` where a value is hidden, for NSURL to read: what no address may hold is
+/// escaped, as a Mac below 14 does not do by itself and takes the whole for no address.
+NSString *MVNetworkPlain(id _Nullable address);
 NSString *MVNetworkFigures(NSDictionary *entry);
 /// What a row says after its path to tell it from others of the same: its GraphQL operation, or what of its query differs;
 /// the errors inside an answer whose status is good; and why one never had an answer.

@@ -6,7 +6,7 @@
 
 /// Its scheme and its host, as an address to go on from; nil where it is of no server, or only a host was seen.
 static NSString *_Nullable originOf(NSDictionary *_Nullable entry) {
-  NSURLComponents *url = [NSURLComponents componentsWithString:[entry[@"url"] description] ?: @""];
+  NSURLComponents *url = [NSURLComponents componentsWithString:MVNetworkPlain(entry[@"url"])];
   if (![@[@"http", @"https"] containsObject:url.scheme.lowercaseString ?: @""] || !url.host.length) return nil;
   url.path = @"/";
   url.query = url.fragment = url.user = url.password = nil;

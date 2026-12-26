@@ -165,6 +165,18 @@ static void mark(MVRow *row, NSDictionary *e) {
   }
 }
 
+NSString *MVNetworkPlain(id _Nullable address) {
+  static NSCharacterSet *sound;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    // all of ASCII that stands in an address, `%` too: what is escaped already is not escaped again
+    NSMutableCharacterSet *set = [NSMutableCharacterSet characterSetWithRange:NSMakeRange('!', '~' - '!' + 1)];
+    [set removeCharactersInString:@"\"<>\\^`{|}"];
+    sound = [set copy];
+  });
+  return [address isKindOfClass:NSString.class] ? [address stringByAddingPercentEncodingWithAllowedCharacters:sound] ?: @"" : @"";
+}
+
 MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   MVRow *row = [MVRow new];
   row.key = MVNetworkKey(e, at);
@@ -178,7 +190,7 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
     return row;
   }
   // its host is the heading it stands under
-  NSURL *parsed = [NSURL URLWithString:url];
+  NSURL *parsed = [NSURL URLWithString:MVNetworkPlain(url)];
   NSString *where = parsed.host ? (parsed.path.length ? parsed.path : @"/") : url;
   // a connection through a proxy names no request of its own, only its host: one that passed unread says so
   BOOL passed = [e[@"how"] isEqual:@"passed"], tunnel = passed || [e[@"method"] isEqual:@"CONNECT"];
@@ -264,7 +276,7 @@ NSString *MVNetworkTypeOf(NSDictionary *e, NSString *_Nullable told, BOOL *_Null
     if (theirs) *theirs = ![knownKinds() containsObject:word];
     return word;
   }
-  NSString *extension = [NSURL URLWithString:[e[@"url"] description] ?: @""].pathExtension.lowercaseString;
+  NSString *extension = [NSURL URLWithString:MVNetworkPlain(e[@"url"])].pathExtension.lowercaseString;
   if ([extension isEqual:@"jpeg"]) return @"jpg";
   if ([extension isEqual:@"txt"]) return MVWord(@"Text");
   return [knownKinds() containsObject:extension] ? extension : @"";

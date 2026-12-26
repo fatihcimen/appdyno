@@ -92,6 +92,8 @@ BOOL MVHeldStatusValid(NSString *status) {
 BOOL MVHeldAddressValid(NSString *value, NSString *_Nullable original) {
   NSString *address = trim(value);
   if ([address isEqual:original]) return YES;
-  NSURLComponents *parts = [NSURLComponents componentsWithString:address];
+  // as far as its host: past it a value may stand hidden, `•••`, which a Mac below 14 takes for no address at all
+  NSRange start = [address rangeOfString:@"^[^:/?#]+://[^/?#]*" options:NSRegularExpressionSearch];
+  NSURLComponents *parts = start.location == NSNotFound ? nil : [NSURLComponents componentsWithString:[address substringWithRange:start]];
   return parts.scheme.length && parts.host.length;
 }
