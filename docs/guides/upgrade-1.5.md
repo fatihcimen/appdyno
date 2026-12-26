@@ -1,8 +1,14 @@
-# Upgrading from 1.4 to 1.5
+# Upgrading from 1.4 to 1.5: how accessibility findings are counted
 
 [Türkçe](upgrade-1.5.tr.md)
 
-1.5 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.4 setup may meet is in how accessibility is judged: a flow's `audit` step counts findings judged by WCAG, every one of them from 1.5.2 where 1.5.1 counted only the certain failures, and an accessibility issue's `rule` has a new id. One more is a capture through a proxy app you run, which is read from its export. This page is each of them.
+Version 1.5 renames nothing. This page is what a 1.4 setup may meet, most of it in how accessibility is judged.
+
+The 28 tools keep their names, commands and arguments, and whatever is new may be left out. Three things differ:
+
+- A flow's `audit` step counts findings judged by WCAG. 1.5.1 counted only the certain failures, and from 1.5.2 every finding counts.
+- An accessibility issue's `rule` has a new id.
+- A capture through a proxy app you run is read from its export.
 
 ## In short
 
@@ -35,7 +41,7 @@ audit gate=certain max=2
 
 A recording writes the gate it counted by, as `audit gate=all max=2`, so that its `max=` stays that gate's count. A recording made with 1.5.1 wrote no gate and kept as `max=` what the `certain` gate counted: add `gate=certain` to its `audit` steps, or set `max=` again. A `max=` that a 1.4 recording kept was a count of every issue, and is a count of every finding again.
 
-A team that would fail CI only on a new finding keeps a baseline in place of a `max=`: the findings it accepted go into `.appdyno/a11y-baseline.json` with `--update-baselines`, and the step fails on a new one alone. [Accessibility baseline](accessibility-baseline.md) has the steps. [Flows](flows.md#counts-the-clipboard-a-notification-and-an-audit) has every option of the step.
+A team that would fail CI only on a new finding keeps a baseline in place of a `max=`: the findings it accepted go into `.appdyno/a11y-baseline.json` with `--update-baselines`, and the step fails on a new one alone. [Accessibility baseline](accessibility-baseline.md) has the steps. [Flows](../reference/flow-files.md#steps-that-look-and-wait) has every option of the step.
 
 ## An issue's rule is appdyno's own
 
@@ -51,13 +57,13 @@ An accessibility issue's `rule`, in `check_screen`'s data and the library's `aud
 | `android.textClipped`                              | `text-clipped`                                   |
 | `XCUIAccessibilityAuditType.hitRegion`, on iOS     | `apple:hitRegion`: `apple:` and the check's type |
 
-On iOS a text whose contrast appdyno's own measure fails is a `text-contrast` finding, with no second one from the system's audit. [Accessibility standards](../reference/tools.md#accessibility-standards) lists each rule, its criteria and what it judges, the rules that run only under a setting among them.
+On iOS a text whose contrast appdyno's own measure fails is a `text-contrast` finding, with no second one from the system's audit. [Accessibility standards](../reference/accessibility.md#standards) lists each rule, its criteria and what it judges, the rules that run only under a setting among them.
 
 Each finding also has an `id`, which stays the same after the element's own fix: a filter that follows one finding from scan to scan reads `id`, not `rule`.
 
 ## A capture through a proxy app you run
 
-appdyno no longer asks a proxy app's command-line tool for the session of a capture through it. Export the session as HAR and give it to `capture_network` `read` as `har`, or open it with the Mac app's File › **Open…**; a read of such a capture says so. A capture by appdyno's own proxy or probe is as it was: [Network](evidence.md#network).
+appdyno no longer asks a proxy app's command-line tool for the session of a capture through it. Export the session as HAR and give it to `capture_network` `read` as `har`, or open it with the Mac app's File › **Open…**; a read of such a capture says so. A capture by appdyno's own proxy or probe is as it was: [Network](../reference/network-sources.md#which-way-to-take).
 
 ## What stays the same
 

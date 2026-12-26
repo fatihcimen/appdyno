@@ -1,8 +1,10 @@
-# Shop
+# Shop: içinde bulunacak bir crash olan örnek iOS uygulaması
 
 [English](README.md)
 
-appdyno'yu denemek için küçük bir iOS uygulaması: bir katalog, bir sepet ve bir ödeme; içinde bilerek bırakılmış bir hata. Bir üründen üç ya da daha fazlası olan bir satır, indirim tablosunun sonunu aşar ve uygulama **Place order**'da ölür.
+appdyno'yu küçük bir iOS uygulamasında deneyin: bir katalog, bir sepet ve bir ödeme; içinde bilerek bırakılmış bir hatayla.
+
+Bir üründen üç ya da daha fazlası olan bir satır, indirim tablosunun sonunu aşar ve uygulama **Place order**'da ölür.
 
 ## Derleyin
 

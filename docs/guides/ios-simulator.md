@@ -2,7 +2,7 @@
 
 [Türkçe](ios-simulator.tr.md)
 
-appdyno is an MCP server that lets an AI agent drive an iOS simulator: it reads the screen as elements, taps, types and swipes, and measures the app. This page sets it up from nothing.
+Let an AI agent read, tap and measure an app in an iOS simulator, by MCP. This page sets it up from nothing.
 
 ## What you need
 
@@ -18,12 +18,12 @@ appdyno is an MCP server that lets an AI agent drive an iOS simulator: it reads 
    npx -y appdyno install
    ```
 
-2. Start a simulator in Xcode's Simulator app, or ask your agent to boot one: [Starting a simulator or emulator](../reference/tools.md#starting-a-simulator-or-emulator).
+2. Start a simulator in Xcode's Simulator app, or ask your agent to boot one: [Starting a simulator or emulator](../reference/virtual-devices.md#starting-a-simulator-or-emulator).
 3. Ask your agent:
 
    > Open my app, go through checkout, and tell me what breaks.
 
-The first action that needs appdyno's helper fetches the one its release built, under 1 MB, from the release's page on GitHub, and uses it only if its sha256 is the one the package carries. Where it cannot, it builds one, which takes a few minutes. `appdyno ios build` does this ahead of time.
+The first action takes the longest: appdyno fetches its helper for the simulator, under 1 MB, once. See [The helper](#the-helper).
 
 ## Check it
 
@@ -46,6 +46,25 @@ appdyno read-screen  # what is on the screen
 ## What a simulator cannot do
 
 A simulator has the Mac's network, so airplane mode, Wi-Fi and mobile data are refused, as are an incoming call and a battery level. Each is refused with the reason, and [What each platform can do](../reference/tools.md#what-each-platform-can-do) has the whole table.
+
+## The helper
+
+appdyno reads and touches a simulator through a small helper app, the runner. It comes from the release's page on GitHub, and is used only if its sha256 is the one the package carries. To get it ahead of time:
+
+```sh
+appdyno ios build
+```
+
+appdyno builds the helper with your Xcode instead, which takes a few minutes the first time, and says why in one line, when:
+
+- the download fails, or has another sha256
+- the Mac is an Intel one
+- your Xcode is more than one major version from the release's
+- the fetched helper does not start
+
+To ask the network for nothing, use `--no-fetch` on the server or on `appdyno ios build`, or set `APPDYNO_NO_FETCH=1`. `appdyno doctor` says whether the helper here was fetched or built.
+
+GitHub sees the address the download comes from and the file's name. Nothing of yours is sent.
 
 ## Next
 

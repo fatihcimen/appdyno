@@ -1,8 +1,10 @@
-# Upgrading from 1.2 to 1.3
+# Upgrading from 1.2 to 1.3: the new tool names
 
 [Türkçe](upgrade-1.3.tr.md)
 
-1.3.0 renamed the tools. The 48 tools are now 28, each named verb_noun, and the old names are gone, with no aliases: a call by one is refused with `INVALID_ARGUMENT`, and its hint names the tool to call, as `screen is now read_screen`. This page is everything to change, in the order you meet it. Your `.flow` files need nothing.
+Version 1.3.0 renamed the tools. This page is everything to change, in the order you meet it. Your `.flow` files need nothing.
+
+The 48 tools are now 28, each named verb_noun. The old names are gone, with no aliases. A call by one is refused with `INVALID_ARGUMENT`, and the hint names the tool to call: `screen is now read_screen`.
 
 ## In short
 
