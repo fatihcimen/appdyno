@@ -234,16 +234,24 @@ export function refuseGiven(given: Record<string, unknown>, what: string, takes:
     );
 }
 
-/** What to do about arguments refused: a number past its limit is told the limit, as a client's catalog has none. */
-export const argumentsHint = (issues: z.core.$ZodIssue[], flag = '') =>
-  [
-    ...issues.flatMap((x) =>
-      x.code === 'too_big' && x.origin === 'number'
-        ? [`${flag}${x.path.join('.')} is at most ${String(x.maximum)}`]
-        : [],
-    ),
-    CHANGE_HINT,
-  ].join(': ');
+/**
+ * What to do about arguments refused: a number past its limit is told the limit, as a client's catalog has none, and an
+ * input of `input` given in the wrong form is told in its full words, as the list may say less of it. A word that is
+ * none of a list's has the list in the refusal.
+ */
+export function argumentsHint(issues: z.core.$ZodIssue[], input: z.ZodObject, flag = '') {
+  const limits = issues.flatMap((x) =>
+    x.code === 'too_big' && x.origin === 'number'
+      ? [`${flag}${x.path.join('.')} is at most ${String(x.maximum)}`]
+      : [],
+  );
+  const wrong = issues.flatMap((x) => (x.code === 'invalid_type' ? [String(x.path[0])] : []));
+  const words = [...new Set(wrong)].flatMap((name) => {
+    const said = (input.shape[name] as z.ZodType | undefined)?.description;
+    return said ? [`${flag}${name}: ${said}; `] : [];
+  });
+  return `${words.join('')}${[...limits, CHANGE_HINT].join(': ')}`;
+}
 
 /** A field's object, through an optional. */
 const objectOf = (field: unknown) => {
@@ -317,7 +325,7 @@ export function argumentsFor(
       .map((x) => `${x.path.length ? `${flag}${x.path.join('.')}: ` : ''}${x.message}`)
       .join('; '),
     'INVALID_ARGUMENT',
-    inSelector(op.input, args, issues) ?? argumentsHint(issues, flag),
+    inSelector(op.input, args, issues) ?? argumentsHint(issues, op.input, flag),
     false,
   );
 }

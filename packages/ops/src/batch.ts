@@ -137,7 +137,7 @@ function planned(
     throw fail(
       z.prettifyError(p.error),
       // a selector's words at the top: shown where they go
-      inSelector(op.input, shown, p.error.issues) ?? argumentsHint(p.error.issues),
+      inSelector(op.input, shown, p.error.issues) ?? argumentsHint(p.error.issues, op.input),
     );
   const ownRead = 'read' in args;
   const { read, device, ...touch } = p.data as { read?: ReadMode; device?: string } & Record<
