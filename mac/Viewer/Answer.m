@@ -132,6 +132,11 @@ NSScrollView *MVPaneScroll(NSView *column) {
   return scroll;
 }
 
+/// An answer's words under a key; none where what stands there is of another kind.
+static NSString *wordsIn(NSDictionary *m, NSString *key) {
+  return [m[key] isKindOfClass:NSString.class] ? m[key] : @"";
+}
+
 @implementation MVAnswerView {
   NSTextField *_words, *_what;
   MVInk *_mark;
@@ -194,12 +199,14 @@ NSScrollView *MVPaneScroll(NSView *column) {
 }
 
 - (void)show:(NSDictionary *)m {
-  if (m[@"line"] && _waiting) [self say:MVSentence(m[@"line"]) what:@"" symbol:kSending color:MVQuietColor()];
-  if (!m[@"ok"]) return;
-  BOOL ok = [m[@"ok"] boolValue];
-  MVAnswerTone tone = !ok ? MVAnswerFailed : [m[@"caution"] boolValue] ? MVAnswerCaution
-                                                                       : MVAnswerDone;
-  [self tell:MVSentence(m[@"text"] ?: @"") what:MVSentence(m[@"hint"] ?: @"") tone:tone];
+  if (m[@"line"] && _waiting) [self say:MVSentence(wordsIn(m, @"line")) what:@"" symbol:kSending color:MVQuietColor()];
+  // one of another kind says no more than none does: a null there ended the app
+  NSNumber *ok = [m[@"ok"] isKindOfClass:NSNumber.class] ? m[@"ok"] : nil;
+  if (!ok) return;
+  BOOL caution = [m[@"caution"] isKindOfClass:NSNumber.class] && [m[@"caution"] boolValue];
+  MVAnswerTone tone = !ok.boolValue ? MVAnswerFailed : caution ? MVAnswerCaution
+                                                               : MVAnswerDone;
+  [self tell:MVSentence(wordsIn(m, @"text")) what:MVSentence(wordsIn(m, @"hint")) tone:tone];
 }
 
 - (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone {

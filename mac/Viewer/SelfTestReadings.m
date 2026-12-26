@@ -52,6 +52,20 @@ static void checkScale(void) {
   MVCheck(@"performance: 2 % of a core draws low on the CPU chart, and a flat memory line under its top", cpu > 0.8 && memory > 0.1 && memory < 0.4, [NSString stringWithFormat:@"CPU's highest point %.2f down, memory's %.2f", cpu, memory]);
 }
 
+/// A device tells what it likes: an average of readings past the size of the system's decimals threw.
+static void checkPastSize(void) {
+  NSWindow *window;
+  MVPerfPane *pane = paneIn(&window, 1000);
+  NSString *threw = nil;
+  @try {
+    for (int i = 0; i < 3; i++) [pane show:sample(@"dev.app", @{@"memoryMb": @1e200})];
+  } @catch (NSException *problem) {
+    threw = problem.name;
+  }
+  MVTrend *memory = trendOf(pane, @"memoryMb");
+  MVCheck(@"performance: a reading past any size has its minute summed up as another's, and stops nothing", !threw && memory.minute.stringValue.length > 0 && !memory.judged.hidden, threw);
+}
+
 /// The home screen's 252 MB and 2 % stood in the cards as the app's, its line run on from the app's 64 MB.
 static void checkWhose(void) {
   NSWindow *window;
@@ -75,7 +89,7 @@ static void checkWhose(void) {
                                               @"memoryMb": @64,
                                               @"fps": @60})];
   MVTrend *memory = trendOf(pane, @"memoryMb");
-  MVCheck(@"performance: an app back in front starts its lines again: one line is one app's", memory.seen.count == 1 && [[pane shownFor:@"memoryMb"] isEqual:@"64 MB"] && away.hidden && !memory.view.hidden, [NSString stringWithFormat:@"%lu readings, %@", (unsigned long)memory.seen.count, [pane shownFor:@"memoryMb"]]);
+  MVCheck(@"performance: an app back in front starts its lines again: one line is one app's", [[memory valueForKey:@"_seen"] count] == 1 && [[pane shownFor:@"memoryMb"] isEqual:@"64 MB"] && away.hidden && !memory.view.hidden, [NSString stringWithFormat:@"%lu readings, %@", (unsigned long)[[memory valueForKey:@"_seen"] count], [pane shownFor:@"memoryMb"]]);
 }
 
 /// What a source sends while no app is in front, or while it cannot read a device at all: each measure absent, for one reason.
@@ -408,6 +422,7 @@ void MVCheckReadings(void) {
   checkHudBars();
   checkOneLook();
   checkScale();
+  checkPastSize();
   checkWhose();
   checkNone();
   checkNoneOpensApps();

@@ -9,6 +9,7 @@
 #import "SelfTestAudit.h"
 #import "SelfTestNetworkCompare.h"
 #import "SelfTestPanesFed.h"
+#import "SelfTestTold.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -441,6 +442,7 @@ void MVCheckPanes(void) {
   checkNetwork(window);
   MVCheckAudit(window, heard(window.inspector.audit));
   checkContent(window);
+  MVCheckTold();
   [window openInspector:NO];
   MVPump(0.3);
   MVCheck(@"panes: a closed Inspector reads nothing", !window.inspector.logs.watching && !window.inspector.network.watching && !window.inspector.audit.watching, nil);
