@@ -322,6 +322,8 @@ export class Debugger {
   private runsOn() {
     clearTimeout(this.first);
     this.first = undefined;
+    // the time a stop may last is over with the stop, and no reason to let a running app go
+    clearTimeout(this.hold);
     this.still = false;
     this.stop = undefined;
   }

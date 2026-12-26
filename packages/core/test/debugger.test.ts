@@ -305,6 +305,15 @@ describe('letting go', () => {
     expect(lldb.closed).toBe(1);
   });
 
+  it('keeps its breakpoints on an app that was let run on, however long that runs', async () => {
+    const { lldb, debug } = await stopped({ holdMs: 60 });
+    await debug.go();
+    await new Promise((r) => setTimeout(r, 150));
+    expect(debug.over).toBeUndefined();
+    lldb.stop(HIT);
+    expect(await debug.waitStop(1_000)).toMatchObject({ why: 'breakpoint' });
+  });
+
   it('finds the line of a call that never returns, as a crash is, by the instructions before it', async () => {
     const { lldb, debug } = await attached();
     // Xcode 27.2's lldb-dap: the address after a call to a `Never` has no line, so the frame has its instruction's number
