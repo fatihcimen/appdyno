@@ -45,6 +45,23 @@ describe('where the app is now', () => {
   });
 });
 
+describe('an app just attached to, which stands still', () => {
+  it('runs while its next stop is waited for', async () => {
+    const { lldb, debug } = await attached();
+    const waits = debug.waitStop(1_000);
+    await expect.poll(() => lldb.running).toBe(true);
+    lldb.stop({ reason: 'exception', description: 'EXC_BREAKPOINT' });
+    expect(await waits).toMatchObject({ why: 'fatal' });
+  });
+
+  it('runs on where nobody asks anything, as when the command that wanted it was ended', async () => {
+    const { lldb, debug } = await attached({ firstMs: 20 });
+    expect(lldb.running).toBe(false);
+    await expect.poll(() => lldb.running).toBe(true);
+    expect(debug.over).toBeUndefined();
+  });
+});
+
 describe('a breakpoint', () => {
   it('is set by a file and a line, or a function, and says where it came to be', async () => {
     const { lldb, debug } = await attached();
