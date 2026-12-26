@@ -7,7 +7,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { CHECK_CLIENT } from '@appdyno/core';
-import { DevicesOut } from '@appdyno/ops';
+import { DEFAULT_POLICY, DevicesOut, hiddenPref, redactLog, secretsOf } from '@appdyno/ops';
 
 /** A first `npx` downloads the package before anything answers. */
 const PROBE_MS = 60_000;
@@ -143,6 +143,19 @@ async function listed(
   }
 }
 
+/** Hides in what a server said the secrets it was started with, which stand in the client's settings file, and any by its shape. */
+function hiding({ APPDYNO_SECRETS_FILE: _, ...env }: Record<string, string>) {
+  const named = Object.entries(env).filter(([k, v]) => v && hiddenPref(DEFAULT_POLICY, k, v));
+  const policy = {
+    ...DEFAULT_POLICY,
+    secrets: secretsOf(
+      env,
+      named.map(([, v]) => v),
+    ),
+  };
+  return (said: string) => redactLog(policy, said);
+}
+
 /** The command a client's entry runs, as that client would run it. */
 export function probeCommand(
   o: { command: string; args: string[]; env: Record<string, string>; cwd?: string },
@@ -159,7 +172,8 @@ export function probeCommand(
   transport.stderr?.on('data', (chunk: Buffer) => {
     said = (said + chunk.toString()).slice(-TAIL);
   });
-  return listed(transport, () => said.trim(), how);
+  const hide = hiding(o.env);
+  return listed(transport, () => hide(said.trim()), how);
 }
 
 /**
