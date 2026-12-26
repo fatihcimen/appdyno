@@ -31,8 +31,26 @@ function closes(swift: string, from: number): number {
   throw new Error(`no end to ${swift.slice(from, from + 60)}`);
 }
 
+type Read = { text: string; values: string[]; end: number };
+
+/** Between two strings that are one, written on two lines: what `+` joins, as Objective-C joins two with nothing. */
+const JOINS = /\s*\+\s*(?=")/y;
+
+/** The string that opens at `from`, with those joined to it. */
+function sentenceAt(swift: string, from: number): Read {
+  const first = stringAt(swift, from);
+  JOINS.lastIndex = first.end;
+  if (!JOINS.test(swift)) return first;
+  const rest = sentenceAt(swift, JOINS.lastIndex);
+  return {
+    text: first.text + rest.text,
+    values: [...first.values, ...rest.values],
+    end: rest.end,
+  };
+}
+
 /** The string that opens at `from`: its text with a `%@` for each value in it, those values, and where it ends. */
-function stringAt(swift: string, from: number): { text: string; values: string[]; end: number } {
+function stringAt(swift: string, from: number): Read {
   if (swift.startsWith('"""', from)) throw new Error('a string of many lines is not read here');
   let text = '';
   const values: string[] = [];
@@ -63,7 +81,7 @@ export function asObjectiveC(swift: string): string {
       out += swift.slice(i, end < 0 ? undefined : end);
       i = end < 0 ? swift.length : end;
     } else if (swift[i] === '"') {
-      const { text, values, end } = stringAt(swift, i);
+      const { text, values, end } = sentenceAt(swift, i);
       out += `@"${text}"${values.length > 0 ? `(${values.join(', ')})` : ''}`;
       i = end;
     } else if (OPENS.test(swift)) {
