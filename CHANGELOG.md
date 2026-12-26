@@ -80,6 +80,7 @@
 
 ### Fixed
 
+- In AI Clients, a client removed or updated while its **Test** runs keeps what was done and **Undo**. The test's words took their place.
 - In Tools, a dashboard that was written showed two buttons named Open. The one that writes it is **Create** now. A run that took no second no longer says "0 s", and a pool being read shows a spinner.
 - A refusal at the foot of the Network window takes the width the window has. It wrapped at the Inspector's 264 points, in five lines of a wide window.
 - A capture that begins lists none of the requests of the one before. Until its first read the old list stood, and a socket chosen in it was asked of the new capture: "no request 0: this capture has 0" was left at the window's foot.

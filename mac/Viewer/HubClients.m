@@ -65,6 +65,8 @@ static NSString *readOf(NSDictionary *told) {
   NSDictionary *_preview;
   NSMutableDictionary<NSString *, NSDictionary *> *_told;
   NSMutableSet<NSString *> *_trying;
+  /// Of those, the ones whose entry was changed meanwhile: what the test finds is of the entry as it was.
+  NSMutableSet<NSString *> *_passed;
   NSMutableDictionary<NSString *, NSTextField *> *_stateLines;
   NSString *_address, *_token, *_failure, *_fresh, *_near;
   NSData *_drawn;
@@ -75,6 +77,7 @@ static NSString *readOf(NSDictionary *told) {
     _told = [NSMutableDictionary dictionary];
     _stateLines = [NSMutableDictionary dictionary];
     _trying = [NSMutableSet set];
+    _passed = [NSMutableSet set];
     MVWaitView *wait = MVNewWait(MVStyleBody, kLookingWide);
     wait.words = MVWord(@"Looking for AI clients on this Mac…");
     _here = MVPlaceColumn(@[wait], 0);
@@ -144,6 +147,7 @@ static NSString *readOf(NSDictionary *told) {
 - (void)changed:(NSDictionary *)done {
   _preview = nil;
   _fresh = done[@"client"];
+  if ([_trying containsObject:done[@"client"]]) [_passed addObject:done[@"client"]];
   _told[done[@"client"]] = @{@"line": changeLine(done), @"backup": done[@"backup"] ?: NSNull.null, @"ok": @YES};
   MVAnnounce(changeLine(done));
 }
@@ -154,6 +158,13 @@ static NSString *readOf(NSDictionary *told) {
 
 - (void)tested:(NSDictionary *)tested {
   NSString *name = tested[@"client"];
+  // a change that failed says so with a line of its own; a test's words would take the change's, and its Undo with them
+  if ([_passed containsObject:name] && !tested[@"line"]) {
+    if ([tested[@"going"] boolValue]) return;
+    [_passed removeObject:name];
+    [_trying removeObject:name];
+    return;
+  }
   if (!_told[name]) _fresh = name;
   _told[name] = tested;
   // a step found, with more to come: Test stays under way
