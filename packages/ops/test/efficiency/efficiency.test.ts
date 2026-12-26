@@ -150,3 +150,45 @@ it('gives a client no more requests as data than it asked for, where its text fo
   expect(all.data.entries).toHaveLength(200);
   expect(all.data.dropped).toBe(0);
 });
+
+/**
+ * The most characters of the answers a session is mostly made of: as text, and as structured content, which some
+ * clients hand their model in its place. One that must grow says here by how much.
+ */
+const BOUNDS: Record<string, [text: number, structured: number]> = {
+  'a whole screen of 49 elements': [1_100, 1_250],
+  'a tap that changed nothing': [150, 330],
+  'three taps that changed six lines': [640, 850],
+  'a check that holds': [60, 150],
+  'a log of 200 lines': [16_600, 16_900],
+  'a list of 200 requests': [900, 9_000],
+};
+
+it('keeps the usual answers within their size', async () => {
+  const list = () =>
+    simulator(recorded('driver-apple/test/fixtures/ios-screens/list-under-status-bar.json'));
+  const logs = Object.assign(new FakeDevice(), { logLines: logLines(200) });
+  const basket = must(
+    TASKS.find((t) => t.name === 'three items in the basket'),
+    'the task',
+  );
+  const steps = must((await basket.run()).calls.at(-1), 'its steps');
+  const { data, size } = await (await requestsRead(200))();
+  const sizes: Record<string, string> = {
+    'a whole screen of 49 elements': await answer(list(), 'read_screen'),
+    'a tap that changed nothing': await answer(list(), 'tap_screen', { x: 5, y: 5 }, [
+      'read_screen',
+    ]),
+    'three taps that changed six lines': `${steps.text} / ${steps.structured}`,
+    'a check that holds': await answer(list(), 'check_element', { selector: { text: 'Back' } }),
+    'a log of 200 lines': await answer(logs, 'read_logs'),
+    'a list of 200 requests': `${data.text.length} / ${size}`,
+  };
+  expect(Object.keys(sizes)).toEqual(Object.keys(BOUNDS));
+  const past = Object.entries(sizes).filter(([name, said]) => {
+    const [text = 0, structured = 0] = said.split(' / ').map(Number);
+    const [most, whole] = BOUNDS[name] ?? [0, 0];
+    return text > most || structured > whole;
+  });
+  expect(past).toEqual([]);
+});
