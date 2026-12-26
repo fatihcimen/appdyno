@@ -47,6 +47,19 @@ export function overApp(s: Session, screen: Screen, clean: Clean): string {
   return o ? `${isOpen(o, screen, clean)}; ${o.close}; ` : '';
 }
 
+/**
+ * What was open over the app before a swipe and is not after it, by its name: a stroke down at a sheet's top closes the
+ * sheet. Undefined where nothing was, and where some of what it held still shows, as in a sheet that only grew.
+ */
+export function closedBy(s: Session, before: Screen, after: Screen, clean: Clean) {
+  const was = overlayOf(s, before);
+  if (!was || overlayOf(s, after)) return undefined;
+  const held = new Set(before.list.flatMap((e) => (within(e, was.rect) ? [e.ref] : [])));
+  if (after.list.some((e) => held.has(e.ref))) return undefined;
+  const name = firstWords(before, clean, was.rect);
+  return `the ${was.kind} that was open over the app${name ? ` (${name})` : ''}`;
+}
+
 const SYSTEM_WINDOW = 3;
 
 /** Whether `r` takes all the screen has between its bars: nothing of the app shows beside it, as over another page. */

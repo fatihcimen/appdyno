@@ -70,6 +70,11 @@ export type PlatformScreen = {
    * end is not on the screen, and a touch there falls outside the list.
    */
   cutLists?(elements: UiElement[]): Map<number, Rect>;
+  /**
+   * What the platform calls a scrollable by its type alone and holds nothing past its box, by index, where a finger
+   * drawn over it presses what it ends on: an alert's buttons, a short menu. The elements are those `cutLists` cut.
+   */
+  nothingPast?(tree: Tree, elements: UiElement[]): number[];
   /** What of the app's own tree the on-screen keyboard is, by the elements that hold it: Android's is a window apart. */
   keyboardParts?(elements: UiElement[]): number[];
   /**

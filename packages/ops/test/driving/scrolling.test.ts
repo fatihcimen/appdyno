@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { must, type Screen } from '@appdyno/core';
 import { type ActParams, type Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
+import { iosScreen } from '@appdyno/driver-apple';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -12,7 +13,60 @@ import { connect, act, ScrollingList } from './shared.js';
 /** A dialog over the whole of the app, as the agent read it on a device. */
 const DIALOG = join(import.meta.dirname, '../fixtures/apps/android-fixture-dialog.json');
 
+/** An app's own alert on a simulator, whose title and buttons are each a scroll view by their type. */
+const ALERT = join(
+  import.meta.dirname,
+  '../../../driver-apple/test/fixtures/ios-screens/dialog-alert.json',
+);
+
 type Bounds = [number, number, number, number];
+
+/** A half-height sheet over a list, on iOS: a stroke down at its top closes it, one up makes it as tall as the page. */
+class OverSheet extends FakeDevice {
+  sheet: 'half' | 'tall' | 'closed' = 'half';
+  strokes = 0;
+  override current(): Tree {
+    const all: Bounds = [0, 0, 402, 874];
+    const box: Bounds = this.sheet === 'half' ? [8, 415, 394, 866] : [0, 62, 402, 874];
+    const words = this.sheet === 'closed' ? 'Row' : 'Choice';
+    const node = (p: number, c: string, b: Bounds, more = {}) => ({
+      p,
+      w: 0,
+      c,
+      b,
+      f: 17,
+      ...more,
+    });
+    return {
+      windows: [{ type: 1, pkg: 'dev.app', layer: 1, active: true, focused: true, b: all }],
+      nodes: [
+        node(-1, 'Application', all),
+        node(0, 'Window', all),
+        node(1, 'Other', [-402, -874, 804, 1748], {
+          ...(this.sheet === 'half' && { id: 'PopoverDismissRegion' }),
+        }),
+        node(1, 'CollectionView', box, { f: 17 | 256 }),
+        ...[1, 2, 3].map((n) =>
+          node(3, 'StaticText', [24, box[1] + 60 * n, 378, box[1] + 60 * n + 40], {
+            d: `${words} ${n}`,
+          }),
+        ),
+      ],
+      hash: this.sheet,
+      truncated: false,
+      elapsedMs: 1,
+    };
+  }
+  override async act(action: ActParams, opts = {}) {
+    if (action.kind === 'gesture') {
+      this.strokes++;
+      const p = must(action.pointers[0], 'a path');
+      const down = must(p.at(-1), 'its end').y > must(p[0], 'its start').y;
+      if (this.sheet === 'half') this.sheet = down ? 'closed' : 'tall';
+    }
+    return super.act(action, opts);
+  }
+}
 
 /** A page with a row across it that only a finger on it moves, and a banner above that changes by itself. */
 class SidewaysRow extends FakeDevice {
@@ -163,6 +217,39 @@ describe('scroll_to', () => {
     });
     expect(strokes.length).toBeGreaterThan(0);
     expect(strokes.every((p) => p.y > 995 && p.y < 1508)).toBe(true);
+  });
+
+  it('sends none past an iOS alert either, whose scroll views hold its buttons: a stroke pressed one', async () => {
+    const d = Object.assign(new FakeDevice(), { platform: 'ios', platformScreen: iosScreen });
+    d.fixture = JSON.parse(readFileSync(ALERT, 'utf8')) as Tree;
+    const { call } = await connect(d, { defaults: { app: 'dev.appdyno.fixture' } });
+    for (const how of [{ until: { text: 'Next' } }, { distance: 600, exact: true }]) {
+      const r = await call('swipe_screen', { direction: 'up', ...how });
+      expect(r.text).toMatch(
+        /^NOT_FOUND: an alert is open over the app: "Emin misiniz\?"; answer it .*no swipe was sent/,
+      );
+      expect(r.data.dispatched).toBe(false);
+    }
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+  });
+
+  it('stops where its own stroke closed what was open, and goes on where that only grew', async () => {
+    const d = Object.assign(new OverSheet(), { platform: 'ios', platformScreen: iosScreen });
+    const { call } = await connect(d, { defaults: { app: 'dev.app' } });
+    const r = await call('swipe_screen', { direction: 'down', until: { text: 'Nowhere' } });
+    expect(r.text).toContain(
+      'NOT_FOUND: text="Nowhere" not found: swipe 1 closed the sheet that was open over the app ("Choice 1"), and no more were sent',
+    );
+    expect(d.strokes).toBe(1);
+    // what the stroke uncovered is found all the same
+    d.sheet = 'half';
+    const found = await call('swipe_screen', { direction: 'down', until: { text: 'Row 2' } });
+    expect(found.text).toMatch(/found .*"Row 2" .* after 1 swipes/);
+    d.sheet = 'half';
+    d.strokes = 0;
+    const up = await call('swipe_screen', { direction: 'up', until: { text: 'Nowhere' } });
+    expect(up.text).toContain('the list did not move');
+    expect(d.strokes).toBeGreaterThan(1);
   });
 
   it('says of a place beside the row that scrolls that nothing there does, and where the row is', async () => {
@@ -458,6 +545,27 @@ describe('swipe exact', () => {
       expect(moves.length).toBeGreaterThan(1);
     }),
   );
+
+  it('goes an exact distance in a list that gives each row, and the text in it by the same words', async () => {
+    // as iOS lists a cell, and its label inside it
+    class Twice extends ScrollingList {
+      override current(): Tree {
+        const t = super.current();
+        const rows = t.nodes.length;
+        for (let i = 0; i < rows; i++) {
+          const row = must(t.nodes[i], 'a row');
+          const [l, top, r, foot] = row.b;
+          t.nodes.push({ ...row, p: i, b: [l + 40, top + 50, r - 400, foot - 50] });
+        }
+        return t;
+      }
+    }
+    const d = new Twice();
+    const { call } = await connect(d);
+    const r = await call('swipe_screen', { direction: 'up', distance: 1000, exact: true });
+    expect(r.text).toMatch(/^scrolled up 1000 of 1000/);
+    expect(d.offset).toBe(1000);
+  });
 
   it('a list that ends is no failure: the answer says how far it went', async () => {
     const d = new Dragged();
