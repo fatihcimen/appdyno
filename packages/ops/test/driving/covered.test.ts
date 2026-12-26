@@ -184,3 +184,22 @@ describe('a touch on what a bar drawn over it has the middle of', () => {
     expect(await tap(underBar(1, 2))).toMatch(/^tapped @\w+ "site.example"(?!, whose)/);
   });
 });
+
+describe('a touch on a control the app has turned off', () => {
+  const button = (f: number, label = 1 | 16) =>
+    wireTree([
+      { p: 0, b: [95, 2158, 985, 2284], f, c: 'android.view.View', z: 1 },
+      { p: 1, t: 'Continue', b: [451, 2192, 629, 2250], f: label, z: 1 },
+    ] as Partial<WireNode>[]);
+  const tap = async (tree: Tree) => {
+    const { call } = await connect(new Pictured(tree, words(tree)));
+    return (await call('tap_screen', { selector: { text: 'Continue' }, read: 'none' })).text;
+  };
+
+  it('says that it is not enabled, as nothing comes of it', async () => {
+    expect(await tap(button(1 | 2))).toMatch(/^tapped @\w+ "Continue", which is not enabled$/);
+    expect(await tap(button(CLICKABLE))).toMatch(/^tapped @\w+ "Continue"$/);
+    // words drawn as off in a row that takes the touch are no control turned off
+    expect(await tap(button(CLICKABLE, 1))).toMatch(/^tapped @\w+ "Continue"$/);
+  });
+});
