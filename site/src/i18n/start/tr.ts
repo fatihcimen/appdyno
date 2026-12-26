@@ -7,16 +7,13 @@ export const tr: StartWords = {
   description:
     'appdyno’yu {names} için, komut satırı, TypeScript kütüphanesi ya da Mac uygulaması olarak kurun ve bir cihaz hazırlayın.',
   heading: 'Başlayın',
-  sub: 'Nasıl kullanacağınızı seçin. Her yol bir Mac ister (yalnızca Android için Linux da olur) ve kullanılacak bir cihaz.',
-  choose: 'appdyno’yu nasıl kullanacaksınız?',
+  sub: 'Üç adım, birkaç dakika. Bir Mac (yalnızca Android için Linux da olur) ve kullanılacak bir cihaz gerekir.',
+  other: 'Yapay zekâ istemcisi olmadan',
+  otherSub: 'Aynı araçlar; terminalden, TypeScript’ten ya da bir pencereden.',
   ways: {
-    client: {
-      name: 'Bir yapay zekâ istemcisinde',
-      hint: '{tested} ya da herhangi bir MCP istemcisi',
-    },
-    cli: { name: 'Komut satırından', hint: 'appdyno doctor, test, perf ve dahası' },
-    library: { name: 'Kütüphane olarak', hint: 'bir TypeScript projesinde' },
-    mac: { name: 'Mac uygulamasıyla', hint: 'her cihaz tek pencerede, terminal gerekmez' },
+    cli: 'Komut satırından',
+    library: 'TypeScript’ten',
+    mac: 'Mac uygulamasıyla',
   },
   client: {
     steps: [
@@ -26,33 +23,24 @@ export const tr: StartWords = {
     ],
     dry: 'Değişiklik önce gösterilir, hiçbir yere yazılmaz:',
     ask: 'Cihazları listele, sonra uygulamamı aç ve ekranda ne olduğunu söyle.',
-    each: 'İstemci istemci',
+    each: 'Ya da istemcinizi elle ayarlayın',
+    works: '{every} ile denendi. MCP konuşan her istemci aynı şekilde çalışır.',
     any: 'Başka bir istemci: bunu sunucu listesine ekleyin.',
-    clients: 'Hangi istemciler ve neler denendi',
     guide: 'Her istemci, adım adım',
   },
   cli: {
-    install: 'appdyno komutunu kurar:',
-    then: 'Sonra, bir cihazda:',
-    lines: [
-      ['appdyno doctor', 'neyin olduğunu, neyin eksik olduğunu ve nasıl düzeltileceğini söyler'],
-      ['appdyno devices', 'neyin bağlı olduğunu'],
-      ['appdyno read-screen', 'ekranda ne olduğunu'],
-      ['appdyno test flows/', 'bir klasördeki her flow, tek bir sonuca'],
-    ],
+    text: 'Her araç bir komut; flow’lar CI’da model olmadan çalışır.',
     link: 'Komut satırı, eksiksiz',
   },
   library: {
-    install: 'Bir TypeScript projesinde:',
+    text: 'Her araca tipli çağrılar; kendi betikleriniz ve testleriniz için.',
     link: 'Kütüphane, eksiksiz',
   },
   mac: {
-    brew: 'Homebrew ile:',
-    dmg: 'Ya da terminal olmadan: sürümlerden .dmg dosyasını indirip Applications’a sürükleyin.',
-    needs: 'Apple silicon, macOS 13.5 ya da daha yenisi. Kendi Node’unu taşır.',
-    then: 'Sonra kenar çubuğundaki Yapay Zekâ İstemcileri’ni açın, kullandığınız istemcinin yanındaki Ekle’yi seçin ve o istemciyi yeniden başlatın. Menü çubuğundaki PATH’e Ekle, terminalinize appdyno komutunu verir.',
-    download: 'Son sürümü indirin',
-    link: 'Mac uygulaması, eksiksiz',
+    text: 'Her cihaz tek pencerede, terminal gerekmez. Yapay zekâ istemcilerinizi menü çubuğundan bağlar.',
+    needs: 'Apple silicon, macOS 13.5 ya da daha yenisi.',
+    download: 'Ya da .dmg’yi indirin',
+    link: 'Mac uygulamasını gezin',
   },
   device: {
     title: 'Bir cihaz hazırlayın',
@@ -61,59 +49,6 @@ export const tr: StartWords = {
   check: {
     title: 'Denetleyin',
     sub: 'Tek komut bu Mac’te ne olduğunu, neyin eksik olduğunu ve nasıl düzeltileceğini söyler.',
-  },
-  journeys: {
-    title: 'Sonra, ne yaptığınıza göre',
-    items: [
-      [
-        'iOS geliştiricisi',
-        [
-          ['iOS simulator’ı', '/docs/guides/ios-simulator/'],
-          ['Gerçek bir iPhone', '/docs/guides/iphone/'],
-          ['Kanıt', '/docs/guides/evidence/'],
-        ],
-      ],
-      [
-        'Android geliştiricisi',
-        [
-          ['Android emulator’ı', '/docs/guides/android-emulator/'],
-          ['Gerçek bir Android telefon', '/docs/guides/android-phone/'],
-          ['Kanıt', '/docs/guides/evidence/'],
-        ],
-      ],
-      [
-        'QA',
-        [
-          ['Flow’lar', '/docs/guides/flows/'],
-          ['Erişilebilirlik baseline’ı', '/docs/guides/accessibility-baseline/'],
-          ['Shop örneği', '/docs/examples/shop/'],
-        ],
-      ],
-      [
-        'Performans',
-        [
-          ['Performansı ölçmek', '/docs/guides/performance/'],
-          ['Performans, eksiksiz', '/docs/reference/perf/'],
-          ['Ölçümler', '/benchmarks/'],
-        ],
-      ],
-      [
-        'CI',
-        [
-          ['CI ve sürümler', '/docs/reference/ci/'],
-          ['CI’da flow’lar', '/docs/guides/flows/'],
-          ['Komut satırı', '/docs/reference/cli/'],
-        ],
-      ],
-      [
-        'MCP kullanıcısı',
-        [
-          ['İstemci bağlamak', '/docs/guides/clients/'],
-          ['Araçlar', '/docs/reference/tools/'],
-          ['Deneme alanı', '/playground/'],
-        ],
-      ],
-    ],
   },
   help: {
     title: 'Bir şey yolunda değilse',
