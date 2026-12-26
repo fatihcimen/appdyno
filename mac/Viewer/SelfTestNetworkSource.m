@@ -101,5 +101,8 @@ static void checkAsked(void) {
 void MVCheckNetworkSource(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkAsked();
   checkKept(pane, sent);
+  // the title says when a capture stopped, to the minute, and one may pass in between
+  MVHoldStill(YES);
   checkOver(pane, sent);
+  MVHoldStill(NO);
 }
