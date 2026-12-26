@@ -80,9 +80,11 @@
 
 ### Düzeltilenler
 
+- `capture_network`, bir HAR dosyasındaki WebSocket mesajlarında da arıyor ve onları gösteriyor. `absent` ile `check`, sözleri taşıyan bir soketi fark etmeden geçiyordu. HAR'ın yalnızca alanlarıyla verdiği bir form da aranıyor.
 - `capture_network` üzerinde `diff` ve Ağ penceresinde **Farklar**, sorguda neyin farklı olduğunu söylüyor; iki kez verilen bir adın her değeri de buna dahil. `?id=1` ve `?id=2` adreslerine giden iki istek arasında fark görünmüyordu. Birbirinden farklı gizli değerlerin farklı olduğu söyleniyor, değerler gizli kalıyor.
 - Gövdeleri saklamayan bir yakalamada `diff`, gövdelerin karşılaştırılmadığını söylüyor. Gövdelerin aynı olduğunu söylüyordu.
 - JavaScript için fazla uzun sayılar `9007199254740993` gibi, rakamlarıyla kalıyor: yanıtın bir değerini değiştiren kural yanındaki sayıları yuvarlıyor, son rakamı farklı iki sayı da aynı sayılıyordu.
+- İçinde gizli bir değer olan gövde, HAR olarak kaydedildiğinde de bütün sayılıyor. `absent` ile `check` onu kesik sanıyor ve yanıt vermiyordu.
 - Yapay Zekâ İstemcileri'nde **Test Et** sürerken kaldırılan ya da güncellenen istemcinin satırında yapılan iş ve **Geri Al** kalıyor. Testin sözleri onların yerini alıyordu.
 - **Görünümler**, ölçümün bittiği ekranı okuyor. Ekran değişene dek "Ölçüm sürerken okunmaz" yazısında kalıyordu.
 - Araçlar'da yazılmış bir gösterge panelinin yanında iki Aç düğmesi duruyordu. Paneli yazan düğmenin adı artık **Oluştur**. Bir saniyeden kısa süren çalıştırma "0 sn" demiyor, okunan pool'un yanında da bir bekleme göstergesi dönüyor.

@@ -1,9 +1,11 @@
 import { createReadStream } from 'node:fs';
 import { BODY_CAP, isImage, isText, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import { harMessages } from './network-messages.js';
+import { wholeSize } from './network-kept.js';
+import { harMessages, messagesIn, socketIn, type HarSocket } from './network-messages.js';
 import { ToolError } from './tool.js';
 
 type HarHeader = { name?: string; value?: string };
+type Posted = { mimeType?: string; text?: string; params?: HarHeader[] };
 /** What a HAR file holds of a request: each part as a file may lack it. */
 export type HarEntry = {
   _id?: unknown;
@@ -17,7 +19,7 @@ export type HarEntry = {
     headers?: HarHeader[];
     headersSize?: number;
     bodySize?: number;
-    postData?: { mimeType?: string; text?: string; params?: HarHeader[] };
+    postData?: Posted;
   };
   response?: {
     _error?: unknown;
@@ -34,9 +36,7 @@ export type HarEntry = {
   /** Why it failed, and what a rule did to it: no part of the format, and written by Chrome and by appdyno. */
   _error?: unknown;
   _how?: unknown;
-  /** A WebSocket's messages, as Chrome writes them. */
-  _webSocketMessages?: { type?: string; time?: number; opcode?: number; data?: string }[];
-};
+} & HarSocket;
 
 /** The phases a HAR times. */
 export const PHASES = ['blocked', 'dns', 'connect', 'ssl', 'send', 'wait', 'receive'] as const;
@@ -70,6 +70,7 @@ export const toEntry = (e: HarEntry): NetworkEntry => {
     ...(e.response?.content?.size !== undefined && { bytes: e.response.content.size }),
     body: !!e.response?.content?.text,
     ...(error !== undefined && { error }),
+    ...socketIn(e, e.request?.url),
     ...(typeof e._how === 'string' && /^[a-z]{1,20}$/.test(e._how) && { how: e._how }),
   };
 };
@@ -233,13 +234,21 @@ function bodyOf(
   return { text: new TextDecoder().decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
 }
 
+/** What a request of a HAR was sent with: its text, or the fields of a form a file gives by those alone. */
+const sentIn = ({ text, params = [] }: Posted = {}) =>
+  text === undefined && params.length > 0
+    ? params.map(({ name = '', value = '' }) => `${name}=${value}`).join('&')
+    : text;
+
 /** One request of a HAR whole, as a capture's detail holds one: each body's text to 64 kB, or to `cap`. */
 export function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
   const content = e.response?.content;
-  const sent = bodyOf(e.request?.postData?.text, undefined, e.request?.postData?.mimeType, cap);
+  const posted = e.request?.postData;
+  const sent = bodyOf(sentIn(posted), undefined, posted?.mimeType, cap);
   const got = bodyOf(content?.text, content?.encoding, content?.mimeType, cap);
   const sentSize = e.request?.bodySize ?? -1;
   const gotSize = content?.size ?? -1;
+  const messages = messagesIn(e);
   return {
     requestHeaders: headersOf(e.request?.headers),
     responseHeaders: headersOf(e.response?.headers),
@@ -249,6 +258,7 @@ export function detailOf(e: HarEntry, cap = BODY_CAP): NetworkDetail {
     ...(got.text !== undefined && { responseBody: got.text }),
     ...(got.image && { responseImage: got.image }),
     ...(gotSize >= 0 && { responseBodySize: gotSize }),
+    ...(messages && { messages }),
   };
 }
 
@@ -328,6 +338,7 @@ export async function harOf(
       const ms = e.ms ?? 0;
       const t = e.timings;
       const known = (n: number | undefined) => (n !== undefined && n >= 0 ? Math.round(n) : -1);
+      const [sent, got] = [d?.requestBody, d?.responseBody].map((b) => b && clean(b));
       return {
         startedDateTime: new Date((e.at ? Date.parse(e.at) : 0) - ms).toISOString(),
         time: ms,
@@ -339,9 +350,9 @@ export async function harOf(
           headers: cleanHeaders(clean, d?.requestHeaders ?? {}),
           queryString: queryOf(url),
           headersSize: -1,
-          bodySize: d?.requestBodySize ?? -1,
-          ...(d?.requestBody !== undefined && {
-            postData: { mimeType: typeOf(d.requestHeaders), text: clean(d.requestBody) },
+          bodySize: wholeSize(d?.requestBodySize, d?.requestBody, sent) ?? -1,
+          ...(sent !== undefined && {
+            postData: { mimeType: typeOf(d?.requestHeaders), text: sent },
           }),
         },
         response: {
@@ -351,9 +362,9 @@ export async function harOf(
           cookies: [],
           headers: cleanHeaders(clean, d?.responseHeaders ?? {}),
           content: {
-            size: d?.responseBodySize ?? e.bytes ?? 0,
+            size: wholeSize(d?.responseBodySize, d?.responseBody, got) ?? e.bytes ?? 0,
             mimeType: typeOf(d?.responseHeaders),
-            ...(d?.responseBody !== undefined && { text: clean(d.responseBody) }),
+            ...(got !== undefined && { text: got }),
           },
           redirectURL: '',
           headersSize: -1,
