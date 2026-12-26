@@ -120,8 +120,6 @@ const MVWordRow MVWordTableNetwork[] = {
     {"WebSockets and streams cannot be repeated or mocked", "WebSocket'ler ve akışlar yinelenemez ya da sahtelenemez"},
     {"No response yet", "Henüz yanıt yok"},
     {"Already open in this window", "Zaten bu pencerede açık"},
-    // how an open socket stands, where a request has its status
-    {"Connected", "Bağlı"},
     {"Copied without headers or body. They were not saved.", "Başlıklar ve gövde olmadan kopyalandı. Bunlar kaydedilmemişti."},
     {"Copied without the body. It was not saved as it was sent.", "Gövde olmadan kopyalandı. Gövde, gönderildiği haliyle kaydedilmemişti."},
     // a capture this window stopped, which it keeps whole

@@ -330,7 +330,7 @@ static NSString *wordsOf(NSString *key, MVRow *row, NSString *_Nullable told, BO
   if ([key isEqual:@"at"]) return MVNetworkClock(e[@"at"], YES);
   if (MVNetworkPaused(e)) return MVWord(@"Paused");
   if (row.code) return row.code;
-  if ([e[@"inFlight"] boolValue]) return [e[@"kind"] isKindOfClass:NSString.class] ? MVWord(@"Connected") : @"…";
+  if ([e[@"inFlight"] boolValue]) return [e[@"kind"] isKindOfClass:NSString.class] ? MVWord(@"Live") : @"…";
   return [e[@"error"] length] ? MVWord(@"Failed") : @"";
 }
 

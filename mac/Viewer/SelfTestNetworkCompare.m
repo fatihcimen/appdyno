@@ -152,8 +152,8 @@ static void checkSaid(MVNetworkPane *pane) {
   alike[@"unsure"] = @[];
   alike[@"bodiless"] = @YES;
   showIn(pane, alike);
-  NSArray<NSString *> *bodiless = pageOf(pane).lines;
-  MVCheck(@"compare: where the capture keeps no bodies they are said not to be compared, and the two not to be the same", [bodiless[1] isEqual:@"No difference in what was saved"] && [bodiless containsObject:@"The bodies were not compared. This capture does not keep them."], joined(bodiless));
+  NSString *bodiless = pageOf(pane).shown;
+  MVCheck(@"compare: where the capture keeps no bodies they are said not to be compared, and the two not to be the same", [pageOf(pane).lines[1] isEqual:@"No difference in what was saved"] && [bodiless containsString:@"The bodies were not compared. This capture does not keep them."], bodiless);
   // a value hidden on both sides, as a token that changed: its row says why the two read alike
   alike[@"bodiless"] = nil;
   alike[@"headers"] = @[@{@"in": @"request", @"at": @"Authorization", @"was": @"Bearer •••", @"now": @"Bearer •••"}, @{@"in": @"request", @"at": @"Cookie", @"now": @"•••"}];
