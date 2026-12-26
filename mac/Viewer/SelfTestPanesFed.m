@@ -226,14 +226,26 @@ void MVCheckApprovalFed(MVWindow *window) {
   MVCheck(@"approval: fed questions with a key missing or of another type, the window stays up and asks the next that is right, alone", fed > 60 && sheets == 1 && deny && !window.nsWindow.attachedSheet, [NSString stringWithFormat:@"%lu fed; %lu sheets", (unsigned long)fed, (unsigned long)sheets]);
 }
 
+/// A window that has a sheet laid out and slides none in: over a hundred of them, each half a second in and out, held the
+/// self test's lines back for near two minutes, past which it is taken for one that hangs.
+@interface MVUnslidWindow : NSWindow
+@end
+
+@implementation MVUnslidWindow
+- (void)beginSheet:(NSWindow *)sheet completionHandler:(nullable void (^)(NSModalResponse))handler {
+  [sheet layoutIfNeeded];
+}
+@end
+
 void MVCheckRunSheetFed(NSWindow *window) {
   NSDictionary *right = @{@"devices": @[@{@"platform": @"ios"}, @{@"platform": @"android"}],
                           @"running": @[@{@"serial": @"emulator-5554", @"name": @"Pixel 9"}]};
   MVRunSheet *sheet = [MVRunSheet new];
   __block NSDictionary *asked;
+  NSWindow *unslid = [[MVUnslidWindow alloc] initWithContentRect:NSMakeRect(0, 0, 600, 400) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:YES];
+  unslid.releasedWhenClosed = NO;
   NSUInteger fed = feed(right, ^(NSDictionary *pool) {
-    [[MVRunSheet new] askIn:window folder:@"/flows" pool:pool done:^(__unused NSDictionary *what){}];
-    [window endSheet:window.attachedSheet];
+    [[MVRunSheet new] askIn:unslid folder:@"/flows" pool:pool done:^(__unused NSDictionary *what){}];
   });
   [sheet askIn:window
         folder:@"/flows"
