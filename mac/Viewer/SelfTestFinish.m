@@ -39,6 +39,43 @@ static void checkShadows(void) {
   MVCheck(@"frame: a device's shadow falls below it, darker on a dark stage", down && ![said[0] isEqual:said[1]], [said componentsJoinedByString:@"; "]);
 }
 
+/// A key of the frame let go of off it is not pressed, as any button of a Mac: a person who thinks better of Lock slides
+/// off it. A key is a few points thick, so a hand that slips a little is still on it.
+static void checkKeyLetGo(void) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 460, 940) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+  window.releasedWhenClosed = NO;
+  MVFrameView *frame = [[MVFrameView alloc] initWithFrame:NSMakeRect(0, 0, 460, 940)];
+  MVView *screen = [MVView new];
+  screen.inputOn = screen.armed = YES;
+  [frame addSubview:screen];
+  frame.screen = screen;
+  frame.showsFrame = YES;
+  frame.spec = MVFrameSpecOf(@"iPhone 17 Pro", @"ios", nil, CGSizeMake(1206, 2622));
+  [window.contentView addSubview:frame];
+  [frame layOutScreen:CGSizeMake(402, 874) in:frame.frame];
+  NSMutableArray<NSString *> *pressed = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"button"]) [pressed addObject:message[@"name"]];
+  });
+  NSView *lock = nil;
+  for (NSView *key in [frame valueForKey:@"_keys"])
+    if ([[key valueForKey:@"name"] isEqual:@"lock"]) lock = key;
+  NSMutableArray<NSString *> *came = [NSMutableArray array];
+  for (NSNumber *off in @[@0, @5, @60]) {
+    [pressed removeAllObjects];
+    NSPoint on = [lock convertPoint:NSMakePoint(NSMidX(lock.bounds), NSMidY(lock.bounds)) toView:nil], to = NSMakePoint(on.x - off.doubleValue, on.y);
+    NSEvent * (^event)(NSEventType, NSPoint) = ^(NSEventType type, NSPoint at) {
+      return [NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:0 windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
+    };
+    [lock mouseDown:event(NSEventTypeLeftMouseDown, on)];
+    [lock mouseDragged:event(NSEventTypeLeftMouseDragged, to)];
+    [lock mouseUp:event(NSEventTypeLeftMouseUp, to)];
+    [came addObject:[NSString stringWithFormat:@"%@ off: %@", off, [pressed componentsJoinedByString:@" "]]];
+  }
+  MVTapEmits(nil);
+  MVCheck(@"frame: a key let go of off it presses nothing, and one a hand slipped a little on is pressed", [came isEqual:@[@"0 off: lock", @"5 off: lock", @"60 off: "]], [came componentsJoinedByString:@"; "]);
+}
+
 /// How far the strongest colour a view draws stands from a grey, from 0 to 1: a dark grey with a little blue in it is one
 /// still, where a saturation would call it a colour.
 static double colourOf(NSView *view) {
@@ -229,6 +266,7 @@ void MVCheckFinish(void) {
   checkPlate();
   checkOwnBar();
   checkShadows();
+  checkKeyLetGo();
   checkDisabled();
   checkLines();
 }

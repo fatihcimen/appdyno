@@ -124,6 +124,7 @@
 - **iOS: paylaşım sheet'inin içindekiler durdukları yerde okunuyor; dokunuş ve kaydırma da oraya gidiyor.** Onları başka bir süreç çizdiği için iOS satırlarını sheet'in kendi köşesinden sayarak bildiriyor: Kopyala, olduğundan 480 nokta yukarıda okunuyordu; ona dokunuş sheet'in üstündeki sayfaya gidip sheet'i kapatıyor, yanıt da `tapped` diyordu.
 - `appdyno simulator lean` ve `--undo`, bir simulator'ın `disabled.plist` dosyasında `defaults write` ile kendi kapattığınız servisleri kapalı bırakıyor. O komut dosyayı başka bir biçimde bırakıyor; dosya boş sayılıp üzerine yazıldığı için servisler yeniden açılıyordu.
 - Kaydet'e iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.
+- Cihaz çerçevesindeki bir düğme, örneğin Kilitle ya da ses düğmesi, işaretçi üzerinden kaydırılıp bırakılınca artık basılmış sayılmıyor. İşaretçi nerede olursa olsun basılıyordu.
 - **Ekranı Kayda Al**'a iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.
 - Veri paneli, ekran değiştikçe uygulamanın verisini yeniden okurken filtrenizi, seçtiğiniz satırı ve yazmakta olduğunuz değeri koruyor. Yeni bir şey bulan her okuma üçünü de siliyordu.
 - Veri panelinde art arda açılan iki dosyadan ikincisi, ilki daha geç gelse de görünüyor. İlkinin kopyası ikincisininkini siliyor, resim boş kalıyordu.

@@ -124,6 +124,7 @@
 - **iOS: what the share sheet holds is read, touched and swiped where it stands.** iOS tells its rows from the sheet's own corner, as another process draws them: Copy read 480 points above where it was, a touch on it went to the page over the sheet and closed the sheet, and the answer said `tapped`.
 - `appdyno simulator lean` and its `--undo` keep the services you had turned off yourself with `defaults write` in a simulator's `disabled.plist`. That leaves the file in another format, which was read as empty and written over, so they were on again.
 - Record pressed twice, or a window closed right after it, no longer leaves a recorder of a simulator or an emulator running by itself for up to an hour.
+- A button on a device's frame, as Lock or a volume key, presses nothing when you let go of it off the button. It was pressed wherever the pointer was by then.
 - **Record Screen** pressed twice, or a window closed right after it, no longer leaves a recorder of a simulator or an emulator running by itself for up to an hour.
 - The Data pane keeps your filter, the row you chose and a value you are typing as it reads the app's data again, which it does as the screen changes. Each read that found something new cleared all three.
 - Two files opened in a row in the Data pane: the second shows, also where the first takes longer to come. The first one's copy took the second's away, and a picture stayed blank.
