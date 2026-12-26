@@ -158,7 +158,7 @@ describe("a night's soak", () => {
     const gates = text.indexOf('  gate_run=$(mise exec -- node');
     const block = text.slice(text.lastIndexOf('\nif ', gates), gates);
     expect(block).toContain('\nif ((evidence || soaking)); then\n');
-    expect(text).toContain('\nif [[ -z $smoke && -z $rerun && -z $gate_run ]]; then\n');
+    expect(text).toContain('\nif [[ -z $smoke && -z $gate_run ]]; then\n');
   });
 });
 

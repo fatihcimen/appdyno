@@ -177,8 +177,8 @@ describe("a night's soak in a release's sweep", () => {
 
   it('is 2 days old at most when the tag is checked, and a sweep takes none that would not be by its end', () => {
     for (const [hours, stands] of [
-      [35, true],
-      [37, false],
+      [23, true],
+      [25, false],
       [49, false],
     ] as const) {
       const r = repo();
@@ -186,7 +186,7 @@ describe("a night's soak in a release's sweep", () => {
       expect([hours, taken(r)]).toEqual([hours, stands]);
     }
     const r = repo();
-    released(r, 35);
+    released(r, 23);
     altered(r, (e) => {
       const n = must(e.runs[1]?.night, 'its night');
       n.at = new Date(Date.now() - 49 * HOUR).toISOString();
@@ -244,7 +244,7 @@ describe("a night's soak in a release's sweep", () => {
       { soak: soakFile({ ran: 3 }) },
     ] satisfies Night[]) {
       const r = repo();
-      night(r, 30);
+      night(r, 20);
       expect(taken(r)).toBe(true);
       night(r, 6, o);
       expect(taken(r)).toBe(false);
@@ -254,8 +254,8 @@ describe("a night's soak in a release's sweep", () => {
     }
     // another product's red says nothing of this one, nor does another device's
     const r = repo();
-    night(r, 30);
-    night(r, 20, { facts: SIMULATOR, exit: 1 });
+    night(r, 20);
+    night(r, 15, { facts: SIMULATOR, exit: 1 });
     r.write(MAIN, 'export const broken = 1;\n');
     r.commit('broken');
     night(r, 10, { exit: 1 });
@@ -329,7 +329,7 @@ describe("a night's soak in a release's sweep", () => {
 
   it('is mended by one rerun of the soak where it went too old, and stands for nothing it cannot read', () => {
     const r = repo();
-    released(r, 35);
+    released(r, 23);
     altered(r, (e) => {
       const n = must(e.runs[1]?.night, 'its night');
       n.at = new Date(Date.now() - 49 * HOUR).toISOString();

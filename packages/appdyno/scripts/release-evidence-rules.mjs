@@ -159,11 +159,12 @@ export const gateOf = (record) => ({
 });
 
 /**
+ * What a run's gates lack to be those of the commit at hand, each problem a line.
  * @param {Gate} g
  * @param {Since} since
  * @param {number} now
  */
-function gateProblems(g, since, now) {
+export function gateProblems(g, since, now) {
   const moved = drift('its gates', g.commit, since(g.commit, g.tree));
   const out = moved ? [moved] : [];
   if (!g.clean) out.push('its gates ran on a tree with a change not committed');

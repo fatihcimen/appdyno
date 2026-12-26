@@ -46,6 +46,7 @@ import { page } from './release-evidence-page.mjs';
 import {
   FOLDER,
   gateOf,
+  gateProblems,
   gateRun,
   lastGates,
   merged,
@@ -128,17 +129,38 @@ const withHosted = async (r) =>
 /** @param {string} file */
 const recordOf = (file) => withHosted(/** @type {RunRecord} */ (read(file)));
 
-/**
- * The record that answers for a commit's gates, among those ci.sh left here.
- * @param {string} commit
- */
-async function gateHere(commit) {
+/** The record of the last run here that ran any of the gates, as ci.sh left it, with GitHub asked of what it left there. */
+async function lastHere() {
   const dir = join(repo, RUNS);
   const records = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => f.endsWith('.json'))
     .map((f) => /** @type {RunRecord} */ (read(join(dir, f))));
   const last = lastGates(records);
-  return last && gateRun([await withHosted(last)], commit, Date.now(), sinceTo(commit));
+  return last && withHosted(last);
+}
+
+/**
+ * The record that answers for a commit's gates, among those ci.sh left here.
+ * @param {string} commit
+ */
+async function gateHere(commit) {
+  const last = await lastHere();
+  return last && gateRun([last], commit, Date.now(), sinceTo(commit));
+}
+
+/**
+ * Whether nothing of a run is written, and why, said: its record is of another commit, or of a tree changed on the way.
+ * @param {string} file
+ * @param {string} commit
+ */
+function refused(file, commit) {
+  const { head = '', clean } = /** @type {RunRecord} */ (read(file));
+  const why =
+    head !== commit
+      ? `is of ${head.slice(0, 12) || 'no commit it names'}, not of this commit`
+      : clean !== true && 'ran on a tree with a change not committed';
+  if (why) console.error(`release evidence: ${file} ${why}: nothing written`);
+  return Boolean(why);
 }
 
 /**
@@ -184,7 +206,7 @@ const gateHeld = (/** @type {RunRecord} */ record) => {
 const gateIn = async (gateFile) => (gateFile ? gateHeld(await recordOf(gateFile)) : undefined);
 
 /** How long after a sweep began its tag may still be checked: a night too old by then would cost the sweep its soak. */
-const SWEEP_AHEAD = 12 * 3_600_000;
+const SWEEP_AHEAD = 24 * 3_600_000;
 
 /**
  * This run's sweep and soak, into this version's evidence, with the run whose gates it took where it ran none, and what
@@ -199,6 +221,7 @@ async function add(recordFile, serial, commit, gateFile) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
+  if (refused(recordFile, commit)) return 2;
   const gate = await gateIn(gateFile);
   const ran = await ranOn(recordFile, serial);
   // a sweep that left its soak to an earlier one names it, asked for again now: a later one may have been red
@@ -233,6 +256,7 @@ async function rerun(of, serial, commit, recordFile, gateFile) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
+  if (recordFile && refused(recordFile, commit)) return 2;
   const version = versionHere();
   const e = evidenceOf(version);
   const run = recordFile ? await ranOn(recordFile, serial) : undefined;
@@ -257,12 +281,29 @@ async function rerun(of, serial, commit, recordFile, gateFile) {
   }
   if (!run) return 0;
   const suite = run.suites.find((s) => s.file === of);
-  const { at, steps, soak, mcp } = run;
+  const { at, soak, mcp } = run;
+  const gate = await gateIn(gateFile);
+  // the gates of a commit that had none are its own, and are named as those
+  const steps = run.steps.filter((s) => !gate?.steps.some((g) => g.step === s.step));
   const again = of === 'soak' && { ...(soak && { soak }), ...(mcp && { mcp }) };
   const x = { of, at, commit, ...treeOf(commit), steps, ...(suite && { suite }), ...again };
-  written(withRerun(e, facts, x, await gateIn(gateFile)));
+  written(withRerun(e, facts, x, gate));
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${of} run again`);
   return 0;
+}
+
+/**
+ * What the last run's gates lack where that is GitHub's part of them alone: nothing is run again here for it.
+ * @param {string} commit
+ */
+async function waitsFor(commit) {
+  const last = await lastHere();
+  if (typeof last?.hosted !== 'object' || !last.hosted) return undefined;
+  const lacks = (/** @type {Hosted} */ h) =>
+    gateProblems(gateOf({ ...last, hosted: h }), sinceTo(commit), Date.now());
+  return lacks({ ...last.hosted, passed: HOSTED_JOBS }).length
+    ? undefined
+    : `${RUNS}/${last.stamp}.json does not answer for this commit's gates: ${lacks(last.hosted).join('; ')}`;
 }
 
 /** The gates HEAD passed in a run of their own, in place of each run's: no gate is run again with a device. */
@@ -276,8 +317,9 @@ async function regate() {
   }
   const record = await gateHere(head);
   if (!record) {
+    const waits = await waitsFor(head);
     console.error(
-      `release evidence: no run in ${RUNS} passed this commit's gates, the tree as committed: scripts/ci.sh first`,
+      `release evidence: ${waits ?? `no run in ${RUNS} passed this commit's gates, the tree as committed: scripts/ci.sh first`}`,
     );
     return 2;
   }

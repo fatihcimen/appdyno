@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import {
@@ -306,6 +308,20 @@ describe('a failed suite, run again alone', () => {
       rerunRefusal(evidence(postponed), '1.4.0', COMMIT, SIMULATOR, 'ios-perf'),
     ).toBeUndefined();
     expect(held(withRuns(postponed, again('ios-perf')))).toEqual([]);
+  });
+
+  it('is run again after a rerun the busy host postponed, which said nothing of it', () => {
+    const { suite, ...late } = again('ios-perf');
+    const idle = { ...must(suite, 'its suite'), exit: 3, passed: 0, postponed: true };
+    const once = withRuns(failed, { ...late, suite: idle });
+    expect(held(once)).toEqual(on(SAID));
+    expect(rerunRefusal(once, '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toBeUndefined();
+    const passed = withRuns(failed, { ...late, suite: idle }, again('ios-perf', { after: 4 }));
+    expect(held(passed)).toEqual([]);
+    const red = again('ios-perf', { after: 4, failed: true });
+    const twice = withRuns(failed, { ...late, suite: idle }, red);
+    expect(held(twice)).toEqual(on(SAID, `run again alone, ${SAID}`));
+    expect(rerunRefusal(twice, '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toContain('once already');
   });
 
   it('is the soak as a whole, with the fixture put back before it', () => {
@@ -663,6 +679,39 @@ describe('the command, of gates run once and a suite run again', () => {
     expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });
     const check = r.run('check');
     expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
+  });
+});
+
+describe('a run whose record is not of the commit at hand, or of its tree as committed', () => {
+  it('is written nowhere, a sweep as little as a rerun', () => {
+    const r = repoOf({ adb: ADB });
+    r.write('packages/appdyno/src/main.ts', 'export const other = 1;\n');
+    const other = r.commit('another product');
+    const elsewhere = ran(r, 4, { gates: true });
+    r.git('checkout', '-q', '-B', 'main', r.first);
+    const add = (file: string) => r.run('add', file, 'emulator-5554', r.first);
+    const moved = add(elsewhere);
+    expect([moved.status, moved.stderr]).toEqual([
+      2,
+      `release evidence: ${elsewhere} is of ${other.slice(0, 12)}, not of this commit: nothing written\n`,
+    ]);
+    // a file changed while it ran, and put back before its end
+    const touched = (file: string) => {
+      const was = JSON.parse(readFileSync(join(r.dir, file), 'utf8')) as object;
+      r.write(file, JSON.stringify({ ...was, clean: false }));
+      return file;
+    };
+    const dirty = touched(ran(r, 3.5, { gates: true }));
+    const said = (file: string) =>
+      `release evidence: ${file} ran on a tree with a change not committed: nothing written\n`;
+    expect([add(dirty).status, add(dirty).stderr]).toEqual([2, said(dirty)]);
+    expect(existsSync(join(r.dir, FILE))).toBe(false);
+
+    add(ran(r, 3, { gates: true, failed: true }));
+    const again = touched(ran(r, 1, { soak: false }));
+    const rerun = r.run('rerun', 'android', 'emulator-5554', r.first, again);
+    expect([rerun.status, rerun.stderr]).toEqual([2, said(again)]);
+    expect(kept(r).runs[0]).not.toHaveProperty('reruns');
   });
 });
 

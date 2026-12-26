@@ -210,7 +210,8 @@ export type Repo = ReturnType<typeof repoOf>;
 /** A run's record as ci.sh leaves it, so many hours ago: its path. */
 export const record = (r: Repo, hours: number, steps: ReturnType<typeof step>[], more = {}) => {
   const stamp = stampOf(Date.now() - hours * HOUR);
-  r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ stamp, steps, ...more }));
+  const of = { stamp, head: r.git('rev-parse', 'HEAD'), clean: true };
+  r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ ...of, steps, ...more }));
   return { stamp, file: `.ci/runs/${stamp}.json` };
 };
 export type Ran = { gates?: boolean; failed?: boolean; soak?: boolean; facts?: typeof EMULATOR };
