@@ -84,6 +84,19 @@ describe('a stream of events read as it passes', () => {
     r.push(eight.subarray(7));
     expect(said).toEqual([{ data: 'ğ', bytes: 8 }]);
   });
+
+  it('says one too long to wait for by its start, and the next one whole', () => {
+    const part = 'x'.repeat(100_000);
+    const said = eventsOf([
+      'event: big\ndata: ',
+      ...Array.from({ length: 15 }, () => part),
+      '\n\ndata: two\n\n',
+    ]);
+    expect(said.map(({ event, data }) => [event, data.length])).toEqual([
+      ['big', 1_100_000],
+      [undefined, 3],
+    ]);
+  });
 });
 
 describe("appdyno's proxy, of a socket's and a stream's messages", () => {
