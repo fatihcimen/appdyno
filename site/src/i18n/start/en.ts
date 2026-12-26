@@ -1,9 +1,9 @@
 /** The getting-started page's words in English. `tr.ts` has the same keys, held to them by `StartWords`. */
 export const en = {
-  title: 'Get started with appdyno: an AI client, the command line, the library or the Mac app',
+  title: 'Install appdyno: MCP server, command line, library, Mac app',
   crumb: 'Get started',
   description:
-    'Install appdyno for {tested} or any MCP client, for the command line, as a TypeScript library or as the Mac app, then get a device ready and check it.',
+    'Add appdyno to {names}, or use it from the command line, TypeScript or the Mac app, then get a device ready.',
   heading: 'Get started',
   sub: 'Pick how you will use it. Each way needs a Mac, or Linux for Android alone, and a device to drive.',
   choose: 'How will you use appdyno?',

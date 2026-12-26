@@ -2,9 +2,9 @@
  * own words are in a file of its own, as `home.ts`. */
 export const en = {
   meta: {
-    title: 'appdyno: give your AI agent an iOS or Android device',
+    title: 'appdyno: mobile MCP server for iOS and Android apps',
     description:
-      'An open-source MCP server, command line, TypeScript library and Mac app. Your coding agent drives iOS and Android apps on simulators, emulators and real phones, reproduces crashes, measures performance and turns bugs into regression tests.',
+      'Let your AI coding agent drive, test and measure iOS and Android apps on simulators, emulators and real phones. Open source, on your own machine.',
     locale: 'en_US',
     other: 'Türkçe',
   },

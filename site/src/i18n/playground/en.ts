@@ -1,9 +1,9 @@
 /** The playground's words in English. `tr.ts` has the same keys, held to them by `PlaygroundWords`. */
 export const en = {
-  title: 'Playground: eight jobs an agent does with appdyno',
+  title: 'Playground: watch an AI agent test a mobile app',
   crumb: 'Playground',
   description:
-    'Watch an agent work step by step: a recorded crash on the shop example, the test that keeps it out, the replay after the fix, and five illustrative jobs, each ending in a plain verdict.',
+    'Step through eight jobs an agent does with appdyno: a recorded crash, the test that keeps it out, the replay after the fix, and five illustrative ones.',
   heading: 'Playground',
   sub: 'Pick a job and press Play. Each one ends in a verdict that says what it found.',
   jobs: 'Jobs',

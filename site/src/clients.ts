@@ -20,7 +20,9 @@ export const clientsOf = (lang: Lang) => {
 /** Words with `{tested}` and `{untried}` in them, given the names the README has for each, and `{names}`, any one of the tested. */
 export const withClients = (lang: Lang, words: string) => {
   const { tested, untried, names } = clientsOf(lang);
-  const either = new Intl.ListFormat(lang === 'en' ? 'en-GB' : lang, { type: 'disjunction' }).format(names);
+  const either = new Intl.ListFormat(lang === 'en' ? 'en-GB' : lang, {
+    type: 'disjunction',
+  }).format(names);
   return words
     .replaceAll('{tested}', tested)
     .replaceAll('{untried}', untried)

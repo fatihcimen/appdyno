@@ -2,10 +2,10 @@ import type { PlaygroundWords } from './en.ts';
 
 /** The playground's words in Turkish, key for key with `en.ts`. */
 export const tr: PlaygroundWords = {
-  title: 'Deneme alanı: bir ajanın appdyno ile yaptığı sekiz iş',
+  title: 'Deneme alanı: yapay zekâ ajanı mobil uygulamayı sınarken',
   crumb: 'Deneme alanı',
   description:
-    'Bir ajanın işini adım adım izleyin: Shop örneğinde kaydedilmiş bir çökme, onu dışarıda tutan test, düzeltmeden sonra yeniden çalıştırma ve beş temsilî iş; her biri açık bir sonuçla biter.',
+    'Bir ajanın appdyno ile yaptığı sekiz işi adım adım izleyin: kaydedilmiş bir çökme, onu yakalayan test, düzeltmeden sonraki koşu ve beş temsilî iş.',
   heading: 'Deneme alanı',
   sub: 'Bir iş seçin ve Oynat’a basın. Her biri, ne bulduğunu söyleyen bir sonuçla biter.',
   jobs: 'İşler',

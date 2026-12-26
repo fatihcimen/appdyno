@@ -1,10 +1,12 @@
 import { readdirSync } from 'node:fs';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
 import { docsImages } from './src/docs/images.ts';
 import { SITE_HEAD } from './src/head.ts';
 import { en } from './src/i18n/en.ts';
 import { tr } from './src/i18n/tr.ts';
+import { lastmodOf } from './src/lastmod.ts';
 import { REPO, SITE } from './src/site.ts';
 
 /** A group of the docs' sidebar, named in both languages. */
@@ -50,6 +52,14 @@ export default defineConfig({
     },
   },
   integrations: [
+    // Starlight's own, with the day each page last changed
+    sitemap({
+      i18n: { defaultLocale: 'en', locales: { en: 'en', tr: 'tr' } },
+      serialize: (item) => {
+        const lastmod = lastmodOf(new URL(item.url).pathname);
+        return lastmod ? { ...item, lastmod } : item;
+      },
+    }),
     starlight({
       title: 'appdyno',
       description: en.meta.description,
@@ -85,7 +95,7 @@ export default defineConfig({
         { ...group('devices'), items: pages(DEVICES) },
         { ...group('guides'), items: pages(rest) },
         { ...group('reference'), items: [{ autogenerate: { directory: 'docs/reference' } }] },
-        { ...group('examples'), items: ['docs/examples/shop'] },
+        { ...group('examples'), items: [{ autogenerate: { directory: 'docs/examples' } }] },
         { ...group('architecture'), items: ['docs/architecture'] },
         { ...group('upgrading'), collapsed: true, items: pages(upgrades) },
       ],
