@@ -108,7 +108,7 @@ describe('appdyno emulator features', () => {
   it('lists what a lean one does without, by the names --keep takes', async () => {
     const { out } = await run(['features']);
     expect(out.map((l) => l.trim().split(' ')[0])).toEqual(['memory', 'sound', 'window']);
-    expect(out[0]).toMatch(/; saves memory: 512 MB less on API 36, /);
+    expect(out[0]).toMatch(/; saves memory: 512 MB on API 36, /);
     expect(out[1]).toMatch(/; what it saves was not measured by itself$/);
     expect(JSON.parse((await run(['features', '--json'])).out.join(''))).toMatchObject({
       features: [{ id: 'memory', saves: 'memory' }, { id: 'sound' }, { id: 'window' }],

@@ -45,7 +45,7 @@ const FEATURES: readonly Feature[] = [
     stops:
       'an app comes back from the background later (about 190 ms, not 100, on API 36), and Android keeps fewer apps there',
     saves: 'memory',
-    measured: '512 MB less on API 36, 0.7 to 0.9 GB less on API 37',
+    measured: '512 MB on API 36, 0.7 to 0.9 GB on API 37',
   },
   {
     id: 'sound',
