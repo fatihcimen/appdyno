@@ -83,7 +83,7 @@ static void checkMarks(void) {
     if (!same(MVHubRowTitled(hub, title).tint, MVQuietColor())) [off addObject:title];
   MVCheck(@"sidebar: a place's mark and a running device's take the Mac's accent colour, and one that cannot be used yet is quiet", !off.count, [off componentsJoinedByString:@"|"]);
   MVRow *needs = MVHubRowTitled(hub, @"iPhone 15");
-  MVCheck(@"sidebar: a phone that waits for a person has that mark at its end, not the green of one that runs", same(needs.dot, MVOrange()) && [needs.dotShape isEqual:@"exclamationmark.triangle.fill"], needs.dotShape);
+  MVCheck(@"sidebar: a phone that waits for a person has that mark at its end, not the green of one that runs", same(needs.dot, MVMarkAmber()) && [needs.dotShape isEqual:@"exclamationmark.triangle.fill"], needs.dotShape);
   [hub.room.window orderOut:nil];
 }
 

@@ -13,6 +13,8 @@ typedef struct {
   /// The ground of a main button, white words on it; and the two ends of the one that begins something.
   uint32_t fill, fillFrom, fillTo;
   uint32_t good, watch, bad, agent;
+  /// What needs a person as a mark: as bright as 3:1 lets it be, where a word's own amber reads as brown.
+  uint32_t watchMark;
   uint32_t ground, surface;
   /// What a table and its request are read on, flat, and what stands a little off it: a stripe, a box.
   uint32_t page, group;
@@ -27,12 +29,13 @@ static const MVSide kDark = {
     .ink = 0xF2F3F7,
     .quiet = 0xC6CAD6,
     .accent = 0x7EA2FF,
+    .fill = 0x3862F2,
     .fillFrom = 0x3862F2,
     .fillTo = 0x7A3DF0,
-    .fill = 0x3862F2,
     .rule = 0xFFFFFF,
     .good = 0x3EE08F,
     .watch = 0xFFBE3D,
+    .watchMark = 0xFFBE3D,
     .bad = 0xFF6B5E,
     .agent = 0xC29BFF,
     .ground = 0x1C1D22,
@@ -49,12 +52,13 @@ static const MVSide kLight = {
     .ink = 0x1A1C24,
     .quiet = 0x4B5062,
     .accent = 0x2447E0,
+    .fill = 0x2447E0,
     .fillFrom = 0x2F52F0,
     .fillTo = 0x7A2EE0,
     .rule = 0x1A1C24,
-    .fill = 0x2447E0,
     .good = 0x0B733C,
     .watch = 0x8A4C00,
+    .watchMark = 0xC26A00,
     .bad = 0xC4201A,
     .agent = 0x6A32C8,
     .ground = 0xF2F3F6,
@@ -124,11 +128,11 @@ static NSColor *byLook(NSColor * (^of)(const MVSide *side)) {
 
 MVPLAIN(MVInkColor, ink)
 MVPLAIN(MVAccent, accent)
+MVPLAIN(MVFill, fill)
 MVPLAIN(MVFillFrom, fillFrom)
 MVPLAIN(MVFillTo, fillTo)
 MVPLAIN(MVSurface, surface)
 MVPLAIN(MVGroundColor, ground)
-MVPLAIN(MVFill, fill)
 MVPLAIN(MVPageColor, page)
 MVPLAIN(MVGroupColor, group)
 // a state's colour, under Increase Contrast, as a mark is: nearer the ink, so it reads at 4.5:1 on a card's solid ground
@@ -143,6 +147,7 @@ MVPLAIN(MVGroupColor, group)
 MVSTATE(MVGreen, good)
 MVSTATE(MVOrange, watch)
 MVSTATE(MVRed, bad)
+MVSTATE(MVMarkAmber, watchMark)
 MVPLAIN(MVAgent, agent)
 
 NSColor *MVQuietColor(void) {

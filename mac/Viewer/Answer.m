@@ -211,7 +211,7 @@ NSScrollView *MVPaneScroll(NSView *column) {
   // a state has its symbol and its words as well as its colour: done with nothing to show for it is no success, and a
   // person's own doing is no alarm
   NSString *const symbols[] = {@"checkmark.circle.fill", @"exclamationmark.triangle.fill", @"exclamationmark.triangle.fill", @"info.circle"};
-  NSColor *color = tone == MVAnswerDone ? MVGreen() : tone == MVAnswerCaution ? MVOrange()
+  NSColor *color = tone == MVAnswerDone ? MVGreen() : tone == MVAnswerCaution ? MVMarkAmber()
                                                   : tone == MVAnswerFailed    ? MVRed()
                                                                               : MVQuietColor();
   [self say:words what:what symbol:symbols[tone] color:color];

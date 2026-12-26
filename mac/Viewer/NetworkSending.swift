@@ -113,7 +113,7 @@ final class SendingLine: NSStackView {
       words.stringValue = all
       let rests = !isPaused ? "desktopcomputer" : time.isStill ? "pause.circle" : "timer"
       let isShort = isPaused && time.isShort
-      mark.paint(state.isWaiting ? "paperplane.fill" : rests, color: isShort ? MVOrange() : MVQuietColor())
+      mark.paint(state.isWaiting ? "paperplane.fill" : rests, color: isShort ? MVMarkAmber() : MVQuietColor())
     }
     return !time.isMost
   }

@@ -235,7 +235,7 @@ static NSArray<NSDictionary *> *cards(void) {
     BOOL ok = [check[@"ok"] boolValue], warn = [check[@"warn"] boolValue];
     MVInk *mark = [[MVInk alloc] initWithSymbol:ok ? @"checkmark.circle.fill" : warn ? @"exclamationmark.triangle.fill"
                                                                                      : @"xmark.octagon.fill"
-                                          color:ok ? MVGreen() : warn ? MVOrange()
+                                          color:ok ? MVGreen() : warn ? MVMarkAmber()
                                                                       : MVRed()
                                            size:13];
     [mark.widthAnchor constraintEqualToConstant:18].active = YES;

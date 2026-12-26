@@ -100,7 +100,7 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   // in the accent while it runs, as a place's is, and quiet while there is nothing of it to see
   BOOL needs = device[@"need"] != nil, held = agentHolds(device);
   row.tint = [device[@"state"] isEqual:@"running"] && !needs ? NSColor.controlAccentColor : MVQuietColor();
-  row.dot = needs ? MVOrange() : stateColor(device);
+  row.dot = needs ? MVMarkAmber() : stateColor(device);
   row.dotShape = needs ? @"exclamationmark.triangle.fill" : held                          ? @"sparkles"
                                                         : [device[@"mirrored"] boolValue] ? @"macwindow"
                                                                                           : @"play.circle.fill";
@@ -144,7 +144,7 @@ static MVRow *goneRow(NSDictionary *device) {
   row.detail = MVWord(@"Unplugged");
   row.dot = nil;
   row.symbol = @"cable.connector.slash";
-  row.tint = MVOrange();
+  row.tint = MVMarkAmber();
   return row;
 }
 

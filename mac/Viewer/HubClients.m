@@ -18,7 +18,7 @@ static NSString *symbolOf(NSString *state) {
 
 static NSColor *colorOf(NSString *state) {
   if ([state isEqual:@"connected"]) return MVGreen();
-  return [state isEqual:@"added"] || [state isEqual:@"refused"] ? MVOrange() : MVQuietColor();
+  return [state isEqual:@"added"] || [state isEqual:@"refused"] ? MVMarkAmber() : MVQuietColor();
 }
 
 static NSString *stateWords(NSDictionary *row) {

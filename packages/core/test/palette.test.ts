@@ -123,7 +123,7 @@ describe('the page and the viewer', () => {
         ...many(block, 'tiles', 6),
         ...['accent', 'fill', 'fillFrom', 'fillTo'].map((field) => one(block, field)),
       ];
-      for (const state of ['good', 'watch', 'bad'].map((field) => one(block, field)))
+      for (const state of ['good', 'watch', 'watchMark', 'bad'].map((field) => one(block, field)))
         for (const colour of decoration)
           expect(distance(state, colour), `${colour} beside ${state}`).toBeGreaterThanOrEqual(12);
     });
@@ -161,6 +161,13 @@ describe('the page and the viewer', () => {
             contrast(one(block, text), one(block, under)),
             `${text} on the ${under}`,
           ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`holds the amber of a mark at 3:1 on each ground, apart from failure's red, ${look}`, () => {
+      const mark = one(block, 'watchMark');
+      for (const under of GROUNDS)
+        expect(contrast(mark, one(block, under)), under).toBeGreaterThanOrEqual(3);
+      expect(distance(mark, one(block, 'bad'))).toBeGreaterThanOrEqual(12);
     });
 
     it(`stands text on grounds near neutral, ${look}`, () => {
