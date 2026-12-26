@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Simülatörde, iOS'un açmadığı bir kodlamadaki (zstd gibi) yanıtın metni saklanmıyor, `check` de gövdesinin saklanmadığını söylüyor. Baytları metniymiş gibi saklanıyor, `absent` ile `check` onlara bakıp onay veriyordu.
 - Simülatörde, metninde satır ayırıcı (U+2028, U+2029 ya da U+0085) bulunan bir akış olayı bütünüyle saklanıyor. Metni hiçbir şey denmeden orada bitiyor, `check` de sonrasını bulmuyordu.
 - Simülatörde, bir akışın 1 MB'tan uzun olayı başıyla listeleniyor ve bir bölümünün saklandığı söyleniyor. Bu olay mesajlarda da sayılarında da yer almıyor, `absent` ile `check` de onsuz onay veriyordu.
 - Simülatörde, uygulamanın uzunluğu belirtilmemiş bir akış olarak gönderdiği gövdesi olan bir istek artık hiçbir şey göndermemiş gibi okunmuyor: `absent` ile `check` görmediği şeye onay veriyordu, şimdi gövdenin saklanmadığını söylüyor.

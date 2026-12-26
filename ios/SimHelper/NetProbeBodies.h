@@ -41,11 +41,25 @@ static BOOL isKept(NSString *type) {
   return isText(type) || isImage(type);
 }
 
-/// Bytes as text: a cut may fall inside a character, and the text then ends at the one before; no UTF-8, as Latin-1.
-static NSString *textOf(NSData *body) {
+/// Bytes as the UTF-8 they are, nil where they are none: a cut may fall inside a character, and the text then ends at the
+/// one before.
+static NSString *utf8Of(NSData *body) {
   NSString *text = nil;
   for (NSUInteger cut = 0; !text && cut < 4 && cut < body.length; cut++) text = [[NSString alloc] initWithData:[body subdataWithRange:NSMakeRange(0, body.length - cut)] encoding:NSUTF8StringEncoding];
-  return text ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
+  return text;
+}
+
+/// Bytes as text: no UTF-8, as Latin-1.
+static NSString *textOf(NSData *body) {
+  return utf8Of(body) ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
+}
+
+/// An answer's body as the session gave it, which it opens of the encodings it knows: one that says another is kept
+/// where it reads as text, as one that says `utf-8` does, and else not at all.
+static NSData *openedAnswer(NSData *body, NSHTTPURLResponse *answer) {
+  NSString *by = [answer valueForHTTPHeaderField:@"Content-Encoding"].lowercaseString;
+  BOOL known = !by.length || [@[@"identity", @"gzip", @"x-gzip", @"deflate", @"br"] containsObject:by];
+  return known || utf8Of(body) ? body : nil;
 }
 
 /// A request's detail, its headers and what is kept of its bodies, in a file beside the log by a name of the process's
