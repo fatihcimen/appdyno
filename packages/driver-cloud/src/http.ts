@@ -126,6 +126,11 @@ export const saidIn = (body: unknown) =>
  */
 const MEANINGS: { said: RegExp; code: ErrorCode; hint: (s: CloudService) => string }[] = [
   {
+    said: /UI_STOPPED/,
+    code: 'CANCELLED',
+    hint: (s) => `someone stopped it at ${s.dashboard}: install the build again for a new one`,
+  },
+  {
     said: /PARALLELS_IN_USE|QUEUE_(SIZE|TIME)|parallel|concurrency|queue/i,
     code: 'DEVICE_CLAIMED',
     hint: (s) => `end a session at ${s.dashboard}, or try again once one has ended`,
@@ -137,7 +142,7 @@ const MEANINGS: { said: RegExp; code: ErrorCode; hint: (s: CloudService) => stri
       'the list of devices with `cloud`, as `appdyno devices --cloud` prints it, names those offered',
   },
   {
-    said: /_APP_|APP_(CAP|URL)|UI_STOPPED|LAUNCH_APP|install|lt:\/\/|bs:\/\//i,
+    said: /_APP_|APP_(CAP|URL)|LAUNCH_APP|install|lt:\/\/|bs:\/\//i,
     code: 'INVALID_ARGUMENT',
     hint: () =>
       'the build must be for a real phone: a signed .ipa, or an .apk with the libraries of an ARM phone',
