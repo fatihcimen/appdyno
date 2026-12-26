@@ -96,12 +96,8 @@ static void tick(id<MVSource> source, NSDictionary *message) {
   if ([source respondsToSelector:@selector(tick:)]) [source tick:message];
 }
 
-void MVCheckFold(void) {
-  MVFoldScreen *cover = [[MVFoldScreen alloc] initWide:1398 high:2034];
-  MVFoldScreen *inner = [[MVFoldScreen alloc] initWide:2007 high:2853];
-  [cover paint:200];
-  // a window opened on a device open: the parent names the inner display, whose surface comes after the cover's
-  MVShapeSink *sink = [MVShapeSink new];
+/// A window opened on a device open: the parent names the inner display, whose surface comes after the cover's.
+static MVSourceSurface *openedOn(MVFoldScreen *cover, MVFoldScreen *inner, MVShapeSink *sink) {
   MVSourceSurface *open = [[MVSourceSurface alloc] initWithOptions:@{@"turns": @3,
                                                                      @"w": @2007,
                                                                      @"h": @2853}
@@ -110,6 +106,85 @@ void MVCheckFold(void) {
   [cover give];
   [inner give];
   MVPump(0.4);
+  return open;
+}
+
+/// The longest FoldHold.m waits for the display named to light, and after its last rise, both in ms: a Mac that stands
+/// still for so long between two steps here ends the hold rightly, and nothing of the lighting is seen.
+static const double kNamedMs = 600, kRoseMs = 150;
+
+/// Closing, sent here, from the fold's going out to the cover shown: done again, twice at most, where this Mac stood still
+/// in it, as a hosted one did for 0.6 s, and judged as it is the last time.
+static void checkCloses(MVFoldScreen *cover, MVFoldScreen *inner) {
+  for (int left = 2;; left--) {
+    [cover paint:200];
+    [inner paint:190];
+    MVShapeSink *sink = [MVShapeSink new];
+    MVSourceSurface *open = openedOn(cover, inner, sink);
+    // the picture shown as the fold goes out is copied, once, and held through the wipe the display shown then draws in
+    // place, and through the other's presents
+    tick(open, @{@"op": @"tick",
+                 @"fold": @YES});
+    // until the copy is made, not a fixed 50 ms: a busy Mac takes longer, and a copy never made still fails below
+    MVPumpUntil(2, ^BOOL {
+      return sink.lastSurface && sink.lastSurface != inner.surface;
+    });
+    id held = sink.lastSurface;
+    [inner paint:20];
+    [inner present];
+    for (int i = 0; i < 3; i++) {
+      [inner paint:0];
+      [inner present];
+      [cover present];
+    }
+    int heldLit = held ? MVLitOf((__bridge IOSurfaceRef)held) : -1;
+    BOOL wiped = held && held != inner.surface && heldLit == 190 && sink.lastSurface == held && [sink.shapes isEqual:@[@"2007x2853/3"]];
+    NSString *wipe = [NSString stringWithFormat:@"%@, held %d", sink.shapes, heldLit];
+    // the parent's word, as Stage passes it on, turns and the display together, as the cover begins to light: the
+    // picture held stays until it has, and the cover comes with its shape, one change
+    [cover paint:0];
+    double at = MVNowMs(), allowed = kNamedMs;
+    BOOL inTime = YES;
+    [open setTurns:0];
+    [open showSized:CGSizeMake(1398, 2034)];
+    MVPump(0.1);
+    BOOL named = sink.lastSurface == held && sink.shapes.count == 1;
+    for (int level = 60; level <= 200; level += 70) {
+      [cover paint:(uint8_t)level];
+      [cover present];
+      double now = MVNowMs();
+      inTime = inTime && now - at < allowed;
+      at = now;
+      allowed = kRoseMs;
+    }
+    BOOL lighting = sink.lastSurface == held && sink.shapes.count == 1;
+    inTime = inTime && MVNowMs() - at < allowed;
+    if (!inTime && left > 0) {
+      [open stop];
+      continue;
+    }
+    MVCheck(@"fold: a fold sent holds the picture shown as it went out, a copy, through the wipe and the other display's presents", wiped, wipe);
+    MVPump(0.35);
+    NSDictionary *counted = sink.stats.counters;
+    NSString *released = [NSString stringWithFormat:@"in time %d named %d lighting %d %@ %@", inTime, named, lighting, sink.shapes, counted];
+    MVCheck(@"fold: the display named is shown once it has lit, with its turns, one change of shape from the picture held, one copy", named && lighting && [sink.shapes isEqual:@[@"2007x2853/3", @"1398x2034/0"]] && sink.lastSurface == cover.surface && [counted[@"foldCopies"] intValue] == 1 && [counted[@"foldHolds"] intValue] == 1, released);
+    [inner present];
+    [cover present];
+    [inner present];
+    MVCheck(@"fold: the inner display's presents as it goes dark, after the cover took over, take nothing", sink.lastSurface == cover.surface && sink.shapes.count == 2, sink.shapes.description);
+    [open setTurns:1];
+    MVPump(0.2);
+    MVCheck(@"fold: turns alone are said once", [sink.shapes.lastObject isEqual:@"1398x2034/1"] && sink.shapes.count == 3, sink.shapes.description);
+    return [open stop];
+  }
+}
+
+void MVCheckFold(void) {
+  MVFoldScreen *cover = [[MVFoldScreen alloc] initWide:1398 high:2034];
+  MVFoldScreen *inner = [[MVFoldScreen alloc] initWide:2007 high:2853];
+  [cover paint:200];
+  MVShapeSink *sink = [MVShapeSink new];
+  MVSourceSurface *open = openedOn(cover, inner, sink);
   MVCheck(@"fold: a window opened on a device open starts on the display named, stood up, though its surface came second", [sink.shapes isEqual:@[@"2007x2853/3"]] && sink.lastSurface == inner.surface, sink.shapes.description);
   // a picture that moves, and both displays' presents, as a fold no one sent here gives them: the display named is shown
   // as it draws, and a tick that names no fold copies nothing
@@ -123,48 +198,8 @@ void MVCheckFold(void) {
                @"h": @2853});
   MVPump(0.05);
   MVCheck(@"fold: the other display's presents, as both give them while a fold goes, move nothing from the one named, shown live", [sink.shapes isEqual:@[@"2007x2853/3"]] && sink.lastSurface == inner.surface, sink.shapes.description);
-  // closing, sent here: the picture shown as the fold goes out is copied, once, and held through the wipe the display
-  // shown then draws in place, and through the other's presents
-  tick(open, @{@"op": @"tick",
-               @"fold": @YES});
-  // until the copy is made, not a fixed 50 ms: a busy Mac takes longer, and a copy never made still fails below
-  MVPumpUntil(2, ^BOOL {
-    return sink.lastSurface && sink.lastSurface != inner.surface;
-  });
-  id held = sink.lastSurface;
-  [inner paint:20];
-  [inner present];
-  for (int i = 0; i < 3; i++) {
-    [inner paint:0];
-    [inner present];
-    [cover present];
-  }
-  int heldLit = held ? MVLitOf((__bridge IOSurfaceRef)held) : -1;
-  MVCheck(@"fold: a fold sent holds the picture shown as it went out, a copy, through the wipe and the other display's presents", held && held != inner.surface && heldLit == 190 && sink.lastSurface == held && [sink.shapes isEqual:@[@"2007x2853/3"]], [NSString stringWithFormat:@"%@, held %d", sink.shapes, heldLit]);
-  // the parent's word, as Stage passes it on, turns and the display together, as the cover begins to light: the picture
-  // held stays until it has, and the cover comes with its shape, one change
-  [cover paint:0];
-  [open setTurns:0];
-  [open showSized:CGSizeMake(1398, 2034)];
-  MVPump(0.1);
-  BOOL named = sink.lastSurface == held && sink.shapes.count == 1;
-  for (int level = 60; level <= 200; level += 70) {
-    [cover paint:(uint8_t)level];
-    [cover present];
-  }
-  BOOL lighting = sink.lastSurface == held && sink.shapes.count == 1;
-  MVPump(0.35);
-  NSDictionary *counted = sink.stats.counters;
-  NSString *released = [NSString stringWithFormat:@"named %d lighting %d %@ %@", named, lighting, sink.shapes, counted];
-  MVCheck(@"fold: the display named is shown once it has lit, with its turns, one change of shape from the picture held, one copy", named && lighting && [sink.shapes isEqual:@[@"2007x2853/3", @"1398x2034/0"]] && sink.lastSurface == cover.surface && [counted[@"foldCopies"] intValue] == 1 && [counted[@"foldHolds"] intValue] == 1, released);
-  [inner present];
-  [cover present];
-  [inner present];
-  MVCheck(@"fold: the inner display's presents as it goes dark, after the cover took over, take nothing", sink.lastSurface == cover.surface && sink.shapes.count == 2, sink.shapes.description);
-  [open setTurns:1];
-  MVPump(0.2);
-  MVCheck(@"fold: turns alone are said once", [sink.shapes.lastObject isEqual:@"1398x2034/1"] && sink.shapes.count == 3, sink.shapes.description);
   [open stop];
+  checkCloses(cover, inner);
 
   // opened while the inner display's surface is still to come: its turns wait for it, and the cover is never turned
   MVFoldScreen *later = [[MVFoldScreen alloc] initWide:2007 high:2853];
