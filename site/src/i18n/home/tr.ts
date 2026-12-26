@@ -91,6 +91,13 @@ export const tr: HomeWords = {
         link: ['Kanıt toplama', '/docs/guides/evidence/'],
       },
       {
+        ask: 'Bu toplam neden yanlış?',
+        answer:
+          'iOS simulator’ında uygulamayı kodunuzdaki satırda durdurur, oradaki değişkenleri okur ve uygulamayı sürdürür. Android’de henüz breakpoint yok, yalnızca her thread’in ne yaptığını söyler.',
+        tools: ['debug_app'],
+        link: ['Hata ayıklayıcı', '/docs/reference/debugger/'],
+      },
+      {
         ask: 'Açılış yavaşladı mı?',
         answer:
           'Açılışı, kaydırmayı, belleği ve enerjiyi Apple’ın ve Google’ın kendi araçlarıyla ölçer, sakladığınız baseline’la karşılaştırır. Örnekler karar vermeye yetmiyorsa tahmin yürütmez, “Karar verilemedi” der.',
