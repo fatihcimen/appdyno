@@ -155,7 +155,7 @@ export async function noAlertLeft(provider: DeviceProvider, device: string, deny
   }
 }
 
-/** The fixture CONTRIBUTING's simulator build makes, for a suite to install on its simulator. */
+/** The fixture docs/reference/development.md's simulator build makes, for a suite to install on its simulator. */
 export const SIM_FIXTURE = join(
   import.meta.dirname,
   '../ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app',

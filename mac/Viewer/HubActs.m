@@ -173,7 +173,7 @@
   if (MVPlaceIsBehind()) return MVOpenOutside(@"open panel");
   MVWindow *holder = [self holder];
   __weak MVHub *weak = self;
-  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file or a flow." : @"Choose a run's report or a HAR file. For a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
+  MVChooseFile(_window, holder ? @"Choose a run's report, a HAR file, a flow or a Maestro test." : @"Choose a run's report or a HAR file. For a flow, choose a device in the hub first.", MVOpenKinds(holder != nil), ^(NSString *file) {
     [weak openFile:file];
   });
 }

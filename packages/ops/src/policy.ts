@@ -34,6 +34,8 @@ export type Policy = {
    * an expression in a simulator's app, which is a process of this Mac: `--allow-build`.
    */
   allowBuild?: boolean;
+  /** A phone of a device service, billed by the minute, may be driven: `--allow-cloud`. */
+  allowCloud?: boolean;
   /** Folders a tool call may write in beside the project's and the state folder's for what tools make: `--allow-write`. */
   writeDirs?: string[];
   /** An address of this Mac's that appdyno's network proxy listens on beside its loopback: `--proxy-address`. */
@@ -59,9 +61,18 @@ export const writeDirsOf = (given: string[] = [], env: NodeJS.ProcessEnv = proce
     .filter(Boolean)
     .map((d) => resolve(d));
 
+/** The account names and keys of device services, by the variables the services' own documentation reads them from. */
+export const serviceKeys = (env: NodeJS.ProcessEnv = process.env) =>
+  [
+    env.BROWSERSTACK_USERNAME,
+    env.BROWSERSTACK_ACCESS_KEY,
+    env.LT_USERNAME,
+    env.LT_ACCESS_KEY,
+  ].filter((x) => x !== undefined);
+
 /**
- * The texts never shown back: what a program gave, APPDYNO_SECRETS's, a,b, and each line of the file
- * APPDYNO_SECRETS_FILE names, where a secret may hold a comma. A file that cannot be read stops the start: a server
+ * The texts never shown back: a device service's keys, what a program gave, APPDYNO_SECRETS's, a,b, and each line of
+ * the file APPDYNO_SECRETS_FILE names, where a secret may hold a comma. A file that cannot be read stops the start: a server
  * that went on with none of them hidden would show them all. The longest first, so that one that holds another is
  * hidden whole.
  */
@@ -73,9 +84,9 @@ export function secretsOf(
   const file = env.APPDYNO_SECRETS_FILE;
   const lines = file ? secretLines(file) : [];
   // a line of spaces alone is no secret: hidden, it would take every space out of every answer
-  return [...new Set([given, listed, lines].flat().filter((x) => x.trim() !== ''))].sort(
-    (a, b) => b.length - a.length,
-  );
+  return [
+    ...new Set([given, listed, lines, serviceKeys(env)].flat().filter((x) => x.trim() !== '')),
+  ].sort((a, b) => b.length - a.length);
 }
 
 /**
@@ -145,6 +156,14 @@ export const WEB_LINK = /^https?:/i;
 /** What a person does to allow what this server refuses by its flag: no call changes one. */
 export const byPerson = (how: string) =>
   `the person who runs this server allows it ${how}, and no call can`;
+
+/** The refusal of a device the allow list leaves out. */
+export const notAllowed = (serial: string) =>
+  new ToolError(
+    `${serial} is not allowed on this server`,
+    'POLICY_DENIED',
+    byPerson('by --allow-devices'),
+  );
 
 /** Under --no-home no tool opens Settings: it leaves the app. */
 export const noSettings = () =>

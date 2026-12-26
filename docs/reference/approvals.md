@@ -22,6 +22,8 @@ Which calls wait for a person's yes, how the question reaches them, and which fl
 
 These flags are given by a person, where the server is registered. No argument, step or file of a tool stands for a yes.
 
+A phone of [BrowserStack or TestMu](../guides/cloud-phones.md) costs money by the minute. No question is asked for it: a server started without `--allow-cloud` refuses it.
+
 ## The device's own controls
 
 Any input that lands on one of these asks, from any tool, `run_steps` or a flow:

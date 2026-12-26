@@ -45,6 +45,8 @@ A client that runs `npx -y appdyno` has npx ask the npm registry at each start. 
 
 `send_push` can go through Apple's or Google's own service, once you have set it up with `appdyno push setup`. The push and the device's push token leave this Mac then, and at no other time.
 
+A phone of BrowserStack or TestMu is used only once a person has set that service's keys and named one of its phones. The build given for it goes to that company, and what is typed and shown there is on its phone: see [A phone in the cloud](docs/reference/security-details.md#a-phone-in-the-cloud).
+
 ## What you can limit
 
 You give these where the server is registered. No tool call can change them.
@@ -72,7 +74,7 @@ You give these where the server is registered. No tool call can change them.
 
 For a server nobody watches: a CI job, or a Mac several people use. What loses data is refused before anything is asked, as a client may answer a question by itself with no person shown it.
 
-It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and not at all with `--allow-data-loss`, `--allow-power`, `--allow-build` or `--allow-write`. Then:
+It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and not at all with `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` or `--allow-write`. Then:
 
 - Everything on [the list of what asks first](docs/reference/tools.md#what-asks-the-person-first) is refused, and nobody is asked.
 - Nothing of a project's own runs on this Mac: no `manage_app build_and_run`, no `prepare` command of a flow, no `cleanup` command.
@@ -97,7 +99,7 @@ This is the main threat for a tool that an AI drives. A label, a log line, a web
 
 **What it cannot do:** none of this keeps a model from being misled by what it reads, and from acting on it with the tools it is allowed. So where the app, or the pages it shows, are not yours:
 
-- leave `--allow-data-loss`, `--allow-power` and `--allow-build` off
+- leave `--allow-data-loss`, `--allow-power`, `--allow-build` and `--allow-cloud` off
 - keep your client's own approval of each call on
 - use a test device and test accounts
 - on CI or a shared Mac, start it with [`--locked`](#--locked)

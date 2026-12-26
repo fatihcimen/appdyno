@@ -85,6 +85,7 @@
     "@appdyno/core": "workspace:*",
     "@appdyno/driver-android": "workspace:*",
     "@appdyno/driver-apple": "workspace:*",
+    "@appdyno/driver-cloud": "workspace:*",
     "@appdyno/hub": "workspace:*",
     "@appdyno/mcp": "workspace:*",
     "@appdyno/ops": "workspace:*",

@@ -404,14 +404,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 16_297],
+    core: [13, 16_392],
     device: [4, 5_522],
     apps: [4, 6_636],
-    evidence: [5, 8_938],
+    evidence: [5, 9_009],
     network: [1, 4_296],
     perf: [2, 6_256],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_827]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 26_922]);
 });
 
 /** A page of the repository, as a reader is given it. */

@@ -236,6 +236,16 @@ Mac uygulamasının kartı tek bir adreste ve tek bir portta, yalnızca bir kiş
 - **Ne tutar.** Trace'i, `stop` onu okuyup silene dek yakalamanın klasöründe. `bodies` ile başlıkları ve metin gövdelerini, her birini 64 kB'ye kadar. Bir yanıt ve bir HAR kimlik bilgilerinden temizlenir.
 - **Ne zaman biter.** `stop`'ta ya da oturumun sonunda. Sunucu ölürse kayıt 11 dakika sonra kendiliğinden biter, telefonda başlayan bir sonraki oturum da klasörünü siler.
 
+## Buluttaki bir telefon
+
+BrowserStack ve TestMu kendi telefonlarını, kendi adreslerinde HTTPS üzerinden, bir hesabın anahtarlarını elinde tutana ödünç verir: [kılavuz](../guides/cloud-phones.tr.md).
+
+- **Anahtarlar.** Her biri için bir kullanıcı adı ve bir erişim anahtarı; ortamdan, her servisin onlara verdiği adlarla okunur, yalnızca o servise gönderilir ve hiçbir yere yazılmaz. Bir yanıt, bir log, bir rapor ve bir hata yerlerinde `•••` gösterir. Onları elinde tutan hesabı kullanabilir; bu yüzden bir işe secret olarak verin.
+- **Kim kullanabilir.** Bir modelin yönettiği bir sunucu, yalnızca onu başlatan kişi `--allow-cloud` verdiğinde; `--locked` bunu reddeder. `appdyno test` ve bir program, bir kişinin yazdığı adıyla kullanır. `--allow-devices` ve `--allow-apps` orada da her yerdeki gibi geçerlidir; build'in kimliği gönderilmeden önce okunur.
+- **Ne gönderilir.** `manage_app install` ya da `appdyno test --install` komutunun adlandırdığı tek dosya; bir çalıştırmada gitmeden önce söylenir, gittikten sonra da boyutuyla. Serviste 30 gün ya da daha uzun kalır.
+- **Ne görülür.** Servis oturumu filme alır ve filmi oturumun sayfasında tutar. appdyno ondan yazılan metni loglarının dışında bırakmasını ister; bu, metni ekrandan kaldırmaz.
+- **Ne zaman biter.** İş bitince, bir sinyalle durdurulunca, 4 dakika çağrı gelmeyince ve öldürülen bir süreçten 5 dakika sonra servisin kendisi tarafından.
+
 ## Bir cihazda bir CA
 
 `set_device` `certificate` bir simulator'a ya da emulator'a bir CA koyar. O CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir ve değiştirebilir.

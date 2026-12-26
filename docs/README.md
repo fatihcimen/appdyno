@@ -20,6 +20,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [A real iPhone](guides/iphone.md)                 | get an iPhone ready, signing included                                  |
 | [A real Android phone](guides/android-phone.md)   | get a phone ready, on a cable or over Wi-Fi                            |
 | [Linux](guides/linux.md)                          | drive an Android emulator from Linux                                   |
+| [Phones in the cloud](guides/cloud-phones.md)     | run on the real phones of BrowserStack or TestMu                       |
 | [Updating](guides/updating.md)                    | move to the latest release                                             |
 
 ## Do a task
@@ -32,6 +33,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Breaking the network](guides/network-faults.md)           | see what the app does with a server error or no connection  |
 | [Recording by hand](guides/record-a-flow.md)               | click through your app and keep it as a test                |
 | [Flows](guides/flows.md)                                   | record what an agent did, and replay it as a test           |
+| [Move from Maestro](guides/move-from-maestro.md)           | import your YAML tests as flows                             |
 | [Tests in GitHub Actions](guides/flows-ci.md)              | run flows on every pull request                             |
 | [Measuring performance](guides/performance.md)             | find out whether the app got slower                         |
 | [A performance gate in CI](guides/performance-ci.md)       | fail a pull request that makes the app slower               |
@@ -96,6 +98,7 @@ Only for someone who changes appdyno itself. Start with [CONTRIBUTING](../CONTRI
 | page                                                          | what it holds                                               |
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | [Architecture](architecture.md)                               | how the parts fit, and why                                  |
+| [Working on appdyno](reference/development.md)                | the linters, the device suites, the sizes and the variables |
 | [The checks](reference/ci.md)                                 | which check to run when, and the device suites              |
 | [Releasing](reference/release.md)                             | the steps of a release, its evidence and what a tag does    |
 | [Tools internals](reference/tools-internals.md)               | how the tools wait, read and measure inside                 |

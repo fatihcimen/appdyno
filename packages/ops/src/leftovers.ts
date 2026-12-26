@@ -157,10 +157,18 @@ async function takeBack(
  * putting back may need it, a phone is left with nothing of this tool: the process handed to does that once it is done.
  */
 export async function endSession(ctx: ServerContext, s: Session, handedOff = false) {
+  // a phone of a device service first, as a client may kill this process next: the service wipes it, whatever was set
+  const over =
+    s.device.cloud &&
+    (await s.device.leave?.().then(
+      () => undefined,
+      (e: unknown) => (e as Error).message,
+    ));
   const taken = await takeBack(ctx, s, isThisProcess, handedOff);
+  if (over) taken.failed.push(over);
   // the device's record of what went back, off once the device has it on its disk: a device of no record has none
   await settled(s).catch(() => undefined);
-  if (handedOff || !s.device.leaves || !s.device.leave) return taken;
+  if (handedOff || s.device.cloud || !s.device.leaves || !s.device.leave) return taken;
   await s.device.leave().then(
     (left) => left && taken.restored.push(left),
     (e: unknown) => taken.failed.push(`agent: ${e instanceof Error ? e.message : String(e)}`),
@@ -173,10 +181,12 @@ export async function endSession(ctx: ServerContext, s: Session, handedOff = fal
  * agent is that too, as a client may kill its server before the server's end has taken the agent off.
  */
 export const leftHere = (s: Session) =>
-  s.device.leaves === true ||
-  Object.values(conditions.read(s.device.serial) ?? {}).some((c) => isThisProcess(c.owner)) ||
-  prefsHeld(s.device.serial, isThisProcess) ||
-  LEFTOVERS.some(({ ends }) => ends && !ends.inProcess && isThisProcess(ends.held(s)?.owner));
+  // a phone of a device service has only its session, which no other process can end
+  !s.device.cloud &&
+  (s.device.leaves === true ||
+    Object.values(conditions.read(s.device.serial) ?? {}).some((c) => isThisProcess(c.owner)) ||
+    prefsHeld(s.device.serial, isThisProcess) ||
+    LEFTOVERS.some(({ ends }) => ends && !ends.inProcess && isThisProcess(ends.held(s)?.owner)));
 
 /** A session starts: what a process now dead left goes back, and a file that cannot be read is said. */
 export async function sweep(ctx: ServerContext, s: Session): Promise<Taken> {

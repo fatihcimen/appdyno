@@ -45,6 +45,8 @@ Her dosya kullanılmadan önce hash'iyle denetlenir: [Neler indirilir](docs/refe
 
 `send_push`, siz `appdyno push setup` ile kurduktan sonra Apple'ın ya da Google'ın kendi servisinden geçebilir. Bildirim ve cihazın push token'ı bu Mac'ten yalnızca o zaman çıkar.
 
+BrowserStack'in ya da TestMu'nun bir telefonu, ancak bir kişi o servisin anahtarlarını ayarlayıp telefonlarından birini adlandırdıktan sonra kullanılır. Onun için verilen build o şirkete gider, orada yazılan ve görünen her şey o şirketin telefonundadır: bkz. [Buluttaki bir telefon](docs/reference/security-details.tr.md#buluttaki-bir-telefon).
+
 ## Neyi sınırlayabilirsiniz
 
 Bunları sunucunun kaydedildiği yerde verirsiniz. Hiçbir araç çağrısı onları değiştiremez.
@@ -72,7 +74,7 @@ Bunların her birinin tam olarak neyi tuttuğunu ve neyi tutmadığını [Ayrın
 
 Kimsenin izlemediği bir sunucu için: bir CI job'ı ya da birkaç kişinin kullandığı bir Mac. Bir istemci bir soruyu kimseye göstermeden kendi kendine yanıtlayabilir, bu yüzden veri kaybettiren her şey daha hiçbir şey sorulmadan reddedilir.
 
-Yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build` ya da `--allow-write` ile hiç başlamaz. Ardından:
+Yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` ya da `--allow-write` ile hiç başlamaz. Ardından:
 
 - [Önce sorulanlar listesindeki](docs/reference/tools.tr.md#önce-kişiye-sorulanlar) her şey reddedilir ve kimseye sorulmaz.
 - Bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz: `manage_app build_and_run`, bir flow'un `prepare` komutu ve `cleanup` komutu yoktur.
@@ -97,7 +99,7 @@ Bir yapay zekânın kullandığı bir araç için asıl tehdit budur. Bir etiket
 
 **Yapamadığı:** bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını ve izin verilen araçlarla ona göre davranmasını engellemez. Bu yüzden uygulama ya da gösterdiği sayfalar sizin değilse:
 
-- `--allow-data-loss`, `--allow-power` ve `--allow-build` seçeneklerini kapalı bırakın
+- `--allow-data-loss`, `--allow-power`, `--allow-build` ve `--allow-cloud` seçeneklerini kapalı bırakın
 - istemcinizin her çağrı için kendi onayını açık tutun
 - bir test cihazı ve test hesapları kullanın
 - CI'da ya da paylaşılan bir Mac'te [`--locked`](#--locked) ile başlatın

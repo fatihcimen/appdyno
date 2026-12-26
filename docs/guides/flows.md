@@ -20,7 +20,7 @@ appdyno run-flow stop flows/login.flow
 
 `stop` prints the flow and names each step you should look at.
 
-You can also [record by hand](record-a-flow.md), by clicking through the app in its window.
+You can also [record by hand](record-a-flow.md), by clicking through the app in its window. Tests you have in Maestro YAML can be [imported](move-from-maestro.md).
 
 Two habits make a recording last:
 
