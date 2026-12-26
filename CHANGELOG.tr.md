@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- HAR dosyasını `from` ile veren `capture_network` `mock` ve bir flow'unki, dosyanın yanıtının yalnızca bir parçasını tuttuğu ya da gövdesini hiç tutmadığı istekleri adıyla söylüyor. Yakalamanın saklamayı bıraktığı yerde kesilmiş bir gövde tammış gibi, dosyada olmayan bir gövde de boş olarak yanıtlanıyor, bundan hiç söz edilmiyordu.
 - `capture_network` `send` ve `release`, içinde `•••` olan bir düzenlemeyi reddediyor; bu işaret, yanıtta gizlenen bir değerin yerinde durur. Yanıttan kopyalanan bir başlık, sorgu ya da gövde, token'ın yerinde o noktalarla sunucuya gidiyor, nedeni belli olmayan bir 401 dönüyordu. Düzenlenmeyen her şey, eskisi gibi, uygulamanın gönderdiği hâliyle gidiyor.
 - İçinde tırnak işareti olan bir parola ya da token, ağ yakalamasında, logda ve uygulamanın verisinde sonuna kadar gizleniyor. JSON'da `"password":"ab\"cd"` yalnızca o işarete kadar gizleniyor, `cd` görünüyordu.
 - `path` ya da `diff` ile `capture_network` `read`, bir `check`'in reddi ve Ağ penceresindeki karşılaştırma, bir kimlik bilgisinin anahtarı altında duranı da gizliyor: `"token": {"value": …}` içindeki `token.value` ve `.appdyno/redact`'teki bir adın altındakiler. Gövdenin kendisinde o nesne gizleniyor, tek başına istenince değeri görünüyordu.

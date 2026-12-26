@@ -1,6 +1,7 @@
 import { bodyHolds, bodyMatch, jsonOf } from '@appdyno/flows';
 import { bodyOperation } from './network-graphql.js';
 import { turnsOf, type Turn } from './network-har-turns.js';
+import { isCut } from './network-kept.js';
 
 /** What a HAR file holds of each request and its answer, as far as a rule is made of it. */
 export type HarEntry = {
@@ -291,7 +292,8 @@ const lentOf = (all: Seen[], clean: (text: string) => string) =>
  * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
  * request that names its operation comes before one that does not, one with more of its query before one with less,
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
- * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `inOrder` has
+ * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `part` has those
+ * whose answer the file holds only a part of, `bare` those whose answer it says had a body and holds none of, `inOrder`
  * those answered in turn, whose answers rules give in that order (`turnsOf`), `inTurn` those whose other answers no rule
  * gives, and `lent` those whose answer a body never recorded gets, which with `exact` are none. Where they are more than
  * `most`, and not `exact`, the requests with the most answers in turn are given their last alone, until they fit.
@@ -305,6 +307,7 @@ export function answersOf(
 ) {
   let binary = 0;
   let silent = 0;
+  const [part, bare] = [new Set<string>(), new Set<string>()];
   const seen = new Map<string, Seen>();
   for (const [at, { startedDateTime, time, request, response }] of entries.entries()) {
     const r = {
@@ -321,6 +324,8 @@ export function answersOf(
     const text = content?.encoding === undefined ? content?.text : undefined;
     if (content?.encoding !== undefined && content.text) binary++;
     const u = new URL(r.url);
+    const lacks = content?.text ? (isCut(content.text, content.size) ? part : undefined) : bare;
+    if (lacks && (content?.size ?? 0) > 0) lacks.add(clean(`${r.method} ${requestOf(u)}`));
     const sent = r.method === 'GET' ? undefined : request?.postData?.text;
     const op = bodyOperation(sent);
     const keys = bodyKeys(sent, clean);
@@ -383,6 +388,8 @@ export function answersOf(
     answers,
     binary,
     silent,
+    part: [...part],
+    bare: [...bare],
     inOrder: inTurnOf(
       all.filter((s) => turns.has(s)),
       clean,
