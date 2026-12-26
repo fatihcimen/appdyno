@@ -30,6 +30,8 @@ export const ERROR_CODES = [
   'DEVICE_LOCKED',
   /** The package registry, or a pinned tool's release, cannot be reached. Host only, never on the wire. */
   'OFFLINE',
+  /** The app stands still in a debugger, at a breakpoint or a throw. Host only, never on the wire. */
+  'APP_STOPPED',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -64,6 +66,7 @@ export const ERROR_TRAITS: Record<ErrorCode, { retryable: boolean; touch: TouchB
   DEVICE_CLAIMED: { retryable: false, touch: 'if sent' },
   DEVICE_LOCKED: { retryable: false, touch: 'if sent' },
   OFFLINE: { retryable: false, touch: 'if sent' },
+  APP_STOPPED: { retryable: false, touch: 'if sent' },
 };
 
 /**
@@ -94,6 +97,7 @@ export const RPC_CODES: Record<ErrorCode, number> = {
   DEVICE_CLAIMED: -32019,
   DEVICE_LOCKED: -32020,
   OFFLINE: -32021,
+  APP_STOPPED: -32022,
 };
 const BY_NUMBER = new Map(Object.entries(RPC_CODES).map(([code, n]) => [n, code as ErrorCode]));
 
