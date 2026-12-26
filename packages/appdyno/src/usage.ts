@@ -97,6 +97,7 @@ export const COMMANDS = {
     takes: '<dir or files>',
     flags: {
       device: values('S'),
+      install: values('build'),
       param: values('NAME=value'),
       'env-file': value('F'),
       tag: values('T'),
