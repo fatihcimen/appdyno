@@ -97,6 +97,8 @@ Under an AA standard, a missed AAA criterion is named `advisory` and not counted
 
 A finding's `rule` is its rule's id, as this table has it; a finding of iOS's own audit has `apple:` and the check's type, as `apple:hitRegion`. What that audit calls too small to tap and the tree gives no tap, as a sentence's own text, is a person's to decide.
 
+A small link in a sentence is a person's too, on both platforms: its line of text sets its size, which 2.5.8 leaves out as inline. The tree shows one where a text of the same paragraph stands beside it on a web page, and in an app where the text that holds it has more words than the link. A link alone, as a list's or one beside a number, is judged by its size.
+
 On iOS the system's own audit runs as well, and its findings join the list. In `scan.json`, a criterion that a rule tested and found nothing against says that further testing is needed: a pass is never claimed.
 
 ## How sure a contrast finding is
