@@ -36,6 +36,14 @@ beforeEach(() => {
 
 const opened = () => openDevice(SERIAL, { app: 'dev.app', share: true });
 
+it('closes the device for good: a read under way opens no connection that would keep the program from ending', async () => {
+  const closed = vi.fn();
+  device.close = closed;
+  const d = await opened();
+  await d.close();
+  expect(closed).toHaveBeenCalledExactlyOnceWith(true);
+});
+
 describe('an element of a read', () => {
   it('names its nearest listed ancestor, its app and its place in the reading order', async () => {
     device.screen = 'settings';
@@ -659,6 +667,19 @@ describe('what a touch waits for and answers', () => {
       await d.close();
     }),
   );
+});
+
+describe('a touch aimed at what a bar is drawn over', () => {
+  it('names the bar by the drawing order of its tree, which gives the bar first', async () => {
+    device.fixture = tree([
+      { t: 'Keep', b: [0, 2190, 1080, 2337], f: 19, z: 2 },
+      { t: 'site.example', b: [0, 2253, 1080, 2379], f: 19, z: 1 },
+    ]);
+    const d = await opened();
+    const { why, other } = await d.aim({ text: 'site.example' });
+    expect([why, other?.label]).toEqual(['covered', 'Keep']);
+    await d.close();
+  });
 });
 
 describe('a touch aimed on a read that is no longer in front, on an iPhone', () => {

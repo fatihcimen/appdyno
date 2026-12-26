@@ -424,6 +424,34 @@ describe('gestures, keys, clipboard', () => {
     );
   });
 
+  it('says so of a touch that reads nothing after it, by the read its target was found on', async () => {
+    const d = new FakeDevice();
+    let front = 'dev.app';
+    const shown = d.current.bind(d);
+    d.current = () => {
+      const t = shown();
+      for (const w of t.windows) w.pkg = front;
+      return t;
+    };
+    // its touches open nothing
+    d.act = () => Promise.resolve({});
+    const { call } = await connect(d);
+    const tap = async () => {
+      const said = await call('tap_screen', { selector: { text: 'Form' }, read: 'none' });
+      return said.text;
+    };
+    const plain = await tap();
+    expect(plain).toMatch(/^tapped \S+ "Form"$/);
+    // the app ended by itself, and another that has the same words stands behind it
+    front = 'dev.other';
+    expect(await tap()).toBe(
+      `${plain}\nWARNING: the app is not in the foreground (dev.other is, not dev.app): if it crashed, bring it back with launch_app`,
+    );
+    // left on purpose, what is in front is what is driven
+    await call('press_key', { key: 'home', read: 'none' });
+    expect(await tap()).toBe(plain);
+  });
+
   it('says which app a touch brought to the front, where the app was in front and runs on', async () => {
     const d = new FakeDevice();
     let front = 'dev.app';

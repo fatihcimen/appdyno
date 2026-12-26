@@ -4,6 +4,7 @@ import {
   chosen,
   seekOn,
   cutContext,
+  drawnLater,
   inPart,
   KEYBOARD_REF,
   nearest,
@@ -191,10 +192,17 @@ function aimedAt(e: ScreenElement, clean: Words['clean'], screen: Screen) {
   const listed = screen.list.indexOf(e);
   const family = withFamily(screen.list, screen.elements);
   const twin = family[listed];
-  const { point, why, other } = twin ? touchPoint(twin, family) : touchPoint(e, screen.list);
+  const { point, why, other } = twin
+    ? touchPoint(twin, family, drawnLater(screen.elements))
+    : touchPoint(e, screen.list);
   // the app of its window, which the list leaves to its family
   const { pkg } = twin ?? e;
-  if (!why || !other) return { point, name: named(e), pkg };
+  // a button the app has turned off takes the touch and does nothing, which its answer else calls a slow reaction
+  const off =
+    e.flags.includes('clickable') &&
+    screen.elements.find((x) => x.ref === e.ref)?.enabled === false;
+  if (!why || !other)
+    return { point, name: `${named(e)}${off ? ', which is not enabled' : ''}`, pkg };
   const note = {
     own: ` by its own ${other.role} ${named(other)}`,
     clear: ` at ${point.x},${point.y}, clear of ${named(other)} at its middle`,

@@ -429,11 +429,11 @@ export class IosSimulatorDevice extends IosDevice {
     return (await shown) ?? super.screenshot(opts);
   }
 
-  override close() {
+  override close(forGood = false) {
     this.direct.close(this.runnerUp);
     void this.mirror.close();
     this.web?.close();
-    super.close();
+    super.close(forGood);
   }
 
   /** The app's performance, measured from the Mac; frames through the frame probe, if asked for. */

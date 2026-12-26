@@ -9,6 +9,7 @@ import {
   type CrashReport,
   type ExitCount,
 } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { type Adb, assertPkg, literal, shq, wholeAnswer } from './adb.js';
 import { namedTombstone, shortFrame } from './tombstone.js';
 
@@ -16,6 +17,16 @@ import { namedTombstone, shortFrame } from './tombstone.js';
 const DEATHS = /CRASH|ANR|LOW.?MEMORY|SIGNALED|EXCESSIVE|INITIALIZATION|FREEZER/i;
 
 const TAGS = ['data_app_crash', 'data_app_native_crash', 'data_app_anr'];
+
+/** What `dumpsys` gives its service: at the 10 s it gives unasked, a busy device cuts a record of some megabytes. */
+const DUMP_S = 25;
+const DUMPSYS = `dumpsys -t ${DUMP_S}`;
+/** The limit of a call of so many dumps: past all of theirs, or it would end before the line that tells of a cut. */
+const dumping = (dumps: number) => ({ timeoutMs: (dumps * DUMP_S + 5) * 1000 });
+/** What a dump cut there ends with, its exit still 0: a report it lacks is no proof that there was none. */
+const CUT = /^\*\*\* SERVICE '(\S+)' DUMP TIMEOUT \(\d+ms\) EXPIRED \*\*\*/m;
+const CUT_NOTE =
+  'the device was too busy to give its whole record, which was cut short: a crash may be missing';
 
 type Exit = {
   at: string;
@@ -223,13 +234,21 @@ export async function androidCrashes(
   const q = asked.since
     ? { ...asked, since: asked.since + (await stampsAheadOf(adb, serial)) }
     : asked;
-  const exitInfo = await adb.exec(serial, `dumpsys activity exit-info ${shq(q.app)}`);
+  const exitInfo = await adb.exec(
+    serial,
+    `${DUMPSYS} activity exit-info ${shq(q.app)}`,
+    dumping(1),
+  );
   // one tag per command: given several, dumpsys dropbox looks for entries that are all of them
   const dropbox = await adb.exec(
     serial,
-    TAGS.map((t) => `dumpsys dropbox --print ${t}`).join('; '),
+    TAGS.map((t) => `${DUMPSYS} dropbox --print ${t}`).join('; '),
+    dumping(TAGS.length),
   );
   const reports = crashReports(exitInfo, dropbox, q);
+  const cut = CUT.exec(`${exitInfo}\n${dropbox}`);
+  if (cut && reports.length === 0)
+    throw new DeviceError('TIMEOUT', `dumpsys ${cut[1] ?? ''}: ${CUT_NOTE}`, 'call again');
   const exits = exitCounts(allExits(exitInfo).filter((e) => !q.since || e.time >= q.since));
   if (reports.length === 0)
     return { reports, source: 'dumpsys activity exit-info, dumpsys dropbox', exits };
@@ -260,6 +279,7 @@ export async function androidCrashes(
       ? [reports.some((r) => r.reason.includes('NATIVE')) ? NO_TOMBSTONE : NOT_NATIVE]
       : []),
     ...(reports.some((r) => r.bare) ? [NO_REPORT] : []),
+    ...(cut ? [CUT_NOTE] : []),
   ];
   return {
     reports: named,

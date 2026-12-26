@@ -1,7 +1,13 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { NetworkControl, NetworkDetail, NetworkEntry, NetworkSource } from '@appdyno/core';
+import {
+  BODY_CAP,
+  type NetworkControl,
+  type NetworkDetail,
+  type NetworkEntry,
+  type NetworkSource,
+} from '@appdyno/core';
 import { captures, ruleId } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -288,6 +294,15 @@ describe('a rule made of a request', () => {
     await expect.poll(() => q.last('form')).toMatchObject({ path: '/zip' });
     expect(q.last('form')).not.toHaveProperty('body');
     expect(q.last('lacks')).toBe('part');
+    DETAILS.pop();
+  });
+
+  it('says so of one that came compressed, though less came than was kept of its text', async () => {
+    DETAILS.push(got(`{"rows":[${'1'.repeat(BODY_CAP - 9)}`, { responseBodySize: 9_000 }));
+    const p = pane([...ENTRIES, { method: 'GET', url: 'https://api.test/zip', status: 200 }]);
+    p.control({ name: 'networkMockFrom', id: 4 });
+    await expect.poll(() => p.last('form')).toMatchObject({ path: '/zip' });
+    expect(p.last('lacks')).toBe('part');
     DETAILS.pop();
   });
 

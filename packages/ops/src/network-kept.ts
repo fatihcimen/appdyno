@@ -36,8 +36,12 @@ const valueOf = (headers: Record<string, string> = {}, name: string) =>
     .find(([k]) => k.toLowerCase() === name)?.[1]
     .trim();
 
+/** What a request's or an answer's body came compressed by; none where it came as it is. */
+export const packingOf = (d: NetworkDetail | undefined, side: 'request' | 'response') =>
+  packedAs((side === 'request' ? d?.requestHeaders : d?.responseHeaders) ?? {});
+
 /** What an app sent its body compressed by; none where it was sent as it is. */
-export const packedBy = ({ requestHeaders }: NetworkDetail) => packedAs(requestHeaders);
+export const packedBy = (d: NetworkDetail) => packingOf(d, 'request');
 
 /**
  * The body a request was sent with, where its text can be sent again: whole, and not compressed, as what is kept of
@@ -113,6 +117,19 @@ export function keptOf(text: string, size = 0) {
     ? `${size} B and its first ${kept} were kept`
     : `${size} B compressed and the first ${kept} it opens to were kept`;
 }
+
+/**
+ * An answer's size as a HAR has it beside `written`, its text once opened, whatever it came compressed to: of one cut,
+ * whose text's size is not known, what came.
+ */
+export const openedSize = (
+  size: number | undefined,
+  text: string | undefined,
+  written: string | undefined,
+) =>
+  size === undefined || text === undefined || written === undefined || isCut(text, size)
+    ? size
+    : Buffer.byteLength(written);
 
 /**
  * A body's size as a file has it beside `written`, its text with what must be hidden so: of a text kept whole no more

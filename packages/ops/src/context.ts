@@ -359,7 +359,7 @@ export class ServerContext {
     if (!s) return undefined;
     const taken = this.options.storage?.remember ? undefined : await endSession(this, s);
     await s.device.stopAgent().catch(() => undefined);
-    s.device.close();
+    s.device.close(true);
     this.sessions.delete(serial);
     this.holdings.letGo(serial);
     if (this.chosen === serial) this.chosen = undefined;
@@ -440,7 +440,7 @@ export class ServerContext {
         ...(s.lastActionAt && { lastActionAt: s.lastActionAt }),
       });
     }
-    for (const x of this.sessions.values()) x.device.close();
+    for (const x of this.sessions.values()) x.device.close(true);
     this.opener.close();
     this.holdings.letGoAll();
   }

@@ -211,6 +211,49 @@ describe('what a view drawn over it covers', () => {
     expect(labels(under(40))).toContain('Trash');
   });
 
+  it('is left out under the rows of a list that hold it between them, wherever in a row its words stand', () => {
+    // a drawer of chapters over a page's bar of buttons, its last row cut by the screen's foot with its words past it; a
+    // row with no words is a gap the page is seen through
+    const under = (last: string | undefined) =>
+      buildScreen(
+        treeOf([
+          { p: 0, c: 'android.widget.LinearLayout', b: [0, 2150, 1080, 2340], z: 1 },
+          ...['Save', 'Theme'].map((t, i) => ({
+            p: 1,
+            c: 'android.widget.Button',
+            t,
+            b: [i * 648, 2150, i * 648 + 216, 2340] as WireNode['b'],
+            f: CLICKABLE,
+            z: i + 1,
+          })),
+          { p: 0, c: 'android.widget.ListView', b: [292, 128, 1080, 2340], f: SCROLLABLE, z: 2 },
+          {
+            p: 4,
+            c: 'android.widget.LinearLayout',
+            b: [292, 2120, 1080, 2300],
+            f: CLICKABLE,
+            z: 1,
+          },
+          { p: 5, t: 'Chapter 8', b: [376, 2164, 896, 2256], z: 1 },
+          {
+            p: 4,
+            c: 'android.widget.LinearLayout',
+            b: [292, 2300, 1080, 2340],
+            f: CLICKABLE,
+            z: 2,
+          },
+          ...(last === undefined
+            ? []
+            : [{ p: 7, t: last, b: [376, 2340, 896, 2340], f: 16, z: 1 }]),
+        ] as Partial<WireNode>[]),
+        ANDROID,
+      );
+    expect(labels(under('Chapter 9'))).toContain('Save');
+    expect(labels(under('Chapter 9'))).not.toContain('Theme');
+    expect(under('Chapter 9').covered?.map((c) => c.label)).toEqual(['Theme']);
+    expect(labels(under(undefined))).toContain('Theme');
+  });
+
   it('is never sure under a list, nor under a view that takes the touch and draws elsewhere', () => {
     const s = buildScreen(seenThrough, ANDROID);
     expect(labels(s)).toEqual(

@@ -35,12 +35,18 @@ SELECT s.name AS name, SUM(a.size) AS bytes, SUM(a.count) AS count
   FROM heap_profile_allocation a JOIN site s ON s.leaf = a.callsite_id
   GROUP BY s.name HAVING bytes > 0 ORDER BY bytes DESC;`;
 
+/** What stands before the names of the app's processes that are not its main one, which `dumpsys meminfo` leaves out. */
+const OTHERS = '==others==';
+
 export async function memory(
   d: PerfDevice,
   pkg: string,
 ): Promise<Measured<MemoryStats & MemoryReading>> {
   assertPkg(pkg);
-  const raw = await sh(d, `dumpsys meminfo ${pkg}`);
+  const raw = await sh(
+    d,
+    `dumpsys meminfo ${pkg}; echo ${OTHERS}; ps -A -o NAME 2>/dev/null | grep -F '${pkg}:' || true`,
+  );
   if (/No process found/i.test(raw))
     throw new DeviceError('APP_NOT_RUNNING', `${pkg} is not running`, 'launch it, then ask again');
   // seen once on a loaded emulator, while the app was not responding, and the next ask had it
@@ -51,7 +57,17 @@ export async function memory(
       'ask again: an app busy or not responding may not answer the system in time',
     );
   const stats = parseMeminfo(raw);
-  return { value: { ...stats, kb: stats.pssKb, kind: 'pss' }, raw, at: at() };
+  const others = (raw.split(OTHERS)[1] ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    // the device's `grep` finds the name anywhere, so in that of an app whose name ends in this one's too
+    .filter((l) => l.startsWith(`${pkg}:`))
+    .map((l) => l.slice(pkg.length + 1));
+  return {
+    value: { ...stats, kb: stats.pssKb, kind: 'pss', ...(others.length > 0 && { others }) },
+    raw,
+    at: at(),
+  };
 }
 
 /**

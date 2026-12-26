@@ -32,7 +32,7 @@ import {
 } from './answer-summary.js';
 import type { ServerContext } from './context.js';
 import { afterRequests, failedSince } from './network-watch.js';
-import { broughtUp, cameTo, lateReaction, noticed, type TappedAt } from './noticed.js';
+import { aimedAway, broughtUp, cameTo, lateReaction, noticed, type TappedAt } from './noticed.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
 import { refusedAction, reply } from './tool.js';
@@ -260,11 +260,11 @@ async function act(
   );
   // the last read before the action, which a ref's lookup may have just made
   const base = aimedAt?.list ?? before;
-  const aimed = aimedAt?.hash;
   const app = aimedApp(s, aimedAt);
   const ran = !!app && aimedAt?.foreground === app;
+  const away = read === 'none' ? aimedAway(s, aimedAt) : '';
   s.acted();
-  if (read === 'none') s.skippedSettle(aimed);
+  if (read === 'none') s.skippedSettle(aimedAt?.hash);
   const said = typeof done === 'string' ? done : done(r);
   const isFound = found();
   // a text an iOS runner answered with no screen, as its own settle would outlast its time, is settled and read here;
@@ -274,7 +274,8 @@ async function act(
       ? undefined
       : await settleRead(s).catch(() => undefined);
   const seen = read === 'none' ? undefined : r.tree ? await s.seen(r.tree) : own?.screen;
-  if (!seen) return reply(said, summaryOf(clean, said, undefined, { found: isFound }));
+  if (!seen)
+    return reply(said + away, summaryOf(clean, said, undefined, { found: isFound, fg: away }));
   const shown =
     ready && !ready(seen) ? ((await s.until(ready, SETTLE.maxMs)).screen ?? seen) : seen;
   // what the app asked for as the action began, while a capture runs, is waited for and its screen settled again

@@ -3,7 +3,7 @@ import { exactJsonOf, isExact, type PathKey } from '@appdyno/flows';
 import { cut, isObject, shown, SIDES, VALUE_CHARS, type Clean } from './network-body.js';
 import { bodyOf, type Side } from './network-has.js';
 import { cleanHeaders } from './network-har.js';
-import { isCut } from './network-kept.js';
+import { isCut, packingOf } from './network-kept.js';
 
 /** The lines a comparison gives: the rest are counted. */
 const MAX_DIFFS = 20;
@@ -150,8 +150,11 @@ function compared(was: Whole, now: Whole, clean: Clean) {
       continue;
     }
     const sizes: Bodies['sizes'] = [sizeOf(was.d, side), sizeOf(now.d, side)];
-    const unlike = a !== b || (sizes[0] ?? 0) !== (sizes[1] ?? 0);
-    if (unlike || isCut(a ?? '', sizes[0])) bodies.push({ side, unlike, was: a, now: b, sizes });
+    // a size is what came, which says nothing of a text kept whole, nor of two not compressed alike
+    const cut = [a, b].some((t, i) => (t === undefined ? !!sizes[i] : isCut(t, sizes[i])));
+    const comparable = packingOf(was.d, side) === packingOf(now.d, side);
+    const unlike = a !== b || (cut && comparable && (sizes[0] ?? 0) !== (sizes[1] ?? 0));
+    if (unlike || cut) bodies.push({ side, unlike, was: a, now: b, sizes });
   }
   return { places, bodies };
 }

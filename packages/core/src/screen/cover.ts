@@ -30,9 +30,10 @@ const shown = (e: UiElement): e is UiElement & { rect: Rect } =>
 
 /**
  * What views drawn over them in their window cover, by index, each with the view that does. `sure`: a panel covers it, a
- * view that takes a touch with something of its own over the element's box, its words or a view it holds as large, or
- * panels that hold it between them, as two rows of a list over a button behind them: a touch there lands on a panel,
- * which is what a person sees. `unsure`: only a view as wide as the screen does, as a
+ * view that takes a touch with something of its own over the element's box, its words or a view it holds as large, or a
+ * row of a list that holds words anywhere, as a drawer's, whose words stand at one side of it; or panels that hold it
+ * between them, as two rows of a list over a button behind them: a touch there lands on a panel, which is what a
+ * person sees. `unsure`: only a view as wide as the screen does, as a
  * screen kept over a drawer, or a host as large as the screen that draws a snackbar at its foot and nothing else, or a
  * list whose rows begin below its top: whether it hides what is under it, only the picture tells. Each by the tree's
  * drawing order, with the element's part on the screen (`win`) inside the view's box. Nothing is covered where the tree
@@ -56,6 +57,10 @@ export function coversOf(
     (kids.get(p) ?? []).some(
       (k) => within(r, must(elements[k]?.rect, 'its box')) || holdsOver(k, r),
     );
+  // a row's words count where the screen's edge cuts them off too; a row with none is a gap what is under it is seen by
+  const holders = wordHolders(elements);
+  const row = (i: number) =>
+    !!elements[must(elements[i], 'a view').parent ?? -1]?.scrollable && holders.has(i);
   const wide = (e: UiElement & { rect: Rect }) => !!win && e.rect.width >= win.width - SLACK;
   const over = drawnAfter(elements);
   const views = elements.flatMap((e, i) =>
@@ -75,7 +80,7 @@ export function coversOf(
     for (const v of at(r)) {
       const part = clipped(r, v.rect);
       if (v.i === i || area(part) === 0 || !over(v.i, i)) continue;
-      const panel = v.takes && (v.words || holdsOver(v.i, part));
+      const panel = v.takes && (v.words || row(v.i) || holdsOver(v.i, part));
       if (panel) parts.push({ i: v.i, rect: v.rect, part: area(part) });
       if ((!panel && !v.wide) || !within(r, v.rect)) continue;
       if (!by || (panel && !by.sure) || (panel === by.sure && area(v.rect) > area(by.rect)))
@@ -95,6 +100,16 @@ export function coversOf(
     if (by) (by.sure ? sure : unsure).set(i, by.i);
   });
   return { sure, unsure };
+}
+
+/** The elements that hold words at any depth, by index, shown or not. */
+function wordHolders(elements: UiElement[]) {
+  const held = new Set<number>();
+  for (const e of elements) {
+    if (!e.label && !e.text) continue;
+    for (let p = e.parent; p !== undefined && !held.has(p); p = elements[p]?.parent) held.add(p);
+  }
+  return held;
 }
 
 /** Whether boxes, each standing out by `SLACK` for its rounding, together hold the whole of `r`. */
@@ -285,11 +300,21 @@ export function coverBlank(
 /** Whether `p` is drawn after `i`: where their paths from the window's root part, `p`'s side has the higher `z`. */
 function drawnAfter(elements: UiElement[]) {
   const part = parting(elements);
-  return (p: number, i: number) => {
+  return (p: number, i: number): boolean | undefined => {
     const [a, b] = part(p, i) ?? [];
     const za = a === undefined ? undefined : elements[a]?.z;
     const zb = b === undefined ? undefined : elements[b]?.z;
-    return za !== undefined && zb !== undefined && za > zb;
+    return za === undefined || zb === undefined || za === zb ? undefined : za > zb;
+  };
+}
+
+/** `drawnAfter` of two listed elements of one read, by their refs, for a touch on one to say what is over it. */
+export function drawnLater(elements: UiElement[]) {
+  const at = new Map(elements.map((e, i) => [e.ref, i] as const));
+  const over = drawnAfter(elements);
+  return (c: { ref: string }, e: { ref: string }) => {
+    const [p, i] = [at.get(c.ref), at.get(e.ref)];
+    return p === undefined || i === undefined ? undefined : over(p, i);
   };
 }
 

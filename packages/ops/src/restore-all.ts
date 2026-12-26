@@ -21,6 +21,8 @@ export async function restoreAll(s: Session) {
   const held = holds && !heldElsewhere(holds.holder()?.owner) ? holds.letGo(capturing) : [];
   const out = await mediaRestored(s.device.addedMedia, (owner) => !heldElsewhere(owner));
   const prefs = await prefsBack(s, (owner) => !heldElsewhere(owner));
+  // the screen changes by it as by the change it takes back: no read or picture from before it still holds
+  s.acted();
   const notRestored = [...failed, ...out.failed, ...prefs.failed];
   const t =
     [

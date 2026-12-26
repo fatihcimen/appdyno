@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildScreen, encodePng, must, type Device, type Rect } from '@appdyno/core';
 import { androidScreen } from '@appdyno/driver-android';
-import type { Tree } from '@appdyno/protocol';
+import type { Tree, WireNode } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
+import { wireTree } from '@appdyno/testing/fake-agent.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { connect } from './shared.js';
@@ -17,6 +18,7 @@ const recorded = (name: string) =>
     ),
   ) as Tree;
 
+const CLICKABLE = 1 | 2 | 16;
 const APP = 'dev.appdyno.fixture';
 const FIXTURE_APP = { defaults: { app: APP } };
 
@@ -149,5 +151,55 @@ describe('what a view drawn over it covers', () => {
     for (const under of ['Folders', 'Inbox', 'Trash', 'SETTINGS'])
       expect(r.text).not.toContain(`"${under}"`);
     for (const shown of ['Notes', 'Note 1', 'NEW NOTE']) expect(r.text).toContain(`"${shown}"`);
+  });
+});
+
+describe('a touch on what a bar drawn over it has the middle of', () => {
+  /** A sheet's row that runs on under a bar of actions, which the tree gives first and draws last, by `z`. */
+  const underBar = (bar: number, sheet: number) => {
+    const action = (words: string, n: number, left: number) => [
+      { p: 1, b: [left, 2190, left + 360, 2337], f: CLICKABLE, z: n, c: 'android.view.ViewGroup' },
+      { p: 1 + n * 2, t: words, b: [left + 100, 2290, left + 260, 2326], z: 1 },
+    ];
+    return wireTree([
+      { p: 0, b: [0, 2190, 1080, 2400], z: bar },
+      { p: 0, b: [0, 1700, 1080, 2400], z: sheet },
+      ...action('Route', 1, 0),
+      ...action('Keep', 2, 360),
+      ...action('Share', 3, 720),
+      { p: 2, b: [0, 2253, 1080, 2379], f: CLICKABLE, z: 1, c: 'android.view.ViewGroup' },
+      { p: 9, t: 'site.example', b: [140, 2280, 1040, 2340], z: 1 },
+    ] as Partial<WireNode>[]);
+  };
+  const tap = async (tree: Tree) => {
+    const { call } = await connect(new Pictured(tree, words(tree)), FIXTURE_APP);
+    return (await call('tap_screen', { selector: { text: 'site.example' }, read: 'none' })).text;
+  };
+
+  it('says whose it is by what the tree draws last, wherever the tree gives the bar', async () => {
+    expect(await tap(underBar(2, 1))).toMatch(
+      /^tapped @\w+ "site.example", whose middle is @\w+ "Keep"'s, which may take the touch/,
+    );
+    // drawn under the sheet, the bar takes nothing of it
+    expect(await tap(underBar(1, 2))).toMatch(/^tapped @\w+ "site.example"(?!, whose)/);
+  });
+});
+
+describe('a touch on a control the app has turned off', () => {
+  const button = (f: number, label = 1 | 16) =>
+    wireTree([
+      { p: 0, b: [95, 2158, 985, 2284], f, c: 'android.view.View', z: 1 },
+      { p: 1, t: 'Continue', b: [451, 2192, 629, 2250], f: label, z: 1 },
+    ] as Partial<WireNode>[]);
+  const tap = async (tree: Tree) => {
+    const { call } = await connect(new Pictured(tree, words(tree)));
+    return (await call('tap_screen', { selector: { text: 'Continue' }, read: 'none' })).text;
+  };
+
+  it('says that it is not enabled, as nothing comes of it', async () => {
+    expect(await tap(button(1 | 2))).toMatch(/^tapped @\w+ "Continue", which is not enabled$/);
+    expect(await tap(button(CLICKABLE))).toMatch(/^tapped @\w+ "Continue"$/);
+    // words drawn as off in a row that takes the touch are no control turned off
+    expect(await tap(button(CLICKABLE, 1))).toMatch(/^tapped @\w+ "Continue"$/);
   });
 });

@@ -274,10 +274,10 @@ export class IosPhoneDevice extends IosDevice {
   /** The app's log as this session followed it, dropped as the session ends. */
   private readonly logKept: PhoneLogs;
 
-  override close() {
+  override close(forGood = false) {
     this.events.close();
     this.logKept.close();
-    super.close();
+    super.close(forGood);
   }
   readonly inspector: PhoneInspector;
   /** An app's requests by a trace, for an app signed for development. */

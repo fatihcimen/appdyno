@@ -3,15 +3,18 @@ import { NODE_FLAGS, type Tree } from '@appdyno/protocol';
 
 type Node = Tree['nodes'][number];
 
-/** At most so many named in a web view: its page is yet to come. */
+/** At most so many named in a web view: its page is yet to come, unless one of them is a paragraph. */
 const PAGE_TO_COME = 2;
+
+/** So many characters are no title and no placeholder's words, but a page's own: all there is to an episode's notes. */
+const PARAGRAPH = 60;
 
 /** A web view by its class: Android's own, Chrome's, and GeckoView's, which gives its page's root that class too. */
 const WEB_VIEW = /(^|\.)WebView$/;
 
 /**
- * What the first web view shown over half the screen or more names inside it, its own words, the page's title, aside;
- * undefined where none is. The screen is the largest window's root.
+ * How many the first web view shown over half the screen or more names inside it, its own words, the page's title, aside,
+ * more than a page to come has where one is a paragraph; undefined where none is. The screen is the largest window's root.
  */
 function pageNamed(nodes: Node[]): number | undefined {
   const area = ([l = 0, t = 0, r = 0, b = 0]: number[]) => (r - l) * (b - t);
@@ -24,7 +27,8 @@ function pageNamed(nodes: Node[]): number | undefined {
     const p = must(nodes[i], 'a node').p;
     return p === at || (p > at && p < i && inWeb(p));
   };
-  return nodes.filter((n, i) => i > at && !!(n.d?.trim() || n.t?.trim()) && inWeb(i)).length;
+  const words = nodes.flatMap((n, i) => (i > at && inWeb(i) && (n.d?.trim() || n.t?.trim())) || []);
+  return words.some((w) => w.length >= PARAGRAPH) ? Infinity : words.length;
 }
 
 /**

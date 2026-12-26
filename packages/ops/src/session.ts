@@ -129,7 +129,7 @@ export class Session {
   private recording: RunningTimeline | undefined;
   private flying: RunningFlight | undefined;
   private told: ScreenElement[] | undefined;
-  private picture: { at: number; hash: string } | undefined;
+  private picture: { at: number; data: Buffer } | undefined;
   private actedAt: number | undefined;
 
   /** What is recording for a timeline: its sources run in this process, and end with it. */
@@ -174,14 +174,14 @@ export class Session {
   /** The words of the refs the agent was shown, for a refusal of one no longer there. */
   readonly refWords = new Map<string, string>();
 
-  /** The version and layout of the last screenshot sent. */
+  /** The version and picture of the last screenshot sent. */
   get shot() {
     return this.picture;
   }
 
-  /** A screenshot of this layout was sent now, or with none, the next one is sent whatever it shows. */
-  pictured(layout?: string) {
-    this.picture = layout === undefined ? undefined : { at: this.version, hash: layout };
+  /** This screenshot was sent now, or with none, the next one is sent whatever it shows. */
+  pictured(data?: Buffer) {
+    this.picture = data && { at: this.version, data };
   }
 
   /** What a command line's last session was shown and when it acted, carried into this one. */

@@ -197,6 +197,36 @@ describe('scroll_to', () => {
     expect(r.data.found).toBe(true);
   });
 
+  describe('under a bar that floats over its foot, as a snackbar', () => {
+    /** A finger that starts on the bar moves the bar's own content, which is none, and never the list. */
+    class UnderBar extends ListDevice {
+      onBar = 0;
+      override async act(action: ActParams, opts = {}) {
+        const start = action.kind === 'gesture' ? action.pointers[0]?.[0] : undefined;
+        if (!start || start.y < 1900) return super.act(action, opts);
+        this.onBar++;
+        return FakeDevice.prototype.act.call(this, action, opts);
+      }
+    }
+
+    it('goes on from the middle of the list, as a bar’s touch is no list’s end', async () => {
+      const d = new UnderBar();
+      const { call } = await connect(d);
+      const r = await call('swipe_screen', { until: { text: 'Row 20' } });
+      expect(r.text).toMatch(/found .*"Row 20"/);
+      // two lost on the bar, each made up for from the middle, and the rest start there
+      expect(d.onBar).toBe(2);
+    });
+
+    it('still says where the list ends', async () => {
+      const d = new UnderBar();
+      const { call } = await connect(d);
+      const r = await call('swipe_screen', { until: { text: 'Row 99' }, maxSwipes: 40 });
+      expect(r.text).toContain('the list did not move');
+      expect(r.text).toContain('Row 29');
+    });
+  });
+
   it('says swipes that brought no new rows may be at the end, as a pull to refresh at the top moves its rows', async () => {
     /** At its top, a pull down moves the rows down a while and back, as a refresh does, and brings none. */
     class Refreshing extends ListDevice {
@@ -237,6 +267,21 @@ describe('scroll_to', () => {
     expect(r.error).toBe(true);
     expect(r.text).toContain('can still move');
     expect(d.swipes).toBe(1);
+  });
+
+  it('says the words it passed that have another role than the one asked for', async () => {
+    const { call } = await connect(new ListDevice());
+    const until = { text: 'Row 12', role: 'heading' };
+    const passed = 'but text "Row 12" was passed, which has another role';
+    const ended = await call('swipe_screen', { until, maxSwipes: 40 });
+    expect(ended.error).toBe(true);
+    expect(ended.text).toContain(passed);
+    expect(ended.text).toContain('leave the role out');
+    const bound = await call('swipe_screen', { until, direction: 'down', maxSwipes: 5 });
+    expect(bound.text).toContain(passed);
+    const none = { text: 'Row 99', role: 'heading' };
+    const r = await call('swipe_screen', { until: none, maxSwipes: 40 });
+    expect(r.text).not.toContain('another role');
   });
 
   it('swipes once more for a card the edge cuts to less than half of its neighbours', async () => {
