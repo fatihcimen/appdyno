@@ -241,6 +241,40 @@ describe("a window's captures", () => {
     expect(told.filter((m) => m.op === 'note' || m.op === 'toast')).toEqual([]);
   });
 
+  describe("a movie by the device's own recorder, which takes a moment to start", () => {
+    const slow = () => {
+      let up = () => undefined as void;
+      const start = vi.fn(() => new Promise((r) => (up = () => r({ file: '/movies/out.mov' }))));
+      const stop = vi.fn(() => Promise.resolve({ files: ['/movies/out.mov'] }));
+      const recorder = { extension: 'mov', start, stop } as unknown as Device['recorder'];
+      return { ...fixture('ios', { recorder }), start, stop, up: () => up() };
+    };
+
+    it('starts one, however often Record is pressed meanwhile, and the next press ends it', async () => {
+      const { controls, told, start, stop, up } = slow();
+      const press = () => controls.onWindow({ op: 'control', name: 'record' });
+      press();
+      press();
+      up();
+      await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }));
+      expect(start).toHaveBeenCalledTimes(1);
+      press();
+      await vi.waitFor(() => expect(told.at(-1)).toMatchObject({ op: 'toast' }));
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends one its window closed on as it started', async () => {
+      const { controls, stop, up } = slow();
+      controls.onWindow({ op: 'control', name: 'record' });
+      const ended = controls.end();
+      await new Promise((r) => setTimeout(r, 20));
+      up();
+      await ended;
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('a movie to a file given, ended by the viewer, answers its own stop with itself whatever was recorded since', async () => {
     const { controls, told, recording } = fixture('android', {}, true);
     const stop = await controls.movieTo('/tmp/given.mp4');
