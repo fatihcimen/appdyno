@@ -209,7 +209,7 @@ An action reads a screen nobody has seen before it touches it, and on a locked p
 
 ### When another app is in front
 
-An answer warns that the app is not in front when it left by itself, naming the app in front and the one expected, not after a key, a Settings page, another app's launch or a stop that left it on purpose. An action that began with the app in front and brought another up, as a link it opened in Safari, says which app came to the front.
+An answer warns that the app is not in front when it left by itself, naming the app in front and the one expected, not after a key, a Settings page, another app's launch or a stop that left it on purpose. With `read: none` a touch by words or by a ref warns so too, by the read that found its target. An action that began with the app in front and brought another up, as a link it opened in Safari, says which app came to the front.
 
 **A failed action says whether it touched anything.** Its answer ends "no touch was sent", "the touch was sent", or, for a device that stopped answering, "the touch may have been sent: read the screen before trying again", and a client has `dispatched`: `true`, `false` or `unknown`. A target that is not there and a refusal by the device come before any touch; a scroll that ran out of list swiped first, and a typing at a target that found no field there touched it first, for the focus, so its touch may have been sent. A read after an action can fail too, on a dark screen or a frozen app: the action had gone out, so that answer says it may have been sent, whatever else it says.
 

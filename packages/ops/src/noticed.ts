@@ -80,6 +80,16 @@ function appCheck(s: Session, screen: Screen) {
 const NOT_IN_FRONT = '\nWARNING: the app is not in the foreground';
 
 /**
+ * The app check of the read an action aimed on, for one that reads nothing after it: another app stood in front, and the
+ * app did not leave by an action of ours.
+ */
+export function aimedAway(s: Session, aimedAt: Screen | undefined) {
+  if (!aimedAt || aimedAt.foreground === s.appId) return '';
+  const fg = appCheck(s, aimedAt);
+  return fg.startsWith(NOT_IN_FRONT) ? fg : '';
+}
+
+/**
  * The app check after an action that began with the app in front, which runs on (a death refuses the action first):
  * another app in front is one the action brought up, as a link the app opened in Safari, and not a crash.
  */

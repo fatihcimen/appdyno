@@ -82,6 +82,7 @@
 ### Fixed
 
 - A read lists a web page's words after it was scrolled past its first screen. On a page whose body is one screen tall, as `height: 100%` makes it, a browser with an engine of its own on Android gave the page's name alone, and `swipe_screen` with `until` said that the list did not move.
+- A tap with `read: none` warns where the app ended by itself and another is in front. A tap by words found them in that other app and touched it, and the answer said `tapped` alone.
 - A tap on Android says when another control is drawn over its middle, as over a row that runs on under a bar of buttons: `whose middle is … which may take the touch`. The button took the tap, and the answer named the row alone.
 - A tap by words on the only row of a list opens the row. Where the list's frame takes a touch too, as a search with one result has it, the tap went to the empty middle of the frame.
 - A read of a very long web page on Android has all that is on the screen. Of a page of more than 5,000 nodes, the last ones on the screen were left out with no word, and `check_element` `absent` passed over them.
