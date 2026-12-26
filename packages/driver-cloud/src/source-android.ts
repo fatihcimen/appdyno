@@ -3,7 +3,7 @@ import { elementsOf, flagsOf, treeOf, type SourceElement } from './source.js';
 
 /**
  * A window as `mobile: listWindows` answers it.
- * https://github.com/appium/appium-uiautomator2-driver/blob/master/docs/reference/execute-methods.md#mobile-listwindows
+ * https://github.com/appium/appium-uiautomator2-driver/tree/master/docs/reference (execute-methods)
  */
 export type ListedWindow = {
   windowId: number | null;
@@ -32,7 +32,7 @@ const typeBy = (pkg: string | undefined) =>
 /**
  * UiAutomator2's page source as this tool's own agent would send the screen: a window for each root under `hierarchy`,
  * known by its id in `listed`, else by its package. A toast, which has no place, is left out.
- * https://github.com/appium/appium-uiautomator2-driver/blob/master/docs/reference/element-attributes.md
+ * https://github.com/appium/appium-uiautomator2-driver/tree/master/docs/reference (element-attributes)
  */
 export function androidTree(xml: string, listed: ListedWindow[], elapsedMs: number): Tree {
   const windows: WireWindow[] = [];

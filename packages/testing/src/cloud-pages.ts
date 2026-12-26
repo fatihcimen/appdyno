@@ -1,7 +1,7 @@
 /**
  * Page sources as the two Appium drivers write them, small: the attributes and their order are those of
- * https://github.com/appium/appium-uiautomator2-driver/blob/master/docs/reference/element-attributes.md and
- * https://github.com/appium/appium-xcuitest-driver/blob/master/docs/reference/element-attributes.md
+ * https://github.com/appium/appium-uiautomator2-driver/tree/master/docs/reference (element-attributes) and
+ * https://appium.github.io/appium-xcuitest-driver/latest/reference/element-attributes/
  */
 
 /** An Android element's tag, its attributes as UiAutomator2 has them: all it always writes, and those given. */
