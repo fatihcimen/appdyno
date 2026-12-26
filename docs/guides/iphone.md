@@ -90,7 +90,7 @@ A profile named this way is used as it is and never made again: with less than a
 
 ## What differs on a phone
 
-- **Push.** Until APNs is set up, a real iPhone takes no push, and the answer says so. A person sets it up with `appdyno push setup apns`: [Push notifications](../reference/tools.md#push-notifications).
+- **Push.** Until APNs is set up, a real iPhone takes no push, and the answer says so. A person sets it up with `appdyno push setup apns`: [Push notifications](../reference/push-and-links.md#push-notifications).
 - **Settings.** The runner sets Web Inspector, Auto-Lock, AssistiveTouch and the phone's language in the Settings app as a person does, and puts each back.
 - **A locked phone.** A saved passcode opens a locked device. It is saved write-only and typed on the device's own lock screen, and nothing reads it back.
 - **What is refused.** Native views, biometrics, airplane mode and the keychain are refused with the reason: [What each platform can do](../reference/tools.md#what-each-platform-can-do).

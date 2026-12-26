@@ -90,7 +90,7 @@ Böyle belirtilen bir profil olduğu gibi kullanılır, hiç yeniden yapılmaz: 
 
 ## Telefonda farklı olanlar
 
-- **Push.** APNs kurulana kadar gerçek bir iPhone push almaz; yanıt bunu söyler. Onu bir kişi `appdyno push setup apns` ile kurar: [Push bildirimleri](../reference/tools.tr.md#push-bildirimleri).
+- **Push.** APNs kurulana kadar gerçek bir iPhone push almaz; yanıt bunu söyler. Onu bir kişi `appdyno push setup apns` ile kurar: [Push bildirimleri](../reference/push-and-links.tr.md#push-bildirimleri).
 - **Ayarlar.** Runner; Web Denetçisi'ni, Otomatik Kilit'i, AssistiveTouch'ı ve telefonun dilini Ayarlar uygulamasında bir insanın yaptığı gibi ayarlar ve her birini eski haline döndürür.
 - **Kilitli bir telefon.** Kaydedilmiş bir parola kilitli bir cihazı açar. Yalnızca yazılarak kaydedilir, cihazın kendi kilit ekranında girilir ve hiçbir şey onu geri okumaz.
 - **Reddedilenler.** Native view'lar, biyometri, uçak modu ve anahtar zinciri nedeniyle birlikte reddedilir: [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir).

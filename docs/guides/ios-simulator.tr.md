@@ -18,7 +18,7 @@ Bir yapay zekâ ajanı bir iOS simulator'ındaki (simülatör) uygulamayı MCP �
    npx -y appdyno install
    ```
 
-2. Xcode'un Simulator uygulamasından bir simulator açın ya da ajanınızdan açmasını isteyin: [Bir simulator ya da emulator başlatmak](../reference/tools.tr.md#bir-simulator-ya-da-emulator-başlatmak).
+2. Xcode'un Simulator uygulamasından bir simulator açın ya da ajanınızdan açmasını isteyin: [Bir simulator ya da emulator başlatmak](../reference/virtual-devices.tr.md#bir-simulator-ya-da-emulator-başlatmak).
 3. Ajanınıza sorun:
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.

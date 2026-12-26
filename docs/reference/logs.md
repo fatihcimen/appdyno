@@ -1,0 +1,72 @@
+# App logs, crashes and notifications
+
+[Türkçe](logs.tr.md)
+
+What `read_logs` returns on each device, how to filter it, and how to put names on a release build's crash.
+
+```sh
+appdyno read-logs
+appdyno read-logs --contains "checkout" --since 5m --level warn
+appdyno read-logs --source crashes
+```
+
+With no `since` it reads from when the last action began, so what a tap set off is in it. Secrets are hidden.
+
+## Logs and crashes
+
+### Which log is read
+
+| device    | what it reads                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Android   | logcat of the app's process, and of the one that died last                                                                     |
+| simulator | the simulator's log. Below `debug`, the app's own lines, and only the errors of Apple's frameworks                             |
+| iPhone    | the app's lines, from the session's first `launch_app` or `read_logs` on. A text the app did not mark public reads `<private>` |
+
+On an iPhone nothing from before the log was followed can be read. To have an app's first lines, launch it with `launch_app`.
+
+### How lines are shown
+
+What every line repeats, as the day and the process, is said once under the first line. A line that comes again unchanged is said once, with its count: `… asked of a link not open ×4`. A message of several lines is kept whole, so `limit` never cuts one.
+
+### Filtering: `contains` and `since`
+
+`contains` keeps the lines with its words, whatever their case. `since` is a time, or how long ago: `30s`, `5m`, `2h`.
+
+### Crashes
+
+`source: crashes` gives a summary of the app's crash records, and the path of the whole report.
+
+| device    | what it reads                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| Android   | crashes, ANRs and every exit with its reason, as `SIGNALED status 9`. An app that was killed did not crash |
+| simulator | this Mac's DiagnosticReports for that simulator                                                            |
+| iPhone    | the phone's crash reports for that app, and whether it was ended for memory                                |
+
+macOS keeps about 25 reports a day of one crash of one app and then writes no more. The answer says when that limit is reached: move `<process>-*.ips` out of `~/Library/Logs/DiagnosticReports` to have the next one kept.
+
+An iPhone app ended for memory leaves no crash report. Where iOS wrote one of its own, the answer says so: `killed for memory: per-process-limit, 3072 MB, in front`. iOS does not write one every time.
+
+### Symbols for a release build
+
+A release build's stack has addresses in place of names. `symbols` puts the names back:
+
+| platform | give `symbols`                                                                               |
+| -------- | -------------------------------------------------------------------------------------------- |
+| iOS      | the `.dSYM`, or a folder that holds it                                                       |
+| Android  | the folder of libraries with their symbols, as `merged_native_libs/.../out/lib` of the build |
+
+It has to be the same build. If it is not, the answer says which build id it wanted and which it found.
+
+Android keeps few reports of a loop of crashes. The answer says when a crash left none.
+
+### Notifications
+
+`source: notifications` lists what the app has posted and still shows, on Android: the time, the channel, the importance, the title and the text. `contains` and `limit` narrow it. Only the app under test's are read.
+
+```
+1 notification of dev.appdyno.fixture from the notification manager's dump
+dismissed ones are not kept: Android keeps them only with notification history on, a setting of the person
+shown 2026-11-21T16:55:42.402Z fixture_orders importance 3: "Order shipped" Box #42 arrives tomorrow
+```
+
+A simulator and an iPhone have no such list to read. In a flow, the step `notification contains=` waits for one: [Flow files](flow-files.md#steps-that-look-and-wait).

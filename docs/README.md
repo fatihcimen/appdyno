@@ -41,16 +41,27 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 ## Look it up
 
-| page                                          | what it holds                                            |
-| --------------------------------------------- | -------------------------------------------------------- |
-| [Tools](reference/tools.md)                   | the 28 tools on one screen, then each with its inputs    |
-| [Command line](reference/cli.md)              | every command, and the server's flags and variables      |
-| [Flow files](reference/flow-files.md)         | every step, option and check of a `.flow`                |
-| [A flow's network](reference/flow-network.md) | mock rules, recordings, scenarios and faults             |
-| [appdyno test](reference/flow-runs.md)        | reports, exit codes, retries, shards, lanes and the pool |
-| [Library](reference/library.md)               | driving a device from TypeScript                         |
-| [The window and the hub](reference/mirror.md) | every control and pane of the live window                |
-| [Performance](reference/perf.md)              | what each measure reads, and how the gate decides        |
+| page                                                          | what it holds                                                        |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [Tools](reference/tools.md)                                   | the 28 tools on one screen, then each with an example and its answer |
+| [Answers and targets](reference/answers.md)                   | what an action answers, how an element is found, refusal codes       |
+| [Reading the screen](reference/screen.md)                     | elements, refs, native views and screenshots                         |
+| [The accessibility audit](reference/accessibility.md)         | what is measured against WCAG                                        |
+| [Apps](reference/apps.md)                                     | launch, install, data, permissions and photos                        |
+| [Push, links and alerts](reference/push-and-links.md)         | what a push reaches, and which app opens a link                      |
+| [Device settings](reference/device-settings.md)               | dark mode, language, network, battery and the rest                   |
+| [Network capture](reference/network.md)                       | reading, mocking, holding and resending requests                     |
+| [Where a capture sees requests](reference/network-sources.md) | the probe, the proxy and the trace                                   |
+| [Logs and crashes](reference/logs.md)                         | what is read from which device                                       |
+| [Simulators and emulators](reference/virtual-devices.md)      | start, slim down, download and share                                 |
+| [What asks the person](reference/approvals.md)                | how it asks, and how to allow it ahead                               |
+| [Command line](reference/cli.md)                              | every command, and the server's flags and variables                  |
+| [Flow files](reference/flow-files.md)                         | every step, option and check of a `.flow`                            |
+| [A flow's network](reference/flow-network.md)                 | mock rules, recordings, scenarios and faults                         |
+| [appdyno test](reference/flow-runs.md)                        | reports, exit codes, retries, shards, lanes and the pool             |
+| [Library](reference/library.md)                               | driving a device from TypeScript                                     |
+| [The window and the hub](reference/mirror.md)                 | every control and pane of the live window                            |
+| [Performance](reference/perf.md)                              | what each measure reads, and how the gate decides                    |
 
 ## Examples
 
@@ -76,6 +87,7 @@ Only for someone who changes appdyno itself. Start with [CONTRIBUTING](../CONTRI
 | ------------------------------------------------------------- | ---------------------------------------------------- |
 | [Architecture](architecture.md)                               | how the parts fit, and why                           |
 | [CI and releases](reference/ci.md)                            | the checks, the device suites, how a release is made |
+| [Tools internals](reference/tools-internals.md)               | how the tools wait, read and measure inside          |
 | [How the tools were tested](reference/tools-tested.md)        | what each tool was run on, and what the runs showed  |
 | [How the measures were validated](reference/perf-evidence.md) | each measure against a known cost                    |
 | [How the window works](reference/mirror-internals.md)         | how the picture and the input travel                 |

@@ -23,7 +23,7 @@ Let an AI agent read, tap and measure an app on an Android emulator, by MCP. Thi
 
    > Open my app, go through checkout, and tell me what breaks.
 
-With no `adb` on the machine, `appdyno tools install adb --accept-license` fetches Google's platform-tools, and says you accept Google's terms. On a Mac with Apple silicon and no Android SDK, ask your agent to create an emulator: appdyno asks you first, then downloads Google's emulator and an Android 16 image, 2.3 GB, checked by their sha256, with no Java and no Android Studio. [Starting a simulator or emulator](../reference/tools.md#starting-a-simulator-or-emulator) has the rest.
+With no `adb` on the machine, `appdyno tools install adb --accept-license` fetches Google's platform-tools, and says you accept Google's terms. On a Mac with Apple silicon and no Android SDK, ask your agent to create an emulator: appdyno asks you first, then downloads Google's emulator and an Android 16 image, 2.3 GB, checked by their sha256, with no Java and no Android Studio. [Starting a simulator or emulator](../reference/virtual-devices.md#starting-a-simulator-or-emulator) has the rest.
 
 appdyno installs its own agent on the device the first time it is used.
 
