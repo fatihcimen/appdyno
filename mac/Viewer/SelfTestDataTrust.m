@@ -226,6 +226,27 @@ static void checkShownKept(MVDataPane *pane, NSMutableArray<NSDictionary *> *sen
   MVCheck(@"data: a file or a query's rows shown stand as their part is read again, and go with the file, or as real values go", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
+/// Real values turned off, and the read that would hide them refused, as with the phone unplugged: none is left standing
+/// in the list, the card or the field, and why nothing was read stands in their place.
+static void checkOffRefused(MVDataPane *pane) {
+  NSTextField *value = [pane valueForKey:@"_value"];
+  [pane choosePart:MVDataPrefs];
+  [pane showReal:YES];
+  [pane show:prefsOf(@"fixture-real")];
+  [pane choose:@"p:dev.app\ngreeting"];
+  NSString * (^all)(void) = ^{
+    return [NSString stringWithFormat:@"list %@, card “%@”, field “%@”", [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@" "], pane.preview, value.stringValue];
+  };
+  NSString *on = all();
+  [pane showReal:NO];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"ok": @NO,
+               @"text": @"the device is gone"}];
+  NSString *off = all();
+  MVCheck(@"data: real values turned off go though the read that hides them is refused", [on componentsSeparatedByString:@"fixture-real"].count == 4 && ![off containsString:@"fixture-real"], [NSString stringWithFormat:@"on: %@; off: %@", on, off]);
+}
+
 void MVCheckDataTrust(MVWindow *window, MVDataPane *pane) {
   void (^send)(NSDictionary *) = pane.onSend;
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
@@ -238,5 +259,6 @@ void MVCheckDataTrust(MVWindow *window, MVDataPane *pane) {
   checkAsked(window, pane, sent);
   checkKeyKept(pane);
   checkShownKept(pane, sent);
+  checkOffRefused(pane);
   pane.onSend = send;
 }
