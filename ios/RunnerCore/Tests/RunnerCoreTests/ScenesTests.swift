@@ -15,6 +15,11 @@ final class ScenesTests: XCTestCase {
         ]
     }
 
+    /// `frames` in their place, where none is a web view.
+    private func inPlace(_ frames: [CGRect], parents: [Int]) -> [CGRect] {
+        RunnerCore.inPlace(frames, parents: parents, isWebView: parents.map { _ in false })
+    }
+
     func testPutsWhatAnotherProcessDrawsWhereItsSceneStands() {
         XCTAssertEqual(inPlace(sheet(at: CGRect(x: 9, y: 480, width: 384, height: 385)), parents: parents).map(box), [
             [0, 0, 402, 874], [9, 480, 393, 865], [9, 480, 393, 865], [9, 480, 393, 865],
@@ -36,6 +41,21 @@ final class ScenesTests: XCTestCase {
         // the box is the app's own, told where it is
         XCTAssertEqual(elsewhere.drawn(told[2]), told[2])
         XCTAssertNil(elsewhere.inScene(told[2]))
+    }
+
+    func testLeavesAWebPageWhereItIsTold() {
+        // as XCTest gave the page of a web view under a navigation bar on iOS 27.2: the box its page is in is told from
+        // the web view's own corner, and all that box holds where it is drawn
+        let view = CGRect(x: 0, y: 116, width: 402, height: 724)
+        let told = [
+            CGRect(x: 0, y: 0, width: 402, height: 874), view, view, view, CGRect(x: 0, y: 0, width: 402, height: 724),
+            view, CGRect(x: 3, y: 158, width: 18, height: 9)
+        ]
+        var elsewhere = ToldElsewhere()
+        let read = elsewhere.drawn(told, parents: [-1, 0, 1, 2, 3, 4, 5],
+                                   isWebView: [false, true, true, false, false, false, false])
+        XCTAssertEqual(read.suffix(2), told.suffix(2))
+        XCTAssertEqual(elsewhere.drawn(told[6]), told[6])
     }
 
     func testLeavesAScreenOfOneSpace() {

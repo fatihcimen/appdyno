@@ -4,17 +4,20 @@ import CoreGraphics
 /// share sheet: XCTest gives what that process shows from the corner of its own scene. iOS 27.2 told a sheet at 9,480
 /// so, and a touch on one of its rows went to the page above it, which closed the sheet. The box the scene is in tells
 /// where it stands: as large as the scene, which is all it holds. A photo or a document picker's scene begins where the
-/// screen does, and is told in its place.
-func inPlace(_ frames: [CGRect], parents: [Int]) -> [CGRect] {
+/// screen does, and is told in its place. No scene begins in a web view: a box of its page is told from the web view's
+/// corner too, but all in that box where it is drawn, and under a bar of 116 points each link was put 116 too low.
+func inPlace(_ frames: [CGRect], parents: [Int], isWebView: [Bool]) -> [CGRect] {
     var held = [Int](repeating: 0, count: frames.count)
     for parent in parents where parent >= 0 { held[parent] += 1 }
     // how far what each holds stands from where it is told
     var off = [CGPoint](repeating: .zero, count: frames.count)
+    var inPage = isWebView
     return frames.indices.map { index in
         let told = frames[index], parent = parents[index]
         if parent >= 0 {
             let box = frames[parent]
-            let anew = held[parent] == 1 && told.width > 0 && told.height > 0
+            inPage[index] = inPage[index] || inPage[parent]
+            let anew = !inPage[index] && held[parent] == 1 && told.width > 0 && told.height > 0
                 && told.origin == .zero && box.origin != .zero
                 && abs(told.width - box.width) <= 1 && abs(told.height - box.height) <= 1
             off[index] = off[parent]
@@ -33,7 +36,7 @@ public struct ToldElsewhere {
 
     /// `told`, level by level with their `parents`, where each is drawn on the screen: those told elsewhere are kept.
     public mutating func drawn(_ told: [CGRect], parents: [Int], isWebView: [Bool]) -> [CGRect] {
-        let placed = inPlace(told, parents: parents)
+        let placed = inPlace(told, parents: parents, isWebView: isWebView)
         scenes += zip(told, placed).filter { $0 != $1 }.map { (told: $0, placed: $1) }
         let read = asDrawn(placed, parents: parents, isWebView: isWebView)
         pages += read.pages
