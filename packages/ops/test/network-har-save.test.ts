@@ -266,3 +266,31 @@ describe('save, where a call gives it', () => {
     },
   );
 });
+
+describe('a body with a secret in it, saved', () => {
+  const token = 'eyJhbGciOiJIUzI1NiJ9.'.repeat(40);
+  const login = (over: object) => ({
+    request: { method: 'POST', url: 'https://a.test/login' },
+    response: { status: 200, content: { mimeType: 'application/json', ...over } },
+  });
+  /** The file saved from one that holds this answer, and what a check of it for what it has not comes to. */
+  const saved = async (content: object) => {
+    const { network, dir } = shop(JSON.stringify({ log: { entries: [login(content)] } }));
+    const har = join(dir, 'login.har');
+    expect((await network({ action: 'read', save: har })).error).toBe(false);
+    expect(readFileSync(har, 'utf8')).not.toContain(token);
+    return network({ action: 'check', har, has: 'response: role=guest', absent: true });
+  };
+
+  it('is as whole as it was, so that what it has not is known', async () => {
+    const text = JSON.stringify({ accessToken: token, role: 'admin' });
+    expect(await saved({ text, size: Buffer.byteLength(text) })).toMatchObject({ error: false });
+  });
+
+  it('is still said to be cut where it was', async () => {
+    const text = JSON.stringify({ accessToken: token, role: 'admin' });
+    const r = await saved({ text, size: 200_000 });
+    expect(r.error).toBe(true);
+    expect(r.text).toContain("of its response body's 200000 were kept");
+  });
+});

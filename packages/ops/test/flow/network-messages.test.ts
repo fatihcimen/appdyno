@@ -154,7 +154,7 @@ describe("a socket's and a stream's messages through the tool", () => {
     ) as { log: { entries: { _webSocketMessages: unknown[] }[] } };
     expect(har.log.entries[0]?._webSocketMessages).toEqual([
       { type: 'send', time: Date.parse(at(1)) / 1000, opcode: 1, data: '{"op":"hello"}' },
-      { type: 'receive', time: Date.parse(at(2)) / 1000, opcode: 2, data: '' },
+      { type: 'receive', time: Date.parse(at(2)) / 1000, opcode: 2, data: '', _size: 3 },
       { type: 'receive', time: Date.parse(at(3)) / 1000, opcode: 1, data: '{"order":"ready"}' },
     ]);
   });

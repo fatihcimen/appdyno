@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../src/network-capture.js';
+import { harFind } from '../src/network-har-find.js';
 import { SHOP, shop } from './shop-har.js';
 
 describe('a check of a HAR file', () => {
@@ -289,5 +290,102 @@ describe('a HAR file that is not whole, or not of one session', () => {
     expect(r.data.note).toBe(`2 from before ${at(5)}, when the capture began, left out`);
     const none = await network({ action: 'check', contains: '/1', absent: true });
     expect(none.text).toContain(r.data.note);
+  });
+});
+
+describe('a socket of a HAR file', () => {
+  const at = (time: number, type: string, data: string, opcode = 1) => ({
+    type,
+    time,
+    opcode,
+    data,
+  });
+  const socket = (over: object = {}) => ({
+    startedDateTime: '2026-01-01T00:00:00.000Z',
+    time: 900,
+    request: { method: 'GET', url: 'wss://live.test/orders', bodySize: 0 },
+    response: { status: 101, content: { size: 0 } },
+    _webSocketMessages: [
+      at(1_767_225_600.25, 'send', '{"op":"hello"}'),
+      at(1_767_225_601.5, 'receive', '{"order":"failed","token":"s3cr3t-token"}'),
+    ],
+    ...over,
+  });
+  const file = (...entries: object[]) => shop(JSON.stringify({ log: { entries } }));
+
+  it('is looked in by its messages, as one of a capture is', async () => {
+    const { network } = file(socket());
+    const none = await network({ action: 'check', has: 'order=failed', absent: true });
+    expect(none).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    const found = await network({ action: 'read', has: 'failed' });
+    expect(found.data.entries).toMatchObject([
+      { id: 0, kind: 'ws', messages: { in: 1, out: 1, lastAt: '2026-01-01T00:00:01.500Z' } },
+    ]);
+    expect(found.text).toContain('[in its messages]');
+    const one = await network({ action: 'read', id: 0 });
+    expect(one.text).toContain('messages: the last 2 of 2 kept');
+    expect(one.text).toContain('00:00:01.500 in text 41 B: {"order":"failed","token":"•••"}');
+    expect(one.text).not.toContain('s3cr3t');
+    // what is hidden of one finds nothing in a read, as of a body, and what it does not hold is not there
+    expect((await network({ action: 'read', has: 's3cr3t' })).data.entries).toEqual([]);
+    expect((await network({ action: 'check', has: 'refund', absent: true })).error).toBe(false);
+  });
+
+  it('is no proof that nothing came where a message is no text, was cut or was not kept', async () => {
+    const said = async (over: object) =>
+      (await file(socket(over)).network({ action: 'check', has: 'refund', absent: true })).text;
+    const [first] = socket()._webSocketMessages;
+    expect(await said({ _webSocketMessages: [first, at(2, 'receive', 'AAEC', 2)] })).toContain(
+      '1 of its 2 messages is no text',
+    );
+    // an older file of appdyno's has nothing of a binary one but that it came
+    expect(await said({ _webSocketMessages: [first, at(2, 'receive', '', 2)] })).toContain(
+      '1 of its 2 messages is no text',
+    );
+    expect(await said({ _webSocketMessages: [{ ...first, _size: 70_000 }] })).toContain(
+      '1 of its 1 messages were kept in part',
+    );
+    expect(await said({ _messageCount: { in: 300, out: 1 } })).toContain(
+      '2 of its 301 messages were kept',
+    );
+    expect(await said({ _webSocketMessages: undefined })).toContain('its messages were not kept');
+  });
+
+  it('is searched by a window in its messages too', async () => {
+    const { har } = file(socket());
+    const clean = (text: string) => text;
+    const found = await harFind(har, ['failed', 'nothing'], clean, () => true);
+    expect(found?.inside).toEqual([{ 0: 'messages' }, {}]);
+  });
+});
+
+describe('a form a HAR file gives by its fields alone', () => {
+  it('is a body that is looked in', async () => {
+    const { network } = shop(
+      JSON.stringify({
+        log: {
+          entries: [
+            {
+              request: {
+                method: 'POST',
+                url: 'https://a.test/form',
+                postData: {
+                  mimeType: 'application/x-www-form-urlencoded',
+                  params: [
+                    { name: 'city', value: 'Van' },
+                    { name: 'password', value: 's3cr3t' },
+                  ],
+                },
+              },
+              response: { status: 200, content: { size: 0 } },
+            },
+          ],
+        },
+      }),
+    );
+    const none = await network({ action: 'check', has: 'request: city=Van', absent: true });
+    expect(none).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    const one = await network({ action: 'read', id: 0 });
+    expect(one.text).toContain('city=Van&password=•••');
   });
 });
