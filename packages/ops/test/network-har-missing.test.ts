@@ -89,6 +89,33 @@ describe('a check of absent in a HAR file with fields missing', () => {
   });
 });
 
+/** What a capture knows it did not read, it says in the file it saves too. */
+describe('an answer that was not read, saved to a HAR file', () => {
+  const e = { id: 0, method: 'POST', url: 'https://api.test/pay', status: 200, ms: 10 };
+  const headers = { 'Content-Type': JSON_TYPE };
+  const d = { requestHeaders: headers, responseHeaders: headers, requestBodySize: 0 };
+  const saved = async (detail: NetworkDetail | undefined) =>
+    JSON.stringify(await harOf([e], () => Promise.resolve(detail), String));
+
+  it.each<[string, NetworkDetail | undefined]>([
+    ['said not to be known', { ...d, unsaid: ['response'] }],
+    [
+      'said not to be known, with no byte seen',
+      { ...d, responseBodySize: 0, unsaid: ['response'] },
+    ],
+    ['of a capture that kept none, and saw no size', undefined],
+  ])('is no empty one: %s', async (_, detail) => {
+    expect(await absent(await saved(detail), 'response: error=x')).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole/,
+    );
+  });
+
+  it('is an empty one where its size is known', async () => {
+    const file = await saved({ ...d, responseBodySize: 0 });
+    expect(await absent(file, 'response: error=x')).toMatch(/^none: /);
+  });
+});
+
 /** What is hidden in a body changes its length, and a body cut at the most a capture keeps is told by its length. */
 describe('a body kept in part and saved to a HAR file', () => {
   const clean = (t: string) => redactNetwork(DEFAULT_POLICY, t);
