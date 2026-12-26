@@ -136,6 +136,19 @@ function rowsOf(
 const textual = (r: Profiled) =>
   [typeOf(r.request?.headers), typeOf(r.response?.headers)].some((t) => isText(t) || isProto(t));
 
+/** A type that holds no words to look for, whose size is none a check needs. */
+const WORDLESS = /^(image|audio|video|font)\//i;
+
+/** Whether a body may hold words and the list does not say how long it is: its full record does. */
+const unsized = (r: Profiled) =>
+  [r.request, r.response].some(
+    (side) =>
+      side?.contentLength !== undefined &&
+      side.contentLength !== 0 &&
+      sizeOf(side).size === undefined &&
+      !WORDLESS.test(typeOf(side.headers) ?? ''),
+  );
+
 /** When each phase the app's client marked came, after the request began. */
 function phasesOf(r: Profiled) {
   const after = (us: number) => `+${String(ms(us - r.startTime))} ms`;
@@ -229,7 +242,7 @@ export class DartHttp {
 
   /**
    * Many at once, as a save takes them: one reach and one list, whose headers and phases they take, and the full record,
-   * a call each, read only for one with a body kept as text, `AT_ONCE` at a time.
+   * a call each, read only for one with a body kept as text or of a size the list leaves out, `AT_ONCE` at a time.
    */
   detailMany(h: NetworkHandle, ids: number[]): Promise<Map<number, NetworkDetail>> {
     return this.reach(String(h.app), async (vm) => {
@@ -241,7 +254,7 @@ export class DartHttp {
           const r = requests[id];
           if (!r) continue;
           const one =
-            h.bodies && textual(r)
+            h.bodies && (textual(r) || unsized(r))
               ? ((await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
               : undefined;
           got.set(id, detailOf(r, one));

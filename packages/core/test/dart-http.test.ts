@@ -201,6 +201,24 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     expect(pictured.asked).not.toContain(READ);
   });
 
+  /** The first request recorded, its answer as `response` has it and `body` of it: what many at once give of it. */
+  const answered = async (response: object, body: Uint8Array) => {
+    const [first] = PROFILE.result.requests;
+    const one = { ...first, response: { ...first?.response, ...response } };
+    const { http } = await served({
+      profile: { ...PROFILE, result: { ...PROFILE.result, requests: [one] } },
+      whole: { ...PROFILE, result: { ...one, responseBody: [...body] } },
+    });
+    return (await http.detailMany(BODIES, [0])).get(0);
+  };
+
+  it('give many at once with the size of a body that is no text, where the list does not say it', async () => {
+    const headers = { 'content-type': ['application/octet-stream'] };
+    const got = await answered({ contentLength: -1, headers }, Buffer.from('held'));
+    expect(got).toMatchObject({ responseBodySize: 4 });
+    expect(got).not.toHaveProperty('responseBody');
+  });
+
   it('stop with its profiling put back off where it was off, and on where it was on', async () => {
     const off = await served();
     expect((await off.http.stop(BEFORE)).entries).toHaveLength(3);
