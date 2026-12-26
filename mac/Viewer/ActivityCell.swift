@@ -31,7 +31,8 @@ private struct RowFonts {
   }()
 }
 
-@_cdecl("MVActivityRowHeight") @MainActor func activityRowHeight() -> CGFloat {
+/// A row's height at the size a person chose for the panes' text: 38 points at their own.
+@MainActor func activityRowHeight() -> CGFloat {
   RowFonts.around + RowFonts.of(heading: false).high
 }
 

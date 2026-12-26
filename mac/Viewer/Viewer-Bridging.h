@@ -9,7 +9,7 @@
 #import "DeviceSaid.h"
 #import "EmptyState.h"
 #import "Figma.h"
-#import "FirstRun.h"
+#import "FlowPane.h"
 #import "FoldButton.h"
 #import "HarWindow.h"
 #import "HubPage.h"
