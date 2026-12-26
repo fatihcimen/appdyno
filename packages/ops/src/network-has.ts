@@ -104,7 +104,8 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
 
   /** Why a request may hold it though nothing kept of it does. */
   const mayHold = (e: NetworkEntry, d: NetworkDetail | undefined) => {
-    if (part === 'header') return d ? undefined : 'its headers and bodies were not kept';
+    if (part === 'header')
+      return d ? hiddenHeader(d, rest, clean) : 'its headers and bodies were not kept';
     if (part === 'request' || part === 'response') return lacks(e, d, part);
     return lacks(e, d, 'request') ?? lacks(e, d, 'response');
   };
@@ -143,14 +144,24 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
 }
 export type Has = ReturnType<typeof hasOf>;
 
+/** The headers of the name the words begin with, as they are shown. */
+function headersNamed(d: NetworkDetail, words: string, clean: Clean) {
+  const name = /^[^=:]+/.exec(words)?.[0].trim().toLowerCase();
+  return [d.requestHeaders, d.responseHeaders]
+    .flatMap((h) => cleanHeaders(clean, h))
+    .filter((h) => h.name.toLowerCase() === name);
+}
+
+/** That a header asked for by its name is one whose value is hidden: said whatever value was asked for, so as to tell none. */
+function hiddenHeader(d: NetworkDetail, words: string, clean: Clean) {
+  const hidden = headersNamed(d, words, clean).find((h) => h.value.includes('•••'));
+  return hidden && `its ${hidden.name} header is hidden`;
+}
+
 /** What the headers have of the name asked for, or that none is of it. */
 function headersInstead(d: NetworkDetail | undefined, words: string, clean: Clean) {
   if (!d) return 'its headers and bodies were not kept';
-  const name = /^[^=:]+/.exec(words)?.[0].trim().toLowerCase();
-  const own = [d.requestHeaders, d.responseHeaders]
-    .flatMap((h) => cleanHeaders(clean, h))
-    .filter((h) => h.name.toLowerCase() === name)
-    .map((h) => `${h.name}: ${h.value}`);
+  const own = headersNamed(d, words, clean).map((h) => `${h.name}: ${h.value}`);
   return own.length > 0
     ? `its headers have ${own.join(', ').slice(0, 200)}`
     : `its headers have no ${clean(words)}`;

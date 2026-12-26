@@ -12,9 +12,10 @@ import {
 } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { checkedIn } from '../src/network-check.js';
+import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 import type { ToolError } from '../src/tool.js';
 
-const same = (text: string) => text;
+const clean = (text: string) => redactNetwork(DEFAULT_POLICY, text);
 const JSON_TYPE = 'application/json';
 
 /** A capture's folder as the proxy writes one, and a check of it that waits for no more. */
@@ -54,7 +55,7 @@ function capture() {
       { read: () => readCaptured(h), detail: (id) => folderDetail(h, id), source: 'proxy' },
       { has, timeoutMs: 1 },
       many,
-      { clean: same, shownOf: (e: NetworkEntry) => e },
+      { clean, shownOf: (e: NetworkEntry) => e },
     ).then(
       (r) => r.data.done,
       (e: unknown) => `${(e as ToolError).code}: ${(e as ToolError).message}`,
@@ -88,6 +89,26 @@ describe('a check of absent', () => {
     took({}, packed('utf-8', error));
     expect(await check('response: error=card_declined', { count: 1 })).toMatch(/^found 1/);
     expect(await check('response: error=expired', { absent: true })).toMatch(/^none: /);
+  });
+});
+
+/** A header that names a credential is looked for as it is shown, and what it hides is no proof of none. */
+describe('a check of a header that is hidden', () => {
+  const { took, check } = capture();
+  took({ headers: { Authorization: 'Bearer abc123', 'X-Trace-Id': 'tr-1' } }, {});
+
+  it.each(['Authorization=Bearer abc123', 'authorization: Bearer', 'Authorization=Basic x'])(
+    'cannot tell of %s, whether or not it is what was sent',
+    async (asked) => {
+      const why = /could not be looked in whole.*its Authorization header is hidden/;
+      expect(await check(`header: ${asked}`, { absent: true })).toMatch(why);
+    },
+  );
+
+  it('tells of one that is not, and of a name that is not there', async () => {
+    expect(await check('header: X-Trace-Id=tr-2', { absent: true })).toMatch(/^none: /);
+    expect(await check('header: Cookie=a', { absent: true })).toMatch(/^none: /);
+    expect(await check('header: X-Trace-Id=tr-1', { count: 1 })).toMatch(/^found 1/);
   });
 });
 
