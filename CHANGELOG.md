@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- A comment written in **Comment in Figma…** is posted to the node its sheet names. Where another comparison landed while it was being written, Post did nothing and said nothing.
 - The signing team you pick under **Connect a Phone** stays picked. The page looks at the phone every three seconds, and each look set the list back to the team in use, so that **Use This Team** sent the old one.
 - Real values in the Network window go from every card as the capture ends. A request in a window of its own, and the card beside the list, kept them on screen with **Show Real Values** off.
 - **Update Baseline…** in the Accessibility pane writes the file its question named. Another app that came to the front and was checked while the question was open had its own baseline file written.

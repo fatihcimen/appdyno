@@ -63,9 +63,12 @@ private final class CommentSheet: NSWindow {
   let answer = MVAnswerView()
   let post = NSButton(title: MVWord("Post"), target: nil, action: #selector(MVDesignPane.postComment(_:)))
   private(set) var text: NSTextView?
+  /// The node it is posted to: the pane may show another comparison by then.
+  let link: String?
 
   /// Of one difference, and the device it was seen on.
   init(_ one: DesignDifference, seenOn device: String) {
+    link = one.link
     let size = NSSize(width: sheetWide, height: sheetTall), box = NSRect(origin: .zero, size: size)
     super.init(contentRect: box, styleMask: [.titled, .resizable], backing: .buffered, defer: true)
     isReleasedWhenClosed = false
@@ -156,9 +159,9 @@ private final class CommentSheet: NSWindow {
     sheet.makeFirstResponder(sheet.text)
   }
 
-  /// Only here, on a person's Post: the words they left, to the node of the difference chosen, once.
+  /// Only here, on a person's Post: the words they left, to the node of the difference the sheet names, once.
   func postComment(_: Any?) {
-    guard let sheet = writing, let link = chosenDifference?.link, !sheet.answer.waiting else { return }
+    guard let sheet = writing, let link = sheet.link, !sheet.answer.waiting else { return }
     let words = commentWords.trimmed
     if words.isEmpty {
       sheet.answer.tell(MVWord("Write a comment first"), what: "", tone: .failed)
