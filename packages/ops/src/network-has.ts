@@ -104,8 +104,12 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
 
   /** Why a request may hold it though nothing kept of it does. */
   const mayHold = (e: NetworkEntry, d: NetworkDetail | undefined) => {
-    if (part === 'header')
-      return d ? hiddenHeader(d, rest, clean) : 'its headers and bodies were not kept';
+    if (part === 'header') {
+      if (!d) return 'its headers and bodies were not kept';
+      return d.unsaid?.includes('headers')
+        ? 'its headers are not in the file'
+        : hiddenHeader(d, rest, clean);
+    }
     if (part === 'request' || part === 'response') return lacks(e, d, part);
     return lacks(e, d, 'request') ?? lacks(e, d, 'response');
   };

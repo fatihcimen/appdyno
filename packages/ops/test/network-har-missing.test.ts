@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { harOf } from '../src/network-har.js';
+import { shop } from './shop-har.js';
+
+const JSON_TYPE = 'application/json';
+const named = (headers: Record<string, string>) =>
+  Object.entries(headers).map(([name, value]) => ({ name, value }));
+
+/** One request as a program may write it, with what `request` and `response` say of theirs. */
+const har = (request: object, response: object) =>
+  JSON.stringify({
+    log: {
+      version: '1.2',
+      creator: { name: 'another', version: '1' },
+      entries: [
+        {
+          startedDateTime: '2026-12-01T12:00:00.000Z',
+          time: 10,
+          request: {
+            method: 'POST',
+            url: 'https://api.test/pay',
+            headers: named({ 'Content-Type': JSON_TYPE }),
+            ...request,
+          },
+          response: { status: 200, headers: named({ 'Content-Type': JSON_TYPE }), ...response },
+        },
+      ],
+    },
+  });
+const text = '{"ok":true}';
+const WHOLE = { content: { size: text.length, mimeType: JSON_TYPE, text } };
+
+const absent = async (file: string, has: string) =>
+  (await shop(file).network({ action: 'check', has, absent: true })).text;
+
+/** A file that does not say what a request held is no proof that it held nothing. */
+describe('a check of absent in a HAR file with fields missing', () => {
+  it.each([
+    ['no size and no body', {}],
+    ['a size not known', { bodySize: -1 }],
+  ])('cannot tell of what was sent, with %s', async (_, request) => {
+    const file = har(request, WHOLE);
+    expect(await absent(file, 'request: token=x')).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its request body is not in the file/,
+    );
+    expect(await absent(file, 'response: token=x')).toMatch(/^none: /);
+  });
+
+  it.each([
+    ['no content', {}],
+    ['a content of no size', { content: { mimeType: JSON_TYPE } }],
+    ['a size not known', { content: { size: -1, mimeType: JSON_TYPE } }],
+  ])('cannot tell of the answer, with %s', async (_, response) => {
+    const file = har({ bodySize: 0 }, response);
+    expect(await absent(file, 'response: error=x')).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its response body is not in the file/,
+    );
+    expect(await absent(file, 'request: token=x')).toMatch(/^none: /);
+  });
+
+  it('takes a GET for one that sent nothing, and an answer that may hold none for none', async () => {
+    const get = { method: 'GET', bodySize: -1 };
+    expect(await absent(har(get, { status: 304 }), 'request: token=x')).toMatch(/^none: /);
+    for (const status of [204, 304])
+      expect(await absent(har(get, { status }), 'response: error=x')).toMatch(/^none: /);
+    const head = { ...get, method: 'HEAD' };
+    expect(await absent(har(head, {}), 'response: error=x')).toMatch(/^none: /);
+  });
+
+  it.each([
+    ['none on either side', []],
+    ['no list of them', undefined],
+  ])('cannot tell of a header, with %s', async (_, headers) => {
+    expect(await absent(har({ headers }, { ...WHOLE, headers }), 'header: X-Debug=1')).toMatch(
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its headers are not in the file/,
+    );
+  });
+
+  it('nor in one saved of a capture that kept no bodies', async () => {
+    const e = { id: 0, method: 'POST', url: 'https://api.test/pay', status: 200, ms: 10 };
+    const file = JSON.stringify(
+      await harOf([{ ...e, bytes: 11 }], () => Promise.resolve(undefined), String),
+    );
+    for (const has of ['request: token=x', 'response: error=x', 'header: X-Debug=1'])
+      expect(await absent(file, has), has).toMatch(/^CHECK_FAILED: 1 request could not be looked/);
+  });
+});

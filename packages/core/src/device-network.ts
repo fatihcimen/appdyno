@@ -160,6 +160,8 @@ export type NetworkDetail = {
   requestOpened?: boolean;
   responseBody?: string;
   responseBodySize?: number;
+  /** What a file it was read from does not say it had, nor that it had none: what is not there is no proof of none. */
+  unsaid?: ('request' | 'response' | 'headers')[];
   note?: string;
   /** A socket's or a stream's last 200 messages kept, the oldest first. */
   messages?: NetworkMessage[];
