@@ -16,6 +16,7 @@ static BOOL isIn(CGColorRef layer, NSColor *color, NSAppearanceName look) {
 
 void MVCheckLook(void) {
   MVCheckFinish();
+  MVCheckFinishPanes();
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"look",
