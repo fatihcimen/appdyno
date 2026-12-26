@@ -214,9 +214,9 @@ export class Debugger {
   step(how: DebugStep): Promise<DebugStop | undefined> {
     return this.asked(async () => {
       const { thread } = this.stopped();
-      this.runsOn();
+      const moved = this.moves(STEPS[how], thread);
       const next = this.waitStop(this.limits.stepMs);
-      await this.request(STEPS[how], { threadId: thread });
+      await moved;
       return next;
     });
   }
@@ -331,9 +331,25 @@ export class Debugger {
     this.stop = undefined;
   }
 
-  private async runOn(threadId: number) {
+  private runOn(threadId: number) {
+    return this.moves('continue', threadId);
+  }
+
+  /** Lets the app go from where it stands, where it still does if the debugger refuses that. */
+  private async moves(command: string, threadId: number) {
+    const { still, stop } = this;
     this.runsOn();
-    await this.request('continue', { threadId });
+    try {
+      await this.request(command, { threadId });
+    } catch (e) {
+      if (!this.over && !this.still) {
+        this.still = still;
+        this.stop = stop;
+        this.touch();
+        this.changed();
+      }
+      throw e;
+    }
   }
 
   private told({ event, body }: DebugEvent) {
