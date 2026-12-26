@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { must, processAlive, watchDebugged } from '../src/index.js';
 
 // what is stopped here is a process of this test's own, as a simulator's app is one of the Mac's
-const here = process.platform === 'darwin' || process.platform === 'linux';
 const made: ChildProcess[] = [];
 const sleeper = () => {
   const p = spawn('sleep', ['60'], { stdio: 'ignore' });
@@ -18,7 +17,7 @@ afterEach(() => {
   for (const p of made.splice(0)) p.kill('SIGKILL');
 });
 
-describe.runIf(here)('what watches over an app in a debugger', () => {
+describe('what watches over an app in a debugger', () => {
   it('wakes the app its debugger left stopped, once that has gone', async () => {
     const [app, adapter] = [sleeper(), sleeper()];
     const watcher = watchDebugged({ adapter, pid: app, graceMs: 5_000 });
