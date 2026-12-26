@@ -115,6 +115,10 @@ struct DataPrefs {
       type = told.words("type") ?? ""
       value = told.words("value") ?? ""
     }
+
+    /// What Set starts from: hidden or cut, it is not the key's own value, and Set would write the dots over it.
+    var field: String { isWhole ? value : "" }
+    var says: String { "\(name)  ·  \(type)\n\n\(value)" }
   }
 
   struct File {

@@ -20,8 +20,11 @@ export type HubAction =
   /** The sheet's Cancel, or the Stop on the row of one that downloads: what it downloads stops, and none is made. */
   | ({ action: 'cancel' } & Making)
   | { action: 'choices'; kind: string }
-  /** What a simulator or an emulator has off, once those of `on` and `off` a person changed are turned. */
-  | { action: 'features'; id: string; on?: string[]; off?: string[] }
+  /**
+   * What a simulator or an emulator has off, once those of `on` and `off` a person changed are turned. The answer carries
+   * `ask`, the window's name for it: a read's, come late, is none of a save's.
+   */
+  | { action: 'features'; id: string; on?: string[]; off?: string[]; ask?: string }
   | PathAsk
   | SettingsAsk
   | (PoolAsk & {

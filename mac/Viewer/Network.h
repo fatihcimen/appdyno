@@ -186,7 +186,7 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 - (void)showEntry:(NSDictionary *)entry reading:(BOOL)reading;
 /// Its parts, as the parent gives them.
 - (void)showParts:(NSDictionary *)parts;
-/// Its parts gone from it, and what it was compared by: real values, which a capture that ended shows no longer.
+/// Its parts gone from it, and what was said of it beside another: real values, turned off or gone with their capture.
 - (void)forgetParts;
 /// A capture runs, so that the request can be copied and mocked; and real values show.
 @property(nonatomic) BOOL live, real;

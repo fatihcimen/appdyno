@@ -24,9 +24,9 @@ NSString *MVNetworkFailWord(NSString *fail);
 - (void)show:(NSArray<NSDictionary *> *)rules;
 /// A new rule in its form, filled as the parent told it: made of a request's answer, or of one value of it.
 - (void)fill:(NSDictionary *)told;
-/// Which requests the form's rule would take, as the parent tells it; and its answer to what was sent.
+/// Which requests the form's rule would take, as the parent tells it; and its answer to the Save of that turn.
 - (void)showTrying:(NSDictionary *)trying;
-- (void)answered:(BOOL)ok;
+- (void)answered:(BOOL)ok turn:(NSInteger)turn;
 /// The requests listed, by their keys, and the capture's hosts.
 - (void)list:(NSArray<NSString *> *)keys hosts:(NSArray<NSString *> *)hosts;
 /// Why no rule can be set now, in English; none where a capture that takes them runs.

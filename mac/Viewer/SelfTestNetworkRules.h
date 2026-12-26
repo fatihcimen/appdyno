@@ -16,7 +16,7 @@ BOOL MVRuleTried(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSDi
 /// Whatever is open in the form closed, what was typed in it dropped.
 void MVRuleDrop(MVNetworkPane *pane);
 /// The parent set what was sent, or refused it.
-void MVRuleAnswered(MVNetworkPane *pane, BOOL ok);
+void MVRuleAnswered(MVNetworkPane *pane, NSArray<NSDictionary *> *sent, BOOL ok);
 /// What was sent last under that name.
 NSDictionary *_Nullable MVRuleSent(NSArray<NSDictionary *> *sent, NSString *name);
 /// Every rule there can be, opened in its form and read back, from the parent's own list of them; and the fields of

@@ -240,7 +240,8 @@ export type ViewerOrder = Staged &
     | { op: 'banner'; id?: string; text?: string; needsDone?: boolean; sound?: boolean }
     | ({ op: 'clients' } & Record<string, unknown>)
     | { op: 'copied'; file: string }
-    | { op: 'copyText'; text: string }
+    /** `picked`: it names the element a click chose, which ends Select Element; another copy leaves that on. */
+    | { op: 'copyText'; text: string; picked?: boolean }
     | { op: 'crashes'; reports: unknown[]; note?: string }
     | { op: 'detach' }
     | {
@@ -258,7 +259,7 @@ export type ViewerOrder = Staged &
     | FlowTold
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; started?: HubStarted; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
-    /** One device's features by the `id` they were asked for, each as it stands, or the `problem` that kept them. */
+    /** One device's features by the `id` and the `ask` they were asked for, each as it stands, or the `problem` that kept them. */
     | { op: 'hub'; features: Record<string, unknown> }
     /** One made, by its `id`; or its `problem`; or `stopped` at the window's word. Each with the `ask` it came by. */
     | { op: 'hub'; made: Record<string, unknown> }

@@ -133,6 +133,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   /// A device asked to start, said so until it runs, and one just made, chosen once it is listed; and one the menu bar's
   /// item chose before the hub listed it, by its serial.
   NSString *_starting, *_made, *_wanted;
+  /// The device a row's menu was opened for, by its id: rows come and go under an open menu.
+  NSString *_menuKey;
   /// When it was asked to start: the room and its row count how long it has taken from here.
   NSDate *_startingSince;
   NSView *_room;
@@ -151,9 +153,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSString *_offersDrawn;
   NSString *_chosen;
   MVNewDevice *_asking;
-  /// The sheet of a device's features asked for last, and the device's id.
+  /// The sheet of a device's features, and its name for what it asked last, which the answer carries.
   MVLighterSheet *_lighter;
-  NSString *_lighterOf;
+  NSString *_lighterAsk;
   /// The devices being made whose systems download, each on its row, by the name the sheet asked for it by.
   NSMutableDictionary<NSString *, MVMaking *> *_makings;
   MVToolbar *_bare;

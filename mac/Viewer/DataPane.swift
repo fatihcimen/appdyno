@@ -81,6 +81,8 @@ extension MVDataPart {
   /// The row last chosen in the part shown, by its key, still so while the part is read again: its file or its table is
   /// what is to be shown.
   private final var awaited: String?
+  /// Real values were turned off, and the read that hides them has not come.
+  final var isHiding = false
   final var app: String?
   private final var appName = ""
   /// The app's data is one the device lets no one read: the pane says so, and shows nothing a person could not use.
@@ -237,7 +239,7 @@ extension MVDataPart {
     list()
   }
 
-  private final func showText(_ words: String) {
+  final func showText(_ words: String) {
     picture.isHidden = true
     gridPart.isHidden = true
     card.isHidden = false
@@ -255,8 +257,34 @@ extension MVDataPart {
     let holds = part == .files ? [] : rows.filter { $0.children?.isEmpty == false }.map(\.key)
     let first = holds.filter { opened.insert($0).inserted }
     if !first.isEmpty { tree.expanded.formUnion(first) }
-    tree.selectKey(chosen)
     showFound()
+  }
+
+  /// The part shown, told again: what a person sought, chose and is typing stays. What shows of a row that went goes
+  /// with it, and a file or a table whose line says something new is asked for again.
+  private final func listAgain(after was: DataTold) {
+    let line = chosen.flatMap { tree.rowKeyed($0) }?.detail
+    list()
+    guard let key = chosen else { return }
+    guard let row = tree.rowKeyed(key) else {
+      tree.selectKey(nil)
+      selected(nil)
+      if awaited == key { showText("") }
+      return
+    }
+    if case let .key(name, file) = DataRow(key) {
+      showKey(told.prefs?.key(name, in: file), after: was.prefs?.key(name, in: file))
+    } else if awaited == key, row.detail != line {
+      chose(key)
+    }
+  }
+
+  /// The value the key chosen has now: what a person typed over the one before stays, but for one hidden since.
+  private final func showKey(_ now: DataPrefs.Key?, after was: DataPrefs.Key?) {
+    guard let now else { return }
+    let isHidden = was?.isWhole == true && !now.isWhole
+    if isHidden || value.stringValue == was?.field ?? "" { value.stringValue = now.field }
+    if text.string != now.says { showText(now.says) }
   }
 
   /// Another app's rows: what stood open and was chosen of the one before goes, and its real values, which the parent
@@ -302,9 +330,8 @@ extension MVDataPart {
       editRow.isHidden = false
       writes.stringValue = MVFormat("Writing quits %@", [appName])
       guard let key = told.prefs?.key(name, in: file) else { return }
-      // hidden or cut, it is not the key's own value: Set would write the dots over it
-      value.stringValue = key.isWhole ? key.value : ""
-      showText("\(key.name)  ·  \(key.type)\n\n\(key.value)")
+      value.stringValue = key.field
+      showText(key.says)
     default: break
     }
   }
@@ -318,6 +345,8 @@ extension MVDataPart {
     // one that comes once another row or part is chosen is not what the pane shows now
     case let .opened(opened) where awaited == "f:\(opened.path)": showOpened(opened)
     case let .found(found) where found.isQuery ? part == .sql : awaited == found.key:
+      // a query's rows are no row's: its table told again leaves them
+      if found.isQuery { awaited = nil }
       grid.show(found.table)
       gridNote.stringValue = found.says
       card.isHidden = true
@@ -364,14 +393,17 @@ extension MVDataPart {
     let isNew = hasMoved || isShut
     if isNew { head.clear() }
     head.clear(.failed)
+    let was = told
     told.take(read.part, read.told)
     isShut = false
+    if read.part == part { isHiding = false }
     showContainers(read.owner)
     // the part shown was the app before's: drawn empty, and asked for again of this one
     if isNew, read.part != part { choosePart(part) }
     lasting = read.says
     head.say(lasting)
-    if read.part == part { showPart(part) }
+    if read.part != part { return }
+    if isNew || !was.has(part) { showPart(part) } else { listAgain(after: was) }
   }
 
   private final func showOpened(_ opened: DataOpened) {
@@ -387,6 +419,13 @@ extension MVDataPart {
 
   /// What an act came to, or why not, in the parent's words, in the band: the head says whose data it is again.
   private final func showAct(_ words: String, isRefused: Bool, _ message: [AnyHashable: Any]) {
+    // nothing came to hide the real values shown: they go, and why stands where they did. The refusal of an act, as of
+    // a file that will not open, is no word on that read
+    if isHiding, Told(message).flag("unread") == true {
+      isHiding = false
+      told = DataTold()
+      value.stringValue = ""
+    }
     if told.has(part) || !isRefused {
       head.say(lasting)
       head.show(message)

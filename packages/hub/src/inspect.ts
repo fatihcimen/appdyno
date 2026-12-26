@@ -364,7 +364,7 @@ function pick(o: InspectPort, m: ViewerSaid<'pick'>) {
   }
   if (m.as === 'copy') {
     const text = selectorLine(named(u.screen, u.e).selector);
-    o.tell({ op: 'copyText', text });
+    o.tell({ op: 'copyText', text, picked: true });
     o.tell(toastOf(`Copied ${text}`));
     return;
   }

@@ -247,7 +247,11 @@ describe('the element under the pointer', () => {
     const t = await opened();
     const acts = t.device.calls.filter((c) => c.name === 'act').length;
     t.flow.onWindow({ op: 'pick', x: 0.5, y: 350 / 2400, as: 'copy' });
-    expect(t.told.at(-2)).toEqual({ op: 'copyText', text: 'role=button text="Form"' });
+    expect(t.told.at(-2)).toEqual({
+      op: 'copyText',
+      text: 'role=button text="Form"',
+      picked: true,
+    });
     expect(t.told.at(-1)).toEqual({ op: 'toast', text: 'Copied role=button text="Form"' });
     expect(t.device.calls.filter((c) => c.name === 'act')).toHaveLength(acts);
   });

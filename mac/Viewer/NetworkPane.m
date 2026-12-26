@@ -207,10 +207,12 @@ static NSArray<NSString *> *namesOf(id said) {
   if (![self acts:name]) return;
   if ([name isEqual:@"networkSave"]) return [self saveHar];
   if (![name isEqual:@"networkReal"]) return [self send:name];
-  self.real = !_real;
+  BOOL hides = _real;
+  if (hides) [self hideReal];
+  else self.real = YES;
   [self showDetail:_list.selected.key];
   // each request open in a window of its own is asked for again, as it was sent or hidden
-  [self askRequests];
+  if (!hides) [self askRequests];
   [self followRequests];
 }
 
@@ -226,8 +228,8 @@ static NSArray<NSString *> *namesOf(id said) {
     BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
     [self foot:refused ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
-    // what came of a request sent from this Mac, or of a file saved, is no answer to a rule that waits for its own
-    if (m[@"ok"] && !m[@"id"] && !m[@"new"] && !m[@"file"]) [_rules answered:[m[@"ok"] boolValue]];
+    // a rule that waits hears the answer that names its own Save, and no other: a speed set, or a scenario, is none
+    if (m[@"ok"] && [m[@"turn"] isKindOfClass:NSNumber.class]) [_rules answered:[m[@"ok"] boolValue] turn:[m[@"turn"] integerValue]];
     if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
     [self offerGo];

@@ -216,6 +216,10 @@ export function heldBy(
   return held;
 }
 
+/** The turn a rule's Save came with, which its answer carries, whatever comes of it; none of another control. */
+export const turnOf = (m: { name?: string; turn?: unknown }) =>
+  m.name === 'networkRuleSave' && typeof m.turn === 'number' ? { turn: m.turn } : {};
+
 /**
  * What a person changes of the probe's rules, its speed and what it holds beside them, each by the op an agent makes
  * the change with, through `change`. One rule at a time, by its id, which the op changes alone in the list as it stands
@@ -224,32 +228,46 @@ export function heldBy(
  */
 export function ruleControls(
   serial: string,
-  /** `picked`: a file the rule answers with is one the person picked, read where it is. */
-  change: (args: Record<string, unknown>, done: string, picked?: boolean) => Promise<void>,
-  moved: () => Promise<void>,
+  /** `picked`: a file the rule answers with is one the person picked, read where it is. `of`: the Save it is for. */
+  change: (
+    args: Record<string, unknown>,
+    done: string,
+    picked?: boolean,
+    of?: { turn?: number },
+  ) => Promise<void>,
+  moved: (of?: { turn?: number }) => Promise<void>,
 ) {
   /** The rule of that id changed by `to`, from its line as it stands. */
-  const one = async (id: string, done: string, to: (line: string) => string, picked = false) => {
+  const one = async (
+    id: string,
+    done: string,
+    to: (line: string) => string,
+    picked = false,
+    of: { turn?: number } = {},
+  ) => {
     const was = captures.read(serial)?.rules?.find((line) => ruleId(line) === id);
-    if (was === undefined) return moved();
-    await change({ action: 'mock', rule: id, rules: [to(was)] }, done, picked);
+    if (was === undefined) return moved(of);
+    await change({ action: 'mock', rule: id, rules: [to(was)] }, done, picked, of);
   };
   return {
     /** A new rule after the rest, as the op adds one; with `id`, in place of the rule of that name, on or off as it was. */
-    networkRuleSave: async ({ id, form, rule, fields }: ViewerControl<'networkRuleSave'>) => {
+    networkRuleSave: async (m: ViewerControl<'networkRuleSave'>) => {
+      const { id, form, rule, fields } = m;
+      const of = turnOf(m);
       if (form) {
         const rows = form as RuleForm;
-        if (id !== undefined) return one(id, 'Rule saved', (was) => savedLine(rows, was), true);
-        return change({ action: 'mock', rules: [savedLine(rows)], add: true }, 'Rule added', true);
+        if (id !== undefined) return one(id, 'Rule saved', (was) => savedLine(rows, was), true, of);
+        const args = { action: 'mock', rules: [savedLine(rows)], add: true };
+        return change(args, 'Rule added', true, of);
       }
       const line = rule === undefined ? fieldsLine(fields ?? {}) : ruleLine(rule);
       if (id === undefined)
-        return change({ action: 'mock', rules: [line], add: true }, 'Rule added');
-      await one(id, 'Rule saved', (was) =>
+        return change({ action: 'mock', rules: [line], add: true }, 'Rule added', false, of);
+      const asItWas = (was: string) =>
         'off' in ruleStep(was).args && !('off' in ruleStep(line).args)
           ? ruleSwitched(line, false)
-          : line,
-      );
+          : line;
+      await one(id, 'Rule saved', asItWas, false, of);
     },
     // what is taken out needs nothing of its line: the op says where it is gone already
     networkRuleRemove: ({ id }: ViewerControl<'networkRuleRemove'>) =>

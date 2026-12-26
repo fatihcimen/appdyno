@@ -17,6 +17,8 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 @property(nonatomic, readonly) MVNetworkDetailView *card;
 @property(nonatomic, copy) NSString *key;
 @property(nonatomic, copy) NSDictionary *entry;
+/// The request as the list last had it, its secrets hidden: what stands once real values are off.
+@property(nonatomic, copy) NSDictionary *listed;
 /// What its messages were last asked for with, as the pane's own card keeps it.
 @property(nonatomic, copy, nullable) NSString *messagesAsked;
 /// The pause its parts were last asked for in, to edit.
@@ -64,7 +66,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
       [_card.trailingAnchor constraintEqualToAnchor:root.trailingAnchor],
     ]];
     _window.contentView = root;
-    self.entry = entry;
+    self.entry = self.listed = entry;
   }
   return self;
 }
@@ -240,9 +242,10 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     }
     if (_keeps && [open.entry[@"inFlight"] boolValue] && ![e[@"inFlight"] boolValue]) [self askWhole:open.key];
     NSMutableDictionary *next = [e mutableCopy];
+    next[@"came"] = MVNetworkCame(e, _acts);
+    open.listed = next;
     // what the list hides of its address, its parts gave
     if (_real) next[@"url"] = open.entry[@"url"] ?: e[@"url"];
-    next[@"came"] = MVNetworkCame(e, _acts);
     open.entry = next;
     [self setOut:open.card key:open.key entry:open.entry];
     [open.card showEntry:open.entry reading:_keeps];
@@ -258,11 +261,15 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   for (NSString *key in _windows) [self askWhole:key];
 }
 
-/// Real values go with the capture they showed in, from every card: what was kept of it is asked for again, hidden.
+/// Real values go from every card at once, as they are turned off or as the capture they showed in ends: what was kept is
+/// asked for again, hidden. One the list has let go may have no answer: it stands as the list last had it.
 - (void)hideReal {
   self.real = NO;
   [_detailView forgetParts];
-  for (MVNetworkRequestWindow *open in _windows.allValues) [open.card forgetParts];
+  for (MVNetworkRequestWindow *open in _windows.allValues) {
+    [open.card forgetParts];
+    open.entry = open.listed;
+  }
   [self askRequests];
 }
 

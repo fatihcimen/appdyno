@@ -86,10 +86,11 @@ export type Control =
   | { name: 'networkMockFrom'; id: number; path?: string }
   /**
    * One rule, by the name the window was told it by: with none, a new one after the rest. As a form's fields, as its
-   * line, or as an older window's fields.
+   * line, or as an older window's fields. `turn` names this Save in its answer, as no other answer is one to the form.
    */
   | {
       name: 'networkRuleSave';
+      turn?: number;
       id?: string;
       form?: Record<string, unknown>;
       rule?: string;

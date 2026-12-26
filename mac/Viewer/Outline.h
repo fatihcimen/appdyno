@@ -48,6 +48,8 @@ extern const CGFloat MVOutlineFontSize;
 @property(nonatomic, readonly, nullable) MVOutlineRow *selected;
 /// A row chosen by its key, the rows over it opened, and brought into sight; nil chooses none.
 - (void)selectKey:(nullable NSString *)key;
+/// The row told by this key, on its lines or not, as under a filter that does not hold it.
+- (nullable MVOutlineRow *)rowKeyed:(NSString *)key;
 /// One row's change where thousands stand, as a run's newest call comes, with no row read again but those: what stands
 /// open and chosen stays, and `rows` holds the change. Under a filter the rows are told again, as `rows` tells them, and
 /// a new row shows where it or a row over it holds the filter's words.

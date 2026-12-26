@@ -4,13 +4,16 @@ import { problemOf } from './hub-list.js';
 
 /**
  * What the window's list of one device's features shows: each as it stands on the device, once those the person changed are
- * turned, by the id the window asked for, as an emulator is known by its serial too; or why it could not be read or changed.
+ * turned, by the id the window asked for, as an emulator is known by its serial too, and its name for what it asked; or
+ * why it could not be read or changed.
  */
-export async function hubFeatures(ctx: ServerContext, { id, on, off }: ViewerHubAsk<'features'>) {
-  const ask = on || off ? { ...(on && { on }), ...(off && { off }) } : undefined;
+export async function hubFeatures(ctx: ServerContext, m: ViewerHubAsk<'features'>) {
+  const { id, on, off } = m;
+  const change = on || off ? { ...(on && { on }), ...(off && { off }) } : undefined;
+  const by = { id, ...(m.ask && { ask: m.ask }) };
   try {
-    return { ...(await deviceFeatures(ctx, id, ask)), id };
+    return { ...(await deviceFeatures(ctx, id, change)), ...by };
   } catch (e) {
-    return { id, problem: problemOf(e) };
+    return { ...by, problem: problemOf(e) };
   }
 }

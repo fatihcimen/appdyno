@@ -124,6 +124,35 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
     await p.network.end();
   });
 
+  it("answers a rule's Save by the turn it came with, and nothing else by one", async () => {
+    const p = pane();
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.told('entries').rules).toEqual([]);
+    const answers = () => p.said.filter((m) => m.op === 'answer' && 'ok' in m);
+    const after = async (m: Record<string, unknown>) => {
+      const was = answers().length;
+      p.control(m);
+      await expect.poll(() => answers().length).toBe(was + 1);
+      const { ok, turn } = answers().at(-1) ?? {};
+      return { ok, turn };
+    };
+    const save = (turn: number, more: Record<string, unknown>) =>
+      after({ name: 'networkRuleSave', turn, ...more });
+    expect(await save(1, { rule: 'a.test/x status=503' })).toEqual({ ok: true, turn: 1 });
+    // no rule at all, and one that is no longer there
+    expect(await save(2, { rule: 'a.test/x status=none' })).toEqual({ ok: false, turn: 2 });
+    expect(await save(3, { id: 'gone00', rule: 'a.test status=1' })).toMatchObject({ turn: 3 });
+    for (const other of [
+      { name: 'networkThrottle', value: '3g' },
+      { name: 'networkKeep', strict: true },
+      { name: 'networkRuleRemove', id: 'gone00' },
+    ])
+      expect((await after(other)).turn).toBeUndefined();
+    captures.remove(p.t.device.serial);
+    expect(await save(4, { rule: 'a.test/y status=503' })).toEqual({ ok: false, turn: 4 });
+    await p.network.end();
+  });
+
   it("gives a socket's detail and its messages from the proxy's folder, its words chosen by the op", async () => {
     const p = pane();
     p.control({ name: 'networkDetail', id: 0 });

@@ -288,6 +288,10 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
   return nil;
 }
 
+- (nullable MVOutlineRow *)rowKeyed:(NSString *)key {
+  return [self told:key in:_rows over:NULL];
+}
+
 - (void)insertRows:(NSArray<MVOutlineRow *> *)rows atIndexes:(NSIndexSet *)indexes under:(nullable NSString *)parentKey {
   MVOutlineRow *parent = parentKey ? [self told:parentKey in:_rows over:NULL] : nil;
   if (parentKey && !parent) return;

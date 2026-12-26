@@ -31,6 +31,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { frontApp, stamp, type WindowSession } from './controls.js';
 import { appGroups, pullTo, SYSTEM_ENTRY } from './window-data-groups.js';
+import { openedIn } from './window-data-open.js';
 import { settledScreens } from './screen-settled.js';
 
 /** What the pane is told in a person's words, which the window has in its own language too. */
@@ -132,7 +133,7 @@ async function previewOf(file: string, path: string, hide: (text: string) => str
   return { text: hide(head.toString('utf8')), ...(bytes.length > PREVIEW_BYTES && { cut: true }) };
 }
 
-/** A file's preview, copied afresh into `at`, which holds one at a time: none of a file too big to show. */
+/** A file's preview, copied into `at`, a folder of its own: none of a file too big to show. */
 async function previewFile(
   own: AppData,
   pkg: string,
@@ -147,7 +148,6 @@ async function previewFile(
   );
   if (listed && listed.size > PREVIEW_MOST)
     return { opened: path, none: said(DATA_SAY.big, path), size: sizeText(listed.size) };
-  rmSync(at, { recursive: true, force: true });
   mkdirSync(at, { mode: 0o700 });
   await own.copyOut(pkg, [dataPath(path)], at);
   const file = join(at, dataPath(path));
@@ -218,6 +218,12 @@ async function readOrShut(
   }
 }
 
+/**
+ * Why something was not done. A part's own read says `unread` beside it: the pane tells that from the refusal of an act,
+ * as real values it shows are then not hidden by any read.
+ */
+const refusal = (e: unknown) => ({ ok: false, text: e instanceof Error ? e.message : String(e) });
+
 /** The apps' data as the device reads it, where it can. */
 function dataOf(device: Device): AppData {
   const own = device.apps.data;
@@ -257,9 +263,8 @@ export function windowData(
   const shown = (key: string, value: string) =>
     real || !hiddenPref(policy, key, value) ? cut(value) : '•••';
 
-  const refused = (e: unknown) => {
-    tell({ ok: false, text: e instanceof Error ? e.message : String(e) });
-  };
+  const refused = (e: unknown) => tell(refusal(e));
+  const unread = (e: unknown) => tell({ ...refusal(e), unread: true });
 
   const data = () => dataOf(device);
 
@@ -334,17 +339,18 @@ export function windowData(
   };
   const screens = settledScreens(
     o.latest,
-    () => void read(shownPart, true).catch(refused),
+    () => void read(shownPart, true).catch(unread),
     () => reading || o.recording() || o.measuring(),
   );
 
   const latest = lastAsked(tell, refused);
 
+  const opened = openedIn(folder);
   /** A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
   const open = async (path: string) => {
     const pkg = await held();
     const hide = (text: string) => (real ? text : redactData(policy, text));
-    return previewFile(data(), pkg, path, join(folder, 'open'), hide);
+    return opened((at) => previewFile(data(), pkg, path, at, hide));
   };
 
   /** A query's first rows, or a table's, each cell hidden by its column or its shape unless real values show. */
@@ -421,7 +427,7 @@ export function windowData(
       if (watched && !m.on) real = false;
       if (watched) screens.on(m.on);
       const done = watched ? (m.on ? read('files') : Promise.resolve()) : act?.(m);
-      void done?.catch(refused);
+      void done?.catch(watched || (m.op === 'control' && m.name === 'dataRead') ? unread : refused);
       return true;
     },
 

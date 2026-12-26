@@ -193,16 +193,22 @@ static NSString *allOf(MVNetworkDetailView *_Nullable card) {
 }
 
 /// Real values go from every card as the capture they showed in ends: the pane's own button no longer says they show, and
-/// a request in a window of its own went on showing them. Asked for again, hidden, where the capture was kept.
+/// a request in a window of its own went on showing them. Asked for again, hidden, where the capture was kept; its address,
+/// and why it failed, as the list had them, where it was not.
 static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSDictionary *of = @{@"id": @41,
                        @"method": @"GET",
-                       @"url": @"https://a.test/kept",
-                       @"status": @200,
+                       @"url": @"https://a.test/kept/•••",
+                       @"error": @"no answer from •••",
                        @"ms": @3};
+  NSDictionary *sentAs = @{@"id": @41,
+                           @"method": @"GET",
+                           @"url": @"https://a.test/kept/s3cret-path",
+                           @"error": @"no answer from s3cret-host",
+                           @"ms": @3};
   NSDictionary *real = @{@"id": @41,
                          @"kept": @YES,
-                         @"request": of,
+                         @"request": sentAs,
                          @"requestHeaders": @[],
                          @"responseHeaders": @[@{@"name": @"X-Session", @"value": @"s3cret-of-41"}],
                          @"responseBody": @"{\"session\":\"s3cret-of-41\"}"};
@@ -215,14 +221,15 @@ static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *s
                  @"since": @1793000000000,
                  @"bodies": @YES,
                  @"entries": @[of]}];
-    MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /kept");
+    MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /kept/•••");
     MVPump(0.1);
     [pane choose:@"networkRequestWindow"];
     [pane choose:@"networkReal"];
     [pane show:@{@"op": @"network", @"detail": real}];
     MVNetworkDetailView *beside = [pane valueForKey:@"_detailView"], *own = ownCard(pane, @"41");
     for (MVNetworkDetailView *card in own ? @[beside, own] : @[]) MVNetworkChooseTab(card, @"networkResponse");
-    BOOL shown = [own.shown containsString:@"s3cret"] && [beside.shown containsString:@"s3cret"];
+    NSWindow *window = pane.requestWindows[@"41"];
+    BOOL shown = [own.shown containsString:@"s3cret"] && [beside.shown containsString:@"s3cret"] && [window.title containsString:@"s3cret"];
     [sent removeAllObjects];
     [pane show:@{@"op": @"network",
                  @"capturing": @NO,
@@ -233,7 +240,7 @@ static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *s
                  @"entries": [end isEqual:ends.lastObject] ? @[] : @[of],
                  @"total": @1}];
     MVPump(0.05);
-    NSString *left = [NSString stringWithFormat:@"%@ | %@", allOf(own), beside.hidden ? @"closed" : allOf(beside)];
+    NSString *left = [NSString stringWithFormat:@"%@ | %@ | %@", window.title, allOf(own), beside.hidden ? @"closed" : allOf(beside)];
     BOOL asked = [sent containsObject:@{@"op": @"control",
                                         @"name": @"networkDetail",
                                         @"id": @41}];
@@ -241,6 +248,30 @@ static void checkRealEnds(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *s
     [pane.requestWindows[@"41"] close];
     MVPump(0.05);
   }
+  // turned off while the capture runs, whose list has let the request go: it may have no answer
+  NSMutableDictionary *runs = [@{@"op": @"network",
+                                 @"capturing": @"probe",
+                                 @"since": @1793000000000,
+                                 @"bodies": @YES,
+                                 @"entries": @[of]} mutableCopy];
+  [pane show:runs];
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"GET /kept/•••");
+  MVPump(0.1);
+  [pane choose:@"networkRequestWindow"];
+  [pane choose:@"networkReal"];
+  [pane show:@{@"op": @"network", @"detail": real}];
+  MVNetworkDetailView *own = ownCard(pane, @"41");
+  MVNetworkChooseTab(own, @"networkResponse");
+  runs[@"entries"] = @[];
+  [pane show:runs];
+  MVPump(0.05);
+  NSWindow *window = pane.requestWindows[@"41"];
+  NSString *on = [NSString stringWithFormat:@"%@ | %@", window.title, allOf(own)];
+  [pane choose:@"networkReal"];
+  NSString *off = [NSString stringWithFormat:@"%@ | %@", window.title, allOf(own)];
+  MVCheck(@"card: real values turned off, a request the list has let go shows none in the window of its own, answered or not", [on containsString:@"s3cret-path"] && [on containsString:@"s3cret-of-41"] && !pane.real && ![off containsString:@"s3cret"], [NSString stringWithFormat:@"on: %@; off: %@", on, off]);
+  [window close];
+  MVPump(0.05);
 }
 
 void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {

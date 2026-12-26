@@ -124,6 +124,9 @@ import AppKit
     MVPaneSend(self, ["op": "control", "name": "dataReal", "on": real])
     // what shows is read again as the person now asked for it, and what was read before of the other parts goes
     told.keep(only: part)
+    // a file or a query's rows shown as they are go at once, as the box says
+    isHiding = !real
+    if isHiding { showText("") }
     let again = chosen
     read()
     // a file or a table chosen is read again as it now reads

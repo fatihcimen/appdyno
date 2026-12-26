@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -207,6 +208,55 @@ describe("a window's Data pane", () => {
     await pause(100);
     expect(told).toEqual([]);
     pane.end();
+  });
+
+  it('marks the refusal of a read of a part, and of no file that will not open', async () => {
+    const { data, pane, said, control } = paneOn();
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    control({ name: 'dataOpen', path: 'Documents/none.txt' });
+    expect(await said('ok')).not.toHaveProperty('unread');
+    data.files = () => Promise.reject(new Error('the device is gone'));
+    control({ name: 'dataRead', part: 'files' });
+    expect(await said('ok')).toMatchObject({ ok: false, unread: true });
+    pane.end();
+  });
+
+  it('keeps the picture shown for the window to read, though a file asked for before it comes later', async () => {
+    const { data, pane, said, control, top } = paneOn();
+    writeFileSync(join(top, 'Documents', 'shown.png'), 'a picture');
+    const files = data.files.bind(data);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    let first = true;
+    // the device is slow to list the first file's folder, and answers for the second
+    data.files = async (app, path) => {
+      const slow = path === 'Documents' && first;
+      if (slow) first = false;
+      if (slow) await held;
+      return files(app, path);
+    };
+    const copied: string[] = [];
+    const copyOut = data.copyOut.bind(data);
+    data.copyOut = async (app, paths, to) => {
+      await copyOut(app, paths, to);
+      copied.push(...paths);
+    };
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    control({ name: 'dataOpen', path: 'Documents/shown.png' });
+    const { picture } = await said('opened');
+    release();
+    await expect.poll(() => copied.at(-1)).toBe('Documents/notes.json');
+    await pause(50);
+    expect(readFileSync(String(picture), 'utf8')).toBe('a picture');
+    // what was copied for the file no longer asked for is not left here
+    const folder = String(picture).split('/open')[0] ?? '';
+    const left = readdirSync(folder, { recursive: true }).map(String);
+    expect(left.filter((f) => f.includes('notes'))).toEqual([]);
+    pane.end();
+    expect(existsSync(folder)).toBe(false);
   });
 
   it('hides the values of an app that came in front after real ones were asked for another', async () => {
