@@ -106,8 +106,8 @@ export const en = {
     guides: 'Guides',
     reference: 'Reference',
     examples: 'Examples',
-    architecture: 'How it works',
     upgrading: 'Upgrading',
+    maintainers: 'For maintainers',
   },
 };
 

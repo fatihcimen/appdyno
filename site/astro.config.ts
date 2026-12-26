@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
@@ -34,6 +34,26 @@ const rest = guides
   .filter((page) => ![...START, ...DEVICES, ...upgrades].includes(page))
   .sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
 const pages = (names: string[]) => names.map((name) => `docs/guides/${name}`);
+
+/**
+ * The reference as the docs' own index has it: what a user looks up, in its order, and apart from it what only
+ * someone who changes appdyno reads. A page the index does not list is a user's, last.
+ */
+const index = readFileSync(new URL('../docs/README.md', import.meta.url), 'utf8');
+const listed = (text: string) =>
+  [...text.matchAll(/\]\(((?:reference\/)?[a-z-]+)\.md\)/g)].map(([, page = '']) => page);
+const maintainers = listed(
+  index.slice(index.indexOf('## For maintainers')).split(/\n## /)[0] ?? '',
+);
+const reference = [
+  ...new Set([
+    ...listed(index).filter((page) => page.startsWith('reference/')),
+    ...readdirSync(new URL('../docs/reference/', import.meta.url))
+      .filter((file) => file.endsWith('.md') && !file.endsWith('.tr.md'))
+      .map((file) => `reference/${file.slice(0, -3)}`),
+  ]),
+].filter((page) => !maintainers.includes(page));
+const inDocs = (names: string[]) => names.map((name) => `docs/${name}`);
 
 /** Each example that has a page, the shop first. */
 const examples = readdirSync(new URL('../docs/examples/', import.meta.url), { withFileTypes: true })
@@ -114,10 +134,10 @@ export default defineConfig({
         { ...group('start'), items: pages(START) },
         { ...group('devices'), items: pages(DEVICES) },
         { ...group('guides'), items: pages(rest) },
-        { ...group('reference'), items: [{ autogenerate: { directory: 'docs/reference' } }] },
+        { ...group('reference'), items: inDocs(reference) },
         { ...group('examples'), items: examples },
-        { ...group('architecture'), items: ['docs/architecture'] },
         { ...group('upgrading'), collapsed: true, items: pages(upgrades) },
+        { ...group('maintainers'), collapsed: true, items: inDocs(maintainers) },
       ],
     }),
     docsImages(),
