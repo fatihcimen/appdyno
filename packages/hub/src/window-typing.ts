@@ -113,8 +113,11 @@ export class TypingSteps {
     const k = this.keyed;
     this.keyed = undefined;
     if (!k) return;
+    // a field that went with its screen holds nothing a read gives: as it stood at the tap, it has what was there before,
+    // and what has the focus now is another. A password's is its name alone, which it had then
+    const gone = k.field?.password ? k.field : undefined;
     const el =
-      after?.elements.find((e) => e.ref === k.field?.ref) ?? focusOf(after) ?? k.field ?? undefined;
+      after?.elements.find((e) => e.ref === k.field?.ref) ?? (k.field ? gone : focusOf(after));
     if (!el) {
       this.steps.told(r, "typing on the device's keyboard, into nothing the screen names");
       return;
