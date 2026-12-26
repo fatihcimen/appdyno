@@ -18,7 +18,7 @@ const [GOT, POSTED, REFUSED] = PROFILE.result.requests.map((r) => r.id);
  * The recorded app's service, its profiling of requests off until told, and its VM started at `started`; the calls
  * that change it.
  */
-async function served(o: { started?: number; profile?: unknown } = {}) {
+async function served(o: { started?: number; profile?: unknown; whole?: unknown } = {}) {
   const told: string[] = [];
   let on = false;
   const answer: Answer = (method, params) => {
@@ -39,8 +39,11 @@ async function served(o: { started?: number; profile?: unknown } = {}) {
     if (method === 'ext.dart.io.getHttpProfile')
       return params.has('updatedSince') ? recorded('getHttpProfile-none') : (o.profile ?? PROFILE);
     if (method === 'ext.dart.io.getHttpProfileRequest')
-      return recorded(
-        `getHttpProfileRequest-${String([GOT, POSTED, REFUSED].indexOf(params.get('id') ?? ''))}`,
+      return (
+        o.whole ??
+        recorded(
+          `getHttpProfileRequest-${String([GOT, POSTED, REFUSED].indexOf(params.get('id') ?? ''))}`,
+        )
       );
     return undefined;
   };
@@ -115,6 +118,19 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     const { http } = await served({ profile });
     const [e] = (await http.read(BEFORE)).entries;
     expect(e).toMatchObject({ id: 0, status: 200, inFlight: true });
+  });
+
+  it('give all of a long body the app sent, and the first 64 kB of an answer', async () => {
+    const one = recorded('getHttpProfileRequest-1') as { result: Record<string, unknown> };
+    const long = JSON.stringify({ pad: 'x'.repeat(200_000), attempt: 2 });
+    const bytes = [...Buffer.from(long)];
+    const { http } = await served({
+      whole: { ...one, result: { ...one.result, requestBody: bytes, responseBody: bytes } },
+    });
+    const d = await http.detail(BODIES, 1);
+    expect(d?.requestBody).toBe(long);
+    expect(d?.responseBody).toBe(long.slice(0, 64 * 1024));
+    expect([d?.requestBodySize, d?.responseBodySize]).toEqual([long.length, long.length]);
   });
 
   it('give one whole: its headers both ways, its text bodies and when each phase came', async () => {

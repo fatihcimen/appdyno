@@ -157,7 +157,7 @@ async function keptRequest(
     throw new ToolError(
       packed
         ? `request ${id}'s body was sent as ${packed} (${size} B), and is not kept as it was: give it with body=`
-        : `request ${id}'s body was not kept whole (${size} B, not text or over 64 kB): give it with body=`,
+        : `request ${id}'s body was not kept whole (${size} B: over 4 MB, no text, or come once the capture was full): give it with body=`,
       'INVALID_ARGUMENT',
     );
   const made = edited(

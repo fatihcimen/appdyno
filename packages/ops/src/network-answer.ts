@@ -47,7 +47,8 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   held: (e) => (e.held?.startsWith('not held') ? e.held : `held, ${e.held ?? 'let go'}`),
 };
 /** Why a rule that asks what a body holds did not look in it. */
-const UNREAD_BODY = 'a body over 64 kB, compressed or of no stated length is not read';
+const UNREAD_BODY =
+  'a body over 4 MB is not read, nor one compressed or sent in parts that could not be read whole';
 export const howOf = (e: NetworkEntry) =>
   `${e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : ''}${e.unasked ? ` [rule ${e.unasked} did not look in its body: ${UNREAD_BODY}]` : ''}`;
 

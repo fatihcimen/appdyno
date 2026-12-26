@@ -184,7 +184,7 @@ describe('a check of a body kept only in part', () => {
       code: 'CHECK_FAILED',
       message:
         "1 request /v1/pay could not be looked in whole, and may have attempt=3: POST api.test/v1/pay 201 (id 1): the first 65536 B of its request body's 66022 were kept",
-      hint: 'contains, method, status or after leaves such requests out; a body is kept to 64 kB',
+      hint: 'contains, method, status or after leaves such requests out; a request body is kept to 4 MB, an answer to 64 kB',
     });
     await expect(check(cut, { count: 0 })).rejects.toThrow(/could not be looked in whole/);
     await expect(check(cut, { count: 1 })).rejects.toThrow(/could not be looked in whole/);

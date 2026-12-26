@@ -8,7 +8,7 @@ import type {
   NetworkMessage,
   NetworkPath,
 } from './device-network.js';
-import { BODY_CAP, isText } from './network-folder-write.js';
+import { BODY_CAP, isText, SENT_CAP } from './network-folder-write.js';
 import { isProto, protoRows } from './proto-body.js';
 
 /** What the way sees, as `capture_network paths` says it. */
@@ -104,10 +104,11 @@ const typeOf = (h: Record<string, string[]> = {}) =>
 function bodyOf(
   bytes: number[] | undefined,
   type: string | undefined,
+  cap = BODY_CAP,
 ): { size?: number; text?: string } {
   if (!bytes?.length) return {};
   const text = isText(type)
-    ? new TextDecoder().decode(Uint8Array.from(bytes.slice(0, BODY_CAP))).replace(/�+$/, '')
+    ? new TextDecoder().decode(Uint8Array.from(bytes.slice(0, cap))).replace(/�+$/, '')
     : undefined;
   return { size: bytes.length, ...(text !== undefined && { text }) };
 }
@@ -147,7 +148,9 @@ function phasesOf(r: Profiled) {
 /** A request whole: its headers and phases, and its bodies from its full record where that was read, else their sizes. */
 function detailOf(r: Profiled, one?: Profiled): NetworkDetail {
   const of = one ?? r;
-  const sent = one ? bodyOf(one.requestBody, typeOf(one.request?.headers)) : sizeOf(r.request);
+  const sent = one
+    ? bodyOf(one.requestBody, typeOf(one.request?.headers), SENT_CAP)
+    : sizeOf(r.request);
   const got = one ? bodyOf(one.responseBody, typeOf(one.response?.headers)) : sizeOf(r.response);
   const note = phasesOf(of);
   const at = new Date(Math.floor(r.startTime / 1000)).toISOString();

@@ -34,8 +34,8 @@ export type NetworkEntry = {
   /** The rule that took it. */
   rule?: string;
   /**
-   * The rule whose turn it was and that asks what its body holds, which could not be read: over 64 kB, compressed or of
-   * no stated length. It went on to the rules after, as if the body held none of it.
+   * The rule whose turn it was and that asks what its body holds, which could not be read whole. It went on to the rules
+   * after, as if the body held none of it.
    */
   unasked?: string;
   to?: string;
@@ -156,6 +156,8 @@ export type NetworkDetail = {
   responseHeaders: Record<string, string>;
   requestBody?: string;
   requestBodySize?: number;
+  /** The request was sent compressed, and its body here is the whole text that opened to; its size is what was sent. */
+  requestOpened?: boolean;
   responseBody?: string;
   responseBodySize?: number;
   note?: string;
