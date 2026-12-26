@@ -1,5 +1,6 @@
 import { must } from '@appdyno/core';
 import {
+  budgetsLacking,
   checkBudgets,
   compareMetric,
   unmeasured,
@@ -69,6 +70,7 @@ export function reportKey(
     ...(rs.some((r) => r.throughHost) && { throughHost: true }),
     ...(rs.some((r) => r.wrapped) && { wrapped: true as const }),
   }));
+  const kinds = pooled.map((r) => r.kind);
   const { comparisons, changed } = bySteps(
     [
       ...pooled.map((r) => {
@@ -78,7 +80,7 @@ export function reportKey(
       }),
       ...unmeasured(
         baseline,
-        pooled.map((r) => r.kind),
+        kinds,
         // a release's pass has samples on both sides of every number the baseline holds, be it of one run
         minSamples === undefined ? undefined : 1,
       ),
@@ -93,11 +95,14 @@ export function reportKey(
     baselined: baseline !== undefined,
     noise: [...new Set(pooled.flatMap((r) => r.noise))],
     comparisons,
-    budgets: pooled.flatMap((r) =>
-      checkBudgets([r], rules).map((b) =>
-        minSamples === undefined ? b : budgetHeldToRelease(b, r, minSamples),
+    budgets: [
+      ...pooled.flatMap((r) =>
+        checkBudgets([r], rules).map((b) =>
+          minSamples === undefined ? b : budgetHeldToRelease(b, r, minSamples),
+        ),
       ),
-    ),
+      ...(minSamples === undefined ? [] : budgetsLacking(key, kinds, rules)),
+    ],
     ...(changed && { stepsChanged: changed }),
   };
 }
