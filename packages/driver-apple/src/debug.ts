@@ -14,7 +14,7 @@ import { LOOK, stacksOfSample } from './sample-stacks.js';
 import type { Simctl } from './simctl.js';
 import { installedXcodes, xcodeEnv, xcodeInUse, xcodeToDebug, xcodeTool } from './xcode-env.js';
 
-/** An attach reads the symbols of a thousand modules: 5 to 10 s at load 15 to 46, and an iPhone's come over its cable. */
+/** An attach reads the symbols of a thousand modules: 4 s at load 13, 17 at 147, and an iPhone's come over its cable. */
 const ATTACH_MS = { simulator: 90_000, phone: 180_000 };
 /** Past the longest attach seen, which a debugger whose server was killed ends before it goes. */
 const WATCH_MS = 15_000;
@@ -92,7 +92,7 @@ export const simulatorDebug = (
       adapter: xcodeDebugger({ pid }, options, env),
     };
   },
-  // the debugger's attach holds the app for the 5 to 13 s it takes, this for none, and its second tells a hang
+  // the debugger's attach holds the app for the 4 to 17 s it takes, this for none, and its second tells a hang
   async stacks(app) {
     const { sample = sampleReport } = options;
     const report = await sample(await simctl.pid(udid, app), LOOK.seconds, LOOK.everyMs);

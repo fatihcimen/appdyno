@@ -101,7 +101,7 @@ What ends the app lets it go first: `manage_app` `stop`, `install`, `uninstall` 
 | Android       | a debuggable app: Kotlin and Java, no native code (not yet run on a device) | no. Use Android Studio                |
 
 - Names and lines come from a debug build. For a release build on this Mac, its dSYM is enough. Where there are none, the answer says for which library.
-- The first breakpoint takes 5 to 13 seconds, as LLDB reads the app's symbols. What follows takes under 2.
+- The first breakpoint takes 4 to 6 seconds, and up to 17 on a busy Mac, as LLDB reads the app's symbols. What follows takes under 3.
 - Breakpoints stop an app that runs already, not its first lines as it launches.
 - Where the active Xcode is older than the simulator's iOS, the debugger of an installed Xcode that is new enough is used.
 - One debugger at a time: if Xcode or Android Studio holds the app, the answer says so.

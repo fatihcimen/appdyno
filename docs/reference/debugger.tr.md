@@ -101,7 +101,7 @@ Uygulamayı sonlandıran her şey önce onu bırakır: `manage_app` `stop`, `ins
 | Android       | hata ayıklanabilir bir uygulama: Kotlin ve Java, native kod yok (henüz bir cihazda çalıştırılmadı) | hayır. Android Studio kullanın                     |
 
 - Adlar ve satırlar bir debug build'den gelir. Bu Mac'teki bir release build için dSYM'i yeter. Hiçbiri yoksa yanıt hangi kütüphane için olduğunu söyler.
-- İlk breakpoint 5 ile 13 saniye sürer, çünkü LLDB uygulamanın sembollerini okur. Sonrakiler 2 saniyeden az sürer.
+- İlk breakpoint 4 ile 6 saniye, meşgul bir Mac'te 17 saniyeye kadar sürer, çünkü LLDB uygulamanın sembollerini okur. Sonrakiler 3 saniyeden az sürer.
 - Breakpoint'ler zaten çalışan bir uygulamayı durdurur, açılırken ilk satırlarını değil.
 - Etkin Xcode simulator'ın iOS'undan eskiyse yeterince yeni bir kurulu Xcode'un hata ayıklayıcısı kullanılır.
 - Aynı anda tek hata ayıklayıcı: uygulamayı Xcode ya da Android Studio tutuyorsa yanıt bunu söyler.
