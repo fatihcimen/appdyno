@@ -14,7 +14,7 @@ static const double kPlaceSeconds = 0.18;
 
 NSString *MVDeviceSymbol(NSDictionary *device) {
   if ([device[@"model"] hasPrefix:@"iPad"]) return @"ipad";
-  return [device[@"platform"] isEqual:@"android"] ? @"candybarphone" : @"iphone";
+  return [device[@"platform"] isEqual:@"android"] ? @"smartphone" : @"iphone";
 }
 
 static BOOL matches(NSDictionary *device, NSString *words) {
@@ -175,7 +175,7 @@ static MVRow *noneRow(NSString *kind) {
   NSDictionary<NSString *, NSArray<NSString *> *> *words = @{
     @"phone": @[@"No phone yet", @"cable.connector", @"Connect…"],
     @"simulator": @[@"No simulator yet", @"iphone", @"New…"],
-    @"emulator": @[@"No emulator yet", @"candybarphone", @"New…"],
+    @"emulator": @[@"No emulator yet", @"smartphone", @"New…"],
   };
   MVRow *row = sayRow(kind, MVWord(words[kind][0]), @"", words[kind][1]);
   row.button = words[kind][2];
