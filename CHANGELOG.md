@@ -52,6 +52,7 @@
 - The buttons that are a symbol alone, the Inspector's tabs and the sections of a pane answer the pointer, and the plate under a section slides to the one chosen. With Reduce Motion it is there at once.
 - A device that takes a moment to connect has a spinner alone. A card said "Connecting" over the device, wider than a narrow one, while the window's bar said it too.
 - In **Goals** each act stands at the end of its row, and in **Tools** the fields of a form are of one width.
+- In **AI Clients** a settings file that cannot be edited has **Show in Finder**. What its reader made of it, as "Unexpected end of JSON input", is under the pointer.
 - The row of an open WebSocket or event stream in the Network window says **Live**, with a symbol of its own. It turned a wheel as if it waited for an answer.
 - The numbers beside a device's window look as the Performance pane's do: a dot in each reading's colour, its name, the figure at the end and its line under them. The same readings had two designs. The pane's measures have a plain symbol before their names, where each had a coloured tile that meant nothing. While the first are awaited, each card is one line, not an empty box, and one late frame is said as one.
 - A replay that failed goes on from there: **Replay From Step 5** runs the step it failed at and those after it, on the screen the device is on. The pane showed a command to type. What the run said stands under **Details**, and a replay that passed counts the steps it ran.

@@ -85,7 +85,9 @@ static NSString *readOf(NSDictionary *told) {
     // a client's name is its own
     MVHoldContent(_awayNames);
     _browser = MVPlaceColumn(@[], 0);
-    _awayGroup = MVPageSection(@"Not on This Mac", @[MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 4)]);
+    // in the column the rows over it keep for their words, with a mark of its own
+    MVInk *none = [[MVInk alloc] initWithSymbol:symbolOf(@"absent") color:MVQuietColor() size:kStateMark];
+    _awayGroup = MVPageSection(@"Not on This Mac", @[MVMarkedRow(none, _awayNames, MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 1))]);
     _noneHere = MVParagraph(@"No AI client found on this Mac.", MVStyleBody);
     _noneHere.hidden = YES;
     _hereGroup = MVPageSection(@"On This Mac", @[_here, _noneHere]);
@@ -228,6 +230,7 @@ static NSString *readOf(NSDictionary *told) {
   if ([row[@"stale"] boolValue]) [buttons addObject:[self button:@"Update" do:@"add" for:name]];
   if (has) [buttons addObject:[self button:@"Remove" do:@"remove" for:name]];
   if ([state isEqual:@"open"]) [buttons addObject:[self button:@"Add" do:@"add" for:name]];
+  if ([state isEqual:@"refused"]) [buttons addObject:[self button:@"Show in Finder" do:@"show" for:name]];
   return buttons;
 }
 
@@ -245,9 +248,12 @@ static NSString *readOf(NSDictionary *told) {
   NSMutableArray<NSView *> *below = [NSMutableArray array];
   if ([_preview[@"client"] isEqual:name]) [below addObject:[self previewOf:_preview]];
   if (_told[name]) [below addObject:[self toldOf:_told[name] row:row]];
-  if (row[@"why"]) [below addObject:line(MVSentence(row[@"why"]), MVStyleSub)];
-  // each client keeps its own in another hidden folder
-  if ([row[@"state"] isEqual:@"refused"] && row[@"file"]) [below addObject:line(MVFormat(@"Correct %@, and Appdyno can be added here.", @[[row[@"file"] stringByAbbreviatingWithTildeInPath]]), MVStyleSub)];
+  // each client keeps its own in another hidden folder. What a parser made of the file is under the pointer: the words
+  // of a program say nothing of what to do
+  BOOL refused = [row[@"state"] isEqual:@"refused"] && row[@"file"];
+  if (refused) [below addObject:line(MVFormat(@"Correct %@, and Appdyno can be added here.", @[[row[@"file"] stringByAbbreviatingWithTildeInPath]]), MVStyleSub)];
+  if (refused && row[@"why"]) title.toolTip = state.toolTip = _stateLines[name].toolTip = below.lastObject.toolTip = MVSentence(row[@"why"]);
+  else if (row[@"why"]) [below addObject:line(MVSentence(row[@"why"]), MVStyleSub)];
   if (below.count) {
     NSView *more = MVPlaceColumn(below, 8);
     [parts addObject:more];
@@ -255,7 +261,7 @@ static NSString *readOf(NSDictionary *told) {
     // only what just came: a row drawn again for another's sake stays as it stood
     if ([_fresh isEqual:name]) MVFade(more.layer, 0, 1, kShowSeconds);
   }
-  return MVMarkedRow(state, title, MVPlaceColumn(parts, 8));
+  return MVMarkedRow(state, title, MVPlaceColumn(parts, refused ? 2 : 8));
 }
 
 /// The exact lines, before anything happens to the file.
@@ -311,6 +317,7 @@ static NSString *readOf(NSDictionary *told) {
     _preview = nil;
     return [self drawRows];
   }
+  if ([what isEqual:@"show"]) return [self showFileOf:name];
   if ([what isEqual:@"add"] || [what isEqual:@"remove"]) return MVAskClients(@"preview", @{@"client": name, @"remove": @([what isEqual:@"remove"])});
   if ([what isEqual:@"apply"]) return MVAskClients(@"change", @{@"client": name, @"remove": _preview[@"remove"] ?: @NO});
   if ([what isEqual:@"undo"]) return MVAskClients(@"undo", @{@"client": name});
@@ -323,6 +330,15 @@ static NSString *readOf(NSDictionary *told) {
     [_trying addObject:name];
     [self drawRows];
     MVAskClients(@"test", asked);
+  }
+}
+
+/// The settings file a person has to correct, where Finder shows it, a hidden folder's too.
+- (void)showFileOf:(NSString *)name {
+  for (NSDictionary *row in _rows) {
+    if (![row[@"name"] isEqual:name] || !row[@"file"]) continue;
+    if (MVPlaceIsBehind()) return MVOpenOutside(row[@"file"]);
+    return [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:row[@"file"]]]];
   }
 }
 
