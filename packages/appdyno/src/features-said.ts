@@ -33,7 +33,11 @@ function standingLines(device: DeviceFeatures, next: 'boot' | 'start') {
   return [
     `${who}, ${device.running ? 'running' : 'shut down'}:`,
     ...columns(
-      device.features.map((f) => [f.id, standing(f, next), `${f.name}. When off, ${f.stops}`]),
+      device.features.map((f) => [
+        f.id,
+        standing(f, next),
+        `${f.name}. When off, ${f.stops}${f.why ? `. It was turned off, and stays on as ${f.why}` : ''}`,
+      ]),
     ),
   ];
 }

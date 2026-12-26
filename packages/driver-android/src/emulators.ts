@@ -325,7 +325,7 @@ export class AndroidEmulators implements VirtualDevices {
         name: avd,
         ...(model && { model }),
         // for the hub's room, which offers to start the one made last of those that start lean
-        ...(leanStart(avdDir(), avd) && { lean: true as const }),
+        ...(leanStart(avdDir(), avd)?.includes('-lowram') && { lean: true as const }),
         ...(made !== undefined && { made }),
       };
     };

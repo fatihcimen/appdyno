@@ -184,12 +184,47 @@ describe('the lean profile of an AVD', () => {
     });
   });
 
-  it('starts an AVD lean only while it is marked and its profile still holds, as Studio may change its RAM', () => {
+  it('starts an AVD lean only while it is marked and its API has a profile', () => {
     avd('mine');
     expect(leanStart(avds, 'mine')).toBeUndefined();
     setAvdLean(avds, 'mine');
-    avd('mine', API_36, 'hw.ramSize=3072');
+    avd('mine', API_35);
     expect(leanStart(avds, 'mine')).toBeUndefined();
+  });
+
+  it('gives back the memory alone where a person changed its RAM since, and says so of it', () => {
+    avd('mine');
+    setAvdLean(avds, 'mine');
+    avd('mine', API_36, 'hw.ramSize=4096');
+    expect(leanStart(avds, 'mine')).toEqual(['-no-audio', '-no-window']);
+    const stand = () =>
+      avdFeatures(avds, 'mine').features.map((f) => [f.id, f.state, f.why].filter(Boolean));
+    const why = 'its RAM is 4096 MB, and API 36 was measured lean at 2048 MB';
+    expect(stand()).toEqual([
+      ['memory', 'on', why],
+      ['sound', 'off'],
+      ['window', 'off'],
+    ]);
+    // another feature is still turned as asked, and the memory asked for by name is refused
+    expect(setAvdLean(avds, 'mine', { on: ['sound'] })).toEqual({
+      changed: true,
+      flags: ['-no-window'],
+    });
+    expect(setAvdLean(avds, 'mine', { off: ['memory'] })).toMatchObject({ changed: false, why });
+    // with its RAM as it was, what the person turned off is off again
+    avd('mine');
+    expect(leanStart(avds, 'mine')).toEqual(['-lowram', '-no-window']);
+    expect(stand()).toEqual([
+      ['memory', 'off'],
+      ['sound', 'on'],
+      ['window', 'off'],
+    ]);
+    // the memory alone off, and not held: it starts as any AVD does, and undo still takes the mark
+    setAvdLean(avds, 'mine', { on: ['window'] });
+    avd('mine', API_36, 'hw.ramSize=4096');
+    expect(leanStart(avds, 'mine')).toBeUndefined();
+    expect(setAvdLean(avds, 'mine', { undo: true })).toEqual({ changed: true, flags: [] });
+    expect(marked('mine')).toBe(false);
   });
 
   it('is offered for a system of API 36 or 37 alone, for the Lighter of New Emulator', () => {
@@ -206,7 +241,9 @@ describe('the lean profile of an AVD', () => {
     });
     avd('mine');
     setAvdLean(avds, 'mine');
+    // with no sound alone it is no lighter, as one that runs so is not listed as lean either
     avd('full');
+    setAvdLean(avds, 'full', { off: ['sound'] });
     const adb = { devices: () => Promise.resolve([]) };
     const listed = await new AndroidEmulators(adb as unknown as Adb).startable();
     const born = (name: string) => Math.round(statSync(join(avds, `${name}.avd`)).birthtimeMs);
