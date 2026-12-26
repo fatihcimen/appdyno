@@ -192,7 +192,7 @@ final class KeptSizeChoice: NSPopUpButton {
     if one?.place == nil, !isMarked { return }
     isMarked = one?.place != nil
     if key == nil { list.selectKey(nil) }
-    onMark?(one?.place)
+    onMark?(one?.place as? [AnyHashable: Any])
   }
 
   /// A group opened or closed, and nothing left chosen: a second click on its row closes what the first opened.

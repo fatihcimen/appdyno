@@ -67,7 +67,7 @@ struct AuditFinding {
   let variant: String?
   let kind: Kind
   /// Where it stands on the picture.
-  let place: [AnyHashable: Any]?
+  let place: NSDictionary?
   /// How many say the same at one place, as a list piles rows while it loads.
   let count: Int
   let verdict: String?
@@ -88,7 +88,7 @@ struct AuditFinding {
     case "wcag": isFailed ? .failed : .person
     default: .practice
     }
-    place = told.all["rect"] as? [AnyHashable: Any]
+    place = told.all["rect"] as? NSDictionary
     count = min(max(told.count("count"), 1), mostPiled)
     verdict = told.words("verdict")
     message = told.words("message") ?? ""

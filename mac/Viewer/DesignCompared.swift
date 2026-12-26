@@ -8,12 +8,12 @@ struct Told {
   let all: NSDictionary
   init(_ all: Any?) { self.all = all as? NSDictionary ?? [:] }
   subscript(key: String) -> Told { Told(all[key]) }
+  /// Asked as the system's own string: a cast of any value to a Swift one took three times as long, and a list of
+  /// hundreds reads thousands.
   func words(_ key: String) -> String? {
-    switch all[key] {
-    case let words as String: words.isEmpty ? nil : words
-    case let number as NSNumber: number.stringValue
-    default: nil
-    }
+    let value = all.object(forKey: key) as AnyObject?
+    if let words = value as? NSString { return words.length == 0 ? nil : words as String }
+    return (value as? NSNumber)?.stringValue
   }
   /// Whether it was told to be so; nil where it was not said.
   func flag(_ key: String) -> Bool? { (all[key] as? NSNumber)?.boolValue }
