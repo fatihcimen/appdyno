@@ -199,29 +199,25 @@ const sameBox = (a: Rect, b: Rect) =>
 export type DrawnLater<E> = (c: E, e: E) => boolean | undefined;
 
 /**
- * The control drawn over `e` at `p`, the last drawn where several are: one that takes a touch, as a field does, is
- * drawn after `e` by what `later` tells of the two, else by its tree's order (`order`), and is not inside it
- * (`parent`), nor `e` again in the same box, as a row and the button of its words at its very place are one. None where
- * the list has no order: its place in the list says nothing of what is on top, as a read lists a tree level by level.
- * Nor one that holds the whole list, whose place says nothing either: Flutter gives a dialog's barrier after the dialog,
- * for a screen reader to read it last, under it.
+ * The control drawn over `e` at `p`, the last drawn where several are: one that takes a touch, as a field does, comes
+ * after `e` in its tree's order (`order`), and is not inside it (`parent`), nor `e` again in the same box, as a row and
+ * the button of its words at its very place are one. None where the list has no order: its place in the list says
+ * nothing of what is on top, as a read lists a tree level by level. Nor one that holds the whole list, whose place says
+ * nothing either: Flutter gives a dialog's barrier after the dialog, for a screen reader to read it last, under it. Nor
+ * of two elements of a web page, which places them as it likes: over those the app's own bar counts.
  */
-function drawnOver<E extends Touchable>(
-  e: E,
-  list: E[],
-  p: Point,
-  later?: DrawnLater<E>,
-): E | undefined {
-  if (e.order === undefined || e.flags.includes('web')) return undefined;
-  const after = (c: E, o: E) => later?.(c, o) ?? (c.order ?? -1) > (o.order ?? -1);
+function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefined {
+  const at = e.order;
+  if (at === undefined) return undefined;
+  const web = (o: E) => o.flags.includes('web');
   const whole = (c: E) => list.every((o) => within(o.rect, c.rect));
   let top: E | undefined;
   for (const c of list)
     if (
       c !== e &&
       c.order !== undefined &&
-      after(c, e) &&
-      (!top || after(c, top)) &&
+      c.order > Math.max(at, top?.order ?? at) &&
+      !(web(e) && web(c)) &&
       (c.flags.includes('clickable') || c.role === 'textField') &&
       holds(c.rect, p) &&
       !sameBox(c.rect, e.rect) &&
