@@ -38,14 +38,19 @@ export const tr: MacWords = {
     ],
   },
   network: {
-    title: 'Her isteği okuyun',
-    text: 'Başlıkları, gövdesi ve süresinin nereye gittiği. İkisini karşılaştırın, cURL olarak kopyalayın ya da değiştirip yeniden gönderin.',
-    shot: 'Ağ penceresi: example.test sunucularına dört istek, biri seçili, JSON gövdesi gösteriliyor ve eylem menüsü açık: Adresi Kopyala, cURL Olarak Kopyala, Yalnızca Bu Host’u Göster, Yinele, Düzenle ve Yinele, Bu Yanıtı Sahtele, Bunun Gibi İstekleri Duraklat ve dahası.',
+    title: 'Her isteğin hangi dokunuştan geldiğini görün',
+    text: 'Her istek, hemen öncesinde sizin ya da bir ajanın yaptığı işin altında durur. Uygulamanın bir zamanlayıcıyla sordukları ayrı yerdedir. Kayıt sürerken başlıklarda ve gövdelerde arayabilirsiniz.',
+    shot: 'Eyleme göre gruplanmış Ağ penceresi: Test Client’ın Show more recommendations öğesine dokunuşunun altında iki feed isteği, Zamanlayıcıyla’nın altında bağlantısı kopan bir video, Kendiliğinden’in altında internet bulamayan bir resim; her birinin başlangıcı, süresi, boyutu ve zaman çizelgesindeki çubuğuyla.',
+  },
+  changes: {
+    title: 'Son denemeden beri neyin değiştiğini görün',
+    text: 'İki istek yan yana, değer değer: sorgu, başlıklar ve gövde. Tarih ya da isteğin kendi kimliği her seferinde değişir, o yüzden sayılmaz. Sonra birini düzenleyip yeniden gönderin.',
+    shot: 'Ağ penceresinde seçili iki feed isteği ve yanlarında açık Farklar: page, sorguda ve yanıt gövdesinde 2’den 3’e geçmiş, gizli bir değer de farklı.',
   },
   rules: {
     title: 'Sunucunun ne yanıtlayacağına siz karar verin',
     text: '500 döndürün, bağlantıyı koparın, 3G hızına düşürün ya da isteği durdurup elle düzenleyin. Ajan da aynı kuralları kurar, siz burada görürsünüz.',
-    shot: 'Ağ penceresinin Kuralları: pay.example.test’e bir POST’u 503 ile yanıtlayan, bir ajanın kurduğu kural düzenleyicisinde açık; bir feed isteğini çevrimdışı bırakan kural kapalı.',
+    shot: 'Bir ajanın kurduğu kuralın formu, istek listesinin yanında: pay.example.test/v1/pay adresine giden bir POST her seferinde 503 Service Unavailable ile yanıtlanıyor.',
   },
   selfTest:
     'Uygulamanın kendi testinde, example.test sunucularına yapılmış örnek istekler: gerçek trafik yok.',
