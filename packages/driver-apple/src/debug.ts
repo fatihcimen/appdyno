@@ -17,7 +17,7 @@ import { installedXcodes, xcodeEnv, xcodeInUse, xcodeToDebug, xcodeTool } from '
 /** An attach reads the symbols of a thousand modules: 4 s at load 13, 17 at 147, and an iPhone's come over its cable. */
 const ATTACH_MS = { simulator: 90_000, phone: 180_000 };
 /** Past the longest attach seen, which a debugger whose server was killed ends before it goes. */
-const WATCH_MS = 15_000;
+const WATCH_MS = 25_000;
 
 /** Swift's throws in the app's own code alone; an exception raised by a call of its own, a few of the system's away. */
 const THROWS = { swift_throw: 1, objc_throw: 8, cpp_throw: 4 };
