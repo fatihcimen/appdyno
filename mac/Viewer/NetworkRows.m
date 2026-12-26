@@ -62,6 +62,22 @@ NSString *MVNetworkKey(NSDictionary *e, NSUInteger at) {
   return [e[@"id"] isKindOfClass:NSNumber.class] ? [e[@"id"] stringValue] : @(at).stringValue;
 }
 
+NSUInteger MVNetworkPlaceOf(NSArray<NSDictionary *> *entries, NSString *_Nullable key) {
+  if (!key) return NSNotFound;
+  NSNumber *number = @(key.integerValue);
+  BOOL plain = [number.stringValue isEqual:key];
+  NSUInteger at = 0;
+  for (NSDictionary *one in entries) {
+    if ([one isKindOfClass:NSDictionary.class]) {
+      id own = one[@"id"];
+      BOOL same = plain && [own isKindOfClass:NSNumber.class] ? [own isEqual:number] : [MVNetworkKey(one, at) isEqual:key];
+      if (same) return at;
+    }
+    at++;
+  }
+  return NSNotFound;
+}
+
 /// A failure's reason in a row's few words: by the transport's number, else by the words a file or this tool gives it.
 /// One not known stands as it came, and the card and the search have each whole.
 static NSString *reason(NSDictionary *e) {
