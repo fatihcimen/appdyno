@@ -1,7 +1,7 @@
 import { KEYBOARD_REF, type Rect, type Screen } from '@appdyno/core';
 import type { Point } from '@appdyno/protocol';
 import type { Clean } from './answer-summary.js';
-import { overApp } from './between.js';
+import { overApp, overlayOf } from './between.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -91,7 +91,8 @@ export const strokeCentre = (box: Rect, a: { x?: number; y?: number }, vertical:
 /**
  * The refusal of swipes that look for `what`, or go a distance, with a sheet or a dialog open over the app in which
  * nothing says it scrolls: a stroke across the screen begins outside it, which closed a dialog's question unanswered.
- * None where a place in it is given. `near`: the nearest of what is on it.
+ * None where a place in it is given, nor in a sheet as tall as the screen, which no stroke begins outside. `near`:
+ * the nearest of what is on it.
  */
 export function notSwiped(
   s: Session,
@@ -105,7 +106,8 @@ export function notSwiped(
 ) {
   if (a.x !== undefined && a.y !== undefined) return undefined;
   const over = overApp(s, screen, clean);
-  if (!over || screen.elements.some((e) => e.scrollable && e.visible !== false)) return undefined;
+  if (!over || overlayOf(s, screen)?.whole) return undefined;
+  if (screen.elements.some((e) => e.scrollable && e.visible !== false)) return undefined;
   return new ToolError(
     `${over}${what ? `${what} not found: ` : ''}nothing in it says it scrolls, so no ${sent > 0 ? 'more swipes were' : 'swipe was'} sent${near}`,
     'NOT_FOUND',
