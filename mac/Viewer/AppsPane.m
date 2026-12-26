@@ -59,6 +59,8 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 
 @implementation MVAppsPane {
   MVList *_apps;
+  /// The app a row's menu was opened for, by its id: rows come and go under an open menu.
+  NSString *_menuKey;
   /// In the list's place while it has no row, in a room of its own: the apps are read, none is the person's, or none is
   /// what the filter looks for.
   MVEmptyState *_none;
@@ -89,6 +91,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _apps = [MVList new];
     _apps.inColumn = YES;
     _apps.rowMenu = [self rowMenu];
+    _apps.rowMenu.delegate = self;
     _none = [[MVEmptyState alloc] initWithName:@"appsNone" symbol:kNoApps acts:@[] inPane:YES];
     _none.waits = YES;
     [_none say:MVWord(@"Reading the apps") words:@""];
@@ -183,7 +186,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 /// The app an act is on: the row its menu opened on, whichever is chosen, and the chosen one for a button.
 - (nullable MVRow *)rowFor:(id)sender {
   if (![sender isKindOfClass:NSMenuItem.class]) return _apps.selected;
-  NSString *key = _apps.clickedKey;
+  NSString *key = _menuKey;
   for (MVRow *row in _apps.rows)
     if (key && [row.key isEqual:key]) return row;
   return nil;
@@ -351,8 +354,13 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   if ([m[@"ok"] boolValue]) MVPaneSend(self, @{@"op": @"app", @"action": @"list"});
 }
 
-/// The builds found, asked again each time the menu opens: what it held last stands until the answer comes.
+/// The builds found, asked again each time the menu opens: what it held last stands until the answer comes. A row's keeps
+/// the app it opens for.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
+  if (menu == _apps.rowMenu) {
+    _menuKey = _apps.clickedKey;
+    return;
+  }
   [self fillBuilds];
   MVPaneSend(self, @{@"op": @"control", @"name": @"appBuilds"});
 }
