@@ -57,6 +57,7 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   DEVICE_CLAIMED: 'Another program was using the device',
   DEVICE_LOCKED: 'The device was locked',
   OFFLINE: 'The network could not be reached',
+  APP_STOPPED: 'The app was stopped in a debugger',
 };
 
 /** What a tool says it did that reads as a person's line, each with its row in the window's words. */

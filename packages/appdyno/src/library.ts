@@ -167,7 +167,8 @@ export type ErrorCode =
   | 'BUILD_FAILED'
   | 'DEVICE_CLAIMED'
   | 'DEVICE_LOCKED'
-  | 'OFFLINE';
+  | 'OFFLINE'
+  | 'APP_STOPPED';
 
 /**
  * A run as a program reads it: one whose teardown failed has not passed, as `appdyno test` exits 1 for it, whatever

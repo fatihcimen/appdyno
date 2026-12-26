@@ -194,6 +194,7 @@ const FAILED: Record<string, Says> = {
   APP_NOT_RUNNING: ['The app closed'],
   DEVICE_GONE: ['The device stopped answering'],
   OFFLINE: ['The device stopped answering'],
+  APP_STOPPED: ['The app was stopped in a debugger'],
   AGENT_UNAVAILABLE: ['The device stopped answering'],
   DEVICE_LOCKED: ['The device is locked'],
   SCREEN_OFF: ['The screen is off'],

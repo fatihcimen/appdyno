@@ -83,6 +83,7 @@ describe('what is written three times', () => {
       DEVICE_CLAIMED: -32019,
       DEVICE_LOCKED: -32020,
       OFFLINE: -32021,
+      APP_STOPPED: -32022,
     });
     expect(Object.keys(RPC_CODES)).toEqual([...ERROR_CODES]);
     expect(new Set(Object.values(RPC_CODES)).size).toBe(ERROR_CODES.length);
