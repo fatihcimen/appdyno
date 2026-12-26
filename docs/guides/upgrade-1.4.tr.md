@@ -1,8 +1,10 @@
-# 1.3'ten 1.4'e geçiş
+# 1.3'ten 1.4'e geçiş: kapının çıkış kodu ve yeni sorular
 
 [English](upgrade-1.4.md)
 
-1.4.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.3 ile kurulmuş bir düzenin karşılaşabileceği şeyler şunlardır: kapının 3 ile çıkışı, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalog. Bu sayfa, karşılaşacağınız sırayla, her birini anlatır.
+Sürüm 1.4.0 hiçbir şeyin adını değiştirmez. 1.3 ile kurulmuş bir düzenin karşılaşabilecekleri, sırasıyla burada.
+
+28 araç adlarını, komutlarını ve argümanlarını korur, yeni olan hiçbir şey zorunlu değildir. Farklı olan, kapının 3 ile çıkışı, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalogdur.
 
 ## Kısaca
 

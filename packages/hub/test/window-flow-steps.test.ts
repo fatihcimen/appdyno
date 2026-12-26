@@ -248,7 +248,10 @@ describe("a window's flow, in a person's words", () => {
       const copied = t.told.find((m) => m.op === 'copyText');
       // no repository holds it: named by its own folder, quoted as a shell reads it
       expect(copied?.text).toBe("npx -y appdyno test 'a b.flow' --artifacts report");
-      const ci = readFileSync(join(import.meta.dirname, '../../../docs/guides/flows-ci.md'), 'utf8');
+      const ci = readFileSync(
+        join(import.meta.dirname, '../../../docs/guides/flows-ci.md'),
+        'utf8',
+      );
       expect(ci).toContain('npx -y appdyno test flows/ --device emulator-5554 --artifacts report');
       expect(t.toasts().at(-1)?.text).toBe('Copied');
     });

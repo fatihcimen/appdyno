@@ -1,8 +1,14 @@
-# 1.4'ten 1.5'e geçiş
+# 1.4'ten 1.5'e geçiş: erişilebilirlik bulguları nasıl sayılır
 
 [English](upgrade-1.5.md)
 
-1.5 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri, erişilebilirliğin nasıl değerlendirildiğindedir: bir flow'un `audit` adımı WCAG'e göre değerlendirilen bulguları sayar, 1.5.1'in yalnızca kesin başarısızlıkları saydığı yerde 1.5.2'den başlayarak her birini, ve bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır. Bir tane daha var: sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama, dışa aktarılan dosyasından okunur. Bu sayfa her birini anlatır.
+Sürüm 1.5 hiçbir şeyin adını değiştirmez. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri burada, çoğu erişilebilirliğin değerlendirilmesinde.
+
+28 araç adlarını, komutlarını ve argümanlarını korur, yeni olan hiçbir şey zorunlu değildir. Üç şey farklıdır:
+
+- Bir flow'un `audit` adımı WCAG'e göre değerlendirilen bulguları sayar. 1.5.1 yalnızca kesin başarısızlıkları sayıyordu, 1.5.2'den beri her bulgu sayılır.
+- Bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır.
+- Sizin çalıştırdığınız bir proxy uygulaması üzerinden yapılan yakalama, dışa aktarılan dosyasından okunur.
 
 ## Kısaca
 

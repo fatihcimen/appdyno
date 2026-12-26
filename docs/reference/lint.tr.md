@@ -2,8 +2,9 @@
 
 [English](lint.md)
 
-Kodun typescript-eslint'in tipe dayalı kurallarını, bir kuralın bir seçim bıraktığı yerde nasıl karşıladığı. [CONTRIBUTING](../../CONTRIBUTING.tr.md)
-lint'in nasıl çalıştığını ve bir kuralın bir satır için ne zaman kapatılabileceğini söyler.
+Kod, typescript-eslint'in tipe dayalı kurallarını, kuralın seçim bıraktığı yerlerde nasıl karşılar.
+
+[CONTRIBUTING](../../CONTRIBUTING.tr.md) lint'in nasıl çalıştığını ve bir kuralın bir satır için ne zaman kapatılabileceğini söyler.
 
 - Bir `!`, derleyicinin izleyebildiği şeye yerini bırakır: bir index yerine bir destructuring ya da girdiler üzerinde bir döngü, `has` sonra
   `get!` yerine tek bir `get` ve bir kontrol, bir `if`'in daralttığı değerin bir `const`'ta tutulması. Kodun tiplerin bilemediğini bildiği yerde

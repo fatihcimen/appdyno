@@ -2,8 +2,9 @@
 
 [Türkçe](lint.tr.md)
 
-How the code meets typescript-eslint's type-checked rules where a rule leaves a choice. [CONTRIBUTING](../../CONTRIBUTING.md)
-says how the lint runs, and when a rule may be turned off for a line.
+How the code meets typescript-eslint's type-checked rules where a rule leaves a choice.
+
+[CONTRIBUTING](../../CONTRIBUTING.md) says how the lint runs, and when a rule may be turned off for a line.
 
 - A `!` gives way to what the compiler can follow: a destructuring or a loop over entries in place of an index, one
   `get` and a check in place of `has` then `get!`, a value an `if` narrowed held in a `const`. Where the code knows what

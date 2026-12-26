@@ -1,15 +1,17 @@
-# Host ↔ agent protocol (v2)
+# The protocol between the Mac and a device's agent (v2)
 
 [Türkçe](protocol.tr.md)
 
-The host library talks to an on-device agent over one byte stream: on Android an abstract unix socket
-of the agent opened through the adb server (`localabstract:<name>`), on iOS a TCP connection
-(simulator loopback, a usbmux connection to a phone on its cable, or a tunnel to one paired for Wi-Fi). The source of truth for message shapes is
-`packages/protocol/src/messages.ts`, with the screen's tree in `tree.ts` and an audit's findings in `audit.ts`. The host parses a request's params by it, so a default there is what goes on
-the wire and an agent has none of its own: a value missing is `INVALID_ARGUMENT`. `packages/protocol/fixtures` has
-every request, result and error as canonical JSON, which the protocol's tests hold to the schemas and the Android
-agent's and the iOS runner's tests read through their own code; `packages/protocol/test/native.test.ts` compares the
-error codes, node flags and version the three of them write down.
+For whoever changes the host or an agent: the bytes between them, method by method.
+
+The host library talks to an on-device agent over one byte stream:
+
+- on Android, an abstract unix socket of the agent, opened through the adb server (`localabstract:<name>`)
+- on iOS, a TCP connection: a simulator's loopback, a usbmux connection to a phone on its cable, or a tunnel to one paired for Wi-Fi
+
+The source of truth for message shapes is `packages/protocol/src/messages.ts`, with the screen's tree in `tree.ts` and an audit's findings in `audit.ts`. The host parses a request's params by it. So a default there is what goes on the wire, and an agent has none of its own: a value missing is `INVALID_ARGUMENT`.
+
+`packages/protocol/fixtures` has every request, result and error as canonical JSON. The protocol's tests hold it to the schemas, and the Android agent's and the iOS runner's tests read it through their own code. `packages/protocol/test/native.test.ts` compares the error codes, node flags and version the three of them write down.
 
 ## Frames
 

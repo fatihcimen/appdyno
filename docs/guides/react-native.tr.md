@@ -2,7 +2,7 @@
 
 [English](react-native.md)
 
-iOS ve Android'deki bir React Native uygulamasını testID'leriyle kullanın, JavaScript konsolunu okuyun, yeniden yükleyin ve yaptığınızı test olarak saklayın.
+iOS ve Android'deki bir React Native uygulamasını testID'leriyle kullanın, JavaScript konsolunu okuyun, yeniden yükleyin, yaptığınızı test olarak saklayın.
 
 Bir cihaz (en hızlısı [iOS simulator'ı](ios-simulator.tr.md) ya da [Android emulator'ı](android-emulator.tr.md)) ve üzerinde kurulu uygulamanız gerekir. Ekranı okumak, dokunmak ve flow'lar her build'de çalışır. Konsol, yeniden yükleme ve dev menu için bir debug build ve bu Mac'te çalışan Metro gerekir.
 

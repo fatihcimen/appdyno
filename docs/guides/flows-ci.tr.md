@@ -2,7 +2,7 @@
 
 [English](flows-ci.md)
 
-Ajanınızın kaydettiği flow'ları her pull request'te bir Android emulator'ında ya da iOS simulator'ında çalıştırın, neyin başarısız olduğunu tek raporda okuyun.
+Ajanınızın kaydettiği flow'ları her pull request'te bir Android emulator'ında ya da iOS simulator'ında çalıştırın, sonucu tek raporda okuyun.
 
 Önce kendi makinenizde geçen bir flow gerekir: nasıl kaydedileceğini [Flow'lar](flows.tr.md) anlatır. Onu uygulamanın deposunda, örneğin `flows/` içinde tutun.
 

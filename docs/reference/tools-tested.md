@@ -1,14 +1,16 @@
-# How the tools were tested
+# How the tools were tested: devices, OS versions and what each run showed
 
 [Türkçe](tools-tested.tr.md)
 
-What [the tools](tools.md) were run on, and what each run showed. The device suites are in `device-tests/`, and [CI and releases](ci.md) says how to run them. The _fixture_ is appdyno's own test app, `dev.appdyno.fixture`. A _host load_ is the Mac's 1-minute load average, on as many cores as each run says.
+What [the tools](tools.md) were run on, and what each run showed.
+
+The device suites are in `device-tests/`, and [The checks](ci.md) says how to run them. The _fixture_ is appdyno's own test app, `dev.appdyno.fixture`. A _host load_ is the Mac's 1-minute load average, on as many cores as each run says.
 
 ## Tested versions
 
-Each device, OS and Xcode that a run on this page names whole, newest first. The simulator smoke of [CI and releases](ci.md) writes the same four columns at the top of its `device-summary.md`, which each release holds as a file: a row there that is not here names a pair that only the smoke's suites ran on. The smoke ran 18 cases in its rows of 2026-11-16; from 1.3.0 it runs 21, the keys with a modifier among them, and no run of the 21 on GitHub's runner is recorded yet.
+Each device, OS and Xcode that a run on this page names whole, newest first. The simulator smoke of [The checks](ci.md) writes the same four columns at the top of its `device-summary.md`, which each release holds as a file: a row there that is not here names a pair that only the smoke's suites ran on. The smoke ran 18 cases in its rows of 2026-11-16; from 1.3.0 it ran 21, the keys with a modifier among them, and since 1.6.0 it runs 20. No run of either on GitHub's runner is recorded here yet.
 
-On Linux the device suites are the Android smoke alone, in each run of CI, on GitHub's Ubuntu 24.04 runner with an API 34 emulator under KVM that has none of Google's apps: `android.test.ts` whole, `keys.test.ts` but its Spotlight case, `flows-ci.test.ts` and `run-report.test.ts`, as [CI and releases](ci.md) says. Its `device-summary.md` has the same four columns. Every other device suite, and every measure, is run on a Mac.
+On Linux the device suites are the Android smoke alone, in each run of CI, on GitHub's Ubuntu 24.04 runner with an API 34 emulator under KVM that has none of Google's apps: `android.test.ts` whole, `keys.test.ts` but its Spotlight case, `flows-ci.test.ts` and `run-report.test.ts`, as [The checks](ci.md) says. Its `device-summary.md` has the same four columns. Every other device suite, and every measure, is run on a Mac.
 
 | device                                 | OS                                      | Xcode         | date       | what ran                                                                                                                                                                                                                                                          |
 | -------------------------------------- | --------------------------------------- | ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -533,4 +535,4 @@ What these runs left failing or unexplained, each as it was seen:
 
 On 2026-12-02, on an M1 Pro, an iPhone 17 Pro simulator on iOS 27.2 and a Pixel 6 emulator on API 37 were each driven for 30 minutes through the library and for 20 minutes through one MCP server. The library made 1,382 calls on the simulator and 2,784 on the emulator, and the server 1,264 and 2,097: every call was answered.
 
-The iOS runner stayed at 345 MB and the Android agent at 48 to 56 MB from start to end, and nothing was left running after either session closed. The release sweep judges memory growth and late-against-early latency for each call, and fails a run that grows or slows: [CI and releases](ci.md).
+The iOS runner stayed at 345 MB and the Android agent at 48 to 56 MB from start to end, and nothing was left running after either session closed. The release sweep judges memory growth and late-against-early latency for each call, and fails a run that grows or slows: [The checks](ci.md).

@@ -2,7 +2,7 @@
 
 [English](flutter.md)
 
-iOS ve Android'deki bir Flutter uygulamasını hiç değiştirmeden kullanın, bir öğeyi hangi widget'ın ve satırın çizdiğini görün, yaptığınızı test olarak saklayın.
+iOS ve Android'deki bir Flutter uygulamasını değiştirmeden kullanın, bir öğeyi hangi widget'ın çizdiğini görün, yaptığınızı test olarak saklayın.
 
 Her build okunur, kullanılır ve test edilir: bir Flutter uygulamasının semantics'i platformun erişilebilirlik ağacındadır. Debug build widget'larını da verir.
 

@@ -244,6 +244,25 @@ describe('a page', () => {
     }
   });
 
+  it('of the docs opens with a title of its own and a line a search can show', () => {
+    // the site takes the first paragraph as the page's description, and a result cuts it at some 155 characters
+    const ofDocs = pages.filter((p) => p.startsWith('docs/') && !p.startsWith('docs/examples/'));
+    const opens = ofDocs.map((p) => {
+      const [title, , first] = read(p).split('\n\n');
+      return {
+        page: p,
+        title: (title ?? '').replace(/^# /, ''),
+        first: (first ?? '').replace(/\[([^\]]*)\]\([^)]*\)|[`*]/g, '$1').replace(/\n/g, ' '),
+      };
+    });
+    expect(opens.length).toBeGreaterThan(80);
+    expect(opens.filter((o) => !/^[\p{L}"]/u.test(o.first) || o.first.length > 155)).toEqual([]);
+    const titles = opens.map((o) => o.title);
+    expect(titles.filter((name, i) => !name.includes(' ') || titles.indexOf(name) !== i)).toEqual(
+      [],
+    );
+  });
+
   for (const [en, tr] of pairs)
     it(`says in ${tr} what ${en} says`, () => {
       const [a, b] = [partsOf(pairedOf(en)), partsOf(pairedOf(tr))];
