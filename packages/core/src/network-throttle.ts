@@ -59,7 +59,7 @@ export function throttleOf(value: string): NetworkThrottle | undefined {
     given[name] = number;
   }
   if ((given.loss ?? 0) > 100 || (given.delayMs ?? 0) > MAX_DELAY_MS) throw wrong();
-  const delay = given.delayMs ?? 0;
+  const delay = Math.round(given.delayMs ?? 0);
   return {
     delayMs: [delay, delay],
     down: given.down ?? 0,
