@@ -1,5 +1,6 @@
 // The stream's numbers, which stand in no pane of their own: what the capsule's click shows, from this process each second.
 #import "Inspector.h"
+#import "Readings.h"
 #import "Window.h"
 #import "Words.h"
 

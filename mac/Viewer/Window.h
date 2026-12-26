@@ -187,24 +187,6 @@ NSString *_Nullable MVMeasuringWords(NSString *_Nullable line, double *part);
 /// The system's rounded face, for numbers, each digit as wide as another.
 NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight);
 
-/// A measure's last readings: a baseline, a line at `usual`, its readings, and a mark where a stutter fell.
-@interface MVSpark : NSView
-/// From its first readings it takes the whole width.
-@property(nonatomic) BOOL fills;
-/// It stands even while nothing has moved: a row that came and went would move all under it.
-@property(nonatomic) BOOL stays;
-@property(nonatomic) double usual;
-/// How many readings it holds: a minute's, unless told.
-@property(nonatomic) int capacity;
-@property(nonatomic, nullable) NSColor *color;
-/// A soft fall of its colour under the line, and a mark at its end.
-@property(nonatomic) BOOL glows;
-- (void)add:(double)value;
-/// The second to come holds a stutter, or does not.
-- (void)mark;
-- (void)pass;
-@end
-
 static const double MVHudWidth = 188;
 
 /// The live numbers beside the device, as glass cards; a `perf` message each second fills them.

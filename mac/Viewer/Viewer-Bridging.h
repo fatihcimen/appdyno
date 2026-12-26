@@ -18,6 +18,7 @@
 #import "NetworkPane.h"
 #import "NetworkScope.h"
 #import "Place.h"
+#import "Readings.h"
 #import "Recent.h"
 #import "RowCopy.h"
 #import "RunPage.h"
