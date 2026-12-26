@@ -74,6 +74,24 @@ export function textSent(req: IncomingMessage, res: ServerResponse, sent: Sent |
 }
 
 /**
+ * The rest of a body no server gets, read and let go before a rule's own answer: an answer that closes the connection
+ * while the app still sends is one the app may never hear. An app that waits for its answer first gets it in `WAIT_MS`.
+ */
+export const letGo = (req: IncomingMessage) =>
+  new Promise<void>((resolve) => {
+    if (req.readableEnded || req.destroyed) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(clock);
+      resolve();
+    };
+    const clock = setTimeout(done, WAIT_MS);
+    req.once('end', done).once('close', done).resume();
+  });
+
+/**
  * A request's body as it goes to its server: what was read of it first, then the rest as it comes. `passed` takes what
  * is kept of it, to the most one is, and `sized` is told how much has gone.
  */

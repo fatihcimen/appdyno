@@ -82,6 +82,7 @@
 
 ### Fixed
 
+- An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
 - `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.
 - A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.

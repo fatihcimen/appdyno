@@ -15,7 +15,7 @@ import { answered, failBefore } from './answer.js';
 import { requestSet, setHeaders } from './change.js';
 import { holding, holds, wentWith } from './hold.js';
 import { DOWN, Link } from './link.js';
-import { forward, lengthOf, readSent, textSent } from './sent.js';
+import { forward, lengthOf, letGo, readSent, textSent } from './sent.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
 import {
@@ -297,6 +297,7 @@ export async function exchange(
       end(`the rule's file is not there: ${String(rule.bodyFile)}`);
       return;
     }
+    await letGo(req);
     answerWith(rule.status, { ...rule.headers, 'Content-Length': String(text.length) });
     if (text.length > 0) await pass(text);
     return res.end(() => end());
