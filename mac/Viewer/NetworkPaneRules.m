@@ -116,6 +116,8 @@
 
 /// The requests the rule open would take, each with a bar at its start; none, no bars.
 - (void)mark:(nullable NSSet<NSString *> *)keys {
+  // before the parent has said what the rule takes, there are no requests to mark and the form is open all the same
+  [self formOpens:_rules.editing];
   if (keys == _list.taken || [keys isEqual:_list.taken]) return;
   _list.taken = keys;
   if (!keys) _takenShown = nil;
