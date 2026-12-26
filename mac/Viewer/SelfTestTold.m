@@ -2,6 +2,7 @@
 // kind, an empty list, or a number that no one can have measured. A phone, a file or an older parent may send any of
 // them, and none may stop the app.
 #import "SelfTestTold.h"
+#import "AuditPane.h"
 #import "DataPane.h"
 #import "FlowPane.h"
 #import "Inspector.h"
@@ -184,6 +185,87 @@ static void checkPerf(void) {
   MVCheck(@"performance: and what it is told after them shows as ever", [[pane shownFor:@"memoryMb"] isEqual:@"212 MB"] && [pane.lastResult containsString:@"412 ms"], [@[[pane shownFor:@"memoryMb"], pane.lastResult] componentsJoinedByString:@"|"]);
 }
 
+static void checkAudit(void) {
+  MVAuditPane *pane = [[MVAuditPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 900)];
+  NSDictionary *finding = @{@"id": @"f1",
+                            @"class": @"wcag",
+                            @"outcome": @"failed",
+                            @"confidence": @"certain",
+                            @"criteria": @[@"1.4.3"],
+                            @"advisory": @[@"1.4.6"],
+                            @"message": @"contrast 2.1:1 where 4.5:1 is asked",
+                            @"shown": @"contrast 2.1:1, 4.5:1 is the least",
+                            @"rule": @"text-contrast",
+                            @"guidance": @"touch targets of 44 points",
+                            @"label": @"Continue",
+                            @"baseline": @"new",
+                            @"verdict": @"new",
+                            @"count": @3,
+                            @"key": @"continue_button",
+                            @"fix": @"a darker ink",
+                            @"rect": @{@"x": @0.1, @"y": @0.2, @"w": @0.3, @"h": @0.05}};
+  NSDictionary *names = @{@"1.4.3": @"Contrast (Minimum)"};
+  NSDictionary *done = @{@"op": @"audit",
+                         @"state": @"done",
+                         @"standard": @"wcag22-aa",
+                         @"names": names,
+                         @"issues": @[finding, finding],
+                         @"counts": @{@"failed": @5, @"person": @2, @"tested": @14, @"criteria": @55, @"fresh": @1},
+                         @"summary": @"WCAG 2.2 AA",
+                         @"at": @1790000000000,
+                         @"untested": @[@"1.4.6"],
+                         @"was": @[@{@"id": @"w1",
+                                     @"label": @"Back",
+                                     @"verdict": @"fixed",
+                                     @"criteria": @[@"1.4.3"],
+                                     @"message": @"contrast 2:1"}],
+                         @"baselineFile": @"/p/a.json",
+                         @"baselineNote": @"waivers run out",
+                         @"baselineWhy": @"it is not JSON",
+                         @"truncated": @YES};
+  void (^tell)(NSDictionary *) = ^(NSDictionary *message) {
+    [pane show:message];
+    for (MVRow *row in pane.rows)
+      if (row.key) [pane choose:row.key];
+    [pane choose:nil];
+  };
+  NSMutableDictionary *moving = [done mutableCopy];
+  moving[@"state"] = @"moving";
+  tellWrong(@"audit", pane, @[done, moving, @{@"op": @"audit", @"state": @"failed", @"why": @"no tree"}], tell);
+  NSDictionary *swept = @{@"op": @"answer",
+                          @"sweep": @"done",
+                          @"ok": @YES,
+                          @"stopped": @YES,
+                          @"truncated": @YES,
+                          @"names": names,
+                          @"ran": @[@{@"setting": @"text 2.0", @"outcome": @"checked", @"why": @"bold_text is on already"}],
+                          @"notRestored": @[@"text_size (was default): it reads 2.0"],
+                          @"issues": @[@{@"id": @"s1",
+                                         @"variant": @"text 2.0",
+                                         @"label": @"Pay",
+                                         @"criteria": @[@"1.4.3"]}]};
+  NSArray *answers = @[
+    @{@"op": @"answer", @"sweep": @"running"},
+    @{@"op": @"answer", @"line": @"Text 2.0: not set, bold_text is on already"},
+    swept,
+    @{@"op": @"answer",
+      @"restore": @YES,
+      @"ok": @YES,
+      @"text": @"restored text_size: 1.0; bold_text: off",
+      @"hint": @"look again"},
+    @{@"op": @"answer",
+      @"baselinePreview": @{@"ok": @NO, @"text": @"nothing checked yet"}},
+    @{@"op": @"answer",
+      @"baselineWrite": @YES,
+      @"ok": @NO,
+      @"text": @"refused",
+      @"hint": @"choose another"},
+  ];
+  tellWrong(@"audit, what an act came to", pane, answers, tell);
+  [pane show:done];
+  MVCheck(@"audit: and what it is told after them shows as ever", [pane.rows[1].title isEqual:@"“Continue”"], pane.rows[1].title);
+}
+
 /// What more than one pane says by one function: a null, or a list where a word belongs, threw in each of them.
 static void checkShared(void) {
   NSMutableArray<NSString *> *threw = [NSMutableArray array];
@@ -223,4 +305,5 @@ void MVCheckTold(void) {
   checkShared();
   checkData();
   checkPerf();
+  checkAudit();
 }
