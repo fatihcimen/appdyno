@@ -156,6 +156,42 @@ describe('flows', () => {
       expect(lines.join('\n')).toContain('ok   d-good.flow');
     });
 
+    it('puts the build named on the device before its files, and refuses what is no build before any runs', async () => {
+      const tests = mkdtempSync(join(dir, 'tests-'));
+      writeFileSync(join(tests, 'a.flow'), 'app dev.app\nlaunch\n');
+      const apk = join(dir, 'flows', 'app.apk');
+      mkdirSync(dirname(apk), { recursive: true });
+      writeFileSync(apk, '');
+      Object.assign(device.apps, {
+        install: (path: string) => {
+          device.calls.push({ name: 'install', args: [path] });
+          return Promise.resolve([]);
+        },
+      });
+      const run = (...install: string[]) =>
+        flowsFor(context()).test({
+          files: flowFiles(ANYWHERE, [tests]),
+          devices: [],
+          install,
+          artifacts: join(dir, 'artifacts'),
+          junit: join(dir, 'artifacts', 'junit.xml'),
+        });
+      // a folder is what manage_app install answers with the builds in it, and installs none
+      for (const no of [tests, join(tests, 'a.flow')])
+        expect(await refusal(run(no))).toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(await refusal(run(apk, apk))).toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(device.calls).toEqual([]);
+
+      expect((await run(apk)).suites[0]?.cases).toMatchObject([
+        { name: 'a.flow', failure: undefined },
+      ]);
+      const did = device.calls.map((c) => c.name);
+      expect(did.indexOf('install')).toBeLessThan(did.indexOf('launch'));
+      expect(device.calls.filter((c) => c.name === 'install')).toEqual([
+        { name: 'install', args: [apk] },
+      ]);
+    });
+
     it("says a failed step's hint under its FAIL line, as an agent is told it", async () => {
       const tests = mkdtempSync(join(dir, 'tests-'));
       // a device with no way to see the app's requests refuses a mock, saying which has one
