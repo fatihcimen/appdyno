@@ -35,20 +35,23 @@ enum DataRow {
   }
 }
 
-/// A file or a folder of the app's data, as the parent lists it.
+/// A file or a folder of the app's data, as the parent lists it. Its path stays the system's own string: as a Swift one
+/// it was compared letter by letter, 9 ms for 2,000 files, and two spellings of one accent, which are two folders on
+/// Android, were one.
 private struct DataEntry {
-  let path, size: String
+  let path: NSString
+  let size: String
   /// How many files a folder holds; nil for a file.
   let files: Int?
 
   init?(_ told: Told) {
     guard let path = told.words("path") else { return nil }
-    self.path = path
+    self.path = path as NSString
     size = told.words("size") ?? ""
     files = told.flag("folder") == true ? told.count("files") : nil
   }
 
-  var folder: String { (path as NSString).deletingLastPathComponent }
+  var folder: NSString { path.deletingLastPathComponent as NSString }
 
   /// A folder by what its files come to, a folder of nothing said to be empty: it said 0 B, 0 files.
   private var says: String {
@@ -58,9 +61,9 @@ private struct DataEntry {
   }
 
   @MainActor var row: MVOutlineRow {
-    let name = (path as NSString).lastPathComponent
-    let row = MVOutlineRow(keyed: "f:\(path)", title: name, detail: says, symbol: files == nil ? "doc" : "folder")
-    row.help = path
+    let key = "f:".appending(path as String), symbol = files == nil ? "doc" : "folder"
+    let row = MVOutlineRow(keyed: key, title: path.lastPathComponent, detail: says, symbol: symbol)
+    row.help = path as String
     return row
   }
 }
@@ -70,7 +73,7 @@ struct DataFiles {
   /// Its container is on this Mac, for Finder to show.
   let reveals: Bool
   private let entries: [DataEntry]
-  private let folders: Set<String>
+  private let folders: Set<NSString>
 
   init(_ told: Told) {
     reveals = told.flag("reveal") == true
@@ -78,13 +81,13 @@ struct DataFiles {
     folders = Set(entries.filter { $0.files != nil }.map(\.path))
   }
 
-  func isFolder(_ path: String) -> Bool { folders.contains(path) }
-  func has(_ path: String) -> Bool { entries.contains { $0.path == path } }
+  func isFolder(_ path: String) -> Bool { folders.contains(path as NSString) }
+  func has(_ path: String) -> Bool { entries.contains { $0.path.isEqual(to: path) } }
 
   /// Each under the folder it stands in, as the parent lists them, wherever that folder came in the list; one of a
   /// folder it does not list at the top.
   @MainActor var rows: [MVOutlineRow] {
-    var under: [String: [MVOutlineRow]] = [:], opened: [(path: String, row: MVOutlineRow)] = []
+    var under: [NSString: [MVOutlineRow]] = [:], opened: [(path: NSString, row: MVOutlineRow)] = []
     for entry in entries {
       let folder = entry.folder, row = entry.row
       under[folder != entry.path && folders.contains(folder) ? folder : "", default: []].append(row)
