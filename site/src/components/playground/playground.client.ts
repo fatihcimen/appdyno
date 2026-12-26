@@ -1,5 +1,6 @@
 import { ENDS } from '../../verdict.ts';
-import type { Job, Line, Step } from './jobs.ts';
+import { BROKE, HOP } from '../mascot/signals.ts';
+import { TOUCH, partsOf, type Job, type Line, type Step } from './jobs.ts';
 
 /**
  * Plays a job of the playground: each step writes its lines, moves the phone, and marks where the story is. A job
@@ -30,15 +31,19 @@ if (data && panel) {
   const prompt = $('[data-prompt-bar]');
   const verdict = $('#verdict');
   const why = $('[data-why]');
+  const now = $('[data-now]');
+  const end = $('[data-end]');
   const play = $<HTMLButtonElement>('[data-play]');
   const stepButton = $<HTMLButtonElement>('[data-step]');
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tabs] [role=tab]')];
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   let job = jobs[0] as Job;
   let at = 0;
   let playing = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** What the app answers to the touch now on its screen, until it has. */
+  let answer: (() => void) | undefined;
+  let answering: ReturnType<typeof setTimeout> | undefined;
 
   const setVerdict = (state: string) => {
     // the page's own data names the state, and only a state it draws goes into a link
@@ -70,15 +75,23 @@ if (data && panel) {
     for (const el of phone?.querySelectorAll('[data-count]') ?? []) el.textContent = String(count);
   };
 
-  const touch = (words: string) => {
+  const untouch = () => {
     for (const el of phone?.querySelectorAll('[data-touched]') ?? [])
       el.removeAttribute('data-touched');
+  };
+  const touch = (words: string) => {
+    untouch();
     const at = [...(phone?.querySelectorAll<HTMLElement>('[data-tap]') ?? [])].find(
       (el) => el.dataset['tap'] === words && el.offsetParent !== null,
     );
-    if (!at) return;
-    at.dataset['touched'] = '';
-    setTimeout(() => at.removeAttribute('data-touched'), still.matches ? 900 : 500);
+    if (at) at.dataset['touched'] = '';
+  };
+  /** The touch's answer at once, where the next step will not wait for it. */
+  const settle = () => {
+    clearTimeout(answering);
+    const now = answer;
+    answer = undefined;
+    now?.();
   };
 
   // a stage this job never takes is struck out; one passed is ticked; the one the last step was in is current
@@ -95,18 +108,35 @@ if (data && panel) {
     }
   };
 
-  const apply = (step: Step) => {
-    if (step.screen && phone) phone.dataset['screen'] = step.screen;
-    if (step.count !== undefined) counts(step.count);
-    if (step.tap) touch(step.tap);
-    if (step.banner !== undefined) phone?.toggleAttribute('data-banner-on', step.banner);
-    if (step.flag !== undefined) phone?.toggleAttribute('data-flagged', step.flag);
+  const write = (lines: Line[]) => {
     // what was asked stands over the log already: asking it lights it
-    for (const line of step.lines ?? [])
+    for (const line of lines)
       if (line.kind === 'ask') prompt?.setAttribute('data-sent', '');
       else log?.append(lineOf(line));
     // the log follows its last line inside itself, never moving the page
     if (log) log.scrollTop = log.scrollHeight;
+    // and over the phone, where the log is out of sight, its last line stands alone
+    const last = lines.findLast((line) => line.kind !== 'ask');
+    if (last) now?.replaceChildren(lineOf(last));
+  };
+
+  const apply = (step: Step) => {
+    const { before, after } = partsOf(step);
+    write(before);
+    const come = () => {
+      untouch();
+      if (step.screen && phone) phone.dataset['screen'] = step.screen;
+      if (step.count !== undefined) counts(step.count);
+      if (step.banner !== undefined) phone?.toggleAttribute('data-banner-on', step.banner);
+      if (step.flag !== undefined) phone?.toggleAttribute('data-flagged', step.flag);
+      write(after);
+      if (step.screen === 'quit') document.dispatchEvent(new CustomEvent(BROKE));
+    };
+    if (!step.tap) return come();
+    // the finger is seen on the screen it touches, and then the app answers
+    touch(step.tap);
+    answer = come;
+    answering = setTimeout(settle, TOUCH);
   };
 
   const showPlay = () => {
@@ -121,20 +151,23 @@ if (data && panel) {
     playing = false;
     setVerdict(job.verdict);
     if (why) why.textContent = job.why;
+    end?.removeAttribute('hidden');
+    // it takes its room from the log, whose last line stays in sight
+    if (log) log.scrollTop = log.scrollHeight;
+    if (job.verdict === 'passed') document.dispatchEvent(new CustomEvent(HOP));
     const i = jobs.indexOf(job);
     const after = jobs[i + 1];
-    const next = $('[data-next]');
     const link = $<HTMLAnchorElement>('[data-next-link]');
-    if (next && link && after) {
-      link.hash = after.id;
-      link.textContent = `${nextWord}: ${after.name} →`;
-      next.hidden = false;
-    }
+    if (!link) return;
+    link.hidden = !after;
+    link.hash = after?.id ?? '';
+    link.textContent = `${nextWord}: ${after?.name ?? ''}`;
   };
 
   const advance = () => {
     const step = job.steps[at];
     if (!step) return;
+    settle();
     setVerdict('running');
     apply(step);
     at += 1;
@@ -159,8 +192,12 @@ if (data && panel) {
 
   const reset = () => {
     stop();
+    clearTimeout(answering);
+    answer = undefined;
+    untouch();
     at = 0;
-    if (log) log.replaceChildren();
+    log?.replaceChildren();
+    now?.replaceChildren();
     prompt?.removeAttribute('data-sent');
     if (phone) {
       phone.dataset['screen'] = job.start;
@@ -170,8 +207,7 @@ if (data && panel) {
     counts(0);
     setVerdict('idle');
     if (why) why.textContent = '';
-    const next = $('[data-next]');
-    if (next) next.hidden = true;
+    end?.setAttribute('hidden', '');
     mark();
     showPlay();
   };

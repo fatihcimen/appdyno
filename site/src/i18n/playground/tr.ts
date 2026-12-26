@@ -107,10 +107,10 @@ export const tr: PlaygroundWords = {
     },
     launch: {
       name: 'Soğuk açılış',
-      prompt: 'Soğuk açılışı ölç ve baseline’a karşı kapıdan geçir.',
+      prompt: 'Soğuk açılışı ölç ve baseline ile karşılaştır.',
       kept: 'üç soğuk açılış, tek bir çalıştırma olarak saklandı',
-      rule: 'kapı, bir tarafta 5 örnekten azıyla hiçbir şeye karar vermez',
-      why: 'Üç açılış, daha yavaş ya da değil demek için az; kapı tahmin etmek yerine bunu söylüyor.',
+      rule: 'iki taraftan birinde 5 örnekten az varsa karar verilmez',
+      why: 'Üç açılış, daha yavaş ya da değil demek için az; denetim de tahmin etmek yerine bunu söylüyor.',
     },
     network: {
       name: 'Ağ hatası',

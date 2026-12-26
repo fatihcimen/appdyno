@@ -105,7 +105,7 @@ export const en = {
     },
     launch: {
       name: 'Cold launch',
-      prompt: 'Measure the cold launch and gate it against the baseline.',
+      prompt: 'Measure the cold launch and compare it with the baseline.',
       kept: 'three cold launches, kept as one run',
       rule: 'the gate calls nothing under 5 samples a side',
       why: 'Three launches are too few to call it slower or not, and the gate says so rather than guess.',

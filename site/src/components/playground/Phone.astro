@@ -1,6 +1,7 @@
 ---
 import type { PlaygroundWords } from '../../i18n/playground/index.ts';
 import { CATALOG, DELIVER, FLOW, priceOf } from '../../shop.ts';
+import { GROUNDS, SHOP_ICON } from '../shop/icons.ts';
 import type { Screen } from './jobs.ts';
 
 interface Props {
@@ -35,7 +36,7 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="product">
-      <p class="tool"><span>{back(w.shop.title)}</span><b>{w.shop.cart} (<span data-count>0</span>)</b></p>
+      <p class="tool"><span>{back(w.shop.title)}</span><b data-tap="Cart (3)">{w.shop.cart} (<span data-count>0</span>)</b></p>
       <h4>{beans?.name}</h4>
       <div class="center">
         <p class="price">{priceOf(beans?.cents ?? 0)}</p>
@@ -76,7 +77,10 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
     </section>
 
     <section data-is="home" class="springboard">
-      <div class="icons">{Array.from({ length: 12 }, () => <span />)}</div>
+      <div class="icons">
+        {GROUNDS.map((ground) => <span style={`background:${ground}`} />)}
+        <span class="tile"><svg viewBox="0 0 24 24"><path d={SHOP_ICON}></path></svg></span>
+      </div>
       <p class="quit">{w.quit}</p>
     </section>
 
@@ -119,14 +123,14 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
 
 <style>
   .phone {
-    width: min(100%, 300px);
-    aspect-ratio: 300 / 620;
-    padding: 10px;
+    width: var(--w);
+    aspect-ratio: 300 / 610;
+    padding: 9px;
     border-radius: 46px;
-    background: var(--frame);
+    background: #12142b;
     box-shadow:
-      0 0 0 1px var(--line),
-      var(--shadow);
+      inset 0 0 0 2px #4a4f78,
+      0 28px 40px -22px rgb(10 12 30 / 55%);
   }
   .glass {
     position: relative;
@@ -241,14 +245,14 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
   .springboard {
     position: absolute;
     inset: 0;
-    background: linear-gradient(160deg, #2b3266, #11142a 70%);
+    background: linear-gradient(165deg, #4d63d9, #232a6b 60%, #14183f);
   }
   /* what a still picture of the home screen cannot say by itself: the app is gone */
   .quit {
     display: none;
     position: absolute;
-    top: 40px;
-    inset-inline: 12px;
+    top: 58%;
+    inset-inline: 14px;
     padding: 10px 12px;
     border-radius: 14px;
     background: rgb(255 255 255 / 92%);
@@ -262,14 +266,26 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
   }
   .icons {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px 14px;
-    padding: 64px 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 14px;
+    padding: 64px 18px;
   }
   .icons span {
     aspect-ratio: 1;
-    border-radius: 12px;
-    background: rgb(255 255 255 / 18%);
+    border-radius: 24%;
+  }
+  .icons .tile {
+    display: grid;
+    place-items: center;
+    background: #fff;
+    color: var(--app-tint);
+  }
+  .tile svg {
+    width: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
   }
   .splash {
     position: absolute;
@@ -341,10 +357,16 @@ const placed = /text="([^"]+)"/.exec(FLOW.at(-1) ?? '')?.[1];
   [data-banner-on] .banner {
     display: grid;
   }
-  /* a touch: a ring where the finger lands */
+  /* a touch: a ring where the finger lands, and what it presses darker */
   :global([data-touched]) {
-    outline: 3px solid color-mix(in srgb, var(--app-tint) 45%, transparent);
-    outline-offset: -1px;
-    border-radius: 10px;
+    outline: 3px solid var(--app-tint);
+    outline-offset: 1px;
+    border-radius: 9px;
+    filter: brightness(0.88);
+  }
+  /* on the white of a row, a brighter ring would not be seen on the button's own blue */
+  .buy:global([data-touched]) {
+    outline-color: var(--app-ink);
+    border-radius: 999px;
   }
 </style>

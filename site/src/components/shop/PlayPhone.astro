@@ -2,6 +2,7 @@
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { CATALOG, DELIVER, DISCOUNTS, priceOf } from '../../shop.ts';
 import Bag from './Bag.astro';
+import { GROUNDS, SHOP_ICON } from './icons.ts';
 
 interface Props {
   shop: HomeWords['shop'];
@@ -78,9 +79,9 @@ const goods = CATALOG;
 
       <div class="screen home" data-is="dead" tabindex="-1" hidden>
         <div class="icons">
-          {['#36b37e', '#ff9f1c', '#e5484d', '#8e8e98', '#0a84ff', '#f4c20d', '#5e5ce6'].map((ground) => <span aria-hidden="true" style={`background:${ground}`} />)}
+          {GROUNDS.map((ground) => <span aria-hidden="true" style={`background:${ground}`} />)}
           <button type="button" class="app" data-on="open" aria-label={shop.open}>
-            <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"></path></svg></span>
+            <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={SHOP_ICON}></path></svg></span>
             <span class="name">Shop</span>
           </button>
         </div>
