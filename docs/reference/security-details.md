@@ -222,6 +222,16 @@ The Mac app's card listens on one address and one port, only while a person has 
 - **What it keeps.** The trace, in the capture's folder, until `stop` reads and deletes it. With `bodies`, headers and text bodies, to 64 kB each. An answer and a HAR are cleaned of credentials.
 - **When it ends.** At `stop`, or at the session's end. If the server dies, the recording ends by itself after 11 minutes, and the next session's start on the phone deletes its folder.
 
+## A phone in the cloud
+
+BrowserStack and TestMu lend their own phones, over HTTPS at their addresses, to whoever has an account's keys: [the guide](../guides/cloud-phones.md).
+
+- **The keys.** A user name and an access key for each, read from the environment by the names each service gives them, sent to that service alone and written nowhere. An answer, a log, a report and an error show `•••` in their place. Whoever has them can use the account, so give them to a job as secrets.
+- **Who may use one.** A server that a model drives, only where the person who starts it gives `--allow-cloud`; `--locked` refuses it. `appdyno test` and a program take one by its name, which a person wrote. `--allow-devices` and `--allow-apps` hold there as anywhere, the build's id read before it is sent.
+- **What is sent.** The one file `manage_app install` or `appdyno test --install` names, said before it goes in a run and with its size after. It stays at the service for 30 days or more.
+- **What is seen.** The service films the session and keeps the film on its page. appdyno asks it to leave typed text out of its logs, which does not take it off the screen.
+- **When it ends.** As the work does, at a stop by a signal, after 4 minutes without a call, and by the service itself 5 minutes after a process that was killed.
+
 ## A CA on a device
 
 `set_device` `certificate` puts a CA on a simulator or an emulator. Whoever holds that CA's key can read and change what the apps that trust it send.

@@ -17,6 +17,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
+import { listOffered, NO_SESSION } from './cloud.js';
 import { passcodeMark } from './passcode.js';
 import type { Policy } from './policy.js';
 import type { ServerContext } from './context.js';
@@ -118,10 +119,11 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
   return [
     definePart({
       name: 'list_devices',
-      input: z.object({}).strict(),
+      input: z.object({ cloud: z.string().max(100).optional() }).strict(),
       output: DevicesOut,
       annotations: READ,
-      run: async () => {
+      run: async ({ cloud }) => {
+        if (cloud !== undefined) return listOffered(ctx, cloud);
         const pool = new Map(poolDevices().map((d) => [d.serial, d.platform]));
         const row = async (d: ListedDevice) => {
           const pooled = pool.get(d.serial);
@@ -203,7 +205,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         const h = must(s.device.hello, "the agent's hello");
         const screen = now ?? h.screen;
         return reply(
-          `${selected ? 'selected' : 'held'} ${serial === device ? device : `${device} (${serial})`}${as ? ` as ${as}` : ''}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, screen ${screen.w}x${screen.h}` +
+          `${selected ? 'selected' : 'held'} ${serial === device ? device : `${device} (${serial})`}${as ? ` as ${as}` : ''}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, ${s.device.cloud && !s.device.agentUp ? NO_SESSION : `screen ${screen.w}x${screen.h}`}` +
             `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.appId ? `; app ${s.appId}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}`,
           {
             ...info(s),

@@ -8,12 +8,12 @@ import { commandList, COMMANDS, helpFor, line, usage } from '../src/usage.js';
 describe('usage', () => {
   it('says a command as its table has it', () => {
     expect(line('mcp')).toBe(
-      'mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]',
+      'mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]',
     );
     expect(line('install')).toBe('install [--yes] [--dry-run] [--remove] [--check [--serial S]]');
     expect(line('ios build')).toBe('ios build [--no-fetch]');
     expect(line('test')).toBe(
-      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]',
+      'test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]',
     );
     expect(line('pool up')).toBe('pool up [--ios N] [--android N] [--from S]... [--force]');
     expect(line('bench')).toBe('bench --serial S [--n 50] [--out file] [--max-load N]');
@@ -149,7 +149,7 @@ describe('usage', () => {
 
   it('lists a short command beside what it does, a long one above it', () => {
     const list = commandList().split('\n');
-    expect(list).toContain('  devices          the connected devices');
+    expect(list).toContain('  version          which version this is');
     const ios = list.indexOf('  ios build [--no-fetch]');
     expect(list[ios + 1]).toMatch(/^ {19}fetch or build the iOS runners now/);
     const mcp = list.findIndex((l) => l.startsWith('  mcp '));

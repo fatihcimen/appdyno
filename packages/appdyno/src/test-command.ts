@@ -39,6 +39,7 @@ type Opens = (values: {
   'update-baselines'?: boolean;
   'min-samples'?: string;
   'no-passcode'?: boolean;
+  'allow-cloud'?: boolean;
 }) => ServerContext;
 
 /** The words as they were typed, a param's value left out: what a run's record says ran. */
@@ -293,6 +294,8 @@ export async function testCommand(
     ...(values['update-baselines'] && { 'update-baselines': true }),
     ...(values['min-samples'] !== undefined && { 'min-samples': values['min-samples'] }),
     ...(values['no-passcode'] && { 'no-passcode': true }),
+    // a phone of a device service is billed, and the person who runs this names each device themself
+    'allow-cloud': true,
   });
   // a recorder runs apart from this process: a Ctrl-C ends the session, which stops it and puts back what the run changed,
   // once: a second signal of the other kind does not start it again, and one of the same kind finds no listener
@@ -319,6 +322,7 @@ export async function testCommand(
     const { record } = await flowsFor(ctx).test({
       files,
       devices: values.device ?? [],
+      ...(values.install && { install: values.install }),
       artifacts,
       junit: values.junit ?? join(artifacts, 'junit.xml'),
       ...(values.sarif && { sarif: values.sarif }),

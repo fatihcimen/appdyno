@@ -257,6 +257,9 @@ importers:
       '@appdyno/driver-apple':
         specifier: workspace:*
         version: link:../driver-apple
+      '@appdyno/driver-cloud':
+        specifier: workspace:*
+        version: link:../driver-cloud
       '@appdyno/hub':
         specifier: workspace:*
         version: link:../hub
@@ -352,6 +355,15 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/driver-cloud:
+    dependencies:
+      '@appdyno/core':
+        specifier: workspace:*
+        version: link:../core
+      '@appdyno/protocol':
+        specifier: workspace:*
+        version: link:../protocol
 
   packages/flows:
     dependencies:

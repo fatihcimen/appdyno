@@ -74,9 +74,9 @@ Her kaydın biçimi aynıdır: aracın ne zaman kullanılacağı, girdileri, bir
 
 Önce bunu çağırın; bir cihaz yanıt vermediğinde de. Hiçbir şeye dokunmaz.
 
-| araç           | ne yapar                                                                                                                                                                                                                                                                     | girdiler   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `list_devices` | Bağlı telefonlar, simulator'lar ve emulator'lar: bu sunucunun hangilerini yönetebileceği, her birini kimin tuttuğu ve neyin engellediği; `selected` ile kullanılan cihaz: modeli, işletim sistemi sürümü, ekranı, ajan sürümü ve öndeki uygulama, bir iPhone'un hazırlığı da | `selected` |
+| araç           | ne yapar                                                                                                                                                                                                                                                                                                                                                                                                          | girdiler            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `list_devices` | Bağlı telefonlar, simulator'lar ve emulator'lar: bu sunucunun hangilerini yönetebileceği, her birini kimin tuttuğu ve neyin engellediği; `selected` ile kullanılan cihaz: modeli, işletim sistemi sürümü, ekranı, ajan sürümü ve öndeki uygulama, bir iPhone'un hazırlığı da; bir telefonun sözcükleri olan `cloud` ile, bunların yerine [BrowserStack'in ve TestMu'nun](../guides/cloud-phones.tr.md) sundukları | `selected`; `cloud` |
 
 ```json
 {}
@@ -773,11 +773,11 @@ Bir istemci her oturumda bütün araç listesini okur. `--toolsets` ya da ortam�
 appdyno mcp --toolsets core,network,perf
 ```
 
-Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 32.650 karakterdir.
+Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 32.723 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 11.469 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 11.542 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.744  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4.715  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 5.624  |

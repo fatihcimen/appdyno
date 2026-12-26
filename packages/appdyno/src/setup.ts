@@ -23,7 +23,7 @@ import {
   installTools,
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
-import { checkLine } from '@appdyno/ops';
+import { checkLine, offeredBy, offeredLines } from '@appdyno/ops';
 import { checkClients } from './client-check.js';
 import { COMMANDS, usage } from './usage.js';
 
@@ -116,7 +116,8 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
 
 /**
  * `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. A driver that
- * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1.
+ * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1. With `--cloud`,
+ * what the device services offer by those words instead.
  */
 export async function devicesCommand(
   args: string[],
@@ -124,6 +125,12 @@ export async function devicesCommand(
   err: (line: string) => void,
 ) {
   const { values } = parseArgs({ args, options: COMMANDS.devices.flags });
+  if (values.cloud !== undefined) {
+    const found = await offeredBy(providers, values.cloud);
+    // a terminal scrolls, and its search is a person's own: every one is said
+    for (const line of offeredLines(found, values.cloud, Infinity)) out(line);
+    return 0;
+  }
   const { listed: found, failed } = await listAll(providers);
   for (const { message, hint } of failed) {
     err(message);

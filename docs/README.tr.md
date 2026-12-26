@@ -20,6 +20,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Gerçek bir iPhone](guides/iphone.tr.md)                 | imzalama dahil, bir iPhone hazırlamak                              |
 | [Gerçek bir Android telefon](guides/android-phone.tr.md) | kabloyla ya da Wi-Fi üzerinden bir telefon hazırlamak              |
 | [Linux](guides/linux.tr.md)                              | bir Android emulator'ını Linux'tan kullanmak                       |
+| [Buluttaki telefonlar](guides/cloud-phones.tr.md)        | BrowserStack'in ya da TestMu'nun gerçek telefonlarında çalıştırmak |
 | [Güncellemek](guides/updating.tr.md)                     | son sürüme geçmek                                                  |
 
 ## Bir iş yapmak
@@ -96,6 +97,7 @@ Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../
 | sayfa                                                            | içindekiler                                                                          |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Mimari](architecture.tr.md)                                     | parçaların nasıl ve neden birleştiği                                                 |
+| [appdyno üzerinde çalışmak](reference/development.tr.md)         | linter'lar, cihaz suite'leri, boyutlar ve değişkenler                                |
 | [Denetimler](reference/ci.tr.md)                                 | hangi denetim ne zaman çalışır, cihaz suite'leri                                     |
 | [Sürüm çıkarmak](reference/release.tr.md)                        | bir sürümün adımları, kanıtı ve bir tag'in ne yaptığı                                |
 | [Araçların iç yapısı](reference/tools-internals.tr.md)           | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü                                |

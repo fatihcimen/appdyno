@@ -19,7 +19,7 @@ Everything in TypeScript lives in `packages/`. A package may import only what li
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/package-map.dark.svg">
-  <img src="images/package-map.svg" alt="The package map: appdyno on top; mcp, cli and hub above ops; ops above flows and perf; core and protocol at the bottom; the two drivers named only by the top package">
+  <img src="images/package-map.svg" alt="The package map: appdyno on top; mcp, cli and hub above ops; ops above flows and perf; core and protocol at the bottom; the three drivers named only by the top package">
 </picture>
 
 | package          | what it holds                                                                 |
@@ -28,6 +28,7 @@ Everything in TypeScript lives in `packages/`. A package may import only what li
 | `core`           | The `Device` port, reading a screen, the mirror session, state files.         |
 | `driver-android` | adb, the Android agent, Android's measures.                                   |
 | `driver-apple`   | Simulators and iPhones, the runner, the helpers, Apple's measures.            |
+| `driver-cloud`   | Phones of BrowserStack and TestMu, over WebDriver.                            |
 | `flows`          | The `.flow` format: parse, record, replay, export, import.                    |
 | `perf`           | Records of a measurement, the gate, the dashboard. No device.                 |
 | `ops`            | The tools. Each one is an `Op`: a name, a schema, a handler.                  |
@@ -42,7 +43,7 @@ Three decisions shape this.
 
 **A tool is written once.** An `Op` in `packages/ops` is a tool to an MCP client, a command on the command line, a step in a flow and a call in the library. So a fix reaches all four, and none of them can drift from the others.
 
-**Only the top package names a driver.** `ops` works against the `Device` port in `core`. `appdyno/src/providers.ts` is the one place that hands it the Android and Apple drivers. That keeps the two platforms from leaning on each other, and it is why a new platform is one package. [CONTRIBUTING](../CONTRIBUTING.md#a-new-platform) lists what else it touches.
+**Only the top package names a driver.** `ops` works against the `Device` port in `core`. `appdyno/src/providers.ts` is the one place that hands it the Android and Apple drivers. That keeps the two platforms from leaning on each other, and it is why a new platform is one package. [Working on appdyno](reference/development.md#a-new-platform) lists what else it touches.
 
 **One package ships.** `packages/appdyno/scripts/bundle.mjs` inlines the workspace and every dependency into `dist`, so an install needs no other package. Its three entry points, the command line, `appdyno` and `appdyno/device`, share what they have in common in chunks beside them, once. The desktop extension and the Mac app, which hosts we do not control load, carry the command line built whole in one file instead (`packages/appdyno/scripts/bundling.mjs`). The rest are `private`. You import across packages by name, and the rules below hold those imports to the map.
 

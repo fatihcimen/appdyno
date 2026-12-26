@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 734" width="960" height="734" role="img" aria-labelledby="title desc">
   <title id="title">The package map</title>
-  <desc id="desc">The published package appdyno sits on top and wires the rest. Under it are mcp, cli and hub, which import ops, the tools. ops imports flows and perf. All of them may import core and protocol. The two drivers, driver-android and driver-apple, are named only by the top package. Each driver talks to native code on the device, and core starts the window.</desc>
+  <desc id="desc">The published package appdyno sits on top and wires the rest. Under it are mcp, cli and hub, which import ops, the tools. ops imports flows and perf. All of them may import core and protocol. The three drivers, driver-android, driver-apple and driver-cloud, are named only by the top package. The first two talk to native code on the device, driver-cloud to the hub of a device service, and core starts the window.</desc>
   <style>
     svg { --ground: #0A0E2E; --card: #151B4A; --ink: #EEF0FF; --soft: #B9C3EA; --host: #7EA2FF; --device: #5FD0F7; --person: #FF7FD0; --host-band: #3F6BFF26; --device-band: #7A3DF033; }
     text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: var(--ink); }
@@ -93,6 +93,11 @@
     <text class="name" x="460" y="308">driver-apple</text>
     <text class="text" x="460" y="332">simulators and iPhones</text>
   </g>
+  <g data-package="driver-cloud" data-row="3">
+    <rect class="card s-d" x="444" y="384" width="188" height="72" rx="12"/>
+    <text class="name" x="460" y="414">driver-cloud</text>
+    <text class="text" x="460" y="438">a service’s phones</text>
+  </g>
 
   <g data-package="core" data-row="4">
     <rect class="card s-h" x="32" y="490" width="600" height="60" rx="12"/>
@@ -117,6 +122,7 @@
   <!-- wired at the top: a driver is reached by no one else -->
   <path class="line dash s-d" marker-end="url(#ad)" d="M538 132V164"/>
   <path class="line dash s-d" marker-end="url(#ad)" d="M435 132V314H442"/>
+  <path class="line dash s-d" marker-end="url(#ad)" d="M435 314V420H442"/>
 
   <!-- what runs elsewhere -->
   <rect class="band-d" x="700" y="60" width="236" height="566" rx="20"/>

@@ -26,6 +26,7 @@ import { REMEASURE } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import type { Policy } from '../policy.js';
 import type { Session } from '../session.js';
+import { isPainted } from '../report-write.js';
 import { readCondition } from '../conditions-change.js';
 import { conditions } from '../conditions-kept.js';
 import { JOURNEY_ITERATIONS } from './journey.js';
@@ -110,7 +111,7 @@ const READ: SettingName[] = ['locale', 'dark_mode', 'text_size', 'orientation', 
 
 /** A device as the record has it, its conditions read now: one a device cannot say is left out. */
 export async function deviceFacts(s: Session): Promise<RunRecord['devices'][number]> {
-  const { serial, platform: os, virtual, hello } = s.device;
+  const { serial, platform: os, virtual, hello, cloud } = s.device;
   const read: Record<string, string> = {};
   for (const name of READ) {
     const value = await readCondition(s, name).catch(() => undefined);
@@ -123,6 +124,7 @@ export async function deviceFacts(s: Session): Promise<RunRecord['devices'][numb
     os: hello ? osName(os, hello.osVersion) : os,
     ...(hello && { model: hello.model }),
     virtual,
+    ...(cloud?.session && { session: { service: cloud.service, ...cloud.session } }),
     conditions: read,
   };
 }
@@ -265,6 +267,7 @@ export const rerunOf = (
   file: string,
   serial: string | undefined,
   o: {
+    install?: string[];
     envFile?: string;
     params?: Record<string, string>;
     noSetup?: boolean;
@@ -287,6 +290,7 @@ export const rerunOf = (
       'test',
       file,
       ...(serial ? ['--device', serial] : []),
+      ...(o.install ?? []).flatMap((build) => ['--install', build]),
       ...(o.envFile ? ['--env-file', o.envFile] : []),
       ...(o.noSetup ? ['--no-setup'] : []),
       ...(o.noPasscode ? ['--no-passcode'] : []),
@@ -334,7 +338,7 @@ export function contentsOf(dir: string, cases: RunCase[], secretsListed: number)
     // a marked picture is painted as its plain one is
     painted: cases
       .flatMap((c) => c.attempts)
-      .flatMap(({ evidence: e }) => (e.shot?.endsWith('.png') ? [e.shot, e.shotMarked] : []))
+      .flatMap(({ evidence: e }) => (e.shot && isPainted(e.shot) ? [e.shot, e.shotMarked] : []))
       .filter(Boolean).length,
     videos: n('videos'),
     trees: n('trees'),

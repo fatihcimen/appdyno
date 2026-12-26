@@ -12,8 +12,8 @@ import { ok, grantAsInstalled, opsOn, SIM_FIXTURE } from './helpers.js';
  *
  *   (cd android && ./gradlew :fixture:assembleDebug :fixture:bundleDebug)
  *
- * and the simulator's as CONTRIBUTING says. An `.aab` needs bundletool on this Mac, as no one is asked here:
- * `appdyno tools install bundletool`. The fixture stays installed at the end.
+ * and the simulator's as docs/reference/development.md says. An `.aab` needs bundletool on this Mac, as no one is
+ * asked here: `appdyno tools install bundletool`. The fixture stays installed at the end.
  */
 const APP = 'dev.appdyno.fixture';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';

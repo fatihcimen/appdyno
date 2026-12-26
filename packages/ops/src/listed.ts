@@ -12,6 +12,7 @@ const SHARED: Record<string, string> = { device: 'serial', app: '', read: '', ov
 export const LISTED: Record<string, Record<string, string>> = {
   list_devices: {
     selected: 'only the one in use, with its OS',
+    cloud: 'BrowserStack, TestMu: pixel 16',
   },
   use_device: {
     device: 'serial; pool:ios, pool:android: a free one',

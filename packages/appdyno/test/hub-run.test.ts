@@ -262,12 +262,18 @@ describe('what a person can run from the hub', () => {
       '--artifacts',
       join(off, '..', 'appdyno-again'),
     ]);
+    // a run that put its build on the device puts it there again
+    const built = runIn(`appdyno test '${flow}' --device S --install /b/shop.apk`);
+    expect(again({ folder: built, case: 0 })?.slice(2, 6)).toEqual([
+      ...['--device', 'S', '--install', '/b/shop.apk'],
+    ]);
   });
 
   it("refuses a run's file it cannot run again as its page shows it, and says why", async () => {
     const lines = [
       'appdyno test flows/a.flow --device S',
       'appdyno test /f/a.flow --env-file ci.env',
+      'appdyno test /f/a.flow --install shop.apk',
       'appdyno test /f/a.flow --pr-body /etc/x',
       'appdyno test /f/a.flow --artifacts /tmp/x',
       'appdyno test /f/a.flow -- --device S',
