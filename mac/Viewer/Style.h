@@ -103,6 +103,10 @@ NSString *_Nullable MVLastAnnounced(void);
 /// Once, from this scale to its own, about its centre.
 void MVPulse(NSView *view, double scale);
 /// A spring that comes to rest, and where the system has none, below macOS 14, the same move eased.
+/// The curve of what appears, moves or turns on under a person's hand: fast at once, and long in settling.
+CAMediaTimingFunction *MVSettles(void);
+/// The last of its size as it appears, from this scale to its own about its centre, with no bounce.
+void MVComeForward(NSView *view, double scale, double seconds);
 CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce);
 /// Whether a person has left motion on.
 BOOL MVMoves(void);

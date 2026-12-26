@@ -10,6 +10,17 @@ static const double kRingSeconds = 0.24;
 static const double kHoldSeconds = 0.7;
 static const double kPressedAlpha = 0.55;
 
+// its two shadows: how soft, how far down and how dark each is, on a light stage and on a dark one
+static const double kNearRadius = 3, kNearOffset = 1, kNearAlpha = 0.2, kDarkNearAlpha = 0.5;
+static const double kFarRadius = 24, kFarOffset = 12, kFarAlpha = 0.18, kDarkFarAlpha = 0.5;
+
+static void drop(CALayer *layer, double radius, double offset) {
+  layer.masksToBounds = NO;
+  layer.shadowColor = NSColor.blackColor.CGColor;
+  layer.shadowRadius = radius;
+  layer.shadowOffset = CGSizeMake(0, offset);
+}
+
 static NSColor *rgb(uint32_t c, double brightness) {
   double k = brightness;
   return [NSColor colorWithSRGBRed:MIN(1, ((c >> 16) & 255) / 255.0 * k) green:MIN(1, ((c >> 8) & 255) / 255.0 * k) blue:MIN(1, (c & 255) / 255.0 * k) alpha:1];
@@ -96,9 +107,77 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
 
 @end
 
+/// The device's body behind its keys and its picture, in a view of its own: what is drawn in the frame's own layer lies
+/// over that layer's shadow and under nothing, and a device has two, the near one this view's.
+@interface MVFrameBody : NSView
+- (void)lay:(MVFrameLayout)layout spec:(MVFrameSpec)spec pad:(double)pad shows:(BOOL)shows;
+@end
+
+@implementation MVFrameBody {
+  MVFrameSpec _spec;
+  MVFrameLayout _layout;
+  double _pad;
+  BOOL _shows;
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+/// A click beside the keys and the picture is the frame's.
+- (NSView *)hitTest:(NSPoint)point {
+  return nil;
+}
+
+- (void)lay:(MVFrameLayout)layout spec:(MVFrameSpec)spec pad:(double)pad shows:(BOOL)shows {
+  _layout = layout;
+  _spec = spec;
+  _pad = pad;
+  _shows = shows;
+  self.needsDisplay = YES;
+}
+
+- (void)drawRect:(NSRect)dirty {
+  if (!_shows) return;
+  CGRect body = CGRectOffset(CGRectMake(0, 0, _layout.body.width, _layout.body.height), _pad, _pad);
+  double outer = MIN(_layout.outer, MIN(body.size.width, body.size.height) / 2 - 1);
+  double rim = _spec.rim * _layout.unit;
+  NSBezierPath *shell = [NSBezierPath bezierPathWithRoundedRect:body xRadius:outer yRadius:outer];
+  [NSGraphicsContext saveGraphicsState];
+  [shell addClip];
+  fillMetal(body, _spec.color, NO);
+  [NSGraphicsContext restoreGraphicsState];
+  // the lit edge of the band, inside and out
+  [[NSColor colorWithWhite:1 alpha:0.28] setStroke];
+  NSBezierPath *edge = [NSBezierPath bezierPathWithRoundedRect:CGRectInset(body, 0.75, 0.75) xRadius:outer - 0.75 yRadius:outer - 0.75];
+  edge.lineWidth = 0.75;
+  [edge stroke];
+  CGRect glass = CGRectInset(body, rim, rim);
+  double inner = MAX(outer - rim, 1);
+  [[NSColor colorWithWhite:0.02 alpha:1] setFill];
+  [[NSBezierPath bezierPathWithRoundedRect:glass xRadius:inner yRadius:inner] fill];
+  [[NSColor colorWithWhite:1 alpha:0.07] setStroke];
+  NSBezierPath *lip = [NSBezierPath bezierPathWithRoundedRect:CGRectInset(glass, 0.5, 0.5) xRadius:inner - 0.5 yRadius:inner - 0.5];
+  lip.lineWidth = 0.5;
+  [lip stroke];
+  if (_spec.cutout == MVCutoutHomeButton) [self drawSpeaker:CGRectOffset(_layout.screen, _pad, _pad)];
+}
+
+- (void)drawSpeaker:(CGRect)screen {
+  double unit = _layout.unit;
+  BOOL sideways = _layout.body.width > _layout.body.height;
+  CGRect slit = sideways ? CGRectMake(screen.origin.x - 36 * unit, CGRectGetMidY(screen) - 24 * unit, 5 * unit, 48 * unit)
+                         : CGRectMake(CGRectGetMidX(screen) - 24 * unit, screen.origin.y - 36 * unit, 48 * unit, 5 * unit);
+  [[NSColor colorWithWhite:0.16 alpha:1] setFill];
+  [[NSBezierPath bezierPathWithRoundedRect:slit xRadius:2.5 * unit yRadius:2.5 * unit] fill];
+}
+
+@end
+
 @implementation MVFrameView {
   MVFrameSpec _spec;
   MVFrameLayout _layout;
+  MVFrameBody *_body;
   double _pad;
   NSMutableArray<MVFrameKeyView *> *_keys;
   CAShapeLayer *_ring;
@@ -109,12 +188,16 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     self.wantsLayer = YES;
-    self.layerContentsRedrawPolicy = NSViewLayerContentsRedrawOnSetNeedsDisplay;
-    self.layer.masksToBounds = NO;
-    self.layer.shadowColor = NSColor.blackColor.CGColor;
-    self.layer.shadowOpacity = 0.42;
-    self.layer.shadowRadius = 22;
-    self.layer.shadowOffset = CGSizeMake(0, -12);
+    _body = [[MVFrameBody alloc] initWithFrame:self.bounds];
+    _body.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    _body.wantsLayer = YES;
+    _body.layerContentsRedrawPolicy = NSViewLayerContentsRedrawOnSetNeedsDisplay;
+    [self addSubview:_body];
+    // as an object lying on the ground under a light from above: a thin shadow where they meet, and a wide soft one below.
+    // A flipped view's layer counts from its top down, so that down is above 0: below it, the shadow stood over the device
+    drop(self.layer, kFarRadius, kFarOffset);
+    drop(_body.layer, kNearRadius, kNearOffset);
+    [self shade];
     _keys = [NSMutableArray array];
     _ring = [CAShapeLayer layer];
     _ring.fillColor = NSColor.clearColor.CGColor;
@@ -172,17 +255,22 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   self.screen.layer.cornerRadius = _layout.radius;
   self.screen.layer.masksToBounds = YES;
   [self placeKeys];
-  self.layer.shadowOpacity = self.showsFrame ? 0.42 : 0.28;
+  [_body lay:_layout spec:_spec pad:_pad shows:self.showsFrame];
   CGPathRef body = CGPathCreateWithRoundedRect(self.showsFrame ? CGRectOffset(CGRectMake(0, 0, _layout.body.width, _layout.body.height), _pad, _pad) : on, MIN(_layout.outer, _layout.body.width / 2 - 1), MIN(_layout.outer, _layout.body.height / 2 - 1), NULL);
-  self.layer.shadowPath = body;
+  self.layer.shadowPath = _body.layer.shadowPath = body;
   CGPathRelease(body);
-  // on the screen's corners, in the layer's flipped-up coordinates
-  CGRect ringAt = CGRectMake(on.origin.x, place.size.height - CGRectGetMaxY(on), on.size.width, on.size.height);
+  // on the screen's corners
   double r = MIN(_layout.radius, MIN(on.size.width, on.size.height) / 2 - 1);
-  CGPathRef ring = CGPathCreateWithRoundedRect(ringAt, r, r, NULL);
+  CGPathRef ring = CGPathCreateWithRoundedRect(on, r, r, NULL);
   _ring.path = ring;
   CGPathRelease(ring);
-  self.needsDisplay = YES;
+}
+
+/// How dark its shadows are on the stage of the look it stands in: on a dark one a light shadow is none.
+- (void)shade {
+  BOOL dark = MVIsDark(self.effectiveAppearance);
+  self.layer.shadowOpacity = dark ? kDarkFarAlpha : kFarAlpha;
+  _body.layer.shadowOpacity = dark ? kDarkNearAlpha : kNearAlpha;
 }
 
 /// The body's keys made once, and moved as the window or the Inspector beside it moves the device: made again at each
@@ -252,42 +340,8 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
   [self paintEdge];
+  [self shade];
   [CATransaction commit];
-}
-
-- (void)drawRect:(NSRect)dirty {
-  if (!self.showsFrame) return;
-  CGRect body = CGRectOffset(CGRectMake(0, 0, _layout.body.width, _layout.body.height), _pad, _pad);
-  double outer = MIN(_layout.outer, MIN(body.size.width, body.size.height) / 2 - 1);
-  double rim = _spec.rim * _layout.unit;
-  NSBezierPath *shell = [NSBezierPath bezierPathWithRoundedRect:body xRadius:outer yRadius:outer];
-  [NSGraphicsContext saveGraphicsState];
-  [shell addClip];
-  fillMetal(body, _spec.color, NO);
-  [NSGraphicsContext restoreGraphicsState];
-  // the lit edge of the band, inside and out
-  [[NSColor colorWithWhite:1 alpha:0.28] setStroke];
-  NSBezierPath *edge = [NSBezierPath bezierPathWithRoundedRect:CGRectInset(body, 0.75, 0.75) xRadius:outer - 0.75 yRadius:outer - 0.75];
-  edge.lineWidth = 0.75;
-  [edge stroke];
-  CGRect glass = CGRectInset(body, rim, rim);
-  double inner = MAX(outer - rim, 1);
-  [[NSColor colorWithWhite:0.02 alpha:1] setFill];
-  [[NSBezierPath bezierPathWithRoundedRect:glass xRadius:inner yRadius:inner] fill];
-  [[NSColor colorWithWhite:1 alpha:0.07] setStroke];
-  NSBezierPath *lip = [NSBezierPath bezierPathWithRoundedRect:CGRectInset(glass, 0.5, 0.5) xRadius:inner - 0.5 yRadius:inner - 0.5];
-  lip.lineWidth = 0.5;
-  [lip stroke];
-  if (_spec.cutout == MVCutoutHomeButton) [self drawSpeaker:CGRectOffset(_layout.screen, _pad, _pad)];
-}
-
-- (void)drawSpeaker:(CGRect)screen {
-  double unit = _layout.unit;
-  BOOL sideways = _layout.body.width > _layout.body.height;
-  CGRect slit = sideways ? CGRectMake(screen.origin.x - 36 * unit, CGRectGetMidY(screen) - 24 * unit, 5 * unit, 48 * unit)
-                         : CGRectMake(CGRectGetMidX(screen) - 24 * unit, screen.origin.y - 36 * unit, 48 * unit, 5 * unit);
-  [[NSColor colorWithWhite:0.16 alpha:1] setFill];
-  [[NSBezierPath bezierPathWithRoundedRect:slit xRadius:2.5 * unit yRadius:2.5 * unit] fill];
 }
 
 - (void)mouseDown:(NSEvent *)event {
