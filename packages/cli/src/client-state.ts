@@ -1,6 +1,7 @@
 import { clientCalls, type ClientCall, type ClientLink } from '@appdyno/core';
 import { BROWSER_CLIENTS, CLIENTS, type Client, type Named, type Stdio } from './clients.js';
 import { fileOf, outcomeFor, type InstallOptions } from './install.js';
+import { DOCK_PATH } from './person-path.js';
 
 /**
  * How a client stands: `connected` only by a real call on record, `added` with its entry there and no call yet,
@@ -89,5 +90,22 @@ export function entryCommand(
     command: first,
     args: Array.isArray(args) ? (args as string[]) : (rest as string[]),
     ...(given && { env: given }),
+  };
+}
+
+/**
+ * The environment a client gives its entry's command, or nothing where that is a bare name and the client is opened from
+ * the Dock, whose PATH holds no command of a person's.
+ */
+export function entryEnv(
+  client: Client,
+  entry: Pick<Stdio, 'command' | 'env'>,
+  env: Record<string, string | undefined>,
+): Record<string, string> | undefined {
+  if (client.dock && !entry.command.includes('/') && !entry.env?.PATH) return undefined;
+  return {
+    ...(env as Record<string, string>),
+    ...(client.dock && { PATH: DOCK_PATH }),
+    ...entry.env,
   };
 }
