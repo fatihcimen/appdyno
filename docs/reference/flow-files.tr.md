@@ -78,7 +78,7 @@ Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da bir
 
 `check=` verilmezse `exists` olur. Öbürleri `absent`, `text`, `enabled`, `checked`, `selected`, `focused`, `moves` ve `count`'tur.
 
-Bekleyen bir adımın, `timeoutMs=` başka bir şey demedikçe 10 saniyesi vardır; `wait_for` ve `assert` için en çok 600000, yani 10 dakika. Bir sayım en çok 15000 bekler.
+Bekleyen bir adımın, `timeoutMs=` başka bir şey demedikçe 10 saniyesi vardır; `wait_for` ve `assert` için en çok 600000, yani 10 dakika. Bir sayım ve `check=moves` en çok 15000 bekler.
 
 ### Saymak
 

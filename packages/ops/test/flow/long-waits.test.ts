@@ -60,6 +60,11 @@ describe("a flow's waits longer than a tool's own most", () => {
     expect(check.code).toBe('CHECK_FAILED');
   });
 
+  it('are no longer than one watch for a check of what moves, which would pass for a time it did not see', async () => {
+    const e = await refusal(run('assert text="Form" check=moves expect=false timeoutMs=60000'));
+    expect(e.message).toContain('line 2: assert: timeoutMs is 0 to 15000');
+  });
+
   it('are refused past ten minutes, before anything runs', async () => {
     const e = await refusal(run('launch', 'wait_for text="Form" timeoutMs=600001'));
     expect(e.message).toContain('line 3: wait_for: timeoutMs is 0 to 600000');
