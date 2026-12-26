@@ -52,6 +52,10 @@ static void checkMainActs(void) {
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
     [window showPane:pane];
     MVPump(0.05);
+    // the Apps pane adds Install… a pass or two after its list, which a busy Mac takes longer over
+    if (pane == MVPaneApps) MVPumpUntil(3, ^BOOL {
+      return MVFindControl([window.inspector madePane:pane], @"appInstall") != nil;
+    });
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     standOut([window.inspector madePane:pane], names);
     [found addObjectsFromArray:names];

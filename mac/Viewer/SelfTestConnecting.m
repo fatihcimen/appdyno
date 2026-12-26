@@ -95,6 +95,11 @@ static void checkNarrow(void) {
   MVPumpUntil(3, ^BOOL {
     return MVViewNamed(window.nsWindow.contentView.superview, @"tryAgain") != nil;
   });
+  // the Inspector slides open, and the card turns to its short button once it has taken the room
+  MVPumpUntil(3, ^BOOL {
+    NSView *brief = [[[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"] valueForKey:@"brief"];
+    return brief && !brief.hidden;
+  });
   MVPump(0.2);
   NSView *card = [[window valueForKey:@"_overlay"] valueForKey:@"_stateCard"];
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];

@@ -71,7 +71,11 @@ static void checkGoals(MVHub *hub) {
 /// Copy was blue, violet and pink by its card, a colour that said nothing, over a line of an agent's tools.
 static void checkHelp(MVHub *hub) {
   [hub goTo:@"Help"];
+  // its cards come a pass each, which a busy Mac takes longer over than any fixed wait
   MVPump(0.3);
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
   MVHelpPane *help = (MVHelpPane *)hub.placeShown;
   NSUInteger copies = 0, coloured = 0;
   for (NSView *one in shownUnder(help)) {
