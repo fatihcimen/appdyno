@@ -203,7 +203,7 @@ describe("a window's Views pane", () => {
     pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
     await expect
       .poll(() => told)
-      .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.measuring }]);
+      .toEqual([{ op: 'answer', name: 'views', ok: false, text: VIEWS_SAY.measuring, views: [] }]);
     expect(asked).toEqual([]);
     told.length = 0;
     state.measuring = false;
@@ -211,7 +211,47 @@ describe("a window's Views pane", () => {
     pane.onWindow({ op: 'control', name: 'viewsProbe' });
     await expect
       .poll(() => told)
-      .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.recording }]);
+      .toEqual([
+        {
+          op: 'answer',
+          name: 'views',
+          ok: false,
+          text: VIEWS_SAY.recording,
+          views: [],
+          probe: true,
+        },
+      ]);
+    told.length = 0;
+    state.measuring = true;
+    state.recording = false;
+    pane.onWindow({ op: 'control', name: 'viewsProbe' });
+    // the button that asked stays: it is pressed again once the measure ends
+    await expect
+      .poll(() => told)
+      .toEqual([
+        {
+          op: 'answer',
+          name: 'views',
+          ok: false,
+          text: VIEWS_SAY.measuring,
+          views: [],
+          probe: true,
+        },
+      ]);
+  });
+
+  it('reads the screen a measure ended on by itself, though it was shown while the measure ran', async () => {
+    const { pane, asked, last, state } = paneOn(placing);
+    state.measuring = true;
+    state.screen = 'home';
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    expect(await last()).toMatchObject({ ok: false, text: VIEWS_SAY.measuring });
+    await pause(1_600);
+    expect(asked).toEqual([]);
+    state.measuring = false;
+    expect(await last()).toMatchObject({ ok: true, views: TREE.views });
+    expect(asked).toHaveLength(1);
+    pane.end();
   });
 
   it('reads the views again by itself once a screen that changed stands still, while it shows, and never hidden', async () => {
