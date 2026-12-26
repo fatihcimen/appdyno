@@ -51,4 +51,16 @@ export const SAID: Readonly<Record<string, string>> = {
     'The bytes between appdyno’s host library and the agent on an Android or iOS device: one byte stream, and what travels on it.',
   'reference/protocol.tr.md':
     'appdyno’nun host kütüphanesi ile Android ya da iOS cihazındaki ajan arasındaki baytlar: tek bir bayt akışı ve üzerinden geçenler.',
+  'guides/updating.md':
+    'Update appdyno in the Mac app, or with one command where npm or pnpm installed it: see what is new first, and have each release verified.',
+  'guides/updating.tr.md':
+    'appdyno’yu Mac uygulamasında ya da npm veya pnpm ile kurulduysa tek komutla güncelleyin: önce yenilikleri görün; her sürüm kurulmadan önce doğrulanır.',
+  'examples/vitest/README.md':
+    'Test an iOS or Android app from Vitest in TypeScript: a fixture opens the device, one file drives the app, and another runs your flow files.',
+  'examples/vitest/README.tr.md':
+    'Bir iOS ya da Android uygulamasını Vitest ve TypeScript ile test edin: bir fixture cihazı açar, bir dosya uygulamayı sürer, öteki flow dosyalarını çalıştırır.',
+  'reference/tools-tested.md':
+    'Which simulators, emulators and phones each appdyno tool was run on, with which iOS and Android versions, and what every run showed, faults included.',
+  'reference/tools-tested.tr.md':
+    'appdyno’nun her aracı hangi simulator, emulator ve telefonlarda, hangi iOS ve Android sürümleriyle çalıştırıldı, her çalıştırma ne gösterdi; hatalar dahil.',
 };
