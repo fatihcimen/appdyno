@@ -419,8 +419,9 @@ extension MVDataPart {
 
   /// What an act came to, or why not, in the parent's words, in the band: the head says whose data it is again.
   private final func showAct(_ words: String, isRefused: Bool, _ message: [AnyHashable: Any]) {
-    // nothing came to hide the real values shown: they go, and why stands where they did
-    if isRefused, isHiding {
+    // nothing came to hide the real values shown: they go, and why stands where they did. The refusal of an act, as of
+    // a file that will not open, is no word on that read
+    if isHiding, Told(message).flag("unread") == true {
       isHiding = false
       told = DataTold()
       value.stringValue = ""

@@ -210,6 +210,18 @@ describe("a window's Data pane", () => {
     pane.end();
   });
 
+  it('marks the refusal of a read of a part, and of no file that will not open', async () => {
+    const { data, pane, said, control } = paneOn();
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    control({ name: 'dataOpen', path: 'Documents/none.txt' });
+    expect(await said('ok')).not.toHaveProperty('unread');
+    data.files = () => Promise.reject(new Error('the device is gone'));
+    control({ name: 'dataRead', part: 'files' });
+    expect(await said('ok')).toMatchObject({ ok: false, unread: true });
+    pane.end();
+  });
+
   it('keeps the picture shown for the window to read, though a file asked for before it comes later', async () => {
     const { data, pane, said, control, top } = paneOn();
     writeFileSync(join(top, 'Documents', 'shown.png'), 'a picture');
