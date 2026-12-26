@@ -119,9 +119,15 @@ function placeholder(code: string, scope: Scope): string {
   const [, name, , otherwise] = OR_ELSE.exec(code) ?? [];
   if (name !== undefined && otherwise !== undefined) {
     if (scope.values.has(name)) return given(name, scope) || otherwise;
+    if (isSecretName(nameLike(name))) {
+      scope.say(
+        `\${${name}} is a secret here, given by --env-file or the environment: its default stays in the YAML`,
+      );
+      return given(name, scope);
+    }
     scope.free?.(name);
     scope.say(
-      `\${${name}} is written as its default, "${otherwise}": a flow's name has none. To give it at a run, declare param and write \${NAME} in its place`,
+      `\${${name}} is written as its default: a flow's name has none. To give it at a run, declare param and write \${NAME} in its place`,
     );
     return otherwise;
   }

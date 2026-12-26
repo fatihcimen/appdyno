@@ -86,6 +86,22 @@ describe('Maestro import: YAML as people write it', () => {
     expect(notes).toEqual([expect.objectContaining({ kind: 'none', line: 4 })]);
   });
 
+  it("keeps a secret's default out of the flow and of what is said", () => {
+    const r = imported(
+      'appId: x\nenv:\n  PASSWORD: ${PASSWORD || "hunter2"}\n  PIN: ${CODE || "9731"}\n---\n- inputText: ${PASSWORD}${PIN}\n- inputText: ${API_TOKEN || "tok-55"}\n',
+    );
+    expect(JSON.stringify(r)).not.toMatch(/hunter2|9731|tok-55/);
+    const flow = parseFlow(r.flows[0]?.text ?? '');
+    expect(flow.secrets).toEqual(['PASSWORD', 'PIN', 'API_TOKEN']);
+    expect(flow.steps.map((st) => st.args.text)).toEqual(['${PASSWORD}${PIN}', '${API_TOKEN}']);
+    expect(r.notes.map((n) => [n.command, n.line])).toEqual([
+      ['env', 3],
+      ['env', 4],
+      ['env', 4],
+      ['inputText', 7],
+    ]);
+  });
+
   /** A generator of the same numbers each run. */
   const seeded = (seed: number) => () => {
     seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
