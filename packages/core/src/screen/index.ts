@@ -94,11 +94,15 @@ export function buildScreen(
   const tree = overlaysTold(given, opts.port);
   const whole = elementsOf(tree, traversal);
   const cuts = opts.port.cutLists?.(whole);
-  const read = cuts?.size
+  const boxed = cuts?.size
     ? whole.map((e, i) =>
         cuts.has(i) ? { ...e, rect: must(cuts.get(i), 'its box'), cut: true } : e,
       )
     : whole;
+  const still = new Set(opts.port.nothingPast?.(tree, boxed));
+  const read = still.size
+    ? boxed.map((e, i) => (still.has(i) ? { ...e, scrollable: false } : e))
+    : boxed;
   // a page under the app's own sheet or dialog takes no touch: not shown, as once the sheet has come in; by the refs
   // `elementsOf` gives, its nodes' places
   const held = new Set(opts.port.heldBelow?.(tree, read));

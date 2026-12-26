@@ -107,7 +107,7 @@
 
 ### Düzeltilenler
 
-- `until` ya da `distance` ile `swipe_screen`, açık duran ve içinde kayacak bir şey olmayan bir menünün, sheet'in ya da iletişim kutusunun dışına kaydırma göndermiyor: neyin açık olduğunu ve nasıl kapandığını söylüyor. İkinci hareket dışarıda başlıyor, uygulamanın "Emin misiniz?" sorusunu yanıtlanmadan kapatıyor, yanıt da bundan söz etmiyordu.
+- `until` ya da `exact` bir `distance` ile `swipe_screen`, açık duran ve içinde kayacak bir şey olmayan bir menünün, sheet'in ya da iletişim kutusunun dışına kaydırma göndermiyor: neyin açık olduğunu ve nasıl kapandığını söylüyor. İkinci hareket dışarıda başlıyor, uygulamanın "Emin misiniz?" sorusunu yanıtlanmadan kapatıyor, yanıt da bundan söz etmiyordu. iOS'ta bir uyarının, action sheet'in ya da kısa bir menünün üstünden geçen hareket düğmelerinden birinin üstünde bitip ona basıyordu, **Delete** olsa bile, yanıt da `found` diyordu.
 - iOS: `distance` ve `exact` ile `swipe_screen`, satırları içlerindeki metinle adlandırılan listelerde de çalışıyor; listelerin çoğu böyledir. Listeyi kaydırıyor, ardından ekranda ölçü alacak bir şey kalmadığını söylüyordu.
 - Android'de yeriyle verilen ve `read: none` olan bir dokunuş, son okumadan beri öne başka bir pencere geldiyse, ardından okuma yapılan bir dokunuş gibi `STALE` ile reddediliyor. Bir uygulama çöktükten sonra dokunuş arkasındaki uygulamaya gidiyor, yanıt ise `tapped` diyordu.
 - **Yapay Zekâ İstemcileri**'ndeki **Test Et**, istemcinin ayar dosyasındaki bir anahtar ya da parola sunucunun kapanmadan önce yazdıklarında geçiyorsa yerine `•••` gösteriyor; `APPDYNO_SECRETS` içindeki her metin için de öyle. Sunucunun yazdığı olduğu gibi gösteriliyordu.

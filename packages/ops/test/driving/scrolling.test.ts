@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { must, type Screen } from '@appdyno/core';
 import { type ActParams, type Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
+import { iosScreen } from '@appdyno/driver-apple';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -11,6 +12,12 @@ import { connect, act, ScrollingList } from './shared.js';
 
 /** A dialog over the whole of the app, as the agent read it on a device. */
 const DIALOG = join(import.meta.dirname, '../fixtures/apps/android-fixture-dialog.json');
+
+/** An app's own alert on a simulator, whose title and buttons are each a scroll view by their type. */
+const ALERT = join(
+  import.meta.dirname,
+  '../../../driver-apple/test/fixtures/ios-screens/dialog-alert.json',
+);
 
 type Bounds = [number, number, number, number];
 
@@ -163,6 +170,20 @@ describe('scroll_to', () => {
     });
     expect(strokes.length).toBeGreaterThan(0);
     expect(strokes.every((p) => p.y > 995 && p.y < 1508)).toBe(true);
+  });
+
+  it('sends none past an iOS alert either, whose scroll views hold its buttons: a stroke pressed one', async () => {
+    const d = Object.assign(new FakeDevice(), { platform: 'ios', platformScreen: iosScreen });
+    d.fixture = JSON.parse(readFileSync(ALERT, 'utf8')) as Tree;
+    const { call } = await connect(d, { defaults: { app: 'dev.appdyno.fixture' } });
+    for (const how of [{ until: { text: 'Next' } }, { distance: 600, exact: true }]) {
+      const r = await call('swipe_screen', { direction: 'up', ...how });
+      expect(r.text).toMatch(
+        /^NOT_FOUND: an alert is open over the app: "Emin misiniz\?"; answer it .*no swipe was sent/,
+      );
+      expect(r.data.dispatched).toBe(false);
+    }
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
   });
 
   it('says of a place beside the row that scrolls that nothing there does, and where the row is', async () => {

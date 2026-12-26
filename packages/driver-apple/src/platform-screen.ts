@@ -7,7 +7,6 @@ import {
   personNeeded,
   type AlertWords,
   type PlatformScreen,
-  type Rect,
   type UiElement,
   type ActOptions,
   must,
@@ -15,11 +14,17 @@ import {
   windowRect,
 } from '@appdyno/core';
 import { NODE_FLAGS, type ActResult, type Point, type Tree } from '@appdyno/protocol';
+import {
+  cutLists,
+  DISMISS_REGION,
+  HOME_SCREEN_APP,
+  nothingPast,
+  overlayOf,
+} from './app-overlay.js';
 import { KEY_LAYOUT, keyboardStanding, popoverCloser } from './keyboard-turn.js';
 import type { Prompt } from './simtree.js';
 
-/** The home screen app, whose alerts are the system's (permission prompts), never the app's own. */
-export const HOME_SCREEN_APP = 'com.apple.springboard';
+export { DISMISS_REGION, HOME_SCREEN_APP };
 
 /** Apple's own apps: an id in a view of another app is that app's own. */
 const SYSTEM_APPS = 'com.apple.';
@@ -184,13 +189,6 @@ const STATUS_BAND_PT = 64;
 /** Status bar items are root elements in this band. */
 const STATUS_BAR_PT = 50;
 
-/** What a sheet's dimmed surround is named, in any language: a tap on it closes the sheet. */
-export const DISMISS_REGION = 'PopoverDismissRegion';
-const SHEET_CLOSES = 'close it (swipe it down, or a tap outside) or act in it';
-/** A number pad an iPad shows in a popover, which the app's screen under it is not read past. */
-const PAD_CLOSES =
-  'the app under it is not read: closing the keyboard closes it, as a tap beside it does';
-
 /** A caller testing in another language passes its own. */
 export const ALERT_WORDS: AlertWords = {
   allow:
@@ -349,29 +347,7 @@ export const iosScreen: PlatformScreen = {
   // a first-run sheet, or a grid's content, comes some time after a started app's screen held still
   lateAfterLaunch: true,
 
-  /**
-   * The app's own alert or action sheet, the home screen app's being a system alert; else a sheet by the region a tap
-   * outside it closes it by, beside it, as UIKit's and SwiftUI's have. Under either, a read lists nothing of the app.
-   */
-  overlay(_tree, elements) {
-    const e = elements.find(
-      (x) => /^(alert|sheet)$/.test(bare(x.type)) && x.visible && x.pkg !== HOME_SCREEN_APP,
-    );
-    if (e?.rect)
-      return { kind: bare(e.type), rect: e.rect, close: 'answer it with one of its buttons' };
-    const region = elements.find((x) => x.identifier === DISMISS_REGION);
-    const sheet = elements.find(
-      (x) => x.parent === region?.parent && x.identifier !== DISMISS_REGION,
-    )?.rect;
-    const pad = elements.some((x) => x.identifier === KEY_LAYOUT);
-    return (
-      region &&
-      sheet &&
-      (pad
-        ? { kind: 'number pad', rect: sheet, close: PAD_CLOSES }
-        : { kind: 'sheet', rect: sheet, close: SHEET_CLOSES })
-    );
-  },
+  overlay: (tree, elements) => overlayOf(tree, elements, windowRect(elements, iosScreen)),
 
   homeScreen: (pkg) => pkg === HOME_SCREEN_APP,
 
@@ -386,24 +362,9 @@ export const iosScreen: PlatformScreen = {
     return true;
   },
 
-  /**
-   * A list as wide as the box that holds it and begun with it, but longer: a menu gives its list the height of all its
-   * rows and draws it down to its panel's end. One that ends where the screen does is drawn on under the safe area.
-   */
-  cutLists(elements) {
-    const near = (a: number, b: number) => Math.abs(a - b) <= 1;
-    const screen = windowRect(elements, iosScreen);
-    const end = (r: Rect) => r.y + r.height;
-    const cut = new Map<number, Rect>();
-    elements.forEach((e, i) => {
-      const [r, box] = [e.rect, elements[e.parent ?? -1]?.rect];
-      if (!e.scrollable || !r || !box || box.height <= 0) return;
-      const begins = near(r.x, box.x) && near(r.y, box.y) && near(r.width, box.width);
-      if (begins && end(r) > end(box) + 1 && !(screen && near(end(r), end(screen))))
-        cut.set(i, box);
-    });
-    return cut;
-  },
+  cutLists: (elements) => cutLists(elements, windowRect(elements, iosScreen)),
+
+  nothingPast: (tree, elements) => nothingPast(tree, elements, windowRect(elements, iosScreen)),
 
   /** The navigation bars across the screen that begin where the status bar ends, at most as tall as it gets. */
   topBars(elements) {

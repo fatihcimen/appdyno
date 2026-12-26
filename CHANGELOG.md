@@ -107,7 +107,7 @@
 
 ### Fixed
 
-- `swipe_screen` with `until` or `distance` sends no swipe past a menu, a sheet or a dialog that is open and has nothing to scroll: it says what is open and how it closes. Its second stroke began outside, which closed the app's question, "Are you sure?", unanswered, and the answer said nothing of it.
+- `swipe_screen` with `until` or an `exact` `distance` sends no swipe past a menu, a sheet or a dialog that is open and has nothing to scroll: it says what is open and how it closes. Its second stroke began outside, which closed the app's question, "Are you sure?", unanswered, and the answer said nothing of it. On iOS a stroke over an alert, an action sheet or a short menu ended on one of its buttons and pressed it, a **Delete** too, and the answer said `found`.
 - iOS: `swipe_screen` with `distance` and `exact` works in a list whose rows are named by the text in them, as most are. It moved the list, then said that nothing stayed on the screen to measure by.
 - On Android a tap by its place with `read: none` is refused with `STALE` where another window came in front since the last read, as one with a read after it is. After an app had crashed, the tap went to the app behind it, and the answer said `tapped`.
 - **Test** in **AI Clients** shows `•••` for a key or a password of the client's settings file in what its server said before it stopped, and for each text of `APPDYNO_SECRETS`. What the server wrote was shown as it was.
