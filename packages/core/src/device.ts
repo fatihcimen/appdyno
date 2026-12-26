@@ -222,7 +222,8 @@ export type Device = {
    * ended, read with no agent; the same through a reboot. Undefined where a serial is one device's alone.
    */
   identity?(): Promise<string>;
-  close(): void;
+  /** `forGood`: by its last owner; what a call still under way asks later connects no more, as nothing would close that. */
+  close(forGood?: boolean): void;
   /** `asItIs`: a look that leaves a dark or locked screen so, for what reads with no one asking it to. */
   tree(opts?: TreeOptions): Promise<Tree>;
   /**

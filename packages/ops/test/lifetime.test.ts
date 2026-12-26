@@ -767,3 +767,25 @@ describe('a flow recording', () => {
     ctx.close();
   });
 });
+
+it('closes its devices for good as it ends, or as one goes: a call still under way opens none of them again', async () => {
+  const closed: string[] = [];
+  const device = (serial: string) =>
+    Object.assign(new FakeDevice(), {
+      serial,
+      close: (forGood?: boolean) => void closed.push(`${serial} ${String(forGood)}`),
+    });
+  const provider: DeviceProvider = {
+    list: () =>
+      Promise.resolve(['A', 'B'].map((serial) => ({ serial, state: 'device', ready: true }))),
+    handles: () => true,
+    open: device,
+  };
+  const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
+  await ctx.session('A');
+  await ctx.session('B');
+  await ctx.forget('A');
+  expect(closed).toEqual(['A true']);
+  ctx.close();
+  expect(closed).toEqual(['A true', 'B true']);
+});

@@ -24,7 +24,7 @@ export async function anotherDevice(s: Session, was: string | undefined) {
 export async function letGo(ctx: ServerContext, s: Session, was: string, now: string) {
   const serial = s.device.serial;
   await endSession(ctx, s, true).catch(() => undefined);
-  s.device.close();
+  s.device.close(true);
   // its agent went with that device: the next one's is no other in its place
   agentLeft(serial);
   const mine = Object.entries(conditions.read(serial) ?? {}).filter(([, c]) =>

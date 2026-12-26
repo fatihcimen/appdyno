@@ -287,7 +287,7 @@ export class Parent {
         await controls.end();
         for (const f of await sends.end()) this.o.log(`${serial}: not put back: ${f}`);
         removeMirrorFile(serial);
-        device.close();
+        device.close(true);
         this.sessions.delete(serial);
         this.paths.delete(serial);
         if (status.state === 'stopped' && !this.stopping && status.why !== WINDOW_CLOSED)

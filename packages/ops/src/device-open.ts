@@ -57,11 +57,11 @@ export class DeviceOpener {
 
   /** Its device is going away: a driver object warmed for it closes. */
   drop(serial: string) {
-    this.warmed.get(serial)?.close();
+    this.warmed.get(serial)?.close(true);
     this.warmed.delete(serial);
   }
 
   close() {
-    for (const device of this.warmed.values()) device.close();
+    for (const device of this.warmed.values()) device.close(true);
   }
 }
