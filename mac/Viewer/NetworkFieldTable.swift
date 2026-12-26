@@ -179,7 +179,7 @@ extension FieldTable {
       let item = menu.addItem(withTitle: MVWord(words), action: act, keyEquivalent: key)
       item.target = self
       item.identifier = NSUserInterfaceItemIdentifier(NSStringFromSelector(act))
-      if !symbol.isEmpty { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
+      if !symbol.isEmpty { item.image = MVSystemSymbol(symbol, nil) }
     }
   }
 

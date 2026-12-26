@@ -84,6 +84,9 @@ NSColor *MVRule(double alpha);
 BOOL MVIsDark(NSAppearance *look);
 
 /// A symbol in its own ink: AppKit dims a template in a window behind others, and leaves this as it is.
+/// The system's symbol of that name, and where this Mac's system has none yet, the older one that says the same: asked by
+/// the name alone, a tab, a menu's item and a state's card had nothing on them there.
+NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says);
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight);
 /// A symbol drawn by itself: in a window behind others AppKit fades every image in the bar, whatever its ink, and not this.
 @interface MVInk : NSView

@@ -20,6 +20,8 @@ const sources = viewerFiles();
 const SYMBOLS =
   '/System/Library/PrivateFrameworks/SFSymbols.framework/Versions/A/Resources/CoreGlyphs.bundle/Contents/Resources/name_availability.plist';
 const COMPILE_MS = 300_000;
+/** Names the window's own code uses for something else, which a newer symbol happens to have too. */
+const NOT_SYMBOLS = new Set(['accessibility', 'siri', 'voiceover', 'numbers', 'left', 'right']);
 
 describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
   it(
@@ -44,6 +46,11 @@ describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
     COMPILE_MS,
   );
 
+  it('asks for a symbol whose name it is given by the one way that knows the older ones', () => {
+    const direct = /imageWithSystemSymbolName:(?!@")|systemSymbolName: (?!@?")/;
+    expect(sources.filter((f) => f !== 'Style.m' && direct.test(viewerSource(f)))).toEqual([]);
+  });
+
   it.skipIf(!existsSync(SYMBOLS))(
     'has an older symbol for each that is newer: none draws blank',
     () => {
@@ -56,19 +63,27 @@ describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
       const texts = sources.map(viewerSource);
       const said = new Set(
         texts.flatMap((t) =>
-          [...t.matchAll(/@"([a-z0-9]+(?:\.[a-z0-9]+)+)"/g)].map((m) => must(m[1], 'a name')),
+          // a name in a table of C's or in Swift has no `@` before it, and a few symbols are of one word
+          [...t.matchAll(/"([a-z0-9]+(?:\.[a-z0-9]+)*)"/g)].map((m) => must(m[1], 'a name')),
         ),
       );
+      const newer = (name: string | undefined) => {
+        const year = name && table.symbols[name];
+        const since = year ? must(table.year_to_release[year], year).macOS : '0';
+        return Number.parseFloat(since) > Number.parseFloat(floor);
+      };
       const style = readFileSync(join(viewer, 'Style.m'), 'utf8');
-      for (const name of said) {
-        const year = table.symbols[name];
-        if (
-          year &&
-          Number.parseFloat(must(table.year_to_release[year], year).macOS) >
-            Number.parseFloat(floor)
-        )
-          expect(style, name).toContain(`@"${name}": @"`);
-      }
+      const older = new Map(
+        [...style.matchAll(/@"([a-z0-9.]+)": @"([a-z0-9.]+)"/g)].map((m) => [m[1], m[2]]),
+      );
+      expect(
+        [...said].filter((name) => newer(name) && !NOT_SYMBOLS.has(name) && !older.has(name)),
+      ).toEqual([]);
+      expect(
+        [...older].filter(
+          ([name, stands]) => newer(name) && (!table.symbols[must(stands, name)] || newer(stands)),
+        ),
+      ).toEqual([]);
     },
   );
 });

@@ -96,7 +96,7 @@ NSString *MVControlSymbol(NSString *name) {
 
 NSImage *MVControlImage(NSString *name) {
   const MVControlRow *row = rowNamed(name);
-  return row ? [NSImage imageWithSystemSymbolName:@(row->symbol) accessibilityDescription:MVWord(@(row->title))] : nil;
+  return row ? MVSystemSymbol(@(row->symbol), MVWord(@(row->title))) : nil;
 }
 
 NSArray<NSString *> *MVControlNames(void) {
