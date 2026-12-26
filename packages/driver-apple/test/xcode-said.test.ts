@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { LEAN_FEATURES } from '../src/lean-list.js';
 import { Simctl } from '../src/simctl.js';
 import { Simulators } from '../src/simulators.js';
 
@@ -93,6 +94,8 @@ describe('what can be made', () => {
           lean: true,
         },
       ],
+      // what a lean one leaves out, for a person to choose from
+      features: LEAN_FEATURES,
     });
   });
 
