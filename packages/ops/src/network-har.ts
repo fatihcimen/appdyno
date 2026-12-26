@@ -372,7 +372,13 @@ export async function harOf(
           headers: cleanHeaders(clean, d?.requestHeaders ?? {}),
           queryString: queryOf(url),
           headersSize: -1,
-          bodySize: wholeSize(d?.requestBodySize, d?.requestBody, sent) ?? -1,
+          // above what is written of one not read to its end, and none said where nothing of it was kept
+          bodySize:
+            (d?.unsaid?.includes('request')
+              ? sent === undefined
+                ? undefined
+                : Buffer.byteLength(sent) + 1
+              : wholeSize(d?.requestBodySize, d?.requestBody, sent)) ?? -1,
           ...(sent !== undefined && {
             // sent compressed, and here as the text that opened to
             postData: {

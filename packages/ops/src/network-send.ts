@@ -153,11 +153,12 @@ async function keptRequest(
   const size = d.requestBodySize ?? 0;
   const body = sentBody(d);
   const packed = packedBy(d);
-  if (size > 0 && body === undefined && edits.body === undefined)
+  const part = d.unsaid?.includes('request');
+  if ((size > 0 || part) && body === undefined && edits.body === undefined)
     throw new ToolError(
       packed
         ? `request ${id}'s body was sent as ${packed} (${size} B), and is not kept as it was: give it with body=`
-        : `request ${id}'s body was not kept whole (${size} B: over 4 MB, no text, or come once the capture was full): give it with body=`,
+        : `request ${id}'s body was not kept whole (${part ? 'it stated no length, and was not read to its end' : `${size} B: over 4 MB, no text, or come once the capture was full`}): give it with body=`,
       'INVALID_ARGUMENT',
     );
   const made = edited(
