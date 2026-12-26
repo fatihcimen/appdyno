@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { must, type Screen } from '@appdyno/core';
 import { type ActParams, type Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
@@ -6,6 +8,9 @@ import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { scrollArea, strokeCentre } from '../../src/scroll.js';
 import { connect, act, ScrollingList } from './shared.js';
+
+/** A dialog over the whole of the app, as the agent read it on a device. */
+const DIALOG = join(import.meta.dirname, '../fixtures/apps/android-fixture-dialog.json');
 
 type Bounds = [number, number, number, number];
 
@@ -21,6 +26,7 @@ class SidewaysRow extends FakeDevice {
         t: `Fruit ${i + 1}`,
         b: [300 * i - this.offset, 800, 300 * i - this.offset + 280, 1000] as Bounds,
       })).filter((r) => r.b[2] > 0 && r.b[0] < 1080),
+      { c: 'android.widget.HorizontalScrollView', b: [0, 800, 1080, 1000], f: 17 | 256 },
     ];
     this.screen = 'row';
     return super.current();
@@ -116,6 +122,45 @@ describe('scroll_to', () => {
     });
     expect(r.error).toBe(true);
     expect(r.text).toContain('the list did not move after 7 swipes');
+  });
+
+  it('says where nothing moved that nothing says it scrolls, and names what is open over the app', async () => {
+    const { call } = await connect(new FakeDevice());
+    const r = await call('swipe_screen', { until: { text: 'Nowhere' } });
+    expect(r.text).toContain(
+      'NOT_FOUND: text="Nowhere" not found: 2 swipes moved nothing, and nothing on this screen says it scrolls; nearest: ',
+    );
+    expect(r.text).not.toContain('its end');
+    const once = await call('swipe_screen', { until: { text: 'Nowhere' }, maxSwipes: 1 });
+    expect(once.text).toContain(
+      '1 swipe moved nothing, and nothing on this screen says it scrolls',
+    );
+    const d = new FakeDevice();
+    d.fixture = JSON.parse(readFileSync(DIALOG, 'utf8')) as Tree;
+    const under = await connect(d, { defaults: { app: 'dev.appdyno.fixture' } });
+    expect((await under.call('swipe_screen', { until: { text: 'Next' } })).text).toMatch(
+      /^NOT_FOUND: a dialog is open over the app: "Emin misiniz\?"; close it \(.+\) or act in it; text="Next" not found: 2 swipes moved nothing/,
+    );
+    const by = await call('swipe_screen', { direction: 'up', distance: 600, exact: true });
+    expect(by.text).toContain(
+      'scrolled up 0 of 600 in 1 stroke: 1 swipe moved nothing, and nothing on this screen says it scrolls',
+    );
+  });
+
+  it('says of a place beside the row that scrolls that nothing there does, and where the row is', async () => {
+    SCREENS.beside = [
+      { c: 'android.widget.HorizontalScrollView', b: [0, 800, 1080, 1000], f: 17 | 256 },
+      { t: 'Fruit 1', b: [0, 800, 280, 1000] },
+      { t: 'Total', b: [0, 1900, 1080, 2100] },
+    ];
+    const d = new FakeDevice();
+    d.screen = 'beside';
+    const { call } = await connect(d);
+    const at = { until: { text: 'Fruit 9' }, x: 540, y: 2000 };
+    const r = await call('swipe_screen', { ...at, direction: 'left' });
+    expect(r.text).toContain(
+      ' at 540,2000 moved nothing, and nothing there says it scrolls; this screen has a scrollable elsewhere: HorizontalScrollView at 540,900',
+    );
   });
 
   it('finds what a stroke brought, though what the finger crossed stood still', async () => {
