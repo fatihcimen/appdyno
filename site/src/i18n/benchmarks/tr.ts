@@ -7,7 +7,7 @@ export const tr: BenchWords = {
   description:
     'Dört tür cihazda her çağrının süresi, depolarının derlediği gibi ölçülen açık kaynak uygulamalar ve uzun oturumlar; her biri tarihiyle.',
   heading: 'Ölçümler',
-  sub: 'Ne çalıştırıldı, neyde ve ne zaman. Sayılar README’nin kendi sayılarıdır; bu site her derlendiğinde yeniden okunur.',
+  sub: 'Her sayının yanında neyin, hangi cihazda ve ne zaman çalıştırıldığı yazar.',
   speed: { title: 'Bir çağrı ne kadar sürer' },
   apps: { title: 'Gerçek uygulamalar, ölçülmüş', link: 'Performansı ölçmek' },
   run: {
@@ -16,4 +16,5 @@ export const tr: BenchWords = {
     device: 'Cihaz',
   },
   method: 'Nasıl çalıştırıldı',
+  table: 'Aynı süreler, tablo olarak',
 };

@@ -48,6 +48,7 @@ export const tr: Words = {
     copy: 'Kopyala',
     copied: 'Kopyalandı',
     copyLabel: 'Komutu kopyala',
+    copyAsk: 'Soruyu kopyala',
     needs:
       'Node 22 ya da daha yenisi olan bir Mac’te. Hangi yapay zekâ uygulamanıza bağlanacağını sorar. Aradaki dil MCP: ajanlara araç vermenin açık standardı.',
   },
@@ -95,7 +96,7 @@ export const tr: Words = {
   },
   notFound: {
     title: 'Sayfa bulunamadı',
-    text: 'Bu adreste bir sayfa yok.',
+    text: 'Bu adreste bir sayfa yok. Ejderha, ben yapmadım diyor.',
     home: 'Ana sayfa',
     docs: 'Belgeler',
   },

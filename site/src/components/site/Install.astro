@@ -26,12 +26,13 @@ const parts = command.split(/(?<=\/)/);
 
 <style>
   .cmd {
+    --focus: var(--term-call);
     position: relative;
     display: flex;
     align-items: center;
     gap: var(--s-3);
     max-width: 100%;
-    min-height: 52px;
+    min-height: 60px;
     padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
     background: var(--term);
     color: var(--term-ink);
@@ -51,8 +52,8 @@ const parts = command.split(/(?<=\/)/);
   }
   button {
     flex: none;
-    min-height: 36px;
-    padding: 0 var(--s-3);
+    min-height: 44px;
+    padding: 0 var(--s-4);
     font: 600 var(--t-small) / 1 var(--f-ui);
     color: var(--term-ink);
     background: transparent;

@@ -2,6 +2,8 @@
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { CATALOG, DELIVER, DISCOUNTS, priceOf } from '../../shop.ts';
 import Bag from './Bag.astro';
+import Cups from './Cups.astro';
+import Till from './Till.astro';
 import { GROUNDS, SHOP_ICON } from './icons.ts';
 
 interface Props {
@@ -12,13 +14,16 @@ const { shop } = Astro.props;
 const goods = CATALOG;
 ---
 
-{/* The shop example as a visitor can play it: its screens as its source lays them out, the bags they buy on the counter, and a slip of paper that says what to try and what came of it. `till.ts` is its mind. */}
+{/* The shop example as a visitor can play it: its screens as its source lays them out, the bags they buy on the counter, and a till that adds the cart up and prints a slip of what to try and what came of it. `till.ts` is its mind. */}
 <div class="play" data-play data-shop={JSON.stringify({ goods, discounts: DISCOUNTS })} data-slips={JSON.stringify(shop.slips)}>
-  <div class="slip" data-slip>
-    <p class="said-big" data-slip-title>{shop.slips.start[0]}</p>
-    <p data-slip-text>{shop.slips.start[1]}</p>
-    <a class="watch" href="#agent" data-slip-watch hidden>{shop.watch}</a>
-    <span class="said" role="status" data-slip-status></span>
+  <div class="desk">
+    <div class="slip" data-slip>
+      <p class="said-big" data-slip-title>{shop.slips.start[0]}</p>
+      <p data-slip-text>{shop.slips.start[1]}</p>
+      <a class="watch" href="#agent" data-slip-watch hidden>{shop.watch}</a>
+      <span class="said" role="status" data-slip-status></span>
+    </div>
+    <div class="scenery" aria-hidden="true"><Till due={priceOf(0)} /></div>
   </div>
 
   <div class="stand" data-perch>
@@ -73,7 +78,7 @@ const goods = CATALOG;
         <ul class="rows still">{DELIVER.map((line) => <li>{line}</li>)}</ul>
         <ul class="rows">
           <li><button type="button" class="link plain" data-on="place"><span>Place order</span></button></li>
-          <li class="done" data-placed hidden></li>
+          <li class="done" data-placed tabindex="-1" hidden></li>
         </ul>
       </div>
 
@@ -91,6 +96,7 @@ const goods = CATALOG;
   </div>
 
   <div class="bags" aria-hidden="true">{[0, 1, 2].map((n) => <Bag n={n} />)}</div>
+  <div class="spare" aria-hidden="true"><Cups /></div>
 </div>
 <script>
   import './play.client.ts';
@@ -101,7 +107,7 @@ const goods = CATALOG;
     --w: clamp(232px, 36vh, 300px);
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--w) minmax(84px, 0.5fr);
+    grid-template-columns: minmax(0, 1fr) var(--w) minmax(84px, 0.4fr);
     align-items: end;
     gap: var(--s-4);
   }
@@ -156,17 +162,17 @@ const goods = CATALOG;
     color: #fff;
   }
   .screen {
-    padding: 4px 13px;
+    padding: 2px 13px;
     outline: none;
   }
   .tool {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
   }
   .title {
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     font: 700 25px / 1.15 var(--f-ui);
     letter-spacing: 0;
   }
@@ -180,7 +186,8 @@ const goods = CATALOG;
     -webkit-tap-highlight-color: transparent;
   }
   .tool button {
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     padding-inline: 6px;
     margin-inline: -6px;
     color: var(--app-tint);
@@ -218,7 +225,7 @@ const goods = CATALOG;
     align-items: center;
     gap: 8px;
     width: 100%;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 12px;
     text-align: left;
   }
@@ -331,24 +338,30 @@ const goods = CATALOG;
     text-align: center;
   }
 
-  /* the slip beside the phone: what to try, then what came of it */
+  /* the till beside the phone, and the slip it prints: what to try, then what came of it */
+  .desk {
+    display: grid;
+    justify-self: end;
+    width: 100%;
+    max-width: 216px;
+  }
   .slip {
     position: relative;
-    align-self: center;
+    z-index: 1;
+    /* its foot is in the till's slot, a tenth of the way down it */
+    margin: 0 9% -9.5%;
     display: grid;
     gap: var(--s-2);
-    padding: var(--s-4) var(--s-4) var(--s-5);
+    padding: var(--s-5) var(--s-3) var(--s-5);
     background: var(--slip);
     color: var(--slip-ink-2);
     font-size: 0.9375rem;
     line-height: 1.45;
-    rotate: -2deg;
-    box-shadow: 0 14px 24px -16px rgb(10 12 30 / 55%);
-    /* its foot is torn off the roll */
+    /* its head is torn off the slip before it */
     --tooth: 10px;
     mask:
-      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--tooth) 51% repeat-x,
-      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2) no-repeat;
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / var(--tooth) 51% repeat-x,
+      linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--tooth) / 2) no-repeat;
   }
   .said-big {
     font: 800 1.625rem / 1.1 var(--f-display);
@@ -356,11 +369,24 @@ const goods = CATALOG;
     color: var(--slip-ink);
   }
   .watch {
+    min-height: 44px;
+    align-content: center;
     color: var(--slip-link);
     font-weight: 700;
   }
+  .slip :focus-visible {
+    outline-color: var(--slip-link);
+  }
 
+  .spare {
+    position: absolute;
+    right: -30px;
+    bottom: 0;
+    width: 62px;
+  }
   .bags {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
@@ -381,7 +407,7 @@ const goods = CATALOG;
   }
   @media (prefers-reduced-motion: no-preference) {
     .slip[data-new] {
-      animation: slip 420ms var(--ease);
+      animation: print 620ms cubic-bezier(0.3, 0.7, 0.3, 1);
     }
     .bags :global(.bag:not([hidden])) {
       animation: drop 460ms cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -398,10 +424,14 @@ const goods = CATALOG;
       animation-delay: 120ms;
     }
   }
-  @keyframes slip {
+  /* it comes up out of the slot: what is still under the slot is not seen */
+  @keyframes print {
     from {
-      translate: 0 14px;
-      rotate: 1.5deg;
+      translate: 0 100%;
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
     }
   }
   @keyframes drop {
@@ -421,15 +451,17 @@ const goods = CATALOG;
     .play {
       grid-template-columns: minmax(0, 1fr) var(--w);
     }
+    /* no room beside the phone: the bags stand before it, and the cups are put away */
     .bags {
       position: absolute;
-      left: 0;
+      right: -14px;
       bottom: 0;
-      flex-direction: row;
     }
-    .slip {
-      align-self: start;
-      margin-top: 22%;
+    .bags :global(.bag) {
+      width: 60px;
+    }
+    .spare {
+      display: none;
     }
   }
   /* a phone's page: the slip over the phone, so what to try is in the first screen, and the phone cut at the counter */
@@ -442,26 +474,29 @@ const goods = CATALOG;
     }
     .phone {
       aspect-ratio: 300 / 500;
+      min-height: 492px;
       padding-bottom: 0;
       border-radius: 46px 46px 0 0;
     }
     .glass {
       border-radius: 37px 37px 0 0;
     }
+    .desk {
+      max-width: none;
+    }
     .slip {
       margin: 0;
-      width: 100%;
       min-height: 6.5rem;
-      rotate: -1deg;
+      padding: var(--s-5) var(--s-4) var(--s-4);
+    }
+    .scenery {
+      display: none;
     }
     .said-big {
       font-size: 1.375rem;
     }
     .bags {
-      left: auto;
       right: -6px;
-      bottom: 0;
-      flex-direction: column-reverse;
     }
     .bags :global(.bag) {
       width: 54px;

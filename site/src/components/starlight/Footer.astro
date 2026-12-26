@@ -1,19 +1,55 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
 import { words } from '../../i18n/index.ts';
-import { langOf } from '../../site.ts';
+import { REPO, langOf, pathIn } from '../../site.ts';
 
-const t = words[langOf(Astro.url.pathname)];
+// a reader who came by a search has the rest of the site at the foot of the page, as every other page has
+const lang = langOf(Astro.url.pathname);
+const t = words[lang];
+const links = [
+  [t.nav.start, pathIn(lang, '/start/')],
+  [t.nav.playground, pathIn(lang, '/playground/')],
+  [t.nav.mac, pathIn(lang, '/mac/')],
+  [t.nav.benchmarks, pathIn(lang, '/benchmarks/')],
+  [t.footer.changelog, pathIn(lang, '/changelog/')],
+  [t.nav.github, REPO],
+] as const;
 ---
 
 <Default><slot /></Default>
-<p class="counted">{t.footer.analytics}</p>
+<div class="foot">
+  <nav aria-label={t.nav.label}>
+    {links.map(([name, href]) => <a href={href}>{name}</a>)}
+  </nav>
+  <p>{t.footer.tagline}</p>
+  <p>{t.footer.analytics}</p>
+</div>
 
 <style>
-  .counted {
-    margin-top: 1.5rem;
+  .foot {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
     font-size: var(--sl-text-xs);
     color: var(--sl-color-gray-3);
-    text-align: center;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    margin-bottom: 0.5rem;
+    font-size: var(--sl-text-sm);
+  }
+  a {
+    min-height: 44px;
+    align-content: center;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--sl-color-white);
+    text-decoration: underline;
   }
 </style>

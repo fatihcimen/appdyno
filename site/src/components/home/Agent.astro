@@ -3,15 +3,17 @@ import { getImage } from 'astro:assets';
 import poster from '../../assets/home/checkout-crash.webp';
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
+import type { Lang } from '../../site.ts';
 import { DIED, RECORDED, msOf } from '../../shop.ts';
 import { RECORDINGS } from '../mac/pictures.ts';
 import Verdict from '../site/Verdict.astro';
 
 interface Props {
+  lang: Lang;
   t: Words;
   h: HomeWords;
 }
-const { t, h } = Astro.props;
+const { lang, t, h } = Astro.props;
 const { loop } = h;
 const place = RECORDED.calls.at(-1);
 const before = RECORDED.calls.slice(0, -1);
@@ -44,7 +46,7 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
             before.map((call) => (
               <p class="call">
                 <span><b>{call.tool}</b> {aim(call.args)}</span>
-                <span class="ms">{msOf(call.ms)}</span>
+                <span class="ms">{msOf(call.ms, lang)}</span>
               </p>
             ))
           }
@@ -59,12 +61,16 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
                 <span>
                   <b>{place.tool}</b> {aim(place.args)}
                 </span>
-                <span class="ms">{msOf(place.ms)}</span>
+                <span class="ms">{msOf(place.ms, lang)}</span>
               </p>
             )
           }
           <p class="bad">{RECORDED.died}</p>
           {DIED.slice(1, 3).map((line) => <p class="log">{line}</p>)}
+          <p class="sum">
+            <span>{loop.sum.replace('{calls}', String(RECORDED.calls.length))}</span>
+            <span>{msOf(sum, lang)}</span>
+          </p>
         </div></div>
       </li>
       <li>
@@ -72,10 +78,6 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
         <div class="lift"><div class="paper last">
           <p class="call"><span><b>read_logs</b> crashes</span></p>
           <p class="log strong">{loop.cause}</p>
-          <p class="sum">
-            <span>{loop.sum.replace('{calls}', String(RECORDED.calls.length))}</span>
-            <span>{msOf(sum)}</span>
-          </p>
           <div class="stamp"><Verdict t={t} state="crash" /></div>
         </div></div>
       </li>
@@ -240,13 +242,26 @@ const small = await getImage({ src: poster, format: 'webp', width: 720 });
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
     }
+    /* its notes are on the receipt itself, which is one paper with one shadow */
+    .run {
+      filter: drop-shadow(0 14px 16px light-dark(rgb(18 22 58 / 10%), rgb(0 0 0 / 40%)));
+    }
+    .lift {
+      filter: none;
+    }
     .note {
       padding: var(--s-5) var(--s-5) 0;
       background: var(--paper);
     }
     li:first-child .note {
-      background: none;
-      padding: 0 0 var(--s-4);
+      --tooth: 12px;
+      mask:
+        conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / var(--tooth) 51% repeat-x,
+        linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--tooth) / 2) no-repeat;
+    }
+    .first {
+      padding-top: var(--s-3);
+      mask: none;
     }
     .note h3 {
       font-size: 1.125rem;

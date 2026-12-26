@@ -1,7 +1,8 @@
 ---
-import type { HomeWords } from '../../i18n/home/index.ts';
 import { HEADINGS, inline, readmeTable, releases } from '../../repo.ts';
-import { RELEASES, REPO, pathIn, type Lang } from '../../site.ts';
+import { anchorOfRelease } from '../../feed.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { REPO, pathIn, type Lang } from '../../site.ts';
 
 interface Props {
   lang: Lang;
@@ -17,7 +18,7 @@ const firstSentence = (text: string) => /^.+?\.(?=\s|$)/.exec(text)?.[0] ?? text
 const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
 ---
 
-{/* What stays on the Mac, and beside it how quick a call is and what came last. */}
+{/* The shop's sign, with what appdyno keeps to, and beside it how quick a call is and what came last. */}
 <section class="section trust" id="trust">
   <div class="wrap grid">
     <div class="stays">
@@ -47,8 +48,8 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
                 rows.map(([call, ...cells]) => (
                   <tr>
                     <th scope="row">{call}</th>
-                    {cells.map((cell) => (
-                      <td>{cell}</td>
+                    {cells.map((cell, i) => (
+                      <td data-on={speed.head[i + 1]}>{cell}</td>
                     ))}
                   </tr>
                 ))
@@ -64,12 +65,12 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
           <div>
             <h3>{trust.news}</h3>
             <p>
-              <a href={`${RELEASES}/tag/v${latest.version}`}>{latest.version}</a>{' '}
+              <a href={`${pathIn(lang, '/changelog/')}#${anchorOfRelease(latest.version)}`}>{latest.version}</a>{' '}
               <time datetime={latest.date}>{latest.date}</time>{' '}
               <span set:html={inline(firstSentence(latest.summary))} />
             </p>
             <p>
-              <a href={file('CHANGELOG')}>{trust.changelog}</a>
+              <a href={pathIn(lang, '/changelog/')}>{trust.changelog}</a>
             </p>
           </div>
         )
@@ -91,8 +92,36 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
     align-content: start;
     justify-items: start;
   }
+  /* a sign on two strings from one nail */
   .stays {
+    --focus: var(--shop-link);
+    position: relative;
     gap: var(--s-5);
+    align-self: start;
+    margin-top: 54px;
+    padding: var(--s-6) var(--s-6) var(--s-5);
+    background: var(--shop);
+    color: var(--shop-ink);
+    border-radius: var(--r-3);
+    box-shadow: var(--shadow);
+    rotate: -1.4deg;
+    transform-origin: 50% -54px;
+  }
+  .stays::before {
+    content: '';
+    position: absolute;
+    inset: -54px 18% 100%;
+    background:
+      radial-gradient(circle at 50% 5px, var(--ink-2) 5px, transparent 5.5px),
+      linear-gradient(to bottom left, transparent calc(50% - 1px), var(--line-strong) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right / 50% 100% no-repeat,
+      linear-gradient(to bottom right, transparent calc(50% - 1px), var(--line-strong) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left / 50% 100% no-repeat;
+  }
+  .stays h2 {
+    font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.375rem);
+  }
+  .stays a {
+    color: var(--shop-link);
+    font-weight: 700;
   }
   .facts {
     gap: var(--s-6);
@@ -112,8 +141,9 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--t-lede);
-    color: var(--ink-2);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--shop-ink-2);
   }
   li {
     display: grid;
@@ -124,7 +154,7 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
     width: 24px;
     margin-top: 0.2em;
     fill: none;
-    stroke: var(--ok);
+    stroke: currentColor;
     stroke-width: 2.6;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -166,6 +196,40 @@ const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr'
   @media (max-width: 900px) {
     .grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* four columns are more than a phone has: each call has its devices under it */
+  @media (max-width: 600px) {
+    .stays {
+      padding-inline: var(--s-5);
+    }
+    .scroll,
+    table,
+    tbody,
+    tbody tr,
+    tbody th,
+    td {
+      display: block;
+      width: 100%;
+    }
+    thead {
+      display: none;
+    }
+    tbody tr {
+      padding-block: var(--s-3);
+    }
+    th:first-child {
+      padding-top: 0;
+    }
+    td {
+      display: flex;
+      justify-content: space-between;
+      padding: var(--s-1) 0;
+    }
+    td::before {
+      content: attr(data-on);
+      color: var(--ink-2);
+      font-weight: 400;
     }
   }
 </style>

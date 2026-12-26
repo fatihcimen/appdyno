@@ -2,6 +2,7 @@
 import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { INSTALL, pathIn, type Lang } from '../../site.ts';
+import Ask from '../site/Ask.astro';
 import Install from '../site/Install.astro';
 
 interface Props {
@@ -19,7 +20,7 @@ const { lang, t, h } = Astro.props;
     <div class="steps">
       <p>{h.close.sub}</p>
       <Install t={t} command={INSTALL} />
-      <p class="ask">“{h.close.ask}”</p>
+      <div class="ask"><Ask t={t} text={h.close.ask} /></div>
       <p><a href={pathIn(lang, '/start/')}>{t.nav.start}</a></p>
     </div>
   </div>
@@ -50,8 +51,9 @@ const { lang, t, h } = Astro.props;
   }
   .ask {
     color: var(--shop-ink);
-    font: 800 1.5rem / 1.25 var(--f-display);
-    letter-spacing: -0.02em;
+  }
+  .close {
+    --focus: var(--shop-link);
   }
   a {
     color: var(--shop-link);

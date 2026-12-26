@@ -106,6 +106,25 @@ test('every text of the site has 4.5:1 on its ground, light and dark', () => {
   });
 });
 
+test('the ring round what has the focus is seen on every ground: 3:1', () => {
+  const [light, dark] = schemesOf('tokens.css');
+  // each ring and the grounds it is drawn on: a dark block has one of its own, in either look
+  const rings = {
+    '--focus': ['--bg', '--surface', '--sunken', '--paper'],
+    '--shop-link': ['--shop'],
+    '--slip-link': ['--slip'],
+    '--term-call': ['--term', '--term-raised', '--night'],
+  };
+  const failed = [light, dark].flatMap((set) =>
+    Object.entries(rings).flatMap(([ring, grounds]) =>
+      grounds
+        .filter((ground) => ratio(set[ring] ?? '', set[ground] ?? '') < 3)
+        .map((ground) => `${ring} on ${ground}`),
+    ),
+  );
+  assert.deepEqual(failed, []);
+});
+
 test("every text of the docs has 4.5:1 on its ground, in Starlight's dark and light", () => {
   const text = ['--sl-color-white', '--sl-color-gray-1', '--sl-color-gray-2', '--sl-color-gray-3'];
   const [dark, light] = setsOf('docs.css', ":root[data-theme='light']");

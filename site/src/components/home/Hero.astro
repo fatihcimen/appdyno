@@ -150,8 +150,12 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
   .stage :global(.stand) {
     margin-bottom: 26px;
   }
+  .stage :global(.desk),
   .stage :global(.bags) {
     margin-bottom: 38px;
+  }
+  .stage :global(.spare) {
+    bottom: 44px;
   }
   @media (max-width: 860px) {
     .grid {
@@ -177,10 +181,15 @@ const still = await getImage({ src: dyno, format: 'webp', width: 240 });
     .get {
       padding-bottom: var(--s-6);
     }
+    /* the counter runs under the phone and the till, from edge to edge, and hides what falls behind it */
     .stage {
-      padding-top: 0;
+      margin-inline: calc(-1 * max(var(--gutter), env(safe-area-inset-left, 0px)));
+      padding: 0 max(var(--gutter), env(safe-area-inset-left, 0px));
+      border-bottom: 18px solid var(--counter);
+      clip-path: inset(-200px 0 0);
     }
     .stage :global(.stand),
+    .stage :global(.desk),
     .stage :global(.bags) {
       margin-bottom: 0;
     }

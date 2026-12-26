@@ -44,6 +44,7 @@ const show = (shown: boolean, off = resting()) => {
   for (const rest of rests) {
     rest.hidden = !shown;
     rest.textContent = (off ? rest.dataset['wake'] : rest.dataset['rest']) ?? '';
+    rest.toggleAttribute('data-off', off);
   }
 };
 

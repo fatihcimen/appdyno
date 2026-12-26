@@ -1,4 +1,7 @@
 ---
+import { getImage } from 'astro:assets';
+import dyno from '../assets/dyno.webp';
+import Logo from '../components/site/Logo.astro';
 import { words } from '../i18n/index.ts';
 import Base from '../layouts/Base.astro';
 import { LANGS, pathIn } from '../site.ts';
@@ -6,22 +9,48 @@ import { LANGS, pathIn } from '../site.ts';
 // GitHub Pages serves this one file for every address it has no page for, so it says it in each
 // language, and the script below leaves only the one of the address asked for
 const title = LANGS.map((lang) => words[lang].notFound.title).join(' · ');
+const still = await getImage({ src: dyno, format: 'webp', width: 480 });
 ---
 
 <Base lang="en" title={`${title} | appdyno`} description={words.en.notFound.text}>
   <main class="missing">
     {
-      LANGS.map((lang) => (
-        <section class="wrap" lang={lang}>
-          <h1>{words[lang].notFound.title}</h1>
-          <p class="lede">{words[lang].notFound.text}</p>
-          <p class="go">
-            <a href={pathIn(lang, '/')}>{words[lang].notFound.home}</a> ·{' '}
-            <a href={pathIn(lang, '/docs/')}>{words[lang].notFound.docs}</a>
-          </p>
-          <p class="counted">{words[lang].footer.analytics}</p>
-        </section>
-      ))
+      LANGS.map((lang) => {
+        const t = words[lang];
+        const links = [
+          [t.notFound.home, '/'],
+          [t.nav.playground, '/playground/'],
+          [t.nav.mac, '/mac/'],
+          [t.notFound.docs, '/docs/'],
+        ] as const;
+        return (
+          <section lang={lang}>
+            <header class="wrap">
+              <a href={pathIn(lang, '/')}>
+                <Logo label={t.nav.home} />
+              </a>
+              <a class="btn" href={pathIn(lang, '/start/')}>
+                {t.nav.start}
+              </a>
+            </header>
+            <div class="wrap said-so">
+              <div>
+                <h1>{t.notFound.title}</h1>
+                <p class="lede">{t.notFound.text}</p>
+                <nav aria-label={t.nav.label}>
+                  {links.map(([name, path]) => (
+                    <a href={pathIn(lang, path)}>{name}</a>
+                  ))}
+                </nav>
+              </div>
+              <img src={still.src} width={still.attributes.width} height={still.attributes.height} alt={t.mascot.picture} />
+            </div>
+            <footer>
+              <p class="wrap">{t.footer.analytics}</p>
+            </footer>
+          </section>
+        );
+      })
     }
   </main>
   <script is:inline>
@@ -35,25 +64,71 @@ const title = LANGS.map((lang) => words[lang].notFound.title).join(' · ');
 
 <style>
   .missing {
-    min-height: 100dvh;
-    display: grid;
-    align-content: center;
-    gap: var(--s-8);
+    --focus: var(--shop-link);
+    background: var(--shop);
+    color: var(--shop-ink);
   }
   section {
     display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100dvh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+  }
+  .said-so {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: end;
+  }
+  .said-so > div {
+    display: grid;
     gap: var(--s-4);
+    align-self: center;
   }
   .lede {
     font-size: var(--t-lede);
-    color: var(--ink-2);
+    color: var(--shop-ink-2);
   }
-  .go {
-    font-weight: 600;
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-5);
   }
-  .counted {
-    margin-top: var(--s-6);
-    color: var(--ink-3);
-    font-size: var(--t-small);
+  nav a {
+    min-height: 44px;
+    align-content: center;
+    color: var(--shop-link);
+    font-weight: 700;
+  }
+  /* it stands on the counter */
+  img {
+    width: min(100%, 340px);
+    height: auto;
+    margin-bottom: -34px;
+    justify-self: center;
+  }
+  footer {
+    position: relative;
+    padding-block: var(--s-5);
+    background: var(--counter);
+    color: var(--counter-ink);
+    font-size: var(--t-micro);
+    z-index: -1;
+  }
+  .missing {
+    isolation: isolate;
+  }
+  @media (max-width: 760px) {
+    .said-so {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    img {
+      width: 220px;
+    }
   }
 </style>
