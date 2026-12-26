@@ -173,7 +173,7 @@ Design "Login" 393×852 on iPhone 17 393×852 (×1, moved 0, +6 pt by 3 texts al
 
 `dir` üç dosya saklar: `overlay.png`, her farkın ekrandaki yeri kırmızıyla, tasarımdaki yeri maviyle çizilmiş ve `diff.json`'un sırasıyla numaralanmış ekran; `onion.png`, frame'in resmi, karşılaştırmanın koyduğu yere ölçeklenip kaydırılarak ekranın üstüne yarı saydam yerleştirilmiş; ve `diff.json`, her fark kutularıyla, pt ya da dp olarak. Frame'in resmi yoksa `onion.png` yazılmaz ve yanıt nedenini söyler.
 
-Mac uygulamasında bir cihazın Denetçi › Ekran › Tasarım paneli aynı biçimde, hub'da karşılaştırır ve farklı olanı cihazın üstüne, frame'in resmini de üstüne ya da yanına çizer; hangisinin duracağını cihazın altındaki bir çubuk seçer. **Figma'da Yorum Yap…**, token'da `file_comments:write` varsa, bir kişinin bir fark için yazdığı yorumu node'una iliştirerek, yalnızca onun Gönder'iyle gönderir. Hiçbir araç yorum göndermez ([Ekran: Tasarım](../reference/mirror.tr.md#ekran-tasarım)).
+Mac uygulamasında bir cihazın Denetçi › Ekran › Tasarım paneli aynı biçimde, hub'da karşılaştırır ve farklı olanı cihazın üstüne, frame'in resmini de üstüne ya da yanına çizer; hangisinin duracağını cihazın altındaki bir çubuk seçer. **Figma'da Yorum Yap…**, token'da `file_comments:write` varsa, bir kişinin bir fark için yazdığı yorumu node'una iliştirerek, yalnızca onun Gönder'iyle gönderir. Hiçbir araç yorum göndermez ([Tasarım](../reference/inspector.tr.md#tasarım)).
 
 ### Bir tasarımın erişilebilirliği
 

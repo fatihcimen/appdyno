@@ -173,7 +173,7 @@ Design "Login" 393×852 on iPhone 17 393×852 (×1, moved 0, +6 pt by 3 texts al
 
 `dir` keeps three files: `overlay.png`, the screen with each difference outlined in red where the screen has it and in blue where the design has it, numbered as `diff.json` lists them; `onion.png`, the frame's picture laid half over the screen where the comparison put it, scaled and moved; and `diff.json`, every difference with its boxes, in pt or dp. With no picture of the frame, `onion.png` is not written, and the answer says why.
 
-In the Mac app, a device's Inspector › Screen › Design compares the same way, in the hub, and draws what differs over the device, the frame's picture over it or beside it, with a bar under the device to choose; **Comment in Figma…** posts a person's comment on a difference, pinned to its node, on their Post alone, where the token has `file_comments:write`. No tool posts one ([Screen: Design](../reference/mirror.md#screen-design)).
+In the Mac app, a device's Inspector › Screen › Design compares the same way, in the hub, and draws what differs over the device, the frame's picture over it or beside it, with a bar under the device to choose; **Comment in Figma…** posts a person's comment on a difference, pinned to its node, on their Post alone, where the token has `file_comments:write`. No tool posts one ([Design](../reference/inspector.md#design)).
 
 ### A design's accessibility
 

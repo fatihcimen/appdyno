@@ -30,6 +30,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Bir hatanın nedenini bulmak](guides/debugging.tr.md)             | uygulamanın neden kapandığını, donduğunu ya da bozulduğunu anlamak          |
 | [Ağ hatalarını ayıklamak](guides/network.tr.md)                   | başarısız isteği yakalamak, ikisini karşılaştırmak, bir yanıtı taklit etmek |
 | [Ağı bilerek bozmak](guides/network-faults.tr.md)                 | sunucu hatasında ya da bağlantı yokken uygulamanın ne yaptığını görmek      |
+| [Elle kaydetmek](guides/record-a-flow.tr.md)                      | uygulamada gezinmek ve bunu test olarak saklamak                            |
 | [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek ve test olarak yeniden oynatmak                  |
 | [GitHub Actions'ta testler](guides/flows-ci.tr.md)                | flow'ları her pull request'te çalıştırmak                                   |
 | [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek                               |
@@ -60,7 +61,9 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Bir flow'un ağı](reference/flow-network.tr.md)              | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                 |
 | [appdyno test](reference/flow-runs.tr.md)                    | raporlar, çıkış kodları, yeniden denemeler, parçalar, lane'ler ve pool |
 | [Kütüphane](reference/library.tr.md)                         | bir cihazı TypeScript'ten kullanmak                                    |
-| [Pencere ve hub](reference/mirror.tr.md)                     | canlı pencerenin her denetimi ve paneli                                |
+| [Pencere ve hub](reference/mirror.tr.md)                     | başlatmak, kısayollar, iki cihaz, Wi-Fi                                |
+| [Denetçi](reference/inspector.tr.md)                         | cihazın yanında performans, loglar, veri, erişilebilirlik ve ayarlar   |
+| [Ağ penceresi](reference/network-window.tr.md)               | istekler tek tek: bulmak, karşılaştırmak, yinelemek, sahtelemek        |
 | [Performans](reference/perf.tr.md)                           | her ölçümün neyi okuduğu ve kapının nasıl karar verdiği                |
 
 ## Örnekler
@@ -83,13 +86,14 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 Yalnızca appdyno'nun kendisini değiştirecek olanlar için. [CONTRIBUTING](../CONTRIBUTING.tr.md) ile başlayın; [SECURITY](../SECURITY.tr.md) appdyno'nun nelere ulaşabildiğini ve bir sorunun nasıl bildirileceğini söyler.
 
-| sayfa                                                      | içindekiler                                               |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| [Mimari](architecture.tr.md)                               | parçaların nasıl ve neden birleştiği                      |
-| [CI ve sürümler](reference/ci.tr.md)                       | denetimler, cihaz suite'leri, bir sürümün nasıl yapıldığı |
-| [Araçların iç yapısı](reference/tools-internals.tr.md)     | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü     |
-| [Araçlar nasıl test edildi](reference/tools-tested.tr.md)  | her aracın neyin üzerinde çalıştırıldığı ve ne gösterdiği |
-| [Ölçümler nasıl doğrulandı](reference/perf-evidence.tr.md) | her ölçümün bilinen bir maliyete karşı sınanması          |
-| [Pencere nasıl çalışır](reference/mirror-internals.tr.md)  | görüntünün ve girdinin nasıl ilerlediği                   |
-| [Protokol](reference/protocol.tr.md)                       | host ile bir cihazın ajanı arasındaki baytlar             |
-| [Sıkı lint](reference/lint.tr.md)                          | kodun tipe dayalı kuralları nasıl karşıladığı             |
+| sayfa                                                            | içindekiler                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------- |
+| [Mimari](architecture.tr.md)                                     | parçaların nasıl ve neden birleştiği                      |
+| [CI ve sürümler](reference/ci.tr.md)                             | denetimler, cihaz suite'leri, bir sürümün nasıl yapıldığı |
+| [Araçların iç yapısı](reference/tools-internals.tr.md)           | araçların içeride nasıl beklediği, okuduğu ve ölçtüğü     |
+| [Araçlar nasıl test edildi](reference/tools-tested.tr.md)        | her aracın neyin üzerinde çalıştırıldığı ve ne gösterdiği |
+| [Ölçümler nasıl doğrulandı](reference/perf-evidence.tr.md)       | her ölçümün bilinen bir maliyete karşı sınanması          |
+| [Mac uygulaması, ayrıntılarıyla](reference/mirror-details.tr.md) | pencerenin ve hub'ın her denetimi ne yapar, neden         |
+| [Pencere nasıl çalışır](reference/mirror-internals.tr.md)        | görüntünün ve girdinin nasıl ilerlediği                   |
+| [Protokol](reference/protocol.tr.md)                             | host ile bir cihazın ajanı arasındaki baytlar             |
+| [Sıkı lint](reference/lint.tr.md)                                | kodun tipe dayalı kuralları nasıl karşıladığı             |

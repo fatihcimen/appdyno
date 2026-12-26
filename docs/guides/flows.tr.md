@@ -20,6 +20,8 @@ appdyno run-flow stop flows/login.flow
 
 `stop` flow'u yazdırır ve bakmanız gereken her adımı adlandırır.
 
+Flow'u uygulamanın penceresinde kendiniz tıklayarak da [kaydedebilirsiniz](record-a-flow.tr.md).
+
 İki alışkanlık bir kaydı uzun ömürlü yapar:
 
 - Uygulamanın ilk ekranından başlayın.

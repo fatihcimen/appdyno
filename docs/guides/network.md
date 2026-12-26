@@ -149,7 +149,7 @@ request "/v1/checkout" method=POST status=2xx
 
 ## In the Mac app
 
-Open the Network pane beside the device and choose Start. It lists requests as they come, compares two you pick, and makes a rule of any of them. ⌘O opens a HAR file, with no device at all. [The Network pane](../reference/mirror.md#network) has the rest.
+Open the Network pane beside the device and choose Start. It lists requests as they come, compares two you pick, and makes a rule of any of them. ⌘O opens a HAR file, with no device at all. [The Network window](../reference/network-window.md) has the rest.
 
 ## What it does not see
 
