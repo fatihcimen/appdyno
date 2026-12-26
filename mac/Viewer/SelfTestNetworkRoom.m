@@ -3,9 +3,11 @@
 // Inspector's button that starts one, and a HAR file dropped on the window.
 #import "NetworkPane.h"
 #import "Place.h"
+#import "Recent.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
 #import "Words.h"
+#import <objc/runtime.h>
 
 static NSString *wordsOf(MVNetworkPane *pane, NSString *name) {
   NSTextField *field = (NSTextField *)MVFindNamed(pane, name);
@@ -193,7 +195,17 @@ static void checkDrop(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   BOOL text = [root draggingEntered:(id<NSDraggingInfo>)MVTestDropOf(@"/tmp/builds/notes.txt", boards)] == NSDragOperationNone && pane.layer.borderWidth == 0;
   id har = MVTestDropOf(@"/tmp/runs/checkout.har", boards);
   BOOL takes = [root draggingEntered:har] == NSDragOperationCopy && pane.layer.borderWidth > 0;
+  // a test's window notes nothing in Open Recent: what it is handed is heard here
+  NSMutableArray<NSString *> *noted = [NSMutableArray array];
+  Method opened = class_getClassMethod(MVRecentFiles.class, @selector(opened:));
+  IMP hears = imp_implementationWithBlock(^(__unused id recent, NSString *file) {
+    [noted addObject:file];
+  });
+  IMP notes = method_setImplementation(opened, hears);
   BOOL done = [root performDragOperation:har];
+  method_setImplementation(opened, notes);
+  imp_removeBlock(hears);
+  MVCheck(@"room: a HAR file dropped on the window is listed in Open Recent", [noted isEqual:@[@"/tmp/runs/checkout.har"]], [noted componentsJoinedByString:@" "]);
   MVCheck(@"room: a HAR file dropped on the window opens in it, its edge ringed while it is held, and no other file is taken", text && takes && done && pane.layer.borderWidth == 0 && [sent isEqual:(@[@{@"op": @"control", @"name": @"networkHar", @"file": @"/tmp/runs/checkout.har"}])], [NSString stringWithFormat:@"text %d takes %d done %d %@", text, takes, done, sent]);
   for (NSPasteboard *board in boards) [board releaseGlobally];
 }
