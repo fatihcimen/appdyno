@@ -70,6 +70,9 @@ export const framed = (html: string) =>
     return `<div class="frame" data-scrolls="${heads.join(', ').replaceAll('"', '&quot;')}">${table.replace(/<th\b([^>]*)>\s*<\/th>/g, '<td$1></td>')}</div>`;
   });
 
+/** A shortcut's return key as a sign of the text: browsers draw it as an emoji where nothing says otherwise. */
+export const keysOf = (md: string) => md.replaceAll('↩', '↩\uFE0E');
+
 const MAX_DESCRIPTION = 160;
 const cut = (text: string) =>
   text.length <= MAX_DESCRIPTION
@@ -87,7 +90,7 @@ export const pageOf = (text: string, file: string, pages: ReadonlySet<string>) =
     .slice(heading.index + heading[0].length)
     .replace(/^\s*\[(?:Türkçe|English)\]\([^)]+\.md\)\s*$/m, '');
   const body = outsideCode(rest, (prose) =>
-    prose
+    keysOf(prose)
       .replace(
         PICTURE,
         (_, dark: string, light: string, alt: string) =>
