@@ -11,6 +11,8 @@ on:
       # what the landing page takes from outside site/: the line of clients, the favicon's mark, the version
       - README.md
       - README.tr.md
+      - CHANGELOG.md
+      - CHANGELOG.tr.md
       - scripts/icon-art.mjs
       - packages/appdyno/package.json
       - pnpm-lock.yaml
@@ -22,6 +24,8 @@ on:
       - docs/**
       - README.md
       - README.tr.md
+      - CHANGELOG.md
+      - CHANGELOG.tr.md
       - scripts/icon-art.mjs
       - packages/appdyno/package.json
       - pnpm-lock.yaml
@@ -46,6 +50,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the sitemap says when each page last changed, by its commits
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

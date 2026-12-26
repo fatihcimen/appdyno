@@ -2,10 +2,10 @@ import type { StartWords } from './en.ts';
 
 /** The getting-started page's words in Turkish, key for key with `en.ts`. */
 export const tr: StartWords = {
-  title: 'appdyno ile başlayın: yapay zekâ istemcisi, komut satırı, kütüphane ya da Mac uygulaması',
+  title: 'appdyno kurulumu: MCP sunucusu, komut satırı, Mac uygulaması',
   crumb: 'Başlayın',
   description:
-    'appdyno’yu {tested} ya da herhangi bir MCP istemcisi için, komut satırı için, TypeScript kütüphanesi olarak ya da Mac uygulaması olarak kurun; sonra bir cihaz hazırlayıp denetleyin.',
+    'appdyno’yu {names} için, komut satırı, TypeScript kütüphanesi ya da Mac uygulaması olarak kurun ve bir cihaz hazırlayın.',
   heading: 'Başlayın',
   sub: 'Nasıl kullanacağınızı seçin. Her yol bir Mac ister (yalnızca Android için Linux da olur) ve kullanılacak bir cihaz.',
   choose: 'appdyno’yu nasıl kullanacaksınız?',

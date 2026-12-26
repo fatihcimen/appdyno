@@ -17,7 +17,9 @@ export const GET = async () =>
       '',
       `${home.hero.sub}`,
       '',
-      ...home.asks.items.map(({ ask, answer, tools }) => `- "${ask}" ${answer} (${tools.join(', ')})`),
+      ...home.asks.items.map(
+        ({ ask, answer, tools }) => `- "${ask}" ${answer} (${tools.join(', ')})`,
+      ),
       '',
       '## Devices',
       '',

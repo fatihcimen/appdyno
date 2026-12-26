@@ -3,9 +3,9 @@ import type { Words } from './en.ts';
 /** The words every page of the site shares, in Turkish, key for key with `en.ts`. */
 export const tr: Words = {
   meta: {
-    title: 'appdyno: yapay zekâ ajanınıza bir iOS ya da Android cihazı verin',
+    title: 'appdyno: iOS ve Android için mobil MCP sunucusu',
     description:
-      'Açık kaynak MCP sunucusu, komut satırı, TypeScript kütüphanesi ve Mac uygulaması. Kodlama ajanınız iOS ve Android uygulamalarını simulator’da, emulator’da ve gerçek telefonda kullanır, çökmeleri yeniden üretir, performansı ölçer ve hataları gerileme testlerine dönüştürür.',
+      'Yapay zekâ ile mobil uygulama testi: ajanınız iOS ve Android uygulamalarını simulator’da, emulator’da ve gerçek telefonda kullanır, sınar, ölçer.',
     locale: 'tr_TR',
     other: 'English',
   },

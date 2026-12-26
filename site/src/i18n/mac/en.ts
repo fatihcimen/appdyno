@@ -1,9 +1,9 @@
 /** The Mac app page's words in English. `tr.ts` has the same keys, held to them by `MacWords`. */
 export const en = {
-  title: 'The appdyno Mac app: every device in one window, its performance and its network',
+  title: 'appdyno for Mac: every simulator and phone in one window',
   crumb: 'Mac app',
   description:
-    'A Mac app that shows every simulator, emulator and phone on your Mac in one window, live, beside its performance and its network, while an AI agent drives it. Install by Homebrew or a .dmg.',
+    'Every simulator, emulator and phone live in one window, its performance and network beside it, while an AI agent drives it. By Homebrew or a .dmg.',
   heading: 'The Mac app',
   sub: 'Every device on this Mac in one window you can touch while an agent drives it, beside its performance and its network.',
   get: 'Get it',

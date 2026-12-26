@@ -85,7 +85,7 @@ export const pageOf = (text: string, file: string, pages: ReadonlySet<string>) =
   ).trim();
   const first = rest
     .split(/\n\s*\n/)
-    .find((p) => /^\s*[\p{L}*`[]/u.test(p) && !/^\s*\[.*\]: /.test(p));
+    .find((p) => /^\s*(?!\d+\. )[\p{L}\p{N}*`[]/u.test(p) && !/^\s*\[.*\]: /.test(p));
   return {
     title: plain(heading[1]),
     description: cut(plain(first ?? heading[1])),

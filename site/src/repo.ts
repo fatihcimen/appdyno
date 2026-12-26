@@ -14,7 +14,7 @@ const rootOf = (dir: string): string => {
   if (dirname(dir) === dir) throw new Error('the site is built outside the repository');
   return rootOf(dirname(dir));
 };
-const ROOT = rootOf(process.cwd());
+export const ROOT = rootOf(process.cwd());
 
 /** A file of the repository, by its path from the root. */
 export const repoFile = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -73,6 +73,26 @@ export const releasesIn = (text: string): Release[] =>
   [...text.matchAll(/^## (\d+\.\d+\.\d+) - (\d{4}-\d{2}-\d{2})\n+([^\n]+)/gm)].map(
     ([, version = '', date = '', summary = '']) => ({ version, date, summary }),
   );
+
+/** A release with all it lists: each part of its section by the name the changelog gives it, and the part's lines. */
+export type Changes = Release & { parts: { name: string; lines: string[] }[] };
+
+export const changesIn = (text: string): Changes[] =>
+  text.split(/^(?=## )/m).flatMap((section) =>
+    releasesIn(section).map((release) => ({
+      ...release,
+      parts: section
+        .split(/^### /m)
+        .slice(1)
+        .map((part) => ({
+          name: part.slice(0, part.indexOf('\n')).trim(),
+          lines: [...part.matchAll(/^- (.+)$/gm)].map(([, line = '']) => line),
+        })),
+    })),
+  );
+
+/** Every release, newest first, in a language, with all it lists. */
+export const allChanges = (lang: Lang) => changesIn(read('CHANGELOG', lang));
 
 /** The latest releases, newest first, in a language. */
 export const releases = (lang: Lang, count = 3) =>

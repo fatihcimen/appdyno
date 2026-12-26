@@ -2,10 +2,10 @@ import type { MacWords } from './en.ts';
 
 /** The Mac app page's words in Turkish, key for key with `en.ts`. */
 export const tr: MacWords = {
-  title: 'appdyno Mac uygulaması: her cihaz tek pencerede, performansı ve ağıyla',
+  title: 'Mac için appdyno: her simulator ve telefon tek pencerede',
   crumb: 'Mac uygulaması',
   description:
-    'Mac’inizdeki her simulator’ı, emulator’ı ve telefonu tek pencerede, canlı, performansı ve ağıyla yan yana gösteren bir Mac uygulaması; bir yapay zekâ ajanı onu kullanırken. Homebrew ya da .dmg ile kurulur.',
+    'Her simulator, emulator ve telefon tek pencerede canlı, performansı ve ağı yanında; bir yapay zekâ ajanı kullanırken. Homebrew ya da .dmg ile kurulur.',
   heading: 'Mac uygulaması',
   sub: 'Bu Mac’teki her cihaz tek pencerede; ajan kullanırken siz de dokunabilirsiniz, performansı ve ağı yanında.',
   get: 'Edinin',

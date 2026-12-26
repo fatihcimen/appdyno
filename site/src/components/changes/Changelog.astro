@@ -1,0 +1,155 @@
+---
+import { anchorOfRelease } from '../../feed.ts';
+import { changes } from '../../i18n/changes/index.ts';
+import Page from '../../layouts/Page.astro';
+import { allChanges, inline, type Changes } from '../../repo.ts';
+import { RELEASES, REPO, pathIn, type Lang } from '../../site.ts';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = changes[lang];
+const all = allChanges(lang);
+/** The releases shown with all they list; the ones before say what they are, and lead to the whole. */
+const WHOLE = 3;
+const day = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'long', timeZone: 'UTC' });
+const said = (date: string) => day.format(new Date(date));
+/** Where a release's own heading is in the changelog on GitHub, which gives it this anchor. */
+const onGitHub = ({ version, date }: Changes) =>
+  `${REPO}/blob/main/CHANGELOG${lang === 'tr' ? '.tr' : ''}.md#${version.replaceAll('.', '')}---${date}`;
+---
+
+<Page lang={lang} title={c.title} description={c.description} path="/changelog/" crumb={c.crumb}>
+  <link
+    slot="head"
+    rel="alternate"
+    type="application/rss+xml"
+    title={c.title}
+    href={pathIn(lang, '/changelog.xml')}
+  />
+  <div class="wrap top">
+    <h1>{c.heading}</h1>
+    <p class="sub">{c.sub}</p>
+    <p class="ways"><a href={pathIn(lang, '/changelog.xml')}>{c.feed}</a><a href={RELEASES}>{c.releases}</a></p>
+  </div>
+
+  <div class="wrap list">
+    {
+      all.slice(0, WHOLE).map((release) => (
+        <article id={anchorOfRelease(release.version)}>
+          <header>
+            <h2>{release.version}</h2>
+            <time datetime={release.date}>{said(release.date)}</time>
+          </header>
+          <div class="said">
+            <p class="summary" set:html={inline(release.summary)} />
+            {release.parts.map(({ name, lines }) => (
+              <details>
+                <summary>{c.count.replace('{name}', name).replace('{count}', String(lines.length))}</summary>
+                <ul>
+                  {lines.map((line) => (
+                    <li set:html={inline(line)} />
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+        </article>
+      ))
+    }
+    <h2 class="older">{c.older}</h2>
+    {
+      all.slice(WHOLE).map((release) => (
+        <article id={anchorOfRelease(release.version)}>
+          <header>
+            <h3>{release.version}</h3>
+            <time datetime={release.date}>{said(release.date)}</time>
+          </header>
+          <div class="said">
+            <p set:html={inline(release.summary)} />
+            <p>
+              <a href={onGitHub(release)} aria-label={`${c.whole}: ${release.version}`}>
+                {c.whole}
+              </a>
+            </p>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</Page>
+
+<style>
+  .top {
+    padding-block: var(--s-8) var(--s-6);
+    display: grid;
+    gap: var(--s-3);
+  }
+  .sub {
+    font-size: var(--t-lede);
+    color: var(--ink-2);
+    max-width: 46rem;
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+  .list {
+    padding-bottom: var(--section);
+  }
+  article {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: var(--s-3) var(--s-6);
+    padding-block: var(--s-6);
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 80px;
+  }
+  header h2 {
+    font-size: var(--t-h2);
+  }
+  header h3 {
+    font-size: var(--t-h3);
+  }
+  time {
+    font-size: var(--t-small);
+    color: var(--ink-2);
+  }
+  .said {
+    display: grid;
+    gap: var(--s-4);
+    max-width: 46rem;
+  }
+  .summary {
+    font-size: var(--t-lede);
+  }
+  summary {
+    min-height: 44px;
+    align-content: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: var(--s-3);
+    color: var(--ink-2);
+  }
+  .older {
+    margin-top: var(--s-8);
+    padding-bottom: var(--s-4);
+  }
+  @media (max-width: 760px) {
+    article {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-3);
+    }
+  }
+</style>
