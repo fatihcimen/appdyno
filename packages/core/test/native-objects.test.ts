@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -331,6 +331,20 @@ describe('a build with Swift among its sources', () => {
       /^clang .*-L\/sdk\/usr\/lib\/swift -L\/tools\/usr\/lib\/swift\/macosx /,
     );
     expect(readFileSync(binary, 'utf8')).toContain('// Pane.swift\n// Row.swift\n');
+  });
+
+  it("begins with the module, which is one core's work for the longest, whatever else waits for a core", async () => {
+    const b = mixed();
+    const src = dirname(b.sources[0] ?? '');
+    // more sources than any Mac has cores, so that what is last among them waits for one
+    const many = Array.from({ length: 80 }, (_, i) => join(src, `z${i}.m`));
+    for (const s of many) writeFileSync(s, `// ${basename(s)}\n`);
+    await nativeBinary({ ...b, sources: [...many, ...b.sources] });
+    const compiles = lines().filter((l) => l.includes(' -c '));
+    const at = compiles.findIndex((l) => l.startsWith('swiftc '));
+    expect(compiles).toHaveLength(84);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeLessThan(availableParallelism());
   });
 
   it('compiles the module again for a change in it or in a header, and for no other source', async () => {

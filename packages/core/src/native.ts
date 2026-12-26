@@ -279,7 +279,11 @@ async function compiledApart(
     const keptAt = (i: number) => kept && join(kept.dir, kept.names[i] ?? '');
     // taken by a hard link into this build's own folder: another build's removal cannot take it from under the link
     const had = await Promise.all(made.map((m, i) => linked(keptAt(i), m)));
-    const todo = made.flatMap((_, i) => (had[i] ? [] : [i]));
+    // the unit of the most sources first, as a module of Swift is one core's work for longer than all others' together:
+    // begun last, it had each other core wait for it
+    const todo = made
+      .flatMap((_, i) => (had[i] ? [] : [i]))
+      .sort((x, y) => (units[y]?.length ?? 0) - (units[x]?.length ?? 0));
     let next = 0;
     let failed = false;
     // a source that fails stops the rest from starting; those running end before their folder goes
