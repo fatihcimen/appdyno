@@ -32,6 +32,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Ağı bilerek bozmak](guides/network-faults.tr.md)                 | sunucu hatasında ya da bağlantı yokken uygulamanın ne yaptığını görmek      |
 | [Elle kaydetmek](guides/record-a-flow.tr.md)                      | uygulamada gezinmek ve bunu test olarak saklamak                            |
 | [Flow'lar](guides/flows.tr.md)                                    | ajanın yaptığını kaydetmek ve test olarak yeniden oynatmak                  |
+| [Maestro'dan geçmek](guides/move-from-maestro.tr.md)              | YAML testlerinizi flow olarak içe aktarmak                                  |
 | [GitHub Actions'ta testler](guides/flows-ci.tr.md)                | flow'ları her pull request'te çalıştırmak                                   |
 | [Performansı ölçmek](guides/performance.tr.md)                    | uygulamanın yavaşlayıp yavaşlamadığını görmek                               |
 | [CI'da performans kapısı](guides/performance-ci.tr.md)            | uygulamayı yavaşlatan bir pull request'i durdurmak                          |

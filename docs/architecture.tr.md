@@ -28,7 +28,7 @@ TypeScript'teki her şey `packages/` altındadır. Bir paket yalnızca buradaki 
 | `core`           | `Device` portu, bir ekranı okumak, yansıtma oturumu, durum dosyaları.                   |
 | `driver-android` | adb, Android ajanı, Android'in ölçümleri.                                               |
 | `driver-apple`   | Simulator'lar ve iPhone'lar, runner, yardımcılar, Apple'ın ölçümleri.                   |
-| `flows`          | `.flow` biçimi: ayrıştırma, kaydetme, yeniden oynatma, dışa aktarma.                    |
+| `flows`          | `.flow` biçimi: ayrıştırma, kaydetme, yeniden oynatma, dışa ve içe aktarma.             |
 | `perf`           | Bir ölçümün kayıtları, kapı, dashboard. Cihaz yok.                                      |
 | `ops`            | Araçlar. Her biri bir `Op`: bir ad, bir şema, bir handler.                              |
 | `mcp`            | MCP sunucusu, stdio ya da Streamable HTTP üzerinden.                                    |
