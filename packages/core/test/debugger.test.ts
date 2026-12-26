@@ -1,3 +1,4 @@
+import { DeviceError } from '@appdyno/protocol';
 import { FakeDebugger, fakeTarget, libFrame, ownFrameAt } from '@appdyno/testing/fake-debugger.js';
 import { describe, expect, it } from 'vitest';
 import { Debugger, type DebugStop } from '../src/index.js';
@@ -99,6 +100,16 @@ describe('a breakpoint', () => {
     expect(lldb.last('setBreakpoints')).toMatchObject({ breakpoints: [] });
     expect(debug.breakpoints).toEqual([]);
   });
+});
+
+it('says why an attach may have taken too long, where its device knows', async () => {
+  const lldb = new FakeDebugger();
+  lldb.answers.attach = () => {
+    throw new DeviceError('TIMEOUT', 'the debugger did not answer attach in 90000 ms');
+  };
+  await expect(
+    Debugger.attach({ ...fakeTarget(lldb), late: 'install a newer Xcode' }),
+  ).rejects.toMatchObject({ code: 'TIMEOUT', hint: 'install a newer Xcode' });
 });
 
 describe('a throw and a fatal error', () => {

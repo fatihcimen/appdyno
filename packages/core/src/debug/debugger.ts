@@ -79,7 +79,7 @@ export class Debugger {
       return d;
     } catch (e) {
       await d.end('it never attached');
-      throw notAttached(e, target.app);
+      throw notAttached(e, target);
     }
   }
 

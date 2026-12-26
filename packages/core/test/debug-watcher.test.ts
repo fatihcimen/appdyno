@@ -65,6 +65,26 @@ describe.runIf(here)('what watches over an app in a debugger', () => {
     await expect.poll(() => processAlive(adapter)).toBe(false);
   });
 
+  it('is waited for by a process that has nothing else to do, as a command is at its end', async () => {
+    const [app, adapter] = [sleeper(), sleeper()];
+    process.kill(app, 'SIGSTOP');
+    const from = new URL('../src/debug/watcher.ts', import.meta.url).href;
+    const command = spawn(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `const { watchDebugged } = await import(${JSON.stringify(from)});
+         await watchDebugged({ adapter: ${adapter}, pid: ${app}, graceMs: 300 }).close();`,
+      ],
+      { stdio: 'ignore' },
+    );
+    made.push(command);
+    // 13 is Node's for a wait that nothing was left to end
+    expect((await once(command, 'exit'))[0]).toBe(0);
+    expect(state(app)).toBe('S');
+  });
+
   it('leaves an app that runs, or has gone, as it is', async () => {
     const app = sleeper();
     await watchDebugged({ adapter: 999_999, pid: app, graceMs: 300 }).close();
