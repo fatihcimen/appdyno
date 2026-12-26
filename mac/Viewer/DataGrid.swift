@@ -92,6 +92,9 @@ private final class GridTable: NSTableView {
     hasHorizontalScroller = true
     autohidesScrollers = true
     borderType = .noBorder
+    // the pane's own ground, not the system's: beside it in a dark window the rows were a grey of their own
+    tableView.backgroundColor = MVPageColor()
+    backgroundColor = MVPageColor()
     tableView.menu = MVCopyMenu(self)
   }
 
