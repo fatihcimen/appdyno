@@ -156,6 +156,27 @@ describe("another app than the debugger's", () => {
     expect(lldb().closed).toBe(0);
   });
 
+  it('is read in its turn, so that no debugger is left on either', async () => {
+    const { call, device, debuggers } = await open();
+    const read = await Promise.all([
+      call('debug_app', { action: 'stacks' }),
+      call('debug_app', other),
+    ]);
+    expect(read.map((r) => r.error)).toEqual([false, false]);
+    expect(debuggers.map((d) => d.closed)).toEqual([1, 1]);
+    expect(debugged.read(device.serial)).toBeUndefined();
+  });
+
+  it('leaves a breakpoint set beside a read where it is', async () => {
+    const { call, debuggers, lldb } = await open();
+    await Promise.all([
+      call('debug_app', { action: 'break', at: 'total' }),
+      call('debug_app', { action: 'stacks' }),
+    ]);
+    expect(debuggers.filter((d) => d.closed === 0)).toEqual([lldb()]);
+    expect((await call('debug_app', { action: 'clear', at: 'total' })).error).toBe(false);
+  });
+
   it('takes the debugger for a breakpoint of its own, and says from which', async () => {
     const { call, stopped } = await open();
     await stopped();
