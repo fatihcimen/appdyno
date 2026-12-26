@@ -60,6 +60,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Logs and crashes](reference/logs.md)                         | what is read from which device                                       |
 | [Simulators and emulators](reference/virtual-devices.md)      | start, slim down, download and share                                 |
 | [What asks the person](reference/approvals.md)                | how it asks, and how to allow it ahead                               |
+| [Security in detail](reference/security-details.md)           | what each limit holds, what a capture can see, what is fetched       |
 | [Command line](reference/cli.md)                              | every command, and the server's flags and variables                  |
 | [Flow files](reference/flow-files.md)                         | every step, option and check of a `.flow`                            |
 | [A flow's network](reference/flow-network.md)                 | mock rules, recordings, scenarios and faults                         |
