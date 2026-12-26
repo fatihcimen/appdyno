@@ -201,7 +201,13 @@ Ayarlarında "MCP" kelimesini arayın. Bir komut istiyorsa yukarıdakini verin. 
 
 ## CI'da ya da paylaşılan bir Mac'te
 
-Kimsenin izlemediği bir sunucuyu `--locked` ile başlatın: bir CI job'ında ya da birkaç kişinin kullandığı bir Mac'te. Orada önerilecek ayar budur. Sunucu yalnızca üç izin listesiyle, `--allow-devices`, `--allow-apps` ve `--allow-urls` ile, ve daha fazlasının sorulmadan yapılmasına izin veren seçeneklerin hiçbiri olmadan başlar. Veri kaybettiren işlemi, derlemeyi, bir flow'un `prepare`'ini, projenin `cleanup`'ını, `inspect_app` `web_eval`'i ve `set_device` `certificate`'ı reddeder ve kimseye sormaz, çünkü orada bir istemci bir soruyu kendi kendine yanıtlayabilir. Her parçanın neyi tuttuğunu [SECURITY](../../SECURITY.tr.md#--locked) söyler.
+Kimsenin izlemediği bir sunucuyu `--locked` ile başlatın: bir CI job'ında ya da birkaç kişinin kullandığı bir Mac'te.
+
+- Yalnızca üç izin listesiyle, `--allow-devices`, `--allow-apps` ve `--allow-urls` ile, ve daha fazlasının sorulmadan yapılmasına izin veren seçeneklerin hiçbiri olmadan başlar.
+- Veri kaybettiren işlemi, derlemeyi, bir flow'un `prepare`'ini, projenin `cleanup`'ını, `inspect_app` `web_eval`'i ve `set_device` `certificate`'ı reddeder.
+- Kimseye sormaz, çünkü orada bir istemci bir soruyu kendi kendine yanıtlayabilir.
+
+Her parçanın neyi tuttuğunu [SECURITY](../../SECURITY.tr.md#--locked) söyler.
 
 ```sh
 appdyno mcp --locked --allow-devices '^emulator-5554$' --allow-apps com.example.app --allow-urls '^example:'
@@ -224,7 +230,9 @@ Tünel açmadan önce:
 
 ### HTTP sunucusu
 
-Hub bunların hepsini Yapay Zekâ İstemcileri'nde, HTTP Sunucusu bölümünde yapar. Sunucuyu Başlat aynı komutu kendi sürecinde, 8765 numaralı porttan ya da sonraki boş porttan çalıştırır ve adresi söyler. Token siz istemedikçe gizli kalır, sunucuya ortam değişkeniyle gider ve durum klasöründe 0600 izniyle saklanır, böylece kayıtlı bir bağlayıcı çalışmaya devam eder. Yeni Token, dışarı sızan token'ın yerine yenisini koyar. Sunucu, hub nasıl kapanırsa kapansın onunla birlikte kapanır.
+Hub bunların hepsini Yapay Zekâ İstemcileri'nde, HTTP Sunucusu bölümünde yapar. Sunucuyu Başlat aynı komutu 8765 numaralı porttan ya da sonraki boş porttan çalıştırır ve adresi söyler. Sunucu hub ile birlikte kapanır.
+
+Token siz istemedikçe gizli kalır. Durum klasöründe 0600 izniyle saklanır, böylece kayıtlı bir bağlayıcı çalışmaya devam eder. Dışarı sızdıysa Yeni Token yerine yenisini koyar.
 
 Elle, `appdyno mcp --http` aynı araçları MCP'nin Streamable HTTP taşıması üzerinden sunar. Siz istemedikçe kapalıdır ve yalnızca bu Mac'te dinler:
 
@@ -252,7 +260,9 @@ npx @modelcontextprotocol/inspector --cli "http://127.0.0.1:8765/mcp/$APPDYNO_HT
 
 Sonra `http://127.0.0.1:8765` adresine seçtiğiniz bir tünel açın ve size verdiği HTTPS adresini kullanın. Tünel, akış halindeki bir yanıtı geldikçe iletmelidir: bazı hızlı, adsız tüneller onu sonuna kadar tutar; adlandırılmış bir tünel kullanın.
 
-**Aynı anda tek istemci.** Bir istemci araç çağırdığı andan itibaren sunucuyu tutar, son çağrısından 10 dakika sonrasına kadar. Başka bir istemci, önce bağlanmış olsa bile çağrısında, sunucuyu tutanın adını söyleyen 409 ile reddedilir. Yalnızca araçları listelemiş bir istemci hiçbir şey tutmaz, yani sağlık kontrolü kimseyi engellemez. 10 dakika dolunca ya da sunucuyu durdurunca, cihazda değiştirdiği her şey eski haline döner; bu Mac'teki bir istemci kapandığında olduğu gibi. Bağlam istemci başına değil, tektir: aynı istemcinin ikinci penceresi onu paylaşır. İki istemciyle iki cihaz kullanmak için iki portta iki sunucu çalıştırın.
+**Aynı anda tek istemci.** Bir istemci araç çağırdığı andan itibaren sunucuyu tutar, son çağrısından 10 dakika sonrasına kadar. Başka bir istemcinin çağrısı, sunucuyu tutanın adını söyleyen 409 ile reddedilir. Yalnızca araçları listelemiş bir istemci hiçbir şey tutmaz, yani sağlık kontrolü kimseyi engellemez.
+
+10 dakika dolunca ya da sunucuyu durdurunca, istemcinin cihazda değiştirdiği her şey eski haline döner. Aynı istemcinin ikinci penceresi aynı bağlamı paylaşır. İki istemciyle iki cihaz kullanmak için iki portta iki sunucu çalıştırın.
 
 Bir çağrı sürerken bağlantı koparsa, çağrı cihazda da durur.
 

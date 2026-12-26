@@ -120,7 +120,17 @@ Yalnızca bu uygulamayı yavaşlatır. `setting network 3g`, cihazın yapabildi�
 
 ## İstekleri denetlemek
 
-Ağ probe'uyla bir yakalama çalışırken, bir adımın uyarıları eyleminin başlattığı istekleri id'leriyle, başarısız olanlarla birlikte tek satırda adlandırır: `requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)`. Sunucunun reddettiği (4xx, 5xx) ya da yolda başarısız olan istek başarısız sayılır; uygulamanın kendi vazgeçtiği istek sayılmaz. Bir adımın altında başarısız olan ve onun eyleminin olmayan bir istek, ondan önce başlamış bir istek gibi, kendi satırını alır: `network: POST api.example.com/v1/pay 500 (id 44, before this action)`.
+Ağ probe'uyla bir yakalama çalışırken, bir adımın uyarıları eyleminin başlattığı istekleri id'leriyle ve başarısız olanları adlandırır:
+
+```
+requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
+```
+
+Sunucunun reddettiği (4xx, 5xx) ya da yolda başarısız olan istek başarısız sayılır. Uygulamanın kendi vazgeçtiği istek sayılmaz. Adımın eyleminin başlatmadığı başarısız bir istek kendi satırını alır:
+
+```
+network: POST api.example.com/v1/pay 500 (id 44, before this action)
+```
 
 ### Bozulan bir istekte başarısız olmak: `network strict`
 
@@ -186,7 +196,9 @@ Bu bir uyarıdır: karar ve çıkış kodu adımların yaptığı gibi kalır. S
 
 ## Bir çalıştırmanın ağı, kaydedilmiş ve yeniden oynatılmış
 
-`appdyno test --record-network` her dosyayı sunucusuna karşı çalıştırır ve sunucunun yanıtlarını dosyanın yanındaki bir HAR'a yazar: `login.flow` için `login.har`. Sonra `appdyno test --replay-network` her dosyayı sunucu olmadan kendi kaydında çalıştırır, dosyanın başındaki `mock from=login.har unmatched=fail` satırının yapacağı gibi: kaydın tutmadığı bir istek ağ yokmuş gibi başarısız olur ve olduğu adımın altında adıyla söylenir. Böylece bir pull request'in işi flow'ları sunucuya ulaşılamayan yerde çalıştırır ve uygulamanın istediğindeki bir değişiklik orada başarısız olur.
+`appdyno test --record-network` her dosyayı sunucusuna karşı çalıştırır ve sunucunun yanıtlarını dosyanın yanındaki bir HAR'a yazar: `login.flow` için `login.har`.
+
+Sonra `appdyno test --replay-network` her dosyayı sunucu olmadan kendi kaydında çalıştırır, dosyanın başındaki `mock from=login.har unmatched=fail` satırının yapacağı gibi. Kaydın tutmadığı bir istek ağ yokmuş gibi başarısız olur ve olduğu adımın altında adıyla söylenir. Böylece bir pull request'in işi sunucu gerektirmez ve uygulamanın istediğindeki bir değişiklik orada başarısız olur.
 
 ```sh
 appdyno test flows/ --record-network     # sunucuya karşı, bir kez ve API değiştiğinde yeniden
@@ -240,7 +252,11 @@ api.example.com/v1/items* fail=offline
 api.example.com/v1/me delayMs=3000
 ```
 
-`appdyno test flows/ --scenarios offline,slow` her dosyayı her senaryoda bir kez çalıştırır; senaryonun kuralları dosyanın ilk adımından önce, oradaki bir `mock from=offline.rules` satırının yapacağı gibi konur ve dosyanın sonunda kaldırılır. Her çift kendi başına bir durumdur ve çıktıda, sayfada, `run.json`'da ve JUnit'te `login.flow@offline` diye adlandırılır; sayfadan yeniden çalıştırılan bir dosya da kendi senaryosunda çalışır. Başka bir yerdeki senaryoyu bir yol adlandırır, `--scenarios flows/net/offline.rules`, ve senaryo dosyasının adıyla anılır; aynı adı taşıyan iki senaryo reddedilir. `--scenarios`, `--record-network`, `--replay-network` ve `--measure` ile birlikte kullanılmaz.
+`appdyno test flows/ --scenarios offline,slow` her dosyayı her senaryoda bir kez çalıştırır. Senaryonun kuralları dosyanın ilk adımından önce, oradaki bir `mock from=offline.rules` satırının yapacağı gibi konur ve dosyanın sonunda kaldırılır.
+
+- Her çift kendi başına bir durumdur ve çıktıda, sayfada, `run.json`'da ve JUnit'te `login.flow@offline` diye adlandırılır. Sayfadan yeniden çalıştırılınca kendi senaryosunda çalışır.
+- Başka bir yerdeki senaryoyu bir yol adlandırır: `--scenarios flows/net/offline.rules`. Senaryo dosyasının adıyla anılır; aynı adı taşıyan iki senaryo reddedilir.
+- `--scenarios`; `--record-network`, `--replay-network` ya da `--measure` ile birlikte kullanılmaz.
 
 Bir dosyada `mock from=slow.rules`, flow'un bulunduğu yerde bir senaryo getirir; dosya flow'un klasöründe, orada yoksa `appdyno-network/` içinde aranır: oradaki senaryonun kuralları, çalıştırmanın kendi senaryosununkiler de dahil, kaldırılır ve dosyanın koyduğu öteki her şey kalır. Bir dosyanın kendi `mock` satırları bir senaryonun kurallarından önce gelir; böylece flow'un kendi kuralı ona üstün gelir. `from` ile `capture_network` `mock` da bir `.rules` dosyası alır.
 
@@ -252,7 +268,9 @@ Bir dosyada `mock from=slow.rules`, flow'un bulunduğu yerde bir senaryo getirir
 
 Ardından temiz çalışmanın çağırdığı uç noktalar, ilk çağrıldıkları sırayla alınır: sunucunun kendi verdiği ve sona eren yanıtlar; bir kuralın verdiği, değiştirdiği ya da tuttuğu hiçbiri, resim, akış ya da soket değil. Bir uç nokta bir yöntem, bir host ve bir yoldur; yolun bir sayı, bir UUID ya da uzun bir onaltılık olan parçası herhangi biri olarak alınır, [Biçimi değişen yanıtlar](#biçimi-değişen-yanıtlar)'ın adlandırdığı gibi: `GET api.example.com/v1/items/{id}`.
 
-Her dosyanın ilk 3 uç noktası taranır, `--fault-budget N` ile 50'ye kadar. İlk denemeden önce çalıştırma her dosyadan aldığı uç noktaları ve almadıklarını nedeniyle adlandırır: bütçeyi aşan, resim, akış ya da soket, bir kuralın yanıtladığı, hâlâ açık ya da temiz çalışmada başarısız olan. Son sırada çağrılan bir ödeme isteği gibi bütçenin dışında kalan kritik bir uç nokta, bütçe ona yetene dek sınanmaz. İstekleri okunamayan bir dosya başarısız olur, çünkü üzerinde hiçbir şey denenmemiştir.
+Her dosyanın ilk 3 uç noktası taranır, `--fault-budget N` ile 50'ye kadar. Son sırada çağrılan bir ödeme isteği gibi bütçenin dışında kalan bir uç nokta, bütçe ona yetene dek sınanmaz.
+
+İlk denemeden önce çalıştırma her dosyadan aldığı uç noktaları ve bıraktıklarını nedeniyle adlandırır: bütçeyi aşan, resim, akış ya da soket, bir kuralın yanıtladığı, hâlâ açık ya da temiz çalışmada başarısız olan. İstekleri okunamayan bir dosya başarısız olur, çünkü üzerinde hiçbir şey denenmemiştir.
 
 ### Dört hata
 
@@ -265,7 +283,15 @@ Her uç nokta, her biri bir hatayla dört kez daha çalışır; kuralı, bir sen
 
 ### Ne kadar sürer
 
-Çalıştırma ilk denemeden önce planını, denemelerin en az ne kadar süreceğiyle, yani her biri için temiz çalışmanın süresiyle söyler: `sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least 1m17s at the clean go's pace`. Başarısız olan bir deneme daha uzun sürer, çünkü başarısız olan adımı bekler ve bıraktığını okur; bu yüzden ilk deneme bitince çalıştırma geri kalanların onun hızıyla ne kadar sürebileceğini söyler, `about 2m05s more for the 7 goes left, at the first go's pace`, sonuncusundan sonra da ne kadar sürdüklerini, `swept 8 goes in 2m20s`.
+Çalıştırma ilk denemeden önce planını en az ne kadar süreceğiyle, ilkinden sonra ne kaldığını, sonunda da ne kadar sürdüğünü söyler:
+
+```
+sweeping 1 file: 2 endpoints × 4 faults, 8 more goes, at least 1m17s at the clean go's pace
+about 2m05s more for the 7 goes left, at the first go's pace
+swept 8 goes in 2m20s
+```
+
+Başarısız olan bir deneme temiz olandan uzun sürer, çünkü başarısız olan adımı bekler ve bıraktığını okur.
 
 ### Her deneme neyle sonuçlanır
 
@@ -275,13 +301,22 @@ Ardından her deneme temiz olanla karşılaştırılır; ilk tutan sonuç geçer
 - **stuck**: uç noktayı ilk çağıran adımdan itibaren bir adımın ekranı, temiz çalışmadakinin oturduğu yerde oturmadı.
 - **held**: flow geçti ve hatanın kuralı o denemede bir isteğe yanıt verdi. Uygulama, örneğin temiz çalışmanın yanıtını sakladığı için hiç istek yapmadıysa hata da yaşanmamıştır: deneme nedeniyle birlikte **not run** sayılır ve hiçbir şeyi başarısız kılmaz. Tablo bunları ayrı sayar.
 - **blank**: hatanın bıraktığı ekran hiçbir şey listelemiyor.
-- **handled**: ekran hatayı gösteriyor: iOS'ta bir uyarı ya da sayfa, Android'de bir iletişim kutusu, yani uygulamanın en üstteki penceresi ekrandan dar ya da kendi başka bir penceresinden küçük, sözcükleri ne olursa olsun; yoksa uygulamanın dili ne olursa olsun kimliği bir hatayı ya da yeniden denemeyi adlandıran bir satır, `cartErrorText` ya da `retry_button` gibi; o da yoksa İngilizce ya da Türkçe bir hata sözcüğü taşıyan bir satır, sözcük bütün olarak ve büyük küçük harf fark etmeksizin: `error`, `couldn't`, `try again`, `offline`, `no connection` ya da `timed out`; "hata", "yüklenemedi", "tekrar dene", "çevrimdışı", "bağlantı yok" ya da "zaman aşımı" gibi. Temiz çalışmanın ekranlarında da duran bir satır hatayı göstermez. Yeniden denemeyi sunan bir düğme varsa hatanın yanında adıyla söylenir: `No connection, with "Try again" to try again`.
+- **handled**: ekran hatayı bunlardan biriyle gösteriyor. Temiz çalışmanın ekranlarında da duran bir satır sayılmaz.
+  - Sözcükleri ne olursa olsun, iOS'ta bir uyarı ya da sayfa, Android'de bir iletişim kutusu. İletişim kutusu penceresinden anlaşılır: ekrandan dar ya da uygulamanın başka bir penceresinden küçüktür.
+  - Uygulamanın dili ne olursa olsun, kimliği bir hatayı ya da yeniden denemeyi adlandıran bir satır, `cartErrorText` ya da `retry_button` gibi.
+  - Bir hata sözcüğünü bütün olarak taşıyan bir satır; büyük küçük harf fark etmez. İngilizcede: `error`, `couldn't`, `try again`, `offline`, `no connection`, `timed out`. Türkçede: "hata", "yüklenemedi", "tekrar dene", "çevrimdışı", "bağlantı yok", "zaman aşımı".
+  - Yeniden denemeyi sunan bir düğme hatanın yanında adıyla söylenir: `No connection, with "Try again" to try again`.
 - **unchanged**: ekranda hatayı gösteren bir şey yok ve uç noktayı ilk çağıran adım, temiz çalışmadakinin değiştirdiği ekranda hiçbir şeyi değiştirmedi. Uygulamanın ancak o adım oturduktan sonra gösterdiği bir hata, örneğin öncesinde dönen bir gösterge olmayan bir zaman aşımınınki, adım hiçbir şeyi değiştirmemiş olsa da handled sayılır.
 - **no error shown**: flow başarısız oldu ve ekranda hata olduğu bilinen bir şey yoktu. Bir uygulamanın kendi sözcükleri ya da başka bir dil bu sözcüklerin hiçbirini söylemeyebilir; bu yüzden bu bir uyarıdır ve temiz çalışmanın ekranlarında hiç görülmemiş olanı, bir insan okusun diye, adıyla söyler: `new on the screen: "Brak połączenia"`. Tablo bunları ayrı sayar: hiçbir şeyin bozulmaması, kullanıcıya hatanın söylendiği anlamına gelmez.
 
 ### Sonuç nerede
 
-Bir crash, stuck, blank ya da unchanged ekran denemenin durumunu ve çalıştırmayı başarısız kılar. Her deneme kendi başına bir durumdur ve çıktıda, sayfada, uç noktayı, hatayı, kuralı, sonucu ve adımını durumun `fault` alanı olarak tutan `run.json`'da ve `system-out`'unun bunlarla başladığı JUnit'te `list.flow@500 GET api.example.com/v1/items/{id}` diye adlandırılır. Kural, durumun klasöründeki `fault.rules` dosyasındadır; üstündeki bir satır neyle yanıt verdiğini söyler ve sayfadan yeniden çalıştırılan bir deneme, `--scenarios`'ın yaptığı gibi onunla çalışır. Kararın ardından bir tablo her denemeye bir satır ayırır ve bozulan her birinin resmini verir:
+Bir crash, stuck, blank ya da unchanged ekran denemenin durumunu ve çalıştırmayı başarısız kılar. Her deneme kendi başına bir durumdur ve çıktıda, sayfada, `run.json`'da ve JUnit'te `list.flow@500 GET api.example.com/v1/items/{id}` diye adlandırılır.
+
+- `run.json` uç noktayı, hatayı, kuralı, sonucu ve adımını durumun `fault` alanı olarak tutar. JUnit'te `system-out` bunlarla başlar.
+- Kural, durumun klasöründeki `fault.rules` dosyasında, neyle yanıt verdiğini söyleyen bir satırın altındadır. Sayfadan yeniden çalıştırılan bir deneme, `--scenarios`'ın yaptığı gibi onunla çalışır.
+
+Kararın ardından bir tablo her denemeye bir satır ayırır ve bozulan her birinin resmini verir:
 
 ```
 faults: 8 goes on 1 file, 4 broken
