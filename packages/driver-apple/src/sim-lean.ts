@@ -68,13 +68,20 @@ function labelIn(file: Buffer) {
 }
 
 /**
- * launchd's store, an XML property list as launchd writes it: none where nothing was ever turned off, or where its
- * folder is not this user's alone, as what is there then was not its launchd's.
+ * launchd's store, an XML property list as launchd writes it, or a binary one, as `defaults write` leaves it: none where
+ * nothing was ever turned off, or where its folder is not this user's alone, as what is there then was not its launchd's.
  */
 export function readStore(udid: string): Store {
   try {
     if (notOurs(folderOf(udid))) return {};
-    const xml = readFileSync(storeOf(udid), 'utf8');
+    const file = readFileSync(storeOf(udid));
+    if (file.toString('latin1', 0, 8) === 'bplist00')
+      return Object.fromEntries(
+        Object.entries(readBplist(file) ?? {}).filter(
+          (e): e is [string, boolean] => typeof e[1] === 'boolean',
+        ),
+      );
+    const xml = file.toString('utf8');
     return Object.fromEntries(
       [...xml.matchAll(/<key>([^<]+)<\/key>\s*<(true|false)\/>/g)].map((m): [string, boolean] => [
         m[1] ?? '',

@@ -259,6 +259,14 @@ describe('the lean list on a simulator a person names', () => {
     expect(off(MADE).filter((j) => !LACKS.includes(j))).toEqual([THEIRS]);
   });
 
+  it("keeps what a person turned off with a tool of the Mac's, which leaves the store a binary one", async () => {
+    writeStore(MADE, {});
+    writeFileSync(storeFile(MADE), writeBplist({ [THEIRS]: true, 'com.apple.gamed': false }));
+    await setLean(fakeSimctl(), sim('Shutdown'));
+    await setLean(fakeSimctl(), sim('Shutdown'), { undo: true });
+    expect(off(MADE)).toEqual([THEIRS]);
+  });
+
   it('keeps off what a person turned off themselves on one no list was on, though an earlier list had it', async () => {
     writeStore(MADE, { 'com.apple.gamed': true });
     expect((await setLean(fakeSimctl(), sim('Shutdown'))).back).toEqual([]);
