@@ -21,7 +21,10 @@ const CHROME =
   process.env['CHROME_PATH'] ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const site = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(site, 'dist');
-/** @type {typeof import('sharp')} */
+/**
+ * Astro's own sharp, which this folder has no dependency on: of its types only what is called here.
+ * @type {(file: string) => { png: (o: { palette: boolean; quality: number; effort: number }) => { toFile: (to: string) => Promise<{ size: number }> } }}
+ */
 const sharp = createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('sharp');
 
 /** Only the shop's front, at the size of the card: the logo over the title, and the counter along the whole foot. */

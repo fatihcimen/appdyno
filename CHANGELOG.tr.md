@@ -6,6 +6,7 @@
 
 ### Eklenenler
 
+- `appdyno install --check`, makinedeki her MCP istemcisinin çalıştırdığını o istemcinin yapacağı gibi başlatır ve yanıt verip vermediğini söyler; `--serial S` ile ardından o cihazın ekranını gerçek bir çağrıyla onun üzerinden okutur. Bir istemciyi yalnızca Mac uygulaması deneyebiliyordu; komut satırında yanlış bir kayıt, istemci yeniden başlatılıp araçsız kalınca anlaşılıyordu.
 - **Öğe Seç** (⇧⌘I), hangi panel açık olursa olsun, bir öğenin seçicisini tek tıklamayla kopyalıyor: imleç üzerinde durduğunu işaretliyor, bir bildirim neyin kopyalandığını söylüyor, sonraki tıklama yine cihaza dokunuyor. İmlecin Kopyala'sı yalnızca Flow Kaydı'nda duruyordu ve Dokun seçilene kadar kopyalamayı sürdürüyordu.
 - Hiçbir cihaz seçili değilken hub, seçilebilecek en çok dört cihazı listeliyor: hazır bir telefonu onu süren ajanla birlikte, kapalı olanları da her birinin **Başlat** düğmesiyle. Kenar çubuğu kapalıyken yalnızca tek bir cihazın adı görünüyordu.
 - Dosya › **Son Kullanılanı Aç**, son on raporu, HAR dosyasını ve flow'u listeliyor; bir rapor, projesinin klasörüyle anılıyor. Her birini yolundan yeniden bulmak gerekiyordu.
@@ -39,6 +40,8 @@
 - Araç listesi 28 aracın hepsiyle 32.558 karakter; 46.690'dı. Yaklaşık 11.300 yerine 7.900 token tutuyor. Her araç yine ne zaman kullanılacağını, ne zaman başka bir aracın kullanılacağını, neyi değiştirdiğini ve ne döndürdüğünü söylüyor. Bir argümanın tam açıklaması `appdyno <command> --help` çıktısında ve yanlış biçimde verilen argümanın reddinde duruyor. Hiçbir ad, argüman ya da değer değişmedi.
 - Süzgeçsiz bir `capture_network` `read`, bir MCP istemcisine veri olarak en yeni 50 isteği ya da `limit`'in istediği kadarını veriyor. 200 istek veriyordu; bu, hepsini anlatan 380 token'lık metnin yanında yaklaşık 11.700 token demekti. `limit: 200` onları eskisi gibi veriyor.
 - Bir işlemin yanıtındaki `screen changed` satırı, bir öğenin nasıl yazıldığını artık yinelemiyor. Bunu, farkın alındığı bütün ekran söylüyor.
+- Ağ listesi bir isteği, bitişinden sonra yaklaşık çeyrek saniye içinde gösteriyor, duraklatılanı da. Liste 3 s'de bir, duraklatan bir kural varken saniyede bir okunuyordu.
+- Bir yakalamanın günlüğünden yalnızca yeni gelenler okunuyor. 5.000 istekte Ağ listesi eskisinin üçte biri kadar iş yapıyor; bir eylemin isteklerini anan yanıt da artık hepsini baştan okumuyor.
 - Bir kuralın `has=`'i, akışların `request` adımı ve `check`, isteğin gövdesine 4 MB'a kadar bütün olarak bakıyor; `bodies` ile gövde onlar için bütün saklanıyor. Sıkıştırılmış gövde önce açılıyor, appdyno'nun proxy'sinden parça parça geçen gövdenin tamamı bekleniyor. Önceden 64 kB'ı aşan, sıkıştırılmış ya da parça parça gelen gövdeyi kural atlıyor, denetim de sonuç söyleyemiyordu. Uzun gövdeler için kayıt başına 20 MB yer var; bu dolunca her biri, yanıtlarda hep olduğu gibi, 64 kB'a kadar saklanıyor.
 - Ağ penceresinde açık bir WebSocket'in ya da olay akışının satırında, kendi simgesiyle **Canlı** yazıyor. Yanıt bekliyormuş gibi bir tekerlek dönüyordu.
 - Cihaz penceresinin yanındaki sayılar Performans panelindekiler gibi görünüyor: her ölçümün renginde bir nokta, adı, sonda sayısı ve altlarında çizgisi. Aynı ölçümlerin iki ayrı tasarımı vardı. Paneldeki ölçme satırlarının adlarının önünde sade bir simge var; her birinde hiçbir anlam taşımayan renkli bir karo vardı. İlk ölçümler beklenirken her kart boş bir kutu değil, tek satır.
@@ -85,6 +88,7 @@
 
 ### Düzeltilenler
 
+- Bir istemcinin sunucusu çökerken ne dediği **Yapay Zekâ İstemcileri**'nde nedeniyle birlikte gösteriliyor. Orada çağrı yığınının sonu duruyordu, üstündeki neden kesiliyordu.
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
 - `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.
 - Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.

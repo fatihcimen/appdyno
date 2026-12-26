@@ -60,6 +60,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Loglar ve crash'ler](reference/logs.tr.md)                  | hangi cihazdan ne okunduğu                                              |
 | [Simulator ve emulator'lar](reference/virtual-devices.tr.md) | başlatmak, hafifletmek, indirmek ve paylaşmak                           |
 | [Kişiye sorulanlar](reference/approvals.tr.md)               | nasıl sorulduğu ve nasıl önceden izin verileceği                        |
+| [Ayrıntılarıyla güvenlik](reference/security-details.tr.md)  | her sınır neyi tutar, bir yakalama neyi görür, ne indirilir             |
 | [Komut satırı](reference/cli.tr.md)                          | her komut, sunucunun seçenekleri ve değişkenleri                        |
 | [Flow dosyaları](reference/flow-files.tr.md)                 | bir `.flow`'un her adımı, seçeneği ve denetimi                          |
 | [Bir flow'un ağı](reference/flow-network.tr.md)              | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                  |

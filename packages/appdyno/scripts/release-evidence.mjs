@@ -35,7 +35,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { suitesOf } from '../../../scripts/device-suites.mjs';
+import { nameOf, suitesOf } from '../../../scripts/device-suites.mjs';
 import { jobsOn } from './hosted-run.mjs';
 import { drifted } from './release-evidence-commits.mjs';
 import { factsOf, read, repo } from './release-evidence-facts.mjs';
@@ -48,9 +48,9 @@ import {
   gateOf,
   gateProblems,
   gateRun,
+  KINDS,
   lastGates,
   merged,
-  NEEDED,
   problems,
   rerunRefusal,
   runOf,
@@ -67,7 +67,7 @@ export {
   gateOf,
   gateRun,
   merged,
-  NEEDED,
+  needed,
   problems,
   rerunRefusal,
   runOf,
@@ -181,14 +181,8 @@ async function ranOn(recordFile, serial) {
   );
 }
 
-/**
- * The suites a release needs of a kind of device, by the names a sweep's steps give them: an iPhone's are not held.
- * @param {string} kind
- */
-const expectedOf = (kind) =>
-  NEEDED.includes(kind)
-    ? suitesOf(kind).map((f) => f.replace(/^device-tests\/|\.test\.ts$/g, ''))
-    : [];
+/** The suites a release needs of a kind of device, by the names a sweep's steps give them. @param {string} kind */
+const expectedOf = (kind) => suitesOf(kind).map(nameOf);
 
 /** The hash of a commit's content, to be named beside it: git has the commit now, and may not where a tag is checked. */
 const treeOf = (/** @type {string} */ commit) => {
@@ -378,7 +372,7 @@ function check(version) {
     version,
     now: Date.now(),
     since: sinceTo(head),
-    expected: Object.fromEntries(NEEDED.map((kind) => [kind, expectedOf(kind)])),
+    expected: Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, expectedOf(kind)])),
     same: productOf(head),
   });
   // said on the Mac that keeps the nights: GitHub has none of them

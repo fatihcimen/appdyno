@@ -3,8 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   folderDetail,
-  probeEntries,
-  readLog,
+  readCaptured,
   type NetworkDetail,
   type NetworkEntry,
   type NetworkHandle,
@@ -16,15 +15,15 @@ import { hasOf, searched } from '../src/network-has.js';
 import { ownProxy } from '../src/network-own.js';
 import type { Session } from '../src/session.js';
 
-/** Each file read, by its path, as a capture's log is read once for many requests. */
-const reads = vi.hoisted(() => [] as string[]);
+/** Each file opened, by its path, as a capture's log is read once for many requests. */
+const opened = vi.hoisted(() => [] as string[]);
 vi.mock('node:fs/promises', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs/promises')>();
-  const readFile = ((path: string, ...rest: unknown[]) => {
-    reads.push(path);
-    return (fs.readFile as (...a: unknown[]) => Promise<unknown>)(path, ...rest);
-  }) as typeof fs.readFile;
-  return { ...fs, readFile };
+  const open = ((path: string, ...rest: unknown[]) => {
+    opened.push(path);
+    return (fs.open as (...a: unknown[]) => Promise<unknown>)(path, ...rest);
+  }) as typeof fs.open;
+  return { ...fs, open };
 });
 
 const lines = (...l: object[]) => l.map((x) => JSON.stringify(x)).join('\n');
@@ -53,7 +52,7 @@ function folder(n: number) {
       join(dir, 'bodies', `7-${i + 1}.json`),
       JSON.stringify({ requestHeaders: {}, responseHeaders: {}, requestBody: `amount=${i}` }),
     );
-  const read = async () => ({ entries: probeEntries(await readLog(h)) });
+  const read = () => readCaptured(h);
   return { h, dir, read };
 }
 
@@ -85,10 +84,10 @@ describe('a check of a capture kept in a folder', () => {
     const detail = Object.assign((id: number) => ownProxy.detail(h, id), {
       many: (ids: number[]) => ownProxy.detailMany(h, ids),
     });
-    reads.length = 0;
+    opened.length = 0;
     const { asked } = await searched({ entries }, detail, {}, hasOf('amount=3', same, true));
     expect([...asked.among.keys()]).toEqual([3]);
-    expect(reads.filter((p) => p === h.log)).toHaveLength(1);
+    expect(opened.filter((p) => p === h.log)).toHaveLength(1);
   });
 });
 

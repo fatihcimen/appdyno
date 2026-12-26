@@ -1,0 +1,232 @@
+# Security in detail: what each limit holds, and what it does not
+
+[Türkçe](security-details.tr.md)
+
+The exact rules behind the Security page: downloads, sockets, limits, files, secrets, questions, and what a network capture can see.
+
+[Security](../../SECURITY.md) has the short version, and how to report a vulnerability.
+
+## Downloads
+
+Each file goes into appdyno's own tools folder, and one whose hash differs is never unpacked.
+
+| file                                 | how it is checked                                                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| adb                                  | the sha256 the package pins                                                                                                |
+| the emulator and image appdyno names | the sha256 the package pins, and the sha1 Google's repository lists                                                        |
+| an image chosen from Google's list   | the sha1 that list gives, read over HTTPS at the time. Its name must be plain folder names                                 |
+| bundletool 1.18.3                    | the sha256 the package pins. `APPDYNO_BUNDLETOOL` names your own instead                                                   |
+| Perfetto v60.0                       | the sha256 the package pins. `APPDYNO_TRACE_PROCESSOR` names your own instead                                              |
+| the helper for an iOS simulator      | the sha256 the package carries. One that differs is not used, and the helper is built here from the sources in the package |
+| a new release of appdyno             | [What is verified](../guides/updating.md#what-is-verified)                                                                 |
+
+`appdyno tools install` fetches bundletool, Perfetto or adb ahead of time.
+
+The request for the simulator's helper is a download of a public file. GitHub sees the address it comes from, and by the file's name the release and the version of the helper.
+
+## What listens, and for whom
+
+| part                       | where it listens                                      | who gets in                                                                  |
+| -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| the MCP server             | nowhere: it speaks over stdio                         | the client that started it                                                   |
+| `--http`                   | this Mac's loopback                                   | a request with the token, compared in constant time, and no foreign `Origin` |
+| the Android agent          | an abstract unix socket on the device, reached by adb | a connection with its launch token                                           |
+| the runner on a simulator  | `127.0.0.1` on this Mac                               | a connection with its launch token                                           |
+| the runner on an iPhone    | the phone's loopback, reached over USB                | a connection with its launch token. For a paired phone see [Wi-Fi](#wi-fi)   |
+| an emulator's picture      | that emulator's own gRPC port                         | whoever has its token, kept in a file only your user can read                |
+| a network capture's proxy  | this Mac's loopback, while the capture runs           | see [the network proxy](#appdynos-network-proxy)                             |
+| the card iPhone over Wi-Fi | one address of this Mac's, while the card is on       | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
+
+The Android agent runs as the shell user. The window's viewer gets its token by its standard input, so the token is not in a list of processes.
+
+Measurements stay on this Mac's disk, in the state folder or in the `--measurements` folder.
+
+`--http` knows a client by the name it gives. That keeps two clients apart from each other. It keeps nobody out.
+
+## The clipboard
+
+This Mac's clipboard is yours. The server never reads or writes it by way of a device.
+
+- **A simulator** may share its clipboard with the Mac: while Simulator.app syncs pasteboards, which it does by default, while Device Hub runs, or while `devicectl device pasteboard sync-with-host` does.
+- **An emulator** with a window may share it too. Typed text never goes by an emulator's clipboard.
+- While a device may be sharing, reading or writing its clipboard is refused `UNSUPPORTED`, and so is a key that copies or pastes. The answer says how to stop the sharing.
+- **An Android phone** gets text by its clipboard only where a field did not take it any other way. It is never a password field's text nor a listed secret. It is marked sensitive, so the phone neither shows nor syncs it, and what the clipboard held is put back after. The agent's log says `restored: yes` or `restored: no`, and never what it held.
+
+## Devices, apps and links
+
+### `--allow-devices`
+
+It matches a device's serial or UDID. `manage_simulator` `boot` and `shutdown` match a name too, and a stopped emulator by the serial it last ran as.
+
+With it, `manage_simulator create` and the hub's New Simulator are off: a new simulator could not be on your list.
+
+### `--allow-apps`
+
+- Every input has to land in an allowed app's window, or in one a person uses over it: its keyboard, a permission or system alert, the share sheet. One that would land on the home screen, in a browser or in Settings is refused, and the answer says how to allow that app.
+- Settings is an app like any other. Allow it by its id: `com.apple.Preferences` or `com.android.settings`.
+- `manage_app install` takes only an app on the list, by the id in the file, read before anything reaches the device. `build_and_run` is refused.
+- `open_link` opens a link only in an allowed app. Android holds it to one app by `-p`, a simulator opens only what the selected app says it opens, and an iPhone opens it in the app it is sent to.
+- It does not narrow what [the network proxy](#appdynos-network-proxy) sees.
+
+### `--allow-urls`
+
+With it, a link that matches opens unasked and any other is refused. Without it:
+
+| the link                                                                                                  | what happens                                   |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `http:`, `https:`, a link to Settings                                                                     | opens                                          |
+| a scheme the selected app says it opens. `open_link` `links` shows them                                   | opens                                          |
+| any link to the selected app on an iPhone, where it can go to no other                                    | opens                                          |
+| any other scheme: `itms-services:` installs an app, `shortcuts:` runs a shortcut, `sms:` writes a message | asks, and is refused where nobody can be asked |
+| any scheme, where no app is selected or the device cannot tell what it opens                              | asks                                           |
+| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                            | is never opened                                |
+
+### `--no-home`
+
+It blocks every key that leaves the app, and Settings by any tool: `open_link` `settings`, a link to it, `launch_app`, and a `measure_performance` measure, which may start its app.
+
+A swipe or a tap by x,y that goes home is held only by `--allow-apps`.
+
+### `--takeover`
+
+Another tool may be driving an Android device already. Without this flag the server names that tool and does nothing. With it, that tool's automation is stopped.
+
+## Reading and writing files
+
+A tool call reads and writes only in these folders:
+
+- the folder the server runs in
+- in the state folder, the ones for what tools make: `appdyno-perf`, `appdyno-repro`, `appdyno-test`, `bug-reports`, `exports`, `measurements`, `measures`, `reports`, `video`
+- each folder given with `--allow-write`, or in `APPDYNO_ALLOW_WRITE`, listed as in `PATH`
+
+A path anywhere else is refused `POLICY_DENIED`. A path is judged by where it really is, with links followed, before a byte is read or written.
+
+- **A server started in your home folder** or at the root of the disk, as some clients start one, has no project folder. Only the other two kinds are left.
+- **A refusal tells nothing.** A file elsewhere is refused whether it is there or not.
+- **What a file names is held too:** the flows a flow runs, its setup and teardown, `.appdyno/test.json`, a mock's `body=@file`, a HAR, a GPX route, a CA, a folder to push.
+- **Two more places to read from.** A package to install may come from `~/Downloads` and `~/Library/Developer/Xcode`, and symbols from the second.
+- **Tools that write a file are not marked read-only,** so a client that runs read-only tools unasked asks before these.
+
+This holds a client's tool calls, over stdio and `--http`, and a program's `connect`, as either may pass on a path that a screen showed. It does not hold what a person names: a path on a command line, a file picked in the Mac app, and a program's own `runTests` and `replay`.
+
+## Secrets
+
+`APPDYNO_SECRETS=a,b` lists values to hide. For one that holds a comma, `APPDYNO_SECRETS_FILE` names a file with one to a line. If that file cannot be read, the server does not start. `connect` reads both, and takes `secrets`.
+
+- They are hidden in every answer and refusal, in logs and in crash reports, also where the call itself gave one as a selector or a filter.
+- A long label is cleaned before it is cut short, so that no start of a secret is left at the cut.
+- `run_flow` `export` refuses a flow that holds one. It names the step and `SECRET_1`, never the value, and writes nothing.
+- **Pictures are not cleaned.** `take_screenshot` with its `watchMs` strip and a `record_session` video show the screen as it was. In a report's own step pictures, an element that holds a secret is painted over.
+
+## What a capture hides
+
+`capture_network` answers, the HAR it saves and the Mac app's network views hide credentials with nothing listed: [What is hidden](network.md#what-is-hidden).
+
+- **A look is a guess.** A person's name, a street address and a phone number are not hidden. List them in `APPDYNO_SECRETS`, or their field in `.appdyno/redact`.
+- **`.appdyno/redact` can only hide more,** so one that cannot be read changes nothing. It is read as the server starts.
+- **Card numbers and e-mail addresses are hidden in a capture alone.** In a log, on a screen and in an app's data they stay, as an agent must read back an address it typed.
+- **Real values** are shown and copied only in the Mac app, by a person. `send` sends a request again with the credentials the capture kept, without showing them.
+- **A timeline** keeps a request's method, host and path. `--full-urls` (`APPDYNO_FULL_URLS=1`) keeps its query too, where a token can ride. Only the person who starts the server can give it.
+
+## The device's own controls
+
+No tool restarts, resets or erases a device, and none deletes a simulator or an emulator: [`device-reset.test.ts`](../../packages/appdyno/test/device-reset.test.ts) fails if any source gains a way to.
+
+But the device's own buttons can. In testing, an agent restarted a phone by tapping the power button in quick settings, then Restart, then the confirmation. So every input passes one guard first, [`power.ts`](../../packages/ops/src/power.ts), from any tool, `run_steps` or a flow. It reads the screen, and reads it again after any input that may have changed it. [What asks the person first](approvals.md#the-devices-own-controls) lists the controls that ask.
+
+- **How it knows them:** by the system app that shows them, by their ids in any language, and by their words in English and Turkish. How the touch is aimed makes no difference: by ref, selector or x,y.
+- **Another language asks,** as the resets in Settings would then be known by no word.
+- **All of Control Center asks,** as its power button has no mark of its own. `set_device` changes what it would.
+- **A phone app asks:** a dialer, a call screen, FaceTime, contacts and messages, whose call buttons dial at once, and on Android the device's default dialer, whoever made it. So does a system alert's button whose text is a phone number, or says Call or Ara.
+- **`inspect_app` `ax_press` always asks,** as it presses by words alone, with no place on the screen to judge.
+- **Where the guard cannot tell, the input is not sent.**
+- Reading such a screen asks nothing, nor do back and home, which leave it.
+
+`--allow-data-loss` does not cover these: a run that may clear an app's data must not also be able to restart the device. In the Mac app's window the input is the person's own, and passes no guard.
+
+`manage_simulator shutdown` asks no one. Nothing on the device's disk is lost, only the session and what its apps held in memory.
+
+## A yes in the Mac app
+
+Where a client on this Mac cannot ask, the Mac app shows a sheet with Allow Once and Deny.
+
+- The click is written into the state folder's `handoff/`, under the question's one-time id. No tool can write there, by any name or link, so a model cannot write the answer.
+- A yes counts for the call that asked. If that call went back unanswered after 45 s, it counts once for the next call that asks the same on the same device, within 2 minutes of the asking.
+- What clicks in the sheet is a person, or a program you let control this Mac in Privacy & Security, Accessibility. The second is past what appdyno can hold back.
+- An answer says that the question got no yes, never that the person declined, as a client may answer no by itself.
+
+## A project's own commands
+
+`manage_app build_and_run` runs a project's Gradle or Xcode scripts on this Mac, as your user.
+
+- It asks each time and names the project, whatever the device.
+- It builds only a project inside [the folders a tool writes in](#reading-and-writing-files).
+- `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), or `allowBuild: true` for `connect`, lets it build unasked: still only there, and not at all under `--allow-apps`.
+- `--allow-data-loss` and `--allow-power` do not allow it. They say what may happen to a device, not what may run on this Mac.
+
+A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` asks, and `appdyno test` runs them with nothing asked. `fresh clear` empties an app's data: `run_flow` asks, and `appdyno test` says so and does it.
+
+## Wi-Fi
+
+`appdyno pair` makes an identity this Mac shares with one phone, once.
+
+- **Where it is paired.** On the cable, by a service this Mac's pair record opens, with nothing asked on the phone. A phone without that service asks a person on it. Over the network a phone allows no pairing.
+- **The key** is in `~/Library/Application Support/appdyno/wifi-pairing/`, readable by your user alone and by no tool, whatever folders the server was given. It is not the pair record, which is read and never written.
+- **Who answers.** At each start the phone proves itself with the key it gave at pairing. Anything else on the network that answers as it is turned away.
+
+**The runner's port.** A paired phone's runner takes a tunnel too, with the same token. No listener can be kept to a tunnel alone, so its port stands open on the phone's network while it runs. It reads a connection only when it came by the loopback, or from the Mac's end of a tunnel to the phone's: `::2` and `::1` of one private /64, in every tunnel seen. Any other is closed unread. One exception is left: a VPN on the phone, set up with addresses of that same form, could reach the runner's token.
+
+## appdyno's network proxy
+
+`capture_network` `start` `via: proxy` runs an HTTP proxy in the server's process while the capture runs, and points an Android device at it through `adb reverse`.
+
+- **Where it listens.** On `127.0.0.1`, at a free port. On another address only where the person who starts the server gives `--proxy-address`, and then only for the one device in `--proxy-client`, without which the first is refused. It asks for no password.
+- **What it sees.** Every request of every app that keeps the system's proxy. Plain HTTP whole. HTTPS by its host, time and size, and whole only where the app trusts the capture's CA.
+- **The capture's CA.** Made for one capture with `/usr/bin/openssl`, named `appdyno session <8 hex>`, valid for 7 days. Its key stays in the capture's folder, readable by your user alone, and is deleted with it. appdyno installs it on no device by itself: see [A CA on a device](#a-ca-on-a-device).
+- **What it keeps.** Each request's line. With `bodies` also its headers, its text bodies and a socket's messages: a request's body to 4 MB, anything else to 64 kB, and 20 MB a capture for each kind. All is deleted at `stop` and at the session's end.
+- **Where it sends.** Only to the host a request names, or to the one a rule names, which is on this Mac or its network unless `--allow-urls` names it. Every server's certificate is checked. A server sees this Mac's address.
+- **The loopback.** A phone's request for its own loopback is refused, as on the Mac it would reach this Mac's own services. An emulator reaches them by itself at `10.0.2.2`, so its request goes there.
+- **When it ends.** At `stop`, at the session's end, or when the capture's folder is gone. If the server dies, the device has no network until a session starts on it and puts its proxy back.
+
+### A CA kept for a phone
+
+For a device you point at the proxy yourself, one CA is kept, so that you trust it once: `appdyno device <8 hex>`, valid for a year, in the state folder's `network-ca/`.
+
+Whoever reads its key can read that phone's HTTPS while the phone trusts it and goes through the proxy. Delete the folder to end it here, and use Remove Profile to end it on the phone.
+
+The proxy gives the certificate at `/appdyno-ca.crt`, to that device and to this Mac alone, and never the key.
+
+### An iPhone over Wi-Fi
+
+The Mac app's card listens on one address and one port, only while a person has it on. No tool call can turn it on.
+
+- It takes one iPhone: the first that brings the code in the card's QR, 128 random bits, good once and for 10 minutes.
+- Without the code the CA is not given, and every connection but the paired phone's is ended unanswered.
+- **Whoever reads your screen while the code is good can pair a device of theirs in the phone's place.** The card says whom it paired.
+- The pairing is held in memory, and ends as the card is turned off. The phone is passed on only to a capture whose server still runs.
+
+## The network probe in an Android app
+
+`capture_network` `start` `via: probe` loads a class of appdyno's into a debuggable build of the app, by its debugger's connection as it starts, and sends that process's requests to [the proxy](#appdynos-network-proxy).
+
+- **What it changes.** In that process alone, while the capture runs: its default proxy, and its default trust, which takes the capture's CA too.
+- **What still holds.** A host that the app's network security config pins or configures keeps its own trust. A pin in the app's code still refuses the capture. A certificate of another issuer is still refused, as the device suite proves on API 34 and on Android 16.
+- **What it leaves.** A file in the app's code cache and an `adb reverse` port, both taken away at `stop`, at the session's end, or at the next session's start after a server died.
+- **Where it goes.** Only into a build that sets `android:debuggable`, which a debugger reaches anyway, and only the app the call names, which `--allow-apps` holds to.
+
+## An iPhone app's trace
+
+`capture_network` `start` `via: trace` records one app with Instruments. iOS allows that only for an app signed for development.
+
+- **What it sees.** That app's URLSession requests, decrypted, credentials included. Never another app's.
+- **What it keeps.** The trace, in the capture's folder, until `stop` reads and deletes it. With `bodies`, headers and text bodies, to 64 kB each. An answer and a HAR are cleaned of credentials.
+- **When it ends.** At `stop`, or at the session's end. If the server dies, the recording ends by itself after 11 minutes, and the next session's start on the phone deletes its folder.
+
+## A CA on a device
+
+`set_device` `certificate` puts a CA on a simulator or an emulator. Whoever holds that CA's key can read and change what the apps that trust it send.
+
+- **Asked each time.** The question names the certificate, its issuer, its SHA-256 and the days it is valid. No flag allows it ahead, and `--locked` refuses it.
+- **What goes on.** One CA certificate: from [the folders a tool reads in](#reading-and-writing-files), from `certificates/` in the state folder, where the Mac app keeps a copy of one you picked, or the running capture's own. A file with a key, with several certificates, or with none that is a CA's, is refused. The device gets the certificate you were asked about, written out again, not the file the call named.
+- **How it is taken back.** By its SHA-256 alone: at `restore`, at `none`, at the session's end, or at the next session's start after a server died. A CA the device trusted before is never touched.
+- **Where it goes.** A simulator, and an emulator whose image has root, as a `google_apis` one has. appdyno uses that root for this alone. A phone gets none: the answer says what a person does there.

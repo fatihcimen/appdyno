@@ -309,13 +309,12 @@ export function networkAnswers(ctx: ServerContext) {
   ) => {
     saved ??= s && (await exportHar(s, c, entries, asked));
     const limit = asked.limit ?? DEFAULT_ENTRIES;
-    const window = callClient() === WINDOW;
     // a socket or a stream is listed open, as its messages come while it is; what a filter leaves of them, `hits`
     const held = entries
-      .map(shownOf)
-      .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }));
+      .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }))
+      .map(shownOf);
     const hits = held.filter((e) => fits(e, asked));
-    const under = entries.map(shownOf).filter((e) => e.inFlight && !streams(e));
+    const under = entries.filter((e) => e.inFlight && !streams(e)).map(shownOf);
     const flying = flightLine(under);
     // a Flutter app's list holds each request's headers, its bodies kept or not: read with id gives them, as a file's
     const ids = !c || c.bodies === true || c.via === 'dart';
@@ -326,18 +325,20 @@ export function networkAnswers(ctx: ServerContext) {
     const named = folded
       ? (file.named ?? (s && (await operations(s.device.serial, c, hits, captureDetail(s, c)))))
       : undefined;
-    const all = folded ? compactList(hits, (e) => line(e, true), howOf, named) : [];
+    // a person's window has the requests themselves, read again as each comes: no list is written out for it
+    const window = callClient() === WINDOW;
+    const all = folded && !window ? compactList(hits, (e) => line(e, true), howOf, named) : [];
     const { kept, dropped } = folded
       ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(
           hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
           limit,
         );
-    const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     // a client may hand its model the data in place of the text, which tells of every request in a few lines: it has as
     // many whole as were asked for, where a program or the Mac app has the latest of a long list
     const most = window || callClient() === undefined ? MAX_LISTED : limit;
     const list = folded ? hits.slice(-most) : hits.slice(hits.length - kept.length);
+    const told = window ? list.length : all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     const last = hits.at(-1)?.id;
     const counted = folded ? hits : list;
     const withBody = counted.filter((e) => e.body).length;

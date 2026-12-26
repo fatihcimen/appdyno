@@ -23,17 +23,29 @@ import {
   installTools,
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
+import { checkLine } from '@appdyno/ops';
+import { checkClients } from './client-check.js';
 import { COMMANDS, usage } from './usage.js';
 
 const out = (line: string) => console.log(line);
 
-/** `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved. */
+/** `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved, `--check` only tries. */
 export async function installCommand(
   args: string[],
   root: string,
   err: (line: string) => void,
 ): Promise<number> {
   const { values } = parseArgs({ args, options: COMMANDS.install.flags });
+  if (values.check) {
+    const { serial } = values;
+    const checks = await checkClients({
+      home: homedir(),
+      env: process.env,
+      ...(serial && { serial }),
+    });
+    for (const c of checks) out(checkLine(c));
+    return checks.every((c) => c.ok) ? 0 : 1;
+  }
   const server = serverOf(root, manifestOf(root).name);
   // a copy that is not the app has no entry to follow, and must not write the npm package's over one
   if (values.moved && !server) return 0;
