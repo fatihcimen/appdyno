@@ -88,6 +88,8 @@ export type Side = {
   type?: string | undefined;
   body?: Buffer | undefined;
   size: number;
+  /** It had a body of no stated length, which was not read to its end: `size` is what came of it here. */
+  part?: boolean | undefined;
 };
 
 /**
@@ -184,6 +186,7 @@ export class Folder {
       requestHeaders: request.headers,
       responseHeaders: response.headers,
     };
+    if (request.part) detail.unsaid = ['request'];
     const body = (key: 'request' | 'response', side: Side, body: Buffer | undefined) => {
       detail[`${key}BodySize`] = side.size;
       // a picture whole, or none: what was cut at the cap would not draw. Pictures have room of their own, so that an

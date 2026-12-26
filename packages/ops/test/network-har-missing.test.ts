@@ -44,7 +44,7 @@ describe('a check of absent in a HAR file with fields missing', () => {
   ])('cannot tell of what was sent, with %s', async (_, request) => {
     const file = har(request, WHOLE);
     expect(await absent(file, 'request: token=x')).toMatch(
-      /^CHECK_FAILED: 1 request could not be looked in whole.*its request body is not in the file/,
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its request body was not kept/,
     );
     expect(await absent(file, 'response: token=x')).toMatch(/^none: /);
   });
@@ -56,7 +56,7 @@ describe('a check of absent in a HAR file with fields missing', () => {
   ])('cannot tell of the answer, with %s', async (_, response) => {
     const file = har({ bodySize: 0 }, response);
     expect(await absent(file, 'response: error=x')).toMatch(
-      /^CHECK_FAILED: 1 request could not be looked in whole.*its response body is not in the file/,
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its response body was not kept/,
     );
     expect(await absent(file, 'request: token=x')).toMatch(/^none: /);
   });
@@ -75,7 +75,7 @@ describe('a check of absent in a HAR file with fields missing', () => {
     ['no list of them', undefined],
   ])('cannot tell of a header, with %s', async (_, headers) => {
     expect(await absent(har({ headers }, { ...WHOLE, headers }), 'header: X-Debug=1')).toMatch(
-      /^CHECK_FAILED: 1 request could not be looked in whole.*its headers are not in the file/,
+      /^CHECK_FAILED: 1 request could not be looked in whole.*its headers were not kept/,
     );
   });
 

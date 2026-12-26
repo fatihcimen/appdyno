@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- `capture_network` `check` cannot tell of a request body that stated no length and that appdyno's proxy did not read to its end: where a rule answered or failed the request, or the server answered before all of it had come. It was taken for none, or for whole, so that `absent` passed on it. `send` with `again` refuses such a request too, and does not send it empty.
 - `capture_network` `check` with `after`, once the device had lost its way to appdyno's proxy for a time, passes only after a request that began since. After one that began before and ended since, `absent` and `count` passed, though what the app asked for in between is in no list.
 - `has=path=value`, in a `check`, a `read`, a flow's `request` step and a rule, finds a number of more digits than a program holds exactly, as an order's id of 19: `order.id=1234567890123456789`. It was compared with the rounded number, so a check never found it, `absent` passed on the very request that had it, and a rule never took it.
 - A HAR file saved of a capture still says that a body was kept only in part once values in it are hidden. What hides a value changes the body's length, by which alone the file tells a part, so that a check of that file with `absent` could pass on what was never kept.

@@ -107,7 +107,7 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
     if (part === 'header') {
       if (!d) return 'its headers and bodies were not kept';
       return d.unsaid?.includes('headers')
-        ? 'its headers are not in the file'
+        ? 'its headers were not kept'
         : hiddenHeader(d, rest, clean);
     }
     if (part === 'request' || part === 'response') return lacks(e, d, part);

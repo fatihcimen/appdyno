@@ -11,7 +11,7 @@ import { harOf, wholeOf } from '../../src/network-har.js';
 import { lacking } from '../../src/network-kept.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
-import { folder, log, proxyFor, tell } from './proxy-net.js';
+import { folder, log, proxyFor, tell, viaProxy } from './proxy-net.js';
 
 const MB = 1024 * 1024;
 const JSON_TYPE = { 'Content-Type': 'application/json' };
@@ -24,6 +24,10 @@ describe('a request body asked for by its value', () => {
   /** What the server got, whole, by its address. */
   const got = new Map<string, Buffer>();
   const server = createServer((req, res) => {
+    if (req.url === '/early') {
+      req.once('data', () => res.end('enough'));
+      return;
+    }
     const parts: Buffer[] = [];
     req.on('data', (c: Buffer) => parts.push(c));
     req.on('end', () => {
@@ -212,6 +216,61 @@ describe('a request body asked for by its value', () => {
     await expect(check('/longer', 'attempt=2', { count: 1 })).rejects.toThrow(
       /the first 4194304 B of its request body's 5242\d+ were kept/,
     );
+  });
+
+  it.each([
+    ['answered by a rule', 'status=201'],
+    ['failed by a rule', 'fail=offline'],
+  ])('is not said to be none where it is %s and stated no length', async (_, does) => {
+    set([`api.test/unread ${does}`]);
+    await post('/unread', order(9), { chunked: true }).catch(() => undefined);
+    await expect(check('/unread', 'attempt=2', { absent: true })).rejects.toThrow(
+      /its request body was not kept$/,
+    );
+    // one that states none and has none, as most do, is known to have had none
+    tell(dir, { bodies: true, rules: rulesOf([ruleLine(`api.test/none ${does}`)]) });
+    await viaProxy(proxy.port, `http://api.test:${port}/none`, { method: 'POST' });
+    await expect(check('/none', 'attempt=2', { absent: true })).resolves.toBeDefined();
+    const h = { via: 'proxy' as const, dir, log: join(dir, 'log.jsonl') };
+    const { log: har } = await harOf(
+      probeEntries(log(dir)),
+      (id) => folderDetail(h, id),
+      (t) => t,
+    );
+    const back = har.entries.map((e) => wholeOf(e as never, 0, Infinity));
+    expect(back.map(({ entry, detail }) => lacking(entry, detail, 'request'))).toEqual([
+      'its request body was not kept',
+      undefined,
+    ]);
+  });
+
+  it('is said to be a part where its server answered before it had all come', async () => {
+    set(['api.test/none has=a=1 status=500']);
+    const parts = new Promise<void>((resolve) => {
+      const r = request({
+        host: '127.0.0.1',
+        port: proxy.port,
+        method: 'POST',
+        path: `http://api.test:${port}/early`,
+        agent: false,
+        headers: { Host: `api.test:${port}`, ...JSON_TYPE, 'Transfer-Encoding': 'chunked' },
+      });
+      r.on('error', () => resolve());
+      r.on('response', (res) => {
+        res.resume();
+        res.on('end', () => {
+          r.destroy();
+          resolve();
+        });
+      });
+      r.write('{"attempt":2,');
+    });
+    await parts;
+    await sleep(50);
+    await expect(check('/early', 'amount', { absent: true })).rejects.toThrow(
+      /its request body was kept in part$/,
+    );
+    await expect(check('/early', 'attempt', { count: 1 })).resolves.toBeDefined();
   });
 
   it('is kept as its text where it was sent compressed, in a capture as in its HAR', async () => {

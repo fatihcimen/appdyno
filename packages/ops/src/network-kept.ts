@@ -49,7 +49,8 @@ export const packedBy = (d: NetworkDetail) => packingOf(d, 'request');
  */
 export function sentBody(d: NetworkDetail) {
   const { requestBody: text, requestBodySize: size = 0 } = d;
-  return text === undefined || size > Buffer.byteLength(text) || packedBy(d) ? undefined : text;
+  const part = size > Buffer.byteLength(text ?? '') || d.unsaid?.includes('request');
+  return part || packedBy(d) ? undefined : text;
 }
 
 /** Of a socket's or a stream's messages, how many were kept, or are no text. */
@@ -91,7 +92,8 @@ export function lacking(
     side === 'request'
       ? [d.requestBody, d.requestBodySize, d.requestHeaders]
       : [d.responseBody, d.responseBodySize, d.responseHeaders];
-  if (text === undefined && d.unsaid?.includes(side)) return `its ${side} body is not in the file`;
+  if (d.unsaid?.includes(side))
+    return `its ${side} body was ${text === undefined ? 'not kept' : 'kept in part'}`;
   // an answer is opened as it is kept, and what an app sent is said to be where it was
   const packed = side === 'request' && !d.requestOpened ? packedBy(d) : undefined;
   if (packed && (text !== undefined || size)) return `its request body was sent as ${packed}`;
