@@ -27,7 +27,7 @@ static MVRow *makingRow(MVMaking *making) {
   MVRow *row = [MVRow new];
   row.title = making.title;
   row.key = [MVMakingKey stringByAppendingString:making.ask];
-  row.symbol = [making.kind isEqual:@"emulator"] ? @"candybarphone" : @"iphone";
+  row.symbol = [making.kind isEqual:@"emulator"] ? @"smartphone" : @"iphone";
   if (making.ended) {
     // the row stays a moment to say so; a failure whole, with what to do
     row.detail = making.ended;
