@@ -337,8 +337,12 @@ export type ViewerOrder = Staged &
           requestShape?: string;
           responseShape?: string;
         };
-        /** A request as code that makes it again, for the window to copy; and a rule made of a request's answer, for its field. */
+        /**
+         * A request as code that makes it again, for the window to copy, `bodiless` where it had a body that was not kept
+         * as it was sent; and a rule made of a request's answer, for its field.
+         */
         copy?: string;
+        bodiless?: true;
         rule?: string;
         /** What differs between two requests, as `networkCompare` asked. */
         compare?: NetworkCompared | NetworkUncompared;

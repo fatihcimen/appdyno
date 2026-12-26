@@ -6,6 +6,20 @@ import type { keptRequests, Listed } from './window-network-keep.js';
 import { stampNow } from './window-network-save.js';
 import type { networkTools } from './window-network-tools.js';
 
+/** What stands of a list once its capture ended: its requests, counted, and nothing that held only while it ran. */
+function standing(list: ViewerTold<'network'>): ViewerTold<'network'> {
+  if (!list.entries || typeof list.capturing !== 'string') return list;
+  const { capturing: was, own, app, entries, total, counts } = list;
+  return {
+    was,
+    ...(own && { own }),
+    ...(app && { app }),
+    entries,
+    ...(total !== undefined && { total }),
+    ...(counts !== undefined && { counts }),
+  };
+}
+
 /**
  * The list of requests as the pane is told it: with those a person keeps, with the project's scenarios, and past the
  * stop of a capture this window stopped. And what a person does with the list: some of it kept or saved, the rest cleared.
@@ -18,14 +32,22 @@ export function paneList(
   keeps: ReturnType<typeof keptRequests>,
   scenarios: { said(): Partial<ViewerTold<'network'>> },
 ) {
-  /** The list a capture this window stopped left, told again with what is kept of it as the pane shows again. */
+  /** The list last told of a capture, told again once it ended as the pane shows again, or as a HAR over it closes. */
   let left: ViewerTold<'network'> = {};
   const live = (m: ViewerTold<'network'>) => {
     // a capture that runs is no longer the one kept past its stop: one there now, not a read of it told late
-    if (typeof m.capturing === 'string' && captures.read(serial)) tools.forget();
+    const runs = typeof m.capturing === 'string';
+    if (runs && captures.read(serial)) tools.forget();
+    if (runs && m.since !== left.since) left = {};
+    if (m.entries) left = m;
     const kept = m.capturing === false ? tools.kept() : undefined;
-    if (kept && m.entries) left = m;
-    const list = kept ? { ...(!m.entries && left), ...m, kept: true, bodies: kept.bodies } : m;
+    // an end said as it comes, with what it was the end of, is of the list the pane has
+    const again = m.capturing === false && !m.entries && (kept !== undefined || !m.was);
+    const list = {
+      ...(again && standing(left)),
+      ...m,
+      ...(kept && { kept: true, bodies: kept.bodies }),
+    };
     const told = list.entries ? { ...list, ...keeps.beside(list.entries as Listed[]) } : list;
     // the project's scenarios with each list, and the one whose rules hold
     if (!har.isOpen()) tell(m.entries ? { ...told, ...scenarios.said() } : told);
@@ -51,8 +73,11 @@ export function paneList(
       networkClear: async () => {
         const rest = keeps.clear();
         if (captures.read(serial)) await capture.clear();
-        else if (tools.kept() && keeps.any()) live({ ...left, ...rest });
-        else {
+        else if (tools.kept() && keeps.any()) {
+          await capture.clear();
+          live({ ...left, ...rest });
+        } else {
+          left = {};
           tools.forget();
           await capture.look();
         }
