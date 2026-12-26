@@ -1,5 +1,5 @@
 import { DeviceError } from '@appdyno/protocol';
-import { notAttached, shakeHands } from './attach.js';
+import { notAttached, shakeHands, stopIn } from './attach.js';
 import { Breakpoints, isLine } from './breakpoints.js';
 import {
   framesOf,
@@ -94,7 +94,7 @@ export class Debugger {
     const { adapter } = this.target;
     adapter.listen((e) => this.told(e));
     void adapter.ended.then(() => this.end('the debugger ended by itself', false));
-    await shakeHands(this.target, this.nextStop());
+    await shakeHands(this.target, this.nextStop(), this.limits.answerMs);
   }
 
   /** Lets an app just attached to run on, where no ask has. */
@@ -290,10 +290,14 @@ export class Debugger {
     return mine;
   }
 
+  private request(command: string, args: object = {}) {
+    return this.answered(command, this.target.adapter.request(command, args, this.limits.answerMs));
+  }
+
   /** A debugger that does not answer is ended: what it holds the app for will not come. */
-  private async request(command: string, args: object = {}) {
+  private async answered<T>(command: string, answer: Promise<T>) {
     try {
-      return await this.target.adapter.request(command, args, this.limits.answerMs);
+      return await answer;
     } catch (e) {
       // one already ending waits for this very answer
       if (!this.over && e instanceof DeviceError && e.code === 'TIMEOUT')
@@ -308,7 +312,7 @@ export class Debugger {
     if (!this.still) {
       const still = this.nextStop();
       await this.request('pause', { threadId: 1 });
-      await still;
+      await this.answered('pause', stopIn(this.limits.answerMs, still));
     }
     try {
       return await ask();

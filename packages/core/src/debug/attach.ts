@@ -23,8 +23,22 @@ export function notAttached(e: unknown, { app, late }: Pick<DebugTarget, 'app' |
   return e instanceof DeviceError ? e : refused(`no debugger on ${app}: ${said}`, 'ask again');
 }
 
-/** The protocol's own order of an attach, to the app standing still: `still` answers when it does. */
-export async function shakeHands({ adapter, attach, attachMs }: DebugTarget, still: Promise<void>) {
+/** The app's stop, which an adapter tells apart from its answer to what stops it: in `ms`, or never. */
+export async function stopIn(ms: number, still: Promise<void>) {
+  let late: NodeJS.Timeout | undefined;
+  const never = new Promise<never>((_, no) => {
+    const e = new DeviceError('TIMEOUT', `the app was not stopped in ${ms / 1_000} s`);
+    late = setTimeout(no, ms, e);
+  });
+  await Promise.race([still, never]).finally(() => clearTimeout(late));
+}
+
+/** The protocol's own order of an attach, to the app standing still: `still` answers when it does, `stopMs` after at most. */
+export async function shakeHands(
+  { adapter, attach, attachMs }: DebugTarget,
+  still: Promise<void>,
+  stopMs: number,
+) {
   await adapter.request('initialize', {
     clientID: 'appdyno',
     adapterID: 'appdyno',
@@ -45,5 +59,5 @@ export async function shakeHands({ adapter, attach, attachMs }: DebugTarget, sti
   await Promise.race([ready, attached]);
   await adapter.request('configurationDone');
   await attached;
-  await still;
+  await stopIn(stopMs, still);
 }
