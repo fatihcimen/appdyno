@@ -12,7 +12,7 @@ import type { Devicectl } from './devicectl.js';
 import { sampleReport } from './sample-run.js';
 import { LOOK, stacksOfSample } from './sample-stacks.js';
 import type { Simctl } from './simctl.js';
-import { xcodeEnv, xcodeTool } from './xcode-env.js';
+import { installedXcodes, xcodeEnv, xcodeInUse, xcodeToDebug, xcodeTool } from './xcode-env.js';
 
 /** An attach reads the symbols of a thousand modules: 5 to 10 s at load 15 to 46, and an iPhone's come over its cable. */
 const ATTACH_MS = { simulator: 90_000, phone: 180_000 };
@@ -35,8 +35,8 @@ const inItsGroup = (command: string, args: string[], env: NodeJS.ProcessEnv) =>
 function xcodeDebugger(
   app: { pid?: number; wake?: readonly string[] },
   { start = inItsGroup }: Options,
+  env = xcodeEnv(),
 ): DebugAdapter {
-  const env = xcodeEnv();
   const child = start(...xcodeTool('lldb-dap', [], env), env);
   const over = adapterOf(child);
   if (child.pid === undefined) return over;
@@ -56,15 +56,30 @@ const inApp = (folder: string) => {
   return (path: string) => path.includes(name);
 };
 
+/** The Xcode whose debugger goes on an app of this simulator, by its iOS: undefined with no Xcode to be found. */
+export async function debuggerXcode(
+  simctl: Pick<Simctl, 'list'>,
+  udid: string,
+  inUse = xcodeInUse(),
+  installed = installedXcodes(),
+) {
+  const ios = (await simctl.list()).find((s) => s.udid === udid)?.runtime;
+  const [, major, minor] = /iOS-(\d+)-(\d+)$/.exec(ios ?? '') ?? [];
+  if (!inUse) return undefined;
+  return major ? xcodeToDebug(inUse, `${major}.${minor ?? '0'}`, installed) : { dir: inUse.dir };
+}
+
 /** A simulator's app is a process of this Mac. */
 export const simulatorDebug = (
-  simctl: Pick<Simctl, 'pid' | 'appContainer'>,
+  simctl: Pick<Simctl, 'pid' | 'appContainer' | 'list'>,
   udid: string,
   options: Options = {},
 ): DebugSource => ({
   async open(app): Promise<DebugTarget> {
     const pid = await simctl.pid(udid, app);
     const own = inApp(await simctl.appContainer(udid, app));
+    const xcode = await debuggerXcode(simctl, udid);
+    const env = xcode ? { ...process.env, DEVELOPER_DIR: xcode.dir } : xcodeEnv();
     return {
       app,
       pid,
@@ -72,7 +87,8 @@ export const simulatorDebug = (
       throws: THROWS,
       attach: { pid },
       attachMs: ATTACH_MS.simulator,
-      adapter: xcodeDebugger({ pid }, options),
+      ...(xcode?.late && { late: xcode.late }),
+      adapter: xcodeDebugger({ pid }, options, env),
     };
   },
   // the debugger's attach holds the app for the 5 to 13 s it takes, this for none, and its second tells a hang
