@@ -194,6 +194,23 @@ const holdsStill = async (s: Session, sel: SelectorOf): Promise<Screen> => {
   }
 };
 
+/**
+ * Keeps the first element a search passed that has the words it looks for and another role than the one asked for: a
+ * page's heading read as a text would else be told as not there, once the whole page was swiped past.
+ */
+const passing = ({ role, ...named }: SelectorOf, clean: Around['clean']) => {
+  let first: ScreenElement | undefined;
+  const words = !!role && !!(named.text ?? named.id);
+  return {
+    see: (list: ScreenElement[]) => {
+      if (words) first ??= selectIn(list, named)[0];
+    },
+    said: () =>
+      first ? `; but ${first.role} "${clean(first.label)}" was passed, which has another role` : '',
+    hint: (otherwise: string) => (first ? 'leave the role out, or give the one it has' : otherwise),
+  };
+};
+
 /** Scrolls until the selector's element is on the screen; a list that did not move has ended. */
 const scrollTo = async (
   { windowSize, line, pick, offer, clean }: Around,
@@ -217,8 +234,10 @@ const scrollTo = async (
   const vertical = a.direction === 'up' || a.direction === 'down';
   const sign = a.direction === 'up' || a.direction === 'left' ? -1 : 1;
   let pushed = false;
+  const passed = passing(a.selector, clean);
   for (let swipes = 0; ; swipes++) {
     let hits = selectIn(screen.list, a.selector);
+    if (hits.length === 0) passed.see(screen.list);
     if (hits.length > 0 && swipes > 0) {
       // the answer says where it is: not while the list still carries it along
       screen = await holdsStill(s, a.selector);
@@ -258,15 +277,15 @@ const scrollTo = async (
     if (swipes >= a.maxSwipes)
       throw brought || swipes === 0
         ? new ToolError(
-            `${what} not found after ${swipes} swipes; the list can still move${offer(screen.list, a.selector.text)}`,
+            `${what} not found after ${swipes} swipes; the list can still move${passed.said()}${offer(screen.list, a.selector.text)}`,
             'NOT_FOUND',
-            'raise maxSwipes',
+            passed.hint('raise maxSwipes'),
             swipes > 0,
           )
         : new ToolError(
-            `${what} not found after ${swipes} swipes, which brought no new rows into view: the list may be at its end this way, as a pull to refresh at its top moves it and brings none${offer(screen.list, a.selector.text)}`,
+            `${what} not found after ${swipes} swipes, which brought no new rows into view: the list may be at its end this way, as a pull to refresh at its top moves it and brings none${passed.said()}${offer(screen.list, a.selector.text)}`,
             'NOT_FOUND',
-            atEnd(screen, 'try the other direction'),
+            passed.hint(atEnd(screen, 'try the other direction')),
             true,
           );
     const { x: cx, y: cy } = strokeCentre(box, a, vertical);
@@ -305,9 +324,9 @@ const scrollTo = async (
     // a read that holds the target has found it, whatever is said of the list
     if (still >= STILL_STROKES && selectIn(next.list, a.selector).length === 0)
       throw new ToolError(
-        `${what} not found: the list did not move after ${swipes + 1} swipes, so this is its end${offer(next.list, a.selector.text)}`,
+        `${what} not found: the list did not move after ${swipes + 1} swipes, so this is its end${passed.said()}${offer(next.list, a.selector.text)}`,
         'NOT_FOUND',
-        atEnd(next, 'try the other direction, or give x and y on the list'),
+        passed.hint(atEnd(next, 'try the other direction, or give x and y on the list')),
         true,
       );
     screen = next;
