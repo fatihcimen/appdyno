@@ -77,39 +77,42 @@ describe('evidence of a commit replayed with the same content', () => {
     expect(r.run('check').stderr).toBe('');
   });
 
-  it('stands for nothing with one byte changed of what ships or is tested, a file more or less, or its mode', () => {
-    const changes: [string, (r: Repo) => void][] = [
-      ['a source', (r) => r.write(MAIN, 'export const fixed = 2;\n')],
-      ['the lockfile', (r) => r.write('pnpm-lock.yaml', 'lockfileVersion: 9\n\n')],
-      ['a suite', (r) => r.write('device-tests/ios.test.ts', '// APPDYNO_IOS_UDID \n')],
-      ['a unit test', (r) => r.write('packages/core/test/a.test.ts', '\n')],
-      ['a script', (r) => r.write('scripts/ci.sh', '\n')],
-      ['a workflow', (r) => r.write('.github/workflows/ci.yml', '\n')],
-      ['what a suite reads of the docs', (r) => r.write('docs/examples/vitest/a.flow', '\n')],
-      ['a file gone', (r) => void r.git('rm', '-q', 'device-tests/android.test.ts')],
-      ['a file renamed', (r) => void r.git('mv', MAIN, 'packages/appdyno/src/other.ts')],
-      ['a mode', (r) => chmodSync(join(r.dir, MAIN), 0o755)],
-    ];
-    const r = repoOf({ adb: ADB });
-    const { was, head } = replay(r);
-    const refused = (what: string) => {
-      const check = r.run('check');
-      const said = check.stderr.includes(elsewhere(was));
-      expect([what, check.status, said]).toEqual([what, 1, true]);
-    };
-    // each its own branch of one commit on the first, refused with the old commit in git, and then without it
-    for (const [i, [what, change]] of changes.entries()) {
-      r.git('checkout', '-q', '-B', `case-${String(i)}`, head);
-      change(r);
-      replayed(r);
-      refused(what);
-    }
-    forget(r, was);
-    for (const [i, [what]] of changes.entries()) {
-      r.git('checkout', '-q', `case-${String(i)}`);
-      refused(`${what}, the old commit gone`);
-    }
-  });
+  // refused with the old commit in git, and then without it: two tests, as each starts a program for every change
+  it.each([
+    ['', false],
+    [', the old commit gone', true],
+  ])(
+    'stands for nothing with one byte changed of what ships or is tested, a file more or less, or its mode%s',
+    (_, gone) => {
+      const changes: [string, (r: Repo) => void][] = [
+        ['a source', (r) => r.write(MAIN, 'export const fixed = 2;\n')],
+        ['the lockfile', (r) => r.write('pnpm-lock.yaml', 'lockfileVersion: 9\n\n')],
+        ['a suite', (r) => r.write('device-tests/ios.test.ts', '// APPDYNO_IOS_UDID \n')],
+        ['a unit test', (r) => r.write('packages/core/test/a.test.ts', '\n')],
+        ['a script', (r) => r.write('scripts/ci.sh', '\n')],
+        ['a workflow', (r) => r.write('.github/workflows/ci.yml', '\n')],
+        ['what a suite reads of the docs', (r) => r.write('docs/examples/vitest/a.flow', '\n')],
+        ['a file gone', (r) => void r.git('rm', '-q', 'device-tests/android.test.ts')],
+        ['a file renamed', (r) => void r.git('mv', MAIN, 'packages/appdyno/src/other.ts')],
+        ['a mode', (r) => chmodSync(join(r.dir, MAIN), 0o755)],
+      ];
+      const r = repoOf({ adb: ADB });
+      const { was, head } = replay(r);
+      // each its own branch of one commit on the first
+      for (const [i, [, change]] of changes.entries()) {
+        r.git('checkout', '-q', '-B', `case-${String(i)}`, head);
+        change(r);
+        replayed(r);
+      }
+      if (gone) forget(r, was);
+      for (const [i, [what]] of changes.entries()) {
+        r.git('checkout', '-q', `case-${String(i)}`);
+        const check = r.run('check');
+        const said = check.stderr.includes(elsewhere(was));
+        expect([what, check.status, said]).toEqual([what, 1, true]);
+      }
+    },
+  );
 
   it('is held to what git says of the old commit where git has it, and not to what the file says of itself', () => {
     const r = repoOf({ adb: ADB });
