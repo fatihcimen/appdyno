@@ -21,6 +21,42 @@ static void checkOwnBar(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// A list of lines at each size of text: its row's words at the pane's size, chosen or not, and its method whole.
+static void checkLines(void) {
+  NSMutableArray<NSString *> *small = [NSMutableArray array], *cut = [NSMutableArray array];
+  for (NSNumber *size in @[@(MVPaneTextSmall), @(MVPaneTextLarge)]) {
+    MVSetPaneText((MVPaneText)size.integerValue);
+    MVList *list = [[MVList alloc] initWithFrame:NSMakeRect(0, 0, 288, 200)];
+    [list useLines];
+    NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+    for (NSString *method in @[@"OPTIONS", @"CONNECT", @"GET"]) {
+      MVRow *row = [MVRow new];
+      row.key = row.title = [@"/v1/" stringByAppendingString:method.lowercaseString];
+      row.method = method;
+      row.code = @"200";
+      row.ends = @"84 ms";
+      [rows addObject:row];
+    }
+    list.rows = rows;
+    NSTableView *table = (NSTableView *)list.documentView;
+    [list layoutSubtreeIfNeeded];
+    [table selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+    for (NSInteger at = 0; at < table.numberOfRows; at++) {
+      MVRowView *view = [table rowViewAtRow:at makeIfNecessary:YES];
+      [view layoutSubtreeIfNeeded];
+      MVRowCell *cell = [view viewAtColumn:0];
+      double points = cell.title.font.pointSize, wants = MVPaneFont(13, NSFontWeightRegular).pointSize;
+      if (fabs(points - wants) > 0.01) [small addObject:[NSString stringWithFormat:@"%.1f of %.1f", points, wants]];
+      NSTextField *method = cell.figures[1];
+      if (NSWidth(method.frame) < method.attributedStringValue.size.width) [cut addObject:[NSString stringWithFormat:@"%@ %.1f of %.1f", method.stringValue, NSWidth(method.frame), method.attributedStringValue.size.width]];
+    }
+  }
+  MVSetPaneText(MVPaneTextSmall);
+  MVCheck(@"lists: a line's words are of the text size chosen, as its figures are", !small.count, [small componentsJoinedByString:@", "]);
+  MVCheck(@"lists: a line says its method whole at each text size, the longest there is", !cut.count, [cut componentsJoinedByString:@", "]);
+}
+
 void MVCheckFinish(void) {
   checkOwnBar();
+  checkLines();
 }
