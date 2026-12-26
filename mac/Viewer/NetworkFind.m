@@ -24,21 +24,25 @@ static NSString *partNamed(NSString *part) {
 
 @implementation MVNetworkPane (Finds)
 
-/// The words and the scope a person set, asked of the parent once they stop typing, and only where they changed: a read
-/// that lists requests runs, and none is asked of a capture that ended.
+/// The words and the scope a person set, asked of the parent once they stop typing, and only where they changed: of a
+/// capture whose requests are listed as it runs, of what was kept of one that ended, and of a HAR.
 - (void)seek {
   [_seeking invalidate];
   _seeking = nil;
   NSString *words = [_filter.words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  BOOL file = self.ofFile;
-  // what failed in a file is in its rows, all of which stand here: only words are looked for past them
-  NSString *key = [NSString stringWithFormat:@"%d %@", !file && _filter.failedOnly, words];
+  // what failed in a HAR is in its rows, all of which stand here: only words are looked for past them
+  BOOL file = self.ofFile, failed = !_har && _filter.failedOnly;
+  NSString *key = [NSString stringWithFormat:@"%d %@", failed, words];
   if (_insideFor && ![words isEqual:_insideFor] && !continues(words, _insideFor)) _inside = nil;
   if (!words.length) _insideFor = nil;
   if (file) {
     // asked or about to be, nothing is said to match or not till it is answered
-    _filter.searching = words.length && ![words isEqual:_insideFor];
-    if (!words.length) _soughtKey = nil;
+    _filter.searching = (words.length || failed) && ![key isEqual:_foundKey];
+    if (!words.length && !failed) {
+      _soughtKey = _foundKey = nil;
+      if (_found.count) _found = @[];
+      _matched = nil;
+    }
   }
   if ([key isEqual:_soughtKey ?: @"0 "] || !(file || MVNetworkLists(_capturing))) return;
   __weak MVNetworkPane *weak = self;
@@ -47,12 +51,12 @@ static NSString *partNamed(NSString *part) {
                                                block:^(__unused NSTimer *timer) {
                                                  MVNetworkPane *pane = weak;
                                                  if (!pane) return;
-                                                 // ended since, its list is a file's, which is asked for words alone
-                                                 if (pane.ofFile != file) return [pane seek];
+                                                 // ended since: it is asked of what was kept of it, or not at all
+                                                 if (pane.ofFile != file || !(file || MVNetworkLists(pane->_capturing))) return [pane seek];
                                                  pane->_soughtKey = key;
                                                  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkFind"} mutableCopy];
                                                  if (words.length) m[@"words"] = words;
-                                                 if (!file && pane->_filter.failedOnly) m[@"failed"] = @YES;
+                                                 if (failed) m[@"failed"] = @YES;
                                                  MVPaneSend(pane, m);
                                                  // looked for in the whole capture, which may take a while
                                                  pane->_filter.searching = YES;
@@ -74,7 +78,7 @@ static NSString *partNamed(NSString *part) {
 /// What the parent found in the headers and bodies for those words, and what it could not look in.
 - (void)takeInside:(NSDictionary *)m words:(NSString *)words {
   _inside = [m[@"inside"] isKindOfClass:NSArray.class] ? [m[@"inside"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self isKindOfClass: %@", NSDictionary.class]] : nil;
-  _insideFor = words;
+  _insideFor = words.length ? words : nil;
   _bare = [m[@"bare"] isKindOfClass:NSNumber.class] ? [m[@"bare"] unsignedIntegerValue] : 0;
   _partly = [m[@"partly"] isKindOfClass:NSNumber.class] ? [m[@"partly"] unsignedIntegerValue] : 0;
   _unlooked = [m[@"unread"] boolValue];
@@ -87,16 +91,29 @@ static NSString *partNamed(NSString *part) {
 }
 
 - (BOOL)ofFile {
-  return _har != nil || (_kept && _keeps);
+  return _har != nil || _kept;
 }
 
-/// What the parent found for the words that stand now: an answer to words typed over since is another search's.
+- (void)takeFound:(NSDictionary *)m {
+  _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
+  _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
+}
+
+/// What the parent found for the words and the scope that stand now: an answer to others is another search's. Of a
+/// capture that ended the list has the latest, and those found past them come with the answer.
 - (void)showInside:(NSDictionary *)m {
   NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
   NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? sought[@"words"] : @"";
-  if (!self.ofFile || ![words isEqual:_filter.words]) return;
+  BOOL failed = [sought[@"failed"] boolValue];
+  if (!self.ofFile || ![words isEqual:_filter.words] || failed != (!_har && _filter.failedOnly)) return;
   [self takeInside:m words:words];
+  _foundKey = [NSString stringWithFormat:@"%d %@", failed, words];
   _filter.searching = NO;
+  if (!_har) {
+    [self takeFound:m];
+    [self keepChosen];
+    [self showTold];
+  }
   [self relist];
   [self layOut];
   [self showDetail:_list.selected.key];
@@ -107,7 +124,7 @@ static NSString *partNamed(NSString *part) {
   [_seeking invalidate];
   _seeking = nil;
   _inside = nil;
-  _soughtKey = _insideFor = nil;
+  _soughtKey = _insideFor = _foundKey = nil;
   _filter.searching = NO;
   // another source's requests go by the same numbers
   _hidden = nil;
@@ -186,7 +203,7 @@ static NSString *partNamed(NSString *part) {
     [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
     if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
     if (_partly) [says addObject:MVFormat(@"Requests with headers or a body not saved whole: %@", @[MVCount(_partly)])];
-  } else if (words.length && _capturing) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
+  } else if (words.length && !_keeps && (_capturing || _kept)) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
   [_none say:words.length ? MVFormat(@"No request has “%@”", @[words]) : MVWord(@"No matching requests") words:[says componentsJoinedByString:@"\n"]];
 }
 
@@ -229,7 +246,7 @@ static NSString *partNamed(NSString *part) {
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed {
   if (!narrowed && !_latest) return nil;
   if (narrowed && !shown) return nil;
-  if (narrowed && _filter.searching && self.ofFile) return MVWord(@"Searching headers and bodies");
+  if (narrowed && _filter.searching && self.ofFile) return MVWord(_filter.looksInside ? @"Searching headers and bodies" : @"Searching the whole capture");
   // every request stands here: what the rows leave is all that match, once their headers and bodies were looked in
   if (narrowed && !_latest && !self.looking) return MVFormat(@"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
   if (!narrowed) return MVFormat(@"Showing the latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]);

@@ -71,17 +71,31 @@
   [self layOut];
 }
 
-/// The HAR the list holds, by its name; nil, the capture's again. A request of one file is no request of another, nor
-/// of the capture, so what was asked of the one before is forgotten.
+/// The HAR the list holds, by its name; nil, the capture's again.
 - (void)showHar:(nullable NSString *)har {
   if (!(har == _har || [har isEqual:_har])) {
-    _askedKey = _wholeKey = nil;
-    _parts = nil;
-    [_detailView forget];
-    [self closeRequests];
-    [self forgetSearch];
+    [self forgetSource];
+    // nor is a new request of its app one of a file
+    [_detailView leaveNew];
   }
   _har = [har copy];
+}
+
+/// The list is another source's from here on: a file, the capture a file stood over, or one begun anew. Each numbers its
+/// requests from the start, so none that was listed, chosen, kept, asked for or looked for in the one before is a
+/// request of it.
+- (void)forgetSource {
+  _askedKey = _wholeKey = _heldAsked = _messagesAsked = _writtenBeside = nil;
+  _parts = nil;
+  _sent = nil;
+  [_detailView forget];
+  [self closeRequests];
+  [self forgetSearch];
+  _told = _found = _past = @[];
+  _pins = nil;
+  _matched = nil;
+  _counts = nil;
+  [_list selectKey:nil];
 }
 
 /// The file's requests in the list, each read whole from it as one of a capture that keeps bodies is. What the capture

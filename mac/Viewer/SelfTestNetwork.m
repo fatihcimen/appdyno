@@ -388,6 +388,10 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"stopped: its note comes in the window's own size, the list and the request under it", NSHeight(pane.home.frame) < 1000 && NSHeight([[pane valueForKey:@"_split"] frame]) > 300, NSStringFromRect(pane.home.frame));
   pane.filter.words = @"";
   [pane show:probing(left, @{})];
+  // a new capture numbers its requests anew, so none of it is chosen until a person chooses one
+  MVCheck(@"stopped: a capture that begins after it has no request chosen", !MVNetworkOffers(pane, @"networkCurl"), nil);
+  MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
+  MVPump(0.1);
   MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && MVNetworkOffers(pane, @"networkCurl") && !actions.toolTip && MVStands(actions, pane), pane.note);
   [pane show:@{@"op": @"network",
                @"capturing": @"bytes",

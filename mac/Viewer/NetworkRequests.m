@@ -3,6 +3,7 @@
 // values show or hide; what the parent tells of it comes to it by the request's id; its deeds are the pane's, on it. It
 // closes as the list becomes another's: a HAR opened or closed, a capture begun again, the device gone.
 #import "Choices.h"
+#import "NetworkEditor.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Present.h"
@@ -17,6 +18,8 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 @property(nonatomic, copy) NSDictionary *entry;
 /// What its messages were last asked for with, as the pane's own card keeps it.
 @property(nonatomic, copy, nullable) NSString *messagesAsked;
+/// The pause its parts were last asked for in, to edit.
+@property(nonatomic, copy, nullable) NSString *heldAsked;
 @property(nonatomic, weak) MVNetworkPane *pane;
 @end
 
@@ -87,11 +90,20 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 - (void)follow {
   NSDictionary *counted = [_entry[@"messages"] isKindOfClass:NSDictionary.class] ? _entry[@"messages"] : @{};
   NSString *words = _card.messageWords, *asked = [NSString stringWithFormat:@"%@ %@ %@", counted[@"in"], counted[@"out"], words];
-  if (!_pane.probing || ![_entry[@"kind"] isKindOfClass:NSString.class] || ![_card.tab isEqual:@"networkMessages"] || [asked isEqual:_messagesAsked]) return;
+  if (!_pane.holdsMessages || ![_entry[@"kind"] isKindOfClass:NSString.class] || ![_card.tab isEqual:@"networkMessages"] || [asked isEqual:_messagesAsked]) return;
   _messagesAsked = asked;
   NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkMessages", @"id": @(_key.integerValue)} mutableCopy];
   if (words.length) m[@"words"] = words;
   MVPaneSend(_pane, m);
+}
+
+/// Its parts to edit while it is paused, asked for once a pause: the card beside the list asks for the one chosen there
+/// alone.
+- (void)askHeld {
+  NSString *held = MVHoldIdentity(_entry);
+  BOOL ask = held && ![held isEqual:_heldAsked];
+  _heldAsked = [held copy];
+  if (ask) [_pane heldSent:@{@"op": @"control", @"name": @"networkHeld", @"id": @(_key.integerValue)}];
 }
 
 /// The menu bar's Network menu acts on this request while its window is key; File's items are the pane's.
@@ -166,6 +178,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     [self setOut:open.card key:key entry:open.entry];
     [open.card showEntry:open.entry reading:_keeps];
     if (_keeps) [self askWhole:key];
+    [open askHeld];
     // each a step down from the window it was opened from, or from the one opened before it
     NSWindow *from = _home.isVisible ? _home : nil;
     if (from) [open.window cascadeTopLeftFromPoint:NSMakePoint(NSMinX(from.frame) + kCascade * (CGFloat)_windows.count, NSMaxY(from.frame) - kCascade * (CGFloat)_windows.count)];
@@ -220,14 +233,20 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     // one the list has let go stays as it was last read
     if (!e) continue;
     if (_keeps && [open.entry[@"inFlight"] boolValue] && ![e[@"inFlight"] boolValue]) [self askWhole:open.key];
-    open.entry = e;
+    NSMutableDictionary *next = [e mutableCopy];
+    // what the list hides of its address, its parts gave
+    if (_real) next[@"url"] = open.entry[@"url"] ?: e[@"url"];
+    open.entry = next;
     [self setOut:open.card key:open.key entry:open.entry];
     [open.card showEntry:open.entry reading:NO];
+    [open askHeld];
     [open follow];
   }
 }
 
 - (void)askRequests {
+  // as Show Real Values turns, a paused one's parts are asked for again too, as the list next tells of it
+  for (MVNetworkRequestWindow *open in _windows.allValues) open.heldAsked = nil;
   if (!_keeps) return;
   for (NSString *key in _windows) [self askWhole:key];
 }
@@ -247,6 +266,13 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 
 - (nullable NSDictionary *)openedEntry:(nullable NSString *)key {
   return key ? _windows[key].entry : nil;
+}
+
+- (NSString *)addressShown:(nullable NSString *)key {
+  NSDictionary *whole = [key isEqual:_wholeKey] ? _parts[@"request"] : nil, *open = [self openedEntry:key];
+  return [((_real ? whole ?: open : nil) ?: [self entryOf:key] ?
+                                                               : open)[@"url"] description]
+             ?: @"";
 }
 
 - (NSDictionary<NSString *, NSWindow *> *)requestWindows {

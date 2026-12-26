@@ -80,6 +80,7 @@
 
 ### Düzeltilenler
 
+- Ağ penceresinde açık olan istek, süren yakalamanın isteği. Her yakalama isteklerini 0'dan numaralar; kart, yeni isteğin satırı yanında bir önceki yakalamanın aynı numaralı isteğini göstermeyi sürdürüyor, **cURL Olarak Kopyala** ise yenisini kopyalıyordu.
 - Bir ajanın başlattığı yakalama, cihazın penceresi kapanınca sürüyor. Pencere, kendisinin başlatmadığı bir yakalamayı da bitiriyordu.
 - **Listeyi Temizle** sonrasında başlayan yakalama, isteklerini ilkinden itibaren listeliyor. Temizlenen kadarı onda gizli kalıyordu.
 - `capture_network`, bir HAR dosyasındaki WebSocket mesajlarında da arıyor ve onları gösteriyor. `absent` ile `check`, sözleri taşıyan bir soketi fark etmeden geçiyordu. HAR'ın yalnızca alanlarıyla verdiği bir form da aranıyor.
@@ -91,6 +92,8 @@
 - **Düzenle ve Yinele** ile **cURL Olarak Kopyala**, bütün olarak saklanmamış bir gövdeyi dışarıda bırakıyor ve bunu söylüyor. 64 kB üstündeki gövde kesik gönderiliyordu. Sıkıştırılmış gönderilen bir gövde, nedeni söylenerek reddediliyor; yerine başka baytlar gidiyordu.
 - Düzenleyicide aynı adı taşıyan iki başlık alanın yanında reddediliyor; yalnızca sonuncusu gönderiliyordu. Boş bırakılan bir başlık da reddediliyor; söylenmeden atlanıyordu.
 - İçinde gizli bir değer olan gövde, HAR olarak kaydedildiğinde de bütün sayılıyor. `absent` ile `check` onu kesik sanıyor ve yanıt vermiyordu.
+- Kendi penceresinde gösterilirken duraklatılan bir istek orada düzenlenip gönderilebiliyor. Pencere, süre dolana dek "İçerik okunuyor…" yazısında kalıyordu.
+- **Gerçek Değerleri Göster** açıkken adres, liste ilerledikçe de bütün kalıyor, **Adresi Kopyala** da onu göründüğü gibi kopyalıyor. Gizlenmiş olanı kopyalıyordu.
 - Yapay Zekâ İstemcileri'nde **Test Et** sürerken kaldırılan ya da güncellenen istemcinin satırında yapılan iş ve **Geri Al** kalıyor. Testin sözleri onların yerini alıyordu.
 - **Görünümler**, ölçümün bittiği ekranı okuyor. Ekran değişene dek "Ölçüm sürerken okunmaz" yazısında kalıyordu.
 - Araçlar'da yazılmış bir gösterge panelinin yanında iki Aç düğmesi duruyordu. Paneli yazan düğmenin adı artık **Oluştur**. Bir saniyeden kısa süren çalıştırma "0 sn" demiyor, okunan pool'un yanında da bir bekleme göstergesi dönüyor.
