@@ -661,6 +661,19 @@ describe('what a touch waits for and answers', () => {
   );
 });
 
+describe('a touch aimed at what a bar is drawn over', () => {
+  it('names the bar by the drawing order of its tree, which gives the bar first', async () => {
+    device.fixture = tree([
+      { t: 'Keep', b: [0, 2190, 1080, 2337], f: 19, z: 2 },
+      { t: 'site.example', b: [0, 2253, 1080, 2379], f: 19, z: 1 },
+    ]);
+    const d = await opened();
+    const { why, other } = await d.aim({ text: 'site.example' });
+    expect([why, other?.label]).toEqual(['covered', 'Keep']);
+    await d.close();
+  });
+});
+
 describe('a touch aimed on a read that is no longer in front, on an iPhone', () => {
   /** The fake as an iPhone, showing `pkg` in front, with an alert of the app's up or not. */
   const shows = (pkg: string, alert = false) => {

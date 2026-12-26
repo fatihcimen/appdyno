@@ -300,11 +300,21 @@ export function coverBlank(
 /** Whether `p` is drawn after `i`: where their paths from the window's root part, `p`'s side has the higher `z`. */
 function drawnAfter(elements: UiElement[]) {
   const part = parting(elements);
-  return (p: number, i: number) => {
+  return (p: number, i: number): boolean | undefined => {
     const [a, b] = part(p, i) ?? [];
     const za = a === undefined ? undefined : elements[a]?.z;
     const zb = b === undefined ? undefined : elements[b]?.z;
-    return za !== undefined && zb !== undefined && za > zb;
+    return za === undefined || zb === undefined || za === zb ? undefined : za > zb;
+  };
+}
+
+/** `drawnAfter` of two listed elements of one read, by their refs, for a touch on one to say what is over it. */
+export function drawnLater(elements: UiElement[]) {
+  const at = new Map(elements.map((e, i) => [e.ref, i] as const));
+  const over = drawnAfter(elements);
+  return (c: { ref: string }, e: { ref: string }) => {
+    const [p, i] = [at.get(c.ref), at.get(e.ref)];
+    return p === undefined || i === undefined ? undefined : over(p, i);
   };
 }
 
