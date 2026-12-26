@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Pencerede kaydedilen bir akış, form kendiliğinden sonraki ekrana geçtiğinde, cihazın kendi klavyesinde yazdığınızın yerine alanın eski metnini artık yazmıyor. Yazılanın kaydedilmediğini söylüyor.
 - Cihaz çerçevesindeki bir düğme, örneğin Kilitle ya da ses düğmesi, işaretçi üzerinden kaydırılıp bırakılınca artık basılmış sayılmıyor. İşaretçi nerede olursa olsun basılıyordu.
 - **Ekranı Kayda Al**'a iki kez basılınca ya da pencere hemen ardından kapatılınca simülatörün veya emülatörün kaydedicisi artık kendi başına bir saate kadar çalışmayı sürdürmüyor.
 - Veri paneli, ekran değiştikçe uygulamanın verisini yeniden okurken filtrenizi, seçtiğiniz satırı ve yazmakta olduğunuz değeri koruyor. Yeni bir şey bulan her okuma üçünü de siliyordu.

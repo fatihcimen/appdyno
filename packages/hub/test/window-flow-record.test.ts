@@ -339,6 +339,29 @@ describe('a flow recorded in a window', () => {
       expect(t.notes().join()).toContain("Typed on the device's keyboard");
     });
 
+    it('says that what was typed is not known where its field went with the screen', async () => {
+      const t = open();
+      const was = t.device.current.bind(t.device);
+      t.device.current = () => {
+        const tree = was();
+        for (const n of tree.nodes) if (n.id === 'dev.app:id/user') n.t = 'as it was';
+        return tree;
+      };
+      await t.toggle();
+      await t.click(540, 150);
+      await t.click(100, 1700);
+      // its last key sent the form, and the next touch is on another screen
+      t.device.screen = 'home';
+      await t.settle();
+      await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
+      expect(t.lines()).toEqual([
+        'tap id=user',
+        expect.stringContaining('unrecorded "typing on the device'),
+        'tap role=button text="Form"',
+      ]);
+      expect(t.notes().join()).not.toContain('read from the field');
+    });
+
     it('writes a password typed on it as a name, with no key of it in the file', async () => {
       const t = open();
       await t.toggle();
