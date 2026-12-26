@@ -232,6 +232,8 @@ void MVSweepLighter(MVHub *hub, NSWindow *window) {
   [boxOf(window.attachedSheet.contentView, @"siri") performClick:nil];
   MVPump(0.1);
   sweep(window, @"sheet: new simulator, what stays on");
+  // the sheet is a chosen device's, and the sweep comes here from the hub's pages, with none chosen
+  [hub choose:@"sim"];
   [hub lighterShown:nil];
   NSString *known = [hub valueForKey:@"_lighterOf"] ?: @"";
   [hub show:@{@"features": @{@"id": known, @"features": ten(YES)}}];
