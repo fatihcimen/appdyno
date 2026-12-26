@@ -4,6 +4,7 @@ import {
   coverPicture,
   CoverLooks,
   coveredWords,
+  drawnLater,
   frontChanged,
   frontOf,
   refName,
@@ -134,7 +135,7 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
     fronts.set(tree.hash, frontOf(tree));
     for (const old of [...fronts.keys()].slice(0, -READS_KEPT)) fronts.delete(old);
     const { list, elements, hash, foreground, window, covered } = read;
-    return {
+    const screen: Screen = {
       elements: withFamily(list, elements).map((e) => hidden(e, clean)),
       ...(covered && {
         covered: covered.map(({ by, ...e }) => ({ ...hidden(e, clean), by: hidden(by, clean) })),
@@ -143,6 +144,8 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
       ...(foreground && { foreground }),
       ...(window && { window }),
     };
+    DRAWN.set(screen, drawnLater(elements));
+    return screen;
   };
   /** The screen read now, or of a tree just read. */
   const screen = async (given?: Tree) => {
@@ -275,6 +278,9 @@ export const select = (screen: Screen, selector: Selector): ScreenElement[] =>
 export const aim = (screen: Screen, target: Selector | { ref: string }): Aimed =>
   aimed(seekOn(screen, target, READS), target);
 
+/** What each read's whole tree told of what is drawn over what, which its list does not have. */
+const DRAWN = new WeakMap<Screen, ReturnType<typeof drawnLater>>();
+
 /** How long `Device.aim` waits for an element still coming, as a tool does. */
 const AIM_WAIT_MS = 1_500;
 
@@ -287,7 +293,11 @@ const READS: Reads<Screen, ScreenElement> = {
 /** What was sought as where a touch on it goes, or the refusal of one not found. */
 function aimed(got: Sought<Screen, ScreenElement>, target: Selector | { ref: string }): Aimed {
   if ('element' in got)
-    return { element: got.element, ...touchPoint(got.element, got.list), on: got.screen.hash };
+    return {
+      element: got.element,
+      ...touchPoint(got.element, got.list, DRAWN.get(got.screen)),
+      on: got.screen.hash,
+    };
   const said = JSON.stringify(target);
   const n = got.hits.length;
   if (got.miss === 'unread') throw new DeviceError('NOT_FOUND', 'the screen could not be read');
