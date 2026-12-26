@@ -78,10 +78,9 @@ const PANES: readonly Pane[] = [
   {
     tab: 'tabLogs',
     ms: 10_000,
-    shows: (w) => {
-      const head = w.findIndex((said) => /^The log of .+, as it comes$/.test(said));
-      return head > 0 && w.length > head + 1;
-    },
+    shows: (w) =>
+      w.some((t) => /^The log of .+, as it comes$/.test(t)) &&
+      w.some((t) => /^\d\d:\d\d:\d\d\.\d{3} /.test(t)),
   },
   {
     tab: 'tabScreen',
