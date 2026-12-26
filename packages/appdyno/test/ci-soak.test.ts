@@ -64,7 +64,7 @@ describe("a release's sweep where a night has soaked", () => {
     expect(asked).toBeGreaterThan(text.indexOf('head=$(git rev-parse HEAD)'));
     expect(asked).toBeLessThan(text.indexOf('\n  preflight $variable $all_on $$ || exit 2\n'));
     const block = text.slice(text.lastIndexOf('\n  if ', asked), asked);
-    expect(block).toMatch(/^\n {2}if \(\(evidence\)\) && \[\[ -z \$rerun \]\]; then$/);
+    expect(block).toBe('\n  if ((evidence)) && [[ -n $all_on && -z $rerun ]]; then');
   });
 });
 
@@ -149,7 +149,7 @@ describe("a night's soak", () => {
     expect(begun).toBeLessThan(text.indexOf('before_sweep $variable $all_on'));
     expect(ended).toBeGreaterThan(text.lastIndexOf('\nkeep_record\n'));
     // the device named in the run's record, as a sweep's is
-    expect(text).toContain('\nif ((evidence || soaking)); then\n  facts=$(');
+    expect(text).toContain('\nif [[ -n $all_on ]] && ((evidence || soaking)); then\n  facts=$(');
     // the commit as it began: a head that moved leaves the record's tree not clean, and the night none
     expect(text).toContain('\nbegan=$(git rev-parse HEAD)\n');
   });

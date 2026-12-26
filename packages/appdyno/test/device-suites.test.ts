@@ -262,9 +262,13 @@ describe('ci.sh', () => {
   });
 
   it("keeps a release's evidence of one device it sweeps, and says so before it starts anything", () => {
-    const r = spawnSync('zsh', [ci, '--release-evidence'], { encoding: 'utf8' });
-    expect(r.status).toBe(2);
-    expect(r.stderr).toContain('--release-evidence takes --all-on <serial>');
+    // with no device named it is the steps before one, alone: any other way to name one is refused
+    const id = '00000000-0000-4000-8000-000000000001';
+    for (const other of [['--ios', id], ['--rerun', 'soak'], ['--nightly']]) {
+      const r = spawnSync('zsh', [ci, '--release-evidence', ...other], { encoding: 'utf8' });
+      expect([other, r.status, r.stdout]).toEqual([other, 2, '']);
+      expect(r.stderr).toContain('--release-evidence takes --all-on <serial>');
+    }
     // its soak goes through the same check as every suite, and its run into the evidence, passed or not
     const text = readFileSync(ci, 'utf8');
     expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
@@ -626,7 +630,7 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
     // an iPhone signs with the caller's team and installs the caller's fixture
     expect(ran(`APPDYNO_IPHONE_UDID ${IPHONE}`, { APPDYNO_IOS_TEAM: 'T' }).status).toBe(0);
     const text = readFileSync(join(root, 'scripts/ci.sh'), 'utf8');
-    const asked = text.indexOf('\n  release_env $variable $all_on || exit 2\n');
+    const asked = text.indexOf('\n    release_env $variable $all_on || exit 2\n');
     expect(asked).toBeGreaterThan(text.indexOf('release-evidence.mjs ready || exit 2'));
     expect(asked).toBeLessThan(text.indexOf('\n  head=$(git rev-parse HEAD)\n'));
   });
