@@ -59,7 +59,10 @@ export async function memory(
   const stats = parseMeminfo(raw);
   const others = (raw.split(OTHERS)[1] ?? '')
     .split('\n')
-    .flatMap((l) => l.trim().split(':')[1] ?? []);
+    .map((l) => l.trim())
+    // the device's `grep` finds the name anywhere, so in that of an app whose name ends in this one's too
+    .filter((l) => l.startsWith(`${pkg}:`))
+    .map((l) => l.slice(pkg.length + 1));
   return {
     value: { ...stats, kb: stats.pssKb, kind: 'pss', ...(others.length > 0 && { others }) },
     raw,

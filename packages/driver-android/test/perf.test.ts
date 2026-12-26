@@ -787,4 +787,6 @@ it("tells the app's other processes, whose memory is not in the reading", async 
     others: ['gpu', 'tab_2'],
   });
   expect((await read('')).value).not.toHaveProperty('others');
+  // another app whose name ends in this one's is no process of it
+  expect((await read('org.com.example.app:remote\n')).value).not.toHaveProperty('others');
 });
