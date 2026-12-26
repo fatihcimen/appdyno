@@ -26,7 +26,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   /// A send was tried with something wrong in it, which is said till it is put right.
   private final var isTried = false
 
-  private final let title = MVText("Request paused", .strong)
+  private final let title = EditorTitle()
   private final let longer = MVPlaceButton("Add 30 s", "networkHoldLonger", NSNull(), #selector(longerChosen))
   private final let line = SendingLine()
   private final let method = MethodChoice("networkHeldMethod", other: "networkHeldOtherMethod", wide: 84)
@@ -60,7 +60,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
     let holder = NSView(), parts = editorLine([tabs, body.says, body.format])
     for page in pages.values { MVPinEdges(page, holder) }
     let rows = [
-      MVPaneFoot([title], [longer]), line, ruleColumn([request, answer, fieldNote], ruleWrongGap), shows, parts, holder,
+      title, editorLine([line, longer]), ruleColumn([request, answer, fieldNote], ruleWrongGap), shows, parts, holder,
       why, MVPaneFoot([fail], [cancel, same, send])
     ]
     let column = ruleColumn(rows, gap)
@@ -88,7 +88,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
     url.lineBreakMode = .byTruncatingMiddle
     for says in [statusSays, body.says] { says.setContentCompressionResistancePriority(.init(1), for: .horizontal) }
     statusSays.setContentHuggingPriority(.init(1), for: .horizontal)
-    (title.identifier, shows.identifier) = (.init("networkHeldTitle"), .init("networkHeldReal"))
+    (title.words.identifier, shows.identifier) = (.init("networkHeldTitle"), .init("networkHeldReal"))
     longer.toolTip = MVWord("Holds it 30 seconds longer, up to 10 minutes from when it was paused")
     (send.toolTip, same.toolTip) = (MVWord("Send") + " (⌘↩)", MVWord("Sends it as it was, without your changes"))
     fail.pullsDown = true
@@ -142,7 +142,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
     if opens { begin(.again) }
     if isMine(form) { fill(form) }
     // opened by a person to change it: the keyboard starts at its address, and stays as its parts come again
-    if opens { window?.makeFirstResponder(url) }
+    if opens { url.takeKeyboard(at: 0) }
   }
 
   func showNew(_ address: String) {
@@ -151,8 +151,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
       begin(.new)
       fill(["method": "GET", "url": address, "size": 0])
     }
-    window?.makeFirstResponder(url)
-    url.currentEditor()?.selectedRange = NSRange(location: url.stringValue.utf16.count, length: 0)
+    url.takeKeyboard(at: url.stringValue.utf16.count)
   }
 
   private final func isMine(_ form: [AnyHashable: Any]) -> Bool {
@@ -219,7 +218,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   /// Its words and its buttons, by what it is open for.
   private final func layForUse() {
     let isPaused = use == .paused, names = isAnswer ? [headersTab, bodyTab] : [queryTab, headersTab, bodyTab]
-    title.stringValue = MVWord(isAnswer ? "Response" : use.names.title)
+    title.show(MVWord(isAnswer ? "Response" : use.names.title), of: isPaused && !isAnswer ? entry : nil)
     send.identifier = .init(use.names.send)
     (longer.isHidden, fail.isHidden, cancel.isHidden) = (!isPaused, !isPaused, isPaused)
     (request.isHidden, answer.isHidden) = (isAnswer, !isAnswer)

@@ -262,6 +262,30 @@ static void checkOver(MVNetworkPane *pane) {
   press(writing(pane), @"networkRepeatCancel");
 }
 
+/// The first words of the editor stand at one height whatever it holds: a new request, one sent again, one or an answer
+/// held on its way.
+static void checkTitles(void) {
+  NSMutableArray<NSString *> *stood = [NSMutableArray array];
+  NSMutableSet<NSString *> *heights = [NSMutableSet set];
+  NSDictionary *held = @{@"id": @1,
+                         @"method": @"GET",
+                         @"url": @"https://api.test/v1/items"};
+  for (NSUInteger kind = 0; kind < 4; kind++) {
+    MVRequestEditor *editor = [[MVRequestEditor alloc] initWithFrame:NSMakeRect(0, 0, 560, 500)];
+    if (kind == 0) [editor showNew:@""];
+    else if (kind == 1) [editor showRepeat:held];
+    else [editor showEntry:@{@"id": @1,
+                             @"holding": @{@"at": kind == 2 ? @"request" : @"response", @"key": @"1-1"}}];
+    [editor layoutSubtreeIfNeeded];
+    NSView *title = MVViewNamed(editor, @"networkEditorTitle");
+    NSRect at = [title convertRect:title.bounds toView:editor];
+    NSString *said = [NSString stringWithFormat:@"%.0f, %.0f high", editor.isFlipped ? NSMinY(at) : NSHeight(editor.frame) - NSMaxY(at), NSHeight(at)];
+    [heights addObject:said];
+    [stood addObject:said];
+  }
+  MVCheck(@"editor: its title stands on one line whatever it holds, new, sent again or held", heights.count == 1, [stood componentsJoinedByString:@" | "]);
+}
+
 void MVCheckNetworkNew(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
@@ -273,5 +297,6 @@ void MVCheckNetworkNew(void) {
   checkSent(pane, sent);
   checkAlone(pane);
   checkOver(pane);
+  checkTitles();
   [pane leaveHome];
 }
