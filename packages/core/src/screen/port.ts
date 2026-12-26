@@ -65,6 +65,11 @@ export type PlatformScreen = {
    * its own screen lies under it; on iOS either scrolls a list to its top. None where the tree does not tell.
    */
   topBars?(elements: UiElement[]): number[];
+  /**
+   * The lists the tree gives longer than they are drawn, by index, each with the box they are drawn in: a row past its
+   * end is not on the screen, and a touch there falls outside the list.
+   */
+  cutLists?(elements: UiElement[]): Map<number, Rect>;
   /** What of the app's own tree the on-screen keyboard is, by the elements that hold it: Android's is a window apart. */
   keyboardParts?(elements: UiElement[]): number[];
   /**

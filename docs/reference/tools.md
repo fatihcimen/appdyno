@@ -81,7 +81,7 @@ On iOS what lies under the status bar, above a navigation bar at the top of the 
 
 Four or more elements at one point, none holding another, are rows a list has not placed yet, piled where it begins: they are left out too.
 
-What an element wholly off the screen holds is left out with it, wherever the tree places it: iOS 27.2 gives a table's rows below the screen texts at the top of the screen, called visible, where a touch by their words would land on what is really there. What is less than half on the screen is left out too; of a text, an image or a control longer than the screen, half of what the screen has room for is enough, and its point is the middle of the part that shows.
+What an element wholly off the screen holds is left out with it, wherever the tree places it: iOS 27.2 gives a table's rows below the screen texts at the top of the screen, called visible, where a touch by their words would land on what is really there. What is less than half on the screen is left out too; of a text, an image or a control longer than the screen, half of what the screen has room for is enough, and its point is the middle of the part that shows. iOS gives a menu that scrolls every row at its place past the menu's end: a list as wide as the box that holds it, and longer, shows its rows in that box alone.
 
 A character of Unicode's private use areas, where an icon font draws an icon, as a React Native app's, says nothing to a reader and is no word of a label or a text: a text of such characters alone is left out, and a control named by one alone is a nameless one, as its icon was to a screen reader.
 

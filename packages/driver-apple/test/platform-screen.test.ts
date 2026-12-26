@@ -330,6 +330,35 @@ describe('what covers the app', () => {
   });
 });
 
+describe('a list cut to the box that holds it', () => {
+  type Box = [x: number, y: number, right: number, bottom: number];
+  const rectOf = ([x, y, right, bottom]: Box) => ({ x, y, width: right - x, height: bottom - y });
+  const cut = (holder: Box, list: Box, screen: Box = [0, 0, 402, 874]) => {
+    const els: UiElement[] = [
+      { ...root, rect: rectOf(screen) },
+      { type: 'Other', ref: '@h', parent: 0, rect: rectOf(holder) },
+      { type: 'CollectionView', ref: '@l', parent: 1, scrollable: true, rect: rectOf(list) },
+    ];
+    return iosScreen.cutLists?.(els).get(2);
+  };
+
+  it("is a menu's, longer than its panel, upright and in landscape", () => {
+    // read on iOS 27.2: a touch on the row past the panel's end closed the menu
+    expect(cut([132, 157, 382, 677], [132, 157, 382, 1031])).toEqual(rectOf([132, 157, 382, 677]));
+    expect(cut([299, 23, 549, 350], [299, 23, 549, 425], [0, 0, 874, 402])).toEqual(
+      rectOf([299, 23, 549, 350]),
+    );
+  });
+
+  it('is none that fills its holder, begins above it, or runs on to the end of the screen under its safe area', () => {
+    expect(cut([0, 62, 402, 874], [0, 62, 402, 874])).toBeUndefined();
+    expect(cut([0, 62, 402, 840], [0, 62, 402, 874])).toBeUndefined();
+    expect(cut([0, 116, 402, 791], [0, 0, 402, 900])).toBeUndefined();
+    expect(cut([0, 116, 402, 300], [0, 116, 1206, 400])).toBeUndefined();
+    expect(cut([0, 116, 402, 116], [0, 116, 402, 400])).toBeUndefined();
+  });
+});
+
 describe('what comes and goes over the app', () => {
   /** The fixture under one window of the home screen app, which holds a view of class `c` and of id `id`. */
   const over = (

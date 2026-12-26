@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Tree } from '@appdyno/protocol';
 import { wireTree } from '@appdyno/testing/fake-agent.js';
 import { must } from '../src/must.js';
-import { buildScreen, diffScreens, screenStructure } from '../src/screen/index.js';
+import { buildScreen, diffScreens, screenStructure, type Rect } from '../src/screen/index.js';
 import { plainScreen } from './plain-screen.js';
 
+type Bounds = [number, number, number, number];
 /** A tree on a 402x874 screen. */
 const tree = (nodes: Parameters<typeof wireTree>[0]): Tree => {
   const t = wireTree(nodes);
@@ -74,5 +75,36 @@ describe('what is larger than the screen and no content of it', () => {
         { p: 1, d: 'A long post', b: [16, -1400, 386, 2900] },
       ]),
     ).toEqual(['A long post', 'A long post']);
+  });
+});
+
+describe('a list longer than the box that holds it', () => {
+  // a menu on iOS 27.2: its list 874 high in a panel 520 high, so the last row shows 15 of its 42
+  const rows: [string, Bounds][] = [
+    ['Share', [132, 219, 382, 261]],
+    ['Mute', [132, 630, 382, 672]],
+    ['Report', [132, 662, 382, 704]],
+    ['Copy', [132, 800, 382, 842]],
+  ];
+  const panel: Rect = { x: 132, y: 157, width: 250, height: 520 };
+  const menu = (cut: boolean) =>
+    buildScreen(
+      tree([
+        { c: 'Other', b: [132, 157, 382, 677] },
+        { c: 'CollectionView', p: 1, b: [132, 157, 382, 1031], f: 1 | 16 | 256 },
+        ...rows.map(([d, b]) => ({ c: 'Button', p: 2, d, b, f: 1 | 2 | 16 })),
+        { c: 'Button', d: 'Behind it', b: [10, 700, 200, 744], f: 1 | 2 | 16 },
+      ]),
+      { port: { ...plainScreen, ...(cut && { cutLists: () => new Map([[2, panel]]) }) } },
+    );
+
+  it('shows its rows down to the end of that box, and no row past it is listed', () => {
+    expect(menu(true).list.map((e) => e.label)).toEqual(['Share', 'Mute', 'Behind it']);
+    expect(menu(false).list.map((e) => e.label)).toContain('Report');
+  });
+
+  it('is as long as that box itself, so that a swipe starts inside it', () => {
+    const list = menu(true).elements.find((e) => e.scrollable);
+    expect(list?.rect).toEqual(panel);
   });
 });
