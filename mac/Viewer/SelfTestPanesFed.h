@@ -1,0 +1,5 @@
+// Panes fed messages that are wrong: each stays up, and shows the next that is right.
+#import <Foundation/Foundation.h>
+
+/// The Logs pane's lines and its crash reports.
+void MVCheckLogsFed(void);

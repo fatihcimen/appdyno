@@ -8,6 +8,7 @@
 #import "FoldButton.h"
 #import "HarWindow.h"
 #import "List.h"
+#import "LogText.h"
 #import "Network.h"
 #import "NetworkCard.h"
 #import "NetworkColumns.h"
