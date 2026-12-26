@@ -25,3 +25,10 @@ export {
   type ToolName,
   type Tools,
 } from './library.js';
+export {
+  deviceFeatures,
+  setDeviceFeatures,
+  type DeviceFeature,
+  type DeviceFeatures,
+  type FeaturesAsked,
+} from './library-features.js';
