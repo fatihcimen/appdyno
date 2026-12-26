@@ -15,7 +15,7 @@ export const isPause = (b: StopBody) =>
 
 /** What a stop's words end in where the debugger says that it could not evaluate its condition, and then why. */
 export function unreadBy(before: string, { output = '' }: { output?: string }) {
-  if (/^error: stopped due to an error evaluating condition/.test(output))
+  if (output.startsWith('error: stopped due to an error evaluating condition'))
     return ', as its condition could not be evaluated';
   const why = before && /^error: (?:<[^>]*>:\d+:\d+: )?(.+)/.exec(output)?.[1];
   return why && !before.includes(': ') ? `${before}: ${why}` : before;
