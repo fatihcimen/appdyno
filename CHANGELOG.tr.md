@@ -85,6 +85,7 @@
 - Gövdeleri saklamayan bir yakalamada `diff`, gövdelerin karşılaştırılmadığını söylüyor. Gövdelerin aynı olduğunu söylüyordu.
 - JavaScript için fazla uzun sayılar `9007199254740993` gibi, rakamlarıyla kalıyor: yanıtın bir değerini değiştiren kural yanındaki sayıları yuvarlıyor, son rakamı farklı iki sayı da aynı sayılıyordu.
 - `capture_network` `send`, sunucunun akışı hiç bitmiyorsa 30 saniyede o ana dek gelenle yanıt veriyor. Hiç yanıt vermiyordu.
+- Düzenleyicide aynı adı taşıyan iki başlık alanın yanında reddediliyor; yalnızca sonuncusu gönderiliyordu. Boş bırakılan bir başlık da reddediliyor; söylenmeden atlanıyordu.
 - İçinde gizli bir değer olan gövde, HAR olarak kaydedildiğinde de bütün sayılıyor. `absent` ile `check` onu kesik sanıyor ve yanıt vermiyordu.
 - Yapay Zekâ İstemcileri'nde **Test Et** sürerken kaldırılan ya da güncellenen istemcinin satırında yapılan iş ve **Geri Al** kalıyor. Testin sözleri onların yerini alıyordu.
 - **Görünümler**, ölçümün bittiği ekranı okuyor. Ekran değişene dek "Ölçüm sürerken okunmaz" yazısında kalıyordu.

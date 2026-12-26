@@ -177,6 +177,20 @@ describe("a rule as a form's fields", () => {
     }
   });
 
+  it('refuses a text that a rule would read as the value at a path', () => {
+    const form = (value: string): RuleForm => ({
+      host: 'api.test',
+      does: 'answer',
+      status: '500',
+      conditions: [{ is: 'text', value }],
+    });
+    expect(() => formLine(form('status=ok'))).toThrow(
+      'status=ok asks for a value of the body, not for a text',
+    );
+    // one that is no path is a text whatever it holds
+    expect(argsOf(formLine(form('"status":"a=b"'))).has).toEqual(['"status":"a=b"']);
+  });
+
   it('changes what a rule answers in one place and keeps the rest of its answer', () => {
     const line =
       'api.test/a query="q=a%26b" status=200 type=application/json header="X-A: 1" body="{\\"a\\":1}" turn=2 off';
