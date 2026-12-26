@@ -260,15 +260,30 @@ CABasicAnimation *MVSpring(NSString *keyPath, double seconds, double bounce) {
   return eased;
 }
 
-void MVPulse(NSView *view, double scale) {
-  if (!MVMoves()) return;
+/// From this scale of itself to its own size, about its centre, by an animation of the caller's.
+static void growFrom(NSView *view, double scale, CABasicAnimation *grow) {
   view.wantsLayer = YES;
   // AppKit keeps a view's layer anchored at its corner, so the centre is carried by hand
   CGFloat x = NSMidX(view.bounds), y = NSMidY(view.bounds);
-  CABasicAnimation *pulse = MVSpring(@"transform", kPulseSeconds, kPulseBounce);
-  pulse.fromValue = [NSValue valueWithCATransform3D:CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), scale, scale, 1), -x, -y, 0)];
-  pulse.toValue = [NSValue valueWithCATransform3D:CATransform3DIdentity];
-  [view.layer addAnimation:pulse forKey:@"pulse"];
+  grow.fromValue = [NSValue valueWithCATransform3D:CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), scale, scale, 1), -x, -y, 0)];
+  grow.toValue = [NSValue valueWithCATransform3D:CATransform3DIdentity];
+  [view.layer addAnimation:grow forKey:@"pulse"];
+}
+
+void MVPulse(NSView *view, double scale) {
+  if (MVMoves()) growFrom(view, scale, MVSpring(@"transform", kPulseSeconds, kPulseBounce));
+}
+
+CAMediaTimingFunction *MVSettles(void) {
+  return [CAMediaTimingFunction functionWithControlPoints:0.2F:0:0:1];
+}
+
+void MVComeForward(NSView *view, double scale, double seconds) {
+  if (!MVMoves()) return;
+  CABasicAnimation *grow = [CABasicAnimation animationWithKeyPath:@"transform"];
+  grow.duration = seconds;
+  grow.timingFunction = MVSettles();
+  growFrom(view, scale, grow);
 }
 
 /// Unset, as the Mac asks.

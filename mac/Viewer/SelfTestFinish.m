@@ -21,6 +21,23 @@ static void checkOwnBar(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// The light comes from above: a device's shadows fall down its stage, which its flipped layer counts as above 0.
+static void checkShadows(void) {
+  MVFrameView *frame = [[MVFrameView alloc] initWithFrame:NSMakeRect(0, 0, 460, 940)];
+  frame.showsFrame = YES;
+  frame.spec = MVFrameSpecOf(@"iPhone 17 Pro", @"ios", nil, CGSizeMake(1206, 2622));
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL down = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    frame.appearance = [NSAppearance appearanceNamed:look];
+    [frame layOutScreen:CGSizeMake(402, 874) in:frame.frame];
+    CALayer *layer = frame.layer;
+    down = down && (layer.shadowOffset.height > 0) == frame.isFlipped && layer.shadowOpacity > 0;
+    [said addObject:[NSString stringWithFormat:@"%.0f down, %.2f", layer.shadowOffset.height, layer.shadowOpacity]];
+  }
+  MVCheck(@"frame: a device's shadow falls below it, darker on a dark stage", down && ![said[0] isEqual:said[1]], [said componentsJoinedByString:@"; "]);
+}
+
 /// A list of lines at each size of text: its row's words at the pane's size, chosen or not, and its method whole.
 static void checkLines(void) {
   NSMutableArray<NSString *> *small = [NSMutableArray array], *cut = [NSMutableArray array];
@@ -58,5 +75,6 @@ static void checkLines(void) {
 
 void MVCheckFinish(void) {
   checkOwnBar();
+  checkShadows();
   checkLines();
 }
