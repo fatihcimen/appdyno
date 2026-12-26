@@ -107,6 +107,7 @@
 
 ### Düzeltilenler
 
+- Birkaç istek aynı anda gönderildiğinde `capture_network` `send` ve Ağ penceresindeki **Yinele** kendi gönderdikleri istekle yanıt veriyor, her biri kendi yanıtını saklıyor. Birine ötekinin satırı ve durumu söylenebiliyor, aynı milisaniyede başlayan ikisi tek bir gövde saklıyordu.
 - appdyno'nun proxy'si bir WebSocket'in çerçevelerini artık okuyamadığında, gerisini tek bir ikili mesaj olarak listeliyor; `absent` ile yapılan `check` de bir mesajın metin olmadığını söylüyor. O ana kadarki mesajlar hepsi sanılıyor, denetim geçiyordu.
 - Uygulama sertifikasını kabul etmediği için okunmadan geçirilen bir bağlantıda, sunucunun bağlantıyı sıfırlaması uygulamanınkini yalnızca bitiriyor. Proxy önce açık akışa `502 Bad Gateway` yazıyordu, uygulama da bunu sunucusunun bozuk yanıtı olarak okuyordu.
 - Bir iPhone uygulamasının `via: trace` ile yakalamasında, Instruments'ın hiçbir şeyini göstermediği bir gövde için tutulmadı deniyor ve başlıklarındaki boyut veriliyor. Boş sayılıyordu, ve ondan kaydedilen HAR dosyasında `absent` ile yapılan `check` geçiyordu.
