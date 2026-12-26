@@ -52,6 +52,24 @@ describe('perf tools', () => {
     ).not.toContain('swapped');
   });
 
+  it("snapshot: says that an app's other processes are in neither reading", async () => {
+    const dev = new FakeDevice();
+    const memory = dev.measure.memory.bind(dev.measure);
+    const more = async (...a: Parameters<typeof memory>) => {
+      const m = await memory(...a);
+      return { ...m, value: { ...m.value, others: ['gpu', 'tab_1', 'tab_2', 'tab_3'] } };
+    };
+    Object.defineProperty(dev, 'measure', { value: { ...dev.measure, memory: more } });
+    expect(
+      (await (await connect({}, dev)).textOf('measure_performance', { metric: 'snapshot' })).text,
+    ).toContain(
+      "\nCPU and memory are the main process's alone: 4 more of the app run (gpu, tab_1, tab_2 and 1 more)",
+    );
+    expect(
+      (await (await connect()).textOf('measure_performance', { metric: 'snapshot' })).text,
+    ).not.toContain('main process');
+  });
+
   it('snapshot: leaves out what the device did not say, where it read as a question mark or nothing', async () => {
     const dev = new FakeDevice();
     const at = new Date().toISOString();
