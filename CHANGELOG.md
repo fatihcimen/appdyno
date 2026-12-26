@@ -100,6 +100,9 @@
 - An app that uploads something long gets the answer a rule gives in place of the server. The proxy could close the connection while the app still sent, and the app saw a lost connection in place of the answer.
 - `check` with `has` as `path=value` never takes words of a JSON body cut at 64 kB for that value. A cut body was searched as plain text, so `attempt=3` in a note of it passed a check, `count: 1` too. Such a body cannot be told: the check fails and says how much of it was kept.
 - A simulator or an iPhone whose accessibility service is gone, as it can be for minutes after a region set in Settings restarts the home screen, says so and what to do. The read said that the app was not running, and asking which app is in front ended the runner.
+- **Performance** and **Steps** in the Inspector, and **Measure Journey**, have their symbols on macOS 13. They stood empty.
+- With a larger text size the paths in the Inspector's Network pane grow as their figures do, and OPTIONS is no longer cut there.
+- In a device's own window its name stands by the window's buttons. A line for a sidebar that window does not have stood between them, and the device's shadow fell upward.
 - In Views, **Restart With In-App Capture** stays where the app did not start again, to be pressed once more. It went away with the first try that failed.
 - **Repeat**, **Edit and Repeat**, **New Request** and `send` on `capture_network` reach a server on this Mac that an emulator's app calls at `10.0.2.2`. No Mac has that address, so the request ended after 30 seconds with no answer.
 - A paused request whose body was sent compressed can be edited in the Network window, with appdyno's own proxy capturing. Its body was shown as broken text, and one given in its place was sent as compressed though it was not, on a simulator too.

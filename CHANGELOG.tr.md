@@ -100,6 +100,9 @@
 - Uzun bir şey yükleyen uygulama, sunucu yerine kuralın verdiği yanıtı alıyor. Uygulama daha gönderirken proxy bağlantıyı kapatabiliyor, uygulama da yanıt yerine kopmuş bir bağlantı görüyordu.
 - `has`'i `path=value` olan bir `check`, 64 kB'de kesilmiş bir JSON gövdesindeki sözcükleri artık o değer saymıyor. Kesilmiş gövdede düz metin aranıyordu; bir notta geçen `attempt=3` denetimi `count: 1` ile bile geçiriyordu. Böyle bir gövdeden sonuç çıkmaz: denetim başarısız olur ve gövdenin ne kadarının saklandığını söyler.
 - Erişilebilirlik servisi giden bir simulator ya da iPhone bunu ve ne yapılacağını söyler; Ayarlar'da değişen bir bölge ana ekranı yeniden başlatınca servis dakikalarca gelmeyebilir. Okuma uygulamanın çalışmadığını söylüyordu, hangi uygulamanın önde olduğunu sormak da runner'ı bitiriyordu.
+- Denetçi'deki **Performans** ile **Adımlar** ve **Akışı Ölç** macOS 13'te simgeleriyle görünüyor. Simgelerinin yeri boştu.
+- Daha büyük bir metin boyutunda Denetçi'nin Ağ panelindeki yollar da sayılar gibi büyüyor, OPTIONS da orada artık kesilmiyor.
+- Bir cihazın kendi penceresinde cihazın adı pencere düğmelerinin yanında duruyor. Aralarında, o pencerede olmayan bir kenar çubuğunun çizgisi vardı; cihazın gölgesi de yukarı düşüyordu.
 - Görünümler'de **Uygulama İçi Yakalamayla Yeniden Başlat**, uygulama yeniden başlamadığında yerinde kalıyor ve yeniden basılabiliyor. Başarısız olan ilk denemeyle birlikte kayboluyordu.
 - **Yinele**, **Düzenle ve Yinele**, **Yeni İstek** ve `capture_network` ile `send`, emulator'daki uygulamanın `10.0.2.2` adresiyle çağırdığı, bu Mac'teki sunucuya ulaşıyor. Hiçbir Mac'te bu adres olmadığı için istek 30 saniye sonra yanıtsız bitiyordu.
 - Gövdesi sıkıştırılmış olarak gönderilen duraklatılmış bir istek, kaydı appdyno'nun kendi proxy'si alırken Ağ penceresinde düzenlenebiliyor. Gövdesi bozuk metin olarak görünüyordu; yerine yazılan gövde de sıkıştırılmadığı hâlde sıkıştırılmış diye gönderiliyordu, simulator'da da.
