@@ -187,7 +187,8 @@ describe('screen diff', () => {
     expect(d.changed.map((c) => [c.was.label, c.now.label])).toEqual([['B', 'B2']]);
     expect(diffText(d, next.length)).toBe(
       [
-        'screen changed: +1 -1 ~1 (3 elements; ref role "label" x,y flags)',
+        // each action's answer has this line: how an element is written is said by the whole screen it differs from
+        'screen changed: +1 -1 ~1 (3 elements)',
         `+ ${elementLine(must(d.added[0], 'an added'))}`,
         `- ${must(d.removed[0], 'a removed').ref} "C"`,
         `~ ${elementLine(must(d.changed[0], 'a changed').now)} (was "B")`,
