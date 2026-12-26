@@ -54,7 +54,7 @@ export const RECORDINGS = {
     /** Where the parts of the window stand in it, for the tour of them: left, top, width and height, in hundredths. */
     parts: [
       [0.6, 1, 21, 98],
-      [41.5, 0.8, 32, 5],
+      [39.3, 0.8, 34.2, 5],
       [33.5, 8, 28.6, 89.5],
       [74.4, 0.6, 25.2, 98.8],
     ],
