@@ -21,7 +21,9 @@ enum DataRow {
 
   init?(_ key: String?) {
     guard let scalars = key?.unicodeScalars, let colon = scalars.firstIndex(of: ":") else { return nil }
-    let what = String(scalars[scalars.index(after: colon)...]), parts = what.components(separatedBy: "\n")
+    let rest = scalars[scalars.index(after: colon)...], what = String(rest)
+    // a key may hold a line break of its own: only the first parts it from its file
+    let parts = rest.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).map { String($0) }
     let first = parts.first ?? "", last = parts.last ?? ""
     switch String(scalars[..<colon]) {
     case "f": self = .file(what)
