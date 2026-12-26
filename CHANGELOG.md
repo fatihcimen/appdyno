@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- `measure_performance snapshot` on a simulator names the processes the system runs for the app beside its own, as a web view's page: `CPU and memory are the main process's alone: 3 more of the app run (com.apple.WebKit.GPU, com.apple.WebKit.Networking, com.apple.WebKit.WebContent)`. An app with a page open read 63 MB while the page's process held 113 MB more, and nothing said so.
 - `check_screen` leaves a small link in a sentence, as a footnote's `[c]` in an article, to a person, on iOS and on Android: 2.5.8 leaves out a target whose line of text sets its size. It said that such a link failed. A small link on its own still fails.
 - An app that `launch_app` started while another one is selected is watched too: when it ends by itself, the next answer says that it died, or that it is not in front, with `read: none` as well. A tap then met the home screen, and the answer was `tapped` alone.
 - After `manage_app` `clear` or `uninstall` of the app in front, a read no longer warns that the app is not in the foreground, as if it might have crashed.

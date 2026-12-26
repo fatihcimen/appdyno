@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Simulator'da `measure_performance snapshot`, sistemin uygulama için onun sürecinin yanında çalıştırdığı süreçleri adlarıyla söylüyor, bir web görünümünün sayfası gibi: `CPU and memory are the main process's alone: 3 more of the app run (com.apple.WebKit.GPU, com.apple.WebKit.Networking, com.apple.WebKit.WebContent)`. Açık bir sayfası olan bir uygulama 63 MB okunurken sayfanın süreci 113 MB daha tutuyor, bunu hiçbir şey söylemiyordu.
 - `check_screen`, bir makaledeki `[c]` dipnotu gibi bir cümlenin içinde duran küçük bir bağlantıyı iOS'ta da Android'de de bir insanın kararına bırakıyor: 2.5.8, boyunu içinde durduğu satırın belirlediği hedefleri dışarıda tutar. Önceden böyle bir bağlantıya başarısız diyordu. Tek başına duran küçük bir bağlantı yine başarısız sayılır.
 - Başka bir uygulama seçiliyken `launch_app` ile başlatılan uygulama da izleniyor: kendiliğinden kapanırsa sonraki yanıt öldüğünü ya da önde olmadığını söylüyor, `read: none` ile de. Dokunuş ana ekrana denk geliyor, yanıt ise yalnızca `tapped` diyordu.
 - Öndeki uygulamaya `manage_app` ile `clear` ya da `uninstall` yapıldıktan sonra okuma, uygulama çökmüş olabilirmiş gibi onun önde olmadığı uyarısını artık vermiyor.
