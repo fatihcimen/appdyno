@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- Bir menünün, sheet'in ya da iletişim kutusunun altında yapılan okuma, her şeyi göstermediğini söylüyor: `a dialog is open over the app: "Delete the trip?"; what is under it is not listed until it closes`. Dokunulabilenleri listeliyor, uygulamanın kendi ekranının hâlâ orada olduğunu ise hiçbir şey söylemiyordu.
 - Hiçbir şeyin kaymadığı yerde öğe arayan bir kaydırma bunu söylüyor: `2 swipes moved nothing, and nothing on this screen says it scrolls`; uygulamanın üstünde açık duran iletişim kutusunu ya da ekranın başka yerinde kayanı da adlandırıyor. Listesi olmayan bir ekran için `the list did not move after 2 swipes, so this is its end` diyordu.
 - Hafif yapılmış bir AVD'nin RAM'ini sonradan değiştirirseniz sesi ve penceresi de açılıyordu, oysa bunlar belli bir RAM miktarı istemez. Artık yalnızca belleği tam bir cihazdaki gibi olur ve `appdyno emulator features` nedenini söyler.
 - Mac uygulamasında bir satıra ancak sığan bir not son sözcüklerini yitirebiliyordu. Artık gereken satırı alır.
