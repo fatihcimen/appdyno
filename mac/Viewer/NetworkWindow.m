@@ -53,6 +53,8 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
   home.tabbingMode = NSWindowTabbingModeDisallowed;
   // one flat ground for the list and what it opens, as a person reads them closely
   home.backgroundColor = MVPageColor();
+  // and its toolbar on the same one, as the device's window has it: the system's own is another grey in dark
+  home.titlebarAppearsTransparent = YES;
   home.delegate = self;
   home.contentView = _root;
   home.toolbar = [self newBar];
