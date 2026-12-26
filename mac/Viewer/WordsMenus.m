@@ -180,7 +180,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Only a simulator or an emulator shuts down from here", "Buradan yalnızca bir simulator ya da emulator kapatılır"},
     {"Choose a run's report or a HAR file. For a flow, choose a device in the hub first.", "Bir çalıştırmanın raporunu ya da bir HAR dosyası seçin. Flow açmak için önce hub'da bir cihaz seçin."},
     {"Choose a run's report or a HAR file.", "Bir çalıştırmanın raporunu ya da bir HAR dosyası seçin."},
-    {"Choose a run's report, a HAR file or a flow.", "Bir çalıştırmanın raporunu, bir HAR dosyası ya da bir flow seçin."},
+    {"Choose a run's report, a HAR file, a flow or a Maestro test.", "Bir çalıştırmanın raporunu, bir HAR dosyası, bir flow ya da bir Maestro testi seçin."},
     {"Documentation", "Belgeler"},
     {"Tools Reference", "Araç Başvurusu"},
     {"Report a Problem…", "Bir Sorun Bildir…"},

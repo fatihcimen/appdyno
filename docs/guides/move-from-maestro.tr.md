@@ -30,6 +30,8 @@ Yerinde zaten bir flow varsa içe aktarma hiçbir şey yazmadan durur. `--overwr
 
 Tek bir dosya da olur, çalıştırdığı dosyalarla birlikte: `appdyno run-flow import .maestro/login.yaml`. Ajanınız aynısını `run_flow` ile `import` kullanarak, bir program da [`importMaestro`](../reference/library.tr.md#maestro-testleri) ile yapar.
 
+Mac uygulamasında, bir cihaz seçiliyken, Dosya › Aç… bir Maestro dosyasını da alır. Flow'u dosyanın yanına yazar ve adımlarını Flow Kaydı'nda gösterir. Yeniden açtığınızda, flow'u sizin değiştirdiğiniz haliyle gösterir.
+
 ## Ne dediğini okuyun
 
 ```text

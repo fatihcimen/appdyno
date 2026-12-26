@@ -30,6 +30,8 @@ A flow that is already there stops the import before it writes anything. `--over
 
 One file works too, with the files it runs: `appdyno run-flow import .maestro/login.yaml`. Your agent does the same by `run_flow` with `import`, and a program by [`importMaestro`](../reference/library.md#tests-from-maestro).
 
+In the Mac app, File › Open… takes a Maestro file with a device chosen. It writes the flow beside the file and shows its steps in Flow Recording. Opened again, it shows the flow as you have changed it since.
+
 ## Read what it says
 
 ```text
