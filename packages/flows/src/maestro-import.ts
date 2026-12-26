@@ -20,8 +20,8 @@ import { WORD } from './tokens.js';
 
 export type { ImportCounts, ImportNote } from './maestro-body.js';
 
-/** A flow made of a Maestro file: `to` is beside it, by its name. */
-export type ImportedFlow = { from: string; to: string; text: string; steps: number };
+/** A flow made of a Maestro file: `to` is beside it, by its name. `after`: what runs after the file's own, its teardown. */
+export type ImportedFlow = { from: string; to: string; text: string; steps: number; after?: true };
 
 export type MaestroImport = {
   flows: ImportedFlow[];
@@ -182,7 +182,10 @@ class Import {
     ].join('\n');
     // nothing is handed over that a run could not read
     parseFlow(text);
-    this.flows.push({ from: path, to, text, steps: steps.length });
+    this.flows.push({
+      ...{ from: path, to, text, steps: steps.length },
+      ...(to !== this.to(path) && { after: true }),
+    });
   }
 
   /** A file as its flow, with one more for what runs after it, and the files it runs. */
