@@ -26,7 +26,7 @@ function reproRecord(dir: string, secretsListed: number) {
     // a replay still writing its record, or one stopped midway: the first time is bundled all the same
     return undefined;
   }
-  const { record: r, own } = read;
+  const { record: r, own, from } = read;
   // one the person said no to replayed nothing
   if (refusedRun(r)) return undefined;
   const under = (e: Evidence): Evidence =>
@@ -35,7 +35,7 @@ function reproRecord(dir: string, secretsListed: number) {
     ...c,
     attempts: c.attempts.map((a) => ({ ...a, evidence: under(a.evidence) })),
   }));
-  return { record: { ...r, cases, contents: contentsOf(dir, cases, secretsListed) }, own };
+  return { record: { ...r, cases, contents: contentsOf(dir, cases, secretsListed) }, own, from };
 }
 
 /**
@@ -64,7 +64,7 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
   const files = readdirSync(dir);
   const flights = files.filter(isFlight).sort();
   const at = (name: string) => statSync(join(dir, name)).mtimeMs;
-  const { record, own } = reproRecord(dir, secretsListed) ?? {};
+  const { record, own, from } = reproRecord(dir, secretsListed) ?? {};
   const c = record?.cases[0];
   const device = record?.devices.find((d) => d.serial === c?.device);
   const build = c?.app && [c.app.id, c.app.version, c.app.build && `(${c.app.build})`];
@@ -115,7 +115,7 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
     save: () => {
       if (!record) return;
       const text = saveRecord(dir, record);
-      if (own) noteRun(dir, text);
+      if (own) noteRun(dir, text, { from });
     },
   };
 }

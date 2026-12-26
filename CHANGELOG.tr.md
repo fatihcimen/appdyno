@@ -105,6 +105,7 @@
 
 ### Düzeltilenler
 
+- **Yeniden Çalıştır**, `appdyno test flows/cart.flow` gibi kendi klasöründen bir yolla yazılmış bir çalıştırmada da çalışıyor: çalıştırmanın başlatıldığı klasörde başlıyor. Önceden reddediliyordu ve yalnızca tam yollarla yazılmış bir çalıştırma yeniden çalışıyordu.
 - Bu Mac'te yapılmamış bir test çalıştırmasının sayfasında **Yeniden Çalıştır**, klasörü ya da build'i İndirilenler'deki bir rapor gibi flow'un projesinin dışındaysa ya da satırı listesinin adlandırdığından başka bir dosya ya da cihaz içinse reddediliyor. Böyle bir rapor, yerini bildiği herhangi bir flow'u bu Mac'te herhangi bir cihazda başlatabiliyordu. Onu bir terminalden çalıştırın. 1.7.0'dan önceki bir çalıştırma bu Mac'te yapılmamış sayılır.
 - Bir simulator uygulamasının macOS'in `sample` komutuyla okunan CPU profili `/tmp` içinde dosya bırakmıyor. Her biri raporun tamamını, uygulamanın işlevleri ve yollarıyla, orada bırakıyordu.
 - **Yapay Zekâ İstemcileri**'ndeki **Test Et**, istemcinin ayar dosyasındaki bir anahtar ya da parola sunucunun kapanmadan önce yazdıklarında geçiyorsa yerine `•••` gösteriyor; `APPDYNO_SECRETS` içindeki her metin için de öyle. Sunucunun yazdığı olduğu gibi gösteriliyordu.

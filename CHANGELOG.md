@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- **Run Again** works for a run typed with a path from its own folder, as `appdyno test flows/cart.flow`: it starts in the folder the run was started in. It was refused, and only a run typed with whole paths ran again.
 - **Run Again** on the page of a test run that was not made on this Mac is refused where its folder or build lies outside the flow's project, as a report in Downloads does, or its line is for another file or device than its list names. Such a report could start any flow on this Mac whose place it knew, on any device. Run it from a terminal. A run from before 1.7.0 counts as not made on this Mac.
 - A CPU profile of a simulator's app read with macOS's `sample` leaves no file in `/tmp`. Each one left the whole report there, with the app's functions and paths.
 - **Test** in **AI Clients** shows `•••` for a key or a password of the client's settings file in what its server said before it stopped, and for each text of `APPDYNO_SECRETS`. What the server wrote was shown as it was.
