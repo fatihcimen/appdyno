@@ -255,7 +255,7 @@ describe('commands from the operations', () => {
         .err[1],
     ).toBe('  a target goes in selector: {"count":2,"selector":{"text":"A","index":1}}');
     expect((await run('tap-screen', '--x', 'left')).err[1]).toBe(
-      '  change that and call again: nothing was done',
+      '  --x: with y, in tap units; change that and call again: nothing was done',
     );
     expect(device.calls).toHaveLength(before);
   });

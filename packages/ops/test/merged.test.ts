@@ -201,3 +201,22 @@ describe('a name tools had before 1.3.0', () => {
     expect(never.text).toContain('hint: change that and call again');
   });
 });
+
+describe('an argument of the wrong kind', () => {
+  it('is told what it takes in full, as the list says less of it, in a call and in a step', async () => {
+    const { call } = await connect(new FakeDevice());
+    const masks =
+      'masks: visual, design: not compared: boxes, or elements by text, id, role; change that and call again: nothing was done';
+    const wrong = { check: 'visual', name: 'home', masks: ['clock'] };
+    expect((await call('check_screen', wrong)).data.hint).toBe(masks);
+    const step = await call('run_steps', { steps: [{ tool: 'check_screen', ...wrong }] });
+    expect(step.data.hint).toBe(masks);
+    // a number past its limit is told the limit alone, and a word from a list has the list in the refusal
+    expect((await call('press_key', { key: 'enter', count: 1000 })).data.hint).toBe(
+      'count is at most 100: change that and call again: nothing was done',
+    );
+    expect((await call('check_screen', { check: 'looks' })).data.hint).toBe(
+      'change that and call again: nothing was done',
+    );
+  });
+});
