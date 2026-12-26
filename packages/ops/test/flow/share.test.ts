@@ -13,10 +13,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   commentRun,
-  isOwnRun,
   mergeRuns,
   readRun,
   readTimings,
+  readWhose,
   shareLines,
   ToolError,
   zipRun,
@@ -71,11 +71,12 @@ describe('runs that are already there', () => {
     const log = (line: string) => {
       // said of a file before the record holds it
       const [, file] = /^ +ok +(\w)\.flow/.exec(line) ?? [];
-      if (file) noted.push(`${file} ${String(isOwnRun(artifacts))}`);
+      if (file && existsSync(join(artifacts, 'run.json')))
+        noted.push(`${file} ${String(readWhose(artifacts).own)}`);
     };
     await flowsFor(context()).test({ files: flows, devices: [], artifacts, log });
-    expect(noted).toEqual(['a false', 'b true', 'c true']);
-    expect(isOwnRun(artifacts)).toBe(true);
+    expect(noted).toEqual(['b true', 'c true']);
+    expect(readWhose(artifacts).own).toBe(true);
     const state = readFileSync(join(dir, 'state', 'runs.json'), 'utf8');
     expect(JSON.parse(state)).toHaveLength(1);
   });
@@ -142,20 +143,20 @@ describe('runs that are already there', () => {
 
     it("are this Mac's own run where each part is, and a copy to send or one byte changed is not", async () => {
       const [one, two] = [await part(1, 2), await part(2, 2)];
-      expect([one, two].map(isOwnRun)).toEqual([true, true]);
+      expect([one, two].map((d) => readWhose(d).own)).toEqual([true, true]);
       const whole = join(dir, 'whole');
       mergeRuns([one, two], whole);
-      expect(isOwnRun(whole)).toBe(true);
+      expect(readWhose(whole).own).toBe(true);
       const zip = zipRun(one, join(dir, 'one.zip')).file;
       execFileSync('unzip', ['-q', zip, '-d', join(dir, 'sent')]);
-      expect(isOwnRun(join(dir, 'sent'))).toBe(false);
+      expect(readWhose(join(dir, 'sent')).own).toBe(false);
       // a part another machine ran: its folder came here, and no run of this Mac noted it
       const record = join(two, 'run.json');
       writeFileSync(record, `${readFileSync(record, 'utf8')} `);
-      expect(isOwnRun(two)).toBe(false);
+      expect(readWhose(two).own).toBe(false);
       const mixed = join(dir, 'mixed');
       mergeRuns([one, two], mixed);
-      expect(isOwnRun(mixed)).toBe(false);
+      expect(readWhose(mixed).own).toBe(false);
     });
 
     it('fail where a part of the split is not among them, and say which', async () => {

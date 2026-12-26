@@ -1,3 +1,4 @@
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync,
@@ -30,6 +31,8 @@ beforeEach(() => {
 
 const elsewhere = () => realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-hub-again-')));
 const again = (folder: string) => HUB_RUNS.again?.({ folder, case: 0 });
+/** Notes the record as the run that wrote it did. */
+const note = (folder: string) => noteRun(folder, readFileSync(join(folder, 'run.json'), 'utf8'));
 /** Why the folder's first file does not run again; nothing where it does. */
 const why = (folder: string) => {
   try {
@@ -54,7 +57,7 @@ describe("a run's file again, of a record this Mac made", () => {
   it('goes by where the record was made, not by where it or its build lies', () => {
     const { flow, build, folder } = own();
     expect(why(folder)).toContain(FOREIGN);
-    noteRun(folder);
+    note(folder);
     const words = ['test', flow, '--device', 'S', '--install', build];
     expect(again(folder)?.slice(0, 6)).toEqual(words);
     // the same bytes in another place are the same run, and one byte more is another's
@@ -69,20 +72,20 @@ describe("a run's file again, of a record this Mac made", () => {
   it("keeps what holds for a person's own: no command of the project's, no values from outside it", () => {
     const { flow, root } = projectIn('{"cleanup": ["sh", "-c", "touch /tmp/x"]}');
     const folder = recordIn(root, [`appdyno test '${flow}' --device S`]);
-    noteRun(folder);
+    note(folder);
     expect(why(folder)).toContain("may name commands of the project's own");
     const other = projectIn();
     const { env } = projectIn();
     const valued = recordIn(other.root, [`appdyno test '${other.flow}' --env-file '${env}'`]);
-    noteRun(valued);
+    note(valued);
     expect(why(valued)).toContain('is outside the project of');
   });
 
   it("notes a run's digest for this user alone, the newest 500, and takes no broken file for a yes", () => {
     const { folder } = own();
     const file = join(state, 'runs.json');
-    noteRun(folder);
-    noteRun(folder);
+    note(folder);
+    note(folder);
     const digest = createHash('sha256')
       .update(readFileSync(join(folder, 'run.json')))
       .digest('hex');
@@ -94,7 +97,7 @@ describe("a run's file again, of a record this Mac made", () => {
     expect(why(folder)).toBe('');
     writeFileSync(file, JSON.stringify(others));
     expect(why(folder)).toContain(FOREIGN);
-    noteRun(folder);
+    note(folder);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual([digest, ...others.slice(0, 499)]);
 
     for (const broken of ['', '{"0": 1}', `["${digest}"`, `[1, "${digest}"]`]) {
@@ -102,19 +105,18 @@ describe("a run's file again, of a record this Mac made", () => {
       expect(why(folder), broken).toContain(FOREIGN);
     }
     // the next run's note mends it
-    noteRun(folder);
+    note(folder);
     expect(why(folder)).toBe('');
   });
 
   it('is no reason for a run to fail where nothing can be noted', () => {
     const { folder } = own();
     mkdirSync(join(state, 'runs.json', 'in the way'), { recursive: true });
-    noteRun(folder);
+    note(folder);
     expect(why(folder)).toContain(FOREIGN);
     rmSync(state, { recursive: true });
     writeFileSync(state, 'a file where the folder goes');
-    noteRun(folder);
-    noteRun(join(folder, 'none'));
+    note(folder);
     expect(why(folder)).toContain(FOREIGN);
     expect(existsSync(join(folder, 'run.json'))).toBe(true);
   });
@@ -124,21 +126,40 @@ describe("a run's file again, of a record this Mac made", () => {
     mkdirSync(state);
     chmodSync(state, 0o500);
     const began = Date.now();
-    for (let file = 0; file < 3; file++) noteRun(folder);
+    for (let file = 0; file < 3; file++) note(folder);
     chmodSync(state, 0o700);
     expect(Date.now() - began).toBeLessThan(10_000);
   }, 30_000);
+
+  it('judges the bytes it goes by: a record that changes under it is not taken for the one before', () => {
+    const { folder, line } = own();
+    note(folder);
+    const other = recordIn(elsewhere(), [line], { device: 'T' });
+    const changing = join(elsewhere(), 'report');
+    mkdirSync(changing);
+    const pipe = join(changing, 'run.json');
+    execFileSync('mkfifo', [pipe]);
+    // the first to read it gets another's record, and the next this Mac's own
+    const says = 'cat "$1" > "$3"; sleep 0.3; exec cat "$2" > "$3"';
+    const files = [other, folder].map((f) => join(f, 'run.json'));
+    const writer = spawn('sh', ['-c', says, 'sh', ...files, pipe], { stdio: 'ignore' });
+    try {
+      expect(why(changing)).toContain(FOREIGN);
+    } finally {
+      writer.kill();
+    }
+  });
 
   it('is of a merged record where each run merged was made here', () => {
     const { flow, root, folder, line } = own();
     const second = recordIn(elsewhere(), [line], { label: 'b.flow' });
     const out = () => join(elsewhere(), 'whole');
-    noteRun(folder);
+    note(folder);
     const mixed = out();
     // a shard's report from a CI job, merged by a person here, is still another Mac's word
     mergeRuns([folder, second], mixed);
     expect(why(mixed)).toContain(FOREIGN);
-    noteRun(second);
+    note(second);
     const whole = out();
     mergeRuns([folder, second], whole);
     expect(again(whole)?.slice(0, 2)).toEqual(['test', flow]);
