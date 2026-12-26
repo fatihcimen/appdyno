@@ -466,6 +466,23 @@ describe('letting go', () => {
     expect(debugged.read(device.serial)?.stop).toBeDefined();
   });
 
+  it('has the allowlist refuse an install at once, as a driver that does not wait hears it', async () => {
+    const { ctx, device } = await open();
+    const reached = vi.fn();
+    const install = (_: unknown, allowed?: (app: string) => unknown) => {
+      void allowed?.('dev.other');
+      reached();
+      return Promise.resolve([]);
+    };
+    Object.assign(device.apps, { install });
+    const { apps } = (await ctx.session()).device;
+    const refuses = () => {
+      throw new Error('not an allowed app');
+    };
+    await expect(apps.install('/tmp/Other.app', refuses)).rejects.toThrow('not an allowed app');
+    expect(reached).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['launchWith', [APP, {}]],
     ['permission', [APP, true, 'camera']],

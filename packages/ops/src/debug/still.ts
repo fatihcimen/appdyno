@@ -91,9 +91,10 @@ const afterDebugger =
     // an install says which app once it has read the files, before anything of them reaches the device
     if (key === 'install') {
       const [files, allowed, ...rest] = args;
-      const told = async (app: string) => {
-        await (allowed as ((app: string) => unknown) | undefined)?.(app);
-        await letGoFirst(serial, app);
+      const told = (app: string) => {
+        // its refusal is thrown at once, as it was: a driver that waits for no promise hears it too
+        const said = (allowed as ((app: string) => unknown) | undefined)?.(app);
+        return Promise.resolve(said).then(() => letGoFirst(serial, app));
       };
       return own(files, told, ...rest);
     }
