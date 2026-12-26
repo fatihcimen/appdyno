@@ -226,7 +226,8 @@ static NSArray<NSString *> *namesOf(id said) {
     BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
     [self foot:refused ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
-    if (m[@"ok"]) [_rules answered:[m[@"ok"] boolValue]];
+    // what came of a request sent from this Mac, or of a file saved, is no answer to a rule that waits for its own
+    if (m[@"ok"] && !m[@"id"] && !m[@"new"] && !m[@"file"]) [_rules answered:[m[@"ok"] boolValue]];
     if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
     [self offerGo];
