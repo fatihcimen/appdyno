@@ -21,7 +21,7 @@ A finding's line has, in order:
 3. How sure it is: `certain`, `likely` or `needs-human`.
 4. What was measured, and what to search your source for.
 
-A line `fix` names the API to change in the toolkit that drew the element. [From a finding to the code](../guides/evidence.md#from-a-finding-to-the-code) goes on from there. A line `also:` counts Apple's and Android's own advice, which is never a WCAG failure. The next scan of the same screen says which ids were fixed, still fail, or are new.
+A line `fix` names the API to change in the toolkit that drew the element. [From a finding to the code](#from-a-finding-to-the-code) goes on from there. A line `also:` counts Apple's and Android's own advice, which is never a WCAG failure. The next scan of the same screen says which ids were fixed, still fail, or are new.
 
 No answer claims conformance. The last line lists the criteria no rule tested, which a person has to.
 
@@ -40,7 +40,30 @@ If one cannot be put back, the sweep ends there, and the answer tells you to cal
 
 ## Keep the findings you know
 
-`baseline` names a file in your repository with the findings your team accepted. The answer then lists only the new ones. `accessibility_baseline` writes that file: [Accessibility in CI](../guides/accessibility-baseline.md). `dir` keeps `scan.json`, `screen.png` and a crop of each finding. With `design` it judges a design's frame instead: [A design's accessibility](../guides/evidence.md#a-designs-accessibility).
+`baseline` names a file in your repository with the findings your team accepted. The answer then lists only the new ones. `accessibility_baseline` writes that file: [Accessibility in CI](../guides/accessibility-baseline.md). `dir` keeps `scan.json`, `screen.png` and a crop of each finding. With `design` it judges a design's frame instead: [A design's accessibility](../guides/compare-a-screen.md#a-designs-accessibility).
+
+## From a finding to the code
+
+A finding's line ends with the key to search your source for: `id/pay` is an Android resource id, `tag/pay` a Compose test tag, and `#pay` an iOS accessibility identifier. An element with none of them is named by its words in quotes.
+
+The line `fix` names the API to change. No answer says what a label should say: those words are yours.
+
+| Toolkit       | The key in the source                        | Some of the APIs                                                                                                                                                    |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SwiftUI       | `.accessibilityIdentifier("pay")`            | `.accessibilityLabel(_:)`, `.accessibilityAddTraits(.isButton)`, `.frame(minWidth:minHeight:)`                                                                      |
+| UIKit         | `accessibilityIdentifier = "pay"`            | `accessibilityLabel`, `accessibilityTraits`, `textColor`                                                                                                            |
+| Compose       | `testTag("pay")`                             | `contentDescription`, `Modifier.semantics { role = Role.Button }`, `Modifier.minimumInteractiveComponentSize()`                                                     |
+| Android views | `@+id/pay or R.id.pay`                       | `android:contentDescription`, `android:labelFor`, `android:minHeight`                                                                                               |
+| React Native  | `testID="pay"`                               | `accessibilityLabel`, `accessibilityRole`, `accessibilityState`, `minWidth` and `minHeight` in the style, `allowFontScaling`, `accessible`                          |
+| Flutter       | `Semantics(identifier: 'pay') or Key('pay')` | `Semantics(label:, button:)`, `MergeSemantics`, `ExcludeSemantics`, `InputDecoration(labelText:)`, `BoxConstraints(minWidth:, minHeight:)`, `MediaQuery.boldTextOf` |
+
+Where the toolkit is not known, the line names the platform's two, as `fix name: SwiftUI .accessibilityLabel(_:), or UIKit accessibilityLabel`. That is always so on an iPhone.
+
+A Flutter `Key` does not reach the device, so `Key('pay')` leads to the element only where the app gives both the same name.
+
+Then change the source, call `manage_app` `build_and_run`, and audit again. The line `since the last scan of <app>` says which ids were fixed, still fail, are new or are gone. An element you took out reads `gone`, not `fixed`.
+
+In `scan.json` each finding has `key`, `origin` and `fix`. [A finding's origin](evidence-details.md#from-a-finding-to-the-code) lists what `origin` can say.
 
 ## Standards
 

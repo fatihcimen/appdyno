@@ -24,23 +24,24 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 ## Do a task
 
-| page                                                       | read it to                                                 |
-| ---------------------------------------------------------- | ---------------------------------------------------------- |
-| [Troubleshooting](guides/troubleshooting.md)               | find the way out of an error message                       |
-| [Debugging a failure](guides/debugging.md)                 | find out why the app crashed, froze or went wrong          |
-| [Network debugging](guides/network.md)                     | catch a failed request, compare two, mock an answer        |
-| [Breaking the network](guides/network-faults.md)           | see what the app does with a server error or no connection |
-| [Recording by hand](guides/record-a-flow.md)               | click through your app and keep it as a test               |
-| [Flows](guides/flows.md)                                   | record what an agent did, and replay it as a test          |
-| [Tests in GitHub Actions](guides/flows-ci.md)              | run flows on every pull request                            |
-| [Measuring performance](guides/performance.md)             | find out whether the app got slower                        |
-| [A performance gate in CI](guides/performance-ci.md)       | fail a pull request that makes the app slower              |
-| [Measuring your own tests](guides/measure-your-tests.md)   | see what the app did while Espresso or XCUITest ran        |
-| [Accessibility baseline](guides/accessibility-baseline.md) | fail CI only on new accessibility findings                 |
-| [Evidence](guides/evidence.md)                             | leave a video, a report or a visual diff behind            |
-| [Goals](guides/goals.md)                                   | let appdyno plan the calls of a whole task                 |
-| [React Native apps](guides/react-native.md)                | use testIDs, the JS console and reload                     |
-| [Flutter apps](guides/flutter.md)                          | use semantics, and see the widget behind an element        |
+| page                                                       | read it to                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| [Troubleshooting](guides/troubleshooting.md)               | find the way out of an error message                        |
+| [Debugging a failure](guides/debugging.md)                 | find out why the app crashed, froze or went wrong           |
+| [Network debugging](guides/network.md)                     | catch a failed request, compare two, mock an answer         |
+| [Breaking the network](guides/network-faults.md)           | see what the app does with a server error or no connection  |
+| [Recording by hand](guides/record-a-flow.md)               | click through your app and keep it as a test                |
+| [Flows](guides/flows.md)                                   | record what an agent did, and replay it as a test           |
+| [Tests in GitHub Actions](guides/flows-ci.md)              | run flows on every pull request                             |
+| [Measuring performance](guides/performance.md)             | find out whether the app got slower                         |
+| [A performance gate in CI](guides/performance-ci.md)       | fail a pull request that makes the app slower               |
+| [Measuring your own tests](guides/measure-your-tests.md)   | see what the app did while Espresso or XCUITest ran         |
+| [Accessibility baseline](guides/accessibility-baseline.md) | fail CI only on new accessibility findings                  |
+| [Evidence](guides/evidence.md)                             | leave a video, a report or a timeline behind                |
+| [Comparing a screen](guides/compare-a-screen.md)           | see what changed on it, or where it differs from its design |
+| [Goals](guides/goals.md)                                   | let appdyno plan the calls of a whole task                  |
+| [React Native apps](guides/react-native.md)                | use testIDs, the JS console and reload                      |
+| [Flutter apps](guides/flutter.md)                          | use semantics, and see the widget behind an element         |
 
 ## Look it up
 
@@ -55,6 +56,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Device settings](reference/device-settings.md)               | dark mode, language, network, battery and the rest                   |
 | [Network capture](reference/network.md)                       | reading, mocking, holding and resending requests                     |
 | [Where a capture sees requests](reference/network-sources.md) | the probe, the proxy and the trace                                   |
+| [Web views](reference/web-views.md)                           | read, tap, measure and script a page inside an app                   |
 | [Logs and crashes](reference/logs.md)                         | what is read from which device                                       |
 | [Simulators and emulators](reference/virtual-devices.md)      | start, slim down, download and share                                 |
 | [What asks the person](reference/approvals.md)                | how it asks, and how to allow it ahead                               |
@@ -94,6 +96,7 @@ Only for someone who changes appdyno itself. Start with [CONTRIBUTING](../CONTRI
 | [The checks](reference/ci.md)                                 | which check to run when, and the device suites              |
 | [Releasing](reference/release.md)                             | the steps of a release, its evidence and what a tag does    |
 | [Tools internals](reference/tools-internals.md)               | how the tools wait, read and measure inside                 |
+| [Evidence in detail](reference/evidence-details.md)           | how recordings, reports, web views and design checks work   |
 | [How the tools were tested](reference/tools-tested.md)        | what each tool was run on, and what the runs showed         |
 | [How performance is measured](reference/perf-details.md)      | each source, rule and constant of the measures and the gate |
 | [How the measures were validated](reference/perf-evidence.md) | each measure against a known cost                           |

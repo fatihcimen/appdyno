@@ -96,7 +96,7 @@ What differs, what is missing and what is extra are listed with how far apart th
 
 The bar under the device draws the comparison there: **Overlay** outlines each difference, **Onion Skin** lays the frame's picture over the screen, and **Side by Side** puts it beside.
 
-A link needs a Figma token, saved in [Settings](mirror.md#settings) › Figma. A file needs none. **Comment in Figma…** posts a comment you write, and stands only where the token may comment. No agent can post one. See [Against a design](../guides/evidence.md#against-a-design).
+A link needs a Figma token, saved in [Settings](mirror.md#settings) › Figma. A file needs none. **Comment in Figma…** posts a comment you write, and stands only where the token may comment. No agent can post one. See [With a design](../guides/compare-a-screen.md#with-a-design).
 
 ## Settings
 

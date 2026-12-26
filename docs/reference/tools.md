@@ -575,7 +575,7 @@ Refused:
 - `CHECK_FAILED`: `visual` differs past `tolerance`
 - `NOT_FOUND`: no saved picture has that name. Make one with `visual_baseline`
 
-More: [The accessibility audit](accessibility.md), [Against a design](../guides/evidence.md#against-a-design).
+More: [The accessibility audit](accessibility.md), [With a design](../guides/compare-a-screen.md#with-a-design).
 
 #### `read_logs`
 
@@ -679,7 +679,7 @@ Refused:
 - `NOT_FOUND`: nothing on the page matches, no Metro answers at `metro`, or the app shows no web view that can be inspected, as in a release build
 - `POLICY_DENIED`: `web_eval`, on a server started with `--locked`
 
-More: [Web views](../guides/evidence.md#web-views), [Testing a React Native app](../guides/react-native.md).
+More: [Web views](web-views.md), [Testing a React Native app](../guides/react-native.md).
 
 ### Measuring
 

@@ -44,7 +44,7 @@ appdyno inspect-app rn_reload
 appdyno inspect-app rn_dev_menu
 ```
 
-`--target` verilmezse `rn_reload` o Metro'ya bağlı her uygulamayı yeniden yükler. `rn_dev_menu` seçili Android cihaza menü tuşuyla, bir simulator'a sallamayla ulaşır. iPhone'da Metro üzerinden gider ve bağlı her uygulamada açılır.
+`--target` verilmezse `rn_reload` o Metro'ya bağlı her uygulamayı yeniden yükler. `rn_dev_menu` seçili Android cihaza menü tuşuyla, bir simulator'a sallamayla ulaşır. iPhone'da Metro üzerinden gider ve bağlı her uygulamada açılır. Yanıt, menünün gelip gelmediğini söyler.
 
 ## İsteklerini görün
 

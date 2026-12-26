@@ -21,7 +21,7 @@ Bir bulgunun satırında sırasıyla şunlar vardır:
 3. Ne kadar emin olunduğu: `certain`, `likely` ya da `needs-human`.
 4. Neyin ölçüldüğü ve kaynak kodunuzda neyi arayacağınız.
 
-`fix` satırı, öğeyi çizen araç takımında değiştirilecek API'yi adlandırır. Devamı: [Bulgudan koda](../guides/evidence.tr.md#bir-bulgudan-koda). `also:` satırı Apple'ın ve Android'in kendi önerilerini sayar; bunlar hiçbir zaman WCAG başarısızlığı değildir. Aynı ekranın sonraki taraması hangi kimliklerin düzeldiğini, hangilerinin sürdüğünü ve hangilerinin yeni olduğunu söyler.
+`fix` satırı, öğeyi çizen araç takımında değiştirilecek API'yi adlandırır. Devamı: [Bulgudan koda](#bir-bulgudan-koda). `also:` satırı Apple'ın ve Android'in kendi önerilerini sayar; bunlar hiçbir zaman WCAG başarısızlığı değildir. Aynı ekranın sonraki taraması hangi kimliklerin düzeldiğini, hangilerinin sürdüğünü ve hangilerinin yeni olduğunu söyler.
 
 Hiçbir yanıt uygunluk iddia etmez. Son satır, hiçbir kuralın sınamadığı ölçütleri listeler; onları bir kişi sınamalıdır.
 
@@ -40,7 +40,30 @@ Biri geri konamazsa tarama orada biter ve yanıt `set_device restore` çağırma
 
 ## Bildiğiniz bulguları saklayın
 
-`baseline`, ekibinizin kabul ettiği bulguları tutan, deponuzdaki bir dosyayı adlandırır. Yanıt o zaman yalnızca yenileri listeler. O dosyayı `accessibility_baseline` yazar: [CI'da erişilebilirlik](../guides/accessibility-baseline.tr.md). `dir`, `scan.json`, `screen.png` ve her bulgunun bir kesitini saklar. `design` ile ekran yerine bir tasarımın çerçevesini değerlendirir: [Bir tasarımın erişilebilirliği](../guides/evidence.tr.md#bir-tasarımın-erişilebilirliği).
+`baseline`, ekibinizin kabul ettiği bulguları tutan, deponuzdaki bir dosyayı adlandırır. Yanıt o zaman yalnızca yenileri listeler. O dosyayı `accessibility_baseline` yazar: [CI'da erişilebilirlik](../guides/accessibility-baseline.tr.md). `dir`, `scan.json`, `screen.png` ve her bulgunun bir kesitini saklar. `design` ile ekran yerine bir tasarımın çerçevesini değerlendirir: [Bir tasarımın erişilebilirliği](../guides/compare-a-screen.tr.md#bir-tasarımın-erişilebilirliği).
+
+## Bir bulgudan koda
+
+Bir bulgunun satırı, kaynak kodunuzda arayacağınız anahtarla biter: `id/pay` bir Android kaynak kimliği, `tag/pay` bir Compose test etiketi, `#pay` bir iOS erişilebilirlik tanımlayıcısıdır. Bunların hiçbiri olmayan bir öğe, tırnak içinde sözcükleriyle adlandırılır.
+
+`fix` satırı değiştirilecek API'yi adlandırır. Hiçbir yanıt bir etiketin ne demesi gerektiğini söylemez: o sözcükler sizindir.
+
+| Araç takımı   | Kaynaktaki anahtar                           | API'lerden bazıları                                                                                                                                                 |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SwiftUI       | `.accessibilityIdentifier("pay")`            | `.accessibilityLabel(_:)`, `.accessibilityAddTraits(.isButton)`, `.frame(minWidth:minHeight:)`                                                                      |
+| UIKit         | `accessibilityIdentifier = "pay"`            | `accessibilityLabel`, `accessibilityTraits`, `textColor`                                                                                                            |
+| Compose       | `testTag("pay")`                             | `contentDescription`, `Modifier.semantics { role = Role.Button }`, `Modifier.minimumInteractiveComponentSize()`                                                     |
+| Android views | `@+id/pay or R.id.pay`                       | `android:contentDescription`, `android:labelFor`, `android:minHeight`                                                                                               |
+| React Native  | `testID="pay"`                               | `accessibilityLabel`, `accessibilityRole`, `accessibilityState`, stilde `minWidth` ve `minHeight`, `allowFontScaling`, `accessible`                                 |
+| Flutter       | `Semantics(identifier: 'pay') or Key('pay')` | `Semantics(label:, button:)`, `MergeSemantics`, `ExcludeSemantics`, `InputDecoration(labelText:)`, `BoxConstraints(minWidth:, minHeight:)`, `MediaQuery.boldTextOf` |
+
+Araç takımı bilinmiyorsa satır platformun ikisini de adlandırır: `fix name: SwiftUI .accessibilityLabel(_:), or UIKit accessibilityLabel` gibi. Bir iPhone'da hep böyledir.
+
+Bir Flutter `Key`'i cihaza ulaşmaz; bu yüzden `Key('pay')` öğeye yalnızca uygulama ikisine de aynı adı verdiyse götürür.
+
+Sonra kaynağı değiştirin, `manage_app` `build_and_run` çağırın ve yeniden denetleyin. `since the last scan of <app>` satırı hangi kimliklerin düzeldiğini, hangilerinin sürdüğünü, hangilerinin yeni olduğunu ya da gittiğini söyler. Kaldırdığınız bir öğe `gone` okunur, `fixed` değil.
+
+`scan.json` içinde her bulgunun `key`, `origin` ve `fix` alanı vardır. [Bir bulgunun kökeni](evidence-details.tr.md#bir-bulgudan-koda), `origin`'in neler diyebileceğini listeler.
 
 ## Standartlar
 

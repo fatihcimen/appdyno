@@ -86,4 +86,4 @@ Read a report before you send it: passwords are painted over in its pictures, an
 fix name: React Native accessibilityLabel
 ```
 
-[From a finding to the code](evidence.md#from-a-finding-to-the-code) lists the keys for each toolkit.
+[From a finding to the code](../reference/accessibility.md#from-a-finding-to-the-code) lists the keys for each toolkit.
