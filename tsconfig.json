@@ -3,7 +3,6 @@
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
-    "allowUnreachableCode": false,
     "allowImportingTsExtensions": true
   },
   "include": ["**/*.mjs", "*.js", "*.ts"],

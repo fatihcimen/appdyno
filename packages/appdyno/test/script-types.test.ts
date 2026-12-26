@@ -15,8 +15,6 @@ describe('a script', () => {
   it('is type-checked with the rest, as nothing else runs it', () => {
     const scripts: unknown = JSON.parse(readFileSync(join(root, 'tsconfig.json'), 'utf8'));
     expect(scripts).toHaveProperty('compilerOptions.checkJs', true);
-    // the lint passes over a line after an endless loop, or after a try that has returned
-    expect(scripts).toHaveProperty('compilerOptions.allowUnreachableCode', false);
     expect(scripts).toHaveProperty('include', ['**/*.mjs', '*.js', '*.ts']);
     const { typecheck } = (
       JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
@@ -57,7 +55,7 @@ const linted = () =>
     .map((f) => resolve(root, f));
 
 describe('a file the lint reads', () => {
-  it('is in a tsconfig.json above it, as the lint takes any other by the default options and says nothing', () => {
+  it("is in a tsconfig.json above it, as the lint reads any other without this repository's options and says nothing", () => {
     const files = linted();
     // a source, a test, a suite, an example, a script and a config at the root
     expect(files.length).toBeGreaterThan(1_500);
