@@ -2,6 +2,7 @@
 #import "Activity.h"
 #import "Choices.h"
 #import "DataGrid.h"
+#import "DataPane.h"
 #import "Defaults.h"
 #import "DesignPane.h"
 #import "EmptyState.h"
