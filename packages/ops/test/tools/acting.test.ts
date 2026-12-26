@@ -308,6 +308,17 @@ describe('act and read', () => {
     expect(again).toMatchObject({ error: true });
   });
 
+  it('sends one again where the picture changed by itself, as a player it shows runs on', async () => {
+    let second = 32;
+    const picture = t.device.screenshot.bind(t.device);
+    t.device.screenshot = async () => ({ ...(await picture()), data: Buffer.from([second]) });
+    await t.textOf('read_screen');
+    expect((await t.textOf('take_screenshot')).error).toBe(false);
+    second = 40;
+    expect((await t.textOf('take_screenshot')).error).toBe(false);
+    expect((await t.textOf('take_screenshot')).text).toContain('not changed since the last image');
+  });
+
   it('turns a device failure into an error that says what to do', async () => {
     await t.textOf('read_screen');
     t.device.fail = new DeviceError('TIMEOUT', 'act did not answer');
