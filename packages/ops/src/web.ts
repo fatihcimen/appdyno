@@ -168,16 +168,21 @@ export async function webLines(
     ...screen.list.map((e) => fold(e.label)),
     ...(screen.prose?.paragraphs ?? []).map((p) => fold(paragraphText(p, byRef))),
   ];
-  const ids = new Set(screen.list.map((e) => e.id && `#${e.id}`));
+  const ids = new Set(screen.list.flatMap((e) => (e.id ? [`#${e.id}`] : [])));
   // what the page holds past the web view's edges is not on the screen, and a touch at its place lands elsewhere
   const shown = (e: { x: number; y: number }) =>
     e.x >= view.x && e.x <= view.x + view.width && e.y >= view.y && e.y <= view.y + view.height;
+  // a picture's link has no words on the page: the tree has it, by its title, where one of the page's stands there
+  const named = (e: { x: number; y: number }) =>
+    screen.list.some(
+      (o) => o.flags.includes('web') && Math.abs(o.x - e.x) <= 2 && Math.abs(o.y - e.y) <= 2,
+    );
   const more = placed(dom, pageRect(dom, screen))
     .filter(
       (e) =>
         shown(e) &&
-        !ids.has(e.selector) &&
-        (!e.text || !known.some((k) => k.includes(fold(e.text)))),
+        !(e.selector && ids.has(e.selector)) &&
+        !(e.text ? known.some((k) => k.includes(fold(e.text))) : named(e)),
     )
     .map(
       (e) =>

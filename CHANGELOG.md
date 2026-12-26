@@ -81,6 +81,7 @@
 
 ### Fixed
 
+- A read says again what a web page holds and the accessibility tree does not where the page gives it no id, as a button that is only a picture. Any listed element with no id of its own kept all such lines out.
 - On iOS a tap far down a long web page reaches the link it names. Once a page has been scrolled, iOS 27.2 tells each of its elements a thousandth further down than it is drawn: 72 pt at 71,000 of a long article, where the tap opened another link and the answer said `tapped` with the first one's name. A read, the accessibility check and typing have the places as drawn.
 - iOS's own audit names texts of a sentence as too small to tap, as a full stop between two links. `check_screen` leaves one that takes no tap to a person: it said that the text failed 2.5.8.
 - On iOS `web_elements`, `web_measure` and what a read adds from a page say where things are on the screen in an app whose web view runs on under its bars, as a browser's does. Each place was too high by the bars' height, so a tap there met something else.
