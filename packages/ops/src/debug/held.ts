@@ -3,6 +3,7 @@ import {
   deviceState,
   isAlive,
   isThisProcess,
+  noteInAnswer,
   Owner,
   reportProgress,
   thisOwner,
@@ -163,7 +164,17 @@ export async function on(ctx: ServerContext, s: Session, app: string, forNow = f
   const { serial } = s.device;
   const now = held(serial);
   if (now?.app === app) return now;
-  if (now) await letGo(serial);
+  // a read of one app takes no other's breakpoints away
+  if (now && forNow)
+    throw new DeviceError(
+      'INVALID_ARGUMENT',
+      `the debugger is on ${now.app}, and only one app of a device is in it at a time`,
+      'debug_app detach lets that one go; then ask again',
+    );
+  if (now) {
+    await letGo(serial);
+    noteInAnswer(`the debugger let ${now.app} go first`);
+  }
   checkFree(serial);
   here.delete(serial);
   const { holdDebugger } = ctx.options;
