@@ -145,7 +145,6 @@ export class PhoneMirror implements Mirror {
   private watchers: ((s: DeviceState) => void)[] = [];
   private blocked: { need: Need; detail: string; until: number } | undefined;
   private attaches = 0;
-  private live: { w: number; h: number; mode: string } | undefined;
   private pipe: string | undefined;
   /** What the phone said of the last stop: that it ended, or nothing, leaving it to the phone's own timeout. */
   stopProved: boolean | undefined;
@@ -206,7 +205,6 @@ export class PhoneMirror implements Mirror {
     const handle = stream.start(this.udid, { quality, display, ...(wifi && { wifi }) }, (e) => {
       // a stream being stopped still speaks, and it is no longer the one this mirror is about
       if (handle !== this.handle) return;
-      if (e.kind === 'live') this.live = { w: e.w, h: e.h, mode: e.mode };
       if (e.kind === 'state') {
         this.dark = e.state === 'asleep';
         // a foldable opened or closed streams a display gone dark: a new stream, of the one now shown, and no wait
