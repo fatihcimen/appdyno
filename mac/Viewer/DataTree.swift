@@ -74,15 +74,19 @@ struct DataFiles {
   let reveals: Bool
   private let entries: [DataEntry]
   private let folders: Set<NSString>
+  /// The app has more files than these.
+  private let isCut: Bool
 
   init(_ told: Told) {
+    isCut = told.count("more") > 0
     reveals = told.flag("reveal") == true
     entries = told.list("entries").compactMap { DataEntry(Told($0)) }
     folders = Set(entries.filter { $0.files != nil }.map(\.path))
   }
 
   func isFolder(_ path: String) -> Bool { folders.contains(path as NSString) }
-  func has(_ path: String) -> Bool { entries.contains { $0.path.isEqual(to: path) } }
+  /// Whether the app has such a file, or may: past the most the parent lists there are others.
+  func mayHave(_ path: String) -> Bool { isCut || entries.contains { $0.path.isEqual(to: path) } }
 
   /// Each under the folder it stands in, as the parent lists them, wherever that folder came in the list; one of a
   /// folder it does not list at the top.

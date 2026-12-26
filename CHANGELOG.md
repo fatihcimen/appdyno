@@ -105,6 +105,7 @@
 
 ### Fixed
 
+- **Add File…** in the Data pane asks before it replaces a file in an app with more than 2,000 files and folders too. The pane lists the first 2,000, and a file of one name past them was replaced with no question.
 - **Remove…**, **Add File…** and its **Replace** in the Data pane act on what they were asked of. While the question or the file panel was open the app could write its data, and the pane read it again: Remove then did nothing, and a file meant for a folder went to the top one, or to the app that had come in front.
 - Real values shown in the Data pane go as the pane hides, as **Show Real Values** says. Shown again on Preferences or Databases, the pane still had them in its list, with the box off, and in the field the value of the key chosen before.
 - **Set** in the Data pane no longer writes `•••`, or the first 200 characters of a long value, over an app's preference. The value's field was filled with what the list showed, so that Set pressed with nothing typed lost the app's own. For a value hidden or cut it starts empty, and Set waits until you type.

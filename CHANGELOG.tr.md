@@ -105,7 +105,8 @@
 
 ### Düzeltilenler
 
-- Veri panelinde **Sil…**, **Dosya Ekle…** ve onun **Değiştir**'i, soruldukları şeye uygulanıyor. Soru ya da dosya seçme penceresi açıkken uygulama verisini yazabiliyor, panel de onu yeniden okuyordu: Sil hiçbir şey yapmıyor, bir klasöre eklenen dosya ise en üstteki klasöre ya da öne gelen uygulamaya gidiyordu.
+- Veri panelindeki **Dosya Ekle…**, 2.000'den çok dosyası ve klasörü olan bir uygulamada da bir dosyayı değiştirmeden önce soruyor. Panel ilk 2.000'ini listeliyor, onların dışında kalan aynı adlı bir dosya sorulmadan değişiyordu.
+- Veri panelinde **Kaldır…**, **Dosya Ekle…** ve onun **Değiştir**'i, soruldukları şeye uygulanıyor. Soru ya da dosya seçme penceresi açıkken uygulama verisini yazabiliyor, panel de onu yeniden okuyordu: Kaldır hiçbir şey yapmıyor, bir klasöre eklenen dosya ise en üstteki klasöre ya da öne gelen uygulamaya gidiyordu.
 - Veri panelinde gösterilen gerçek değerler, **Gerçek Değerleri Göster**'in söylediği gibi, panel gizlenince gidiyor. Panel Tercihler ya da Veritabanları açıkken yeniden gösterilince kutu kapalıyken bile listede duruyorlardı, alanda da önceki anahtarın değeri kalıyordu.
 - Veri panelindeki **Yaz**, uygulamanın bir tercihinin üstüne artık `•••` ya da uzun bir değerin ilk 200 karakterini yazmıyor. Değer alanı listede görünenle doluyordu; hiçbir şey yazmadan Yaz'a basmak uygulamanın kendi değerini siliyordu. Gizlenen ya da kısaltılan bir değerde alan boş başlıyor ve Yaz, siz bir şey yazana kadar bekliyor.
 - Veri paneli en son seçtiğiniz dosyayı ya da tabloyu gösteriyor. Büyük bir dosya cihazdan kopyalanırken başka birini seçebiliyordunuz; ilkinin metni ya da satırları ikincisinin adı altında duruyordu.

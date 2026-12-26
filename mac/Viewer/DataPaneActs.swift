@@ -255,7 +255,7 @@ import AppKit
 
   private final func pushPicked(_ file: String, to folder: String, of app: String?) {
     let to = (folder as NSString).appendingPathComponent((file as NSString).lastPathComponent)
-    if told.files?.has(to) != true {
+    if told.files?.mayHave(to) == false {
       push(file, to: folder, of: app)
       return
     }
