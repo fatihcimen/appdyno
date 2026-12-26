@@ -66,6 +66,8 @@ export function watchDebugged({ adapter, pid, wake = [], graceMs }: Debugged) {
   return {
     /** Answers when the debugger has gone and the app runs. */
     close: () => {
+      // a process that does nothing else waits for it all the same
+      child.ref();
       child.stdin.end();
       return done;
     },

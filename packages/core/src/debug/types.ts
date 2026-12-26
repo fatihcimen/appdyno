@@ -9,6 +9,8 @@ export type DebugTarget = {
   /** What the adapter's `attach` takes. */
   attach: object;
   attachMs: number;
+  /** What to do about an attach that ran out of that time, where the device's driver knows. */
+  late?: string;
   /** Whether a module, by its path, is the app's own and not the system's. */
   own: (path: string) => boolean;
   /**
