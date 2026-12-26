@@ -428,6 +428,56 @@ describe('letting go', () => {
     expect(device.calls.map((c) => c.name)).toContain('terminate');
   });
 
+  // `simctl install` over an app that stood at a breakpoint had not come back after 5 minutes
+  it.each([
+    ['install', ['/tmp/Shop.app']],
+    ['buildAndInstall', [{ project: '/tmp/shop' }]],
+    ['uninstall', [APP]],
+    ['clearData', [APP]],
+    ['replaceData', [APP, '/tmp/data']],
+  ] as const)('goes before what ends the app, as %s does', async (name, args) => {
+    const { ctx, device, lldb, stopped } = await open();
+    await stopped();
+    let closed = -1;
+    const own = async (_: unknown, allowed?: unknown) => {
+      if (typeof allowed === 'function') await (allowed as (app: string) => unknown)(APP);
+      closed = lldb().closed;
+      return [];
+    };
+    Object.assign(device.apps, { [name]: own });
+    const { apps } = (await ctx.session()).device;
+    await (apps[name] as (...a: readonly unknown[]) => Promise<unknown>)(...args);
+    expect(closed).toBe(1);
+  });
+
+  it('keeps its app where another is installed or ended', async () => {
+    const { ctx, device, lldb, stopped } = await open();
+    await stopped();
+    const install = async (_: unknown, allowed?: (app: string) => unknown) => {
+      await allowed?.('dev.other');
+      return [];
+    };
+    Object.assign(device.apps, { install, uninstall: () => Promise.resolve() });
+    const s = await ctx.session();
+    await s.device.apps.install('/tmp/Other.app');
+    await s.device.apps.uninstall('dev.other');
+    await s.device.terminate('dev.other');
+    expect(lldb().closed).toBe(0);
+    expect(debugged.read(device.serial)?.stop).toBeDefined();
+  });
+
+  it.each([
+    ['launchWith', [APP, {}]],
+    ['permission', [APP, true, 'camera']],
+  ] as const)('has %s refused while the app stands still', async (name, args) => {
+    const { ctx, stopped } = await open();
+    await stopped();
+    const { apps } = (await ctx.session()).device;
+    await expect(
+      (apps[name] as (...a: readonly unknown[]) => Promise<unknown>)(...args),
+    ).rejects.toMatchObject({ code: 'APP_STOPPED' });
+  });
+
   it('is said by the call the app ended under, whose new start meets no breakpoint', async () => {
     const { call, device, lldb } = await open();
     await call('debug_app', { action: 'break', at: 'total' });
