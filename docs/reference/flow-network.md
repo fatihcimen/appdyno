@@ -85,6 +85,7 @@ mock unmatched=fail
 - Requests to one address answered apart are told apart as in [a recorded run](#a-runs-network-recorded-and-replayed).
 - `mock from=checkout.har unmatched=fail` runs the flow with no server, and fails it when the app asks for something the recording lacks. Answers in turn are then given once each.
 - Without `unmatched=fail`, a body the recording lacks gets the answer that came last at its address, and the step's answer says so.
+- An answer the file holds only a part of is given so, and one it does not hold is given with no body. The step's answer names both.
 - A saved HAR has its credentials hidden (`•••`), and the rule answers with that. A login that must return a working token needs a rule of its own.
 
 The bodies are written to `appdyno-network/`, in a folder named by the HAR's path: `appdyno-network/flows-checkout/` for `flows/checkout.har`. Keep it out of git, as it is made again from the HAR.
@@ -93,7 +94,7 @@ The bodies are written to `appdyno-network/`, in a folder named by the HAR's pat
 
 A flow's rule is taken out when its file has run, passed or failed. A rule set before the run, by an agent or in the Mac app, stays. The capture runs on until `capture_network` `stop` or the session's end.
 
-On a simulator the rules reach the app's own URLSession requests, not a web view's or a background session's. On Android they reach a client that asks the system's proxy, as [Tools](network-sources.md#the-probe-in-an-android-app) says.
+On a simulator the rules reach the app's own URLSession requests, and a web view's where [the capture reads them](network-sources.md#web-views-on-a-simulator), but not a background session's or a WebSocket's. On Android they reach a client that asks the system's proxy, as [Tools](network-sources.md#the-probe-in-an-android-app) says.
 
 ## A slow or lossy network
 
@@ -161,7 +162,7 @@ A miss names the request that came nearest and what of it differed: `nearest: PU
 Both also fail where a request that counts may be among what was not seen:
 
 - a request that fits by its address and method, and is still under way at the end
-- one that `has=` could not be looked for in whole, as a body past 4 MB
+- one that `has=` could not be looked for in whole: a body past 4 MB, one that is no text or was not kept, or a header that is hidden, as `Authorization`
 - a capture that may lack a request, as where the app runs as a process the probe is not in
 
 A recording writes a `check` with `absent` as `none`, and its `count` as `count=`.

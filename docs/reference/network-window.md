@@ -78,6 +78,8 @@ Each row says **Added**, **Removed** or **Changed**, by address, status, query, 
 - **Edit and Repeat** (⌥⌘↩) lets you change it first.
 - **New Request** (⌥⌘C) writes one from scratch. It goes only to an address the app has called in this capture.
 
+A request whose body was not kept whole is not repeated as it was: half of it would go. `•••` is never sent: to edit a hidden value, turn on **Show Real Values** in the editor.
+
 All three are sent from your Mac, not from the app. A new request goes without the app's session and cookies. A method other than GET, HEAD or OPTIONS asks first.
 
 ## Rules: mock, change, fail
