@@ -213,6 +213,24 @@ describe('a request sent from this Mac', () => {
     expect(got[0]?.headers['content-encoding']).toBeUndefined();
   });
 
+  it.each([
+    ['a value of its body', ['items[0]=•••']],
+    ['its body', ['body={"token":"•••"}']],
+    ['its query', ['query=token=•••']],
+    ['a header', ['Authorization: •••']],
+    ['a new address', [`url=http://localhost/v1/cart?token=•••`]],
+  ])('sends no value as an answer hides it, in %s', async (_, edit) => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET', '{"items":[1]}');
+    const id = edit[0]?.startsWith('url=') ? {} : { id: 0 };
+    const words = edit.map((w) => w.replace('localhost/', `localhost:${port}/`));
+    const refused = await refusal(call('capture_network', { action: 'send', ...id, edit: words }));
+    expect(refused).toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(refused.message).toMatch(/^••• stands for a value that an answer hides/);
+    expect(got).toEqual([]);
+  });
+
   it('refuses where it cannot send what was sent, or would reach the device itself from here', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });
