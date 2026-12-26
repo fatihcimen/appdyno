@@ -43,7 +43,8 @@ import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
 import { seenAsItFailed, stillUp, type Was } from './failed-at.js';
-import { freshen, startedAgain } from './fresh.js';
+import { cleared, freshen, startedAgain } from './fresh.js';
+import { overWholeWait } from './long-wait.js';
 import { readerAsTheFlowSays } from './reader.js';
 import { afterMock, beforeMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
 import { checkedHere, checkHere } from './own-checks.js';
@@ -279,6 +280,7 @@ export function flowRunner(
       const values = await prepared(ctx, s, st, at, clean);
       return { actMs: Date.now() - t0, values };
     }
+    if (st.action === 'clear') return cleared(ctx, s, st, at.prepares);
     if (checkedHere(st)) {
       await checkHere(s, st, clean, steps.line);
       const failed = await failedSince(s, t0, '', clean, false);
@@ -290,9 +292,9 @@ export function flowRunner(
       at.locale && name === 'launch_app' ? { ...given, language: at.locale.value } : given;
     const op = stepOp(must(ops()[name], `the op ${name}`), st, at.file);
     if (st.action === 'mock') beforeMock(s, st, at);
-    const answered = await op
-      .handler(opInput(name, args, st.action))
-      .catch((e: unknown) => refusedStep(s, st, e, steps, clean));
+    const answered = await overWholeWait(st, args, (given) =>
+      op.handler(opInput(name, given, st.action)),
+    ).catch((e: unknown) => refusedStep(s, st, e, steps, clean));
     const data = (answered?.data ?? {}) as Partial<ActionOut> & { added?: string[] };
     // what a file of answers made is this run's too
     if (st.action === 'mock') afterMock(st, at, mockLine(st, at), data.added);

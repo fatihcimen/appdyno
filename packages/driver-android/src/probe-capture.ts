@@ -1,9 +1,8 @@
-import { rmSync } from 'node:fs';
 import { basename } from 'node:path';
 import {
+  endFolder,
   inCall,
-  probeEntries,
-  readLog,
+  readCaptured,
   unreadLog,
   type NetworkAnswer,
   type NetworkHandle,
@@ -80,7 +79,7 @@ export class ProbeCapture {
    * its way to the proxy was lost, which is made again.
    */
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
-    const entries = probeEntries(await readLog(h));
+    const { entries } = await readCaptured(h);
     if (bare) return { entries };
     const app = assertPkg(String(h.app));
     const now = Number((await this.sh(`pidof ${shq(app)}`)).trim().split(/\s+/)[0]) || undefined;
@@ -118,7 +117,7 @@ export class ProbeCapture {
       ca: String(h.ca),
       marker: String(h.marker),
     });
-    rmSync(String(h.dir), { recursive: true, force: true });
+    endFolder(h);
     return {
       ...answer,
       note: 'the probe stays in the app until it next starts, and does nothing more there',

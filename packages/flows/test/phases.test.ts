@@ -82,11 +82,13 @@ describe('the files a setup and a teardown come from', () => {
     });
     expect(composeFlow('/f/a.flow', load).fresh).toBeUndefined();
     const own = parseFlow('app x\nfresh stop\nlaunch\n');
-    expect(toMaestro(own)).toMatch(/^appId: "x"\n---\n- stopApp\n- launchApp:/);
+    expect(toMaestro(own)).toMatch(/^appId: "x"\n---\n# flow: fresh stop\n- stopApp\n- launchApp:/);
     expect(toMaestro({ ...own, fresh: 'clear' })).toMatch(
-      /^appId: "x"\n---\n- clearState\n- launchApp:/,
+      /^appId: "x"\n---\n# flow: fresh clear\n- clearState\n- launchApp:/,
     );
-    expect(toMaestro({ ...own, fresh: 'keep' })).toMatch(/^appId: "x"\n---\n- launchApp:/);
+    expect(toMaestro({ ...own, fresh: 'keep' })).toMatch(
+      /^appId: "x"\n# flow: fresh keep\n---\n- launchApp:/,
+    );
   });
 
   it('refuses a setup that runs the flow it is the start of, and an export that would drop one', () => {

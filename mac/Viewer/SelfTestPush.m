@@ -3,6 +3,7 @@
 // app's id is typed as a person types it, key by key with no end to the editing, and chosen from the device's apps.
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestPanesFed.h"
 #import "SendPanel.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -225,6 +226,7 @@ MVWindow *MVPushWindow(NSMutableArray<NSDictionary *> *sent) {
 }
 
 void MVCheckPush(void) {
+  MVCheckPushFed();
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVWindow *window = MVPushWindow(sent);
   MVPushPane *pane = window.inspector.push;

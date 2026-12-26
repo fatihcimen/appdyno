@@ -42,6 +42,8 @@ function offerBuilds(s: Session, folder?: string) {
  * What the answer says of it; nothing where the app was not there.
  */
 async function uninstallFirst(policy: Policy, s: Session, app: string) {
+  // a phone of a device service is wiped before each install there
+  if (s.device.cloud) return '';
   const state = await s.device.apps.appState(app).catch(() => undefined);
   if (state === 'not_installed') return '';
   await approve(policy, s, 'manage_app uninstall', app);

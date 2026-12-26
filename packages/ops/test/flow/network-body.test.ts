@@ -115,6 +115,14 @@ describe('a body of a request, read in part', () => {
     expect((await call('capture_network', { action: 'read', id: 1, shape: true })).text).toContain(
       'the response body is no JSON',
     );
+    const cut = JSON.stringify({ pad: 'x'.repeat(90_000) }).slice(0, 64 * 1024);
+    at.probe.details = { 0: { ...answered(cut), responseBodySize: 900 } };
+    expect((await call('capture_network', { action: 'read', id: 0, shape: true })).text).toContain(
+      'the response body is 900 B compressed and the first 65536 it opens to were kept: no whole JSON',
+    );
+    expect((await call('capture_network', { action: 'read', id: 0 })).text).toContain(
+      'its first 4000 characters of the 65536 B kept; save has those',
+    );
   });
 
   it('says in a few lines what differs between two requests, with what is hidden kept so', async () => {

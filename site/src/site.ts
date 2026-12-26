@@ -3,11 +3,10 @@ export const SITE = 'https://appdyno.dev';
 export const REPO = 'https://github.com/fatihcimen/appdyno';
 export const NPM = 'https://www.npmjs.com/package/appdyno';
 export const RELEASES = `${REPO}/releases`;
-/**
- * The image a share of the landing page shows: the repository's own, served with the docs' images.
- * Each of the site's is its size.
- */
-export const SHARE_IMAGE = { path: '/docs/images/social.png', width: 1280, height: 640 };
+/** The Mac app itself, of the latest release: each has its disk image under this name, from 1.6.2 on. */
+export const MAC_APP = `${RELEASES}/latest/download/Appdyno-arm64.dmg`;
+/** The size of the image a share of a page shows. */
+export const SHARE = { width: 1280, height: 640 };
 
 /** Cloudflare Web Analytics, cookie-free. The token ships in every page, and is public. */
 export const ANALYTICS = {
@@ -33,14 +32,9 @@ export const shareKindOf = (path: string): ShareKind =>
     : path.includes('/docs/')
       ? 'reference'
       : 'landing';
-/**
- * Where a part's image is, in a language: the repository's own for the landing page in English, and
- * the ones scripts/share-cards.mjs draws from it for the rest.
- */
+/** Where a part's image is, in a language: scripts/share-cards.mjs takes each. */
 export const shareImageOf = (lang: Lang, kind: ShareKind) =>
-  lang === 'en' && kind === 'landing'
-    ? SHARE_IMAGE.path
-    : `/share/${kind}${lang === 'tr' ? '.tr' : ''}.png`;
+  `/share/${kind}${lang === 'tr' ? '.tr' : ''}.png`;
 
 /** A path of the site in a language: English at the root, Turkish under /tr. */
 export const pathIn = (lang: Lang, path: string) => (lang === 'en' ? path : `/tr${path}`);

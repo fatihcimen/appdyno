@@ -344,7 +344,7 @@ extension RuleEditor: NSTextViewDelegate, NSMenuItemValidation {
   }
 
   @objc private func openMore(_ sender: NSView) {
-    MVPopAppsMenu(moreMenu, sender)
+    popMenu(moreMenu, under: sender)
   }
 
   func validateMenuItem(_ item: NSMenuItem) -> Bool {

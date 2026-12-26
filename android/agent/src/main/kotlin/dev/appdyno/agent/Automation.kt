@@ -96,58 +96,19 @@ class Automation private constructor(private val looper: Looper) {
         }
     }
 
-    /** The last turn of the screen was one its host wrote down. */
-    @Volatile
-    private var keepTurn = false
-
-    /** The rotation before the first turn no host wrote down, which goes back when the automation is let go. */
-    private var beforeTurn: List<String>? = null
-
-    /**
-     * Puts [beforeTurn] back if this process ends before the automation is let go, as a killed agent lets go of nothing:
-     * a phone's is killed at its session's end, sooner than the release after the last host leaves.
-     */
-    private var turnWatch: Process? = null
-
-    private fun rotation() = ROTATION.map { sh("settings", "get", "system", it).trim() }
+    private val turns = Turns()
 
     /** Before a turn: `kept`, its host wrote the lock down and puts it back itself. */
     @Synchronized
-    fun turning(kept: Boolean) {
-        keepTurn = kept
-        if (kept) {
-            forgetTurn()
-        } else if (beforeTurn == null) {
-            val was = rotation()
-            beforeTurn = was
-            val back = SettingsScript.undoTurn(ROTATION.zip(was))
-            turnWatch = ProcessBuilder("sh", "-c", SettingsScript.watch(android.os.Process.myPid(), back)).start()
-        }
-    }
-
-    private fun forgetTurn() {
-        beforeTurn = null
-        turnWatch?.destroy()
-        turnWatch = null
-    }
+    fun turning(kept: Boolean) = turns.turning(kept)
 
     /** Closes the connection (accessibility goes off in the apps); the next use opens it again. */
     fun release() = synchronized(this) {
         val ua = current ?: return@synchronized
         current = null
-        // the system puts back the rotation it found when the automation last connected, which may be a turn: a turn a
-        // host wrote down stays, and that host puts it back; any other goes back to how it was before, as a person's turn
-        // in a window does; with no turn at all it stays as it stands now, not as it was found
-        val stood = ROTATION.zip(rotation())
-        val turned = if (keepTurn) {
-            SettingsScript.restoreTurn(stood)
-        } else {
-            beforeTurn?.let { SettingsScript.undoTurn(ROTATION.zip(it)) }
-        }
-        forgetTurn()
+        val back = turns.lettingGo()
         conn?.let { unreleased.keep(ua to it) }
-        val after = turned ?: SettingsScript.keepTurn(stood, ROTATION.zip(rotation()))
-        if (after != null) sh("sh", "-c", after)
+        back()?.let { sh("sh", "-c", it) }
     }
 
     /** Lets go of a connection: true once the system holds nothing of it. */
@@ -352,9 +313,6 @@ class Automation private constructor(private val looper: Looper) {
     companion object {
         /** InputManager's INJECT_INPUT_EVENT_MODE_ASYNC. */
         private const val INJECT_ASYNC = 0
-
-        /** A turn of the screen, the user rotation before the lock, which turns the screen to it. */
-        private val ROTATION = listOf("user_rotation", "accelerometer_rotation")
 
         /** The longest a new connection is given to learn the windows on screen and go quiet. */
         const val WINDOWS_WAIT_MS = 2_000L

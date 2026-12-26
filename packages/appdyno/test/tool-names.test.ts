@@ -2,8 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RENAMED_NAMES } from '@appdyno/ops';
-import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { isStringTextContainingNode, type Node } from 'typescript/ast';
+import { API } from 'typescript/sync';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '../../..');
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
@@ -40,22 +41,30 @@ const NEVER = new RegExp(
 );
 /** The library's own words name its methods, of which `logs`, `screenshot` and `audit` share a name with a tool of then. */
 const LIBRARY =
-  /^(packages\/appdyno\/src\/device-members\.ts|docs\/reference\/library(\.tr)?\.md)$/;
+  /^(packages\/appdyno\/src\/device-members\.ts|docs\/reference\/library-device(\.tr)?\.md)$/;
 // a changelog is what was true then, and the upgrade guide says the old names to say what takes their place
 const HISTORY = /^(CHANGELOG(\.tr)?\.md|docs\/guides\/upgrade-1\.3(\.tr)?\.md)$/;
 
+// one process of the compiler reads every file
+const api = new API();
+afterAll(() => {
+  api.close();
+});
+
 /** Each string a TypeScript file holds, by its line: what a model, a person or a page is told is among them. */
 function stringsOf(file: string, text: string): [string, string][] {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const retained = api.createSourceFile(file, text);
+  const source = retained.sourceFile;
   const found: [string, string][] = [];
-  const visit = (n: ts.Node) => {
-    if (ts.isStringLiteralLike(n) || ts.isTemplateLiteralToken(n)) {
+  const visit = (n: Node) => {
+    if (isStringTextContainingNode(n)) {
       const line = source.getLineAndCharacterOfPosition(n.getStart()).line + 1;
       found.push([`${file}:${String(line)}`, n.text]);
     }
-    ts.forEachChild(n, visit);
+    n.forEachChild(visit);
   };
   visit(source);
+  retained.dispose();
   return found;
 }
 

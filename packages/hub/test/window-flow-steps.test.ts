@@ -193,6 +193,42 @@ describe("a window's flow, in a person's words", () => {
       expect(t.notes().at(-1)).toBe('Stop the recording first');
     });
 
+    it('opens a Maestro test as the flow it makes beside it, and as that flow from then on', () => {
+      const t = setup();
+      const at = join(home, 'Documents', 'suite');
+      mkdirSync(join(at, 'parts'), { recursive: true });
+      const file = join(at, 'login.yaml');
+      writeFileSync(
+        file,
+        'appId: dev.app\n---\n- tapOn: Form\n- evalScript: ${1}\n- runFlow: parts/in.yaml\n',
+      );
+      writeFileSync(join(at, 'parts', 'in.yaml'), 'appId: dev.app\n---\n- back\n');
+      t.flow.onWindow({ op: 'control', name: 'openFlow', file });
+      const flow = join(at, 'login.flow');
+      expect(shown(t)).toMatchObject({
+        file: flow,
+        steps: [
+          { says: ['Tap “%@”', 'Form'] },
+          { says: ['Maestro’s “%@” has no step here', 'evalScript'], note: 'A replay stops here' },
+          { says: ['Press the %@ key', 'back'] },
+        ],
+      });
+      expect(t.toasts().at(-1)).toMatchObject({
+        text: 'Made login.flow from Maestro YAML: 1 to look at',
+        file: flow,
+      });
+      expect(readdirSync(join(at, 'parts'))).toContain('_in.flow');
+      // what a person wrote in it since is what opens, and none of their work is replaced
+      writeFileSync(flow, 'app dev.app\n\ntap text="Mine"\n');
+      t.flow.onWindow({ op: 'control', name: 'openFlow', file });
+      expect(shown(t).steps.map((s) => s.says)).toEqual([['Tap “%@”', 'Mine']]);
+      expect(t.toasts().at(-1)?.text).toBe('Opened login.flow, made before');
+      const other = join(at, 'compose.yml');
+      writeFileSync(other, 'services: {}\n');
+      t.flow.onWindow({ op: 'control', name: 'openFlow', file: other });
+      expect(t.notes().at(-1)).toMatch(/compose\.yml: not a Maestro flow/);
+    });
+
     it('records nothing while it runs, and runs nothing while a recording does', async () => {
       const t = setup();
       await t.toggle();
@@ -215,7 +251,7 @@ describe("a window's flow, in a person's words", () => {
       // as an agent's export answers it, reaching a person's own file as the window does
       const op = opsFor(windowContext(t.ctx, t.device, ownReach(t.ctx.policy))).run_flow;
       const answer = await op?.handler(op.input.parse({ action: 'export', file }));
-      const yaml = (answer?.blocks[0] as { text: string }).text;
+      const yaml = (answer?.blocks[0] as { text: string } | undefined)?.text;
       const to = join(home, 'Documents', 'chosen.yaml');
       t.flow.onWindow({ op: 'control', name: 'exportFlow', file, to });
       await vi.waitFor(() => expect(t.toasts().at(-1)?.text).toBe('Exported as chosen.yaml'));
@@ -248,7 +284,10 @@ describe("a window's flow, in a person's words", () => {
       const copied = t.told.find((m) => m.op === 'copyText');
       // no repository holds it: named by its own folder, quoted as a shell reads it
       expect(copied?.text).toBe("npx -y appdyno test 'a b.flow' --artifacts report");
-      const ci = readFileSync(join(import.meta.dirname, '../../../docs/reference/ci.md'), 'utf8');
+      const ci = readFileSync(
+        join(import.meta.dirname, '../../../docs/guides/flows-ci.md'),
+        'utf8',
+      );
       expect(ci).toContain('npx -y appdyno test flows/ --device emulator-5554 --artifacts report');
       expect(t.toasts().at(-1)?.text).toBe('Copied');
     });

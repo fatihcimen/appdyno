@@ -206,6 +206,13 @@ function parseStep(action: string, rest: Token[], line: number): FlowStep {
   return step;
 }
 
+/** One step's line alone, its names declared nowhere. */
+export function readStep(text: string): FlowStep {
+  const [action, ...rest] = tokens(text, 0);
+  if (!action) throw new FlowError('no step', 0);
+  return parseStep(action.value, rest, 0);
+}
+
 /** The names a string's placeholders use. */
 const namesIn = (value: string, line: number) =>
   [...placeholdersIn(value)].flatMap(({ whole, name }) => {

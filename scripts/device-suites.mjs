@@ -3,6 +3,7 @@
 //
 //   node scripts/device-suites.mjs of <serial>         its variable, then a suite a line: each file that reads it,
 //                                                      in the order a sweep runs them
+//   node scripts/device-suites.mjs of <serial> release  the same, of a phone only those a release runs on it
 //   node scripts/device-suites.mjs measuring           the suites that measure, a name a line
 //   node scripts/device-suites.mjs windows             the suites that open a window of the Mac app, a name a line
 //   node scripts/device-suites.mjs check <report>      exit 3 where a vitest JSON report ran nothing, each test named
@@ -10,6 +11,10 @@ import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SUITES = join(import.meta.dirname, '../device-tests');
+
+/** A suite's name, by its file. */
+/** @param {string} file */
+export const nameOf = (file) => file.replace(/^device-tests\/|\.test\.ts$/g, '');
 
 /** What names a device to a suite. A suite gates on these, and never takes a device by default. */
 /** @type {Record<string, string>} */
@@ -27,6 +32,58 @@ export const kindOf = (serial) =>
     : /^[0-9A-F]{8}-[0-9A-F]{16}$|^[0-9a-f]{40}$/i.test(serial)
       ? 'iphone'
       : 'android';
+
+/** What a release calls a device: a phone is a person's own, and no emulator answers for it. */
+/** @param {string} serial */
+export const releaseKindOf = (serial) => {
+  const kind = kindOf(serial);
+  return kind === 'android' && !serial.startsWith('emulator-') ? 'android-phone' : kind;
+};
+
+/**
+ * What a release runs on a phone, by its kind there: a person's own phone, with their apps, messages and photos on it.
+ * Each of these suites drives the fixture alone, which the sweep installs and takes off again. None opens another app,
+ * reads the home or the lock screen, the clipboard or a notification, or changes a setting it does not put back. What
+ * needs one of those runs on the emulator and the simulator, whose sweeps take every suite.
+ * @type {Partial<Record<string, string[]>>}
+ */
+export const ON_A_PHONE = {
+  iphone: [
+    'app-browse',
+    'app-data',
+    'covered',
+    'flows',
+    'iphone-logs',
+    'iphone-mcp',
+    'journey',
+    'live.iphone',
+    'measures-iphone',
+    'picture-words',
+    'scroll',
+    'watch',
+  ],
+  'android-phone': [
+    'app-browse',
+    'app-data',
+    'battery',
+    'covered',
+    'crashes',
+    'exits',
+    'flows',
+    'journey',
+    'mcp-stdio',
+    'measures-android',
+    'network-h2.android',
+    'perf',
+    'picture-words',
+    'scroll',
+    'start-info',
+    'surface',
+    'views.android',
+    'vitals',
+    'watch',
+  ],
+};
 
 /** A suite that gates on helpers.ts's IPHONE reads the iPhone's variable there, not in its own text. */
 const BY_HELPERS = {
@@ -119,15 +176,20 @@ const suites = (variable) =>
     .sort((a, b) => place(a) - place(b) || (a < b ? -1 : 1))
     .map((f) => `device-tests/${f}`);
 
-/** The suites a kind of device takes, as `of` lists them: `simulator`, `android` or `iphone`. */
+/** The suites a release runs on a kind of device, as `of` lists them: every one it takes, and of a phone its own. */
 /** @param {string} kind */
-export const suitesOf = (kind) => suites(VARIABLES[kind] ?? '');
+export const suitesOf = (kind) => {
+  const all = suites(VARIABLES[kind === 'android-phone' ? 'android' : kind] ?? '');
+  const some = ON_A_PHONE[kind];
+  return some ? all.filter((f) => some.includes(nameOf(f))) : all;
+};
 
 function main() {
-  const [command, argument] = process.argv.slice(2);
+  const [command, argument, of] = process.argv.slice(2);
   if (command === 'of' && argument) {
     const variable = VARIABLES[kindOf(argument)] ?? '';
-    console.log([variable, ...suites(variable)].join('\n'));
+    const taken = of === 'release' ? suitesOf(releaseKindOf(argument)) : suites(variable);
+    console.log([variable, ...taken].join('\n'));
   } else if (command === 'measuring') {
     console.log(MEASURING.join('\n'));
   } else if (command === 'restarting') {
@@ -154,7 +216,7 @@ function main() {
     }
   } else {
     console.error(
-      'usage: device-suites.mjs of <serial> | measuring | restarting | windows | check <report.json>',
+      'usage: device-suites.mjs of <serial> [release] | measuring | restarting | windows | check <report.json>',
     );
     process.exit(2);
   }

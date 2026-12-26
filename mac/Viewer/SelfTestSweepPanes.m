@@ -8,7 +8,6 @@
 #import "AuditPane.h"
 #import "Choices.h"
 #import "DataPane.h"
-#import "LogPane.h"
 #import "SelfTestAudit.h"
 #import "WindowParts.h"
 

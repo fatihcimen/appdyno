@@ -36,7 +36,10 @@ const urlIn = (l: Lang) => SITE + pathIn(l, path ?? '/');
     </script>
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <slot name="head" />
     {
       path ? (
         <>

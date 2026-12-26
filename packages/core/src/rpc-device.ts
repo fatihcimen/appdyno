@@ -15,7 +15,7 @@ import {
   type Tree,
 } from '@appdyno/protocol';
 import { agentEnded, agentMet } from './agent-hosts.js';
-import { noteOnDevice } from './call.js';
+import { noteOnDevice, throwIfCancelled } from './call.js';
 import { must } from './must.js';
 import { pastPasscode } from './passcode-span.js';
 import { TIMEOUTS, type ActOptions, type TreeOptions } from './device.js';
@@ -116,7 +116,7 @@ export abstract class RpcDevice extends DeviceActions {
   abstract tree(opts?: TreeOptions): Promise<Tree>;
 
   /** Whether the device can be asked to `wait`; where not, the caller polls. */
-  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- a simulator's own reads its state
+  // oxlint-disable-next-line typescript/class-literal-property-style -- a simulator's own reads its state
   protected get waits() {
     return true;
   }
@@ -221,6 +221,8 @@ export abstract class RpcDevice extends DeviceActions {
     let rpc: RpcClient | undefined;
     try {
       if (closes !== this.closes) throw closedHere();
+      // an agent takes seconds to start, a runner a minute: none for a call that was ended meanwhile
+      throwIfCancelled(method);
       rpc = await this.ensure();
       const answer = await this.ask(rpc, method, params, timeoutMs);
       this.stuckInARow = 0;

@@ -48,6 +48,10 @@ const DETAILS: (NetworkDetail | undefined)[] = [
   got(LONG),
   got('{"half":', { responseBodySize: 900_000 }),
 ];
+/** The first 64 kB of a longer one that came compressed, which is less than its text. */
+const PACKED = got(JSON.stringify({ pad: 'x'.repeat(90_000) }).slice(0, 64 * 1024), {
+  responseBodySize: 900,
+});
 
 /** A window's Network pane on a device whose probe captures, with what it was told and what the probe was. */
 function pane(entries = ENTRIES) {
@@ -278,6 +282,13 @@ describe('a rule made of a request', () => {
     await expect.poll(() => p.last('form')).toMatchObject({ path: '/a' });
     expect(p.last('form')).not.toHaveProperty('body');
     expect(p.last('lacks')).toBe('part');
+    DETAILS.push(PACKED);
+    const q = pane([...ENTRIES, { method: 'GET', url: 'https://api.test/zip', status: 200 }]);
+    q.control({ name: 'networkMockFrom', id: 4 });
+    await expect.poll(() => q.last('form')).toMatchObject({ path: '/zip' });
+    expect(q.last('form')).not.toHaveProperty('body');
+    expect(q.last('lacks')).toBe('part');
+    DETAILS.pop();
   });
 
   it.each([

@@ -284,3 +284,50 @@ describe('a body that was not kept as it was sent', () => {
     expect(await formOf({ requestBody: '{}', requestBodySize: 2 })).toHaveProperty('body', '{}');
   });
 });
+
+describe('a long body', () => {
+  it('is shown, copied and sent again whole, as much as a capture keeps', async () => {
+    const long = JSON.stringify({ pad: '€'.repeat(1_200_000), attempt: 2 });
+    const size = Buffer.byteLength(long);
+    const both = { requestBody: long, requestBodySize: size };
+    const p = running(1, () => ({ ...both, responseBody: long, responseBodySize: size }));
+    const told = (name: string) => p.after(() => p.control({ name, id: 0 }));
+    const { detail } = (await told('networkDetail')) as { detail?: Record<string, unknown> };
+    expect(detail).toMatchObject({ ...both, responseBody: long });
+    expect(detail).not.toHaveProperty('requestBodyKept');
+    expect(detail).not.toHaveProperty('responseBodyKept');
+    const { copy } = (await told('networkCurl')) as { copy?: string };
+    expect(copy).toContain('"attempt":2}');
+    const { repeat } = (await told('networkRepeatForm')) as { repeat?: { body?: string } };
+    expect(repeat?.body).toBe(long);
+    await p.network.end();
+  });
+
+  it('kept in part says how much, in its bytes as they were and not as they are hidden', async () => {
+    const kept = async (d: Partial<NetworkDetail>) => {
+      const p = running(1, () => d);
+      const told = await p.after(() => p.control({ name: 'networkDetail', id: 0 }));
+      await p.network.end();
+      const { requestBodyKept: sent, responseBodyKept: got } = (
+        told as { detail: Record<string, unknown> }
+      ).detail;
+      return { sent, got };
+    };
+    const secret = `{"password":"${'x'.repeat(400)}"}`;
+    const whole = { requestBody: secret, requestBodySize: secret.length };
+    expect(await kept({ ...whole, responseBody: secret, responseBodySize: 413 })).toEqual({
+      sent: undefined,
+      got: undefined,
+    });
+    const both = { requestBody: '{"a":[1,2', requestBodySize: 90_000 };
+    expect(await kept({ ...both, responseBody: '{"b":"é', responseBodySize: 80_000 })).toEqual({
+      sent: 9,
+      got: 8,
+    });
+    // one that came compressed is less than its text
+    const first = '{'.padEnd(4 * 1024 * 1024, 'x');
+    expect(await kept({ responseBody: first, responseBodySize: 900 })).toMatchObject({
+      got: 4 * 1024 * 1024,
+    });
+  });
+});

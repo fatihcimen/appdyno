@@ -4,7 +4,9 @@ import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { mergeRecords, verdictOf, type RunCase, type RunRecord } from '@appdyno/flows';
+import { servicesOf } from '../cloud.js';
 import type { ServerContext } from '../context.js';
+import { serviceKeys } from '../policy.js';
 import { isPoolName } from '../pool.js';
 import { checkRoom, freeMb } from '../pool-room.js';
 import { ToolError } from '../tool.js';
@@ -102,7 +104,10 @@ export function laneEnv(ctx: ServerContext) {
   const { APPDYNO_SECRETS: _listed, APPDYNO_SECRETS_FILE: _file, ...env } = process.env;
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-lanes-'));
   const file = join(dir, 'secrets');
-  writeFileSync(file, ctx.policy.secrets.join('\n'), { mode: 0o600 });
+  // a device service's keys are on no disk: a lane has them of the environment it inherits
+  const keys = serviceKeys();
+  const secrets = ctx.policy.secrets.filter((x) => !keys.includes(x));
+  writeFileSync(file, secrets.join('\n'), { mode: 0o600 });
   // and at a Ctrl-C, whose end of the run is the process's own exit
   const gone = () => rmSync(dir, { recursive: true, force: true });
   process.once('exit', gone);
@@ -234,8 +239,10 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
       "--each-device runs every file on each device: a pool's devices are alike, so name the devices",
       'INVALID_ARGUMENT',
     );
-  // each lane drives a device on this Mac, whoever booted it; after the usage errors, which hold on any Mac
-  if (!o.parallel.force) checkRoom({}, lanes.length, '--force');
+  // each lane drives a device on this Mac, whoever booted it, but for a device service's; after the usage errors, which
+  // hold on any Mac
+  const here = lanes.filter((d) => !d || !servicesOf(ctx.providers, d)).length;
+  if (!o.parallel.force) checkRoom({}, here, '--force');
   const log = o.log ?? (() => undefined);
   const base = recordOf(ctx, o);
   const tag = o.iterations ? (o.measureTag ?? 'perf') : undefined;

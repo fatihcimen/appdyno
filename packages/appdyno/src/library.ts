@@ -33,7 +33,7 @@ export type Tools = Record<
   { args: Record<string, unknown>; data: Record<string, unknown> }
 >;
 
-// eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- the build puts an interface in Tools' place, whose keys are names
+// oxlint-disable-next-line typescript/no-duplicate-type-constituents -- the build puts an interface in Tools' place, whose keys are names
 export type ToolName = keyof Tools & string;
 
 export type ConnectOptions = {
@@ -71,9 +71,9 @@ export type ConnectOptions = {
    */
   allowWrite?: string[];
   /**
-   * `manage_app` `build_and_run` runs a project's own build scripts on this Mac, as `--allow-build` lets a server: without it
-   * the call is refused `PERMISSION_REQUIRED`, as a program has no person to ask. Only a project inside the folders
-   * above is built.
+   * What runs on this Mac, as `--allow-build` lets a server: a project's own build scripts by `manage_app` `build_and_run`,
+   * only where the project lies inside the folders above, and an expression in a simulator's app by `debug_app`
+   * `evaluate`. Without it each is refused `PERMISSION_REQUIRED`, as a program has no person to ask.
    */
   allowBuild?: boolean;
   /**
@@ -167,7 +167,8 @@ export type ErrorCode =
   | 'BUILD_FAILED'
   | 'DEVICE_CLAIMED'
   | 'DEVICE_LOCKED'
-  | 'OFFLINE';
+  | 'OFFLINE'
+  | 'APP_STOPPED';
 
 /**
  * A run as a program reads it: one whose teardown failed has not passed, as `appdyno test` exits 1 for it, whatever

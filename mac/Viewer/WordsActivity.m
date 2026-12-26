@@ -46,6 +46,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Measure performance", "Performansı ölç"},
     {"Compare performance", "Performansı karşılaştır"},
     {"Run a flow", "Bir flow çalıştır"},
+    {"Debug the app", "Uygulamada hata ayıkla"},
     // why a call failed, by its code
     {"Took too long", "Çok uzun sürdü"},
     {"Stopped before it ended", "Bitmeden durduruldu"},
@@ -69,5 +70,6 @@ const MVWordRow MVWordTableActivity[] = {
     {"Another program was using the device", "Cihazı başka bir program kullanıyordu"},
     {"The device was locked", "Cihaz kilitliydi"},
     {"The network could not be reached", "Ağa ulaşılamadı"},
+    {"The app was stopped in a debugger", "Uygulama bir hata ayıklayıcıda durmuştu"},
 };
 const size_t MVWordCountActivity = sizeof(MVWordTableActivity) / sizeof(MVWordTableActivity[0]);

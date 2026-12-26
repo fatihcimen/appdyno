@@ -136,8 +136,9 @@ describe.skipIf(!ANDROID)('a push to an Android emulator, over MCP', () => {
 describe.skipIf(!ANDROID)("FCM's own message to the push fixture on an emulator, over MCP", () => {
   const adb = (...words: string[]) =>
     execFileSync('adb', ['-s', ANDROID, ...words], { encoding: 'utf8' });
-  // a person installs it, as CONTRIBUTING.md says: on a phone that asks before an install, or holds a copy signed by
-  // another Mac's key, an install here would need a tap or lose that copy's data, and a skip would hide that nothing ran.
+  // a person installs it, as docs/reference/development.md says: on a phone that asks before an install, or holds a
+  // copy signed by another Mac's key, an install here would need a tap or lose that copy's data, and a skip would hide
+  // that nothing ran.
   // Each case fails with it: a hook before all marks its cases skipped, and a run's summary showed no reason
   beforeEach(() => {
     if (!adb('shell', `pm path ${PUSH_APP} 2>&1; true`).includes('package:'))

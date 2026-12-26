@@ -223,6 +223,9 @@ export function factsOf(r: RunRecord) {
             : ''
         }`,
     ),
+    ...r.devices.flatMap(({ name, session: s }) =>
+      s ? [`${name} was ${s.service}'s, session ${s.id}, its video and logs: ${s.page}`] : [],
+    ),
     [
       `appdyno ${r.tool.version} on ${r.host.os} ${r.host.arch}`,
       ...Object.entries(r.host.tools ?? {}).map(([name, version]) => `${name} ${version}`),

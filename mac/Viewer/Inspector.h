@@ -124,13 +124,8 @@ NSSecureTextField *MVSecretField(NSString *name, NSString *placeholder, NSString
 /// What a send pane asks: to its `onSend` where a test set one, else to the parent.
 void MVPaneSend(NSView<MVAsks> *pane, NSDictionary *message);
 
-/// The apps a device listed, as dictionaries with an id, by their names as a person reads them: a UI test's runner is none.
-NSArray<NSDictionary *> *MVOfferedApps(id _Nullable apps);
-/// An app's id typed in `field`, or chosen under a chevron `name` beside it, popped under the plate: a menu of the app in
-/// `front`, the person's `own`, then the rest `listed`, each once, `chosen` checked, a pick sent to `target` as `action`.
+/// An app's id typed in `field`, or chosen under a chevron `name` beside it, whose click asks `target` to list them.
 NSView *MVAppPlate(NSTextField *field, NSString *name, id target, SEL list);
-NSMenu *MVAppsMenu(NSString *_Nullable front, NSArray<NSDictionary *> *_Nullable own, NSArray<NSDictionary *> *_Nullable listed, NSString *_Nullable chosen, id target, SEL action);
-void MVPopAppsMenu(NSMenu *menu, NSView *plate);
 
 /// A link to open on the device by `open_link`, what came of it, the links opened here before and those the app named opens.
 @interface MVLinkPane : NSView <MVSendPane>

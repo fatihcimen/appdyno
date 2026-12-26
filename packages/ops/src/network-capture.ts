@@ -11,11 +11,12 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
-import { lackingSince, noted } from './network-lost.js';
+import { lackingSince, noted, standing, stands, withStanding } from './network-lost.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import { checkRules, checkSentTo, ruleId, ruleLine, rulesOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { Handle } from './schemas.js';
+import { noWay } from './runner-only.js';
 import type { Session } from './session.js';
 import { restoreCondition } from './conditions-change.js';
 import { ToolError } from './tool.js';
@@ -119,14 +120,15 @@ export async function readCapture(
   bare = false,
 ): Promise<NetworkAnswer | undefined> {
   if (c.via === 'proxy' && !byOwnProxy(c)) return undefined;
-  const answer = await must(wayOf(s, c), "the device's capture").read(
-    must(c.handle, "the capture's handle"),
-    bare,
-  );
+  const { serial, settings } = s.device;
+  const was = bare ? undefined : standing(serial, c);
+  const way = must(wayOf(s, c), "the device's capture");
+  const answer = await way.read(must(c.handle, "the capture's handle"), bare || !!was);
   if (bare) return answer;
-  const again =
-    byOwnProxy(c) && c.proxy ? await s.device.settings.proxyAgain?.(c.proxy) : undefined;
-  return lackingSince(captures, s.device.serial, c, again ? noted(answer, again) : answer, again);
+  if (was) return lackingSince(captures, serial, c, withStanding(answer, was));
+  stands(serial, c, answer);
+  const again = byOwnProxy(c) && c.proxy ? await settings.proxyAgain?.(c.proxy) : undefined;
+  return lackingSince(captures, serial, c, again ? noted(answer, again) : answer, again);
 }
 
 /**
@@ -179,7 +181,7 @@ export async function startOwn(
   bodies: boolean,
 ) {
   const network = s.device.network;
-  if (!network) throw new ToolError(`this device has no ${via} way: use proxy`, 'UNSUPPORTED');
+  if (!network) throw noWay(s, via);
   const way = (await network.paths()).find((p) => p.via === via);
   if (way?.refused) throw new ToolError(way.refused, 'UNSUPPORTED');
   if (bodies && via !== 'probe' && via !== 'trace' && via !== 'dart')

@@ -1,5 +1,5 @@
 // What NetProbe.m is made of, read into it alone: where it works, what it is told and its rules, the link it shapes,
-// and what it keeps and measures of a request.
+// and what it measures of a request.
 #import <Foundation/Foundation.h>
 #include <fcntl.h>
 #import <objc/runtime.h>
@@ -8,9 +8,17 @@
 #include <unistd.h>
 
 static NSString *const kHandled = @"dev.appdyno.netprobe.handled";
-/// A text body is kept to here, and all the bodies of a capture to there.
+/// A body this long or shorter is kept while those of a capture come to less than there.
 static const NSUInteger kBodyCap = 64 * 1024;
 static const int64_t kCaptureCap = 20 * 1024 * 1024;
+/// A longer one is kept to here, as a person reads it whole and a check or a rule asks for a value anywhere in it. The
+/// long ones have room of their own, by whether the app sent it, got it or it is a picture: past it a text is kept to
+/// `kBodyCap`, and a picture not at all. As much as appdyno's proxy keeps of each.
+static const NSUInteger kLongCap = 4 * 1024 * 1024;
+enum { kLongSent,
+       kLongGot,
+       kLongPicture };
+static const int64_t kLongRoom[] = {20 * 1024 * 1024, 40 * 1024 * 1024, 40 * 1024 * 1024};
 /// A stalled request is held to here at the most, where the app never gives up: as long as appdyno's proxy holds one.
 static const double kHoldSeconds = 600;
 
@@ -37,7 +45,7 @@ static NSArray<NSDictionary *> *rules;
 static BOOL rulesReadBody;
 /// When the link is next free, down and up: requests in parallel share it.
 static CFAbsoluteTime linkFree[2];
-static int64_t bodiesKept, picturesKept;
+static int64_t bodiesKept, picturesKept, longKept[3];
 static int detailCount;
 static int requestCount;
 static dispatch_queue_t paced;
@@ -118,6 +126,12 @@ static NSString *valueAt(id json, NSArray *path) {
   return written ? [[NSString alloc] initWithData:written encoding:NSUTF8StringEncoding] : nil;
 }
 
+/// Whether a body begins as JSON that has keys, `body-match.ts`'s own rule: one that then does not read as JSON was cut or
+/// is broken, and its words are no value of it.
+static BOOL beginsAsJson(NSString *text) {
+  return [text rangeOfString:@"^\\s*(?:\\{\\s*(?:\"|$)|\\[\\s*(?:[\\[{\"]|$))" options:NSRegularExpressionSearch].location != NSNotFound;
+}
+
 /// Whether a body holds all a rule asks of it: the value at a path where the body is JSON, else the words as written.
 static BOOL bodyHolds(NSArray<NSDictionary *> *has, NSData *body) {
   if (!has.count) return YES;
@@ -128,15 +142,9 @@ static BOOL bodyHolds(NSArray<NSDictionary *> *has, NSData *body) {
     NSArray *path = [one[@"path"] isKindOfClass:NSArray.class] ? one[@"path"] : nil;
     if (path && json) {
       if (![valueAt(json, path) isEqual:one[@"equals"]]) return NO;
-    } else if (![one[@"text"] isKindOfClass:NSString.class] || [text rangeOfString:one[@"text"]].location == NSNotFound) return NO;
+    } else if ((path && beginsAsJson(text)) || ![one[@"text"] isKindOfClass:NSString.class] || [text rangeOfString:one[@"text"]].location == NSNotFound) return NO;
   }
   return YES;
-}
-
-/// Whether a body is sent that no rule can look in: longer than is kept, of no stated length, or compressed.
-static BOOL unreadable(NSURLRequest *request, NSData *body) {
-  NSString *encoding = [request valueForHTTPHeaderField:@"Content-Encoding"];
-  return body ? encoding && [encoding caseInsensitiveCompare:@"identity"] != NSOrderedSame : request.HTTPBodyStream != nil;
 }
 
 /// Whether a rule that runs out has a use left, and with `use` one of them taken. Counted in the capture's folder from
@@ -154,10 +162,9 @@ static BOOL hasUse(NSDictionary *rule, BOOL use) {
   return left;
 }
 
-/// The first rule that takes this request, with the body it sends, and one use of it counted. `unasked`: the rule whose
-/// turn came before it and that asks what the body holds, where that could not be read.
-static NSDictionary *ruleFor(NSURLRequest *request, NSData *body, NSString **unasked) {
-  BOOL unread = unreadable(request, body);
+/// The first rule that takes this request, with what its body holds, and one use of it counted. `unasked`: the rule whose
+/// turn came before it and that asks what the body holds, where that is `unread`.
+static NSDictionary *ruleFor(NSURLRequest *request, NSData *text, BOOL unread, NSString **unasked) {
   NSURL *url = request.URL;
   NSString *host = url.host.lowercaseString ?: @"";
   NSString *withPort = url.port ? [NSString stringWithFormat:@"%@:%@", host, url.port] : host;
@@ -186,7 +193,7 @@ static NSDictionary *ruleFor(NSURLRequest *request, NSData *body, NSString **una
       NSString *ruleId = rule[@"id"] ?: @"";
       if (!hasUse(rule, NO)) continue;
       if (unread && [rule[@"has"] count] && !*unasked) *unasked = ruleId;
-      if (!bodyHolds(rule[@"has"], unread ? nil : body)) continue;
+      if (!bodyHolds(rule[@"has"], unread ? nil : text)) continue;
       if (!hasUse(rule, YES)) continue;
       return rule;
     }
@@ -202,135 +209,6 @@ static CFAbsoluteTime linkPassed(int way, double rate, NSUInteger bytes) {
     linkFree[way] = MAX(now, linkFree[way]) + bytes / rate;
     return linkFree[way];
   }
-}
-
-static BOOL isText(NSString *type) {
-  return type && [type rangeOfString:@"^text/|json|xml|javascript|x-www-form-urlencoded|graphql" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound;
-}
-
-/// A picture, kept whole for a person's window to draw; one written as text is kept as text. A body is kept of either.
-static BOOL isImage(NSString *type) {
-  return type && [type rangeOfString:@"^image/" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound && !isText(type);
-}
-
-static BOOL isKept(NSString *type) {
-  return isText(type) || isImage(type);
-}
-
-/// Bytes as text: a cut may fall inside a character, and the text then ends at the one before; no UTF-8, as Latin-1.
-static NSString *textOf(NSData *body) {
-  NSString *text = nil;
-  for (NSUInteger cut = 0; !text && cut < 4 && cut < body.length; cut++) text = [[NSString alloc] initWithData:[body subdataWithRange:NSMakeRange(0, body.length - cut)] encoding:NSUTF8StringEncoding];
-  return text ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
-}
-
-/// A request's detail, its headers and what is kept of its bodies, in a file beside the log by a name of the process's
-/// own: that name, or nil where none was written.
-static NSString *keepDetail(NSDictionary *detail) {
-  NSString *name;
-  @synchronized(lock) {
-    name = [NSString stringWithFormat:@"%d-%d", getpid(), ++detailCount];
-  }
-  NSData *json = [NSJSONSerialization dataWithJSONObject:detail options:0 error:nil];
-  NSString *file = [NSString stringWithFormat:@"%@/bodies/%@.json", folder, name];
-  int fd = json ? open(file.fileSystemRepresentation, O_WRONLY | O_CREAT | O_EXCL, 0600) : -1;
-  if (fd < 0) return nil;
-  write(fd, json.bytes, json.length);
-  close(fd);
-  return name;
-}
-
-/// A body as the detail keeps it: its text to the cap where its type is one, a picture's bytes where they came whole
-/// within it, and its size always. Pictures have 20 MB of their own, so that an app's many leave the text bodies an
-/// agent reads as they were; one past it is left with no note, which an agent would read.
-static void keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, int64_t size, NSString *type) {
-  detail[[key stringByAppendingString:@"BodySize"]] = @(size);
-  BOOL image = isImage(type) && (int64_t)body.length == size;
-  if (!body.length || !(image || isText(type))) return;
-  int64_t *kept = image ? &picturesKept : &bodiesKept;
-  @synchronized(lock) {
-    if (*kept + (int64_t)body.length > kCaptureCap) {
-      if (!image) detail[@"note"] = @"over the capture's 20 MB of bodies: not kept";
-      return;
-    }
-    *kept += body.length;
-  }
-  detail[[key stringByAppendingString:image ? @"Image" : @"Body"]] = image ? [body base64EncodedStringWithOptions:0] : textOf(body);
-}
-
-/**
- * A message of the socket or stream of `number`: a line of the log that counts it, and with `keeps` its text in a file
- * of that connection's beside the bodies, to 64 kB, within the capture's 20 MB, which the line names. A binary one, or
- * one past the cap, by its size alone.
- */
-static void writeMessage(int number, NSString *dir, NSString *type, NSUInteger bytes, NSData *text, NSString *event, BOOL keeps) {
-  NSNumber *at = @([[NSDate date] timeIntervalSince1970] * 1000);
-  NSMutableDictionary *line = [@{@"msg": @(number),
-                                 @"at": at,
-                                 @"dir": dir,
-                                 @"type": type} mutableCopy];
-  NSData *cut = [type isEqual:@"binary"] ? nil : [text subdataWithRange:NSMakeRange(0, MIN(text.length, kBodyCap))];
-  @synchronized(lock) {
-    if (keeps && logFd >= 0 && bodiesKept + (int64_t)cut.length <= kCaptureCap) {
-      bodiesKept += cut.length;
-      NSString *name = [NSString stringWithFormat:@"%d-%d", getpid(), number];
-      NSMutableDictionary *record = [@{@"at": at,
-                                       @"dir": dir,
-                                       @"type": type,
-                                       @"bytes": @(bytes)} mutableCopy];
-      if (cut) record[@"text"] = textOf(cut);
-      if (event) record[@"event"] = event;
-      NSMutableData *json = [[NSJSONSerialization dataWithJSONObject:record options:0 error:nil] mutableCopy];
-      [json appendBytes:"\n" length:1];
-      int fd = open([NSString stringWithFormat:@"%@/bodies/%@.messages.jsonl", folder, name].fileSystemRepresentation, O_WRONLY | O_CREAT | O_APPEND, 0600);
-      if (fd >= 0 && write(fd, json.bytes, json.length) == (ssize_t)json.length) line[@"said"] = name;
-      if (fd >= 0) close(fd);
-    }
-  }
-  writeEntry(line);
-}
-
-/** Where the first blank line of `data` starts, and how long it is, whichever line end a server writes; none: NSNotFound. */
-static NSRange blankLine(NSData *data) {
-  NSRange first = NSMakeRange(NSNotFound, 0);
-  for (NSString *end in @[@"\r\n\r\n", @"\n\n", @"\r\r"]) {
-    NSRange at = [data rangeOfData:[end dataUsingEncoding:NSUTF8StringEncoding] options:0 range:NSMakeRange(0, data.length)];
-    if (at.location < first.location) first = at;
-  }
-  return first;
-}
-
-/**
- * Each whole event of a stream of server-sent events that `rest` holds, taken out of it: its name where it has one, its
- * data's lines joined, and its size as it came. A comment, or an event with no `data:`, is none. What is held past
- * 1 MB with no event's end is let go.
- */
-static void eventsIn(NSMutableData *rest, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
-  for (NSRange end = blankLine(rest); end.location != NSNotFound; end = blankLine(rest)) {
-    NSString *block = textOf([rest subdataWithRange:NSMakeRange(0, end.location)]) ?: @"";
-    [rest replaceBytesInRange:NSMakeRange(0, NSMaxRange(end)) withBytes:NULL length:0];
-    NSString *name = nil;
-    NSMutableArray<NSString *> *data = [NSMutableArray array];
-    for (NSString *line in [block componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
-      NSRange colon = [line rangeOfString:@":"];
-      NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
-      NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
-      if ([value hasPrefix:@" "]) value = [value substringFromIndex:1];
-      if ([field isEqual:@"event"]) name = value;
-      else if ([field isEqual:@"data"]) [data addObject:value];
-    }
-    if (data.count) each(name, [[data componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], end.location);
-  }
-  if (rest.length > 1024 * 1024) rest.length = 0;
-}
-
-static NSData *drained(NSInputStream *stream) {
-  NSMutableData *all = [NSMutableData data];
-  uint8_t part[16384];
-  [stream open];
-  for (NSInteger n; (n = [stream read:part maxLength:sizeof part]) > 0;) [all appendBytes:part length:(NSUInteger)n];
-  [stream close];
-  return all;
 }
 
 /// From one moment of a request to another in milliseconds, or -1 where either is not known.

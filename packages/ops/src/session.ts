@@ -20,6 +20,7 @@ import { DeviceError, type Tree } from '@appdyno/protocol';
 import { appInFront } from './apps-guard.js';
 import { lookedUnder, screenFor } from './covered-look.js';
 import { unlocked } from './past-lock.js';
+import { whileItRuns } from './debug/still.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
@@ -233,7 +234,7 @@ export class Session {
     if (device.addedMedia) device.addedMedia.owner = owner;
     if (guard)
       this.device = guardInputs(
-        device,
+        whileItRuns(device),
         (input) => guard(this, input).then(() => this.sending()),
         () => this.acted(),
         () => this.sending(),

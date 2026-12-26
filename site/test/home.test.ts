@@ -26,7 +26,7 @@ test('the home page says the same things in each language, and nothing in either
   for (const lang of LANGS) assert.deepEqual(empty(home[lang], lang), []);
 });
 
-test('the first screen says what the example proves, as its own files have it', () => {
+test('the home page says what the example proves, as its own files have it', () => {
   const readme = readFileSync(
     new URL('../../docs/examples/shop/README.md', import.meta.url),
     'utf8',
@@ -37,11 +37,10 @@ test('the first screen says what the example proves, as its own files have it', 
   const bag = CATALOG.find((p) => p.name === 'Coffee beans')?.cents ?? 0;
   const paid = `$${(Math.round((3 * bag * 95) / 100) / 100).toFixed(2)}`;
   for (const lang of LANGS) {
-    const { sub, broke, fixed } = home[lang].hero;
-    assert.ok(sub.includes(cause) && sub.includes(paid), `${lang}: ${sub}`);
-    assert.equal(broke.proof, cause);
-    assert.equal(fixed.proof, `Order placed: ${paid}`);
-    assert.equal(home[lang].loop.placed, fixed.proof);
+    const { loop, keep } = home[lang];
+    assert.ok(loop.cause.startsWith(cause), `${lang}: ${loop.cause}`);
+    assert.equal(keep.placed, `Order placed: ${paid}`);
+    assert.ok(keep.after.includes(paid), `${lang}: ${keep.after}`);
   }
 });
 
@@ -53,6 +52,18 @@ test("each device's guide is a page the docs have in both languages", () => {
       for (const end of ['.md', '.tr.md'])
         assert.ok(existsSync(new URL(`../../docs/${page}${end}`, import.meta.url)), page + end);
     }
+});
+
+test('what is said of where your data goes names the companies whose phones a build goes to', () => {
+  for (const lang of LANGS) {
+    const { trust, faq, devices } = home[lang];
+    const free = faq.items.find((item) => item.a.includes('MIT'))?.a ?? '';
+    for (const said of [trust.items.join(' '), free, devices.cloud.text])
+      for (const company of ['BrowserStack', 'TestMu']) assert.ok(said.includes(company), said);
+    const page = /^\/docs\/(.+)\/$/.exec(devices.cloud.guide)?.[1];
+    for (const end of ['.md', '.tr.md'])
+      assert.ok(existsSync(new URL(`../../docs/${page}${end}`, import.meta.url)), `${page}${end}`);
+  }
 });
 
 test('a table is read from under its heading, with the paragraph that says what was run', () => {
@@ -121,7 +132,7 @@ test("the shop example's lines are its own: the crash, the flow that keeps it ou
   assert.match(DIED[0] ?? '', /^APP_NOT_RUNNING: .+"Place order"/);
   assert.ok(DIED.some((line) => line.includes('Fatal error: Index out of range')));
   for (const lang of LANGS) {
-    assert.equal(FLOW.at(-1), `assert text="${home[lang].loop.placed}"`);
+    assert.equal(FLOW.at(-1), `assert text="${home[lang].keep.placed}"`);
     assert.ok(FLOW.includes(`app ${home.en.loop.prompt.split(' ')[1]?.replace(/,$/, '')}`));
   }
   assert.match(REPLAY, /^npx -y appdyno test flows\/checkout\.flow /);

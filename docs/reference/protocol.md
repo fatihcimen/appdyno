@@ -1,15 +1,17 @@
-# Host ↔ agent protocol (v2)
+# The protocol between the Mac and a device's agent (v2)
 
 [Türkçe](protocol.tr.md)
 
-The host library talks to an on-device agent over one byte stream: on Android an abstract unix socket
-of the agent opened through the adb server (`localabstract:<name>`), on iOS a TCP connection
-(simulator loopback, a usbmux connection to a phone on its cable, or a tunnel to one paired for Wi-Fi). The source of truth for message shapes is
-`packages/protocol/src/messages.ts`, with the screen's tree in `tree.ts` and an audit's findings in `audit.ts`. The host parses a request's params by it, so a default there is what goes on
-the wire and an agent has none of its own: a value missing is `INVALID_ARGUMENT`. `packages/protocol/fixtures` has
-every request, result and error as canonical JSON, which the protocol's tests hold to the schemas and the Android
-agent's and the iOS runner's tests read through their own code; `packages/protocol/test/native.test.ts` compares the
-error codes, node flags and version the three of them write down.
+For whoever changes the host or an agent: the bytes between them, method by method.
+
+The host library talks to an on-device agent over one byte stream:
+
+- on Android, an abstract unix socket of the agent, opened through the adb server (`localabstract:<name>`)
+- on iOS, a TCP connection: a simulator's loopback, a usbmux connection to a phone on its cable, or a tunnel to one paired for Wi-Fi
+
+The source of truth for message shapes is `packages/protocol/src/messages.ts`, with the screen's tree in `tree.ts` and an audit's findings in `audit.ts`. The host parses a request's params by it. So a default there is what goes on the wire, and an agent has none of its own: a value missing is `INVALID_ARGUMENT`.
+
+`packages/protocol/fixtures` has every request, result and error as canonical JSON. The protocol's tests hold it to the schemas, and the Android agent's and the iOS runner's tests read it through their own code. `packages/protocol/test/native.test.ts` compares the error codes, node flags and version the three of them write down.
 
 ## Frames
 
@@ -494,7 +496,7 @@ What it took on that phone:
 
 `data.code` is one of `TIMEOUT`, `CANCELLED`, `DEVICE_GONE`, `AGENT_UNAVAILABLE`, `AGENT_CONFLICT`,
 `AGENT_VERSION_MISMATCH`, `UNSUPPORTED`, `PERMISSION_REQUIRED`, `NOT_FOUND`, `NO_FOCUS`,
-`APP_NOT_RUNNING`, `POLICY_DENIED`, `INVALID_ARGUMENT`, `STALE`, `SCREEN_OFF`, `INTERNAL`; each has a JSON-RPC code of its own, from −32000 for `TIMEOUT` down to −32015 for `INTERNAL` in that order, which it keeps: a code added later takes the next number, and none moves. An unknown method answers `UNSUPPORTED` on both platforms. `AMBIGUOUS`, `CHECK_FAILED`, `BUILD_FAILED`, `DEVICE_CLAIMED`, `DEVICE_LOCKED` and `OFFLINE` come after those and are the host's own, never on the wire. `TIMEOUT`, `DEVICE_GONE` and `AGENT_UNAVAILABLE` are worth one retry; the host
+`APP_NOT_RUNNING`, `POLICY_DENIED`, `INVALID_ARGUMENT`, `STALE`, `SCREEN_OFF`, `INTERNAL`; each has a JSON-RPC code of its own, from −32000 for `TIMEOUT` down to −32015 for `INTERNAL` in that order, which it keeps: a code added later takes the next number, and none moves. An unknown method answers `UNSUPPORTED` on both platforms. `AMBIGUOUS`, `CHECK_FAILED`, `BUILD_FAILED`, `DEVICE_CLAIMED`, `DEVICE_LOCKED`, `OFFLINE` and `APP_STOPPED` come after those and are the host's own, never on the wire. `TIMEOUT`, `DEVICE_GONE` and `AGENT_UNAVAILABLE` are worth one retry; the host
 retries read-only requests itself once on a fresh connection, never an action (it may have happened).
 
 ## Android agent lifecycle

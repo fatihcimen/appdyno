@@ -15,7 +15,7 @@ import { Flames } from './flames.ts';
 import { Mind, type Perch, type Point, type Traits } from './mind.ts';
 import { CONTENT, blocks, onPage, perchOf, scout } from './perches.ts';
 import { Rig } from './rig.ts';
-import { GAUGE, HOP } from './signals.ts';
+import { BROKE, GAUGE, HOP } from './signals.ts';
 
 /** What `Mascot.astro` and the hero leave in the page for the scene. */
 export interface Parts {
@@ -217,6 +217,7 @@ export async function open(parts: Parts): Promise<{ close: () => void }> {
   );
   addEventListener('resize', measure, listen);
   document.addEventListener(HOP, () => (mind.cheer(now()), rouse()), listen);
+  document.addEventListener(BROKE, () => (mind.gasp(now()), rouse()), listen);
   // out of sight once the page has come to rest: it comes in over the edge it was left behind
   const comeIn = () => {
     const { x, y } = mind.place;

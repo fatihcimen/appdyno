@@ -24,6 +24,11 @@ describe("the window's sources, as tests read them", () => {
       String.raw`say("\(MVWord("Differs")) · \(count)")`,
       'say(@"%@ · %@"(MVWord(@"Differs"), count))',
     ],
+    [
+      'a sentence on two lines, which is one',
+      String.raw`MVWord("Rules hold "${'\n'}  + "until \(time)")`,
+      'MVWord(@"Rules hold until %@"(time))',
+    ],
     ['a mark escaped', String.raw`say("a \"b\"")`, String.raw`say(@"a \"b\"")`],
     ['a comment, as it is', '// it says "ok\nlet a = "b"', '// it says "ok\nlet a = @"b"'],
   ])('read Swift by the rules of the rest: %s', (_, swift, read) => {

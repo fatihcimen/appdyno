@@ -1,15 +1,17 @@
-# Host ↔ ajan protokolü (v2)
+# Mac ile cihazdaki ajan arasındaki protokol (v2)
 
 [English](protocol.md)
 
-Host kütüphanesi cihazdaki bir ajanla tek bir bayt akışı üzerinden konuşur: Android'de ajanın adb sunucusu üzerinden açılan abstract bir unix
-soketi (`localabstract:<name>`), iOS'ta bir TCP bağlantısı
-(simulator loopback'i, kablosundaki bir telefona usbmux bağlantısı ya da Wi-Fi için eşlenmiş birine bir tünel). Mesaj biçimlerinin asıl kaynağı
-`packages/protocol/src/messages.ts`'tir, ekranın ağacı `tree.ts`'te, bir denetimin bulguları `audit.ts`'tedir. Host bir isteğin parametrelerini ona göre ayrıştırır, bu yüzden oradaki bir varsayılan bağlantı üzerinden giden değerdir
-ve bir ajanın kendine ait varsayılanı yoktur: eksik bir değer `INVALID_ARGUMENT` olur. `packages/protocol/fixtures` her isteği,
-sonucu ve hatayı kanonik JSON olarak tutar; protokolün testleri bunları şemalara göre denetler, Android
-ajanının ve iOS runner'ının testleri de kendi kodlarıyla okur; `packages/protocol/test/native.test.ts` üçünün de yazdığı
-hata kodlarını, düğüm bayraklarını ve sürümü karşılaştırır.
+Host'u ya da bir ajanı değiştirecek olan için: aralarındaki baytlar, metot metot.
+
+Host kütüphanesi cihazdaki bir ajanla tek bir bayt akışı üzerinden konuşur:
+
+- Android'de ajanın adb sunucusu üzerinden açılan abstract bir unix soketi (`localabstract:<name>`)
+- iOS'ta bir TCP bağlantısı: simulator'ın loopback'i, kablosundaki bir telefona usbmux bağlantısı ya da Wi-Fi için eşleştirilmiş birine bir tünel
+
+Mesaj biçimlerinin asıl kaynağı `packages/protocol/src/messages.ts`'tir; ekranın ağacı `tree.ts`'te, bir denetimin bulguları `audit.ts`'tedir. Host bir isteğin parametrelerini ona göre ayrıştırır. Bu yüzden oradaki bir varsayılan bağlantı üzerinden giden değerdir, ajanın kendi varsayılanı yoktur: eksik bir değer `INVALID_ARGUMENT` olur.
+
+`packages/protocol/fixtures` her isteği, sonucu ve hatayı kanonik JSON olarak tutar. Protokolün testleri onu şemalara göre denetler, Android ajanının ve iOS runner'ının testleri de kendi kodlarıyla okur. `packages/protocol/test/native.test.ts` üçünün de yazdığı hata kodlarını, düğüm bayraklarını ve sürümü karşılaştırır.
 
 ## Çerçeveler
 
@@ -494,7 +496,7 @@ O telefonda gerekenler:
 
 `data.code` şunlardan biridir: `TIMEOUT`, `CANCELLED`, `DEVICE_GONE`, `AGENT_UNAVAILABLE`, `AGENT_CONFLICT`,
 `AGENT_VERSION_MISMATCH`, `UNSUPPORTED`, `PERMISSION_REQUIRED`, `NOT_FOUND`, `NO_FOCUS`,
-`APP_NOT_RUNNING`, `POLICY_DENIED`, `INVALID_ARGUMENT`, `STALE`, `SCREEN_OFF`, `INTERNAL`; her birinin kendine ait bir JSON-RPC kodu vardır: bu sırayla `TIMEOUT` için −32000'den `INTERNAL` için −32015'e kadar. Bu kodlar değişmez: sonradan eklenen bir kod sıradaki sayıyı alır, hiçbiri yer değiştirmez. Bilinmeyen bir metot iki platformda da `UNSUPPORTED` yanıtını verir. `AMBIGUOUS`, `CHECK_FAILED`, `BUILD_FAILED`, `DEVICE_CLAIMED`, `DEVICE_LOCKED` ve `OFFLINE` bunlardan sonra gelir ve host'un kendisinindir, asla bağlantı üzerinden gitmez. `TIMEOUT`, `DEVICE_GONE` ve `AGENT_UNAVAILABLE` bir kez yeniden denemeye değer; host
+`APP_NOT_RUNNING`, `POLICY_DENIED`, `INVALID_ARGUMENT`, `STALE`, `SCREEN_OFF`, `INTERNAL`; her birinin kendine ait bir JSON-RPC kodu vardır: bu sırayla `TIMEOUT` için −32000'den `INTERNAL` için −32015'e kadar. Bu kodlar değişmez: sonradan eklenen bir kod sıradaki sayıyı alır, hiçbiri yer değiştirmez. Bilinmeyen bir metot iki platformda da `UNSUPPORTED` yanıtını verir. `AMBIGUOUS`, `CHECK_FAILED`, `BUILD_FAILED`, `DEVICE_CLAIMED`, `DEVICE_LOCKED`, `OFFLINE` ve `APP_STOPPED` bunlardan sonra gelir ve host'un kendisinindir, asla bağlantı üzerinden gitmez. `TIMEOUT`, `DEVICE_GONE` ve `AGENT_UNAVAILABLE` bir kez yeniden denemeye değer; host
 salt okunur istekleri yeni bir bağlantıda kendisi bir kez yeniden dener, bir işlemi ise asla (gerçekleşmiş olabilir).
 
 ## Android ajanının yaşam döngüsü

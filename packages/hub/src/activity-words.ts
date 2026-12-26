@@ -31,6 +31,7 @@ export const CALL_WORDS: Record<Listed, string> = {
   measure_performance: 'Measure performance',
   compare_performance: 'Compare performance',
   run_flow: 'Run a flow',
+  debug_app: 'Debug the app',
 };
 
 /** Why a call failed, by its code alone: its message may quote the screen, and its hint is said to an agent. */
@@ -57,6 +58,7 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   DEVICE_CLAIMED: 'Another program was using the device',
   DEVICE_LOCKED: 'The device was locked',
   OFFLINE: 'The network could not be reached',
+  APP_STOPPED: 'The app was stopped in a debugger',
 };
 
 /** What a tool says it did that reads as a person's line, each with its row in the window's words. */
