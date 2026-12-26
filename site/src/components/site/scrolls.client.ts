@@ -1,0 +1,17 @@
+/**
+ * What is wider than its place scrolls by itself, and while it does, the keyboard can stop on it: `data-scrolls` is the
+ * name it has then. What fits is no stop at all.
+ */
+const sized = new ResizeObserver((entries) => {
+  for (const { target } of entries)
+    if (target instanceof HTMLElement) {
+      const scrolls = target.scrollWidth > target.clientWidth + 1;
+      if (scrolls === target.hasAttribute('tabindex')) continue;
+      if (scrolls) {
+        target.tabIndex = 0;
+        target.setAttribute('role', 'region');
+        target.setAttribute('aria-label', target.dataset['scrolls'] ?? '');
+      } else for (const name of ['tabindex', 'role', 'aria-label']) target.removeAttribute(name);
+    }
+});
+for (const it of document.querySelectorAll('[data-scrolls]')) sized.observe(it);

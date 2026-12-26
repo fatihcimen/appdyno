@@ -11,7 +11,7 @@ const { table, caption, numeric = [] } = Astro.props;
 ---
 
 {/* a table of the README as it stands, its first column as each row's head */}
-<div class="scroll" role="region" aria-label={caption} tabindex="0">
+<div class="scroll" data-scrolls={table.head.filter(Boolean).join(', ')}>
   <table>
     <caption>{caption}</caption>
     <thead>

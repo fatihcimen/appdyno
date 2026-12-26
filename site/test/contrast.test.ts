@@ -70,8 +70,8 @@ test('every text of the site has 4.5:1 on its ground, light and dark', () => {
   const grounds = ['--bg', '--surface', '--sunken'];
   holds('tokens.css', {
     // headings, body text, notes and provenance, and links, on the page and what sits on it
-    '--ink': grounds,
-    '--ink-2': grounds,
+    '--ink': [...grounds, '--paper'],
+    '--ink-2': [...grounds, '--paper'],
     '--ink-3': grounds,
     '--link': grounds,
     // a button's words, at rest and under the pointer
@@ -83,6 +83,14 @@ test('every text of the site has 4.5:1 on its ground, light and dark', () => {
     '--expected': ['--expected-tint'],
     '--warn': ['--warn-tint'],
     '--none': ['--none-tint'],
+    // the shop's front, its counter, and the papers on them
+    '--shop-ink': ['--shop'],
+    '--shop-ink-2': ['--shop'],
+    '--shop-link': ['--shop'],
+    '--counter-ink': ['--counter'],
+    '--slip-ink': ['--slip'],
+    '--slip-ink-2': ['--slip'],
+    '--slip-link': ['--slip'],
     // a terminal's lines, and a verdict inside one
     '--term-ink': ['--term'],
     '--term-dim': ['--term'],
