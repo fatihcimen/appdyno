@@ -15,7 +15,7 @@ import {
 import type { ActResult, Point } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { SETTLE } from './answers.js';
-import { openOver, overApp } from './between.js';
+import { closedBy, openOver, overApp } from './between.js';
 import { slowingPath } from './gesture-paths.js';
 import { notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
 import type { Session } from './session.js';
@@ -298,6 +298,15 @@ const scrollTo = async (
     s.acted();
     const next = last.tree ? s.screenOf(last.tree) : await s.read();
     s.remember(next);
+    // what shows now is another screen, which was not to be searched
+    const closed = selectIn(next.list, a.selector).length === 0 && closedBy(s, screen, next, clean);
+    if (closed)
+      throw new ToolError(
+        `${what} not found: swipe ${swipes + 1} closed ${closed}, and no more were sent${offer(next.list, a.selector.text)}`,
+        'NOT_FOUND',
+        'open it again to look on in it, or call again to look on the screen that shows now',
+        true,
+      );
     // sideways, only what the finger's line crosses says the list moved, as a banner elsewhere changes by itself;
     // with nothing listed on that line, as cards drawn as one picture, all in the box says
     const lined = !vertical && [...screen.list, ...next.list].some((e) => inBox(e) && onLine(e));

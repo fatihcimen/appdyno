@@ -21,6 +21,53 @@ const ALERT = join(
 
 type Bounds = [number, number, number, number];
 
+/** A half-height sheet over a list, on iOS: a stroke down at its top closes it, one up makes it as tall as the page. */
+class OverSheet extends FakeDevice {
+  sheet: 'half' | 'tall' | 'closed' = 'half';
+  strokes = 0;
+  override current(): Tree {
+    const all: Bounds = [0, 0, 402, 874];
+    const box: Bounds = this.sheet === 'half' ? [8, 415, 394, 866] : [0, 62, 402, 874];
+    const words = this.sheet === 'closed' ? 'Row' : 'Choice';
+    const node = (p: number, c: string, b: Bounds, more = {}) => ({
+      p,
+      w: 0,
+      c,
+      b,
+      f: 17,
+      ...more,
+    });
+    return {
+      windows: [{ type: 1, pkg: 'dev.app', layer: 1, active: true, focused: true, b: all }],
+      nodes: [
+        node(-1, 'Application', all),
+        node(0, 'Window', all),
+        node(1, 'Other', [-402, -874, 804, 1748], {
+          ...(this.sheet === 'half' && { id: 'PopoverDismissRegion' }),
+        }),
+        node(1, 'CollectionView', box, { f: 17 | 256 }),
+        ...[1, 2, 3].map((n) =>
+          node(3, 'StaticText', [24, box[1] + 60 * n, 378, box[1] + 60 * n + 40], {
+            d: `${words} ${n}`,
+          }),
+        ),
+      ],
+      hash: this.sheet,
+      truncated: false,
+      elapsedMs: 1,
+    };
+  }
+  override async act(action: ActParams, opts = {}) {
+    if (action.kind === 'gesture') {
+      this.strokes++;
+      const p = must(action.pointers[0], 'a path');
+      const down = must(p.at(-1), 'its end').y > must(p[0], 'its start').y;
+      if (this.sheet === 'half') this.sheet = down ? 'closed' : 'tall';
+    }
+    return super.act(action, opts);
+  }
+}
+
 /** A page with a row across it that only a finger on it moves, and a banner above that changes by itself. */
 class SidewaysRow extends FakeDevice {
   offset = 0;
@@ -184,6 +231,25 @@ describe('scroll_to', () => {
       expect(r.data.dispatched).toBe(false);
     }
     expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+  });
+
+  it('stops where its own stroke closed what was open, and goes on where that only grew', async () => {
+    const d = Object.assign(new OverSheet(), { platform: 'ios', platformScreen: iosScreen });
+    const { call } = await connect(d, { defaults: { app: 'dev.app' } });
+    const r = await call('swipe_screen', { direction: 'down', until: { text: 'Nowhere' } });
+    expect(r.text).toContain(
+      'NOT_FOUND: text="Nowhere" not found: swipe 1 closed the sheet that was open over the app ("Choice 1"), and no more were sent',
+    );
+    expect(d.strokes).toBe(1);
+    // what the stroke uncovered is found all the same
+    d.sheet = 'half';
+    const found = await call('swipe_screen', { direction: 'down', until: { text: 'Row 2' } });
+    expect(found.text).toMatch(/found .*"Row 2" .* after 1 swipes/);
+    d.sheet = 'half';
+    d.strokes = 0;
+    const up = await call('swipe_screen', { direction: 'up', until: { text: 'Nowhere' } });
+    expect(up.text).toContain('the list did not move');
+    expect(d.strokes).toBeGreaterThan(1);
   });
 
   it('says of a place beside the row that scrolls that nothing there does, and where the row is', async () => {
