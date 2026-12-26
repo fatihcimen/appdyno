@@ -90,6 +90,12 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       setTimeout(() => res.end(' tail\n\ndata: three\n\n'), 200);
       return;
     }
+    // U+2028 and U+0085, which end no line of a stream
+    if (req.url === '/marks') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end('data: {"said":"one\u2028two\u0085three"}\r\ndata: four\rdata: five\n\n');
+      return;
+    }
     if (req.url === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       res.end('data: {"plan":"free"}\n\n');
@@ -255,6 +261,20 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     const detail = await folderDetail(h, 0);
     expect(detail?.messages?.map((m) => m.text?.slice(0, 5))).toEqual(['one', 'xxxxx', 'three']);
     expect(lacking(stream, detail, 'response')).toBe('1 of its 3 messages were kept in part');
+  });
+
+  it("keeps all of an event's line, whatever its text holds that is a line's end elsewhere", async () => {
+    rmSync(join(dir, 'log.jsonl'), { force: true });
+    writeFileSync(join(dir, 'control.json'), JSON.stringify({ bodies: true, rules: [] }));
+    await promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/marks`], {
+      env: { ...process.env, APPDYNO_NET_DIR: dir },
+      timeout: 30_000,
+    });
+    const h = { via: 'probe' as const, dir, log: join(dir, 'log.jsonl') };
+    const detail = await folderDetail(h, 0);
+    expect(detail?.messages?.map((m) => m.text)).toEqual([
+      '{"said":"one\u2028two\u0085three"}\nfour\nfive',
+    ]);
   });
 
   it('holds a request longer where a person asks, and lets it go at its new time, no sooner', async () => {

@@ -145,7 +145,9 @@ static NSRange blankLine(NSData *data) {
 static void eventIn(NSData *lines, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
   NSString *name = nil;
   NSMutableArray<NSString *> *data = [NSMutableArray array];
-  for (NSString *line in [textOf(lines) ?: @"" componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+  // these alone end a line of it: a text may hold others, as U+2028
+  NSString *block = [[textOf(lines) ?: @"" stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"] stringByReplacingOccurrencesOfString:@"\r" withString:@"\n"];
+  for (NSString *line in [block componentsSeparatedByString:@"\n"]) {
     NSRange colon = [line rangeOfString:@":"];
     NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
     NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
