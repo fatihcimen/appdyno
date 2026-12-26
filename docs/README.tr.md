@@ -43,7 +43,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 | sayfa                                           | içindekiler                                                            |
 | ----------------------------------------------- | ---------------------------------------------------------------------- |
-| [Araçlar](reference/tools.tr.md)                | her araç, girdileri ve her platformun neyi yapabildiği                 |
+| [Araçlar](reference/tools.tr.md)                | tek ekranda 28 araç, sonra her biri girdileriyle                       |
 | [Komut satırı](reference/cli.tr.md)             | her komut, sunucunun seçenekleri ve değişkenleri                       |
 | [Flow dosyaları](reference/flow-files.tr.md)    | bir `.flow`'un her adımı, seçeneği ve denetimi                         |
 | [Bir flow'un ağı](reference/flow-network.tr.md) | sahte yanıt kuralları, kayıtlar, senaryolar ve hatalar                 |

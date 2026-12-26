@@ -21,6 +21,13 @@ Homebrew kullanmıyorsanız `Appdyno-<version>-arm64.dmg` dosyasını [sürümle
 
 Uygulama bir yapay zekâ istemcisi olmadan da çalışır. Hub'daki karşılama aynı adımlardan geçirir; Yardım → Hoş geldiniz onu yeniden gösterir.
 
+<p>
+  <img src="../images/window.tr.webp" width="40.8%" alt="Bir iPhone simulator'ının kendi penceresi, açık görünümüyle; az önce gönderdiği push ana ekranda: Order 42 shipped, Arriving today">
+  <img src="../images/window-push.tr.webp" width="58.2%" alt="Bir iPhone simulator'ının kendi penceresi, koyu görünümüyle, içinde bir test uygulaması; yanında Gönder paneli Bildirim'de: uygulama, Uyarı türü ve ne olduğu, simulator'ın yalnızca Apple'ın sunucularından aldığı türler, doldurulmuş başlık, metin ve veri">
+</p>
+
+<p align="center"><sub>Bir cihazın kendi penceresi, açık ve koyu görünümüyle. Gönder paneli, bir ajanın yaptığı gibi <code>send_push</code> ile push gönderir; bu cihazın kabul ettiği türlerle.</sub></p>
+
 ## Telefon bağlayın
 
 Kenar çubuğunun üstündeki + menüsünü açın ve Telefon Bağla'yı seçin. USB hata ayıklama ya da Güven adımlarını, telefonun kendi söylediğine göre tek tek gösterir ve yalnızca bu telefonun gerektirdiğini sorar.

@@ -580,6 +580,11 @@ Not read: Android's DataStore files and encrypted preferences, which the answer 
 
 ## What asks the person first
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/approval.dark.svg">
+  <img src="../images/approval.svg" alt="An AI agent asks to clear an app's data. appdyno stops, as this loses data, and asks the person in the client's own prompt, naming the app, the device and what is lost. The person says yes, and only then does appdyno clear the data and answer the agent. On a no, or no answer, nothing is done">
+</picture>
+
 These lose what a person may want, so each waits for the person's yes:
 
 - `manage_app uninstall`: the app and all it keeps on the device
@@ -755,6 +760,10 @@ On Linux appdyno drives Android alone, and what only a Mac does is refused `UNSU
 `list_devices` lists the Android devices and ends with the iOS line, once. A question for the person that only the window could ask, where the client cannot, is refused as on a Mac with no screen. The other tools take an Android device as they do on a Mac. The `openssl` on the PATH makes the CA of appdyno's network proxy and names a CA `set_device certificate` puts on an emulator, as `zip` packs `appdyno test share --zip`: a host with none is refused `UNSUPPORTED`, with `install openssl`.
 
 ## Push notifications
+
+![A real run: an MCP client lists the links a test app opens on an iPhone simulator in the hub, opens its deep link, sends it a push its own code shows, then another one onto the home screen, with each call's real time and first line of answer below](../images/push-and-link.webp)
+
+<p align="center"><sub>A real run on a simulator, through MCP, with the times it took on a busy Mac.</sub></p>
 
 `send_push` sends one to the app, by `type`, from fields (`title`, `body`, `image`, `data`) or from `payload`, the platform's own JSON: APNs' on iOS, an FCM message on Android. Given both, it refuses. A push is always the app's own: nothing shows a notification under any name but the app's, and where the app cannot be given one, `send_push` refuses, saying what it needs.
 
