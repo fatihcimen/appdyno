@@ -625,13 +625,8 @@ describe('the hub', () => {
     await vi.waitFor(() => expect(lastList(win.told)).toBeDefined());
     const choices = async (kind: string) => {
       win.say({ op: 'hub', action: 'choices', kind });
-      const told = await vi.waitFor(() =>
-        must(
-          win.told.findLast((m) => m.choices),
-          'its choices',
-        ),
-      );
-      return (told.choices as Record<string, unknown>)[kind];
+      const all = await vi.waitFor(() => must(win.told.findLast((m) => m.choices)?.choices, kind));
+      return (all as Record<string, unknown>)[kind];
     };
     return { ...win, done, choices };
   }
