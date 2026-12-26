@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -76,7 +77,7 @@ describe('runs that are already there', () => {
     };
     await flowsFor(context()).test({ files: flows, devices: [], artifacts, log });
     expect(noted).toEqual(['b true', 'c true']);
-    expect(readWhose(artifacts).own).toBe(true);
+    expect(readWhose(artifacts)).toMatchObject({ own: true, from: realpathSync(process.cwd()) });
     const state = readFileSync(join(dir, 'state', 'runs.json'), 'utf8');
     expect(JSON.parse(state)).toHaveLength(1);
   });

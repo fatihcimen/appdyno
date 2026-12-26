@@ -16,7 +16,7 @@ import {
 import { must, onMac } from '@appdyno/core';
 import { ToolError } from '../tool.js';
 import { REPRO_FLOW, sharedFlow } from './repro-flow.js';
-import { isOwnRun, noteRun } from './own-runs.js';
+import { noteRun, ownRun } from './own-runs.js';
 import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
@@ -33,8 +33,11 @@ const WRITTEN = [
 /** The record of the run a folder holds. */
 export const readRun = (dir: string): RunRecord => readWhose(dir).record;
 
-/** The record of the run a folder holds, and whether this Mac made it: of one read, as the file may change between two. */
-export function readWhose(dir: string): { record: RunRecord; own: boolean } {
+/**
+ * The record of the run a folder holds, whether this Mac made it, and then the folder it was started in, which only this
+ * Mac's own note says: of one read, as the file may change between two.
+ */
+export function readWhose(dir: string): { record: RunRecord; own: boolean; from?: string } {
   const file = join(dir, 'run.json');
   if (!existsSync(file))
     throw new ToolError(`no run.json in ${dir}: it is not a test run's folder`, 'INVALID_ARGUMENT');
@@ -48,7 +51,8 @@ export function readWhose(dir: string): { record: RunRecord; own: boolean } {
   // a run stopped midway leaves the video of its last file, which its record never named: they are counted as they are
   const videos = filesUnder(dir).filter((f) => kindOf(f) === 'videos').length;
   const record = { ...read.data, contents: { ...read.data.contents, videos } };
-  return { record, own: isOwnRun(text) };
+  const made = ownRun(text);
+  return { record, own: made !== undefined, ...(made?.from !== undefined && { from: made.from }) };
 }
 
 /**
@@ -139,7 +143,9 @@ export function mergeRuns(
   // for the next run's --timings, which a job finds beside the merged report
   put(join(out, 'timings.json'), `${JSON.stringify(timingsOf(record), null, 1)}\n`);
   const { text, ...files } = writeRun(out, record, o);
-  if (read.every((x) => x.own)) noteRun(out, text);
+  // its lines keep the paths of the runs it is made of, which begin in one folder or in none that can be said
+  const [from, ...others] = new Set(read.map((x) => x.from));
+  if (read.every((x) => x.own)) noteRun(out, text, { from: others.length > 0 ? undefined : from });
   return { record, links, ...files };
 }
 

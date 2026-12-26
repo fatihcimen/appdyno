@@ -144,13 +144,14 @@ function refuseForeign(folder: string, flow: string, files: string[]) {
 }
 
 /**
- * A run's file again, on its device, by the command its page shows for it, read back as `rerunOf` wrote it. Each flag is
- * one that line holds and each path a whole one: a record may have come in anyone's copy, and a command started here
- * stands in the hub's folder, not in the one the run stood in.
+ * A run's file again, on its device, by the command its page shows for it, read back as `rerunOf` wrote it, and the
+ * folder it starts in, where that is not the hub's. Each flag is one that line holds. A path that is not a whole one
+ * begins in the folder the run was started in, which this Mac noted of its own runs: a record may have come in anyone's
+ * copy, and what it says of a folder is not asked.
  */
-function again(a: Asked) {
+function again(a: Asked): { words: string[]; from?: string } | undefined {
   if (!plain(a.folder) || typeof a.case !== 'number') return undefined;
-  const { record, own } = readWhose(a.folder);
+  const { record, own, from } = readWhose(a.folder);
   const c = record.cases[a.case];
   if (!c) throw new Error(`the run in ${a.folder} has no file ${String(a.case + 1)}`);
   const [tool, command, ...rest] = rerunWords(c.rerun) ?? [];
@@ -178,11 +179,18 @@ function again(a: Asked) {
     t.kind === 'option' && t.name === 'install' ? [t.value] : [],
   );
   const notWhole = [flow, ...values, ...builds].find((path) => !isAbsolute(path));
-  if (notWhole !== undefined)
+  if (notWhole !== undefined && from === undefined)
     throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
   const words = ['test', ...rest, '--artifacts', againIn(a.folder)];
-  refuseOwnCommands(flow, values);
-  if (own) return words;
+  const stands = from !== undefined && existsSync(from);
+  if (notWhole !== undefined && !stands)
+    throw new Error(`the run was started in ${String(from)}, which is gone`);
+  // not made shorter, as a run does not: what a `..` after a link leads to is the system's to say
+  const at = (path: string) => (isAbsolute(path) ? path : `${String(from)}/${path}`);
+  if (!isAbsolute(flow) && !existsSync(at(flow)))
+    throw new Error(`the run was started in ${String(from)}, and ${flow} is not there any more`);
+  refuseOwnCommands(at(flow), values.map(at));
+  if (own) return { words, ...(stands && { from }) };
   refuseForeign(a.folder, flow, [...values, ...builds]);
   // the window's list names a file on a device, and no more is run than a person chose there
   const inScenario = tokens.some((t) => t.kind === 'option' && t.name === 'scenarios');
@@ -194,7 +202,7 @@ function again(a: Asked) {
     throw new Error(
       `${FOREIGN}, and ${c.rerun} is not the file and device its list names, ${c.label} on ${c.device}: ${THERE}`,
     );
-  return words;
+  return { words };
 }
 
 /** What Wireless debugging shows, and nothing that would read as anything else. */
@@ -228,7 +236,7 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
           ...kinds('--without', a.without),
         ]
       : undefined,
-  again,
+  again: (a) => again(a)?.words,
   'pool-up': (a) => {
     const counts = [
       ...counted('--ios', a.ios, a.iosFrom),
@@ -343,8 +351,10 @@ export class HubRuns {
 
   start(name: string, asked: Asked, say: Say) {
     let words: string[] | undefined;
+    let from: string | undefined;
     try {
-      words = Object.hasOwn(HUB_RUNS, name) ? HUB_RUNS[name]?.(asked) : undefined;
+      if (name === 'again') ({ words, from } = again(asked) ?? {});
+      else words = Object.hasOwn(HUB_RUNS, name) ? HUB_RUNS[name]?.(asked) : undefined;
     } catch (e) {
       // what a run's folder holds says why its file cannot run again
       say({
@@ -359,7 +369,7 @@ export class HubRuns {
     if (this.runs.has(name)) return undefined;
     const child = spawn(must(this.self[0], 'the command'), [...this.self.slice(1), ...words], {
       env: { ...this.env, [HELD_BY_HUB]: '1' },
-      cwd: this.home,
+      cwd: from ?? this.home,
       // a group of its own: Ctrl-C at a terminal reaches all a command started, and so must Stop
       detached: true,
       // its stdin is held for as long as this process lives, for it to see this process die

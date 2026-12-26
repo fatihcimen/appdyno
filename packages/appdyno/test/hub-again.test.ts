@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mergeRuns, noteRun } from '@appdyno/ops';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HUB_RUNS } from '../src/hub-run.js';
+import { HUB_RUNS, HubRuns } from '../src/hub-run.js';
 import { projectIn, recordIn } from './run-folders.js';
 
 const FOREIGN = 'the run was not made on this Mac';
@@ -31,8 +31,24 @@ beforeEach(() => {
 
 const elsewhere = () => realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-hub-again-')));
 const again = (folder: string) => HUB_RUNS.again?.({ folder, case: 0 });
-/** Notes the record as the run that wrote it did. */
-const note = (folder: string) => noteRun(folder, readFileSync(join(folder, 'run.json'), 'utf8'));
+/** Notes the record as the run that wrote it did, started in `from`. */
+const note = (folder: string, from = tmpdir()) =>
+  noteRun(folder, readFileSync(join(folder, 'run.json'), 'utf8'), { from });
+/** What the hub starts for the folder's first file: its working folder and its words, or why it starts nothing. */
+const started = (folder: string) =>
+  new Promise<string>((done) => {
+    const says = 'process.stdout.write(JSON.stringify([process.cwd(), ...process.argv.slice(1)]))';
+    let said = '';
+    new HubRuns([process.execPath, '-e', says], process.env, tmpdir()).start(
+      'again',
+      { folder, case: 0 },
+      ({ run }) => {
+        const { text, line, code } = run as { text?: string; line?: string; code?: number };
+        said += text ?? line ?? '';
+        if (code !== undefined) done(said);
+      },
+    );
+  });
 /** Why the folder's first file does not run again; nothing where it does. */
 const why = (folder: string) => {
   try {
@@ -89,18 +105,21 @@ describe("a run's file again, of a record this Mac made", () => {
     const digest = createHash('sha256')
       .update(readFileSync(join(folder, 'run.json')))
       .digest('hex');
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual([digest]);
+    const noted = { sha256: digest, from: realpathSync(tmpdir()) };
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual([noted]);
     expect(statSync(file).mode & 0o777).toBe(0o600);
 
-    const others = Array.from({ length: 500 }, (_, i) => i.toString(16).padStart(64, '0'));
-    writeFileSync(file, JSON.stringify([...others.slice(0, 499), digest]));
+    const others = Array.from({ length: 500 }, (_, i) => ({
+      sha256: i.toString(16).padStart(64, '0'),
+    }));
+    writeFileSync(file, JSON.stringify([...others.slice(0, 499), noted]));
     expect(why(folder)).toBe('');
     writeFileSync(file, JSON.stringify(others));
     expect(why(folder)).toContain(FOREIGN);
     note(folder);
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual([digest, ...others.slice(0, 499)]);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual([noted, ...others.slice(0, 499)]);
 
-    for (const broken of ['', '{"0": 1}', `["${digest}"`, `[1, "${digest}"]`]) {
+    for (const broken of ['', '{"0": 1}', `["${digest}"]`, JSON.stringify([1, noted])]) {
       writeFileSync(file, broken);
       expect(why(folder), broken).toContain(FOREIGN);
     }
@@ -148,6 +167,90 @@ describe("a run's file again, of a record this Mac made", () => {
     } finally {
       writer.kill();
     }
+  });
+
+  describe('typed with a path from the folder it was started in', () => {
+    const typed = 'appdyno test apps/shop/flows/a.flow --device S --install out/Shop.app';
+    /** A monorepo, an app of it with a flow, and the record of a run started at its root. */
+    const mono = (line = typed) => {
+      const root = join(elsewhere(), 'mono');
+      const shop = join(root, 'apps', 'shop');
+      mkdirSync(join(shop, 'flows'), { recursive: true });
+      mkdirSync(join(shop, '.appdyno'));
+      writeFileSync(join(shop, 'flows', 'a.flow'), 'open\n');
+      writeFileSync(join(shop, 'ci.env'), 'KEY=value\n');
+      return { root, shop, folder: recordIn(root, [line]) };
+    };
+
+    it('runs from that folder, as it was typed', async () => {
+      const { root, folder } = mono();
+      // by a link to it too: the folder noted is the real one
+      const link = join(elsewhere(), 'link');
+      symlinkSync(root, link);
+      note(folder, link);
+      expect(JSON.parse(await started(folder))).toEqual([
+        root,
+        ...typed.split(' ').slice(1),
+        '--artifacts',
+        join(root, 'appdyno-again'),
+      ]);
+      const up = mono('appdyno test ../shop/flows/a.flow --env-file ../shop/ci.env');
+      note(up.folder, join(up.shop, '..', 'shop'));
+      expect(JSON.parse(await started(up.folder))).toContain('../shop/ci.env');
+    });
+
+    it('is refused where that folder is gone, or the flow is not in it any more', async () => {
+      const { root, folder } = mono();
+      note(folder, root);
+      rmSync(join(root, 'apps'), { recursive: true });
+      expect(await started(folder)).toBe(
+        `again: the run was started in ${root}, and apps/shop/flows/a.flow is not there any more`,
+      );
+      const far = join(elsewhere(), 'report');
+      mkdirSync(far);
+      writeFileSync(join(far, 'run.json'), readFileSync(join(folder, 'run.json')));
+      rmSync(root, { recursive: true });
+      expect(await started(far)).toBe(`again: the run was started in ${root}, which is gone`);
+      // a line of whole paths needs no folder, as before
+      const whole = own();
+      const gone = elsewhere();
+      note(whole.folder, gone);
+      rmSync(gone, { recursive: true });
+      expect(JSON.parse(await started(whole.folder))).toContain(whole.flow);
+    });
+
+    it('keeps the rules of a line of whole paths', async () => {
+      const { root, shop, folder } = mono();
+      note(folder, root);
+      writeFileSync(join(shop, '.appdyno', 'test.json'), '{"prepare": {"user": ["true"]}}');
+      expect(await started(folder)).toContain("may name commands of the project's own");
+      const valued = mono('appdyno test apps/shop/flows/a.flow --env-file keys.env');
+      writeFileSync(join(valued.root, 'keys.env'), 'KEY=value\n');
+      note(valued.folder, valued.root);
+      expect(await started(valued.folder)).toContain('is outside the project of');
+    });
+
+    it("is refused of another Mac's record, whatever that says of its folder", async () => {
+      const { root, folder } = mono();
+      const file = join(folder, 'run.json');
+      const record = JSON.parse(readFileSync(file, 'utf8')) as object;
+      writeFileSync(file, JSON.stringify({ ...record, from: root, cwd: root }));
+      expect(await started(folder)).toContain('by a path from the folder it ran in');
+    });
+
+    it('runs from a merged record where its runs were started in one folder', async () => {
+      const [one, two] = [mono(), mono()];
+      const second = recordIn(join(one.root, 'second'), [typed], { label: 'b.flow' });
+      note(one.folder, one.root);
+      note(second, one.root);
+      const merged = join(elsewhere(), 'whole');
+      mergeRuns([one.folder, second], merged);
+      expect((JSON.parse(await started(merged)) as string[])[0]).toBe(one.root);
+      // of two folders nothing says which its files are from
+      note(second, two.root);
+      mergeRuns([one.folder, second], merged);
+      expect(await started(merged)).toContain('by a path from the folder it ran in');
+    });
   });
 
   it('is of a merged record where each run merged was made here', () => {
