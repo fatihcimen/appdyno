@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android a tile drawn with Compose in a scrolling list of views is taken for what is seen of it, no longer for its whole box. Half scrolled out, a tile lay over the filters above the list by its numbers: the filters' words were left out of the read as covered, a touch on the tile went to its middle, which was on the bar above, and prices the list had cut off were still listed.
 - A carousel that turns by itself no longer changes the refs of the cards around it. Cards that name nothing were told apart by the nearest text, which on a shop's home was the carousel's own "7/11": it told none of them apart, a ref read a moment before was refused as stale, and the next answer listed 14 elements as changed. A figure now names an element only where none of its likes stands with it, as a price does on its own card.
 - On Android, a read leaves out what lies under a page kept over the app's screen where that page draws something of its own there, as a picture or a button. Its rows and buttons were listed with the page's, and a tap on one landed on the page with no word of it. What rows drawn over it and the keyboard hide between them is left out too.
 - On Android, `type_text` types into a field that says it has no focus while it has it, as a Compose search field with a tap of its own does, in any letters and with `replace`. It was refused with `NO_FOCUS` after five seconds, and with no field named only plain ASCII went in. The refusal now says to give the field's ref.

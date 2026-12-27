@@ -65,6 +65,7 @@ private val LINKED = mapOf(
     "covered_coach" to CoveredActivity::class.java,
     "covered_toolbar" to CoveredActivity::class.java,
     "covered_page" to CoveredActivity::class.java,
+    "cut_tiles" to CutTilesActivity::class.java,
     "moves_on" to MovesOnActivity::class.java,
     "layouts" to LayoutsActivity::class.java,
     "tap_field" to TapFieldActivity::class.java,
