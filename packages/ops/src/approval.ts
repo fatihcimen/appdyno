@@ -87,6 +87,10 @@ export const ASKED = {
     `Trust the CA certificate ${who} (SHA-256 ${sha256}, valid ${valid})`,
     'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back',
   ],
+  connect: (ca: string) => [
+    `Send all of its traffic through this Mac, and install the certificate ${ca}`,
+    'While they are there, what every app on it sends can be read and changed on this Mac, HTTPS too; both are taken off when the capture stops or the session ends',
+  ],
 } satisfies Record<string, (...values: string[]) => [string, string]>;
 
 /** What loses data only on some devices, and on which: a driver says so of its own. */
@@ -249,6 +253,13 @@ export async function approveCertificate(
     'no flag allows it ahead: a person trusts a CA on the device by hand, or says yes where appdyno can ask them',
   );
 }
+
+/**
+ * A phone whose Settings this tool walks to send its traffic through appdyno's proxy, and to trust the proxy's CA: one
+ * yes for both, for one capture, asked before anything of the phone is looked at. No flag allows it ahead.
+ */
+export const approveConnect = (s: Session, name: string, ca: string) =>
+  askPerson(s, name, ASKED.connect(ca), 'no flag allows it ahead');
 
 /**
  * An expression a debugger evaluates runs in the app, with all the app may do, as a breakpoint's condition does. Asked of

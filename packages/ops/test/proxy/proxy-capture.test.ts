@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync 
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, type DeviceProvider } from '@appdyno/core';
+import { caProfile, macName, must, PROFILE_TYPE, type DeviceProvider } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -309,12 +309,13 @@ describe("capture_network by appdyno's proxy", () => {
     expect(first.text).toContain(`which a person installs once from ${url} `);
     const held = must(captures.read(device.serial)?.handle, 'the handle');
     expect(String(held.ca).startsWith(keptCaHome(device.serial))).toBe(true);
-    const pem = readFileSync(String(held.ca), 'utf8');
+    // as an iPhone installs it, named for this Mac
+    const profile = caProfile(readFileSync(String(held.ca), 'utf8'), await macName());
     for (const path of ['/appdyno-ca.crt', url])
       expect(await fetched(port, path), path).toEqual({
         status: 200,
-        type: 'application/x-x509-ca-cert',
-        body: pem,
+        type: PROFILE_TYPE,
+        body: profile,
       });
     // the steps a person takes there, by that address
     expect(await refused(call('set_device', { name: 'certificate', value: 'appdyno' }))).toBe(
@@ -326,7 +327,7 @@ describe("capture_network by appdyno's proxy", () => {
     const second = await call('capture_network', { action: 'start', via: 'proxy' });
     expect(portOf(second.text)).toBe(port);
     expect(captures.read(device.serial)?.handle?.caName).toBe(held.caName);
-    expect((await fetched(port, '/appdyno-ca.crt')).body).toBe(pem);
+    expect((await fetched(port, '/appdyno-ca.crt')).body).toBe(profile);
     await call('capture_network', { action: 'stop' });
     ctx.close();
   });

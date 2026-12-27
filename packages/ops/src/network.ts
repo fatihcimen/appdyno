@@ -19,26 +19,23 @@ import {
 } from './network-answer.js';
 import {
   captures,
-  endCapture,
   readCapture,
   setKept,
   startOwn,
   BY_APP,
-  endedInTime,
   inServer,
-  readToEnd,
   takesRules,
   VIA,
   type Capture,
 } from './network-capture.js';
+import { endCapture, endedInTime, readToEnd } from './network-end.js';
 import { checked } from './network-check.js';
 import { captureDetail } from './network-detail.js';
 import { mustHave, narrowed, readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
-import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
-import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
-import { pairedNow } from './network-pair.js';
+import { ownProxyStarted } from './network-own.js';
+import { ownProxyPath, proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { sendAgain } from './network-send.js';
@@ -59,8 +56,6 @@ import {
   type ToolResult,
 } from './tool.js';
 
-const SEES_PROXY =
-  'a proxy you run, for the apps that keep the system proxy: HTTPS by its host unless the proxy decrypts it with its own CA on the device (none installed here); bodies only in its export. Not pinned apps';
 /** How a start takes appdyno's own proxy, which a model names as it would a host. */
 const OWN_PROXY = "leave proxy out for appdyno's own";
 /** The actions that take `strict`: each starts the probe's capture, or changes what it does. */
@@ -98,28 +93,7 @@ async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
   const was = await proxyNow(s).catch((e: unknown) =>
     e instanceof Error ? e : new Error(String(e)),
   );
-  // appdyno's own is said only where a start would run it
-  const refusal = await ownProxyRefusal(s, ctx.policy, was);
-  const ours = !refusal;
-  const paired = was instanceof Error ? pairedNow(s.device.serial) : undefined;
-  const proxy: NetworkPath =
-    typeof was === 'string'
-      ? { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${ours ? ` ${SEES_OWN}` : ''}` }
-      : ours
-        ? {
-            via: 'proxy',
-            sees: paired
-              ? `${SEES_OWN}, from the iPhone at ${paired.client}, paired in the Mac app on ${hostPort(paired.address, paired.port)}`
-              : `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
-          }
-        : // a device a person points by hand: the server's flags that let appdyno's own run for it, as a start says
-          {
-            via: 'proxy',
-            refused:
-              refusal.message === was.message && refusal.hint
-                ? `${was.message}; ${refusal.hint}`
-                : was.message,
-          };
+  const proxy: NetworkPath = await ownProxyPath(s, ctx.policy, was);
   return [proxy, ...own];
 }
 
@@ -364,7 +338,7 @@ export function networkOps(ctx: ServerContext) {
           if (via === 'proxy') {
             const was = await proxyNow(s);
             if (proxy === undefined && (was === 'none' || was instanceof Error)) {
-              const { capture, paired } = await startOwnProxyCapture(
+              const { capture, ...reached } = await startOwnProxyCapture(
                 s,
                 ctx.policy,
                 bodies === true,
@@ -375,13 +349,12 @@ export function networkOps(ctx: ServerContext) {
                   ? target
                   : undefined;
               return told(
-                ownProxyStarted(
-                  capture,
-                  was instanceof Error,
-                  ctx.policy.proxyAddress,
+                ownProxyStarted(capture, {
+                  byPerson: was instanceof Error,
+                  address: ctx.policy.proxyAddress,
                   running,
-                  paired,
-                ),
+                  ...reached,
+                }),
               );
             }
             if (was instanceof Error) throw was;

@@ -1,8 +1,15 @@
-import { reportProgress } from '@appdyno/core';
+import { reportProgress, type NetworkPath } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { byNow, captures, type Capture } from './network-capture.js';
-import { ownProxy, startOwnProxy } from './network-own.js';
-import { PAIR_HINT, pairedNow } from './network-pair.js';
+import type { Capture } from './network-capture.js';
+import {
+  begun,
+  connectPhone,
+  connectRefusal,
+  connects,
+  type Connected,
+} from './network-connect.js';
+import { hostPort, ownProxy, SEES_OWN, startOwnProxy } from './network-own.js';
+import { PAIR_HINT, pairedNow, type Paired } from './network-pair.js';
 import type { Policy } from './policy.js';
 import { notCaptured } from './runner-only.js';
 import type { Session } from './session.js';
@@ -30,8 +37,39 @@ export async function ownProxyRefusal(s: Session, policy: Policy, was: string | 
   if (cannot)
     return new ToolError(`${cannot}; the probe sees a simulator's app: via probe`, 'UNSUPPORTED');
   if (was instanceof Error && !policy.proxyAddress && !pairedNow(s.device.serial))
-    return new ToolError(was.message, 'UNSUPPORTED', PAIR_HINT);
+    return connects(s)
+      ? connectRefusal(s, policy)
+      : new ToolError(was.message, 'UNSUPPORTED', PAIR_HINT);
   return undefined;
+}
+
+/** What a proxy a person runs sees. */
+export const SEES_PROXY =
+  'a proxy you run, for the apps that keep the system proxy: HTTPS by its host unless the proxy decrypts it with its own CA on the device (none installed here); bodies only in its export. Not pinned apps';
+
+/** What appdyno's proxy, or one a person runs, sees on this device, or why it cannot run for it. */
+export async function ownProxyPath(
+  s: Session,
+  policy: Policy,
+  was: string | Error,
+): Promise<NetworkPath> {
+  // appdyno's own is said only where a start would run it
+  const refusal = await ownProxyRefusal(s, policy, was);
+  if (typeof was === 'string')
+    return { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${refusal ? '' : ` ${SEES_OWN}`}` };
+  if (refusal)
+    return {
+      via: 'proxy',
+      // a device a person points by hand: what lets appdyno's own run for it, as a start says
+      refused: refusal.hint ? `${refusal.message}; ${refusal.hint}` : refusal.message,
+    };
+  const paired = pairedNow(s.device.serial);
+  const from = paired
+    ? `, from the iPhone at ${paired.client}, paired in the Mac app on ${hostPort(paired.address, paired.port)}`
+    : policy.proxyAddress
+      ? `, on ${policy.proxyAddress}, where a person points this device's Wi-Fi`
+      : "; start sets this phone's Wi-Fi proxy in its Settings once a person says yes, and stop puts it back";
+  return { via: 'proxy', sees: `${SEES_OWN}${from}` };
 }
 
 /**
@@ -45,12 +83,14 @@ export async function startOwnProxyCapture(
   policy: Policy,
   bodies: boolean,
   was: string | Error,
-) {
+): Promise<{ capture: Capture; paired?: Paired | undefined; connected?: Connected }> {
   const refused = await ownProxyRefusal(s, policy, was);
   if (refused) throw refused;
   reportProgress("starting appdyno's proxy");
   // the Mac app's gate listens for a paired iPhone: this proxy, on the loopback alone, is where it passes it on
   const paired = was instanceof Error ? pairedNow(s.device.serial) : undefined;
+  if (was instanceof Error && !paired && !policy.proxyAddress)
+    return connectPhone(s, policy, bodies, () => startOwnProxyCapture(s, policy, bodies, was));
   const handle = await startOwnProxy({
     bodies,
     ...(paired
@@ -68,15 +108,5 @@ export async function startOwnProxyCapture(
     await ownProxy.stop(handle);
     throw e;
   }
-  const capture: Capture = {
-    via: 'proxy',
-    since: Date.now(),
-    handle,
-    proxy,
-    ...(bodies && { bodies }),
-    owner: s.owner,
-    by: byNow(),
-  };
-  captures.write(s.device.serial, capture);
-  return { capture, paired };
+  return { capture: begun(s, handle, bodies), paired };
 }

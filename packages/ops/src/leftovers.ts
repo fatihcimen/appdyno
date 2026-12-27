@@ -5,7 +5,9 @@ import { dropFlightFolder } from './timeline/flight.js';
 import { flowRecordings } from './flow/shared.js';
 import { keptPrefs, prefsBack, prefsHeld } from './data-prefs.js';
 import { takeOutMedia } from './media.js';
-import { captures, capturingApp, endCapture } from './network-capture.js';
+import { captures, capturingApp } from './network-capture.js';
+import { endPairing, pairingHeld } from './network-connect.js';
+import { endCapture } from './network-end.js';
 import { endRecording, filming } from './record.js';
 import { reportFor } from './report.js';
 import { openReports } from './report-state.js';
@@ -87,6 +89,16 @@ const LEFTOVERS: Leftover[] = [
       held: (s) => captures.read(s.device.serial),
       end: (_, s) => endCapture(s),
       done: 'network capture stopped',
+    },
+  },
+  // after the capture, whose stop ends it too: one no phone came to, or none that a capture started for
+  {
+    name: 'phone pairing',
+    ends: {
+      held: (s) => (pairingHeld(s) ? { owner: s.owner } : undefined),
+      end: (_, s) => Promise.resolve(endPairing(s)),
+      done: "the phone's pairing with appdyno's proxy ended",
+      inProcess: true,
     },
   },
   // after the capture, whose stop lets its own probe go: one left running, as a command line's, keeps its probe

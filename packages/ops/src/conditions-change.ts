@@ -292,11 +292,19 @@ export async function putBack(
   return undefined;
 }
 
-/** Puts back one condition, if this tool changed it and no other live process did. */
-export async function restoreCondition(s: Session, name: Exclude<Kept, typeof LOCATION>) {
+/**
+ * Puts back one condition, if this tool changed it and no other live process did, but `of`: whose capture the caller
+ * ends, and the change with it.
+ */
+export async function restoreCondition(
+  s: Session,
+  name: Exclude<Kept, typeof LOCATION>,
+  of?: Owner,
+) {
   await s.conditions.run(async () => {
     const c = conditions.read(s.device.serial)?.[name];
-    if (!c || heldElsewhere(c.owner)) return;
+    const theirs = of && c?.owner?.pid === of.pid && c.owner.started === of.started;
+    if (!c || (heldElsewhere(c.owner) && !theirs)) return;
     await putBack(s, name, c);
   });
 }

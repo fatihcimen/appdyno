@@ -14,6 +14,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { approveCertificate } from './approval.js';
 import { conditions, keep } from './conditions-kept.js';
 import { captures, proxyCa } from './network-capture.js';
+import { tellConnecting } from './network-pair.js';
 import { fileInside } from './network-rules.js';
 import { checkInSettings, checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
@@ -123,6 +124,10 @@ function captureCa(serial: string) {
 
 /** The CA each session waits for a passcode to go on putting there, which a person said yes to already. */
 const agreed = new WeakMap<Session, string>();
+/** The CA of the capture each session runs for a phone, which the yes to that capture covers until it is over. */
+const covered = new WeakMap<Session, string>();
+export const agreeTo = (s: Session, sha256: string | undefined) =>
+  sha256 ? covered.set(s, sha256) : covered.delete(s);
 
 /** Puts the CA on the device, written down first so that a crash cannot lose it; asked of the person each time. */
 async function trust(policy: Policy, s: Session, value: string) {
@@ -155,16 +160,20 @@ async function trust(policy: Policy, s: Session, value: string) {
     return reply(t, { done: t, value: ca.sha256 });
   }
   // a call that stopped at the passcode was said yes to, and this one goes on from there
-  const again = held !== undefined && agreed.get(s) === ca.sha256;
+  const again = covered.get(s) === ca.sha256 || (held !== undefined && agreed.get(s) === ca.sha256);
   agreed.delete(s);
   if (!again) await approveCertificate(policy, s, ca);
-  const said = await putOn(s, certs, ca, { file, url });
+  const said = await putOn(s, certs, ca, { file, ...(url && { url }) });
+  if (covered.has(s)) tellConnecting(serial, { installed: true, trusted: true });
   s.acted();
   // the probe's own capture reads its app with none: this one is for what goes beside it, as a web view's requests
   const byProbe = value === 'appdyno' && captures.read(serial)?.via === 'probe';
-  const t = [`certificate: ${about} is trusted`, said, !byProbe && PROBE_INSTEAD, whenBack(s)]
-    .filter(Boolean)
-    .join('; ');
+  // on a phone the capture's own CA goes with the capture
+  const last =
+    value === 'appdyno' && certs.inSettings
+      ? ['taken off as the capture stops, or this session ends']
+      : [!byProbe && PROBE_INSTEAD, whenBack(s)];
+  const t = [`certificate: ${about} is trusted`, said, ...last].filter(Boolean).join('; ');
   return reply(t, { done: t, value: ca.sha256, changed: { [CERTIFICATE]: ca.sha256 } });
 }
 
@@ -210,11 +219,12 @@ async function putOn(
       s.personNeeded?.('a passcode');
       throw e;
     }
-    // whatever of it went on comes off, and nothing stays written down that the answer did not say
-    await restoreCondition(s, CERTIFICATE).catch(() => undefined);
-    // another page than the one this tool knows: the caller has eyes and hands of its own there
+    // another page than the one this tool knows: the caller has eyes and hands of its own there. What they put on stays
+    // written down, and so comes off at the end as this tool's own does
     if (certs.steps && e instanceof DeviceError && e.code === 'UNSUPPORTED' && !e.hint)
       throw new ToolError(e.message, e.code, byOwnHands(certs.steps(from.file, from.url)));
+    // whatever of it went on comes off, and nothing stays written down that the answer did not say
+    await restoreCondition(s, CERTIFICATE).catch(() => undefined);
     throw e;
   }
 }
@@ -232,6 +242,8 @@ export async function certificateOp(policy: Policy, s: Session, value: string | 
   if (value === 'none') {
     if (held) await restoreCondition(s, CERTIFICATE);
     agreed.delete(s);
+    if (covered.has(s))
+      tellConnecting(s.device.serial, { installed: !!heldCa(s.device.serial), trusted: false });
     const t = held
       ? heldCa(s.device.serial)
         ? `certificate: ${held.who} is still trusted: another process holds it, or the device kept it`

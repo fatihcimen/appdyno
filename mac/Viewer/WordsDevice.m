@@ -224,6 +224,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Let appdyno put %@ in %@?", "appdyno, %1$@ öğesini %2$@ diline alsın mı?"},
     {"Let appdyno act on %@?", "appdyno, %@ üzerinde işlem yapsın mı?"},
     {"Trust the CA certificate %@ (SHA-256 %@, valid %@)?", "%1$@ CA sertifikasına güvenilsin mi (SHA-256 %2$@, geçerlilik %3$@)?"},
+    {"Send all of its traffic through this Mac, and install the certificate %@?", "Tüm trafiği bu Mac üzerinden geçirilsin ve %@ sertifikası kurulsun mu?"},
+    {"While they are there, what every app on it sends can be read and changed on this Mac, HTTPS too; both are taken off when the capture stops or the session ends.", "Bunlar oradayken üzerindeki her uygulamanın gönderdiği, HTTPS dahil, bu Mac'te okunabilir ve değiştirilebilir; yakalama durunca ya da oturum bitince ikisi de kaldırılır."},
     {"The app and all it keeps there are lost for good.", "Uygulama ve orada tuttuğu her şey kalıcı olarak gider."},
     {"All it keeps there is lost for good.", "Orada tuttuğu her şey kalıcı olarak gider."},
     {"All it keeps there now is lost for good.", "Şu an orada tuttuğu her şey kalıcı olarak gider."},

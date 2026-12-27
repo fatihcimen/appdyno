@@ -118,7 +118,7 @@ describe("set_device certificate through a phone's Settings", () => {
     expect(p.asked).toHaveLength(2);
   });
 
-  it('says the steps where Settings shows another page than the one known, and takes back what went on', async () => {
+  it('says the steps where Settings shows another page than the one known, and takes back what other hands put on', async () => {
     const p = await onPhone({
       fails: () => new DeviceError('UNSUPPORTED', 'Settings shows no profile: its page has VPN'),
     });
@@ -128,7 +128,10 @@ describe("set_device certificate through a phone's Settings", () => {
     expect(r.hint).toMatch(
       /^take these steps on the device with your own tools, or ask_person shows a person them: open .*ca\.pem on it, and trust it in Settings$/,
     );
-    expect(p.done).toEqual(['add', 'remove']);
+    // the caller's own hands install it: it stays written down, and comes off as this tool's own does
+    p.held.set(sha256, true);
+    await p.cert('none');
+    expect([p.done, p.held.size]).toEqual([['add', 'remove'], 0]);
     expect(conditions.read(p.device.serial)).toBeUndefined();
   });
 

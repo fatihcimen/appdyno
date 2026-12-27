@@ -94,26 +94,34 @@ export const closeOwnProxy = (h: NetworkHandle) => running.get(String(h.dir))?.c
  */
 export function ownProxyStarted(
   c: { handle?: NetworkHandle | undefined },
-  byPerson: boolean,
-  address: string | undefined,
-  running?: string,
-  paired?: { client: string; address: string; port: number },
+  o: {
+    byPerson: boolean;
+    address?: string | undefined;
+    running?: string | undefined;
+    paired?: { client: string; address: string; port: number } | undefined;
+    connected?: { network: string; proxy: string; was: string } | undefined;
+  },
 ) {
   const h = c.handle ?? {};
   const port = String(h.port);
-  const there = address && hostPort(address, port);
-  const where = paired
-    ? `appdyno's proxy takes the iPhone at ${paired.client} on ${hostPort(paired.address, paired.port)}, as the Mac app paired it, where its Wi-Fi proxy is set`
-    : byPerson
-      ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot; the port stays for this server's life`
-      : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
-  const trusted = paired
-    ? `the CA appdyno keeps for it, ${String(h.caName)}, which its QR installs`
-    : typeof h.caUrl === 'string'
-      ? `the CA appdyno keeps for this device, ${String(h.caName)}, which a person installs once from ${h.caUrl} (set_device certificate appdyno says how)`
-      : `the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how`;
+  const { paired, connected } = o;
+  const there = o.address && hostPort(o.address, port);
+  const where = connected
+    ? `this phone's Wi-Fi proxy on ${connected.network} is ${connected.proxy}, ${connected.was} before, put back at stop`
+    : paired
+      ? `appdyno's proxy takes the iPhone at ${paired.client} on ${hostPort(paired.address, paired.port)}, as the Mac app paired it, where its Wi-Fi proxy is set`
+      : o.byPerson
+        ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot; the port stays for this server's life`
+        : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
+  const trusted = connected
+    ? `the CA appdyno keeps for it, ${String(h.caName)}, which set_device certificate appdyno puts on the phone by the same yes`
+    : paired
+      ? `the CA appdyno keeps for it, ${String(h.caName)}, which its QR installs`
+      : typeof h.caUrl === 'string'
+        ? `the CA appdyno keeps for this device, ${String(h.caName)}, which a person installs once from ${h.caUrl} (set_device certificate appdyno says how)`
+        : `the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how`;
   // a client keeps a connection open to a host for its next requests, which go on to the host, not through the proxy
-  const before = running ? `. Restart ${running}: its open connections skip the proxy` : '';
+  const before = o.running ? `. Restart ${o.running}: its open connections skip the proxy` : '';
   return `${where}. HTTPS is read whole where the app trusts ${trusted}; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time${before}`;
 }
 

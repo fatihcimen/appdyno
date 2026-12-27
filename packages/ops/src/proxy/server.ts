@@ -295,8 +295,9 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const ca = o.caHome ? await keptCa(o.caHome, await macName()) : await sessionCa(o.dir);
   const http = createServer({ keepAlive: true });
   const p = new ProxyState(folder, ca, http, o);
-  // a paired iPhone installs it as a profile named for this Mac
-  const profile = o.gate && caProfile(readFileSync(ca.certFile, 'utf8'), await macName());
+  // an iPhone, whose CA is kept, installs it as a profile named for this Mac
+  const profile =
+    (o.gate ?? o.caHome) && caProfile(readFileSync(ca.certFile, 'utf8'), await macName());
   http.on('connection', (s: Socket) => p.track(s));
   http.on('clientError', (_, s: Socket) => s.destroy());
   // what goes wrong with one request or connection ends it alone: the server the proxy runs in goes on
