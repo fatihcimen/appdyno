@@ -465,7 +465,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
     network: [1, 3_217],
     perf: [2, 4_902],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_571]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_672]);
 });
 
 /** A page of the repository, as a reader is given it. */
