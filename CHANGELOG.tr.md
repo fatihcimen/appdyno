@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de `type_text`, uygulamanın kendi çizdiği bir düzenleyiciye ya da odağı olmadığını söyleyen bir alana, Enter'dan sonra da yazıyor. Klavye açıkken basılan Enter, Android'in odağını klavyenin kendi düğmelerinden birine veriyordu ve uygulama kapanana dek böyle her yazma beş saniye sonra `NO_FOCUS` ile reddediliyordu.
 - Çok aşağı kaydırılmış bir web sayfasında `read_screen`'in “not in the accessibility tree” altında listeledikleri artık ekranda görünenler. Sayfanın, çoğu geride kalmış ilk 200 öğesini alıyor ve bir şey söylemeden duruyordu: uzun bir tablonun sonraki satırlarında sayılar yoktu. Rakamları başka bir yazıda geçen bir sayıyı da atlıyordu, 2026 içindeki 26 gibi.
 - Bir iPhone uygulamasında yarısı sekme çubuğunun altında kalan bir karta ya da satıra yapılan dokunuş, çubuğun üstünde kalan kısma gidiyor ve yanıt bunu söylüyor. Dokunuş ortaya gidiyor ve onu çubuk alıyordu: hiçbir şey açılmıyor ya da başka bir sekme açılıyor, yanıt ise kartın adını veriyordu.
 - Bir web sayfasında birbirinden uzak duran iki bağlantı, örneğin bir düğme ile üstündeki resmin köşesindeki bağlantı, ayrı birer satır olarak okunuyor. İkisinin de bulunmadığı bir yerde tek paragraf olarak veriliyorlardı.

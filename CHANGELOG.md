@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android, `type_text` types into an editor the app draws, or a field that says it has no focus, after an Enter too. Enter pressed with the keyboard up gave Android's focus to a button of the keyboard itself, and until the app was closed each such typing was refused with `NO_FOCUS` after five seconds.
 - In a web page scrolled far down, what `read_screen` lists under “not in the accessibility tree” is what the screen shows. It took the page's first 200 elements, most of them scrolled past, and stopped without a word: a long table's later rows had no numbers. It also left out a number where another text held its digits, as 26 in 2026.
 - A touch on a card or a row half under an iPhone app's tab bar goes to the part above the bar, and the answer says so. It went to the middle, where the bar took it: nothing opened, or another tab did, and the answer named the card.
 - Two links of a web page that stand far apart, as a button and the link in the corner of the picture over it, are read as a line each. They were given as one paragraph, at a place where neither is.
