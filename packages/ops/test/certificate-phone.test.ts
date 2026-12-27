@@ -129,6 +129,10 @@ describe("set_device certificate through a phone's Settings", () => {
     typed = true;
     expect((await p.cert('ca.pem')).text).toContain('is trusted; trusted in Settings');
     expect(p.asked).toHaveLength(1);
+    // which phone and certificate, what can be read while it is there, and that it is taken back
+    expect(p.asked[0]).toMatch(
+      /^Trust the CA certificate .+ on .+\? Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back\.$/,
+    );
     // taken back, a new one is asked anew
     await p.cert('none');
     await p.cert('ca.pem');
