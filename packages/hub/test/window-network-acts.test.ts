@@ -143,7 +143,7 @@ describe('what each request of the list came after', () => {
     expect(m.acts?.every((a) => a.you === true && a.client === undefined)).toBe(true);
   });
 
-  it("says what the app asks on a timer by its beat, and tells only the acts the list's requests came after", () => {
+  it("says how often a request that repeats comes, and tells only the acts the list's requests came after", () => {
     const acts = actsBeside('emulator-1');
     acts.heard(call(0, 'tap_screen', { done: 'tapped @a "Pay"' }));
     acts.heard(call(100_000, 'tap_screen', { done: 'tapped @a "Later"' }));

@@ -46,6 +46,7 @@
 
 ### Changed
 
+- The Network window's commands that open a form end in an ellipsis, as **Mock This Answer…** and **Edit and Repeat…**.
 - A push that a lean simulator cannot show, and a press of Siri where Siri is off, say which feature to turn on. The push named the command that turns every service on. An emulator's refused clipboard names the command that takes its window off.
 - The colours from blue to violet are on one kind of button alone, the one that begins something where there is nothing yet, as **Start** or **New Simulator…**. A window's main button is one blue, and a button that cannot be pressed is grey: a dimmed **Open** kept its colours and looked ready.
 - **Launch**, **Quit** and **Remove** stand at the end of the chosen app's row. They were at the pane's foot, far from the app they act on.
@@ -114,7 +115,6 @@
 - The requests of a HAR file are read from its own list alone. Where the word `entries` stood before it, as a comment or in a program's own part, the file read as empty, and a check that a request was absent passed though it was there.
 - Two requests of a HAR file with one number, time and address are both listed where what they sent or got differs. The second, as a retry with another answer, was left out.
 - A HAR file that changes while it is read is refused with that said. The details of a request could come from the file put in its place.
-- Deleting a network rule asks first, from the Delete key in the list of rules and from **Delete** in the rule's form, and says that what you changed in it goes too. The rule went at once, with no way back.
 - With text at Large, the Network window keeps **Duration** in sight at its narrowest and beside an open request. The column stood past the list's edge, and was scrolled to sideways.
 - Deleting a network rule asks first, from the Delete key in the list of rules and from **Delete…** in the rule's form, and says that what you changed in it goes too. The rule went at once, with no way back.
 - On Android 14 and later, auto-rotate comes back also where the home screen is in front as a session ends. After you had turned the screen in appdyno's window and a session had turned it too, auto-rotate stayed off.

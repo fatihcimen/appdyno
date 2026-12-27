@@ -46,6 +46,7 @@
 
 ### Değişenler
 
+- Ağ penceresinde form açan komutlar, **Bu Yanıtı Sahtele…** gibi, üç noktayla bitiyor. **Yinele** ve **Düzenle ve Yinele** komutlarının adı **Yeniden Gönder** ve **Düzenle ve Yeniden Gönder…** oldu.
 - Hafif bir simulator'ın gösteremediği bir push ve Siri kapalıyken Siri'ye basmak, hangi özelliğin açılacağını söylüyor. Push önceden bütün hizmetleri açan komutu veriyordu. Bir emulator'ın reddedilen panosu, penceresini kapatan komutu söylüyor.
 - Maviden mora geçen renkler artık tek bir düğme türünde: henüz hiçbir şey yokken bir şey başlatan düğmede, **Başlat** ya da **Yeni Simulator…** gibi. Bir pencerenin asıl düğmesi tek bir mavi, basılamayan düğme ise gri: soluk bir **Aç** renklerini koruyor ve basılabilir görünüyordu.
 - **Aç**, **Kapat** ve **Kaldır** seçili uygulamanın satırının sonunda duruyor. Panelin altında, işlem yaptıkları uygulamadan uzaktaydılar.
@@ -114,7 +115,6 @@
 - Bir HAR dosyasının istekleri yalnızca kendi listesinden okunuyor. Listeden önce bir yorumda ya da başka bir programın bölümünde `entries` sözü geçiyorsa dosya boş okunuyor, bir isteğin gelmediğini sınayan denetim de istek dosyada olduğu hâlde geçiyordu.
 - Bir HAR dosyasında numarası, zamanı ve adresi aynı olan iki istek, gönderdikleri ya da aldıkları farklıysa ikisi de listeleniyor. İkincisi, örneğin başka yanıt alan yeniden deneme, listeye girmiyordu.
 - Okunurken değişen bir HAR dosyası, nedeni söylenerek reddediliyor. Bir isteğin ayrıntıları, yerine konan dosyadan gelebiliyordu.
-- Bir ağ kuralını silmek önce soruyor: kural listesindeki Delete tuşu da kuralın formundaki **Sil** de. Kuralda yaptığınız değişikliklerin de kaybolacağını söylüyor. Kural hemen siliniyordu ve geri getirilemiyordu.
 - Metin **Büyük** seçiliyken Ağ penceresi, en dar halinde ve açık bir isteğin yanında da **Süre** sütununu görünür tutuyor. Sütun listenin kenarının dışında kalıyor, görmek için yana kaydırmak gerekiyordu.
 - Bir ağ kuralını silmek önce soruyor: kural listesindeki Delete tuşu da kuralın formundaki **Sil…** de. Kuralda yaptığınız değişikliklerin de kaybolacağını söylüyor. Kural hemen siliniyordu ve geri getirilemiyordu.
 - Android 14 ve sonrasında otomatik döndürme, oturum biterken ana ekran önde olsa da geri geliyor. Ekranı siz appdyno'nun penceresinde, ardından bir oturum da kendisi döndürdüyse otomatik döndürme kapalı kalıyordu.

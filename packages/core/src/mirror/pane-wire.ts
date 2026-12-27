@@ -124,7 +124,7 @@ export type NetworkAct = {
 export type NetworkToldMore = {
   /**
    * What the requests listed came after. Each request has in `act` the number of the newest act begun before it, and in
-   * `actMs` how long before; one the app asks on a timer has in `everyMs` its beat; and one that came after none, neither.
+   * `actMs` how long before; one that comes at regular intervals has in `everyMs` how often; and one that came after none, neither.
    */
   acts?: NetworkAct[];
   /** The capture is appdyno's own proxy's, which takes rules, a throttle and bodies as the probe's does. */
