@@ -49,6 +49,7 @@ appdyno 1.7.0 makes the Network window a place to work in. It searches headers a
 
 ### Changed
 
+- The Network window has a sidebar: all requests, those that failed or were mocked, paused or pinned, and each host with its count and a red dot where one failed. What an iPhone calls by itself is folded under **iOS Services** and hidden with one click. An iPhone connected over Wi-Fi stands at its foot, with how it stands and what can be done of it. These were rows of buttons and menus over the list. ⌃⌘S puts the sidebar away, and the window opens at 1280 × 800.
 - An iPhone is connected over Wi-Fi on a page of its own: the QR on one side and the four steps on the phone beside it, with the server and the port to copy, each step ticked as the phone does it. The capture begins by itself as the phone is paired, and the list comes with the first HTTPS request read. It was a card under Start, and Start had to be pressed again after the scan.
 - The certificate a phone gets for appdyno's proxy is named for your Mac, as `appdyno – Office Mac`, so you can tell it in the phone's Settings, which showed `appdyno device` and eight characters. The one kept for a phone ends after 90 days instead of a year. One you have trusted already goes on working.
 - The Network window's commands that open a form end in an ellipsis, as **Mock This Answer…** and **Edit and Repeat…**.

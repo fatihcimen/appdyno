@@ -28,12 +28,14 @@ Requests show as they come, each within about a quarter of a second. A capture y
 
 Choose **Connect iPhone**. A page shows a QR and four steps to do on the phone, with the server and the port to type there, and ticks each step as the phone does it. [The steps](network-sources.md#an-iphone-over-wi-fi) take a few minutes, once. The capture begins by itself, and the list comes as the first HTTPS request is read. Your agent can also [connect the phone](network-sources.md#your-agent-does-it) for you, once you say yes, and undoes it at the end.
 
-While no capture runs, the phone has no network through this Mac. **Turn Off…** ends it, and says where to turn the phone's own proxy off. Tried on 27 December 2026 with an iPhone 13 Pro Max on iOS 27.2.1.
+While no capture runs, the phone has no network through this Mac. The sidebar says how the phone stands, at its foot. **Turn Off iPhone over Wi-Fi…** in the menu there ends it, and says where to turn the phone's own proxy off. Tried on 27 December 2026 with an iPhone 13 Pro Max on iOS 27.2.1.
 
 ## Find a request
 
-- **All** and **Failed** over the list, and **Mocked**, **Paused** and **Pinned** while there are any. ⌘ with a click adds one to another.
-- **Method**, **Status**, **Type** and **Host** narrow the list by what it holds.
+- The sidebar has **All Requests** and **Failed**, **Mocked**, **Paused** and **Pinned** while there are any, and each host with its count. A red dot marks a host where a request failed.
+- What an iPhone calls by itself is folded under **iOS Services**. Its eye hides them all.
+- **Filter** narrows the list by **Method**, **Status**, **Type** and **Host**.
+- In a window under 1,060 points, or with the sidebar put away by ⌃⌘S, the same choices stand over the list. There ⌘ with a click adds one to another.
 - The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `failed` and `#12` work too.
 - **Group** puts requests under their **Host** or their **Endpoint**, with calls, failures and times for each. Sorted by **Duration**, the slowest endpoint is on top.
 - **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **At Regular Intervals** has what comes again and again at about the same interval, and **On Its Own** what came long after any action.

@@ -28,12 +28,14 @@ Her yolun neyi gördüğü ve ne istediği [Yakalama yolları](network-sources.t
 
 **iPhone'u Bağla**'yı seçin. Bir sayfa, bir QR ile telefonda yapılacak dört adımı, orada yazılacak sunucu ve kapıyla birlikte gösterir ve telefon yaptıkça her adımı işaretler. [Adımlar](network-sources.tr.md#wi-fi-üzerinden-bir-iphone) bir kez yapılır ve birkaç dakika sürer. Yakalama kendiliğinden başlar, ilk HTTPS isteği okununca liste gelir. Onay verdiğinizde ajanınız da [telefonu sizin yerinize bağlayabilir](network-sources.tr.md#ajanınız-yapar) ve sonunda geri alır.
 
-Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. **Kapat…** onu bitirir ve telefonun kendi proxy'sinin nereden kapatılacağını söyler. 27 Aralık 2026'da, iOS 27.2.1 yüklü bir iPhone 13 Pro Max ile denendi.
+Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. Kenar çubuğu, altında telefonun nasıl durduğunu söyler. Oradaki menüde **Wi-Fi Üzerinden iPhone'u Kapat…** onu bitirir ve telefonun kendi proxy'sinin nereden kapatılacağını söyler. 27 Aralık 2026'da, iOS 27.2.1 yüklü bir iPhone 13 Pro Max ile denendi.
 
 ## Bir isteği bulmak
 
-- Listenin üstünde **Tümü** ve **Başarısız** durur; varsa **Sahte yanıt**, **Duraklatıldı** ve **Sabitlenen** de. ⌘ ile tıklamak birini ötekine ekler.
-- **Yöntem**, **Durum**, **Tür** ve **Host** listeyi içindekilere göre daraltır.
+- Kenar çubuğunda **Tüm İstekler** ve **Başarısız**, varsa **Sahte yanıt**, **Duraklatıldı** ve **Sabitlenen**, bir de sayısıyla her host durur. Kırmızı nokta, isteği başarısız olan bir host'u gösterir.
+- Bir iPhone'un kendiliğinden çağırdıkları **iOS Servisleri** altında katlıdır. Oradaki göz hepsini gizler.
+- **Filtrele** listeyi **Yöntem**, **Durum**, **Tür** ve **Host**'a göre daraltır.
+- 1.060 puntodan dar bir pencerede ya da kenar çubuğu ⌃⌘S ile kaldırılınca aynı seçimler listenin üstünde durur. Orada ⌘ ile tıklamak birini ötekine ekler.
 - Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `failed` ve `#12` de çalışır.
 - **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, başarısızlarını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
 - **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Düzenli Aralıklarla** hep yaklaşık aynı arayla yeniden gelenleri, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.

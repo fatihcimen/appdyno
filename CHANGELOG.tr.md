@@ -49,6 +49,7 @@ appdyno 1.7.0, Ağ penceresini içinde çalışılacak bir yer yapıyor: yakalam
 
 ### Değişenler
 
+- Ağ penceresinin bir kenar çubuğu var: tüm istekler, başarısız olan, sahtelenen, duraklatılan ya da sabitlenenler ve her host, sayısıyla; birinin isteği başarısız olduysa kırmızı bir noktayla. Bir iPhone'un kendiliğinden çağırdıkları **iOS Servisleri** altında katlı durur ve tek tıkla gizlenir. Wi-Fi üzerinden bağlı bir iPhone çubuğun altında, nasıl durduğu ve onunla ne yapılabileceğiyle durur. Bunlar listenin üstünde sıra sıra düğmeler ve menülerdi. ⌃⌘S kenar çubuğunu kaldırır, pencere de 1280 × 800 açılır.
 - Bir iPhone, Wi-Fi üzerinden kendi sayfasında bağlanıyor: bir yanda QR, yanında telefondaki dört adım ve kopyalanacak sunucu ile kapı; telefon yaptıkça her adım işaretleniyor. Yakalama, telefon eşleşince kendiliğinden başlıyor, liste de okunan ilk HTTPS isteğiyle geliyor. Bu, Başlat'ın altında bir karttı ve taramadan sonra yeniden Başlat'a basmak gerekiyordu.
 - Bir telefonun appdyno'nun proxy'si için aldığı sertifika Mac'inizin adını taşır, `appdyno – Office Mac` gibi; böylece onu telefonun Ayarlar'ında tanırsınız, orada `appdyno device` ve sekiz karakter görünüyordu. Bir telefon için tutulan, bir yıl yerine 90 gün sonra biter. Önceden güvendiğiniz bir tanesi çalışmayı sürdürür.
 - Ağ penceresinde form açan komutlar, **Bu Yanıtı Sahtele…** gibi, üç noktayla bitiyor. **Yinele** ve **Düzenle ve Yinele** komutlarının adı **Yeniden Gönder** ve **Düzenle ve Yeniden Gönder…** oldu.
