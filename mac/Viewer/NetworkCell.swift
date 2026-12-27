@@ -6,14 +6,11 @@ import AppKit
 private let asidePart = 0.45, asideGap = 8.0
 /// The least room a query is begun in.
 private let queryLeast = 24.0
-/// A chip: how high, how round, what it has at each side of its words, and how much of its hue its ground is.
-private let chipHigh = 16.0, chipRound = 4.0, chipSide = 5.0, chipAlpha = 0.1
+/// A chip: how high, how round, and how much of its hue its ground is.
+private let chipHigh = 16.0, chipRound = 4.0, chipAlpha = 0.1
 
 /// The mark of a request pinned: how large, and what it takes at the end of its path.
 private let keptMark = 10.0, keptWide = 18.0
-
-/// What a column's words begin in from its edge, as the name over them does.
-private let startIn = 2.0
 
 /// A mark in one ink, its shape kept.
 private func inked(_ mark: NSImage, _ ink: NSColor) -> NSImage {
@@ -107,12 +104,16 @@ private let takenWide = 3.0
   var lead: UInt = 0 {
     didSet { if lead != oldValue { needsDisplay = true } }
   }
+  var host: String? {
+    didSet { if host != oldValue { (measured, needsDisplay) = (nil, true) } }
+  }
   private let alignment: NSTextAlignment
   private let lineCut: NSLineBreakMode
   private let marked: Bool
   /// A status, a type and the figures are the window's words; a path, a host and a method are what the app sent.
   private let own: Bool
-  private let chips: Bool
+  /// What stands before the words: a chip's side, which a status with none keeps so that all stand in a line.
+  private let before: CGFloat
 
   init(key: String, font: NSFont, alignment: NSTextAlignment, cut: NSLineBreakMode, marked: Bool) {
     shown = Shown(words: "", font: font, ink: .labelColor, mark: nil)
@@ -120,7 +121,7 @@ private let takenWide = 3.0
     lineCut = cut
     self.marked = marked
     own = ["id", "status", "type", "size", "ms", "at"].contains(key)
-    chips = key == "status"
+    before = MVNetworkWordsIn(key)
     super.init(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
     identifier = NSUserInterfaceItemIdentifier(key)
   }
@@ -137,12 +138,14 @@ private let takenWide = 3.0
   }
 
   var shownWords: String { words }
+  /// What stands on its line as one, cut as one.
+  private final var line: String { (host ?? "") + words }
 
-  /// Its words' width once it was asked for, which each drawing of a path asks for and no drawing changes.
+  /// Its line's width once it was asked for, which each drawing of a path asks for and no drawing changes.
   @nonobjc private var measured: CGFloat?
   var needs: CGFloat {
     if let measured { return measured }
-    let needs = words.isEmpty ? 0 : wide(words)
+    let needs = words.isEmpty ? 0 : wide(line)
     measured = needs
     return needs
   }
@@ -151,9 +154,7 @@ private let takenWide = 3.0
     ceil((said as NSString).size(withAttributes: [.font: font]).width)
   }
 
-  /// What stands before the words: a chip's side, which a status with none keeps so that all stand in a line.
-  private final var before: CGFloat { chips ? chipSide : alignment == .left ? startIn : 0 }
-  private final var after: CGFloat { chip ? chipSide : alignment == .right ? MVNetworkFigureEnd : 0 }
+  private final var after: CGFloat { chip ? before : alignment == .right ? MVNetworkFigureEnd : 0 }
 
   var cut: Bool { own && !theirs && needs > bounds.width - before - after }
 
@@ -171,25 +172,28 @@ private let takenWide = 3.0
 
   override open func draw(_: NSRect) {
     let over = chosenInk
-    if marked, let mark { drawMark(over.map { inked(mark, $0) } ?? mark, middle: bounds.width / 2) }
+    if marked, let mark {
+      let middle = MVNetworkEdge + MVNetworkMarkWide * MVPaneTextScale() / 2 - frame.minX
+      drawMark(over.map { inked(mark, $0) } ?? mark, middle: middle)
+    }
     if words.isEmpty { return }
     let high = ceil(font.ascender - font.descender + font.leading)
     let room = bounds.width - before - after - (kept ? drawKept(over) : 0)
     if chip { drawChip(over) }
-    var line = NSRect(x: before, y: floor((bounds.height - high) / 2), width: room, height: high)
+    var box = NSRect(x: before, y: floor((bounds.height - high) / 2), width: room, height: high)
     if let aside, !aside.isEmpty {
       // the words give way first, cut as their column cuts them, until the aside has had its part of the cell
       let needs = needs
       let takes = min(wide(aside), max(room * asidePart, room - needs - asideGap))
-      line.size.width = max(0, min(needs, room - takes - asideGap))
-      drawAfter(aside, from: line.maxX + asideGap, wide: takes, line, over)
+      box.size.width = max(0, min(needs, room - takes - asideGap))
+      drawAfter(aside, from: box.maxX + asideGap, wide: takes, box, over)
     }
-    draw(words, in: line, ink: over ?? ink, cut: lineCut, lead: over == nil ? Int(lead) : 0)
+    draw(line, in: box, ink: over ?? ink, cut: lineCut, lead: over == nil ? (host ?? "").utf16.count + Int(lead) : 0)
     // a query stands in no more than the words leave: cut with the path, its end stood in sight and the file's name not
     // and only a cell with one measures its words: every cell in sight did, at each text size
     guard let query, !query.isEmpty, (aside ?? "").isEmpty else { return }
     let ends = before + needs, left = before + room - ends
-    if left > queryLeast { drawAfter(query, from: ends, wide: left, line, over) }
+    if left > queryLeast { drawAfter(query, from: ends, wide: left, box, over) }
   }
 
   /// The mark at the cell's end, and what it takes there.
@@ -202,7 +206,7 @@ private let takenWide = 3.0
   }
 
   private final func drawChip(_ over: NSColor?) {
-    let high = max(chipHigh, ceil(font.ascender - font.descender) + 2), wide = min(needs + 2 * chipSide, bounds.width)
+    let high = max(chipHigh, ceil(font.ascender - font.descender) + 2), wide = min(needs + 2 * before, bounds.width)
     let box = NSRect(x: 0, y: floor((bounds.height - high) / 2), width: wide, height: high)
     if over == nil {
       ink.withAlphaComponent(chipAlpha).setFill()
@@ -237,7 +241,7 @@ private let takenWide = 3.0
   override open func isAccessibilityElement() -> Bool { true }
   override open func accessibilityRole() -> NSAccessibility.Role? { .staticText }
   override open func accessibilityValue() -> Any? {
-    if let aside, !aside.isEmpty { return "\(words), \(aside)" }
-    return words + (query ?? "")
+    if let aside, !aside.isEmpty { return "\(line), \(aside)" }
+    return line + (query ?? "")
   }
 }

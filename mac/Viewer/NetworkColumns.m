@@ -7,7 +7,7 @@
 #import "Words.h"
 
 /// Each column: the key it sorts by, its name, how wide it starts, may become and may grow, whether its figures stand
-/// right, and the list's width it comes at. The mark of how a request stands leads, then what tells it apart at a glance:
+/// right, and the list's width it comes at; the mark's own is as wide as the list has marks. The mark of how a request stands leads, then what tells it apart at a glance:
 /// its number, how it was answered, and where it went, the path with whatever room the others leave. Beside a request
 /// open its start stands yet, as what came before it is what is looked for there; its number and its host are in its card.
 static const struct {
@@ -16,8 +16,8 @@ static const struct {
   BOOL right;
   double room;
 } kColumns[] = {
-    {"mark", "", 22, 22, 22, NO, 0},
-    {"id", "ID", 52, 36, 90, YES, 900},
+    {"mark", "", 24, 0, 0, NO, 0},
+    {"id", "ID", 52, 36, 90, NO, 900},
     {"status", "Status", 52, 44, 120, NO, 0},
     {"method", "Method", 58, 46, 120, NO, 0},
     {"path", "Path", 260, 160, 10000, NO, 0},
@@ -30,6 +30,8 @@ static const struct {
 };
 
 enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
+/// What a column's words begin in from its edge, as the name over them does; and a status's, which its chip stands about.
+static const double kWordsIn = 2, kChipIn = 5, kChipSides = 2 * kChipIn;
 
 static NSUInteger indexOf(NSString *key) {
   for (NSUInteger i = 0; i < kColumnCount; i++)
@@ -55,6 +57,11 @@ double MVNetworkColumnStart(NSString *key) {
   return kColumns[indexOf(key)].wide;
 }
 
+double MVNetworkWordsIn(NSString *key) {
+  return [key isEqual:@"status"] ? kChipIn : kColumns[indexOf(key)].right ? 0
+                                                                          : kWordsIn;
+}
+
 BOOL MVNetworkColumnStays(NSString *key) {
   return [key isEqual:@"mark"] || [key isEqual:@"path"];
 }
@@ -65,8 +72,6 @@ static const double kStripeAlpha = 0.04, kBandAlpha = 0.08;
 static const double kNameSize = 11, kNamesHigh = 26;
 /// What the system leaves past the end of a column's name.
 static const double kNameEnd = 2;
-/// What a status's chip has beside its words, on both sides.
-static const double kChipSides = 10;
 
 /// A status's figures, or a chip's words.
 static NSFont *statusFont(BOOL chip) {
@@ -162,6 +167,14 @@ static NSUInteger leadOf(NSString *path, NSString *_Nullable endpoint) {
   return 0;
 }
 
+NSString *MVNetworkLeadHost(MVRow *row) {
+  return urlOf(row).host ? row.host : nil;
+}
+
+BOOL MVNetworkMarked(MVRow *row) {
+  return row.symbol && !row.spins;
+}
+
 NSString *MVNetworkClock(NSString *at, BOOL brief) {
   static NSISO8601DateFormatter *read;
   static NSDateFormatter *write, *tenths;
@@ -245,6 +258,8 @@ void MVNetworkAddColumns(NSTableView *table) {
     NSString *key = @(kColumns[i].key);
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:key];
     column.title = kColumns[i].title[0] ? MVWord(@(kColumns[i].title)) : @"";
+    // the mark's may be of no width, less than the system has a column of be
+    column.minWidth = 0;
     column.width = kColumns[i].wide;
     // the path alone follows the list's width: the others stand as wide as a person left them
     column.resizingMask = [key isEqual:@"mark"] ? NSTableColumnNoResizing : NSTableColumnUserResizingMask | ([key isEqual:@"path"] ? NSTableColumnAutoresizingMask : 0);
@@ -275,6 +290,7 @@ void MVNetworkNameColumns(NSTableView *table) {
     line.lineBreakMode = NSLineBreakByTruncatingTail;
     // over the figures it names: a header ends its words 2 points in by itself
     if (line.alignment == NSTextAlignmentRight) line.tailIndent = kNameEnd - MVNetworkFigureEnd;
+    if ([column.identifier isEqual:@"status"]) line.firstLineHeadIndent = kChipIn - kWordsIn;
     cell.font = MVPaneFont(kNameSize, sorts ? NSFontWeightSemibold : NSFontWeightMedium);
     cell.attributedStringValue = [[NSAttributedString alloc] initWithString:cell.stringValue attributes:@{NSFontAttributeName: cell.font, NSForegroundColorAttributeName: sorts ? MVInkColor() : nameInk(), NSParagraphStyleAttributeName: line}];
   }
@@ -295,6 +311,8 @@ void MVNetworkSizeColumns(NSTableView *table, double grown) {
   sizeNames(table);
   for (NSUInteger i = 0; i < kColumnCount; i++) {
     NSString *key = @(kColumns[i].key);
+    // the mark's is as wide as the list has marks
+    if ([key isEqual:@"mark"]) continue;
     NSTableColumn *column = [table tableColumnWithIdentifier:key];
     double least = leastOf(i);
     double width = column.width * grown;
@@ -358,7 +376,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   NSColor *ink = status ? hue ?: MVInkColor() : path                  ? MVInkColor()
                                             : [key isEqual:@"method"] ? MVNetworkMethodInk(row.method)
                                                                       : MVQuietColor();
-  [cell showWords:text ink:ink font:status ? statusFont(hue != nil) : cellFont(key) mark:mark && row.symbol ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11 * MVPaneTextScale(), NSFontWeightSemibold) : nil];
+  [cell showWords:text ink:ink font:status ? statusFont(hue != nil) : cellFont(key) mark:mark && MVNetworkMarked(row) ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11 * MVPaneTextScale(), NSFontWeightSemibold) : nil];
   cell.chip = hue && text.length;
   cell.theirs = theirs;
   if (path) {
@@ -380,12 +398,13 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
 /// would hold the main thread for what a person sees.
 static const NSUInteger kMeasured = 24;
 
-double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, NSString *_Nullable (^told)(MVRow *row)) {
+double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, BOOL hosts, NSString *_Nullable (^told)(MVRow *row)) {
   NSString *key = column.identifier;
   NSMutableSet<NSString *> *all = [NSMutableSet set];
   for (MVRow *row in rows) {
     BOOL theirs = NO;
     NSString *words = row.header ? @"" : wordsOf(key, row, told(row), &theirs);
+    if ([key isEqual:@"path"] && hosts) words = [MVNetworkLeadHost(row) ?: @"" stringByAppendingString:words];
     if ([key isEqual:@"path"] && row.aside.length) words = [words stringByAppendingFormat:@"  %@", row.aside];
     if (words.length) [all addObject:words];
   }

@@ -47,7 +47,7 @@ static const double kHostHigh = 26;
     // from edge to edge, and with no gap of the system's over a group's row, as its other such style has
     _table.style = NSTableViewStylePlain;
     _table.rowHeight = rowHigh();
-    _table.intercellSpacing = NSMakeSize(8, 0);
+    _table.intercellSpacing = NSMakeSize(6, 0);
     // the window's own ground, drawn: over none each stripe was blended with what is behind the list
     _table.backgroundColor = MVPageColor();
     // two chosen are compared
@@ -55,7 +55,8 @@ static const double kHostHigh = 26;
     _table.allowsEmptySelection = YES;
     // a group's row scrolls with its requests: one that floated over the first of them would hide it from a click
     _table.floatsGroupRows = NO;
-    _table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
+    // the path is fitted to what the others leave, less what the last of them stands in from the edge
+    _table.columnAutoresizingStyle = NSTableViewNoColumnAutoresizing;
     _table.identifier = @"networkRequests";
     _table.accessibilityLabel = MVWord(@"Requests");
     MVNetworkAddColumns(_table);
@@ -81,6 +82,9 @@ static const double kHostHigh = 26;
     };
     self.documentView = _table;
     _widths = [[MVNetworkWidths alloc] initWithTable:_table];
+    _widths.onShow = ^{
+      [weak leadPaths];
+    };
     // a person's columns, widths and order of sorting stand for the next window; a test's run keeps none
     if (!MVDefaultsAreATest() && !MVPlaceIsBehind()) {
       NSDictionary *kept = [MVDefaults() dictionaryForKey:kColumnsKept];
@@ -119,6 +123,11 @@ static const double kHostHigh = 26;
   // set first as the scroll view is made, before it has a table
   if (!_widths) return [super setFrameSize:size];
   [_widths wide:size.width set:^{ [super setFrameSize:size]; }];
+}
+
+- (void)tile {
+  [super tile];
+  [_widths roomed];
 }
 
 - (NSArray<MVRow *> *)rows {
@@ -174,6 +183,8 @@ static const double kHostHigh = 26;
         down:[by.key isEqual:@"host"] && !by.ascending];
     _requests = _groups.requests;
   }
+  self.hosts = self.needsHosts;
+  _widths.marked = [_requests indexOfObjectPassingTest:^BOOL(MVRow *row, __unused NSUInteger i, __unused BOOL *stop) { return MVNetworkMarked(row); }] != NSNotFound;
   [_timeline take:_requests inOrder:_groups.grouping == MVNetworkGroupingNone && [self.sortKey isEqual:@"at"]];
   _quiet = YES;
   [self redraw:was];
@@ -318,10 +329,10 @@ static const double kHostHigh = 26;
   return cell;
 }
 
-/// A row's cell in a column, as it stands now.
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
   if ([key isEqual:@"timeline"]) [_timeline fill:(MVNetworkSpanCell *)cell row:row];
   else MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
+  if ([key isEqual:@"path"]) cell.host = self.hosts ? MVNetworkLeadHost(row) : nil;
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
@@ -358,7 +369,7 @@ static const double kHostHigh = 26;
 
 /// A double click on a column's edge: as wide as its widest words.
 - (CGFloat)tableView:(NSTableView *)table sizeToFitWidthOfColumn:(NSInteger)at {
-  return MVNetworkFitWide(table.tableColumns[(NSUInteger)at], _shown, ^NSString *(MVRow *row) {
+  return MVNetworkFitWide(table.tableColumns[(NSUInteger)at], _shown, self.hosts, ^NSString *(MVRow *row) {
     return self->_types[MVNetworkTypeKey(row)];
   });
 }
@@ -384,24 +395,6 @@ static const double kHostHigh = 26;
     if (at < self->_shown.count && !self->_shown[at].header) [keys addObject:self->_shown[at].key];
   }];
   return keys;
-}
-
-/// Those of these keys that are listed chosen, the last added last, as the one a card shows; none where none is. Each
-/// found by its key once: a person who chose all of thousands has them chosen again as the list is read again.
-- (void)chooseKeys:(NSArray<NSString *> *)keys {
-  NSMutableDictionary<NSString *, NSNumber *> *place = [NSMutableDictionary dictionaryWithCapacity:keys.count];
-  for (NSString *key in keys) place[key] = @(NSNotFound);
-  [_shown enumerateObjectsUsingBlock:^(MVRow *row, NSUInteger at, __unused BOOL *stop) {
-    if (place[row.key]) place[row.key] = @(at);
-  }];
-  NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
-  for (NSString *key in keys)
-    if (place[key].unsignedIntegerValue != NSNotFound) [rows addIndex:place[key].unsignedIntegerValue];
-  if (!rows.count) return [_table deselectAll:nil];
-  NSUInteger lastAt = place[keys.lastObject].unsignedIntegerValue;
-  if (lastAt != NSNotFound) [rows removeIndex:lastAt];
-  [_table selectRowIndexes:rows byExtendingSelection:NO];
-  if (lastAt != NSNotFound) [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:lastAt] byExtendingSelection:YES];
 }
 
 - (void)selectKeys:(NSArray<NSString *> *)keys {

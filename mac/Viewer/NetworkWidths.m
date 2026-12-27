@@ -11,9 +11,12 @@
 /// The list's width from which it has room for a column that stands in none until it is asked for, at the pane's own
 /// text size.
 static const double kAskedRoom = 900;
+/// What stands between a mark and a status's chip.
+static const double kMarkApart = 5;
 /// What is kept of a person's choice; and how a column shows where they made one: never, in a list that has room for it,
 /// or in any.
 static NSString *const kShown = @"shown", *const kOrder = @"order", *const kWidths = @"widths", *const kSort = @"sort", *const kUp = @"up";
+static NSString *const kMark = @"mark", *const kPath = @"path";
 static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlways = @"always";
 
 @implementation MVNetworkWidths {
@@ -22,8 +25,10 @@ static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlwa
   CGFloat _scale;
   /// The list's width at the pane's own text size: without end before it has one.
   double _room;
-  /// What is set here is no choice of a person's.
-  BOOL _setting;
+  /// What is set here is no choice of a person's; and the list is being made wider or narrower, its columns set after.
+  BOOL _setting, _widening;
+  /// The room the path was last fitted to.
+  double _fitted;
   NSMutableDictionary<NSString *, NSString *> *_shown;
   /// The widths a person set, at the pane's own text size.
   NSMutableDictionary<NSString *, NSNumber *> *_wide;
@@ -79,11 +84,39 @@ static double roomFor(NSString *key) {
     turned = YES;
   }
   _setting = was;
+  if (turned && self.onShow) self.onShow();
   return turned;
+}
+
+/// The width of the mark's column, which leads the others in from the window's edge: a mark begins where the scope bar
+/// over it does, and with none in the list the first column's words do.
+- (double)leadIn:(BOOL)marked {
+  double apart = _table.intercellSpacing.width;
+  if (marked) return round(MVNetworkEdge - apart * 1.5 + MVNetworkMarkWide * _scale + kMarkApart);
+  for (NSTableColumn *column in _table.tableColumns)
+    if (!column.hidden && ![column.identifier isEqual:kMark]) return MAX(MVNetworkEdge - apart * 1.5 - MVNetworkWordsIn(column.identifier), 0);
+  return 0;
+}
+
+- (void)leadIn {
+  NSTableColumn *mark = [_table tableColumnWithIdentifier:kMark];
+  double wide = [self leadIn:_marked];
+  if (mark.width == wide) return;
+  BOOL was = _setting;
+  _setting = YES;
+  mark.width = wide;
+  _setting = was;
+}
+
+- (void)setMarked:(BOOL)marked {
+  if (marked == _marked) return;
+  _marked = marked;
+  [self fill];
 }
 
 /// The width a column other than the path asks for: the one a person set, or the one it starts at.
 - (double)asked:(NSTableColumn *)column {
+  if ([column.identifier isEqual:kMark]) return column.width;
   double wide = _wide[column.identifier].doubleValue ?: MVNetworkColumnStart(column.identifier);
   return MIN(MAX(wide * _scale, column.minWidth), column.maxWidth);
 }
@@ -91,11 +124,11 @@ static double roomFor(NSString *key) {
 /// Where even the path at its least leaves the others too little, each gives its part of what it has over its own least,
 /// and has it again with the room: Duration, the last in a narrow list, stood past its edge at a large text.
 - (BOOL)share {
-  double room = _table.enclosingScrollView.contentSize.width, needs = _table.intercellSpacing.width, spare = 0;
+  double room = _table.enclosingScrollView.contentSize.width, needs = self.leadOut, spare = 0;
   if (room <= 0) return NO;
   for (NSTableColumn *column in _table.tableColumns) {
     if (column.hidden) continue;
-    double asked = [column.identifier isEqual:@"path"] ? column.minWidth : [self asked:column];
+    double asked = [column.identifier isEqual:kPath] ? column.minWidth : [self asked:column];
     needs += asked + _table.intercellSpacing.width;
     spare += asked - column.minWidth;
   }
@@ -103,7 +136,7 @@ static double roomFor(NSString *key) {
   BOOL was = _setting, moved = NO;
   _setting = YES;
   for (NSTableColumn *column in _table.tableColumns) {
-    if (column.hidden || [column.identifier isEqual:@"path"]) continue;
+    if (column.hidden || [@[kPath, kMark] containsObject:column.identifier]) continue;
     double asked = [self asked:column], to = part > 0 ? MAX(floor(asked - part * (asked - column.minWidth)), column.minWidth) : asked;
     if (fabs(column.width - to) < 0.5) continue;
     column.width = to;
@@ -113,17 +146,33 @@ static double roomFor(NSString *key) {
   return moved;
 }
 
-/// The path takes what the others leave, or gives it.
+/// What the last column leaves of the list, so that its figures end as far in from its edge as its first words begin.
+- (double)leadOut {
+  return MVNetworkEdge - _table.intercellSpacing.width / 2 - MVNetworkFigureEnd;
+}
+
+/// The path takes what the others leave, or gives it. By hand, as the table's own fitting leaves nothing at its end.
 - (void)fitPath {
+  NSTableColumn *path = [_table tableColumnWithIdentifier:kPath];
+  _fitted = _table.enclosingScrollView.contentSize.width;
+  double left = _fitted - self.leadOut;
+  if (_fitted <= 0) return;
+  for (NSTableColumn *column in _table.tableColumns)
+    if (!column.hidden) left -= _table.intercellSpacing.width + (column == path ? 0 : column.width);
   BOOL was = _setting;
   _setting = YES;
-  [_table sizeToFit];
+  path.width = MAX(left, path.minWidth);
   _setting = was;
 }
 
 - (void)fill {
+  [self leadIn];
   [self share];
   [self fitPath];
+}
+
+- (void)roomed {
+  if (!_widening && !_setting && _table.enclosingScrollView.contentSize.width != _fitted) [self fill];
 }
 
 - (void)setGrouped:(BOOL)grouped {
@@ -142,11 +191,13 @@ static double roomFor(NSString *key) {
 - (void)wide:(double)wide set:(void (^)(void))set {
   double was = _room;
   _room = [self roomAt:wide];
+  _widening = YES;
   // fewer columns first where the list turns narrow, and more once it is wide: the path never passes under its least
-  BOOL turned = _room < was && [self show];
+  if (_room < was) [self show];
   set();
-  if (_room > was) turned = [self show];
-  if ([self share] || turned) [self fitPath];
+  if (_room > was) [self show];
+  _widening = NO;
+  [self fill];
 }
 
 - (void)takeTextSizeAt:(double)wide rowHeight:(CGFloat)rowHeight {
@@ -173,19 +224,23 @@ static double roomFor(NSString *key) {
 }
 
 - (double)least {
-  // and what the table keeps before the first of them
-  double wide = _table.intercellSpacing.width;
+  // with the room of a mark, whether one stands in the list now: a window's least is not to move as one comes
+  double wide = self.leadOut + [self leadIn:YES];
   for (NSTableColumn *column in _table.tableColumns)
-    if ([self shows:column.identifier in:0]) wide += column.minWidth + _table.intercellSpacing.width;
+    if ([self shows:column.identifier in:0]) wide += ([column.identifier isEqual:kMark] ? 0 : column.minWidth) + _table.intercellSpacing.width;
   return wide;
 }
 
 - (void)moved {
+  // another may be the first now, whose words begin further in or less
+  if (!_setting) [self fill];
   if (!_setting && self.onChoose) self.onChoose();
 }
 
 - (void)resized:(NSTableColumn *)column {
-  if (_setting || column.hidden || [column.identifier isEqual:@"path"]) return;
+  if (_setting || column.hidden) return;
+  // its own edge moved by hand goes back: it has what the others leave
+  if ([column.identifier isEqual:kPath]) return [self fitPath];
   _wide[column.identifier] = @(column.width / _scale);
   // no other gives while a person holds this one's edge
   [self fitPath];

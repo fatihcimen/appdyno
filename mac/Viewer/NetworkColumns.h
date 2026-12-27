@@ -14,8 +14,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL moves;
 @end
 
-/// What a column's figures have past their end, in a request's row and in a group's.
-static const CGFloat MVNetworkFigureEnd = 4;
+/// What a column's figures have past their end, in a request's row and in a group's; and how far in from the window's
+/// edges the list's words stand, as the scope bar's parts over them and the card's beside them do. And how wide a mark
+/// is there at the pane's own text size.
+static const CGFloat MVNetworkFigureEnd = 4, MVNetworkEdge = 14, MVNetworkMarkWide = 14;
 
 /// A group's row over its requests: its name, how many of them failed with the mark of it, and how many there are.
 @interface MVNetworkGroupCell : NSTableCellView
@@ -54,6 +56,17 @@ static const CGFloat MVNetworkFigureEnd = 4;
 - (void)take:(NSArray<MVRow *> *)rows;
 /// The place in `shown` of a row by its key.
 - (NSUInteger)indexOfKey:(NSString *)key;
+/// A cell filled with a row's words as they stand now.
+- (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row;
+/// Each path leads with its host, as `needsHosts` said last.
+@property(nonatomic) BOOL hosts;
+@end
+/// Where a request went, in a list that has no column for it.
+@interface MVNetworkTable (Hosts)
+/// Whether its rows went to more than one host with nothing in it to say which: no column, and no row over those of one.
+@property(nonatomic, readonly) BOOL needsHosts;
+/// Its paths set right as a column comes or goes, in the rows it holds.
+- (void)leadPaths;
 @end
 @interface MVNetworkTable (Turned)
 /// A press on a group's row closes it over its requests or opens it, and one with Option every group.
@@ -62,6 +75,8 @@ static const CGFloat MVNetworkFigureEnd = 4;
 /// for rows that are to be made again anyway.
 - (void)reveal:(NSArray<NSString *> *)keys;
 - (BOOL)opens:(NSArray<NSString *> *)keys;
+/// Those of these keys that are listed chosen, the last added last, as the one a card shows; none where none is.
+- (void)chooseKeys:(NSArray<NSString *> *)keys;
 /// The name of the group a request stands under, as the list is grouped.
 - (NSString *)groupOf:(MVRow *)row;
 /// The closed group whose row the arrow keys came to.
@@ -102,6 +117,8 @@ NS_SWIFT_UI_ACTOR
 NSArray<NSString *> *MVNetworkColumnKeys(void);
 double MVNetworkColumnRoom(NSString *key);
 double MVNetworkColumnStart(NSString *key);
+/// What stands before its words in a cell, in the first column of the list too.
+double MVNetworkWordsIn(NSString *key);
 /// Its name in the window's language: the table has more in one's heading.
 NSString *MVNetworkColumnName(NSString *key);
 BOOL MVNetworkColumnStays(NSString *key);
@@ -112,8 +129,12 @@ void MVNetworkNameColumns(NSTableView *table);
 /// Each column's least, most and width at the text size chosen, its width grown by `grown`: a width a person set grows as
 /// its text did.
 void MVNetworkSizeColumns(NSTableView *table, double grown);
-/// The width in which each of these rows' words in a column stand whole.
-double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, NSString *_Nullable (^told)(MVRow *row));
+/// The width in which each of these rows' words in a column stand whole, a path's after its host where `hosts`.
+double MVNetworkFitWide(NSTableColumn *column, NSArray<MVRow *> *rows, BOOL hosts, NSString *_Nullable (^told)(MVRow *row));
+/// The host a request's path is led by where the list needs one: none where its words are no path.
+NSString *_Nullable MVNetworkLeadHost(MVRow *row);
+/// Whether a request has a mark in the list: one under way has none there, as its status says so.
+BOOL MVNetworkMarked(MVRow *row);
 /// A request's host, with the port its address names, as its column and its group show it.
 NSString *MVNetworkHostOf(MVRow *row);
 /// The endpoint a request is of, as the parent names it: `GET api.test/orders/{id}`. None for what has no address.

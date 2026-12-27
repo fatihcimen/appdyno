@@ -5,7 +5,7 @@
 import AppKit
 
 /// Where the words begin, past the triangle that says whether the group is open; and what stands at their end.
-private let wordsFrom = 22.0, arrowMiddle = 10.0, endSide = 8.0, partGap = 10.0
+private let wordsFrom = 26.0, arrowMiddle = 15.0, endSide = 11.0, partGap = 10.0
 /// The mark of what failed, and what parts it from its words.
 private let markSide = 12.0, markGap = 3.0
 /// The room a group's name keeps: with less, what stands after it gives way.

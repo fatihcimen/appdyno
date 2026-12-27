@@ -7,6 +7,10 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVNetworkWidths : NSObject <NSMenuDelegate>
 /// Each host's requests stand under a row of their own: its column would say it again.
 @property(nonatomic) BOOL grouped;
+/// The list has a mark in it: with none, the column of them leaves its room to the path.
+@property(nonatomic) BOOL marked;
+/// A column was shown or hidden, as the list is wide or as a person chose.
+@property(nonatomic, copy, nullable) void (^onShow)(void);
 /// What a person chose: which columns show, their order, their widths and what the list is sorted by, to be kept and set
 /// again in another window.
 @property(nonatomic) NSDictionary<NSString *, id> *chosen;
@@ -17,6 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithTable:(NSTableView *)table;
 /// A list that wide once `set` ran: a column shows or goes only as the list passes the width it comes at.
 - (void)wide:(double)wide set:(void (^)(void))set;
+/// The room of its rows changed with no change of the list's own width, as a scroller that takes some came or went.
+- (void)roomed;
 /// The text size chosen again: each column grown as its text was, in a list that wide, with its rows that tall.
 - (void)takeTextSizeAt:(double)wide rowHeight:(CGFloat)rowHeight;
 /// The least the narrowest list takes with every column of it in sight, the same however wide it stands as it is asked.

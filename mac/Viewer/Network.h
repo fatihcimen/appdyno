@@ -74,6 +74,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @property(nonatomic, copy, nullable) NSString *query;
 /// How many letters its words begin with that only lead to the rest, as `/v2/` does: those are in quiet ink too.
 @property(nonatomic) NSUInteger lead;
+/// Where it went, in quiet ink right before its path, in a list that shows it nowhere else: cut with the path.
+@property(nonatomic, copy, nullable) NSString *host;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.

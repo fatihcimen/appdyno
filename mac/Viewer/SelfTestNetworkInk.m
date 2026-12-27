@@ -335,6 +335,21 @@ static void checkPaths(void) {
     right &= quiet >= 4.5 && main > quiet + 2 && fabs(chosenHead - chosenTail) < 1.5;
     [said addObject:[NSString stringWithFormat:@"%.1f, then %.1f; chosen %.1f, then %.1f", quiet, main, chosenHead, chosenTail]];
   }
+  // led by its host in a list with no column for it, the host is as quiet
+  [asked addObject:MVNetworkRequest((int)asked.count + 1, @"GET", @"https://pay.shop.test/v1/batch", 200, 5)];
+  [pane show:MVNetworkProbing(asked)];
+  [pane.home setContentSize:NSMakeSize(760, 480)];
+  MVPump(0.05);
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    pane.home.appearance = [NSAppearance appearanceNamed:look];
+    [pane chooseRequest:@""];
+    MVNetworkCell *one = cell(0);
+    double lead = [@"api.shop.test/v2/" sizeWithAttributes:@{NSFontAttributeName: one.font}].width;
+    double quiet = readsIn(one, NSMakeRect(0, 0, lead - 1, NSHeight(one.bounds))), main = readsIn(one, NSMakeRect(lead + 1, 0, one.needs - lead, NSHeight(one.bounds)));
+    right &= quiet >= 4.5 && main > quiet + 2;
+    [said addObject:[NSString stringWithFormat:@"its host %.1f, then %.1f", quiet, main]];
+  }
+  [pane.home setContentSize:NSMakeSize(1240, 480)];
   // a shape is told from its ground at three to one, on a stripe and off one
   NSMutableArray<NSString *> *bars = [NSMutableArray array];
   BOOL told = YES;
@@ -352,7 +367,7 @@ static void checkPaths(void) {
   }
   MVCheck(@"ink: a bar of the timeline stands out from its row in light and dark", told, [bars componentsJoinedByString:@", "]);
   [pane leaveHome];
-  MVCheck(@"ink: a path's beginning is in the quiet ink and the rest in the main one, and in one on a row chosen", right, [said componentsJoinedByString:@" | "]);
+  MVCheck(@"ink: a path's beginning, its host too where it is led by one, is in the quiet ink and the rest in the main one, and in one on a row chosen", right, [said componentsJoinedByString:@" | "]);
 }
 
 /// The columns' names are quiet over the requests, and the one the list is sorted by stands out among them.

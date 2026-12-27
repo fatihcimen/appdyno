@@ -63,6 +63,23 @@
   return opened;
 }
 
+/// Each found by its key once: a person who chose all of thousands has them chosen again as the list is read again.
+- (void)chooseKeys:(NSArray<NSString *> *)keys {
+  NSMutableDictionary<NSString *, NSNumber *> *place = [NSMutableDictionary dictionaryWithCapacity:keys.count];
+  for (NSString *key in keys) place[key] = @(NSNotFound);
+  [self.shown enumerateObjectsUsingBlock:^(MVRow *row, NSUInteger at, __unused BOOL *stop) {
+    if (place[row.key]) place[row.key] = @(at);
+  }];
+  NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+  for (NSString *key in keys)
+    if (place[key].unsignedIntegerValue != NSNotFound) [rows addIndex:place[key].unsignedIntegerValue];
+  if (!rows.count) return [self.tableView deselectAll:nil];
+  NSUInteger lastAt = place[keys.lastObject].unsignedIntegerValue;
+  if (lastAt != NSNotFound) [rows removeIndex:lastAt];
+  [self.tableView selectRowIndexes:rows byExtendingSelection:NO];
+  if (lastAt != NSNotFound) [self.tableView selectRowIndexes:[NSIndexSet indexSetWithIndex:lastAt] byExtendingSelection:YES];
+}
+
 - (nullable MVRow *)head {
   NSInteger at = self.tableView.selectedRow;
   MVRow *row = at >= 0 && at < (NSInteger)self.shown.count ? self.shown[(NSUInteger)at] : nil;
@@ -90,6 +107,32 @@
 - (BOOL)bands:(NSInteger)at {
   MVRow *row = at < (NSInteger)self.shown.count ? self.shown[(NSUInteger)at] : nil;
   return row.header && (self.grouping != MVNetworkGroupingEndpoint || !row.closed);
+}
+
+@end
+
+@implementation MVNetworkTable (Hosts)
+
+- (BOOL)needsHosts {
+  if (self.grouping == MVNetworkGroupingHost || ![self.tableView tableColumnWithIdentifier:@"host"].hidden) return NO;
+  NSString *first = nil;
+  for (MVRow *row in self.rows) {
+    NSString *host = MVNetworkLeadHost(row);
+    if (first && host && ![host isEqual:first]) return YES;
+    first = first ?: host;
+  }
+  return NO;
+}
+
+- (void)leadPaths {
+  BOOL hosts = self.needsHosts;
+  if (hosts == self.hosts) return;
+  self.hosts = hosts;
+  NSInteger path = [self.tableView columnWithIdentifier:@"path"];
+  [self.tableView enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *view, NSInteger at) {
+    MVNetworkCell *cell = path < view.numberOfColumns ? [view viewAtColumn:path] : nil;
+    if (at >= 0 && at < (NSInteger)self.shown.count && [cell isKindOfClass:MVNetworkCell.class]) [self fill:cell key:cell.identifier row:self.shown[(NSUInteger)at]];
+  }];
 }
 
 @end

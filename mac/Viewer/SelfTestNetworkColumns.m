@@ -14,14 +14,13 @@ static NSString *shown(NSTableView *table) {
   return [keys componentsJoinedByString:@" "];
 }
 
-/// The columns that show take the table's width to its end, none past it.
+/// The columns that show take the table's width, the last of them ending its figures 14 points in from its end.
 static BOOL fills(NSTableView *table) {
   double wide = 0;
   for (NSTableColumn *column in table.tableColumns)
     if (!column.hidden) wide += column.width + table.intercellSpacing.width;
-  // half of what stands between two stands before the first
-  double left = NSWidth(table.enclosingScrollView.contentView.bounds) - wide;
-  return left >= 0 && left < table.intercellSpacing.width;
+  double left = NSWidth(table.enclosingScrollView.contentView.bounds) - wide + table.intercellSpacing.width / 2 + MVNetworkFigureEnd;
+  return fabs(left - MVNetworkEdge) < 0.6;
 }
 
 static MVNetworkCell *cell(MVNetworkPane *pane, NSString *request, NSString *column) {
@@ -58,7 +57,7 @@ static void checkRoom(MVNetworkPane *pane) {
   MVCheck(@"columns: under a row for each host the host has no column", ![grouped containsString:@"host"] && [shown(table) isEqual:wide], grouped);
 }
 
-/// A real press in the 8 points between each two columns, where the table has no cell, in a window that is not in front: a
+/// A real press in the 6 points between each two columns, where the table has no cell, in a window that is not in front: a
 /// row is one thing to a person, and one press in fourteen only brought the window forward.
 static void checkBetween(MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -194,4 +193,5 @@ void MVCheckNetworkColumns(void) {
   checkChosen(pane);
   checkFit(pane);
   [pane leaveHome];
+  MVCheckNetworkLead();
 }

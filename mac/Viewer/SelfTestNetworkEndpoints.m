@@ -97,19 +97,22 @@ static void checkWhole(MVNetworkPane *pane, MVNetworkTable *list) {
   [pane show:MVNetworkProbing(calls())];
 }
 
-/// Where the last ink of a part of the table stands, from the table's left: its figures' own right end. Ink is what
-/// differs from the part's top at the same place, so a ground or the line between two columns' names is none. It is drawn
-/// at two pixels a point on every Mac: at one, macOS sets each letter on a whole pixel, and a word ran 2 points on.
-static double inkEnds(NSView *drawn, NSRect box, NSView *table) {
+/// Ink is what differs from the part's top at the same place, so a ground or the line between two columns' names is none.
+/// It is drawn at two pixels a point on every Mac: at one, macOS sets each letter on a whole pixel, and a word ran 2
+/// points on.
+double MVNetworkInkAt(NSView *drawn, NSRect box, NSView *over, BOOL ends) {
   const double scale = 2;
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)ceil(NSWidth(box) * scale) pixelsHigh:(NSInteger)ceil(NSHeight(box) * scale) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSCalibratedRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
   rep.size = NSMakeSize(rep.pixelsWide / scale, rep.pixelsHigh / scale);
   [drawn cacheDisplayInRect:box toBitmapImageRep:rep];
-  for (NSInteger x = rep.pixelsWide - 1; x >= 0; x--)
+  double from = NSMinX([drawn convertRect:box toView:over]);
+  for (NSInteger i = 0; i < rep.pixelsWide; i++) {
+    NSInteger x = ends ? rep.pixelsWide - 1 - i : i;
     for (NSInteger y = rep.pixelsHigh / 5; y < rep.pixelsHigh * 4 / 5; y++) {
       NSColor *at = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *top = [[rep colorAtX:x y:rep.pixelsHigh / 5] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-      if (fabs(at.alphaComponent - top.alphaComponent) + fabs(at.greenComponent * at.alphaComponent - top.greenComponent * top.alphaComponent) > 0.35) return NSMinX([drawn convertRect:box toView:table]) + (x + 1) / scale;
+      if (fabs(at.alphaComponent - top.alphaComponent) + fabs(at.greenComponent * at.alphaComponent - top.greenComponent * top.alphaComponent) > 0.35) return from + (x + ends) / scale;
     }
+  }
   return -1;
 }
 
@@ -147,7 +150,7 @@ static void checkEnds(MVNetworkPane *pane, MVNetworkTable *list) {
       }
       NSRect box = [table rectOfColumn:column];
       NSRect inGroup = NSIntersectionRect([over convertRect:NSMakeRect(NSMinX(box), NSMinY([table rectOfRow:group]), NSWidth(box), NSHeight([table rectOfRow:group])) fromView:table], over.bounds);
-      double name = inkEnds(table.headerView, [table.headerView headerRectOfColumn:column], table), figure = inkEnds(cell, cell.bounds, table), whole = inkEnds(over, inGroup, table);
+      double name = MVNetworkInkAt(table.headerView, [table.headerView headerRectOfColumn:column], table, YES), figure = MVNetworkInkAt(cell, cell.bounds, table, YES), whole = MVNetworkInkAt(over, inGroup, table, YES);
       if (name < 0 || figure < 0 || whole < 0) [wrong addObject:[key stringByAppendingString:@" has no ink"]];
       if (fabs(figure - name) > 1.5 || fabs(figure - whole) > 1.5) [wrong addObject:[NSString stringWithFormat:@"%@%@: name %.1f, figure %.1f, endpoint %.1f", key, open.length ? @" by a card" : @"", name, figure, whole]];
     }

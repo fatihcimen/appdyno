@@ -44,6 +44,11 @@ void MVCheckNetworkCame(void);
 void MVCheckNetworkScope(void);
 /// The list's columns by its width and by a person's choice.
 void MVCheckNetworkColumns(void);
+/// The line its words stand on down the window's left, the column of marks, and the host a path is led by.
+void MVCheckNetworkLead(void);
+/// Where the first ink of a part of the list stands, or the last where `ends`, from the left of `over`; less than none
+/// where nothing is drawn.
+double MVNetworkInkAt(NSView *drawn, NSRect box, NSView *over, BOOL ends);
 /// The column that shows when each request ran, and which ran at the same time.
 void MVCheckNetworkTimeline(void);
 /// What a person keeps of the requests, and the requests chosen saved.

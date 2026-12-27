@@ -8,7 +8,7 @@
 #import "Words.h"
 
 /// The bar at the pane's own text size, what it has at its sides, and what stands between two of its parts.
-static const double kHigh = 32, kSide = 8, kApart = 8;
+static const double kHigh = 32, kSide = 14, kApart = 8;
 /// The least width in which each of the four menus stands by itself.
 static const double kFourWide = 840;
 
