@@ -59,7 +59,9 @@ const readDom = (onScreen: boolean) => `(() => {
     const control = controls.test(e.tagName) || e.hasAttribute('role') || e.hasAttribute('onclick');
     if (!control && e.children.length > 0) continue;
     const value = e.type === 'password' ? '' : e.value;
-    const text = (e.getAttribute('aria-label') || e.innerText || value || e.placeholder || e.alt || '').trim().slice(0, 80);
+    const name = e.getAttribute('aria-label');
+    // a cell named by its column shows a number, which is what is asked for; a button goes by its name
+    const text = ((control && name) || e.innerText || name || value || e.placeholder || e.alt || '').trim().slice(0, 80);
     if (!text && !control) continue;
     if (out.length >= ${MAX_ELEMENTS}) { more = true; break; }
     // no key at all for what it lacks: WebKit's inspector sends an undefined as null
@@ -153,7 +155,8 @@ function saysNumber(said: string, text: string) {
  */
 function saidOn(screen: Screen) {
   const byRef = new Map(screen.list.map((e) => [e.ref, e] as const));
-  const listed = screen.list.map((e) => ({ e, words: fold(e.label) }));
+  // the page's words are whole, or cut elsewhere than the list cuts its own
+  const listed = screen.list.map((e) => ({ e, words: fold(e.whole ?? e.label) }));
   const known = [
     ...listed.map((l) => l.words),
     // a paragraph says the words the page holds across its texts and links as one
@@ -161,7 +164,12 @@ function saidOn(screen: Screen) {
   ];
   return (e: WebElement) => {
     const text = fold(e.text);
-    if (/\p{L}/u.test(text)) return known.some((k) => k.includes(text));
+    // what holds several, as a list by its role, is said where each of its lines is
+    const lines = e.text
+      .split('\n')
+      .map(fold)
+      .filter((l) => /\p{L}/u.test(l));
+    if (lines.length > 0) return lines.every((l) => known.some((k) => k.includes(l)));
     return listed.some(
       ({ e: { rect }, words }) =>
         e.x >= rect.x - NEAR &&
