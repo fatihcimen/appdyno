@@ -60,6 +60,8 @@ Ardından o cihazın yanındaki Ekranını Oku, ekranı bir kez istemcinin kendi
 
 Test Et, Dock'tan açılan bir istemciyi Dock'un ona verdiği kısa `PATH` ile dener. Orada çalışmayacak bir girdinin yanında, tam yolları yazan Güncelle durur: bkz. [Uygulama npx'i veya adb'yi bulamıyor](clients.tr.md#uygulama-npxi-veya-adbyi-bulamıyor).
 
+Yapay zekâ cihazdaki her uygulamaya ve ana ekrana dokunabilir. Onu yalnızca açtığı uygulamayla sınırlamak için **Ayarlar › Genel**'deki **Diğer uygulamaları kullan**'ı kapatın. Her ekranı yine okuyabilir, sizin pencereniz de sınırlanmaz.
+
 ## Terminalden kullanın
 
 Menü çubuğundaki PATH'e Ekle, `appdyno` komutunu her terminalde çalışır hale getirir. `/usr/local/bin/appdyno` konumuna bir bağlantı koyar; macOS parolanızı sorabilir.
