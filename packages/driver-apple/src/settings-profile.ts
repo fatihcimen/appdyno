@@ -1,7 +1,15 @@
 import { PasscodeWanted, reportProgress, sleep } from '@appdyno/core';
 import { DeviceError, NODE_FLAGS, type Tree } from '@appdyno/protocol';
-import { byId, centre, has, notOnPage, said, seek, type SettingsHands } from './settings-app.js';
-import { SETTINGS } from './phone-lock.js';
+import {
+  alertOn,
+  byId,
+  centre,
+  has,
+  noAlert,
+  notOnPage,
+  seek,
+  type SettingsHands,
+} from './settings-app.js';
 import { barButton, goesAhead } from './settings-language.js';
 import { knobOf } from './settings-switches.js';
 
@@ -22,26 +30,16 @@ const TYPED_LOOKS = 40;
 const asksPasscode = (t: Tree) =>
   t.nodes.some((n) => n.c === 'SecureTextField' || has(n, NODE_FLAGS.password));
 
-/**
- * The button that answers a question of Settings' own; with `told`, the one button of the system's alert that says a
- * profile came. Any other alert of the system over Settings is not this walk's to answer: it is refused by its name.
- */
-function answerTo(t: Tree, told = false) {
-  const alert = t.nodes.find((n) => n.c === 'Alert' || n.c === 'Sheet');
-  if (!alert) return undefined;
-  if (t.windows[alert.w]?.pkg === SETTINGS) return goesAhead(t);
-  const only = told && !goesAhead(t, 1) ? goesAhead(t) : undefined;
-  if (only) return only;
-  throw new DeviceError(
-    'UNSUPPORTED',
-    `an alert of the system is over Settings: "${said(alert)}"`,
-    'answer it, or ask the person, and then make the same call again',
-  );
+/** The one button of the system's alert that says a profile came, which only tells and asks nothing. */
+function toldOn(t: Tree) {
+  const alert = alertOn(t);
+  return alert && !alert.own && alert.buttons.length === 1 ? alert.buttons[0] : undefined;
 }
 
 /**
  * Installs the profile the phone was handed as downloaded, by its identifier; `installed` asks the phone, so that no
- * word on a page is taken for it. `resume`: from the page a passcode was asked on, where one was.
+ * word on a page is taken for it. The phone says over any app that a profile came, once: that alert alone is closed.
+ * `resume`: from the page a passcode was asked on, where one was, with nothing handed anew.
  */
 export async function installProfile(
   h: SettingsHands,
@@ -49,16 +47,27 @@ export async function installProfile(
   installed: () => Promise<boolean>,
   resume = false,
 ) {
-  if (!resume || !onSheet(await h.read())) {
+  let told = !resume;
+  /** What Settings shows, with the phone's word that the profile came closed as it comes. */
+  const page = async () => {
+    const t = await h.read(told);
+    const close = told ? toldOn(t) : undefined;
+    if (!close) return t;
+    await h.tap(centre(close), t);
+    told = false;
+    return h.read();
+  };
+  if (!resume || !onSheet(noAlert(await h.read()))) {
+    await page();
     await h.open('device_management');
-    // the phone's word that a profile came is over whatever is open, with one button that closes it
-    const told = answerTo(await h.read(), true);
-    if (told) await h.tap(centre(told));
-    await h.tap(centre((await seek(h, byId(id), `profile ${id}`)).node));
+    noAlert(await page());
+    await h.tap(centre((await seek({ ...h, read: page }, byId(id), `profile ${id}`)).node));
   }
   let typing = 0;
+  /** The sheet's own way on was touched, which its question follows: none before that is this walk's. */
+  let asked = false;
   for (let look = 0; look < LOOKS;) {
-    const t = await h.read();
+    const t = await page();
     if (await installed()) {
       const done = onSheet(t) ? barButton(t) : undefined;
       if (done) await h.tap(centre(done));
@@ -69,10 +78,14 @@ export async function installProfile(
       reportProgress('the iPhone asks for its passcode: a person types it on the phone');
     } else {
       look++;
-      // the phone's word may come late, and take the touch the profile's row was given: touched again after a while
+      const yes = asked ? goesAhead(t) : undefined;
+      // the phone's word may take the touch the profile's row was given: touched again after a while
       const row = look % ROW_AGAIN === 0 ? byId(id)(t) : undefined;
-      const next = answerTo(t, true) ?? (onSheet(t) ? barButton(t) : row);
-      if (next && has(next, NODE_FLAGS.enabled)) await h.tap(centre(next));
+      const next = yes ?? (onSheet(noAlert(t)) ? barButton(t) : row);
+      if (next && has(next, NODE_FLAGS.enabled)) {
+        await h.tap(centre(next), yes && t);
+        asked = onSheet(t);
+      }
     }
     await sleep(LOOK_MS);
   }
@@ -119,13 +132,13 @@ export async function trustOf(h: SettingsHands, name: string) {
 /** Turns full trust for the root of that name on, past the warning iOS asks about, or off. */
 export async function setTrust(h: SettingsHands, name: string, on: boolean) {
   const { node, tree } = await roots(h, name);
-  answerTo(tree);
+  noAlert(tree);
   if (isOn(node) === on) return;
   await h.tap(centre(knobOf(node, tree)));
   for (let look = 0; look < LOOKS; look++) {
     const t = await h.read();
-    const yes = answerTo(t);
-    if (yes) await h.tap(centre(yes));
+    const yes = goesAhead(t);
+    if (yes) await h.tap(centre(yes), t);
     else {
       const now = rootOf(name, t);
       if (now && isOn(now) === on) return;

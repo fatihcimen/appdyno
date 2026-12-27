@@ -25,16 +25,17 @@ export type Path = { x: number; y: number; t: number }[];
 export type SettingsHands = {
   /** Settings at one of its pages, by its link, in front. */
   open(page: SettingsPage): Promise<void>;
-  /** What Settings shows, past a lock screen. */
-  read(): Promise<Tree>;
-  tap(at: Point): Promise<void>;
+  /** What Settings shows, past a lock screen. `told`: under an alert of the system's with one button too, which tells. */
+  read(told?: boolean): Promise<Tree>;
+  /** `asked`: the page as it was read with the question this touch answers. */
+  tap(at: Point, asked?: Tree): Promise<void>;
   /** A finger put down, moved and lifted: a scroll, or a row dragged by its handle. */
   drag(path: Path): Promise<void>;
   /**
    * A tap after which the phone restarts, as Settings warns: back once Settings reads again, whatever ended meanwhile.
    * `maybe`: one that may not restart it, back once Settings' process has stood that long.
    */
-  restarting(at: Point, maybe?: boolean): Promise<void>;
+  restarting(at: Point, maybe?: boolean, asked?: Tree): Promise<void>;
   /** Text that takes the place of what the field at a point holds. */
   type(at: Point, text: string): Promise<void>;
   /** Settings at a page under a section, by a link of its own, where the device takes one: an iPhone does. */
@@ -44,13 +45,96 @@ export type SettingsHands = {
 /** `run` with the phone's Settings app driven by the runner, as a person's hands drive it. */
 export type InSettings = <T>(run: (h: SettingsHands) => Promise<T>) => Promise<T>;
 
-/** `run`, and Settings left after it, whatever it ended in: but the page that asks a person for the passcode stays. */
+/** An alert on the screen: its words where the tree has them, its buttons, and whether it is of the app in front. */
+export function alertOn(t: Tree) {
+  const alert = t.nodes.find((n) => n.c === 'Alert' || n.c === 'Sheet');
+  if (!alert) return undefined;
+  const within = (n: WireNode) => {
+    const [l, top, r, bottom] = alert.b;
+    return n.w === alert.w && n.b[0] >= l && n.b[2] <= r && n.b[1] >= top && n.b[3] <= bottom;
+  };
+  const buttons = t.nodes.filter((n) => n.c === 'Button' && within(n));
+  const words =
+    said(alert) || t.nodes.filter((n) => n.c === 'StaticText' && within(n)).map(said)[0];
+  const pkg = t.windows[alert.w]?.pkg;
+  const own = !pkg || pkg === t.windows[0]?.pkg;
+  return {
+    words,
+    buttons,
+    own,
+    key: JSON.stringify([pkg, words, buttons.map((n) => [said(n), n.b])]),
+  };
+}
+type Alert = NonNullable<ReturnType<typeof alertOn>>;
+
+/** An alert stands over Settings that no touch of this tool's brought: whatever it asks is a person's to answer. */
+export class AlertOver extends DeviceError {
+  constructor(alert: Alert) {
+    const what = alert.words ? `"${alert.words}"` : 'whose words only a screenshot shows';
+    const buttons = alert.buttons.map(said).join(' and ') || 'no button read';
+    super(
+      'PERMISSION_REQUIRED',
+      `an alert is over Settings that appdyno did not ask for, ${what}, with ${buttons}: it was not touched`,
+      'the person answers it, never an agent: tell them what it says, and make the same call again once it is gone. It may ask about an account, a payment or an update, and Allow or OK there is their word',
+    );
+  }
+}
+
+/** Refuses a page an alert stands on: before a walk's first touch, whoever's it is. */
+export function noAlert(t: Tree) {
+  const alert = alertOn(t);
+  if (alert) throw new AlertOver(alert);
+  return t;
+}
+
+/**
+ * Hands that see an alert before they touch: one comes at any moment, as an account's sign-in request does, and its
+ * Allow may stand where a walk's own button is. The screen is read again before each touch, which goes out only where
+ * no alert stands, or the very one the touch answers does; under one of the system's no page is read as Settings'.
+ */
+export function careful(h: SettingsHands): SettingsHands {
+  const read = async (told = false) => {
+    const t = await h.read(told);
+    const alert = alertOn(t);
+    if (alert && !alert.own && !(told && alert.buttons.length === 1)) throw new AlertOver(alert);
+    return t;
+  };
+  const sure = async (asked?: Tree) => {
+    const was = asked && alertOn(asked);
+    const now = alertOn(await h.read(true));
+    if (now?.key === was?.key) return;
+    if (now) throw new AlertOver(now);
+    throw new DeviceError(
+      'UNSUPPORTED',
+      'the question Settings asked is gone: nothing was touched',
+    );
+  };
+  /** Settings opened: over an alert it would only stand behind it. One not read yet, as past a restart, is read then. */
+  const seen = () =>
+    read().catch((e: unknown) => {
+      if (e instanceof AlertOver) throw e;
+    });
+  return {
+    read,
+    open: (page) => seen().then(() => h.open(page)),
+    ...(h.link && { link: (url: string) => seen().then(() => h.link?.(url)) }),
+    tap: (at, asked) => sure(asked).then(() => h.tap(at)),
+    drag: (path) => sure().then(() => h.drag(path)),
+    type: (at, text) => sure().then(() => h.type(at, text)),
+    restarting: (at, maybe, asked) => sure(asked).then(() => h.restarting(at, maybe)),
+  };
+}
+
+/**
+ * `run`, and Settings left after it, whatever it ended in: but the page that asks a person for the passcode stays, and
+ * so does an alert that is theirs to answer.
+ */
 export async function leavingAfter<T>(run: () => Promise<T>, leave: () => Promise<unknown>) {
   let asks = false;
   try {
     return await run();
   } catch (e) {
-    asks = e instanceof PasscodeWanted;
+    asks = e instanceof PasscodeWanted || e instanceof AlertOver;
     throw e;
   } finally {
     if (!asks) await leave();

@@ -60,24 +60,6 @@ describe("a CA's profile and its trust in an iPhone's Settings app", () => {
     expect(h.touched).toEqual([]);
   });
 
-  it('answers no alert of the system but the one that says the profile came, whatever stands over Settings', async () => {
-    const h = new FakeNetworkSettings();
-    h.queue(OURS);
-    let answered = false;
-    const update = {
-      ...{ title: 'Yazılım Güncellemesi', words: ['Sonra', 'Şimdi Yükle'] },
-      then: () => (answered = true),
-    };
-    h.alert = update;
-    const refused = /^an alert of the system is over Settings: "Yazılım Güncellemesi"/;
-    await expect(installProfile(h, OURS.id, has(h))).rejects.toThrow(refused);
-    h.profiles.push({ ...OURS, trusted: false });
-    h.alert = update;
-    await expect(setTrust(h, OURS.name, true)).rejects.toThrow(refused);
-    expect(answered).toBe(false);
-    expect(h.touched).toEqual([]);
-  });
-
   it('waits for a person to type the passcode, types none, and goes on from there', async () => {
     const h = new FakeNetworkSettings();
     h.queue(OURS);

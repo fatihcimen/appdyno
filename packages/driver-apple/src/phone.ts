@@ -43,7 +43,7 @@ import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 import { Devicectl } from './devicectl.js';
-import { handsOf, leavingAfter, type SettingsHands } from './settings-app.js';
+import { careful, handsOf, leavingAfter, type SettingsHands } from './settings-app.js';
 import { LOCK_GOES_MS, LOCK_OPENED, LOCK_PRESSES, onLock, SETTINGS } from './phone-lock.js';
 
 /** The runner built for phones (unsigned; signed for the profile at first use): built once when missing. */
@@ -372,7 +372,7 @@ export class IosPhoneDevice extends IosDevice {
         was && was !== SETTINGS ? this.launch(was) : this.key('home', { settle: false });
       try {
         return await leavingAfter(
-          () => run({ ...h, link: (url) => this.settingsLink(url) }),
+          () => run(careful({ ...h, link: (url) => this.settingsLink(url) })),
           () => back().catch(() => undefined),
         );
       } finally {

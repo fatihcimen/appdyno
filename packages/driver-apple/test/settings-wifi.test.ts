@@ -62,6 +62,12 @@ describe("an iPhone's Wi-Fi proxy in its Settings app", () => {
     );
   });
 
+  it('waits for the button to the network’s page, which a phone just woken draws after its row', async () => {
+    const h = new FakeNetworkSettings();
+    h.settling = 3;
+    expect((await readWifi(h)).network).toBe('Ev');
+  });
+
   it('is walked to once for a change: what was just read there, or read back by a save, is not read again', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {

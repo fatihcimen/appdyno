@@ -6,7 +6,7 @@ import { caProfileId, openssl, PasscodeWanted } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import { PhoneCertificates } from '../src/phone-certificates.js';
 import type { PhoneStreamModule } from '../src/phone-stream-port.js';
-import { leavingAfter } from '../src/settings-app.js';
+import { AlertOver, careful, leavingAfter } from '../src/settings-app.js';
 import { FakeNetworkSettings } from './fake-network-settings.js';
 
 vi.mock('@appdyno/core', async (actual) => ({
@@ -50,7 +50,7 @@ async function phone() {
   const certs = new PhoneCertificates(
     'udid',
     () => Promise.resolve(stream),
-    (run) => run(h),
+    (run) => run(careful(h)),
   );
   return { ca, h, handed, stream, certs };
 }
@@ -105,6 +105,13 @@ describe('a CA on an iPhone', () => {
     const asked = () => Promise.reject(new PasscodeWanted('the iPhone', 'to install the profile'));
     await expect(leavingAfter(asked, leave('asked'))).rejects.toBeInstanceOf(PasscodeWanted);
     expect(left).toEqual(['done', 'failed']);
+  });
+
+  it('hands the phone nothing while an alert stands there that nothing of this brought', async () => {
+    const { ca, h, handed, certs } = await phone();
+    h.alert = { title: 'Hesaba Giriş', words: ['Tamam'], then: () => undefined };
+    await expect(certs.add(ca.certFile, ca.sha256)).rejects.toBeInstanceOf(AlertOver);
+    expect([handed, h.opened, h.touched]).toEqual([[], [], []]);
   });
 
   it('is a person’s to put there where no runner or no service of the phone is here to do it', async () => {

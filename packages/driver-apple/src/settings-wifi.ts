@@ -45,16 +45,25 @@ async function comes<T>(h: SettingsHands, find: (t: Tree) => T | undefined) {
 async function network(h: SettingsHands) {
   await h.open('wifi');
   // the list of networks a phone hears goes on for screens, and is not looked through for one that is not there
-  const there = await comes(h, byId(NETWORK_ROW));
+  // nor is its row enough: a phone just woken draws the button to its page after it
+  const there = await comes(h, (t) => {
+    const row = byId(NETWORK_ROW)(t);
+    const info = row && t.nodes.find((n) => n.c === 'Button' && inRow(n, row));
+    return info && { row, info };
+  });
   if (!there) {
     const t = await h.read();
+    if (byId(NETWORK_ROW)(t)) throw notOnPage('page of the network this iPhone is on', t);
     if (byId(POWER)(t))
-      throw new DeviceError('UNSUPPORTED', 'this iPhone is on no Wi-Fi network: join one first');
+      throw new DeviceError(
+        'UNSUPPORTED',
+        'this iPhone is on no Wi-Fi network',
+        "join it to this Mac's network first",
+      );
     throw notOnPage('network this iPhone is on', t);
   }
-  const { found: row, tree } = there;
-  const info = tree.nodes.find((n) => n.c === 'Button' && inRow(n, row));
-  if (!info) throw notOnPage('page of the network this iPhone is on', tree);
+  const { row, info } = there.found;
+  const { tree } = there;
   await opens(h, centre(info), tree.hash, 'page of the network this iPhone is on');
   const bar = await comes(h, (t) =>
     t.nodes.find((n) => n.c === 'NavigationBar' && n.id && (row.d ?? '').startsWith(n.id)),

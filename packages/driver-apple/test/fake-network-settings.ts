@@ -29,6 +29,8 @@ export class FakeNetworkSettings implements SettingsHands {
   opened: string[] = [];
   /** No network is joined where it is off. */
   joined = true;
+  /** How many reads the network's row stands without its button. */
+  settling = 0;
   /** What Save writes: nothing, where it does not keep it. */
   keeps = true;
   /** A page this iOS draws otherwise: without the ids its rows are known by. */
@@ -38,6 +40,9 @@ export class FakeNetworkSettings implements SettingsHands {
   /** The phone's passcode is asked for before a profile goes on, and typed by a person after that many looks. */
   passcodeAfter: number | undefined;
   private draft = { ...WIFI };
+  /** What comes over the page as it is read, by the count of reads so far: an alert no walk asked for. */
+  comes: ((read: number) => FakeNetworkSettings['alert']) | undefined;
+  reads = 0;
   /** `title`: one of the system's own, over whatever app is open. */
   alert: { words: string[]; then: () => void; title?: string } | undefined;
 
@@ -112,9 +117,12 @@ export class FakeNetworkSettings implements SettingsHands {
             ...own('wifiSettings.currentNetworkConnected'),
             d: `${w.network}, Güvenli Ağ`,
           });
-          add('Button', [362, b[1] + 13, 388, b[3] - 13], { id: 'info.circle' }, () =>
-            this.go('network'),
-          );
+          // on a phone just woken the row stands before the button to its page does
+          if (this.settling > 0) this.settling--;
+          else
+            add('Button', [362, b[1] + 13, 388, b[3] - 13], { id: 'info.circle' }, () =>
+              this.go('network'),
+            );
         }
         for (let i = 0; i < 9; i++) {
           const b = row('Button', { ...own('wifiSettings.otherNetworkCell'), d: `Komşu ${i}` });
@@ -206,7 +214,7 @@ export class FakeNetworkSettings implements SettingsHands {
     }
     if (this.alert) {
       const { words, then, title } = this.alert;
-      const over = title ? { w: 1 } : {};
+      const over = title === undefined ? {} : { w: 1 };
       taps.length = 0;
       add('Alert', [54, 383, 374, 556], { d: title ?? 'Yükle', ...over });
       words.forEach((d, i) => {
@@ -222,7 +230,7 @@ export class FakeNetworkSettings implements SettingsHands {
         ...{ type: 1, pkg: 'com.apple.Preferences', layer: 0, b: [0, 0, W, H] as Box },
         ...{ active: true, focused: true },
       },
-      ...(this.alert?.title
+      ...(this.alert?.title !== undefined
         ? [
             {
               ...{ type: 1, pkg: 'com.apple.springboard', layer: 1 },
@@ -245,6 +253,8 @@ export class FakeNetworkSettings implements SettingsHands {
   }
 
   read() {
+    this.reads++;
+    if (this.comes) this.alert = this.comes(this.reads);
     if (this.page === 'passcode' && this.passcodeAfter !== undefined && this.passcodeAfter-- <= 0) {
       this.passcodeAfter = undefined;
       this.go('warning');
@@ -261,6 +271,7 @@ export class FakeNetworkSettings implements SettingsHands {
     const fields = this.screen()
       .tree.nodes.filter((n) => n.c === 'TextField')
       .map((n) => n.b[1] <= at.y && at.y <= n.b[3]);
+    this.touched.push('field');
     if (fields[0]) this.draft.server = text;
     else if (fields[1]) this.draft.port = text;
     else throw new Error('typed into nothing');

@@ -2,6 +2,7 @@ import { sleep } from '@appdyno/core';
 import { DeviceError, type Tree, type WireNode } from '@appdyno/protocol';
 import { wholeLocaleParts } from './manage.js';
 import {
+  alertOn,
   byId,
   centre,
   inRow,
@@ -116,15 +117,10 @@ export async function readWhole(h: SettingsHands) {
  * last there, and on the right where they stand side by side, as Cancel is first. `nth` takes a later one from the top.
  */
 export function goesAhead(t: Tree, nth = 0): WireNode | undefined {
-  const alert = t.nodes.find((n) => n.c === 'Alert' || n.c === 'Sheet');
-  if (!alert) return undefined;
-  const [l, top, r, bottom] = alert.b;
-  const buttons = t.nodes
-    .filter(
-      (n) => n.c === 'Button' && n.b[0] >= l && n.b[2] <= r && n.b[1] >= top && n.b[3] <= bottom,
-    )
-    .sort((a, b) => a.b[1] - b.b[1] || b.b[0] - a.b[0]);
-  return buttons[nth];
+  const alert = alertOn(t);
+  return alert?.own
+    ? alert.buttons.sort((a, b) => a.b[1] - b.b[1] || b.b[0] - a.b[0])[nth]
+    : undefined;
 }
 
 /** How long a question is waited for after the touch that brings it. */
@@ -135,7 +131,7 @@ async function answer(h: SettingsHands, nth = 0) {
   for (let look = 0; look < ASKS; look++) {
     const t = await h.read();
     const button = goesAhead(t, nth);
-    if (button) return button;
+    if (button) return { button, asked: t };
     await sleep(ASK_MS);
   }
   return undefined;
@@ -143,9 +139,9 @@ async function answer(h: SettingsHands, nth = 0) {
 
 /** A question answered, after which the phone restarts. */
 async function restartBy(h: SettingsHands, what: string) {
-  const button = await answer(h);
-  if (!button) throw notOnPage(`question for ${what}`, await h.read());
-  await h.restarting(centre(button));
+  const found = await answer(h);
+  if (!found) throw notOnPage(`question for ${what}`, await h.read());
+  await h.restarting(centre(found.button), false, found.asked);
 }
 
 /**
@@ -218,9 +214,9 @@ async function addLanguage(h: SettingsHands, lang: string, first: boolean) {
   const { node } = await seek(h, find, `language ${name} in Add Language`);
   await h.tap(centre(node));
   // it asks which is to be the phone's language: the one added first, the one it had second, Cancel last
-  const button = await answer(h, first ? 0 : 1);
+  const found = await answer(h, first ? 0 : 1);
   // keeping the phone's language restarted iPhone Duo too, its runner with it
-  if (button) await h.restarting(centre(button), !first);
+  if (found) await h.restarting(centre(found.button), !first, found.asked);
 }
 
 /** In Edit, each row's Remove and then the Delete it brings: the Done button, the caller's to touch. */
@@ -247,8 +243,8 @@ async function removeLanguages(h: SettingsHands, ids: string[]) {
   const done = await removeRows(h, ids, 'Language & Region');
   // a question may come first, or the restart at once
   await h.restarting(centre(done), true);
-  const button = await answer(h);
-  if (button) await h.restarting(centre(button));
+  const found = await answer(h);
+  if (found) await h.restarting(centre(found.button), false, found.asked);
 }
 
 /** A language's row dragged by its handle to where `to`'s row stands. */

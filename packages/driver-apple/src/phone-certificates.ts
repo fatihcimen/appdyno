@@ -12,7 +12,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { loadPhoneStream } from './mirror-phone.js';
 import type { PhoneStreamModule } from './phone-stream-port.js';
-import type { InSettings } from './settings-app.js';
+import { noAlert, type InSettings } from './settings-app.js';
 import { installProfile, setTrust, trustOf } from './settings-profile.js';
 
 /** Where the profile a CA becomes on an iPhone is installed, and taken back by Remove Profile. */
@@ -88,10 +88,16 @@ export class PhoneCertificates implements DeviceCertificates {
     this.waits = undefined;
     const installed = () => this.installed(sha256);
     const there = await installed();
-    if (!there && !resume) await stream.queueProfile(this.udid, caProfile(pem, await macName()));
     try {
       await inSettings(async (h) => {
-        if (!there) await installProfile(h, id, installed, resume);
+        if (!there) {
+          // an alert that stands there now is another's: the one that comes next says the profile came
+          if (!resume) {
+            noAlert(await h.read());
+            await stream.queueProfile(this.udid, caProfile(pem, await macName()));
+          }
+          await installProfile(h, id, installed, resume);
+        }
         await setTrust(h, name, true);
       });
     } catch (e) {
