@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- A touch refused after appdyno closed the on-screen keyboard to look under it says that it was closed. It said only that no touch was sent, and the screen was another one.
 - A recorded tap keeps the words it was asked for by, where they find the element alone. The whole label of that moment was written, so a search bar whose hint changes by itself was found by no replay.
 - A swipe on Android takes the time it is given. Each step of the finger waited for the app's next frame, so 300 ms took 505 at 60 frames a second and 120 took 220: a shop's gallery did not turn its page in 6 of 6 swipes. A swipe that changes no element now also says that a page of pictures may have turned.
 - `measure_performance heap` refuses an app from a store at once, saying that it needs a debuggable build. It waited 60 seconds for a file that Android had refused to write, then gave a Java trace.
