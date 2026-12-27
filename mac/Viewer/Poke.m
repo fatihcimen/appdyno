@@ -67,16 +67,6 @@ NSDictionary *MVClickAnswer(NSDictionary *answer) {
   return refused;
 }
 
-/// Any view by its name, as a field a test clicks into.
-static NSView *_Nullable named(NSView *view, NSString *name) {
-  if ([view.identifier isEqual:name]) return view;
-  for (NSView *child in view.subviews) {
-    NSView *found = named(child, name);
-    if (found) return found;
-  }
-  return nil;
-}
-
 NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSString *name) {
   // a hidden control takes no click, and one where it last stood would land on what stands there now
   if (!button.window || button.isHiddenOrHasHiddenAncestor) return @{@"op": @"clicked",
@@ -110,19 +100,19 @@ NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSStrin
   if (!button && network.isVisible) {
     in = network.attachedSheet ?: network;
     NSView *top = in.contentView.superview ?: in.contentView;
-    button = MVFindControl(top, name) ?: named(top, name);
+    button = MVFindControl(top, name) ?: MVViewNamed(top, name);
   }
   // then the Send panel's, while it stands
   NSWindow *send = self.inspector.send.panel;
   if (!button && send.isVisible) {
     in = send;
-    button = MVFindControl(send.contentView, name) ?: named(send.contentView, name);
+    button = MVFindControl(send.contentView, name) ?: MVViewNamed(send.contentView, name);
   }
   if (!button) {
     in = self.nsWindow;
     // a field as well as a button: a test types into one as a person does, clicked first
     button = [self.bar buttonNamed:name] ?: MVFindControl(self.nsWindow.contentView, name) ?
-                                                                                           : named(self.nsWindow.contentView, name);
+                                                                                           : MVViewNamed(self.nsWindow.contentView, name);
   }
   MVEmitFrom(self.screenView, MVClickControl(in, button, name));
 }

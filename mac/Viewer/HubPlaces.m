@@ -243,7 +243,8 @@ static const double kRowClickSeconds = 3;
 - (void)pokeClick:(NSString *)name {
   // a sheet holds the window's clicks while it stands, as it does a person's
   NSWindow *window = _window.attachedSheet ?: _window;
-  NSButton *button = MVFindControl(window.contentView, name);
+  // a field as well as a button, as in a device's window
+  NSView *button = MVFindControl(window.contentView, name) ?: MVViewNamed(window.contentView, name);
   MVEmit(MVClickControl(window, button, name));
 }
 
