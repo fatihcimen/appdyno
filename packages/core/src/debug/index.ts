@@ -11,6 +11,7 @@ export {
   type DebugModule,
   type DebugThread,
 } from './frames.js';
+export { notDebuggable } from './attach.js';
 export { watchDebugged, type Debugged } from './watcher.js';
 export * from './types.js';
 export { AT_THROW } from './breakpoints.js';

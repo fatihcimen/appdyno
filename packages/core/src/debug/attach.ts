@@ -1,6 +1,15 @@
 import { DeviceError } from '@appdyno/protocol';
 import type { DebugTarget } from './types.js';
 
+/** The system lets no debugger on this build of the app. */
+export const notDebuggable = (app: string, options?: { cause: unknown }) =>
+  new DeviceError(
+    'UNSUPPORTED',
+    `${app} may not be debugged`,
+    'only an app built for debugging may: install its Debug build',
+    options,
+  );
+
 /** Why a debugger could not attach, in words that say what to do. */
 export function notAttached(e: unknown, { app, late }: Pick<DebugTarget, 'app' | 'late'>) {
   const said = e instanceof Error ? e.message : String(e);
@@ -13,11 +22,7 @@ export function notAttached(e: unknown, { app, late }: Pick<DebugTarget, 'app' |
     );
   if (said.includes('no process found'))
     return new DeviceError('APP_NOT_RUNNING', `${app} is not running`, 'launch it, then ask again');
-  if (/not allowed to attach/i.test(said))
-    return refused(
-      `${app} may not be debugged`,
-      'only an app built for debugging may: install its Debug build',
-    );
+  if (/not allowed to attach/i.test(said)) return notDebuggable(app, { cause: e });
   if (late && e instanceof DeviceError && e.code === 'TIMEOUT')
     return new DeviceError(e.code, e.message, late, { cause: e });
   return e instanceof DeviceError ? e : refused(`no debugger on ${app}: ${said}`, 'ask again');
