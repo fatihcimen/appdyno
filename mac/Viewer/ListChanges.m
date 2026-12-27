@@ -3,16 +3,21 @@
 #import "List.h"
 #import "Style.h"
 
-/// A colour as it is drawn now: the palette makes its colours anew each time they are asked for.
-static NSString *drawnColor(NSColor *_Nullable color) {
-  NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-  return rgb ? [NSString stringWithFormat:@"%.4f %.4f %.4f %.4f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent] : @"";
-}
-
 /// All a row of a title and a line beneath shows: two that are alike here are drawn alike. A dot is drawn by its own mark
 /// for a person who asked for more than colour, so a row kept from before that is no longer the row they see.
+static NSArray *looksOf(MVRow *row) {
+  return @[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", row.tint ?: NSNull.null, row.tile ?: NSNull.null, row.dot ?: NSNull.null, row.dotShape ?: @"", row.button ?: @"", @(row.buttonWhenPointed), @(row.level), @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor()), @(row.count), @(row.closed), @(row.low), @(row.shaped), row.says ?: @""];
+}
+
+/// The same as one text, to keep a row's cell under, each colour as it is drawn now.
 NSString *MVRowLooks(MVRow *row) {
-  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", row.picture ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.buttonWhenPointed), @(row.level), @(row.wraps), @(row.header), @(row.waitsSince.timeIntervalSinceReferenceDate), row.waitsPart ?: @-1, @(MVWithoutColor()), @(row.count), @(row.closed), @(row.low), @(row.shaped), row.says ?: @""] componentsJoinedByString:@"\x1f"];
+  NSMutableArray *looks = [looksOf(row) mutableCopy];
+  for (NSUInteger i = 0; i < looks.count; i++) {
+    if (![looks[i] isKindOfClass:NSColor.class]) continue;
+    NSColor *rgb = [looks[i] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    looks[i] = [NSString stringWithFormat:@"%.4f %.4f %.4f %.4f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent];
+  }
+  return [looks componentsJoinedByString:@"\x1f"];
 }
 
 /// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
@@ -22,7 +27,7 @@ NSString *MVRowLooks(MVRow *row) {
 - (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was {
   NSIndexSet *changed = [_rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
     MVRow *before = was[row.identity];
-    return before && ![MVRowLooks(row) isEqual:MVRowLooks(before)];
+    return before && ![looksOf(row) isEqual:looksOf(before)];
   }];
   if (!changed.count) return;
   [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];

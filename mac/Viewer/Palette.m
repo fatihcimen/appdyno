@@ -119,11 +119,29 @@ static NSColor *byLook(NSColor * (^of)(const MVSide *side)) {
                 }];
 }
 
-#define MVPLAIN(name, field)                       \
-  NSColor *name(void) {                            \
-    return byLook(^NSColor *(const MVSide *side) { \
-      return hex(side->field, 1);                  \
-    });                                            \
+/// A colour as it was made: once, and once more for a person who asks for more contrast, as what it is drawn as is kept
+/// with it.
+typedef struct {
+  NSColor *__strong made[2];
+  dispatch_once_t once[2];
+} MVKept;
+
+/// The colour kept, made by `of` where it was not yet. Two made anew at each call are never equal: every cell told the same
+/// row again was drawn again, and each made, drew and gave back a colour of its own.
+static NSColor *keptIn(MVKept *kept, NSColor * (^of)(const MVSide *side)) {
+  int at = MVStrongContrast() ? 1 : 0;
+  dispatch_once(&kept->once[at], ^{
+    kept->made[at] = byLook(of);
+  });
+  return kept->made[at];
+}
+
+#define MVPLAIN(name, field)                              \
+  NSColor *name(void) {                                   \
+    static MVKept kept;                                   \
+    return keptIn(&kept, ^NSColor *(const MVSide *side) { \
+      return hex(side->field, 1);                         \
+    });                                                   \
   }
 
 MVPLAIN(MVInkColor, ink)
@@ -132,16 +150,23 @@ MVPLAIN(MVFill, fill)
 MVPLAIN(MVFillFrom, fillFrom)
 MVPLAIN(MVFillTo, fillTo)
 MVPLAIN(MVSurface, surface)
+MVPLAIN(MVSurfaceFill, surface)
 MVPLAIN(MVGroundColor, ground)
 MVPLAIN(MVPageColor, page)
 MVPLAIN(MVGroupColor, group)
-// a state's colour, under Increase Contrast, as a mark is: nearer the ink, so it reads at 4.5:1 on a card's solid ground
-#define MVSTATE(name, field)                                                                                      \
-  NSColor *name(void) {                                                                                           \
-    return byLook(^NSColor *(const MVSide *side) {                                                                \
-      NSColor *state = hex(side->field, 1);                                                                       \
-      return MVStrongContrast() ? [state blendedColorWithFraction:kStrongMark ofColor:hex(side->ink, 1)] : state; \
-    });                                                                                                           \
+
+/// A mark or a state, under Increase Contrast nearer the ink, so that it reads at 4.5:1 on a card's solid ground.
+static NSColor *mark(uint32_t value, const MVSide *side) {
+  NSColor *plain = hex(value, 1);
+  return MVStrongContrast() ? [plain blendedColorWithFraction:kStrongMark ofColor:hex(side->ink, 1)] : plain;
+}
+
+#define MVSTATE(name, field)                              \
+  NSColor *name(void) {                                   \
+    static MVKept kept;                                   \
+    return keptIn(&kept, ^NSColor *(const MVSide *side) { \
+      return mark(side->field, side);                     \
+    });                                                   \
   }
 
 MVSTATE(MVGreen, good)
@@ -151,19 +176,15 @@ MVSTATE(MVMarkAmber, watchMark)
 MVPLAIN(MVAgent, agent)
 
 NSColor *MVQuietColor(void) {
-  return byLook(^NSColor *(const MVSide *side) {
+  static MVKept kept;
+  return keptIn(&kept, ^NSColor *(const MVSide *side) {
     return hex(MVStrongContrast() ? side->ink : side->quiet, 1);
   });
 }
 
-NSColor *MVSurfaceFill(void) {
-  return byLook(^NSColor *(const MVSide *side) {
-    return hex(side->surface, 1);
-  });
-}
-
 NSColor *MVCardEdge(void) {
-  return byLook(^NSColor *(const MVSide *side) {
+  static MVKept kept;
+  return keptIn(&kept, ^NSColor *(const MVSide *side) {
     return MVStrongContrast() ? hex(side->ink, kStrongEdge) : hex(side->edge, side->edgeAlpha);
   });
 }
@@ -179,16 +200,17 @@ static NSInteger hueAt(NSInteger at) {
 }
 
 NSColor *MVHue(NSInteger at) {
+  static MVKept kept[kHues];
   NSInteger hue = hueAt(at);
-  return byLook(^NSColor *(const MVSide *side) {
-    NSColor *mark = hex(side->hues[hue], 1);
-    return MVStrongContrast() ? [mark blendedColorWithFraction:kStrongMark ofColor:hex(side->ink, 1)] : mark;
+  return keptIn(&kept[hue], ^NSColor *(const MVSide *side) {
+    return mark(side->hues[hue], side);
   });
 }
 
 NSColor *MVHueTile(NSInteger at) {
+  static MVKept kept[kHues];
   NSInteger hue = hueAt(at);
-  return byLook(^NSColor *(const MVSide *side) {
+  return keptIn(&kept[hue], ^NSColor *(const MVSide *side) {
     return hex(side->tiles[hue], 1);
   });
 }
