@@ -131,13 +131,16 @@ async function log(
   pid: number,
   onLine: (line: PhoneLogLine) => void,
   onEnd: (why: string) => void,
+  all = false,
 ): Promise<() => void> {
   const { stack, rsdPort } = await tunnelTo(udid);
   let stopped = false;
+  const kept = (l: PhoneLogLine) => {
+    if (!stopped) onLine(l);
+  };
   try {
-    const connection = await followLog(stack, await readServices(stack, rsdPort), pid, (l) => {
-      if (!stopped) onLine(l);
-    });
+    const services = await readServices(stack, rsdPort);
+    const connection = await followLog(stack, services, pid, kept, all);
     const stop = () => {
       stopped = true;
       connection.close();

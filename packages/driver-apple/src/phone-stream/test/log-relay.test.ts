@@ -131,9 +131,16 @@ describe('following a process', () => {
     const lines: string[] = [];
     const c = await followLog(r.stack, r.services, PID, (l) => lines.push(l.message));
     expect(c).toBe(r.connection);
-    expect(r.asked.at(-1)).toMatchObject({ Request: 'StartActivity', Pid: PID });
+    // 28 has no debug flag: iOS gave default lines, errors and faults by it, and the app was not slowed
+    expect(r.asked.at(-1)).toMatchObject({ Request: 'StartActivity', Pid: PID, StreamFlags: 28 });
     await Promise.resolve();
     expect(lines).toEqual(['appdyno-fixture log i0-raw-2']);
+  });
+
+  it('asks for every level only where all lines are wanted', async () => {
+    const r = relay(ACCEPTED);
+    await followLog(r.stack, r.services, PID, vi.fn(), true);
+    expect(r.asked.at(-1)).toMatchObject({ Pid: PID, StreamFlags: 60 });
   });
 
   it('fails with why the connection ended, and closes it', async () => {

@@ -29,6 +29,11 @@ const ENTRY = 2;
 const MESSAGE = 8;
 const HEAD = 0x81;
 const ANSWER_MS = 8_000;
+/**
+ * What a follow asks for. Asked by trial of an iPhone with iOS 27.2.1: 60 sends every level, 28, which is that without
+ * os_log's debug flag, default lines, errors and faults, and no other single flag brings info lines without debug ones.
+ */
+const FLAGS = { all: 60, usual: 28 };
 
 const text = (b: Buffer) => b.toString('utf8').replace(/\0+$/, '');
 
@@ -111,13 +116,15 @@ export class LogRelayReader {
 
 /**
  * One process's lines from now on, on a connection of its own, which is the caller's to close. A quiet process keeps
- * the connection: the phone probes it, and the stack answers.
+ * the connection: the phone probes it, and the stack answers. `all`: its info and debug lines too, which a process writes
+ * only while they are followed: Apple's frameworks wrote 20,000 in 11 s of a shop's app, which took 14 s for a search of 2.
  */
 export async function followLog(
   stack: IpStack,
   services: ServiceList,
   pid: number,
   onLine: (line: RelayLine) => void,
+  all = false,
 ): Promise<TcpConnection> {
   const port = services.ports[LOG_RELAY];
   if (!port) throw new Error('the phone lists no log relay');
@@ -140,7 +147,7 @@ export async function followLog(
           Request: 'StartActivity',
           MessageFilter: 65_535,
           Pid: pid,
-          StreamFlags: 60,
+          StreamFlags: all ? FLAGS.all : FLAGS.usual,
         }),
       );
     });

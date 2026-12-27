@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeviceError } from '@appdyno/protocol';
 import type { Devicectl } from '../src/devicectl.js';
 import { localTime, PHONE_LOGS_NOTE } from '../src/logs.js';
@@ -9,6 +9,8 @@ const APP = 'dev.app';
 const URL = 'file:///private/var/containers/Bundle/Application/A/App.app/';
 const T0 = new Date(2026, 10, 18, 10, 42, 7).getTime();
 const clock = (ms: number) => localTime(ms).slice(11);
+const USUAL =
+  'info and debug lines are not followed, as they slow the app: level debug follows them';
 
 /** A phone with its relay: its processes, and each follow it was asked for, which a test feeds lines to. */
 function phone(
@@ -18,11 +20,14 @@ function phone(
   const order: string[] = [];
   const follows: {
     pid: number;
+    all: boolean;
     line: (l: Partial<PhoneLogLine>) => void;
     end: (why: string) => void;
     stop: ReturnType<typeof vi.fn>;
   }[] = [];
   let now = T0;
+  let held: Promise<void> | undefined;
+  let begin: () => void = () => undefined;
   const stream = {
     processes: (): Promise<PhoneProcess[]> =>
       Promise.resolve([
@@ -34,6 +39,7 @@ function phone(
       pid: number,
       onLine: (l: PhoneLogLine) => void,
       onEnd: (why: string) => void,
+      all = false,
     ) => {
       if (options.refuse) return Promise.reject(new Error(options.refuse));
       order.push(`follow ${pid}`);
@@ -41,6 +47,7 @@ function phone(
       const stop = vi.fn();
       follows.push({
         pid,
+        all,
         line: (l) =>
           onLine({
             pid,
@@ -54,7 +61,7 @@ function phone(
         end: onEnd,
         stop,
       });
-      return Promise.resolve(stop);
+      return held ? held.then(() => stop) : Promise.resolve(stop);
     },
   } as unknown as PhoneStreamModule;
   const ctl = {
@@ -84,6 +91,14 @@ function phone(
     follows,
     last: () => follows.at(-1) ?? expect.unreachable('no follow'),
     setPids: (p: number[]) => (pids = p),
+    /** Follows that begin only when told to. */
+    slow: () => ({
+      hold: () => void (held = new Promise((r) => (begin = r))),
+      begin: () => {
+        begin();
+        held = undefined;
+      },
+    }),
     at: (ms: number) => (now = T0 + ms),
   };
 }
@@ -152,7 +167,7 @@ describe("reading an iPhone's app log", () => {
     expect(r).toEqual({
       lines: [],
       source: 'os_trace_relay pid 7',
-      note: `the log is kept from ${clock(T0)}: earlier lines were not seen`,
+      note: `the log is kept from ${clock(T0)}: earlier lines were not seen; ${USUAL}`,
     });
   });
 
@@ -175,7 +190,99 @@ describe("reading an iPhone's app log", () => {
     expect((await read(p.logs, { level: 'error' })).lines).toEqual([
       expect.stringContaining('apple failed'),
     ]);
-    expect((await read(p.logs, { level: 'debug' })).lines).toHaveLength(5);
+    // its follow at debug begins there, which a line of its own says
+    const all = (await read(p.logs, { level: 'debug' })).lines;
+    expect(all.filter((l) => !l.includes(' -- '))).toHaveLength(5);
+  });
+
+  describe('at debug, whose lines slow the app that writes them', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const readAt = async (p: ReturnType<typeof phone>, level: 'info' | 'debug' | 'verbose') => {
+      const answer = read(p.logs, { level });
+      await vi.advanceTimersByTimeAsync(1_000);
+      return answer;
+    };
+
+    it('follows info and debug lines only once they are asked for, and says so either way', async () => {
+      const p = phone();
+      await p.logs.launch(APP);
+      expect(p.follows.map((f) => f.all)).toEqual([false]);
+      p.last().line({ message: 'began' });
+      const usual = await readAt(p, 'info');
+      expect(p.follows).toHaveLength(1);
+      expect(usual.note).toContain('info and debug lines are not followed');
+      expect((await read(p.logs, { level: 'error' })).note).not.toContain('info and debug');
+      const deep = await readAt(p, 'debug');
+      expect(p.follows.map((f) => [f.pid, f.all])).toEqual([
+        [100, false],
+        [100, true],
+      ]);
+      expect(p.follows[0]?.stop).toHaveBeenCalledOnce();
+      expect(deep.note).toContain('the app runs slower');
+      p.last().line({ level: 'debug', message: 'a detail' });
+      const { lines } = await readAt(p, 'verbose');
+      expect(p.follows).toHaveLength(2);
+      expect(lines.map((l) => l.slice(24))).toEqual([
+        'Df (App) began',
+        expect.stringContaining('followed again, with info and debug lines, from'),
+        'Db (App) a detail',
+      ]);
+    });
+
+    it('goes back by itself two minutes after the last such read, and no other read ends it before', async () => {
+      const p = phone();
+      await p.logs.launch(APP);
+      await readAt(p, 'debug');
+      await vi.advanceTimersByTimeAsync(100_000);
+      await readAt(p, 'info');
+      expect(p.follows.map((f) => f.all)).toEqual([false, true]);
+      await readAt(p, 'debug');
+      await vi.advanceTimersByTimeAsync(100_000);
+      expect(p.follows).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(p.follows.map((f) => f.all)).toEqual([false, true, false]);
+      expect(p.follows[1]?.stop).toHaveBeenCalledOnce();
+      p.last().line({ message: 'on' });
+      expect((await readAt(p, 'info')).lines.at(-2)).toContain('without info and debug lines');
+    });
+
+    it('lets go of a follow that begins after another took its place, or after all were let go', async () => {
+      const p = phone();
+      const { hold, begin } = p.slow();
+      hold();
+      const launch = p.logs.launch(APP);
+      await vi.advanceTimersByTimeAsync(0);
+      const deep = read(p.logs, { level: 'debug' });
+      await vi.advanceTimersByTimeAsync(0);
+      begin();
+      await vi.advanceTimersByTimeAsync(1_000);
+      await Promise.all([launch, deep]);
+      expect(p.follows.map((f) => [f.all, f.stop.mock.calls.length])).toEqual([
+        [false, 1],
+        [true, 0],
+      ]);
+      hold();
+      p.setPids([200]);
+      const again = p.logs.launch(APP);
+      await vi.advanceTimersByTimeAsync(0);
+      p.logs.close();
+      begin();
+      await again;
+      expect(p.last().stop).toHaveBeenCalledOnce();
+    });
+
+    it('starts an app that is asked for its debug lines with them, and leaves nothing to come once let go', async () => {
+      const p = phone();
+      await p.logs.launch(APP);
+      await readAt(p, 'debug');
+      p.setPids([200]);
+      await p.logs.launch(APP);
+      expect(p.follows.map((f) => f.all)).toEqual([false, true, true]);
+      p.logs.close();
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(p.follows).toHaveLength(3);
+    });
   });
 
   it('gives what came since, the newest as many as asked, and marks for a timed read', async () => {
@@ -189,10 +296,10 @@ describe("reading an iPhone's app log", () => {
     expect(since.lines).toEqual(['Df (App) line 3', 'E (App) line 4']);
     expect(since.marks).toEqual([{ at: T0 + 3000 }, { at: T0 + 4000, level: 'error' }]);
     // nothing before the ring's start was asked for: it is not said
-    expect(since.note).toBeUndefined();
+    expect(since.note).toBe(USUAL);
     const newest = await read(p.logs, { maxLines: 2 });
     expect(newest.lines.map((l) => l.slice(-6))).toEqual(['line 3', 'line 4']);
-    expect(newest.note).toBeUndefined();
+    expect(newest.note).toBe(USUAL);
     expect((await read(p.logs, { since: T0 - 60_000 })).note).toContain('kept from');
   });
 
@@ -207,7 +314,9 @@ describe("reading an iPhone's app log", () => {
     expect(kept).toHaveLength(18_000);
     expect(kept[0]).toMatch(/ n2001$/);
     const r = await read(p.logs, { since: T0 });
-    expect(r.note).toBe(`the log is kept from ${clock(T0 + 2001)}: earlier lines were not seen`);
+    expect(r.note).toBe(
+      `the log is kept from ${clock(T0 + 2001)}: earlier lines were not seen; ${USUAL}`,
+    );
   });
 
   it('keeps 8 MB at most', async () => {
