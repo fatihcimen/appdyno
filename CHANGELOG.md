@@ -108,7 +108,7 @@
 
 ### Fixed
 
-- Typing into a field on iOS taps the field again where its first tap was lost. iOS can cancel a tap on a busy Mac: the text then went to no field, and a flow's `type` step passed all the same.
+- On a simulator, iOS could cancel a session's first touch where the Mac was busy: a tap did nothing, or a typed text went to no field and a flow's `type` step passed all the same. The first touch now leaves iOS half a second more to take it in, and typing taps a field again where the tap before gave it no focus.
 - A check by the `id` of a view with no words, as an Android layout or a picture, sees the view. With `check=absent`, in a flow and in `check_element`, it passed while the view was on the screen, and a wait for one never ended well. A touch and a scroll find such a view by its `id` too.
 - On an Android phone, a screen just opened is read without what its app keeps invisible, as a drawer faded out. Where a new screen slides in from a whole width beside the display, as on a Xiaomi, the first read listed those elements as if they showed, and a check that one was absent failed.
 - An Android phone's screen stays on for the whole of its timeout from where a measure, a watch or a live picture begins. One already lit could go dark a few seconds in: a launch then had no first frame, or the watch said the screen was off. A watch also waits a moment for a screen it has just woken, where it could refuse at once.

@@ -74,6 +74,21 @@ import XCTest
         unsafeBitCast(class_getMethodImplementation(object_getClass(obj), sel), to: T.self)
     }
 
+    #if targetEnvironment(simulator)
+        /// Whether no touch went out yet: this runner's first is lifted twice (`touchLifts`).
+        private static var first = true
+    #else
+        private static let first = false
+    #endif
+
+    private static func lift(_ path: AnyObject, at seconds: Double) {
+        let lift = imp(path, selLift, Lift.self)
+        for at in touchLifts(at: seconds, first: first) { lift(path, selLift, at) }
+        #if targetEnvironment(simulator)
+            first = false
+        #endif
+    }
+
     /// Taps at `p` (screen points); false when the synthesizer refused it, TIMEOUT when it did not answer.
     static func tap(_ p: CGPoint, orientation: Int) throws -> Bool {
         guard available, let recordType = recordClass, let pathType = pathClass else { return false }
@@ -82,7 +97,7 @@ import XCTest
         let record = initRecord(rawRecord, selInitRecord, "tap" as NSString, orientation)
         let rawPath = pathType.alloc() as AnyObject
         let path = imp(rawPath, selInitPath, InitPath.self)(rawPath, selInitPath, p, 0)
-        imp(path, selLift, Lift.self)(path, selLift, 0.05)
+        lift(path, at: 0.05)
         imp(record, selAdd, AddPath.self)(record, selAdd, path)
         return try synthesize(record, within: 5, "a tap")
     }
@@ -101,7 +116,7 @@ import XCTest
             for sample in touch.path.dropFirst() {
                 imp(path, selMove, MoveTo.self)(path, selMove, CGPoint(x: sample.x, y: sample.y), sample.t)
             }
-            imp(path, selLift, Lift.self)(path, selLift, touch.liftAt)
+            lift(path, at: touch.liftAt)
             imp(record, selAdd, AddPath.self)(record, selAdd, path)
         }
         return try synthesize(record, within: 5 + (touches.map(\.liftAt).max() ?? 0), "a gesture")
