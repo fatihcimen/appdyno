@@ -210,8 +210,8 @@ export const en = {
         a: 'No. A flow is a file of steps: appdyno test runs it with no model, on any device, and in CI.',
       },
       {
-        q: 'We have Maestro tests. Do we start again?',
-        a: 'No. appdyno run-flow import reads a folder of Maestro YAML and writes a flow for each test. A command with no step here becomes a line at which the run fails and says what to write there, so nothing is dropped in silence.',
+        q: 'We already have tests in another tool’s YAML. Do we start again?',
+        a: 'No. appdyno run-flow import reads a folder of them and writes a flow for each test; the docs name the format it takes. A command with no step here becomes a line at which the run fails and says what to write there, so nothing is dropped in silence.',
       },
       {
         q: 'Does it check accessibility?',

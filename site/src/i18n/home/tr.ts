@@ -216,8 +216,8 @@ export const tr: HomeWords = {
         a: 'Hayır. Flow, adımlardan oluşan bir dosyadır: appdyno test onu model olmadan, her cihazda ve CI’da çalıştırır.',
       },
       {
-        q: 'Maestro testlerimiz var. Baştan mı yazacağız?',
-        a: 'Hayır. appdyno run-flow import bir klasör Maestro YAML’ını okur ve her test için bir flow yazar. Burada karşılığı olmayan bir komut, çalıştırmanın durduğu ve oraya ne yazılacağını söyleyen bir satır olur; hiçbir şey sessizce atlanmaz.',
+        q: 'Başka bir aracın YAML’ıyla yazılmış testlerimiz var. Baştan mı yazacağız?',
+        a: 'Hayır. appdyno run-flow import bunların bulunduğu klasörü okur ve her test için bir flow yazar; aldığı biçimin adı dokümanlardadır. Burada karşılığı olmayan bir komut, çalıştırmanın durduğu ve oraya ne yazılacağını söyleyen bir satır olur; hiçbir şey sessizce atlanmaz.',
       },
       {
         q: 'Erişilebilirliği denetler mi?',
