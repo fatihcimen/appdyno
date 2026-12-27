@@ -184,7 +184,7 @@ static void checkNetwork(MVWindow *window) {
   if (!pane.home.isVisible) [pane openWindow:YES];
   MVCheckNetwork(window, pane, sent);
   MVCheckNetworkKept(pane, sent);
-  MVCheckNetworkPhone(window, pane, sent);
+  MVCheckNetworkPhone(pane, sent);
   MVCheckNetworkParts();
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];

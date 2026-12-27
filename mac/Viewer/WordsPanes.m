@@ -278,7 +278,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Received", "Alınan"},
     {"Transmitted", "Gönderilen"},
     {"%@ port %@", "%1$@ bağlantı noktası %2$@"},
-    {"An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy once iPhone over Wi-Fi below pairs it. This window changes no setting on a phone.", "Bir iPhone'un istekleri burada, geliştirme için imzalanmış bir uygulama için bir trace ile, ya da aşağıdaki Wi-Fi üzerinden iPhone onu eşleştirdiğinde appdyno'nun kendi proxy'si üzerinden görünür. Bu pencere bir telefonda hiçbir ayarı değiştirmez."},
+    {"An iPhone's requests show here over Wi-Fi, through appdyno's own proxy, or by a trace, for an app signed for development. This window changes no setting on a phone.", "Bir iPhone'un istekleri burada Wi-Fi üzerinden, appdyno'nun kendi proxy'siyle, ya da geliştirme için imzalanmış bir uygulamada bir trace ile görünür. Bu pencere bir telefonda hiçbir ayarı değiştirmez."},
     {"Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.", "İstekler yalnızca sizin çalıştırdığınız ve bu cihazda belirlediğiniz bir HTTP proxy'si üzerinden görünür. Bu pencere proxy'yi değiştirmez: proxy olmadan uygulamanın gönderdiğini ve aldığını sayar."},
     {"In-app capture restarts the app: stop the recording first, or wait for the measure to end", "Uygulama içi yakalama uygulamayı yeniden başlatır: önce kaydı durdurun ya da ölçümün bitmesini bekleyin"},
     {"Open an app of yours to capture its requests", "İsteklerini yakalamak için kendi uygulamalarınızdan birini açın"},

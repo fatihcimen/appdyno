@@ -15,7 +15,7 @@ type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 /** The ways that list requests; the others count bytes. */
 const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
 export const IPHONE_NEEDS =
-  "An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy once iPhone over Wi-Fi below pairs it. This window changes no setting on a phone.";
+  "An iPhone's requests show here over Wi-Fi, through appdyno's own proxy, or by a trace, for an app signed for development. This window changes no setting on a phone.";
 export const ANDROID_NEEDS =
   'Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.';
 export const PROBE_WHILE =

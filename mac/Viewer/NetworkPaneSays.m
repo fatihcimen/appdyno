@@ -42,8 +42,11 @@ static const MVWay kWays[] = {
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 
+/// Wi-Fi, which connects an iPhone to appdyno's proxy and is that proxy from then on: no way of an op's.
+static const MVWay kWifi = {@"wifi", @"Wi-Fi", @"Connect %@", @"See every app's requests live, over Wi-Fi.", @"While it is on, this Mac listens on its network for the one iPhone that scans its code. The iPhone sends its requests through appdyno's proxy here, and HTTPS is read once it trusts the certificate the code brings.", @"An app that pins its own certificate shows by its host alone.", @"Every app's requests, as they come"};
+
 /// appdyno's own proxy, offered for an iPhone its card paired: the proxy a person set on the phone, which this tool runs.
-static const MVWay kOwnProxy = {@"proxy", @"Proxy", @"See what goes through appdyno's proxy", @"Lists what the apps on this iPhone send through appdyno's proxy on this Mac.", @"Each request has its method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.", @"An app that does not use the proxy is not listed.", @"What this iPhone's apps send through this Mac"};
+static const MVWay kOwnProxy = {@"proxy", @"Proxy", @"See what goes through appdyno's proxy", @"Lists what the apps on this iPhone send through appdyno's proxy on this Mac.", @"Each request has its method, address, status, time and size. HTTPS is read whole once the iPhone trusts the certificate its code brought, else by its host.", @"An app that does not use the proxy is not listed.", @"What this iPhone's apps send through this Mac"};
 
 /// Android's in-app capture goes in another way, and a pin of the app's own is asked there.
 static const MVWay kAndroidProbe = {@"probe", @"In-App Capture (Restarts the App)", @"See this app's requests", @"Starting restarts the app's debug build. There is no proxy or certificate to set up.", @"Lists each request the app makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.", @"Requests that go around the system's proxy are not captured.", @"Restarts the app, and lists every request"};
@@ -106,6 +109,7 @@ static NSString *timeOf(NSDate *when) {
 }
 
 NSString *MVNetworkWayTitle(NSString *via) {
+  if ([via isEqual:MVNetworkWifi]) return MVWord(kWifi.name);
   NSInteger at = wayAt(via);
   return MVWord(at < 0 ? via : kWays[at].name);
 }
@@ -115,7 +119,9 @@ void MVNetworkFillWays(NSPopUpButton *menu, NSArray<NSString *> *ways, NSString 
   for (NSString *via in ways) {
     NSInteger at = wayAt(via);
     BOOL own = [via isEqual:@"proxy"];
-    NSString *name = MVNetworkWayName(via), *sees = at < 0 ? nil : MVWord(own && !proxy ? kOwnProxy.sees : kWays[at].sees);
+    NSString *name = MVNetworkWayName(via), *sees = MVWord([via isEqual:MVNetworkWifi] ? kWifi.sees : at < 0      ? @""
+                                                                                                  : own && !proxy ? kOwnProxy.sees
+                                                                                                                  : kWays[at].sees);
     [menu addItemWithTitle:own && proxy ? [NSString stringWithFormat:@"%@ %@", name, proxy] : name];
     if (@available(macOS 14.4, *)) menu.lastItem.subtitle = sees;
     else menu.lastItem.toolTip = sees;
@@ -208,6 +214,7 @@ NSString *MVNetworkWayName(NSString *via) {
 
 /// The way a capture goes, as this device takes it.
 - (MVWay)wayOf:(NSString *)via at:(NSInteger)at {
+  if ([via isEqual:MVNetworkWifi]) return kWifi;
   if ([via isEqual:@"proxy"] && !_proxy) return kOwnProxy;
   return _android && [via isEqual:@"probe"] ? kAndroidProbe : kWays[at];
 }
@@ -217,12 +224,16 @@ NSString *MVNetworkWayName(NSString *via) {
 - (void)sayCard:(NSString *)via {
   NSInteger at = wayAt(via ?: @"");
   MVWay way = {0};
-  if (at >= 0) way = [self wayOf:via at:at];
+  BOOL wifi = [via isEqual:MVNetworkWifi];
+  if (at >= 0 || wifi) way = [self wayOf:via at:at];
   BOOL counts = _capturing && !MVNetworkLists(_capturing), waits = _capturing && !counts;
   NSString *title = way.title ?: _needs && _ways ? @"What this device needs"
                                                  : @"No requests to show on this device";
   NSMutableArray<NSString *> *lines = [NSMutableArray array];
   if (way.words) [lines addObject:MVWord(way.words)];
+  // a phone set to this Mac's proxy has no network while nothing takes what it sends
+  BOOL idle = !_capturing && _phone.paired && [via isEqual:@"proxy"];
+  if (idle) [lines setArray:@[MVWord(@"The iPhone sends its requests through this Mac: until a capture starts, they fail.")]];
   if (!_ways && !_capturing) title = @"Checking what this device can capture";
   // a file's own window, as the file is read and after one that could not be: why, where the list would stand
   if (_fileAlone) title = _refused ?: @"Reading the HAR file";
@@ -249,7 +260,12 @@ NSString *MVNetworkWayName(NSString *via) {
     title = @"The capture did not start";
     [lines setArray:@[_unstarted]];
   }
-  [_card say:MVWord(title) words:[lines componentsJoinedByString:@"\n"]];
+  NSString *heading = MVWord(title);
+  NSString *wrong = wifi && !_unstarted ? self.whyNoWifi : nil;
+  if (wrong) [lines setArray:@[wrong]];
+  if ((wifi || idle) && !_unstarted) heading = MVFormat(wifi ? @"Connect %@" : @"%@ connected", @[_side.deviceName.length ? _side.deviceName : @"iPhone"]);
+  _agent.hidden = !wifi || wrong || _unstarted;
+  [_card say:heading words:[lines componentsJoinedByString:@"\n"]];
   BOOL failed = _unstarted || _refused;
   [self markRoom:_card];
   // another try is no beginning
@@ -259,13 +275,22 @@ NSString *MVNetworkWayName(NSString *via) {
   for (NSString *one in @[way.lists ?: @"", way.misses ?: @"", _needs ?: @""])
     if (one.length) [details addObject:MVWord(one)];
   _card.detail = known && !failed ? [details componentsJoinedByString:@" "] : nil;
-  if (!_fileAlone) _begin.title = MVWord(_unstarted ? @"Try Again" : @"Start");
+  if (!_fileAlone) _begin.title = MVWord(_unstarted ? @"Try Again" : wifi ? @"Connect iPhone"
+                                                                          : @"Start");
   [self doubtLater:waits && !_listed && !doubts && way.misses];
+}
+
+/// What stands in the way of connecting a phone, whole; nil where nothing does.
+- (nullable NSString *)whyNoWifi {
+  if (_phone.fault) return MVSentence(_phone.fault);
+  return _phone.reachable ? nil : MVWord(@"This Mac has no address on a network that a phone can reach");
 }
 
 - (void)markRoom:(MVEmptyState *)room {
   BOOL failed = _unstarted || _refused;
-  [room mark:failed ? @"exclamationmark.triangle" : @"network" color:failed ? MVMarkAmber() : MVQuietColor()];
+  BOOL phone = [self.wayNow isEqual:MVNetworkWifi] || (_phone.paired && [self.wayNow isEqual:@"proxy"]);
+  NSString *mark = phone && !_capturing && !_fileAlone ? @"iphone" : @"network";
+  [room mark:failed ? @"exclamationmark.triangle" : mark color:failed ? MVMarkAmber() : MVQuietColor()];
 }
 
 - (BOOL)doubtsBy:(NSDate *)now {

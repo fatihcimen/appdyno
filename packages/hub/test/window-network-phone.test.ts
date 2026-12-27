@@ -111,7 +111,7 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
     p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
     await expect.poll(() => p.card()).toEqual({ on: false, addresses: ['127.0.0.1'] });
     expect(p.told('ways').ways).toEqual(['trace']);
-    expect(p.told('ways').needs).toContain('iPhone over Wi-Fi');
+    expect(p.told('ways').needs).toContain('requests show here over Wi-Fi');
     expect(pairedNow(p.device.serial)).toBeUndefined();
     p.control({ name: 'networkPhone', act: 'on' });
     await expect.poll(() => p.card()?.on, { timeout: MADE_MS }).toBe(true);

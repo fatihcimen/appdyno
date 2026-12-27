@@ -55,7 +55,7 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
 }
 
 NSArray<NSMenuItem *> *MVNetworkMoreItems(id target) {
-  return [@[MVNetworkBarItem(@"networkClear", target)] arrayByAddingObjectsFromArray:itemsOf(@[@[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"]], target)];
+  return [@[MVNetworkBarItem(@"networkClear", target)] arrayByAddingObjectsFromArray:itemsOf(@[@[@"networkReal", @"Show Real Values", @"eye", @"Shows headers, cookies and bodies unhidden here; AI clients get them hidden"], @[@"networkPhoneSteps", @"iPhone Connection…", @"iphone", @"The code and the steps that connect this iPhone"], @[@"networkPhoneOff", @"Turn Off iPhone over Wi-Fi…", @"wifi.slash", @""]], target)];
 }
 
 /// The key Repeat had up to 1.6.1, taken for one release more and shown to no one.

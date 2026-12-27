@@ -407,8 +407,9 @@ void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A request a rule holds: its row, its editor, and what Continue and Fail send.
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
-/// The iPhone over Wi-Fi card: its switch, where it listens, the QR made off the main thread once a code, whom it paired.
-void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// The page that connects an iPhone over Wi-Fi: its code, its steps, whom it paired, and when it leaves; and its looks.
+void MVCheckNetworkPhone(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+void MVSweepNetworkPhone(MVNetworkPane *pane);
 /// What the card shows beside its bodies, `SelfTestNetworkCard.h`: how the time was spent; and a HAR opened.
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
@@ -434,8 +435,7 @@ double MVNetworkTimed(NSWindow *window, void (^step)(void));
 NSTextView *_Nullable MVFindText(NSView *view, NSString *name);
 /// Whether the menu bar's item of that name acts now, on the request chosen, as the Network window being key asks it.
 BOOL MVNetworkOffers(MVNetworkPane *pane, NSString *name);
-/// Its surfaces for the sweep: a long reason on the card, Actions open, a request in its own window, two compared, and
-/// a JSON body's shape.
+/// Its surfaces for the sweep: a long reason, Actions open, a request in its own window, two compared, a body's shape.
 void MVSweepNetworkActs(MVNetworkPane *pane);
 /// A long reason's card opened first, made ahead as a capture's rows showed, against one made as it opened.
 void MVCheckCardAheadStands(void);

@@ -140,7 +140,11 @@ static NSArray<NSString *> *namesOf(id said) {
   _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies until a new capture or a clear");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
-  _card = [[MVEmptyState alloc] initWithName:@"networkRoom" symbol:kFresh acts:@[_begin, _way, _bodies] inPane:NO];
+  _agent = MVContentText(MVFormat(@"Or ask your AI agent: %@", @[[NSString stringWithFormat:@"“%@”", MVWord(@"Connect my iPhone to the proxy.")]]), MVStyleCallout);
+  _agent.textColor = MVQuietColor();
+  _agent.identifier = @"networkAskAgent";
+  _agent.hidden = YES;
+  _card = [[MVEmptyState alloc] initWithName:@"networkRoom" symbol:kFresh acts:@[_begin, _way, _bodies, _agent] inPane:NO];
   _cardTitle = _card.title;
   _cardWords = _card.words;
   _cardPlace = _card.room;
@@ -203,6 +207,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
   if ([name isEqual:@"networkGo"]) return [self go:nil];
   if ([name isEqual:@"networkRead"]) return [self readAgain:nil];
+  if ([name hasPrefix:@"networkPhone"]) return [self phoneChosen:name];
   // what is done to the request chosen, or to the two chosen, as its card does it
   if ([MVNetworkDeedNames() containsObject:name]) return [self detailAct:name];
   if (![self acts:name]) return;
@@ -277,11 +282,12 @@ static NSArray<NSString *> *namesOf(id said) {
   // the project's scenarios come with each list, and the one whose rules hold
   if (m[@"entries"]) [_rules showScenarios:_scenariosSaid = namesOf(m[@"scenarios"]) chosen:_scenarioSaid = [m[@"scenario"] isKindOfClass:NSString.class] ? m[@"scenario"] : nil];
   if (m[@"ways"]) {
-    _ways = [m[@"ways"] isKindOfClass:NSArray.class] ? m[@"ways"] : @[];
+    _waysTold = [m[@"ways"] isKindOfClass:NSArray.class] ? m[@"ways"] : @[];
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;
     _needs = [m[@"needs"] isKindOfClass:NSString.class] ? m[@"needs"] : nil;
     _android = [m[@"platform"] isEqual:@"android"];
-    MVNetworkFillWays(_way, _ways, _proxy);
+    _ways = nil;
+    [self fillWays];
   }
   if (m[@"capturing"]) _own = capturing && [m[@"own"] boolValue];
   if (capturing) _wasProbe = NO;
@@ -342,6 +348,7 @@ static NSArray<NSString *> *namesOf(id said) {
     _latest = _total > done + flying && done > 0 ? done + flying : 0;
   }
   if ([m[@"entries"] isKindOfClass:NSArray.class]) [self keepChosen];
+  [self hearPhone];
   [self showTold];
   [self keepTime];
 }

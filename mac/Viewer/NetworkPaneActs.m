@@ -84,6 +84,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     return _har || _go.enabled;
   }
   if ([name isEqual:@"networkRead"]) return !_again.hidden;
+  if ([name hasPrefix:@"networkPhone"]) return [self validPhone:item];
   if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.probing;
   if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
   if ([name isEqual:@"networkFold"]) {
@@ -127,6 +128,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)start {
   NSInteger chosen = _way.indexOfSelectedItem;
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
+  if ([_ways[chosen] isEqual:MVNetworkWifi]) return [self connectPhone];
   _asksStart = YES;
   _unstarted = nil;
   [self foot:@{@"sending": MVWord(@"Starting the capture")}];

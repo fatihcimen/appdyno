@@ -238,7 +238,9 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 
 /// Start and Stop take a press where there is a way to capture and nothing sent is still to be answered.
 - (void)offerGo {
-  _go.enabled = !_answer.waiting && (_capturing || _ways.count);
+  // Wi-Fi is no way where this Mac has no address the phone can reach, and with its page up there is nothing to start
+  BOOL wifi = !_capturing && [self.wayNow isEqual:MVNetworkWifi];
+  _go.enabled = !_answer.waiting && (_capturing || _ways.count) && (!wifi || (_phone.reachable && !self.connects));
   _begin.enabled = _go.enabled || _refused;
   _anew.enabled = _go.enabled;
 }

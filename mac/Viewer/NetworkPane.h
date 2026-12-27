@@ -148,8 +148,11 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   BOOL _narrowed;
   /// The HAR file the list holds in place of the capture's requests, by its name; nil while it holds the capture's.
   NSString *_har;
-  /// An iPhone's card for appdyno's proxy over Wi-Fi, made as the parent first tells of one.
-  MVPhoneCard *_phone;
+  /// An iPhone's page for appdyno's proxy over Wi-Fi, made as the parent first tells of one; that an agent may be
+  /// asked to connect it, under Connect; and the ways as the parent told them, which Wi-Fi is no one of.
+  MVPhonePage *_phone;
+  NSTextField *_agent;
+  NSArray<NSString *> *_waysTold;
 }
 /// The time gone ticks while a person sees the pane, and is said as they come to.
 - (void)keepTime;
@@ -417,9 +420,22 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)showHarList:(NSDictionary *)m;
 @end
 
-/// The iPhone over Wi-Fi card, under the one that starts a capture.
+/// Wi-Fi as a way to capture, by the name the pane gives it: the page that connects an iPhone, which the proxy then is.
+extern NSString *const MVNetworkWifi;
+
+/// An iPhone over Wi-Fi: the page that connects it, in the list's place, and the ways to capture with it.
 @interface MVNetworkPane (Phone)
 - (void)showPhone:(NSDictionary *)phone;
+- (void)fillWays;
+/// The way chosen, as the menu of them stands; nil where the device has none.
+@property(nonatomic, readonly, nullable) NSString *wayNow;
+/// What the requests told say of how far the phone is set up.
+- (void)hearPhone;
+/// The page stands in the list's place now.
+@property(nonatomic, readonly) BOOL connects;
+- (void)connectPhone;
+- (BOOL)validPhone:(NSMenuItem *)item;
+- (void)phoneChosen:(NSString *)name;
 @end
 
 /// What the pane says and offers, from what it was last told.

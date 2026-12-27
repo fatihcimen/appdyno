@@ -100,8 +100,7 @@ export function windowNetwork(
     measuring: () => o.measuring(),
     ...(o.named && { named: o.named }),
   });
-  // a paired iPhone has appdyno's own proxy among its ways: the pane is told them again. Its requests fail while no
-  // capture takes them, so that one begins as it is paired, and only where none runs
+  // a paired iPhone's requests fail while no capture takes them: one begins as it is paired, or the pane is told its ways
   const phone = phoneCard(device, tell, ({ on, bodies }) =>
     on && !captures.read(serial) ? capture.start('proxy', bodies) : capture.look(),
   );

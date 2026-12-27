@@ -18,7 +18,7 @@ Denetçi'nin Ağ sekmesini (⌥⌘2) açıp **Başlat**'a basın ya da pencereni
 | Android 14 ve üstü, bir debug build         | uygulamanın isteklerini, içinden. Uygulamanın sertifikasını sabitlediği bir host başarısız olur |
 | Android, herhangi bir uygulama              | **Veri Toplamları**: adres olmadan, yalnızca bayt sayıları                                      |
 | iPhone, geliştirme için imzalı bir uygulama | bir iz. İstekleri yakalama durunca listelenir                                                   |
-| iPhone, herhangi bir uygulama               | [**Wi-Fi üzerinden iPhone**](#wi-fi-üzerinden-iphone), appdyno'nun kendi proxy'siyle            |
+| iPhone, herhangi bir uygulama               | [**Wi-Fi**](#wi-fi-üzerinden-iphone), appdyno'nun kendi proxy'siyle                             |
 
 Her yolun neyi gördüğü ve ne istediği [Yakalama yolları](network-sources.tr.md) sayfasındadır. Penceredeki **Neleri yakalar** bunu bu cihaz için söyler.
 
@@ -26,9 +26,9 @@ Her yolun neyi gördüğü ve ne istediği [Yakalama yolları](network-sources.t
 
 ### Wi-Fi üzerinden iPhone
 
-Başlat'ın altındaki **Wi-Fi üzerinden iPhone**'u açın ve QR'ı telefonla okutun. [Telefondaki adımlar](network-sources.tr.md#wi-fi-üzerinden-bir-iphone) bir kez yapılır ve birkaç dakika sürer. **Eşleşmeyi Kaldır** onu bitirir.
+**iPhone'u Bağla**'yı seçin. Bir sayfa, bir QR ile telefonda yapılacak dört adımı, orada yazılacak sunucu ve kapıyla birlikte gösterir ve telefon yaptıkça her adımı işaretler. [Adımlar](network-sources.tr.md#wi-fi-üzerinden-bir-iphone) bir kez yapılır ve birkaç dakika sürer. Yakalama kendiliğinden başlar, ilk HTTPS isteği okununca liste gelir.
 
-Yakalama yokken telefonun bu Mac üzerinden ağı olmaz; işiniz bitince telefonun proxy'sini Kapalı'ya alın. Bu yol telefonun yerine geçen bir Mac'le denendi: QR'ı henüz hiçbir iPhone okutmadı.
+Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. **Kapat…** onu bitirir ve telefonun kendi proxy'sinin nereden kapatılacağını söyler. 27 Aralık 2026'da, iOS 27.2.1 yüklü bir iPhone 13 Pro Max ile denendi.
 
 ## Bir isteği bulmak
 

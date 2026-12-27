@@ -20,7 +20,7 @@ const MVWordRow MVWordTableNetworkRoom[] = {
     {"What goes through the device's proxy", "Cihazın proxy'sinden geçenler"},
     {"See what goes through appdyno's proxy", "appdyno'nun proxy'sinden geçenleri görün"},
     {"Lists what the apps on this iPhone send through appdyno's proxy on this Mac.", "Bu iPhone'daki uygulamaların bu Mac'teki appdyno proxy'sinden gönderdiklerini listeler."},
-    {"Each request has its method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.", "Her isteğin yöntemi, adresi, durumu, süresi ve boyutu görünür. HTTPS, iPhone QR'ın yüklediği CA'ya güvendiğinde bütünüyle okunur, yoksa host'uyla."},
+    {"Each request has its method, address, status, time and size. HTTPS is read whole once the iPhone trusts the certificate its code brought, else by its host.", "Her isteğin yöntemi, adresi, durumu, süresi ve boyutu görünür. HTTPS, iPhone kodunun getirdiği sertifikaya güvendiğinde bütünüyle okunur, yoksa host'uyla."},
     {"What this iPhone's apps send through this Mac", "Bu iPhone'daki uygulamaların bu Mac üzerinden gönderdikleri"},
     // what counts, a trace, and a Flutter app's own service
     {"Count what this app sends and receives", "Bu uygulamanın gönderip aldığını sayın"},

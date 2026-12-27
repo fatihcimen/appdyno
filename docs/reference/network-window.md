@@ -18,7 +18,7 @@ Open the Inspector's Network tab (⌥⌘2) and choose **Start**, or **Open Netwo
 | Android 14 or later, a debug build    | the app's requests, from inside it. A host the app pins a certificate for fails |
 | Android, any app                      | **Data Totals**, bytes with no addresses                                        |
 | iPhone, an app signed for development | a trace. Its requests are listed when the capture stops                         |
-| iPhone, any app                       | [**iPhone over Wi-Fi**](#an-iphone-over-wi-fi), through appdyno's own proxy     |
+| iPhone, any app                       | [**Wi-Fi**](#an-iphone-over-wi-fi), through appdyno's own proxy                 |
 
 [Ways to capture](network-sources.md) says what each sees and what it needs. **What it captures**, in the window, says it for this device.
 
@@ -26,9 +26,9 @@ Requests show as they come, each within about a quarter of a second. A capture y
 
 ### An iPhone over Wi-Fi
 
-Turn **iPhone over Wi-Fi** on under Start and scan the QR with the phone. [The steps on the phone](network-sources.md#an-iphone-over-wi-fi) take a few minutes, once. **Unpair** ends it.
+Choose **Connect iPhone**. A page shows a QR and four steps to do on the phone, with the server and the port to type there, and ticks each step as the phone does it. [The steps](network-sources.md#an-iphone-over-wi-fi) take a few minutes, once. The capture begins by itself, and the list comes as the first HTTPS request is read.
 
-While no capture runs, the phone has no network through this Mac, so set its proxy back to Off when you are done. This way was tried with a Mac in the phone's place: no iPhone has scanned the QR yet.
+While no capture runs, the phone has no network through this Mac. **Turn Off…** ends it, and says where to turn the phone's own proxy off. Tried on 27 December 2026 with an iPhone 13 Pro Max on iOS 27.2.1.
 
 ## Find a request
 

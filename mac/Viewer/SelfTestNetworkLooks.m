@@ -140,8 +140,7 @@ static NSDictionary *feed(NSNumber *id, NSString *page) {
 }
 
 /// The list by host and by action, a search of the whole capture under way, a request paused in its editor, the
-/// project's scenarios beside New Rule and a rule that pauses, and the iPhone card folded once paired, under Start and
-/// over a capture's list.
+/// project's scenarios beside New Rule and a rule that pauses, and an iPhone's page over Wi-Fi.
 static void sweepMore(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   [pane choose:@"networkByHost"];
@@ -223,21 +222,7 @@ static void sweepMore(MVNetworkPane *pane) {
                @"capturing": @NO,
                @"ways": @[@"probe", @"trace"],
                @"platform": @"ios"}];
-  [pane show:@{@"op": @"network",
-               @"phone": @{@"on": @YES, @"addresses": @[@"192.0.2.20"], @"address": @"192.0.2.20", @"port": @51234, @"profile": @"appdyno – Example Mac", @"ca": @"appdyno device 1a2b3c4d", @"paired": @"Ada's iPhone"}}];
-  MVSweepLook(home, @"window: network iPhone over Wi-Fi, paired");
-  // a capture through appdyno's proxy with the iPhone paired: its card over Group, and Group right over the list
-  [pane show:@{@"op": @"network",
-               @"capturing": @"proxy",
-               @"own": @YES,
-               @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
-               @"entries": @[@{@"id": @1,
-                               @"method": @"GET",
-                               @"url": @"https://api.example.test/v1/feed?page=2",
-                               @"status": @200,
-                               @"ms": @84,
-                               @"bytes": @18420}]}];
-  MVSweepLook(home, @"window: network iPhone over Wi-Fi, paired, during a capture");
+  MVSweepNetworkPhone(pane);
 }
 
 static void choose(MVNetworkPane *pane, NSArray<NSString *> *keys) {

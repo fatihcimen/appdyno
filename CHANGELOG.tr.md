@@ -48,6 +48,7 @@ appdyno 1.7.0, Ağ penceresini içinde çalışılacak bir yer yapıyor: yakalam
 
 ### Değişenler
 
+- Bir iPhone, Wi-Fi üzerinden kendi sayfasında bağlanıyor: bir yanda QR, yanında telefondaki dört adım ve kopyalanacak sunucu ile kapı; telefon yaptıkça her adım işaretleniyor. Yakalama, telefon eşleşince kendiliğinden başlıyor, liste de okunan ilk HTTPS isteğiyle geliyor. Bu, Başlat'ın altında bir karttı ve taramadan sonra yeniden Başlat'a basmak gerekiyordu.
 - Ağ penceresinde form açan komutlar, **Bu Yanıtı Sahtele…** gibi, üç noktayla bitiyor. **Yinele** ve **Düzenle ve Yinele** komutlarının adı **Yeniden Gönder** ve **Düzenle ve Yeniden Gönder…** oldu.
 - Hafif bir simulator'ın gösteremediği bir push ve Siri kapalıyken Siri'ye basmak, hangi özelliğin açılacağını söylüyor. Push önceden bütün hizmetleri açan komutu veriyordu. Bir emulator'ın reddedilen panosu, penceresini kapatan komutu söylüyor.
 - Maviden mora geçen renkler artık tek bir düğme türünde: henüz hiçbir şey yokken bir şey başlatan düğmede, **Başlat** ya da **Yeni Simulator…** gibi. Bir pencerenin asıl düğmesi tek bir mavi, basılamayan düğme ise gri: soluk bir **Aç** renklerini koruyor ve basılabilir görünüyordu.
@@ -112,6 +113,8 @@ appdyno 1.7.0, Ağ penceresini içinde çalışılacak bir yer yapıyor: yakalam
 
 ### Düzeltilenler
 
+- Wi-Fi üzerinden eşleşen bir iPhone'un istekleri, telefon sertifikaya güvendiği andan sonra bütünüyle okunuyor. Daha önce çağırdığı bir host, yakalamanın sonuna dek yalnızca adıyla listeleniyordu.
+- `appdyno hub`'ın açtığı pencerenin Dock'ta kendi yeri ve appdyno'nun simgesi var. Orada düz bir program, "exec", olarak duruyordu.
 - Uzun bir oturumun listesi, uzunluğunun gerektirdiği sürede hazırlanıyor: 20.000 istek 318 ms yerine 22 ms sürüyor, 150.000 istekli bir liste de artık hata vermiyor. Çift sayıda isteğin ortanca süresi, ortadaki ikisinin ortası: 10 ms ile 990 ms, 990 ms okunuyordu.
 - `absent` ya da `count` verilen `check`, yalnızca adı okunan bir host'un böyle bir isteği olmuş olabilecekse başarısız oluyor. O host'un istekleri hiç bilinmediği hâlde `/checkout` gibi bir yol yok sayılıp denetim geçiyordu. Adresin tamamı, `https://api.example.com/checkout`, öteki host'ları dışarıda bırakır.
 - Bir HAR dosyasının istekleri yalnızca kendi listesinden okunuyor. Listeden önce bir yorumda ya da başka bir programın bölümünde `entries` sözü geçiyorsa dosya boş okunuyor, bir isteğin gelmediğini sınayan denetim de istek dosyada olduğu hâlde geçiyordu.
