@@ -442,7 +442,9 @@ Karanlık bir ekrandaki dokunuş hiçbir pencereye ulaşmaz ve hiçbir şey bunu
 uyandırıp yeniden dener. Uyandıktan sonra uygulama, dokunuş alabilmeden önce ekranda olur. Bir Xiaomi'de (HyperOS, Android 16), onu uyandıran okumadan 0 ile 4 s
 sonraki dokunuşlarda 14'ün 6'sı kayboldu; kayıplar 1,5 s sonrasına kadardı, 4 s'de hiç yoktu; odak zaman zaman hiçbir şeyde ya da launcher'ındaydı; 10 turda daha
 düğme hiç görünmedi. Host odağın 600 ms boyunca sabit kalmasını beklediğinde 15'in 15'i uygulamaya ulaştı ve her turda düğmesi vardı. Bunlar
-küçük sayılar. Uzun bir ölçüm de onu uyandırır: karanlık bir telefon hiçbir uygulama başlatmaz ve `am start` `UNKNOWN (0)` okur.
+küçük sayılar. Uzun bir ölçüm de onu uyandırır: karanlık bir telefon hiçbir uygulama başlatmaz ve `am start` `UNKNOWN (0)` okur. Ekranı
+açık bir telefonda bir ölçüm ve canlı bir görüntü, ekranın zaman aşımını hiçbir uygulamanın kullanmadığı `input keyevent 0` ile yeniden başlatır:
+bir okuma, bir uygulamanın başlatılması ve `KEYCODE_WAKEUP` bunu yapmaz ve 60 s'si dolmak üzere olan bir telefon işin ortasında kararıyordu.
 
 Yalnızca kararmış bir ekran uyanıktır ve orada hiçbir ret bir dokunuşu durdurmaz. Yine de o Xiaomi'de, son dokunuştan 42 s sonra, `dumpsys display` `policy=DIM` okurken, ekranı aydınlatan dokunuş hiçbir pencereye ulaşmadı: ajan bir dokunuş bildirdiği halde 3'ün 3'ü kayboldu, 25 s'lik sessizlikte ise hiçbiri kaybolmadı. Sistemin odağı uygulamadaydı ve telefon uyanıktı, bu yüzden yol üzerindeki hiçbir şey bunu söylemedi. Ajan artık herhangi bir parmak inmeden hemen önce sisteme bir kişinin burada olduğunu söyler ve aynı 3 dokunuş da uygulamaya ulaştı. Yalnızca sessiz bir aradan sonra başarısız olan bir test genellikle budur: biri dosyasının sırasında 4'te 4 başarısız oldu ve tek başına geçti.
 

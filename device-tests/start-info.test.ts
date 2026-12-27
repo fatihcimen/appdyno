@@ -22,6 +22,8 @@ describe.skipIf(!serial)('start info', () => {
         : `run-as ${APP} sh -c 'mkdir -p files; echo ${ms} > files/startup_ms'`,
     );
   const started = async (how: string) => {
+    // each start its own: the six of one case take longer than a phone's screen stays on, and a dark one draws no frame
+    await d.ensureAwake();
     await d.shell(`am force-stop ${APP}`);
     await pause(500);
     await d.shell(how);

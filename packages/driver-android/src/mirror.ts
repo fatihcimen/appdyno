@@ -13,6 +13,7 @@ import { pause } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage, KEYS } from '@appdyno/protocol';
 import { overNetwork, type Adb } from './adb.js';
 import type { AndroidAgentLauncher } from './agent.js';
+import { LIGHT } from './wake.js';
 
 /** Android 10: below it the agent has no mirror to make. */
 const MIN_SDK = 29;
@@ -121,7 +122,7 @@ export class AndroidMirror implements Mirror {
   }
 
   async wake() {
-    await this.adb.exec(this.serial, 'input keyevent KEYCODE_WAKEUP');
+    await this.adb.exec(this.serial, LIGHT);
   }
 
   /**
