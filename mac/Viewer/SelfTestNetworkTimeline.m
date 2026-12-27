@@ -1,7 +1,10 @@
 // The timeline of the Network window's list: each request's bar on one scale, those that ran at the same time joined and
-// each where it began among them, and what a bar says of a request that failed, was mocked or is under way.
+// each where it began among them, what a bar says of a request that failed, was mocked or is under way, and that a
+// request too short for its bar to tell says how long it took.
+#import "Choices.h"
 #import "NetworkColumns.h"
 #import "NetworkPane.h"
+#import "Passes.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -120,6 +123,50 @@ static void checkKinds(MVNetworkPane *pane) {
   MVCheck(@"timeline: a bar has its request's hue, one under way or paused has no end, and one that a rule ended no length", hues && shapes, allOf(list));
 }
 
+/// Requests too short for their bars to tell apart: Duration has each one's own time at every width and text size, and
+/// the bar tells a screen reader all that it tells the pointer.
+static void checkShort(NSString *language) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSTableView *rows = list.tableView;
+  [pane show:MVNetworkProbing(@[ran(1, 0, 1), ran(2, 2000, 3), ran(3, 4000, 9), ran(4, 6000, 61240), ran(5, 6100, 318)])];
+  NSMutableArray<NSString *> *lost = [NSMutableArray array], *unheard = [NSMutableArray array];
+  NSUInteger bars = 0;
+  for (NSNumber *size in @[@(MVPaneTextSmall), @(MVPaneTextMedium), @(MVPaneTextLarge)])
+    for (NSNumber *wide in @[@760, @900, @1240, @1600])
+      for (NSString *open in @[@"", @"2"]) {
+        MVSetPaneText((MVPaneText)size.integerValue);
+        MVPumpUntil(3, ^BOOL {
+          return !MVPassesDue();
+        });
+        // no narrower than a person can make it at that text size
+        [pane.home setContentSize:NSMakeSize(MAX(wide.doubleValue, pane.home.contentMinSize.width), 700)];
+        [pane chooseRequest:open];
+        MVPump(0.05);
+        [pane.home layoutIfNeeded];
+        NSString *at = [NSString stringWithFormat:@"%@ wide, text %@%@", wide, size, open.length ? @", a card open" : @""];
+        NSInteger took = [rows columnWithIdentifier:@"ms"];
+        double ends = NSMaxX([rows rectOfColumn:took]), room = NSWidth(rows.enclosingScrollView.contentView.bounds);
+        if (rows.tableColumns[(NSUInteger)took].hidden || ends > room + 0.5) [lost addObject:[NSString stringWithFormat:@"%@: ends at %.0f of %.0f", at, ends, room]];
+        for (NSUInteger i = 0; i < list.shown.count; i++) {
+          MVNetworkCell *cell = [rows viewAtColumn:took row:(NSInteger)i makeIfNecessary:YES];
+          if (cell.cut || !cell.words.length) [lost addObject:[NSString stringWithFormat:@"%@: %@ cut", at, cell.words]];
+          if ([rows tableColumnWithIdentifier:@"timeline"].hidden) continue;
+          MVNetworkSpanCell *bar = spanOf(list, list.shown[i].key);
+          bars++;
+          NSString *heard = [bar accessibilityValue];
+          if (!bar.toolTip.length || ![heard isEqual:[bar.toolTip stringByReplacingOccurrencesOfString:@" · " withString:@", "]] || ![heard hasPrefix:cell.words]) [unheard addObject:[NSString stringWithFormat:@"%@: %@ | %@ | %@", at, cell.words, bar.toolTip, heard]];
+        }
+      }
+  MVSetPaneText(MVPaneTextSmall);
+  [pane leaveHome];
+  MVCheck([NSString stringWithFormat:@"timeline: Duration stands whole beside the bars and without them, at every width and text size, in %@", language], !lost.count, [lost componentsJoinedByString:@" / "]);
+  MVCheck([NSString stringWithFormat:@"timeline: a bar tells a screen reader all that its tooltip says, its time first, in %@", language], bars >= 10 && !unheard.count, [NSString stringWithFormat:@"%lu bars; %@", (unsigned long)bars, [unheard componentsJoinedByString:@" / "]]);
+}
+
 void MVCheckNetworkTimeline(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   pane.onSend = ^(__unused NSDictionary *message) {
@@ -130,4 +177,8 @@ void MVCheckNetworkTimeline(void) {
   checkScale(pane);
   checkKinds(pane);
   [pane leaveHome];
+  checkShort(@"English");
+  MVTestTurkish(YES);
+  checkShort(@"Turkish");
+  MVTestTurkish(NO);
 }

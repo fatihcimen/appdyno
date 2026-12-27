@@ -81,12 +81,48 @@ static double roomFor(NSString *key) {
   return turned;
 }
 
+/// The width a column other than the path asks for: the one a person set, or the one it starts at.
+- (double)asked:(NSTableColumn *)column {
+  double wide = _wide[column.identifier].doubleValue ?: MVNetworkColumnStart(column.identifier);
+  return MIN(MAX(wide * _scale, column.minWidth), column.maxWidth);
+}
+
+/// Where even the path at its least leaves the others too little, each gives its part of what it has over its own least,
+/// and has it again with the room: Duration, the last in a narrow list, stood past its edge at a large text.
+- (BOOL)share {
+  double room = _table.enclosingScrollView.contentSize.width, needs = _table.intercellSpacing.width, spare = 0;
+  if (room <= 0) return NO;
+  for (NSTableColumn *column in _table.tableColumns) {
+    if (column.hidden) continue;
+    double asked = [column.identifier isEqual:@"path"] ? column.minWidth : [self asked:column];
+    needs += asked + _table.intercellSpacing.width;
+    spare += asked - column.minWidth;
+  }
+  double part = spare > 0 ? MIN(MAX(needs - room, 0) / spare, 1) : 0;
+  BOOL was = _setting, moved = NO;
+  _setting = YES;
+  for (NSTableColumn *column in _table.tableColumns) {
+    if (column.hidden || [column.identifier isEqual:@"path"]) continue;
+    double asked = [self asked:column], to = part > 0 ? MAX(floor(asked - part * (asked - column.minWidth)), column.minWidth) : asked;
+    if (fabs(column.width - to) < 0.5) continue;
+    column.width = to;
+    moved = YES;
+  }
+  _setting = was;
+  return moved;
+}
+
 /// The path takes what the others leave, or gives it.
-- (void)fill {
+- (void)fitPath {
   BOOL was = _setting;
   _setting = YES;
   [_table sizeToFit];
   _setting = was;
+}
+
+- (void)fill {
+  [self share];
+  [self fitPath];
 }
 
 - (void)setGrouped:(BOOL)grouped {
@@ -109,7 +145,7 @@ static double roomFor(NSString *key) {
   BOOL turned = _room < was && [self show];
   set();
   if (_room > was) turned = [self show];
-  if (turned) [self fill];
+  if ([self share] || turned) [self fitPath];
 }
 
 - (void)takeTextSizeAt:(double)wide rowHeight:(CGFloat)rowHeight {
@@ -150,7 +186,8 @@ static double roomFor(NSString *key) {
 - (void)resized:(NSTableColumn *)column {
   if (_setting || column.hidden || [column.identifier isEqual:@"path"]) return;
   _wide[column.identifier] = @(column.width / _scale);
-  [self fill];
+  // no other gives while a person holds this one's edge
+  [self fitPath];
   if (self.onChoose) self.onChoose();
 }
 
@@ -200,7 +237,7 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
     if (when && [@[kNever, kInWide, kAlways] containsObject:when] && !MVNetworkColumnStays(key)) _shown[key] = when;
     if ([widths[key] isKindOfClass:NSNumber.class]) _wide[key] = widths[key];
     NSTableColumn *column = [_table tableColumnWithIdentifier:key];
-    column.width = MIN(MAX((_wide[key].doubleValue ?: MVNetworkColumnStart(key)) * _scale, column.minWidth), column.maxWidth);
+    column.width = [self asked:column];
   }
   // the mark leads whatever was kept, and a column this version has and that one had not keeps its place
   NSInteger to = 1;
