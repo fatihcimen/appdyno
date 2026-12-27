@@ -233,6 +233,23 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
       }),
     );
   });
+  it('taps a field again whose first touch was lost, and a button once', async () => {
+    await o.call('manage_app', { action: 'stop' });
+    ok(await o.call('launch_app'));
+    ok(await o.call('open_link', { url: 'appdyno-fixture://open/touch_lost' }));
+    // no US keyboard's text, so the runner types it. What a touch does is done once: only a field is touched again
+    await o.call('type_text', { selector: { id: 'press_button' }, text: 'Ayşe' });
+    ok(
+      await o.call('check_element', {
+        selector: { id: 'pressed' },
+        check: 'text',
+        equals: 'Pressed 1',
+      }),
+    );
+    const field = { id: 'lost_input' };
+    ok(await o.call('type_text', { selector: field, text: 'Ayşe' }));
+    ok(await o.call('check_element', { selector: field, check: 'text', equals: 'Ayşe' }));
+  });
   it("types a window's keys as the Mac reads them, where the simulator's keyboard was left in Turkish", async () => {
     ok(await o.call('open_link', { url: 'appdyno-fixture://open/form' }));
     const field = { id: FIELD };
