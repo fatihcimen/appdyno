@@ -59,8 +59,7 @@ static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
 }
 
 /// How far what a view draws in a part of itself stands from its ground, in its window as it is drawn whole.
-/// `exact` has the picture's colours as they were drawn: a pixel is told as of the generic space whatever the picture's
-/// own is, which has each a step lighter, and white on an accent by a fifth less than it is.
+/// `exact` has the picture's colours as drawn: told as of the generic space, white on an accent reads a fifth less.
 static double readsAs(NSView *view, NSRect part, BOOL exact) {
   NSView *root = view.window.contentView.superview;
   [view.window displayIfNeeded];
@@ -409,7 +408,7 @@ static void checkNames(void) {
   MVCheck(@"ink: the columns' names are in the quiet ink, and the one the list is sorted by in the main one, in light and dark", right, [said componentsJoinedByString:@" | "]);
 }
 
-/// The sidebar's words and how many, on its ground, on the row chosen as the keyboard has it and as it has not.
+/// The sidebar's rows on its ground, the one chosen with the keyboard and without: all, failed, a heading, two hosts.
 static void checkSources(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   pane.onSend = ^(__unused NSDictionary *message) {
@@ -426,7 +425,6 @@ static void checkSources(void) {
     for (NSNumber *keyed in @[@NO, @YES]) {
       [table rowViewAtRow:0 makeIfNecessary:YES].emphasized = keyed.boolValue;
       MVPump(0.05);
-      // All Requests chosen, Failed, the heading, a host, and one hidden
       for (NSInteger row = 0; row < table.numberOfRows; row++) {
         NSView *cell = [table viewAtColumn:0 row:row makeIfNecessary:YES];
         double most = readsAs(cell, NSMakeRect(24, 0, NSWidth(cell.bounds) / 2, NSHeight(cell.bounds)), YES), count = row == 2 ? most : readsAs(cell, NSMakeRect(NSWidth(cell.bounds) - 8, 0, 8, NSHeight(cell.bounds)), YES);

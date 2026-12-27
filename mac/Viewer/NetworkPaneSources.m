@@ -3,6 +3,7 @@
 // request's card and it, and a person did not put it away.
 #import "Choices.h"
 #import "Defaults.h"
+#import "Network.h"
 #import "NetworkColumns.h"
 #import "NetworkSources.h"
 #import "Place.h"
@@ -105,6 +106,18 @@ static NSDictionary<NSString *, NSArray<NSNumber *> *> *hostsOf(NSArray<MVRow *>
   [self keepRoom];
   _sources.turning = NO;
   [self fitBar];
+}
+
+/// The phone at the sidebar's foot, while it is connected or an agent has it so; a file's list is of no phone.
+- (void)tellFoot {
+  if (!_phone) return;
+  if (_side.deviceName.length) _phone.deviceName = _side.deviceName;
+  if (!_foot) {
+    NSPredicate *ofPhone = [NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'networkPhone'"];
+    _foot = [[MVPhoneFoot alloc] initWithItems:[MVNetworkMoreItems(self) filteredArrayUsingPredicate:ofPhone]];
+  }
+  NSView *foot = !_har && [_foot tell:_phone capturing:_capturing != nil] ? _foot : nil;
+  if (_sources.foot != foot) _sources.foot = foot;
 }
 
 /// Its button stands at the toolbar's start only where the window has the room for what it shows, as the hub's does: a

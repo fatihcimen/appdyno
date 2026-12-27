@@ -22,6 +22,7 @@ private final class PhoneRoom: NSView {
   var paired: Bool { listens && name("paired") != nil }
   var reachable: Bool { !addresses.isEmpty }
   var fault: String? { name("fault") }
+  var byAgent: Bool { !listens && name("by") != nil }
   var picture: NSImage? { plate.shows == .code ? plate.code.image : nil }
   var made: UInt { begun }
   var qrMs: Double { took }
@@ -30,6 +31,8 @@ private final class PhoneRoom: NSView {
   private final var told: [AnyHashable: Any] = [:]
   /// Requests of the phone came, and one was read whole; and a person asked for the page after that.
   private final var hears = false, reads = false, asked = false
+  /// The last request heard of, in which capture, and which that was as the phone was paired: those are not its own.
+  @nonobjc private final var latest = (since: 0.0, id: 0), before = (since: 0.0, id: 0)
   /// It stands; and the code drawn last, how many were begun, and what the last took.
   private final var isShown = false
   private final var drawn = "", begun: UInt = 0, took = 0.0
@@ -181,7 +184,7 @@ private final class PhoneRoom: NSView {
   func show(_ phone: [AnyHashable: Any]) {
     let was = (on: listens, paired: name("paired"))
     told = phone
-    if !listens || name("paired") != was.paired { (hears, reads) = (false, false) }
+    if !listens || name("paired") != was.paired { (hears, reads, before) = (false, false, latest) }
     if !listens {
       (isShown, asked) = (false, false)
     } else if !was.on || (was.paired != nil && !paired) {
@@ -192,13 +195,18 @@ private final class PhoneRoom: NSView {
   }
 
   /// The phone trusts the certificate: seen by a request read whole, or by who set the phone up.
-  private final var trusts: Bool { reads || flag("trusted") == true }
+  var trusts: Bool { reads || flag("trusted") == true }
 
-  @objc(heard:whole:) func heard(_ any: Bool, whole: Bool) -> Bool {
-    let trusted = trusts
-    if !paired || (any == hears || hears) && (whole == reads || reads) { return false }
-    hears = hears || any
-    reads = reads || whole
+  @objc(heard:since:) func heard(_ entries: [Any], since: Date?) -> Bool {
+    let own = entries.compactMap { $0 as? NSDictionary }, id = { (entry: NSDictionary) in entry["id"] as? Int ?? 0 }
+    latest = (since?.timeIntervalSince1970 ?? 0, own.map(id).max() ?? 0)
+    if !paired || reads { return false }
+    let trusted = trusts, after = before.since == latest.since ? before.id : 0, its = own.filter { id($0) > after }
+    let whole = its.contains {
+      $0["method"] as? String != "CONNECT" && ($0["url"] as? String)?.hasPrefix("https:") == true
+    }
+    if its.isEmpty || (hears && !whole) { return false }
+    (hears, reads) = (true, whole)
     let ends = stands && !asked && !trusted && trusts
     if ends { isShown = false }
     say()

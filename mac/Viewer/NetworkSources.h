@@ -36,6 +36,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// It stands where there is a list, the window has the room, and a person did not put it away.
 - (void)fitSources;
 @property(nonatomic, readonly) BOOL sourcesStand, roomForSources;
+/// An iPhone over Wi-Fi at its foot, by the name the window has for it.
+- (void)tellFoot;
 /// How wide the room right of it is.
 @property(nonatomic, readonly) CGFloat listRoom;
 /// The hosts counted, before the list is narrowed; nothing is counted twice, or for a sidebar that is not there.

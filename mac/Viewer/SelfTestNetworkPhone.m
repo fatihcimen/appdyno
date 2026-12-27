@@ -1,7 +1,8 @@
 // The Network pane on an iPhone over Wi-Fi, in a window kept behind: Wi-Fi among its ways, the page that connects the
 // phone with its code and its steps, how each step is ticked, the list as the first request is read whole, and in
 // Turkish; what each of its controls asks of the parent; and what the page and its code cost the main thread.
-#import "NetworkPane.h"
+#import "Choices.h"
+#import "NetworkSources.h"
 #import "SelfTest.h"
 #import "Words.h"
 
@@ -33,14 +34,19 @@ static NSDictionary *stopped(NSArray<NSString *> *ways) {
            @"platform": @"ios"};
 }
 
-/// A capture by appdyno's proxy with one request in its list.
+/// A capture by appdyno's proxy with one request in its list, which came after each told before.
 static NSDictionary *captured(NSDictionary *_Nullable entry) {
+  static NSInteger last = 0;
+  static double since = 0;
+  if (!since) since = floor(MVNow().timeIntervalSince1970) * 1000 - 90000;
+  NSMutableDictionary *next = [entry mutableCopy];
+  next[@"id"] = @(++last);
   return @{@"op": @"network",
            @"capturing": @"proxy",
            @"own": @YES,
-           @"since": @(floor(MVNow().timeIntervalSince1970) * 1000 - 90000),
+           @"since": @(since),
            @"ways": @[@"proxy", @"trace"],
-           @"entries": entry ? @[entry] : @[]};
+           @"entries": next ? @[next] : @[]};
 }
 
 static NSDictionary *hostOnly(void) {
@@ -188,6 +194,91 @@ static void checkPaired(MVNetworkPane *pane) {
   MVCheck(@"phone: paired with no capture, the room says that it is connected and that its requests fail till one starts, with Start", !page.stands && MVStands(begin, pane) && [begin.title isEqual:@"Start"] && [pane.said containsString:@"until a capture starts, they fail"] && [pane.said containsString:@" connected"] && ![pane.said containsString:@"See what goes through"], pane.said);
 }
 
+/// What a menu offers of the phone, as it opens.
+static NSArray<NSString *> *offers(NSPopUpButton *foot, MVNetworkPane *pane) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSMenuItem *item in foot.itemArray)
+    if (item.identifier && [pane validateMenuItem:item] && !item.hidden) [said addObject:item.title];
+  return said;
+}
+
+/// Each line of the foot whole in both languages at each text size.
+static void checkFootFits(MVNetworkPane *pane, NSDictionary *over) {
+  NSMutableArray<NSString *> *cut = [NSMutableArray array], *said = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES])
+    for (NSNumber *text in @[@(MVPaneTextLarge), @(MVPaneTextSmall)]) {
+      MVTestTurkish(turkish.boolValue);
+      MVSetPaneText((MVPaneText)text.integerValue);
+      [pane.home setContentSize:NSMakeSize(text.integerValue == MVPaneTextLarge ? 1700 : 1280, 720)];
+      NSDictionary *agent = @{@"op": @"network",
+                              @"phone": @{@"on": @NO, @"addresses": @[], @"by": @"cli", @"trusted": @YES}};
+      for (NSArray<NSDictionary *> *told in @[@[onWith(nil, @"192.0.2.30"), captured(hostOnly())], @[onWith(nil, @"192.0.2.30"), captured(readWhole())], @[onWith(nil, @"192.0.2.30"), over], @[agent, captured(readWhole())]]) {
+        [pane show:offWith(@[@"192.0.2.20"])];
+        for (NSDictionary *one in told) [pane show:one];
+        [(MVPhonePage *)[pane valueForKey:@"_phone"] leave];
+        [pane layOut];
+        MVPumpUntil(3, ^BOOL { return !MVPassesDue(); });
+        [pane.home layoutIfNeeded];
+        MVPhoneFoot<MVFitsWords> *foot = (MVPhoneFoot<MVFitsWords> *)((MVNetworkSources *)[pane valueForKey:@"_sources"]).foot;
+        [said addObject:foot.shownWords ?: @"none"];
+        if (!foot || !MVStands(foot, pane) || foot.cut || NSHeight(foot.frame) < 30) [cut addObject:[NSString stringWithFormat:@"%@ at %@: %.0f in %@", foot.shownWords, text, foot.needs, NSStringFromRect(foot.frame)]];
+      }
+    }
+  MVTestTurkish(NO);
+  MVSetPaneText(MVPaneTextSmall);
+  MVPumpUntil(3, ^BOOL { return !MVPassesDue(); });
+  MVCheck(@"phone: no line of the foot is cut in either language, at the smallest text or the largest", !cut.count && [NSSet setWithArray:said].count == 8, [NSString stringWithFormat:@"%@ of %@", cut, said]);
+}
+
+/// How the phone stands, at the sidebar's foot: by who connected it, how far it is, and whether a capture runs.
+static void checkFoot(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSWindow *home = pane.home;
+  NSSize was = home.contentView.frame.size;
+  [home setContentSize:NSMakeSize(1280, 720)];
+  MVPhonePage *page = [pane valueForKey:@"_phone"];
+  MVNetworkSources *sources = [pane valueForKey:@"_sources"];
+  NSString *name = page.deviceName;
+  page.deviceName = @"iPhone 13 Pro Max";
+  MVPhoneFoot * (^foot)(void) = ^{
+    [home layoutIfNeeded];
+    return (MVPhoneFoot *)sources.foot;
+  };
+  [pane show:offWith(@[@"192.0.2.20"])];
+  [pane show:onWith(nil, @"192.0.2.30")];
+  [pane show:captured(hostOnly())];
+  press(page, @"networkPhoneList");
+  [pane show:captured(readWhole())];
+  [pane show:offWith(@[@"192.0.2.20"])];
+  [pane show:onWith(nil, @"192.0.2.31")];
+  MVCheck(@"phone: another phone paired while the capture runs is not told by the requests that came before it", page.stands && [page.steps isEqual:(@[@"now", @"done", @"later", @"later"])], page.steps.description);
+  [pane show:captured(hostOnly())];
+  press(page, @"networkPhoneList");
+  MVCheck(@"phone: before its certificate is trusted, the sidebar's foot says that no HTTPS was read", pane.sourcesStand && MVStands(foot(), pane) && [foot().said isEqual:@"iPhone 13 Pro Max\nHTTPS not read yet"], foot().said);
+  [pane show:captured(readWhole())];
+  NSArray *all = @[@"iPhone Connection…", @"Unpair", @"Turn Off iPhone over Wi-Fi…"];
+  MVCheck(@"phone: connected, the foot says by what, and has in its menu all that may be done of it", [foot().said isEqual:@"iPhone 13 Pro Max\nConnected over Wi-Fi"] && foot().enabled && [offers(foot(), pane) isEqual:all], [NSString stringWithFormat:@"%@ %@", foot().said, offers(foot(), pane)]);
+  MVCheck(@"phone: a screen reader hears the foot whole", [foot().accessibilityLabel isEqual:@"iPhone 13 Pro Max, Connected over Wi-Fi"], foot().accessibilityLabel);
+  [sent removeAllObjects];
+  [pane choose:@"networkPhoneUnpair"];
+  MVCheck(@"phone: Unpair in the foot's menu asks the parent", [sent isEqual:@[asked(@"unpair")]], sent.description);
+  NSMutableDictionary *over = [captured(readWhole()) mutableCopy];
+  [over addEntriesFromDictionary:@{@"capturing": @NO,
+                                   @"was": @"proxy",
+                                   @"kept": @YES}];
+  [pane show:over];
+  MVCheck(@"phone: with its capture over and its list left, the foot says that the phone reaches nothing, and why under the pointer", pane.sourcesStand && [foot().said hasSuffix:@"Has no network now"] && [foot().toolTip containsString:@"until a capture starts, they fail"], foot().said);
+  [pane show:offWith(@[@"192.0.2.20"])];
+  MVCheck(@"phone: off, the sidebar has no foot", pane.sourcesStand && !foot(), foot().said);
+  [pane show:@{@"op": @"network",
+               @"phone": @{@"on": @NO, @"addresses": @[@"192.0.2.20"], @"by": @"cli", @"proxied": @YES, @"trusted": @YES}}];
+  [pane show:captured(readWhole())];
+  MVCheck(@"phone: one an agent connected is said to be, with nothing for a person to turn off here", [foot().said hasSuffix:@"Connected by an agent"] && !foot().enabled, foot().said);
+  [pane show:offWith(@[@"192.0.2.20"])];
+  checkFootFits(pane, over);
+  page.deviceName = name;
+  [home setContentSize:was];
+}
+
 /// It is turned off with a word of what is left to do on the phone.
 static void checkTurnedOff(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [sent removeAllObjects];
@@ -268,10 +359,32 @@ void MVSweepNetworkPhone(MVNetworkPane *pane) {
   [pane show:offWith(@[@"192.0.2.20"])];
 }
 
+/// The device by the name its window has, on the page and at the foot.
+static void checkNamed(void) {
+  MVInspector *inspector = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:NSApp];
+  MVNetworkSide *side = [MVNetworkSide new];
+  side.pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [inspector addSubview:side];
+  inspector.deviceName = @"Test iPhone";
+  [side.pane openWindow:YES];
+  [side.pane show:stopped(@[@"trace"])];
+  [side.pane show:onWith(kUrl, nil)];
+  NSString *before = ((MVPhonePage *)[side.pane valueForKey:@"_phone"]).said;
+  [side.pane show:onWith(nil, @"192.0.2.30")];
+  [side.pane show:captured(readWhole())];
+  NSString *foot = ((MVPhoneFoot *)[side.pane valueForKey:@"_foot"]).said;
+  MVCheck(@"phone: the page and the foot name the device as its window does", [before hasPrefix:@"Connect Test iPhone\n"] && [foot hasPrefix:@"Test iPhone\n"], [NSString stringWithFormat:@"%@ | %@", before, foot]);
+  [side.pane leaveHome];
+}
+
 void MVCheckNetworkPhone(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  checkNamed();
   checkOff(pane, sent);
   checkCode(pane, sent);
   checkPaired(pane);
+  checkFoot(pane, sent);
+  [pane show:onWith(nil, @"192.0.2.30")];
   checkTurnedOff(pane, sent);
   [pane show:onWith(kUrl, nil)];
   checkWords(pane);

@@ -13,9 +13,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 /// What the parent says: off, or where this Mac listens, the code's address while it is good, and the phone it paired.
 - (void)show:(NSDictionary *)phone;
-/// Whether requests of the phone came, and whether one was read whole, which says that its certificate is trusted; yes
-/// where that ends the page, as the first one does.
-- (BOOL)heard:(BOOL)any whole:(BOOL)whole;
+/// The requests listed of the capture that began at `since`. Those that came after the phone was paired tell how far it
+/// is: any, that its proxy is set, and an HTTPS one read whole, that it trusts the certificate. Yes where that ends the
+/// page, as the first one does.
+- (BOOL)heard:(NSArray *)entries since:(nullable NSDate *)since;
 /// The page, asked for by a person or left for the list.
 - (void)open;
 - (void)leave;
@@ -29,12 +30,28 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL reachable;
 /// Why this Mac does not listen, where it was asked to and could not.
 @property(nonatomic, readonly, nullable) NSString *fault;
+/// It trusts the certificate; and an agent connected it, by a listener of its own.
+@property(nonatomic, readonly) BOOL trusts;
+@property(nonatomic, readonly) BOOL byAgent;
 /// The code shown, how many were begun, one for each, and how long the last took to make, in ms, off the main thread.
 @property(nonatomic, readonly, nullable) NSImage *picture;
 @property(nonatomic, readonly) NSUInteger made;
 @property(nonatomic, readonly) double qrMs;
 /// How each step stands: `done`, `now` or `later`; and what the page says as a person reads it.
 @property(nonatomic, readonly) NSArray<NSString *> *steps;
+@property(nonatomic, readonly) NSString *said;
+@end
+
+/// The connected phone at the sidebar's foot: its name, and under it in a line how it stands. A press opens what may be
+/// done of it.
+@interface MVPhoneFoot : NSPopUpButton
+/// `items` are its menu's, each with its own target.
+- (instancetype)initWithItems:(NSArray<NSMenuItem *> *)items NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithFrame:(NSRect)frame pullsDown:(BOOL)pullsDown NS_UNAVAILABLE;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
+/// As the page knows the phone, and whether a capture runs; no where there is nothing to say of it.
+- (BOOL)tell:(MVPhonePage *)page capturing:(BOOL)capturing;
+/// Both its lines, as a person reads them.
 @property(nonatomic, readonly) NSString *said;
 @end
 

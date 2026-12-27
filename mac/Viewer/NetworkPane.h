@@ -22,8 +22,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSSplitView *_split;
   /// The parts of the request chosen, as the parent last gave them.
   NSDictionary *_parts;
-  /// Requests opened in windows of their own, by their keys; and the window whose copy was asked for last, which says
-  /// it was copied.
+  /// Requests opened in windows of their own, by their keys; and the window that asked last for a copy, to say it is made.
   NSMutableDictionary<NSString *, MVNetworkRequestWindow *> *_windows;
   __weak NSWindow *_copyIn;
   /// The request a menu was opened on.
@@ -153,9 +152,10 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   BOOL _narrowed;
   /// The HAR file the list holds in place of the capture's requests, by its name; nil while it holds the capture's.
   NSString *_har;
-  /// An iPhone's page for appdyno's proxy over Wi-Fi, made as the parent first tells of one; that an agent may be
-  /// asked to connect it, under Connect; and the ways as the parent told them, which Wi-Fi is no one of.
+  /// An iPhone's page for its Wi-Fi, made as the parent tells of one, and the sidebar's foot of it; that an agent may
+  /// connect it, under Connect; and the ways the parent told, which Wi-Fi is no one of.
   MVPhonePage *_phone;
+  MVPhoneFoot *_foot;
   NSTextField *_agent;
   NSArray<NSString *> *_waysTold;
 }
@@ -434,17 +434,16 @@ extern NSString *const MVNetworkWifi;
 - (void)fillWays;
 /// The way chosen, as the menu of them stands; nil where the device has none.
 @property(nonatomic, readonly, nullable) NSString *wayNow;
-/// What the requests told say of how far the phone is set up.
+/// What the requests told say of how far the phone is set up; and whether its page stands in the list's place now.
 - (void)hearPhone;
-/// The page stands in the list's place now.
-@property(nonatomic, readonly) BOOL connects;
 - (void)connectPhone;
+@property(nonatomic, readonly) BOOL connects;
 - (BOOL)validPhone:(NSMenuItem *)item;
 - (void)phoneChosen:(NSString *)name;
 @end
 
-/// What the pane says and offers, from what it was last told.
 @interface MVNetworkPane (Lays)
+/// What the pane says and offers, from what it was last told.
 - (void)layOut;
 @end
 

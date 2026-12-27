@@ -40,17 +40,9 @@ NSString *const MVNetworkWifi = @"wifi";
   return _ways.count ? _ways[(NSUInteger)MAX(0, _way.indexOfSelectedItem)] : nil;
 }
 
-/// What the list says of the phone: any request says that its proxy is set, and an HTTPS one read whole that it trusts
-/// the certificate, which ends the page.
+/// What the list says of the phone; the first HTTPS request read whole ends its page.
 - (void)hearPhone {
-  if (!_phone.paired || !_own) return;
-  BOOL whole = NO;
-  for (NSDictionary *e in _told) {
-    if (![e isKindOfClass:NSDictionary.class] || [e[@"method"] isEqual:@"CONNECT"]) continue;
-    whole = [e[@"url"] isKindOfClass:NSString.class] && [e[@"url"] hasPrefix:@"https:"];
-    if (whole) break;
-  }
-  if ([_phone heard:_told.count > 0 whole:whole]) MVToast(_home, MVWord(@"iPhone connected"), nil, nil);
+  if (_own && [_phone heard:_told since:_since]) MVToast(_home, MVWord(@"iPhone connected"), nil, nil);
 }
 
 - (BOOL)connects {
@@ -96,16 +88,16 @@ NSString *const MVNetworkWifi = @"wifi";
   if (self.window) [alert beginSheetModalForWindow:self.window completionHandler:then];
 }
 
-/// The More menu's: the page again, a new code, and the end of it.
+/// The More menu's and the foot's: the page again, the phone let go, and the end of it.
 - (BOOL)validPhone:(NSMenuItem *)item {
-  item.hidden = !_phone.listens;
+  item.hidden = !_phone.listens || ([item.identifier isEqual:@"networkPhoneUnpair"] && !_phone.paired);
   if ([item.identifier isEqual:@"networkPhoneSteps"]) return _phone.listens && !_phone.stands;
   return _phone.listens;
 }
 
 - (void)phoneChosen:(NSString *)name {
   if ([name isEqual:@"networkPhoneSteps"]) [self connectPhone];
-  else [self phoneAsks:@"off" more:nil];
+  else [self phoneAsks:[name isEqual:@"networkPhoneUnpair"] ? @"unpair" : @"off" more:nil];
 }
 
 @end

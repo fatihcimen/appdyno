@@ -60,6 +60,7 @@
   [self tellRules];
   [self nameHome];
   // last, as it stands and goes with the scope bar, whatever hides that
+  [self tellFoot];
   [self fitSources];
   [_side showPane];
 }
