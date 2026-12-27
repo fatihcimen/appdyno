@@ -20,6 +20,8 @@ import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 
 const MAX_ELEMENTS = 200;
 const MAX_ANSWER = 20_000;
+/** How far a page's element may stand from the tree's box of the same, in tap units. */
+const NEAR = 2;
 /** How long a screen waits for its web view's page: what it adds is beside what the screen already holds. */
 const WEB_LINES_MS = 3_000;
 /** An inspector that did not answer in that time is not asked again for this long: each read of the screen would wait for it. */
@@ -41,15 +43,17 @@ export type WebElement = {
   w: number;
   h: number;
 };
-type Dom = { title: string; url: string; width: number; elements: WebElement[] };
+/** `more`: the page holds others than these. */
+type Dom = { title: string; url: string; width: number; elements: WebElement[]; more?: boolean };
 
 /** What a person or a script can use on the page: controls, and text with no element under it. */
-const READ_DOM = `(() => {
+const readDom = (onScreen: boolean) => `(() => {
   const controls = /^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/;
   const out = [];
+  let more = false;
   for (const e of document.querySelectorAll('a,button,input,select,textarea,[role],[onclick],h1,h2,h3,h4,h5,h6,p,li,label,span,td,th,img[alt]')) {
     const r = e.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) continue;
+    if (r.width <= 0 || r.height <= 0) continue;${onScreen ? '\n    if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;' : ''}
     const s = getComputedStyle(e);
     if (s.visibility === 'hidden' || s.display === 'none') continue;
     const control = controls.test(e.tagName) || e.hasAttribute('role') || e.hasAttribute('onclick');
@@ -57,14 +61,17 @@ const READ_DOM = `(() => {
     const value = e.type === 'password' ? '' : e.value;
     const text = (e.getAttribute('aria-label') || e.innerText || value || e.placeholder || e.alt || '').trim().slice(0, 80);
     if (!text && !control) continue;
+    if (out.length >= ${MAX_ELEMENTS}) { more = true; break; }
     // no key at all for what it lacks: WebKit's inspector sends an undefined as null
     const role = e.getAttribute('role');
     out.push({ tag: e.tagName.toLowerCase(), text, ...(role && { role }),
       ...(e.id && { selector: '#' + CSS.escape(e.id) }), x: r.left, y: r.top, w: r.width, h: r.height });
-    if (out.length >= ${MAX_ELEMENTS}) break;
   }
-  return { title: document.title, url: location.href, width: innerWidth, elements: out };
+  return { title: document.title, url: location.href, width: innerWidth, elements: out, more };
 })()`;
+const READ_DOM = readDom(false);
+/** The same of what is on the screen alone: a page scrolled down has more than that above it. */
+const READ_SHOWN = readDom(true);
 
 const CLICK = (selector: string) => `(() => {
   const e = document.querySelector(${JSON.stringify(selector)});
@@ -132,6 +139,40 @@ function placed(dom: Dom, view: Rect | undefined) {
   }));
 }
 
+/** Whether `said` holds the number `text` as one of its own: 2026 says no 26. */
+function saysNumber(said: string, text: string) {
+  const digit = (c = '') => /\p{N}/u.test(c);
+  for (let i = said.indexOf(text); i >= 0; i = said.indexOf(text, i + 1))
+    if (!digit(said[i - 1]) && !digit(said[i + text.length])) return true;
+  return false;
+}
+
+/**
+ * Whether the screen's list says an element of the page: its words anywhere, and a number at its place alone, as a
+ * table has one in many cells and the tree may lack those of a whole column.
+ */
+function saidOn(screen: Screen) {
+  const byRef = new Map(screen.list.map((e) => [e.ref, e] as const));
+  const listed = screen.list.map((e) => ({ e, words: fold(e.label) }));
+  const known = [
+    ...listed.map((l) => l.words),
+    // a paragraph says the words the page holds across its texts and links as one
+    ...(screen.prose?.paragraphs ?? []).map((p) => fold(paragraphText(p, byRef))),
+  ];
+  return (e: WebElement) => {
+    const text = fold(e.text);
+    if (/\p{L}/u.test(text)) return known.some((k) => k.includes(text));
+    return listed.some(
+      ({ e: { rect }, words }) =>
+        e.x >= rect.x - NEAR &&
+        e.x <= rect.x + rect.width + NEAR &&
+        e.y >= rect.y - NEAR &&
+        e.y <= rect.y + rect.height + NEAR &&
+        saysNumber(words, text),
+    );
+  };
+}
+
 /**
  * A screen with a web view gets what its page holds and the accessibility tree does not show, marked as
  * web: tap goes by x,y, and `inspect_app` by selector. Undefined when it cannot be read: not debuggable.
@@ -150,7 +191,9 @@ export async function webLines(
     // background the system has frozen answers none
     const pages = await web.pages(s.appId ?? screen.foreground).catch(() => [] as WebPage[]);
     const page = pages.find((p) => p.visible) ?? pages[0];
-    return page && ((await web.evaluate(page, READ_DOM).catch(() => undefined)) as Dom | undefined);
+    return (
+      page && ((await web.evaluate(page, READ_SHOWN).catch(() => undefined)) as Dom | undefined)
+    );
   };
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<'late'>(
@@ -163,12 +206,7 @@ export async function webLines(
     return UNREAD;
   }
   if (!dom) return undefined;
-  const byRef = new Map(screen.list.map((e) => [e.ref, e] as const));
-  // a paragraph says the words the page holds across its texts and links as one
-  const known = [
-    ...screen.list.map((e) => fold(e.label)),
-    ...(screen.prose?.paragraphs ?? []).map((p) => fold(paragraphText(p, byRef))),
-  ];
+  const said = saidOn(screen);
   const ids = new Set(screen.list.flatMap((e) => (e.id ? [`#${e.id}`] : [])));
   // what the page holds past the web view's edges is not on the screen, and a touch at its place lands elsewhere
   const shown = (e: { x: number; y: number }) =>
@@ -176,20 +214,21 @@ export async function webLines(
   // a picture's link has no words on the page: the tree has it, by its title, where one of the page's stands there
   const named = (e: { x: number; y: number }) =>
     screen.list.some(
-      (o) => o.flags.includes('web') && Math.abs(o.x - e.x) <= 2 && Math.abs(o.y - e.y) <= 2,
+      (o) => o.flags.includes('web') && Math.abs(o.x - e.x) <= NEAR && Math.abs(o.y - e.y) <= NEAR,
     );
   const more = placed(dom, pageRect(dom, screen))
     .filter(
-      (e) =>
-        shown(e) &&
-        !(e.selector && ids.has(e.selector)) &&
-        !(e.text ? known.some((k) => k.includes(fold(e.text))) : named(e)),
+      (e) => shown(e) && !(e.selector && ids.has(e.selector)) && !(e.text ? said(e) : named(e)),
     )
     .map(
       (e) =>
         `web ${asName(e.role ?? e.tag)} ${quoted(clean(e.text))} ${e.x},${e.y}${e.selector ? ` ${onLine(e.selector)}` : ''}`,
     );
-  return more.length > 0 ? `not in the accessibility tree:\n${more.join('\n')}` : undefined;
+  const rest = dom.more
+    ? [`the page shows more: these are of its first ${MAX_ELEMENTS} elements on the screen`]
+    : [];
+  const lines = [...more, ...rest];
+  return lines.length > 0 ? `not in the accessibility tree:\n${lines.join('\n')}` : undefined;
 }
 
 export function webOps(ctx: ServerContext) {
@@ -264,7 +303,7 @@ export function webOps(ctx: ServerContext) {
             ...e,
             text: clean(e.text),
           }));
-          const head = `${quoted(clean(dom.title))} ${onLine(clean(dom.url))}: ${list.length} elements (${list.length >= MAX_ELEMENTS ? 'more not shown; ' : ''}tag or role "label" x,y selector)`;
+          const head = `${quoted(clean(dom.title))} ${onLine(clean(dom.url))}: ${list.length} elements (${dom.more ? 'more not shown; ' : ''}tag or role "label" x,y selector)`;
           const lines = list.map(
             (e) =>
               `${asName(e.role ?? e.tag)} ${quoted(e.text)} ${e.x},${e.y}${e.selector ? ` ${onLine(e.selector)}` : ''}`,
@@ -301,7 +340,7 @@ export function webOps(ctx: ServerContext) {
                 throw new ToolError(`${selector} is no CSS selector: ${m.bad}`, 'INVALID_ARGUMENT');
               return m.count > 0 ? m : undefined;
             });
-            const at = pageRect((await web.evaluate(on, READ_DOM)) as Dom, await s.current());
+            const at = pageRect((await web.evaluate(on, READ_SHOWN)) as Dom, await s.current());
             const { text, ...data } = measureAnswer(dom, at, clean);
             return reply(text, { page: on.id, ...data });
           }

@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Çok aşağı kaydırılmış bir web sayfasında `read_screen`'in “not in the accessibility tree” altında listeledikleri artık ekranda görünenler. Sayfanın, çoğu geride kalmış ilk 200 öğesini alıyor ve bir şey söylemeden duruyordu: uzun bir tablonun sonraki satırlarında sayılar yoktu. Rakamları başka bir yazıda geçen bir sayıyı da atlıyordu, 2026 içindeki 26 gibi.
 - Bir web sayfasında birbirinden uzak duran iki bağlantı, örneğin bir düğme ile üstündeki resmin köşesindeki bağlantı, ayrı birer satır olarak okunuyor. İkisinin de bulunmadığı bir yerde tek paragraf olarak veriliyorlardı.
 - Bir web sayfasının, web görünümünün bittiği yerin altında, uygulamanın sekme çubuğunun arkasında kalan öğeleri iPhone'da artık listelenmiyor. `check_element` bunların ekranda olduğunu söylüyor, onlara kaydırma onlar görünmeden bitiyor, onlara dokunuş da bir sekmeye basıyordu.
 - Android'de aşağı kaydırılmış bir web sayfasında `read_screen`'in “not in the accessibility tree” altında listelediği her şey, çizildiği yerle bildiriliyor. Uzun bir sayfada her biri birkaç yüz piksel aşağıda gösteriliyor, oraya yapılan dokunuş başka bir satıra gidiyordu.

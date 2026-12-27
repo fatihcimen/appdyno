@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import type { Screen, WebPage } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -16,6 +17,39 @@ const sessionWith = (pages: () => Promise<unknown>) =>
     appId: 'com.example',
     device: { web: { pages, evaluate: () => Promise.resolve(undefined) } },
   }) as unknown as Session;
+
+/** A page of rows 20 apart scrolled down by `scrolled`, its script run as the page would run it. */
+const scrolledPage = (rows: string[], scrolled: number, height = 700) => {
+  const cells = rows.map((innerText, i) => ({
+    tagName: 'TD',
+    children: [],
+    innerText,
+    hasAttribute: () => false,
+    getAttribute: () => null,
+    getBoundingClientRect: () => {
+      const top = i * 20 - scrolled;
+      return { left: 10, top, width: 100, height: 20, right: 110, bottom: top + 20 };
+    },
+  }));
+  const evaluate = (_: unknown, script: string) =>
+    Promise.resolve(
+      JSON.parse(
+        JSON.stringify(
+          runInNewContext(script, {
+            document: { title: '', querySelectorAll: () => cells },
+            location: { href: '' },
+            getComputedStyle: () => ({ visibility: 'visible', display: 'block' }),
+            innerWidth: 400,
+            innerHeight: height,
+          }),
+        ),
+      ) as unknown,
+    );
+  return {
+    appId: 'com.example',
+    device: { web: { pages: () => Promise.resolve([{ visible: true }]), evaluate } },
+  } as unknown as Session;
+};
 
 describe("a screen's web lines", () => {
   it(
@@ -118,6 +152,51 @@ describe("a screen's web lines", () => {
     const on = { elements, list: [{ ref: '@a', label: 'Shown' }] } as unknown as Screen;
     expect(await webLines(s, on, (t) => t)).toBe(
       'not in the accessibility tree:\nweb a "Only the page has it" 60,410',
+    );
+  });
+
+  it('are of the rows on the screen, however many the page has scrolled past', async () => {
+    const rows = Array.from({ length: 600 }, (_, i) => `Row ${i}`);
+    const lines = await webLines(scrolledPage(rows, 8_000), screen, (t) => t);
+    expect(lines?.split('\n').slice(0, 2)).toEqual([
+      'not in the accessibility tree:',
+      'web td "Row 400" 60,110',
+    ]);
+    expect(lines).toContain('web td "Row 434" 60,790');
+    expect(lines).not.toMatch(/Row 399"|Row 435"|more/);
+  });
+
+  it('say that the screen holds more than they looked at', async () => {
+    const rows = Array.from({ length: 250 }, (_, i) => `Row ${i}`);
+    const wide = {
+      ...screen,
+      elements: [{ type: 'WebView', rect: { x: 0, y: 0, width: 400, height: 9_000 } }],
+    };
+    const all = (n: number) => webLines(scrolledPage(rows.slice(0, n), 0, 9_000), wide, (t) => t);
+    expect((await all(250))?.split('\n').slice(-2)).toEqual([
+      'web td "Row 199" 60,3990',
+      'the page shows more: these are of its first 200 elements on the screen',
+    ]);
+    expect(await all(200)).not.toContain('more');
+  });
+
+  it("list a table's number the tree lacks, though another text holds its digits", async () => {
+    const at = (ref: string, label: string, y: number) => ({
+      ref,
+      label,
+      flags: ['web'],
+      x: 60,
+      y,
+      rect: { x: 10, y: y - 10, width: 100, height: 20 },
+    });
+    const list = [
+      at('@a', 'Season 2026, 26 weeks', 110),
+      at('@b', '7', 150),
+      at('@c', '4Blues26', 190),
+    ];
+    const s = scrolledPage(['Season 2026, 26 weeks', '26', '7', '7', '4'], 0);
+    expect(await webLines(s, { ...screen, list } as unknown as Screen, (t) => t)).toBe(
+      ['not in the accessibility tree:', 'web td "26" 60,130', 'web td "7" 60,170'].join('\n'),
     );
   });
 

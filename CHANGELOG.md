@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- In a web page scrolled far down, what `read_screen` lists under “not in the accessibility tree” is what the screen shows. It took the page's first 200 elements, most of them scrolled past, and stopped without a word: a long table's later rows had no numbers. It also left out a number where another text held its digits, as 26 in 2026.
 - Two links of a web page that stand far apart, as a button and the link in the corner of the picture over it, are read as a line each. They were given as one paragraph, at a place where neither is.
 - What a web page holds below the end of its web view, under an app's tab bar, is no longer listed on an iPhone. `check_element` said it was on the screen, a scroll to it ended before it came, and a tap on it pressed a tab.
 - In a web page scrolled down on Android, what `read_screen` lists under “not in the accessibility tree” has the place where it is drawn. On a long page each was told some hundred pixels too low, and a touch there landed on another row.
