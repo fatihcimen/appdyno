@@ -1,10 +1,10 @@
 // What a request of the Network window came after: the last thing done on the device before it began, a person's own in
-// this window or an agent's call, or the timer the app asks for it on. The line its card says of that, and the row of
-// such an act over its requests in the list.
+// this window or an agent's call, or how often it comes, where it comes at regular intervals. The line its card says of
+// that, and the row of such an act over its requests in the list.
 import AppKit
 
-/// The groups that are no act: what the app asks for by itself, again and again or once.
-private let onTimer = "timer", onItsOwn = "own"
+/// The groups that are no act: what comes again and again at one interval, whatever makes it, or once by itself.
+private let atIntervals = "intervals", onItsOwn = "own"
 
 /// Something done on the device, as the parent tells it once for all the requests that came after it.
 private struct Act {
@@ -35,7 +35,7 @@ func actsWith(_ before: NSDictionary?, _ told: Any?) -> NSDictionary {
 /// The group a request stands under where the list is grouped by action.
 @_cdecl("MVNetworkActKey") @MainActor
 func actKey(_ entry: NSDictionary?) -> NSString {
-  if entry?["everyMs"] is NSNumber { return onTimer as NSString }
+  if entry?["everyMs"] is NSNumber { return atIntervals as NSString }
   return (entry?["act"] as? NSNumber).map { "act \($0)" as NSString } ?? onItsOwn as NSString
 }
 
@@ -45,7 +45,7 @@ func cameWords(_ entry: NSDictionary, _ acts: NSDictionary?) -> NSString? {
   if let every = entry["everyMs"] as? NSNumber {
     let seconds = every.doubleValue / 1000
     let beat = MVFigure(seconds, seconds < 10 && abs(seconds - seconds.rounded()) >= 0.05 ? 1 : 0) + " s"
-    return MVFormat("The app asks for it on a timer, about every %@", [beat]) as NSString
+    return MVFormat("Comes about every %@", [beat]) as NSString
   }
   guard let id = entry["act"] as? NSNumber, let act = Act(acts?[id] as? [AnyHashable: Any]) else { return nil }
   let before = MVFormat("%@ before", [MVNetworkTook((entry["actMs"] as? NSNumber)?.doubleValue ?? 0)])
@@ -55,7 +55,7 @@ func cameWords(_ entry: NSDictionary, _ acts: NSDictionary?) -> NSString? {
 extension [String] {
   /// The groups as their first requests stand, but those of no act after every act.
   var actsFirst: [String] {
-    let last = [onTimer, onItsOwn]
+    let last = [atIntervals, onItsOwn]
     return filter { !last.contains($0) } + last.filter(contains)
   }
 }
@@ -65,7 +65,7 @@ extension MVRow {
   static func act(_ name: String, _ own: [MVRow], _ acts: NSDictionary?) -> MVRow {
     let row = MVRow.headerNamed(name), id = Int(name.dropFirst(4))
     let act = id.flatMap { Act(acts?[NSNumber(value: $0)] as? [AnyHashable: Any]) }
-    let words = act?.words ?? MVWord(name == onTimer ? "On a Timer" : "On Its Own")
+    let words = act?.words ?? MVWord(name == atIntervals ? "At Regular Intervals" : "On Its Own")
     let when = act.map { MVClockOf($0.at) }
     row.line = words
     row.aside = [act?.who, when].compactMap { $0 }.joined(separator: " · ")

@@ -220,7 +220,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"The same method and path, whatever the ids in it", "İçindeki kimlikler ne olursa olsun aynı yöntem ve yol"},
     {"Action", "Eylem"},
     {"What was done on the device right before", "Hemen öncesinde cihazda yapılan"},
-    {"On a Timer", "Zamanlayıcıyla"},
+    {"At Regular Intervals", "Düzenli Aralıklarla"},
     {"On Its Own", "Kendiliğinden"},
     {"The longest first", "En uzun süren başta"},
     {"The largest first", "En büyük olan başta"},

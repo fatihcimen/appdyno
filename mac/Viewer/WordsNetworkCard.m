@@ -40,7 +40,7 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"%@ after", "%@ sonra"},
     {"%@ h", "%@ sa"},
     // what it came after
-    {"The app asks for it on a timer, about every %@", "Uygulama bunu bir zamanlayıcıyla, yaklaşık %@ arayla istiyor"},
+    {"Comes about every %@", "Yaklaşık %@ arayla geliyor"},
     {"Done just before this request. Only the time ties the two.", "Bu istekten hemen önce yapıldı. İkisini yalnızca zaman bağlıyor."},
     {"Comparing", "Karşılaştırılıyor"},
     {"Added", "Eklendi"},

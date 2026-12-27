@@ -36,7 +36,7 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz; işiniz bitince telefon
 - **Yöntem**, **Durum**, **Tür** ve **Host** listeyi içindekilere göre daraltır.
 - Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `failed` ve `#12` de çalışır.
 - **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, başarısızlarını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
-- **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Zamanlayıcıyla** uygulamanın kendiliğinden tekrar tekrar sorduklarını, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.
+- **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Düzenli Aralıklarla** hep yaklaşık aynı arayla yeniden gelenleri, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.
 - Bir satırın menüsündeki **Bu Host'u Gizle**, kalabalık eden bir host'u listeden çıkarır.
 
 Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sabitle** (Boşluk) bir isteği bu 200'ün ve **Listeyi Temizle**'nin ötesinde listede tutar.

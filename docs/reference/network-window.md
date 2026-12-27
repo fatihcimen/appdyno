@@ -36,7 +36,7 @@ While no capture runs, the phone has no network through this Mac, so set its pro
 - **Method**, **Status**, **Type** and **Host** narrow the list by what it holds.
 - The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `failed` and `#12` work too.
 - **Group** puts requests under their **Host** or their **Endpoint**, with calls, failures and times for each. Sorted by **Duration**, the slowest endpoint is on top.
-- **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **On a Timer** has what the app asks for again and again by itself, and **On Its Own** what came long after any action.
+- **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **At Regular Intervals** has what comes again and again at about the same interval, and **On Its Own** what came long after any action.
 - **Hide This Host**, in a row's menu, takes a noisy host out of the list.
 
 The list holds the latest 200 requests, and the counts and the search cover all of them. **Pin** (Space) holds a request in the list past those 200 and past **Clear List**.

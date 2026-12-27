@@ -1,5 +1,5 @@
 // What each request of the Network window came after: the line of its card that says what was done on the device right
-// before it, and the list under a row for each such act, what the app asks on a timer and on its own last.
+// before it, and the list under a row for each such act, what comes at regular intervals and on its own last.
 #import "Activity.h"
 #import "Choices.h"
 #import "NetworkCard.h"
@@ -62,11 +62,11 @@ static void checkGroups(MVNetworkPane *pane, MVNetworkTable *list) {
   [pane choose:@"networkByAct"];
   MVScopeMenu *menu = (MVScopeMenu *)MVFindControl(pane, @"networkGroupOf");
   NSString *grouped = stands(list);
-  MVCheck(@"came: grouped by action, the requests stand under what was done before them, in that order, then those on a timer and on their own", [flat isEqual:@"0 1 2 3 4 5"] && [grouped isEqual:@"-Tapped Place order #1 #3 -You tapped #4 -On a Timer #2 #5 -On Its Own #0"] && [menu.title isEqual:@"Group: Action"], [@[flat, grouped, menu.title] componentsJoinedByString:@" | "]);
+  MVCheck(@"came: grouped by action, the requests stand under what was done before them, in that order, then those that come at regular intervals and on their own", [flat isEqual:@"0 1 2 3 4 5"] && [grouped isEqual:@"-Tapped Place order #1 #3 -You tapped #4 -At Regular Intervals #2 #5 -On Its Own #0"] && [menu.title isEqual:@"Group: Action"], [@[flat, grouped, menu.title] componentsJoinedByString:@" | "]);
   NSString *tap = [@[@"Tapped Place order", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"2"]), [NSString stringWithFormat:@"Test Client · %@", MVClockOf(kAt)]] componentsJoinedByString:@"|"];
   NSString *own = [@[@"You tapped", @"", MVFormat(@"%@ request", @[@"1"]), MVClockOf(kAt + 9000)] componentsJoinedByString:@"|"];
-  NSString *timer = [@[@"On a Timer", @"", MVFormat(@"%@ requests", @[@"2"])] componentsJoinedByString:@"|"];
-  MVCheck(@"came: an action's row says who did it and when, how many requests came after it and how many of them failed", [drawn(list, @"Tapped Place order") isEqual:tap] && [drawn(list, @"You tapped") isEqual:own] && [drawn(list, @"On a Timer") isEqual:timer], [@[drawn(list, @"Tapped Place order"), drawn(list, @"You tapped"), drawn(list, @"On a Timer")] componentsJoinedByString:@" ; "]);
+  NSString *timer = [@[@"At Regular Intervals", @"", MVFormat(@"%@ requests", @[@"2"])] componentsJoinedByString:@"|"];
+  MVCheck(@"came: an action's row says who did it and when, how many requests came after it and how many of them failed", [drawn(list, @"Tapped Place order") isEqual:tap] && [drawn(list, @"You tapped") isEqual:own] && [drawn(list, @"At Regular Intervals") isEqual:timer], [@[drawn(list, @"Tapped Place order"), drawn(list, @"You tapped"), drawn(list, @"At Regular Intervals")] componentsJoinedByString:@" ; "]);
   NSString *says = list.shown[0].says, *want = [@[@"Tapped Place order", @"Test Client", MVClockOf(kAt), MVFormat(@"%@ requests", @[@"2"]), MVFormat(@"%@ failed", @[@"1"])] componentsJoinedByString:@", "];
   MVCheck(@"came: a screen reader hears all of an action's row in words", [says isEqual:want], says);
   MVCheckNetworkGroupsHigh(list, @"and under each action");
@@ -77,7 +77,7 @@ static void checkGroups(MVNetworkPane *pane, MVNetworkTable *list) {
   [pane show:told()];
   NSString *kept = stands(list);
   [list turnGroup:list.shown[0].title];
-  MVCheck(@"came: an action's row closes over its requests, and stays closed as the list is told again", [closed isEqual:@"+Tapped Place order -You tapped #4 -On a Timer #2 #5 -On Its Own #0"] && [kept isEqual:closed] && [stands(list) isEqual:grouped], [@[closed, kept, stands(list)] componentsJoinedByString:@" | "]);
+  MVCheck(@"came: an action's row closes over its requests, and stays closed as the list is told again", [closed isEqual:@"+Tapped Place order -You tapped #4 -At Regular Intervals #2 #5 -On Its Own #0"] && [kept isEqual:closed] && [stands(list) isEqual:grouped], [@[closed, kept, stands(list)] componentsJoinedByString:@" | "]);
 }
 
 /// What the card says of the request chosen: its line of what came before it, or none.
@@ -91,8 +91,8 @@ static NSString *cardSays(MVNetworkPane *pane, NSString *key) {
 
 static void checkCard(MVNetworkPane *pane) {
   NSArray<NSString *> *said = @[cardSays(pane, @"1"), cardSays(pane, @"3"), cardSays(pane, @"4"), cardSays(pane, @"2"), cardSays(pane, @"0")];
-  NSArray<NSString *> *want = @[@"Tapped Place order, 120 ms before · Test Client", @"Tapped Place order, 1.84 s before · Test Client", @"You tapped, 60 ms before", @"The app asks for it on a timer, about every 5 s", @"none"];
-  MVCheck(@"came: a request's card says what was done right before it, how long before and by whom, or that the app asks for it on a timer", [said isEqual:want], [said componentsJoinedByString:@" | "]);
+  NSArray<NSString *> *want = @[@"Tapped Place order, 120 ms before · Test Client", @"Tapped Place order, 1.84 s before · Test Client", @"You tapped, 60 ms before", @"Comes about every 5 s", @"none"];
+  MVCheck(@"came: a request's card says what was done right before it, how long before and by whom, or how often it comes, with no word on why", [said isEqual:want], [said componentsJoinedByString:@" | "]);
   // its parts come after its row did, and know nothing of the act
   [pane chooseRequest:@"1"];
   [pane show:@{@"op": @"network",
@@ -108,7 +108,7 @@ static void checkCard(MVNetworkPane *pane) {
   MVTestTurkish(YES);
   NSArray<NSString *> *turkish = @[cardSays(pane, @"3"), cardSays(pane, @"4"), cardSays(pane, @"2")];
   MVTestTurkish(NO);
-  MVCheck(@"came: the same in Turkish", [turkish isEqual:@[@"Place order öğesine dokunuldu, 1,84 s önce · Test Client", @"Dokundunuz, 60 ms önce", @"Uygulama bunu bir zamanlayıcıyla, yaklaşık 5 s arayla istiyor"]], [turkish componentsJoinedByString:@" | "]);
+  MVCheck(@"came: the same in Turkish", [turkish isEqual:@[@"Place order öğesine dokunuldu, 1,84 s önce · Test Client", @"Dokundunuz, 60 ms önce", @"Yaklaşık 5 s arayla geliyor"]], [turkish componentsJoinedByString:@" | "]);
 }
 
 /// A request the list keeps past the latest it is told still knows its act; and a capture begun anew knows none of them.
