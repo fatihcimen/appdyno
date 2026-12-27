@@ -67,13 +67,7 @@ class Input(private val automation: Automation) {
         automation.inject(touch(down, down, MotionEvent.ACTION_DOWN, x, y))
         sleepUntil(down + durationMs, cancelled)
         if (cancelled()) {
-            // the finger `touch` puts down: id 0, of no tool type
-            val finger = arrayOf(MotionEvent.PointerProperties().apply { id = 0 })
-            val at = MotionEvent.PointerCoords().apply {
-                this.x = x
-                this.y = y
-            }
-            return letGo(down, 1, finger, arrayOf(at))
+            return letGo(down, 1, finger, arrayOf(at(x, y)))
         }
         automation.inject(touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y))
     }
@@ -234,7 +228,22 @@ class Input(private val automation: Automation) {
     /** A keyboard with arrows, as a real one says: a text field keeps the focus from an arrow that names a keyboard alone. */
     private fun keyEvent(time: Long, action: Int, code: Int, meta: Int) = KeyEvent(time, time, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_DPAD)
 
-    private fun touch(down: Long, time: Long, action: Int, x: Float, y: Float): MotionEvent = MotionEvent.obtain(down, time, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+    /** The one finger of a tap or a press, by its tool: a list that goes by it, as the system's file picker, takes no touch of an unknown one. */
+    private val finger = arrayOf(
+        MotionEvent.PointerProperties().apply {
+            id = 0
+            toolType = MotionEvent.TOOL_TYPE_FINGER
+        },
+    )
+
+    private fun at(x: Float, y: Float) = MotionEvent.PointerCoords().apply {
+        this.x = x
+        this.y = y
+        pressure = 1f
+        size = 1f
+    }
+
+    private fun touch(down: Long, time: Long, action: Int, x: Float, y: Float) = multi(down, time, action, 1, finger, arrayOf(at(x, y)))
 
     private fun multi(
         down: Long,

@@ -328,6 +328,15 @@ describe.skipIf(!android)('driving on Android', () => {
     ok(await h.call('check_element', { selector: { text: 'fingers: 2' } }));
   });
 
+  it('taps and presses as a finger, which a list that goes by the tool takes, as the file picker does', async () => {
+    await open('gestures');
+    const pad = { selector: { text: 'Gesture pad' } };
+    for (const touch of [{}, { holdMs: 800 }]) {
+      ok(await h.call('tap_screen', { ...pad, ...touch }));
+      ok(await h.call('check_element', { selector: { text: 'tool: finger' } }));
+    }
+  });
+
   it('presses volume, lock and power; the next read wakes the screen', async () => {
     await open('home');
     const volume = async () => (await sh('dumpsys audio')).match(/Current: [^\n]*/g)?.join();

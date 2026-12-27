@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 
-/** Says what a finger did on the pad: double taps, how far the last path went, how many fingers. */
+/** Says what a finger did on the pad: double taps, how far the last path went, how many fingers, and whether each said it was one. */
 class GesturesActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,7 +20,8 @@ class GesturesActivity : Activity() {
             var fingers = 0
             var travel = 0
             var startY = 0f
-            val show = { out.text = "double taps: $doubles; travel: $travel; fingers: $fingers" }
+            var tool = "none"
+            val show = { out.text = "double taps: $doubles; travel: $travel; fingers: $fingers; tool: $tool" }
             val detector = android.view.GestureDetector(
                 context,
                 object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -41,6 +42,7 @@ class GesturesActivity : Activity() {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             startY = e.y
                             fingers = 1
+                            tool = if (e.getToolType(0) == android.view.MotionEvent.TOOL_TYPE_FINGER) "finger" else "unknown"
                         }
 
                         android.view.MotionEvent.ACTION_POINTER_DOWN -> fingers = maxOf(fingers, e.pointerCount)
