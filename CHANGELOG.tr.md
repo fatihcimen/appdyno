@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.7.0 - 2026-12-28
+
+appdyno 1.7.0, Ağ penceresini içinde çalışılacak bir yer yapıyor: yakalama sürerken başlıklarda ve gövdelerde arıyor, son denemeden beri neyin değiştiğini ve her isteğin neyden sonra geldiğini söylüyor, kuralı alanlarıyla alıyor, gereken istekleri sabitliyor ve bir HAR dosyasını cihaz olmadan açıyor. Bir hata ayıklayıcı, `debug_app`, Xcode açmadan uygulamayı bir satırda durdurup değişkenlerini okuyor. Flow'lar kendi hesabınızla buluttaki gerçek telefonlarda çalışıyor, başka bir aracın YAML'ıyla yazılmış testler flow oluyor. **Daha hafif**'in kapattıkları tek tek seçilebiliyor, bir yapay zekâ istemcisi de beşte bir daha kısa bir araç listesi okuyor.
 
 ### Eklenenler
 
