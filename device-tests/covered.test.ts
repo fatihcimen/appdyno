@@ -112,6 +112,22 @@ describe.skipIf(!ANDROID)('what a view drawn over it covers, on Android', () => 
   afterAll(() => o.ctx.close());
   coveredOf(() => o.call);
 
+  // no tree says that the bar is on top; an iPhone gives a card's link the box of its words alone, clear of the bar
+  it("touches a web page's card where the page's own bar leaves it free, and the bar's button at its middle", async () => {
+    const text = await opener(o.call)('covered_web');
+    expect(listed(text, 'Fast delivery', 'Headphones', 'Speaker', 'Nothing yet')).toHaveLength(4);
+    const tap = (words: string) =>
+      o.call('tap_screen', { selector: { text: words }, read: 'full' }).then(ok);
+    const card = await tap('Headphones');
+    expect(card.text).toMatch(
+      /"Headphones" at \d+,\d+, clear of @\w+ "Fast delivery" at its middle/,
+    );
+    expect(card.text).toContain('Headphones opened');
+    const button = await tap('Fast delivery');
+    expect(button.text).toContain('Filter set');
+    expect(button.text).not.toMatch(/clear of|may take/);
+  });
+
   it('takes a tile of Compose cut off by the list that holds it for no larger than what is seen of it', async () => {
     const text = await opener(o.call)('cut_tiles');
     // the bars above and below the list, over which the tiles' whole boxes lie, and a price the list cut off

@@ -8,6 +8,7 @@ import {
   refName,
   touchPoint,
   withShownWords,
+  type Rect,
   type ScreenElement,
 } from '../src/screen/index.js';
 
@@ -281,6 +282,16 @@ describe('where a touch on an element goes', () => {
     expect(touchPoint({ ...player }, [player, pause]).why).toBeUndefined();
   });
 
+  it("is the middle of a web page's button and field two lines high, which wrap over no line", () => {
+    // on an iOS 27.2 simulator a button 40 high in a page of lines 20 high was touched 5 from its right end
+    const line = (y: number) =>
+      el(`@${String(y)}`, 'Line', [0, y, 80, 20], { role: 'text', flags: ['web'] });
+    for (const role of ['button', 'textField']) {
+      const e = el('@e', 'Fast delivery', [0, 176, 402, 40], { role, flags: ['web', 'clickable'] });
+      expect(landing(e, [line(276), line(452), e])).toEqual({ x: 201, y: 196 });
+    }
+  });
+
   it("is the end of a wrapped web link's first line", () => {
     const web = (label: string, box: [number, number, number, number]) =>
       el(`@${label}`, label, box, { role: 'text', flags: ['web', 'clickable'] });
@@ -291,6 +302,17 @@ describe('where a touch on an element goes', () => {
     const link = web('Hagia Sophia', [43, 1712, 903, 115]);
     expect(landing(link, [...page, link])).toEqual({ x: 934, y: 1737 });
     expect(touchPoint(link, [...page, link])).toEqual({ point: { x: 934, y: 1737 } });
+    // a link that has the end too is said, and moves it to no strip of the box, where the text between the lines is
+    const at = web('Istanbul', [900, 1712, 60, 50]);
+    const drawn = {
+      later: () => undefined,
+      sides: (): [Rect, Rect] => [at.rect, { x: 43, y: 1700, width: 990, height: 200 }],
+    };
+    expect(touchPoint(link, [...page, at, link], drawn)).toEqual({
+      point: { x: 934, y: 1737 },
+      why: 'covered',
+      other: at,
+    });
   });
 });
 

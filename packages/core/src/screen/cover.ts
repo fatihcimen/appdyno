@@ -1,7 +1,7 @@
 import { must } from '../must.js';
 import { familyOf, type Rect, type UiElement } from './elements.js';
 import { shownLabel, type ScreenElement } from './model.js';
-import { refName } from './touch.js';
+import { refName, type Drawn } from './touch.js';
 
 /** How far, in tap units, an element may stand out of what covers it: each box is rounded by itself. */
 const SLACK = 2;
@@ -310,13 +310,22 @@ function drawnAfter(elements: UiElement[]) {
   };
 }
 
-/** `drawnAfter` of two listed elements of one read, by their refs, for a touch on one to say what is over it. */
-export function drawnLater(elements: UiElement[]) {
+/** What the whole tree of a read tells of two listed elements, by their refs, for a touch on one to mind the other. */
+export function drawnIn(elements: UiElement[]): Drawn<{ ref: string }> {
   const at = new Map(elements.map((e, i) => [e.ref, i] as const));
-  const over = drawnAfter(elements);
-  return (c: { ref: string }, e: { ref: string }) => {
-    const [p, i] = [at.get(c.ref), at.get(e.ref)];
-    return p === undefined || i === undefined ? undefined : over(p, i);
+  const of =
+    <T>(tell: (p: number, i: number) => T | undefined) =>
+    (c: { ref: string }, e: { ref: string }) => {
+      const [p, i] = [at.get(c.ref), at.get(e.ref)];
+      return p === undefined || i === undefined ? undefined : tell(p, i);
+    };
+  const part = parting(elements);
+  return {
+    later: of(drawnAfter(elements)),
+    sides: of((p, i) => {
+      const [a, b] = (part(p, i) ?? []).map((k) => elements[k]?.rect);
+      return a && b && [a, b];
+    }),
   };
 }
 

@@ -4,7 +4,7 @@ import {
   chosen,
   seekOn,
   cutContext,
-  drawnLater,
+  drawnIn,
   inPart,
   KEYBOARD_REF,
   nearest,
@@ -194,7 +194,7 @@ function aimedAt(e: ScreenElement, clean: Words['clean'], screen: Screen) {
   const family = withFamily(screen.list, screen.elements);
   const twin = family[listed];
   const { point, why, other } = twin
-    ? touchPoint(twin, family, drawnLater(screen.elements))
+    ? touchPoint(twin, family, drawnIn(screen.elements))
     : touchPoint(e, screen.list);
   // the app of its window, which the list leaves to its family
   const { pkg } = twin ?? e;

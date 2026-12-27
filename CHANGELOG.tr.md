@@ -108,6 +108,8 @@
 
 ### Düzeltilenler
 
+- Bir web sayfasında, sayfanın satırların üstünde sabit tuttuğu çubuğun altına yarı yarıya giren bir karta dokunuş, kartın çubuğun dışında kalan yerine gidiyor ve yanıt bunu söylüyor. Dokunuş, bir mağazanın filtresi gibi çubuğun kendi düğmesine basıyor, yanıt ise kartın adını veriyordu. Çubuk kartın tamamını kaplıyorsa yanıt, dokunuşu çubuğun alabileceğini söylüyor.
+- Web sayfasında yazı satırlarının yaklaşık iki katı yükseklikteki bir düğmeye veya alana ortasından dokunuluyor. İki satıra yayılan bir bağlantı sanılıyor, sağ ucuna yakın bir yerden dokunuluyordu.
 - `read: none` ile yapılan bir eylemden sonraki okuma, bir web görünümünün sayfasını bekliyor. Bir Android telefonda ilk `read_screen`, saniyelerdir ekranda duran mağaza sonuçlarını tek bir boş kutu olarak listeliyordu; bir şeyin ekranda olmadığına dair denetim de bunun üstüne geçebiliyordu. Sayfa 3 s içinde gelmezse yanıt bunu söylüyor ve böyle bir denetim geçmiyor.
 - appdyno altına bakmak için ekran klavyesini kapattıktan sonra reddedilen bir dokunuş, klavyenin kapatıldığını söylüyor. Yalnızca dokunuş gönderilmediğini söylüyordu, ekran ise artık başka bir ekrandı.
 - Kaydedilen bir dokunuş, öğeyi tek başına bulduklarında, istenirken kullanılan kelimeleri koruyor. O anki etiketin tamamı yazılıyordu, bu yüzden ipucu kendiliğinden değişen bir arama çubuğunu hiçbir tekrar bulamıyordu.
