@@ -15,6 +15,9 @@ export function refHash(text: string): string {
 /** The short form: the hash's last 4 characters (its low digits spread evenly). */
 const short = (text: string) => refHash(text).slice(-4);
 
+/** A count, a price or a time: it says nothing of what stands beside it, and changes by itself. */
+const isFigure = (text: string) => !/\p{L}/u.test(text);
+
 const ownText = (e: UiElement) => (e.label || e.text || '').trim();
 /** On the screen to be seen: a hidden element, or one of no size, names nothing beside it. */
 const shown = (e: UiElement) =>
@@ -25,7 +28,9 @@ const shown = (e: UiElement) =>
  * (a product card's name for its "Ekle" button; a row may say its name twice, as itself and in a text inside), else
  * the nearest unique text on its row, else none. Never a position: a scroll moves it, the card's name stays. And never
  * the words of another's row: where its own row's words are hidden, as a first row's under a status bar the app draws
- * behind, the next row's words are the next row's control's, and it has none.
+ * behind, the next row's words are the next row's control's, and it has none. A figure names it only where none of its
+ * likes stands with it: a carousel's "7/11" beside all of a home's cards told none apart, and their refs changed with
+ * each page it turned to by itself.
  */
 function contextOf(
   elements: UiElement[],
@@ -80,10 +85,12 @@ function contextOf(
     const held = new Set([p, ...below(p)]);
     // what holds another field says the same of both: a field's own name tells it apart
     if (named && [...held].some((n) => n !== i && at(n).editable)) return named;
+    const alone = !twins.some((t) => held.has(t));
     const texts = [...held]
       .filter((n) => !at(n).editable && shown(at(n)) && !foreign(n))
       .map((n) => ownText(at(n)))
-      .filter((t) => t && t !== self && (said.get(t) ?? []).every((n) => held.has(n)));
+      .filter((t) => t && t !== self && (said.get(t) ?? []).every((n) => held.has(n)))
+      .filter((t) => alone || !isFigure(t));
     // a name rather than a price or a count: those change on the same card
     const text = texts.find((t) => !/\d/.test(t)) ?? texts[0];
     if (text) return text;
@@ -98,6 +105,7 @@ function contextOf(
       ownText(e) &&
       ownText(e) !== self &&
       unique.has(ownText(e)) &&
+      !(isFigure(ownText(e)) && twins.some((t) => onRow(n, t))) &&
       !foreign(n)
         ? [{ e, rect: e.rect }]
         : [],

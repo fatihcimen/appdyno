@@ -249,4 +249,49 @@ describe('a control whose own row hides its words', () => {
       'Bread',
     ]);
   });
+
+  /** A home whose cards name nothing, in one list with a carousel's count of its pages. */
+  const home = (count: string, more: UiElement[] = []) => [
+    node('n0', undefined, [0, 0, 360, 780]),
+    node('n1', 0, [0, 100, 360, 600], { type: 'androidx.recyclerview.widget.RecyclerView' }),
+    node('n2', 1, [300, 190, 40, 16], { type: 'android.widget.TextView', text: count }),
+    ...[0, 1, 2].map((i) =>
+      node(`n${3 + i}`, 1, [10 + i * 110, 120, 100, 160], {
+        type: 'android.view.ViewGroup',
+        identifier: 'banner',
+        clickable: true,
+      }),
+    ),
+    ...more,
+  ];
+  const listed = (tree: UiElement[]) => screenElements(withStableRefs(tree, android), android);
+
+  it('is no count that stands beside all of them: it turns by itself, and their refs with it', () => {
+    const cards = (count: string) => listed(home(count)).filter((e) => e.id === 'banner');
+    expect(cards('6/11')).toHaveLength(3);
+    expect(cards('6/11').map((e) => e.refContext)).toEqual([undefined, undefined, undefined]);
+    expect(cards('7/11').map((e) => e.ref)).toEqual(cards('6/11').map((e) => e.ref));
+  });
+
+  it('is a number where it is their own, as the day whose button this is', () => {
+    const days = [7, 8, 9].flatMap((day, i) => [
+      node(`n${2 + i * 3}`, 1, [10 + i * 110, 120, 100, 100]),
+      node(`n${3 + i * 3}`, 2 + i * 3, [40 + i * 110, 130, 20, 20], {
+        type: 'android.widget.TextView',
+        text: String(day),
+      }),
+      node(`n${4 + i * 3}`, 2 + i * 3, [30 + i * 110, 170, 40, 40], {
+        type: 'android.widget.ImageButton',
+        identifier: 'add',
+        clickable: true,
+      }),
+    ]);
+    const tree = [
+      node('n0', undefined, [0, 0, 360, 780]),
+      node('n1', 0, [0, 100, 360, 600], { type: 'android.widget.GridView' }),
+      ...days,
+    ];
+    const buttons = listed(tree).filter((e) => e.id === 'add');
+    expect(buttons.map((e) => e.refContext)).toEqual(['7', '8', '9']);
+  });
 });
