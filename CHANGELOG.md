@@ -67,6 +67,7 @@
 - **Check With Settings…** stands at the Accessibility pane's foot. It was found only inside ⋯.
 - A finding in the Accessibility pane begins with the element's own words. What it fails is one quiet line under them, and how many say the same stands at the row's end. Each of these stood on a grey plate of its own, louder than the element.
 - The Data pane's buttons for a file are as wide as their words, **Save All to Desktop** at the end. Two of them were as wide as the pane.
+- A table of many columns scrolls smoothly in the Data pane, which draws the columns in sight and one beside them. With 30 columns a screen of rows took 28 ms and takes 10, and the first one stands after 62 ms in place of 100.
 - **Record Flow** in AI Client stands at the pane's foot, and what it does is under the pointer. A bold button and three lines of words stood over the list the pane is for.
 - The view chosen in Views says its name, text, place and size, a line each, over what places it. They were one line of code, `#uikit_label  "UIKit label"  16,116 370×20`.
 - A pane with nothing to show says so in the middle of its room, in one look for all of them: what it reads or waits for, or why there is none and what to do. It was a small line at the top, a card, a spinner or a red band, by the pane; "Open an app of yours to see its data" stood in the red of a fault.

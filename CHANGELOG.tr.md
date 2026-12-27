@@ -67,6 +67,7 @@
 - **Ayarlarla Denetle…** Erişilebilirlik panelinin ayağında duruyor. Yalnızca ⋯ içinde bulunuyordu.
 - Erişilebilirlik panelinde bir bulgu, öğenin kendi sözcükleriyle başlıyor. Neyi karşılamadığı altında tek bir sönük satırda, aynı şeyi kaç tanesinin söylediği satırın sonunda. Bunların her biri kendi gri zemininde, öğeden daha baskın duruyordu.
 - Veri panelinin dosya düğmeleri sözcükleri kadar geniş, **Masaüstüne Kaydet** sonda. İkisi panel kadar genişti.
+- Çok sütunlu bir tablo Veri panelinde akıcı kayıyor; panel yalnızca görünen sütunları ve hemen yanındakini çiziyor. 30 sütunda bir ekran satır 28 ms yerine 10 ms alıyor, ilk ekran da 100 ms yerine 62 ms sonra geliyor.
 - Yapay Zekâ İstemcisi'ndeki **Flow'u Kayda Al** panelin ayağında duruyor, ne yaptığı imlecin altında yazıyor. Panelin asıl listesinin üstünde kalın bir düğme ve üç satır yazı vardı.
 - Görünümler'de seçili görünüm adını, metnini, yerini ve boyutunu birer satırda, onu yerleştirenlerin üstünde söylüyor. Hepsi tek satır koddu: `#uikit_label  "UIKit label"  16,116 370×20`.
 - Gösterecek bir şeyi olmayan panel bunu boşluğunun ortasında, hepsinde aynı görünümle söylüyor: neyi okuduğunu ya da beklediğini, yoksa neden bir şey olmadığını ve ne yapılacağını. Panele göre üstte küçük bir satır, bir kart, dönen bir simge ya da kırmızı bir banttı; “Verisini görmek için kendi uygulamalarınızdan birini açın” bir hatanın kırmızısıyla duruyordu.

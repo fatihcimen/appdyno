@@ -7,9 +7,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Whether a person asked for more than colour, as the test says: 1 or 0, or -1 for the Mac's own setting.
 void MVTestWithoutColor(int on);
-/// Whether a person asked for more contrast, as the test says, in the same way.
+/// Whether a person asked for more contrast, and whether a screen reader is on, in the same way.
 void MVTestStrongContrast(int on);
-/// A list's dots as that setting changes.
+void MVTestReadsAloud(int on);
 void MVCheckDots(void);
 
 @interface MVTestFrame : NSObject

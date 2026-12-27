@@ -72,6 +72,9 @@ private final class GridTable: NSTableView {
 @objc @implementation extension MVDataGrid {
   let tableView: NSTableView = GridTable()
   @nonobjc fileprivate(set) final var table = DataTable()
+  /// The columns whose cells are made. The system makes one in each: a table of thirty columns, four of them in sight,
+  /// took 28 ms a screen scrolled.
+  @nonobjc fileprivate final var made = NSIndexSet()
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -113,6 +116,23 @@ private final class GridTable: NSTableView {
   override open func setAccessibilityLabel(_ label: String?) { tableView.setAccessibilityLabel(label) }
   override open func accessibilityLabel() -> String? { tableView.accessibilityLabel() }
 
+  /// The columns in sight and a little beyond at each side are made in every row that stands, or all of them for a
+  /// screen reader, which reads a row whole.
+  private final func makeNear() {
+    let seen = tableView.visibleRect, all = IndexSet(tableView.tableColumns.indices)
+    let near = MVReadsAloud() ? all : tableView.columnIndexes(in: seen.insetBy(dx: -seen.width / 4, dy: 0))
+    let come = near.subtracting(made as IndexSet)
+    made = near as NSIndexSet
+    if come.isEmpty { return }
+    tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<tableView.numberOfRows), columnIndexes: come)
+  }
+
+  /// Told as it is scrolled, and as it or its columns grow or shrink.
+  override open func reflectScrolledClipView(_ clip: NSClipView) {
+    super.reflectScrolledClipView(clip)
+    makeNear()
+  }
+
   /// A column as wide as its name and its first values need, between a narrow one and one a long text would stretch.
   private final func width(of column: Int) -> CGFloat {
     let size = font.pointSize, name = table.columns.indices.contains(column) ? table.columns[column] : ""
@@ -134,6 +154,7 @@ private final class GridTable: NSTableView {
     while let last = tableView.tableColumns.last { tableView.removeTableColumn(last) }
     // the rows and their count change in one step, with no column to draw them; the new columns then draw the new rows
     self.table = table
+    made = NSIndexSet()
     tableView.reloadData()
     for (at, name) in table.columns.enumerated() {
       let column = NSTableColumn(identifier: .init("\(at)"))
@@ -144,6 +165,7 @@ private final class GridTable: NSTableView {
       tableView.addTableColumn(column)
     }
     tableView.scrollRowToVisible(0)
+    makeNear()
   }
 
   /// A table's own words, as they were read: cut at their end, each says itself whole under the pointer.
@@ -166,8 +188,9 @@ extension MVDataGrid: NSTableViewDataSource, NSTableViewDelegate, NSMenuItemVali
   public func numberOfRows(in _: NSTableView) -> Int { table.count }
 
   public func tableView(_ view: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
-    let made = view.makeView(withIdentifier: .init("gridCell"), owner: nil) as? NSTextField
-    let cell = made ?? newCell(), at = (column?.identifier.rawValue).flatMap(Int.init) ?? 0
+    let at = (column?.identifier.rawValue).flatMap(Int.init) ?? 0
+    if !made.contains(at) { return nil }
+    let cell = view.makeView(withIdentifier: .init("gridCell"), owner: nil) as? NSTextField ?? newCell()
     let text = table.cell(row, at)
     cell.font = font
     cell.stringValue = text

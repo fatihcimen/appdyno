@@ -73,6 +73,8 @@ NSColor *MVGroupColor(void);
 /// colour alone would say gets a shape too.
 BOOL MVStrongContrast(void);
 BOOL MVWithoutColor(void);
+/// Whether a screen reader is on, which reads what is out of sight too.
+BOOL MVReadsAloud(void);
 /// A hue of the palette: a place, a part of a page or a measure wears one. Never a state.
 NSColor *MVHue(NSInteger at);
 NSColor *MVHueTile(NSInteger at);
