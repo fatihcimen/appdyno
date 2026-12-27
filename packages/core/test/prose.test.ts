@@ -180,6 +180,39 @@ describe('a web page read as paragraphs', () => {
     expect(said(table('View'))).toContain('"Blues106+0.577"');
   });
 
+  it('reads a table row by row with a link beside it, which closed all its rows into one line', () => {
+    const row = (y: number, ...cells: Spec[]): Spec => ({
+      c: 'View',
+      b: [0, y, 400, y + 40],
+      kids: cells,
+    });
+    const table = {
+      c: 'android.widget.GridView',
+      b: [0, 0, 400, 80] as Spec['b'],
+      kids: [
+        row(0, text('Blues', [0, 0, 100, 40]), text('10', [99, 0, 140, 40])),
+        row(40, text('Reds', [0, 40, 100, 80]), text('6', [99, 40, 140, 80])),
+      ],
+    };
+    const more = link('All the tables', [0, 90, 200, 110]);
+    for (const kids of [
+      [table, more],
+      [link('Fixtures', [0, 0, 100, 20]), table],
+    ]) {
+      const s = buildScreen(
+        tree({
+          c: 'android.webkit.WebView',
+          b: [0, 0, 400, 800],
+          kids: [{ c: 'View', b: [0, 0, 400, 200], kids }],
+        }),
+        { port: plainScreen },
+      );
+      const said = renderFolded(s.list, undefined, s.prose);
+      expect(said).toContain('"Blues 10"');
+      expect(said).toContain('"Reds 6"');
+    }
+  });
+
   it('ties no link to one that ends above it, as the button under a picture and the link in its corner', () => {
     const banner = tree({
       c: 'android.webkit.WebView',
