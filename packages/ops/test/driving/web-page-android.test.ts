@@ -89,11 +89,14 @@ describe('an Android web view whose page joins the tree after it shows', () => {
 class Asked extends FakeDevice {
   private opened = false;
   private askedAt: number | undefined;
-  constructor(private readonly pageMs: number) {
+  constructor(
+    private readonly pageMs: number,
+    private readonly home = native,
+  ) {
     super();
   }
   override current(): Tree {
-    if (!this.opened) return native;
+    if (!this.opened) return this.home;
     this.askedAt ??= Date.now();
     return Date.now() - this.askedAt < this.pageMs ? empty : page;
   }
@@ -123,6 +126,21 @@ describe('an Android web view that gives its page only once it is asked, after a
       expect(whole.text).not.toContain(LOADING);
       const one = await (await opened(900))('read_screen', { selector: { text: 'First article' } });
       expect(one.data.matches).toHaveLength(1);
+    }),
+  );
+
+  it(
+    'is waited for where only the look a touch took for itself came before, and found a web view as empty',
+    fakeTimed(async () => {
+      // a server just started: 3 of 7 first reads after a shop's search listed one empty box in 0.3 s
+      const home = wireTree([
+        { c: 'android.widget.Button', t: 'Open article', b: box(0, 60, 1080, 160), f: 19 },
+        web,
+      ]);
+      const { call } = await connect(new Asked(900, home));
+      await call('tap_screen', { selector: { text: 'Open article' }, read: 'none' });
+      vi.advanceTimersByTime(5_000);
+      expect((await call('read_screen')).text).toContain('First article');
     }),
   );
 

@@ -150,6 +150,9 @@ export async function firstContent(s: Session, now: { screen: Screen; settled: b
   return { ...(await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs)), notes: [] };
 }
 
+/** The app whose empty web view was last waited for in vain, as a game's that draws its own page. */
+const inVain = new WeakMap<Session, string | undefined>();
+
 /**
  * A web view a link or a launch brought up whose page has yet to come (the platform's `pageToCome`, against `prior`,
  * the screen before the change): watched for until the time `end`, and settled again once it came.
@@ -163,7 +166,11 @@ async function pageCame(
   const coming = (x: Screen) => !!s.device.platformScreen.pageToCome?.(prior, x.tree.nodes);
   if (!coming(first.screen)) return first;
   const page = await s.until((x) => !coming(x), Math.max(0, end - Date.now()));
-  if (!page.met) return { screen: page.screen ?? first.screen, settled: false };
+  if (!page.met) {
+    const screen = page.screen ?? first.screen;
+    inVain.set(s, screen.foreground);
+    return { screen, settled: false };
+  }
   return s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
 }
 
@@ -173,14 +180,19 @@ const READ_PAGE_MS = 3_000;
 /**
  * A read that no answer of an action went before, as after one asked for no screen. A shop's results in a web view stood
  * whole on a phone, and the first read, 4 to 15 s later, found it empty (Android 16, 6 of 7; no emulator did so): its
- * page is waited for, and `loading` says that it did not come. A web view that the read before found empty too, as a
- * game that draws its own, is not waited for.
+ * page is waited for, and `loading` says that it did not come. A web view waited for in vain and empty since, as a game's,
+ * is not waited for again; one that only a touch's own look found empty is, as nothing had waited for it.
  */
 export async function pageRead(s: Session): Promise<{ screen: Screen; loading: boolean }> {
-  const prior = s.latest?.screen.tree.nodes ?? [];
+  const empty = (x: Screen) => !!s.device.platformScreen.pageToCome?.([], x.tree.nodes);
+  const before = s.latest?.screen;
+  const known = !!before && empty(before) && inVain.has(s) && inVain.get(s) === before.foreground;
   const first = { screen: await s.read(), settled: true };
-  const { screen } = await pageCame(s, prior, first, Date.now() + READ_PAGE_MS);
-  return { screen, loading: !!s.device.platformScreen.pageToCome?.(prior, screen.tree.nodes) };
+  if (known) return { screen: first.screen, loading: false };
+  const { screen } = await pageCame(s, [], first, Date.now() + READ_PAGE_MS);
+  const loading = empty(screen);
+  if (!loading) inVain.delete(s);
+  return { screen, loading };
 }
 
 /**
