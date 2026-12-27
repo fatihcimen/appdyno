@@ -252,6 +252,8 @@ static void checkNotes(void) {
   [MVSettings.shared setValue:nil forKey:@"window"];
   [MVSettings.shared show];
   MVCheck(@"general: a copy with no item in the menu bar says so, under the choice it dims, and the app says what the choice does", [said[0] containsString:where] && ![said[0] containsString:none] && [said[1] containsString:none] && ![said[1] containsString:where], said.description);
+  NSString *lists = MVTurkish() ? @"o liste geçerlidir" : @"that list decides instead";
+  MVCheck(@"general: under Use other apps it says that a client's own list of apps goes before the switch", [said[0] containsString:lists] && [said[1] containsString:lists], said[0]);
   MVCheck(@"general: says that language and light or dark are the Mac's", [said[0] containsString:follows] && [said[1] containsString:follows], said[0]);
 }
 

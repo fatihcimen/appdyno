@@ -62,7 +62,7 @@ If that screen cannot be read, the test fails and says why. The device may not b
 
 Test tries a client from the Dock with the short `PATH` the Dock gives it. An entry that would fail there has Update beside it, which writes full paths: see [An app cannot find npx or adb](clients.md#an-app-cannot-find-npx-or-adb).
 
-An AI may touch every app on a device and its home screen. To hold it to the app it opened, turn off **Use other apps** in **Settings › General**. It can still read every screen, and your own window is not held.
+An AI may touch every app on a device and its home screen. To hold it to the app it opened, turn off **Use other apps** in **Settings › General**. If a client's entry has `--allow-apps`, that list decides and the switch does nothing. The AI can still read every screen, and your own window is not held.
 
 ## Use it from the terminal
 

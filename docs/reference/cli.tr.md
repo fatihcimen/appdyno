@@ -231,7 +231,7 @@ Nasıl davranır:
 - iPhone iki proxy seçeneğine de gerek duymaz: Mac uygulaması onu [bir QR koduyla eşleştirir](network-sources.tr.md#wi-fi-üzerinden-bir-iphone).
 - `--takeover` olmadan, cihazı tutan araç asla durdurulmaz. Hata onun adını ve onu durduracak komutu verir.
 - `--pool-max`, `--locked` ya da `--allow-devices` altında hiçbir şey yapmaz.
-- `--no-other-apps`'in Mac uygulamasında bir anahtarı da var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Siz kapatana kadar açıktır ve bu Mac'teki her sunucu için geçerlidir.
+- `--no-other-apps`'in Mac uygulamasında bir anahtarı da var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Siz kapatana kadar açıktır ve bu Mac'teki her sunucu için geçerlidir. `--allow-apps` ile başlatılan bir sunucuda onun yerine o liste geçerlidir.
 - `--no-home`, x ve y ile verilen bir dokunuşun nereye gittiğini görmez. `--allow-apps` görür ve uygulamadan çıkaracak olanı reddeder.
 - `--allow-urls` olmadan bir web bağlantısı, Ayarlar'a giden bir bağlantı ve seçili uygulamanın bağlantısı sorulmadan açılır. Başkası kişiye sorulur.
 

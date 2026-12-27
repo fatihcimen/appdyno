@@ -71,7 +71,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"A phone to unlock or trust, or an app's question to answer, is said in a notification even with Appdyno behind other windows.", "Kilidi açılacak ya da güvenilecek bir telefon veya yanıtlanacak bir uygulama sorusu, Appdyno başka pencerelerin arkasındayken bile bildirimle söylenir."},
     {"AI clients:", "Yapay zekâ istemcileri:"},
     {"Use other apps", "Diğer uygulamaları kullan"},
-    {"An AI may touch any app and the home screen. Turned off, it touches only the app it opened. It can read every screen either way.", "Yapay zekâ her uygulamaya ve ana ekrana dokunabilir. Kapatırsanız yalnızca açtığı uygulamaya dokunur. İki durumda da her ekranı okuyabilir."},
+    {"An AI may touch any app and the home screen. Turned off, it touches only the app it opened. If a client's entry lists the apps it may touch, that list decides instead. It can read every screen either way.", "Yapay zekâ her uygulamaya ve ana ekrana dokunabilir. Kapatırsanız yalnızca açtığı uygulamaya dokunur. İstemcinin kaydında dokunabileceği uygulamaların listesi varsa bu anahtar değil, o liste geçerlidir. Her durumda her ekranı okuyabilir."},
     {"Open devices:", "Cihazları aç:"},
     {"Appearance:", "Görünüm:"},
     {"In the Hub", "Hub'da"},

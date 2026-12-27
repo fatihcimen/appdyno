@@ -89,7 +89,7 @@ Siz aksini söyleyene kadar bir yapay zekâ cihazdaki her uygulamayı ve ana ekr
 - `launch_app` ve `use_device` başka bir uygulamayı adıyla yine seçer. Durdurduğu, kimsenin adını vermediği bir uygulamaya düşen dokunuştur; bir bağlantıdan ya da reklamdan sonraki gibi.
 - Her ekran yine okunabilir, ana ekran da.
 - Mac uygulamasında aynı anahtar var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Bu Mac'te bir yapay zekâ istemcisinin başlattığı her sunucu için geçerlidir, zaten çalışan biri için de. Kendi pencerenizi, `appdyno test`'i ve bir programı sınırlamaz.
-- `--allow-apps` varken onun yerine o liste geçerlidir.
+- `--allow-apps` varken onun yerine o liste geçerlidir, anahtar açık da olsa kapalı da olsa.
 
 ### `--no-home`
 

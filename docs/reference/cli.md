@@ -231,7 +231,7 @@ How it behaves:
 - An iPhone needs neither proxy flag: the Mac app [pairs it with a QR code](network-sources.md#an-iphone-over-wi-fi).
 - With no `--takeover`, the tool that holds a device is never stopped. The error names it, and gives the command that stops it.
 - `--pool-max` makes nothing under `--locked` or `--allow-devices`.
-- `--no-other-apps` is also a switch in the Mac app: **Settings › General › Use other apps**. It is on until you turn it off, and holds every server on this Mac.
+- `--no-other-apps` is also a switch in the Mac app: **Settings › General › Use other apps**. It is on until you turn it off, and holds every server on this Mac. A server started with `--allow-apps` goes by that list instead.
 - `--no-home` does not see where a touch by x and y goes. `--allow-apps` does, and refuses one that would leave the app.
 - With no `--allow-urls`, a web link, a link to Settings and a link of the selected app open without asking. Any other asks the person.
 

@@ -62,7 +62,7 @@ O ekran okunamazsa test başarısız olur ve nedenini söyler. Cihaz bağlı olm
 
 Test Et, Dock'tan açılan bir istemciyi Dock'un ona verdiği kısa `PATH` ile dener. Orada çalışmayacak bir girdinin yanında, tam yolları yazan Güncelle durur: bkz. [Uygulama npx'i veya adb'yi bulamıyor](clients.tr.md#uygulama-npxi-veya-adbyi-bulamıyor).
 
-Yapay zekâ cihazdaki her uygulamaya ve ana ekrana dokunabilir. Onu yalnızca açtığı uygulamayla sınırlamak için **Ayarlar › Genel**'deki **Diğer uygulamaları kullan**'ı kapatın. Her ekranı yine okuyabilir, sizin pencereniz de sınırlanmaz.
+Yapay zekâ cihazdaki her uygulamaya ve ana ekrana dokunabilir. Onu yalnızca açtığı uygulamayla sınırlamak için **Ayarlar › Genel**'deki **Diğer uygulamaları kullan**'ı kapatın. İstemcinin kaydında `--allow-apps` varsa o liste geçerlidir, anahtarın bir etkisi olmaz. Yapay zekâ her ekranı yine okuyabilir, sizin pencereniz de sınırlanmaz.
 
 ## Terminalden kullanın
 

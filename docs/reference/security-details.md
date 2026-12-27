@@ -89,7 +89,7 @@ An AI may use every app on the device and its home screen until you say otherwis
 - `launch_app` and `use_device` still select another app by its name. What it stops is a touch that lands in an app nobody named, as after a link or an advert.
 - Every screen can still be read, the home screen's too.
 - The Mac app has the same switch, **Settings › General › Use other apps**. It holds every server an AI client starts on this Mac, one that already runs too. Your own window, `appdyno test` and a program are not held by it.
-- With `--allow-apps`, that list holds instead.
+- With `--allow-apps`, that list holds instead, whether the switch is on or off.
 
 ### `--no-home`
 
