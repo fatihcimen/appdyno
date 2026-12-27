@@ -718,6 +718,31 @@ describe.skipIf(!serial)('android agent on a device', () => {
     }
   }, 120_000);
 
+  it("keeps a session's turn as the agent lets go, over the upright screen it found as it connected", async () => {
+    await letGo();
+    const [was, turn] = [await lock(), (await d.shell('settings get system user_rotation')).trim()];
+    const upright = 'settings put system user_rotation 0';
+    try {
+      await d.shell(`am start -W -n ${APP}/.MainActivity`);
+      // by the sensor, and under a lock: SystemUI answers what the connection put back there in a way of its own
+      for (const found of ['1', '0']) {
+        await d.shell(upright);
+        await put(found);
+        await d.setOrientation(1, true);
+        await letGo();
+        expect(await d.settings.get('orientation'), found).toBe('auto-rotate 0, rotation 1');
+      }
+    } finally {
+      // the lock first: a screen come upright while locked has SystemUI lock it again, over what follows
+      await put(was);
+      await d.shell(
+        turn === 'null'
+          ? 'settings delete system user_rotation'
+          : `settings put system user_rotation ${turn}`,
+      );
+    }
+  }, 60_000);
+
   it("reaches the form's Send button in landscape by scrolling, where a small screen leaves it out", async () => {
     await open('FORM');
     const send = async () => find(await screen(), 'SEND');

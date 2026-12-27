@@ -140,6 +140,15 @@ object SettingsScript {
         return if (stood == now || (sameLock && stood.toMap()[lock] == "1")) null else restoreTurn(stood)
     }
 
+    /** A UI automation connection's word for a screen that turns by its sensor (its INITIAL_FROZEN_ROTATION_UNSPECIFIED). */
+    const val BY_SENSOR = -1
+
+    /** The rotation a connection is to leave the screen locked at, where it is to stand as `turn`, or [BY_SENSOR]. */
+    fun leaves(turn: List<Pair<String, String>>): Int {
+        val (rotation, lock) = turn.map { (_, v) -> v }
+        return if (lock == "0") rotation.toIntOrNull() ?: 0 else BY_SENSOR
+    }
+
     /** Runs `then` once the process `pid` has ended, however it ended. */
     fun watch(pid: Int, then: String) = "while kill -0 $pid 2>/dev/null; do sleep 1; done; $then"
 }

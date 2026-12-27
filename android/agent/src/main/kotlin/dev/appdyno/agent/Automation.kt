@@ -106,9 +106,25 @@ class Automation private constructor(private val looper: Looper) {
     fun release() = synchronized(this) {
         val ua = current ?: return@synchronized
         current = null
-        val back = turns.lettingGo()
-        conn?.let { unreleased.keep(ua to it) }
-        back()?.let { sh("sh", "-c", it) }
+        val going = turns.lettingGo()
+        conn?.let {
+            leave(it, going.leaves)
+            unreleased.keep(ua to it)
+        }
+        going.then()?.let { sh("sh", "-c", it) }
+    }
+
+    /**
+     * Has a connection leave the screen so as it is let go, and not as it found it when it connected. What it found stood
+     * for a moment, until the agent wrote over it, and SystemUI answers a screen come upright and a lock changed some time
+     * later, over what was written meanwhile: a host's turn that was to stay was lost. A release whose connection has no
+     * such field leaves what it found, and the words after it are all there is.
+     */
+    private fun leave(conn: Any, rotation: Int) {
+        try {
+            conn.javaClass.getDeclaredField("mInitialFrozenRotation").apply { isAccessible = true }.setInt(conn, rotation)
+        } catch (_: NoSuchFieldException) {
+        }
     }
 
     /** Lets go of a connection: true once the system holds nothing of it. */

@@ -360,9 +360,9 @@ value read and written down, so neither restores over the other.
 
 `orientation.set {rotation}` freezes the screen at that rotation, which turns the rotation lock on. A host writes the
 lock and the user rotation it found (`accelerometer_rotation`, `user_rotation`) down as a condition, put back at
-`set_device restore` and at the session's end, a command line's at restore only. The system puts back the rotation
-it found when UI automation last connected once the agent lets it go, so the agent writes back a turn sent with
-`kept`, which the host wrote down; any other goes back to how it was before it, as a person's turn in a window, and
+`set_device restore` and at the session's end, a command line's at restore only. As the agent lets UI automation go,
+its connection would put back the rotation it found when it connected, so the agent has it leave a turn sent with
+`kept`, which the host wrote down, and writes that turn after it; any other goes back to how it was before it, as a person's turn in a window, and
 also where the agent ends before it lets UI automation go, as a phone's at a session's end: a shell of its own waits
 for it to end and puts that turn back.
 

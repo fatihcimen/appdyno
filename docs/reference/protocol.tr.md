@@ -360,9 +360,9 @@ okunup not edilir, böylece hiçbiri diğerinin üstüne geri yükleme yapmaz.
 
 `orientation.set {rotation}` ekranı o dönüşte sabitler, bu da döndürme kilidini etkinleştirir. Bir host bulduğu kilidi
 ve kullanıcı dönüşünü (`accelerometer_rotation`, `user_rotation`) bir koşul olarak not eder; bunlar
-`set_device restore` ile ve oturum sonunda, komut satırınınki yalnızca restore ile geri konur. Sistem, ajan UI
-automation'ı bıraktığında onun son bağlandığında bulduğu dönüşü geri koyar, bu yüzden ajan host'un not ettiği,
-`kept` ile gelen bir dönüşü ondan sonra yeniden yazar; başka biri, bir penceredeki kişinin dönüşü gibi, önceki haline döner,
+`set_device restore` ile ve oturum sonunda, komut satırınınki yalnızca restore ile geri konur. Ajan UI automation'ı
+bırakırken bağlantı, bağlandığında bulduğu dönüşü geri koyardı; bu yüzden ajan ona host'un not ettiği, `kept` ile
+gelen dönüşü bıraktırır ve ardından o dönüşü yazar; başka biri, bir penceredeki kişinin dönüşü gibi, önceki haline döner,
 ajan UI automation'ı bırakmadan önce, bir telefonunki oturum sonunda olduğu gibi, sona erdiğinde de: kendine ait bir
 shell onun bitmesini bekler ve o dönüşü geri koyar.
 

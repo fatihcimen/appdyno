@@ -46,27 +46,30 @@ class Turns {
         watcher = ProcessBuilder("sh", "-c", SettingsScript.watch(android.os.Process.myPid(), back)).start()
     }
 
+    /** What puts the rotation right: how the connection is to leave it, and, once it is let go, the words for the rest, if any. */
+    class Going(val leaves: Int, val then: () -> String?)
+
     /**
-     * Asked before the automation is let go: what says, once it has been, the words that put the rotation right, if any.
-     * The system puts back the rotation it found when the automation last connected, which may be a turn. A turn a host
-     * wrote down stays, and that host puts it back; any other goes back to how it was before, as a person's turn in a
-     * window does, also where a host turned the screen after it and has put its own back. With no turn at all it stays
-     * as it stands now, not as it was found.
+     * Asked before the automation is let go. A turn a host wrote down stays, and that host puts it back; any other goes
+     * back to how it was before, as a person's turn in a window does, also where a host turned the screen after it and
+     * has put its own back. With no turn at all it stays as it stands now, not as it was found.
      */
     @Synchronized
-    fun lettingGo(): () -> String? {
-        val now = rotation()
-        val stood = ROTATION.zip(now)
-        val turned = if (kept && !hostPutBack()) {
-            SettingsScript.restoreTurn(stood)
-        } else {
-            before?.let { SettingsScript.undoTurn(ROTATION.zip(it)) }
-        }
+    fun lettingGo(): Going {
+        val stood = ROTATION.zip(rotation())
+        val stays = kept && !hostPutBack()
+        val undone = if (stays) null else before?.let { ROTATION.zip(it) }
         before = null
         hostFound = null
         watcher?.destroy()
         watcher = null
-        return { turned ?: SettingsScript.keepTurn(stood, ROTATION.zip(rotation())) }
+        return Going(SettingsScript.leaves(undone ?: stood)) {
+            when {
+                undone != null -> SettingsScript.undoTurn(undone)
+                stays -> SettingsScript.restoreTurn(stood)
+                else -> SettingsScript.keepTurn(stood, ROTATION.zip(rotation()))
+            }
+        }
     }
 
     /** The host that turned the screen last has put back what it found. */

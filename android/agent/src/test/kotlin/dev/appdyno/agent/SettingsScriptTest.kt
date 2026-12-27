@@ -122,6 +122,18 @@ class SettingsScriptTest {
     }
 
     @Test
+    fun aConnectionLetGoLeavesTheScreenAsItIsToStand() {
+        val leaves = { turn: String, lock: String -> SettingsScript.leaves(listOf("user_rotation" to turn, "accelerometer_rotation" to lock)) }
+        assertEquals(1, leaves("1", "0"))
+        assertEquals(0, leaves("0", "0"))
+        // a device that never set its rotation stands upright under its lock
+        assertEquals(0, leaves("null", "0"))
+        // by the sensor, whatever rotation the system wrote beside it
+        assertEquals(SettingsScript.BY_SENSOR, leaves("1", "1"))
+        assertEquals(SettingsScript.BY_SENSOR, leaves("0", "null"))
+    }
+
+    @Test
     fun whatTheSystemWroteAsItLetGoIsPutBackAsItStoodBefore() {
         val on = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
         val locked = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
