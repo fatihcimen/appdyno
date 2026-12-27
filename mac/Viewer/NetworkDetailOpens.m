@@ -46,7 +46,8 @@ static BOOL hasBody(NSDictionary *entry, NSDictionary *_Nullable parts, BOOL ans
                                                                      : @[])
     if (!to && [self has:tab]) to = tab;
   _tabs.chosen = to ?: last;
-  _opens = !_parts || (flies && !to);
+  // till its parts are here, and of one that waits for its answer till that comes
+  _opens = !_parts || flies;
 }
 
 @end

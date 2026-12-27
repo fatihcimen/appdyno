@@ -1,5 +1,5 @@
-// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, its address and
-// what there is to do with it; and under a row of tabs one page at a time in a well of its own, a socket's or a stream's
+// One request of the Network pane, on a card beside the list or in a window of its own: how it ended, what it is called
+// by and what there is to do with it; and under a row of tabs one page at a time in a well of its own, a socket's or a stream's
 // messages first. It is drawn at once from what the list has of it, and filled when the parent gives its parts.
 #import "Choices.h"
 #import "Network.h"
@@ -291,6 +291,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     // its parts are read once, and one under way goes on: the list has heard more of it since
     BOOL later = same && [entry[@"inFlight"] boolValue] && [_entry[@"ms"] doubleValue] > [entry[@"ms"] doubleValue];
     for (NSString *own in later ? @[@"ms", @"messages", @"bytes"] : @[]) entry[own] = _entry[own] ?: entry[own];
+    if (same && !entry[@"at"]) entry[@"at"] = _entry[@"at"];
     _entry = entry;
   }
   [self openTab];

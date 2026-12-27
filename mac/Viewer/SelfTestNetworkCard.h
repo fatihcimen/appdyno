@@ -9,7 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 /// Names and what each holds on the card, `NetworkFields.swift`: a request's headers.
 void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
-/// The head of the card, `NetworkHead.swift`: how a request ended, its address and what is done with it.
+/// The head of the card, `NetworkHead.swift`: how a request ended, what it is called by and what is done with it.
 void MVCheckNetworkHead(void);
 /// The tabs of the card, `NetworkTabs.swift`, and the pages of what was sent and of how its time was spent.
 void MVCheckNetworkTabs(void);

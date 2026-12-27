@@ -1,6 +1,7 @@
 // Which tab a request's card opens on in the Network window, checked in a window kept behind: the one a person was at,
 // and where that has nothing of this request one that has. A GET with no body opened on a Request page that said so.
 #import "NetworkCard.h"
+#import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -19,7 +20,7 @@ static NSDictionary *asked(NSInteger number, NSString *method, NSString *url, NS
 }
 
 /// One that brought a body, one with none either way, one that sent a body to no server, one that sent and got one, a
-/// socket, two that wait for their answers, and one that asks something in its address.
+/// socket, two that wait for their answers, one that asks something in its address, and one that waits and sent a body.
 static NSArray<NSDictionary *> *some(void) {
   return @[
     asked(1, @"GET", @"https://a.test/feed", @{@"bytes": @8}),
@@ -36,6 +37,8 @@ static NSArray<NSDictionary *> *some(void) {
     asked(7, @"GET", @"https://a.test/slower", @{@"status": @0,
                                                  @"inFlight": @YES}),
     asked(8, @"GET", @"https://a.test/find?q=hat", @{@"status": @204}),
+    asked(9, @"POST", @"https://a.test/order", @{@"status": @0,
+                                                 @"inFlight": @YES}),
   ];
 }
 
@@ -102,22 +105,32 @@ static void checkOpens(MVNetworkPane *pane) {
   MVCheck(@"opens: a tab chosen before a request's parts came stays, empty or not, and one opened by itself goes to what there is", [own isEqual:@"networkResponse"] && [guessed isEqual:@"Response Headers"] && [less isEqual:@"Response Headers"], [@[own, guessed, less] componentsJoinedByString:@", "]);
 }
 
+/// What its parts say nothing of its head has from the list: when it was sent went from it as they came.
+static void checkWhen(MVNetworkPane *pane) {
+  NSMutableDictionary *bare = [some()[3] mutableCopy];
+  [bare removeObjectForKey:@"at"];
+  choose(pane, 4);
+  NSString *when = [MVNetworkClock(some()[3][@"at"], YES) substringToIndex:8], *first = cardOf(pane).head;
+  [pane show:@{@"op": @"network", @"detail": parts(bare, nil, @"{}")}];
+  MVCheck(@"opens: when a request was sent stays in its head as its parts come, which may not say it", [first containsString:when] && [cardOf(pane).head containsString:when], [NSString stringWithFormat:@"%@; %@", first, cardOf(pane).head]);
+}
+
 /// One that waits for its answer says so till it comes, and then opens on what came.
 static void checkWaits(MVNetworkPane *pane) {
   MVNetworkDetailView *card = cardOf(pane);
   NSMutableArray<NSString *> *went = [NSMutableArray array];
-  for (NSNumber *number in @[@6, @7]) {
+  for (NSNumber *number in @[@6, @7, @9]) {
     NSUInteger at = number.unsignedIntegerValue - 1;
-    NSString *waits = opens(pane, number.integerValue, nil, nil), *says = card.shown;
+    NSString *sent = number.integerValue == 9 ? @"{\"b\":1}" : nil, *waits = opens(pane, number.integerValue, sent, nil), *says = card.shown;
     NSMutableArray *ended = [some() mutableCopy];
     BOOL none = number.integerValue == 7;
-    ended[at] = asked(number.integerValue, @"GET", some()[at][@"url"], none ? @{@"status": @204} : nil);
+    ended[at] = asked(number.integerValue, some()[at][@"method"], some()[at][@"url"], none ? @{@"status": @204} : nil);
     [pane show:listed(ended, YES)];
-    [pane show:@{@"op": @"network", @"detail": parts(ended[at], nil, none ? nil : @"{\"a\":1}")}];
+    [pane show:@{@"op": @"network", @"detail": parts(ended[at], sent, none ? nil : @"{\"a\":1}")}];
     [went addObject:[NSString stringWithFormat:@"%@ %d %@", waits, [says isEqual:MVWord(@"No response yet")], [card.tab substringFromIndex:7]]];
   }
   [pane show:listed(some(), YES)];
-  MVCheck(@"opens: one that waits for its answer says that none came yet, and opens on what came as it ends", [went isEqual:@[@"Response 1 Response", @"Response 1 Headers"]], [went componentsJoinedByString:@", "]);
+  MVCheck(@"opens: one that waits for its answer says that none came yet or shows what it sent, and opens on what came as it ends", [went isEqual:@[@"Response 1 Response", @"Response 1 Headers", @"Request 0 Response"]], [went componentsJoinedByString:@", "]);
   // with nothing kept of any, the tab a person was at says why
   MVNetworkChooseTab(card, @"networkRequest");
   [pane show:listed(some(), NO)];
@@ -149,6 +162,7 @@ void MVCheckNetworkOpens(void) {
   [pane openWindow:YES];
   [pane show:listed(some(), YES)];
   checkOpens(pane);
+  checkWhen(pane);
   checkWaits(pane);
   checkOwn(pane);
   [pane leaveHome];
