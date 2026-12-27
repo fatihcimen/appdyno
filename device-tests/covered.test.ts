@@ -57,7 +57,7 @@ function coveredOf(get: () => Call) {
     expect(listed(text, 'Result 1', 'Result 4', 'Now playing', 'PAUSE', 'HELP')).toHaveLength(5);
     const tap = await call('tap_screen', { selector: { text: 'Result 9' }, read: 'none' });
     expect(tap.text).toMatch(
-      /^NOT_FOUND: text="Result 9" names @\w+ "Result 9" is covered by @\w+ "Now playing PAUSE COMMENTS Up next", drawn over it/,
+      /^NOT_FOUND: text="Result 9" names @\w+ "Result 9", which is covered by @\w+ "Now playing PAUSE COMMENTS Up next", drawn over it/,
     );
   });
 
@@ -140,13 +140,13 @@ function coveredOnIos(get: () => Call) {
     );
     const tap = await call('tap_screen', { selector: { text: 'Result 9' }, read: 'none' });
     expect(tap.text).toMatch(
-      /^NOT_FOUND: text="Result 9" names @\w+ "Result 9" is covered by @\w+ "Now playing", drawn over it/,
+      /^NOT_FOUND: text="Result 9" names @\w+ "Result 9", which is covered by @\w+ "Now playing", drawn over it/,
     );
     // of the two rows of one id, the one under the panel is none to choose from
     ok(await call('tap_screen', { selector: { id: 'probe' }, read: 'none' }));
     const swipe = await call('swipe_screen', { until: { text: 'Result 11' }, direction: 'up' });
     expect(swipe.text).toMatch(
-      /^NOT_FOUND: text="Result 11" names @\w+ "Result 11" is covered by /,
+      /^NOT_FOUND: text="Result 11" names @\w+ "Result 11", which is covered by /,
     );
   });
 

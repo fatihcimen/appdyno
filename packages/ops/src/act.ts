@@ -24,10 +24,33 @@ import {
   TypeStep,
 } from './step-schemas.js';
 import type { Steps } from './steps.js';
-import { ACT, defineOp, definePart, READ, reply, ToolError, type Op } from './tool.js';
+import {
+  ACT,
+  defineOp,
+  definePart,
+  READ,
+  reply,
+  ToolError,
+  type Op,
+  type ToolResult,
+} from './tool.js';
 import { HIDE_KEYBOARD, keyStep, swipeStep, tapStep, typeStep } from './touch.js';
 
 const PINCH_MS = 400;
+
+/** `r`, and where it says that nothing changed, `note` under it: the elements stay where only a picture changes. */
+const pictureNote = <D extends { changed?: boolean | undefined }>(
+  r: ToolResult<D>,
+  note: string,
+): ToolResult<D> =>
+  r.data.changed === false
+    ? {
+        ...r,
+        blocks: r.blocks.map((b, i) =>
+          i === 0 && b.type === 'text' ? { ...b, text: `${b.text}\n${note}` } : b,
+        ),
+      }
+    : r;
 
 function tapScreenOp(ctx: ServerContext, { one }: Steps) {
   return defineOp({
@@ -79,14 +102,7 @@ function swipeScreenOp(
       `pinched (×${scale})`,
     );
     // a photo or a map zooms its picture and keeps its elements: "no change" would read as nothing done
-    if (r.data.changed !== false) return r;
-    const note = 'a zoom may change only the picture: take_screenshot shows it';
-    return {
-      ...r,
-      blocks: r.blocks.map((b, i) =>
-        i === 0 && b.type === 'text' ? { ...b, text: `${b.text}\n${note}` } : b,
-      ),
-    };
+    return pictureNote(r, 'a zoom may change only the picture: take_screenshot shows it');
   };
   /** Free paths, one per finger. */
   const paths = async (
@@ -153,7 +169,12 @@ function swipeScreenOp(
       const st = swipeStep(a);
       const s = await ctx.session();
       if (st === 'scale') return pinch(s, a, a.scale ?? 1, a.durationMs ?? PINCH_MS, read);
-      return st === 'pointers' ? paths(s, a.pointers ?? [], read) : one(s, st, read);
+      if (st === 'pointers') return paths(s, a.pointers ?? [], read);
+      const r = await one(s, st, read);
+      // a gallery of a shop's turned its page and gave the same elements
+      return st.action === 'swipe'
+        ? pictureNote(r, 'a page of pictures may turn all the same: take_screenshot shows it')
+        : r;
     },
   });
 }

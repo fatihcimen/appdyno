@@ -367,14 +367,18 @@ export function coveredIn(
 
 type Named = Pick<ScreenElement, 'ref' | 'label' | 'whole' | 'id' | 'role'>;
 
-/** A covered element and what covers it, as a refusal says them: by ref and words, or the view's kind where it has none. */
+/**
+ * A covered element and what covers it, as a refusal says them: by ref and words, or by ref and that it has none.
+ * `named`: a sentence that has the element in it already goes on with it.
+ */
 export function coveredWords(
   under: Named & { by: Named },
   clean: (s: string) => string = (s) => s,
+  named = false,
 ): string {
   const name = (e: Named) => {
     const words = shownLabel(e, clean) || clean(e.id ?? '');
-    return words ? refName(e.ref, words) : `${e.ref} ${e.role}`;
+    return words ? refName(e.ref, words) : `${e.ref}, a view with no words`;
   };
-  return `${name(under)} is covered by ${name(under.by)}, drawn over it`;
+  return `${name(under)}${named ? ', which' : ''} is covered by ${name(under.by)}, drawn over it`;
 }

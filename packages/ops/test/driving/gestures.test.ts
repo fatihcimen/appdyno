@@ -51,6 +51,16 @@ describe('gestures, keys, clipboard', () => {
     expect(r.text).toContain('a zoom may change only the picture: take_screenshot shows it');
   });
 
+  it('says a swipe that changed no element may have turned a page of pictures', async () => {
+    const { call } = await connect(new FakeDevice());
+    const r = await call('swipe_screen', { direction: 'left' });
+    expect(r.data.changed).toBe(false);
+    expect(r.text).toContain('a page of pictures may turn all the same: take_screenshot shows it');
+    // one that was asked for no screen says no more than it did
+    const bare = await call('swipe_screen', { direction: 'left', read: 'none' });
+    expect(bare.text).not.toContain('take_screenshot');
+  });
+
   it('takes every key of the wire, under the name a tool gives it', async () => {
     const d = new FakeDevice();
     const { call } = await connect(d);

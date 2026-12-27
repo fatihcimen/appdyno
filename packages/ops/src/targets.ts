@@ -159,7 +159,7 @@ export const coveredRefusal = (
   sent = false,
 ) =>
   new ToolError(
-    `${'ref' in target ? '' : `${showSelector(target)} names `}${coveredWords(under, clean)}: a touch there lands on that`,
+    `${'ref' in target ? coveredWords(under, clean) : `${showSelector(target)} names ${coveredWords(under, clean, true)}`}: a touch there lands on that`,
     'ref' in target ? 'STALE' : 'NOT_FOUND',
     'close what covers it (its own control, or back) or act in it',
     sent || undefined,

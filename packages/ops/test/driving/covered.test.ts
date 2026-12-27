@@ -78,7 +78,7 @@ describe('what a view drawn over it covers', () => {
       const { call } = await connect(new Pictured(tree), FIXTURE_APP);
       const byText = await call('tap_screen', { selector: { text: 'Result 9' }, read: 'none' });
       expect(byText.text).toMatch(
-        /^NOT_FOUND: text="Result 9" names @\w+ "Result 9" is covered by @\w+ "Now playing PAUSE COMMENTS Up next", drawn over it: a touch there lands on that/,
+        /^NOT_FOUND: text="Result 9" names @\w+ "Result 9", which is covered by @\w+ "Now playing PAUSE COMMENTS Up next", drawn over it: a touch there lands on that/,
       );
       const covered = buildScreen(tree, { port: androidScreen, appId: APP }).covered ?? [];
       const ref = must(
@@ -102,7 +102,7 @@ describe('what a view drawn over it covers', () => {
       for (const shown of ['Line 11', 'Save', 'Contents']) expect(r.text).toContain(`"${shown}"`);
       const tap = await call('tap_screen', { selector: { text: 'Line 12' }, read: 'none' });
       expect(tap.text).toMatch(
-        /^NOT_FOUND: text="Line 12" names @\w+ "Line 12" is covered by @\w+ "Save"/,
+        /^NOT_FOUND: text="Line 12" names @\w+ "Line 12", which is covered by @\w+ "Save"/,
       );
     }),
   );
@@ -111,7 +111,9 @@ describe('what a view drawn over it covers', () => {
     const d = new Pictured(recorded('sheet'));
     const { call } = await connect(d, FIXTURE_APP);
     const r = await call('swipe_screen', { until: { text: 'Result 9' }, direction: 'up' });
-    expect(r.text).toMatch(/^NOT_FOUND: text="Result 9" names @\w+ "Result 9" is covered by /);
+    expect(r.text).toMatch(
+      /^NOT_FOUND: text="Result 9" names @\w+ "Result 9", which is covered by /,
+    );
     expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
   });
 
