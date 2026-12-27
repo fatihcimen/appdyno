@@ -170,6 +170,11 @@ static void checkPaired(MVNetworkPane *pane) {
   [pane show:captured(hostOnly())];
   NSView *split = [pane valueForKey:@"_split"];
   MVCheck(@"phone: a host's name alone says that the proxy is set, and the page stays for the certificate", page.stands && !MVStands(split, pane) && [page.steps isEqual:(@[@"done", @"done", @"now", @"later"])] && [page.said containsString:@"Its requests come through"], page.said);
+  NSMutableDictionary *first = [readWhole() mutableCopy];
+  first[@"id"] = @0;
+  MVPhonePage *early = [[MVPhonePage alloc] initWithAsk:^(__unused NSString *act, __unused NSDictionary *more){}];
+  [early show:onWith(nil, @"192.0.2.30")[@"phone"]];
+  MVCheck(@"phone: the first request of a capture, whose number is 0, is the phone's too", [early heard:@[first] since:MVNow()] && early.trusts, early.said);
   press(page, @"networkPhoneList");
   MVCheck(@"phone: Show Requests gives the room to the list before that", !page.stands && MVStands(split, pane), nil);
   [pane choose:@"networkPhoneSteps"];

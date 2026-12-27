@@ -32,7 +32,8 @@ private final class PhoneRoom: NSView {
   /// Requests of the phone came, and one was read whole; and a person asked for the page after that.
   private final var hears = false, reads = false, asked = false
   /// The last request heard of, in which capture, and which that was as the phone was paired: those are not its own.
-  @nonobjc private final var latest = (since: 0.0, id: 0), before = (since: 0.0, id: 0)
+  /// A capture's first is number 0.
+  @nonobjc private final var latest = (since: 0.0, id: -1), before = (since: 0.0, id: -1)
   /// It stands; and the code drawn last, how many were begun, and what the last took.
   private final var isShown = false
   private final var drawn = "", begun: UInt = 0, took = 0.0
@@ -198,10 +199,10 @@ private final class PhoneRoom: NSView {
   var trusts: Bool { reads || flag("trusted") == true }
 
   @objc(heard:since:) func heard(_ entries: [Any], since: Date?) -> Bool {
-    let own = entries.compactMap { $0 as? NSDictionary }, id = { (entry: NSDictionary) in entry["id"] as? Int ?? 0 }
-    latest = (since?.timeIntervalSince1970 ?? 0, own.map(id).max() ?? 0)
+    let own = entries.compactMap { $0 as? NSDictionary }, id = { (entry: NSDictionary) in entry["id"] as? Int ?? -1 }
+    latest = (since?.timeIntervalSince1970 ?? 0, own.map(id).max() ?? -1)
     if !paired || reads { return false }
-    let trusted = trusts, after = before.since == latest.since ? before.id : 0, its = own.filter { id($0) > after }
+    let trusted = trusts, after = before.since == latest.since ? before.id : -1, its = own.filter { id($0) > after }
     let whole = its.contains {
       $0["method"] as? String != "CONNECT" && ($0["url"] as? String)?.hasPrefix("https:") == true
     }
