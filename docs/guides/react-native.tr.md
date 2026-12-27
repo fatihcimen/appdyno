@@ -67,6 +67,6 @@ Bir açılış uygulamanın ilk içeriğini bekler, bu yüzden paket yüklenirke
 
 ## Sınırlar
 
-- Metro araçları (`rn_targets`, `rn_logs`, `rn_reload`, `rn_dev_menu`) Metro'nun yerine geçen bir sunucuya karşı denendi. Gerçek bir uygulamayla kayıtlı bir çalıştırma henüz yok.
+- Metro araçları (`rn_targets`, `rn_logs`, `rn_reload`, `rn_dev_menu`) React Native 0.89.1'in bir debug derlemesinde, bir Android emulator'ında ve bir iOS simulator'ında denendi; bir telefonda denenmedi.
 - Bileşen ağacı ve JavaScript profilleri yapılmadı. `read_screen`, `views` ile native view'ları verir.
 - `hitSlop` dokunuşu genişletir, çerçeveyi değil; bu yüzden bir erişilebilirlik denetimi yine küçük kutuyu ölçer. `minWidth` ve `minHeight` verin.
