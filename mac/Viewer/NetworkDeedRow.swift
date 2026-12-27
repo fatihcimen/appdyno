@@ -76,6 +76,7 @@ final class DeedButton: MVBarButton, MVShowsWords {
   var isBrief = false
 
   private var look: DeedLook { DeedLook(symbol: symbol, words: shownWords) }
+  var wholeWidth: CGFloat { DeedLook(symbol: symbol, words: title).size.width }
   var shownWords: String { isBrief ? "" : title }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
@@ -88,8 +89,11 @@ final class DeedButton: MVBarButton, MVShowsWords {
 final class DeedMenu: NSPopUpButton, MVShowsWords {
   var isBrief = false
 
-  private var look: DeedLook { DeedLook(symbol: "ellipsis", words: shownWords, tail: "chevron.down") }
-  var shownWords: String { isBrief ? "" : itemArray.first?.title ?? "" }
+  private var look: DeedLook { whole(shownWords) }
+  private var words: String { itemArray.first?.title ?? "" }
+  private func whole(_ words: String) -> DeedLook { DeedLook(symbol: "ellipsis", words: words, tail: "chevron.down") }
+  var wholeWidth: CGFloat { whole(words).size.width }
+  var shownWords: String { isBrief ? "" : words }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
   override func draw(_: NSRect) { look.draw(in: bounds, isOn: isEnabled, isPressed: isHighlighted) }
@@ -165,6 +169,11 @@ final class DeedRow: NSView {
   }
 
   private var all: [NSButton] { buttons + [more] }
+
+  /// How wide it is with its words, whether they show or not.
+  var wholeWidth: CGFloat {
+    buttons.reduce(more.wholeWidth) { $0 + $1.wholeWidth } + between * Double(buttons.count)
+  }
 
   override var intrinsicContentSize: NSSize {
     let sizes = all.map(\.intrinsicContentSize)

@@ -136,6 +136,12 @@ static void checkPlaces(void) {
           for (NSView *part in head.subviews)
             // the chip's ground lies under its words
             if (!part.hidden && part.identifier && ![part.identifier isEqual:@"networkChip"]) [parts addObject:part];
+          // the row of deeds is as wide as its words ask, and is given no less
+          NSView *deeds = MVFindControl(head, @"networkRepeat").superview;
+          if (deeds.intrinsicContentSize.width > wide) [wrong addObject:[NSString stringWithFormat:@"%@ deeds ask %.0f of %d", turkish, deeds.intrinsicContentSize.width, wide]];
+          NSTextField *status = fieldOf(head, @"networkStatus");
+          double lines = NSHeight(status.frame) / MVLineHeight(status.font);
+          if (lines > 2.5) [wrong addObject:[NSString stringWithFormat:@"%@ status on %.1f lines at %d × %@, beside deeds of %.0f", turkish, lines, wide, tall, deeds.intrinsicContentSize.width]];
           for (NSView *part in parts) {
             NSRect here = [part alignmentRectForFrame:part.frame];
             BOOL inside = NSContainsRect(NSInsetRect(head.bounds, -0.5, -0.5), here);

@@ -6,6 +6,8 @@
 import AppKit
 
 private let apart = 6.0, chipSide = 6.0, chipHigh = 20.0, wordsFrom = 480.0, lowCard = 360.0
+/// The least a low card leaves how the request ended, beside the deeds on its line: two lines of its words.
+private let endsLeast = 110.0
 
 /// How a request ended, in the words and the colours of its card.
 struct Ended {
@@ -211,7 +213,8 @@ final class ChipGround: NSView {
   /// Each part where it stands at a width, and how high they are together.
   private final func place(_ width: CGFloat) -> (high: CGFloat, parts: [(NSView, NSRect)]) {
     let scale = MVPaneTextScale(), wide = max(width, 1)
-    deeds.isBrief = width < wordsFrom
+    let free = wide - deeds.wholeWidth - 2 * apart
+    deeds.isBrief = width < wordsFrom || isLow && free < endsLeast * scale
     let does = deeds.intrinsicContentSize, line = max(chipHigh * scale, isLow ? does.height : 0)
     let room = isLow ? max(wide - does.width - 2 * apart, 1) : wide
     var parts: [(NSView, NSRect)] = [], left = ground.hue == nil ? 0 : chipSide
