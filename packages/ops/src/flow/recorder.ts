@@ -58,7 +58,7 @@ async function aim(s: Session, t: Target): Promise<Aim> {
     return aimAt(await s.current(), { x: t.x, y: t.y }, await size(s));
   } else return { screen: await s.current() };
   if (!screen || !e) return { screen };
-  return { screen, element: e, ...named(screen, e) };
+  return { screen, element: e, ...named(screen, e, t.selector?.text) };
 }
 
 const hasTarget = (st: Target) => !!(st.ref || st.selector || st.x !== undefined);
@@ -76,9 +76,10 @@ async function aimOf(s: Session, st: Target, seen: Seen): Promise<() => Aim> {
     const a = await aim(s, st);
     return () => a;
   }
+  const said = st.selector.text;
   return () => {
     const f = seen.found;
-    return f ? { screen: f.screen, element: f.element, ...named(f.screen, f.element) } : {};
+    return f ? { screen: f.screen, element: f.element, ...named(f.screen, f.element, said) } : {};
   };
 }
 

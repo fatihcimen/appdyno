@@ -124,6 +124,31 @@ describe('the selector a target is recorded with', () => {
     expect(selectIn(list, c.selector)[c.selector.index]).toBe(third);
   });
 
+  it('takes the words it was asked for by where they find it alone, and its own where they do not', () => {
+    // a search bar whose hint is another dish every few seconds, and what says the same around it
+    const bar = el('@a', 'tappable', 'Tantuni ara');
+    const list = [bar, el('@b', 'tappable', 'Tantuni'), el('@c', 'text', 'Kategoriler')];
+    expect(bestSelector(on(list), bar, ' ara')).toEqual({ selector: { text: ' ara' } });
+    // on two, they name neither: the bar's own words do
+    expect(bestSelector(on(list), bar, 'tantuni').selector).toEqual({ text: 'Tantuni ara' });
+    // of two alike, the index counts those of the whole words, not all that hold a part of them
+    const [first, second] = [el('@1', 'tappable', 'Add tea'), el('@2', 'tappable', 'Add tea')];
+    const shop = [el('@0', 'tappable', 'Add milk'), first, second];
+    expect(bestSelector(on(shop), second, 'add')).toEqual({
+      selector: { text: 'Add tea', index: 1 },
+      ambiguous: 2,
+    });
+    // a button keeps its role, the whole words are said as they stand, and an id goes before any words
+    const pay = el('@p', 'button', 'Pay 41.33 TL');
+    expect(bestSelector(on([pay]), pay, 'Pay').selector).toEqual({ role: 'button', text: 'Pay' });
+    expect(bestSelector(on([pay]), pay, 'pay 41.33 tl').selector).toEqual({
+      role: 'button',
+      text: 'Pay 41.33 TL',
+    });
+    const named = el('@n', 'button', 'Pay 41.33 TL', 'pay_button');
+    expect(bestSelector(on([named]), named, 'Pay').selector).toEqual({ id: 'pay_button' });
+  });
+
   it("takes a row's words over a list's numbered id, which a row moved up or down takes from another", () => {
     const rows = [
       el('@a', 'tappable', 'Red', 'result_row0'),
