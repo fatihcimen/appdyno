@@ -27,7 +27,7 @@ import type { ServerContext } from '../context.js';
 import type { Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { isPainted } from '../report-write.js';
-import { readCondition } from '../conditions-change.js';
+import { asSet, readCondition } from '../conditions-change.js';
 import { conditions } from '../conditions-kept.js';
 import { JOURNEY_ITERATIONS } from './journey.js';
 import { readFlow } from './shared.js';
@@ -115,7 +115,8 @@ export async function deviceFacts(s: Session): Promise<RunRecord['devices'][numb
   const read: Record<string, string> = {};
   for (const name of READ) {
     const value = await readCondition(s, name).catch(() => undefined);
-    if (value !== undefined) read[name] = value;
+    // the turn alone: what a phone keeps beside it says nothing of how its screen stood
+    if (value !== undefined) read[name] = name === 'orientation' ? asSet(value) : value;
   }
   return {
     serial,

@@ -44,6 +44,7 @@ class Phone {
     const [, verb, key, v = ''] =
       /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(command) ?? [];
     if (verb) {
+      if (key?.endsWith('_inner')) return 'null';
       const at = key === 'user_rotation' ? 'user' : 'auto';
       if (verb === 'get') return this[at];
       this[at] = verb === 'put' ? v : 'null';

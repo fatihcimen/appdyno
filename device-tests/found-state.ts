@@ -23,7 +23,14 @@ const ANDROID_RECORDS = '/data/local/tmp/appdyno.conditions';
 
 /** Every setting the driver and its agent write. The display's size and density are read by `wm`, with the panel's own. */
 export const ANDROID_KEYS = {
-  system: ['accelerometer_rotation', 'user_rotation', 'font_scale', 'system_locales'],
+  system: [
+    'accelerometer_rotation',
+    'user_rotation',
+    'accelerometer_rotation_inner',
+    'user_rotation_inner',
+    'font_scale',
+    'system_locales',
+  ],
   secure: [
     'ui_night_mode',
     'ui_night_mode_custom_type',
@@ -96,7 +103,8 @@ export function androidState(said: string): State | undefined {
   for (const [key, value] of Object.entries(state))
     if (key.endsWith('_scale') && value !== UNSET) state[key] = String(Number(value));
   // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
-  if (state.accelerometer_rotation === '1') delete state.user_rotation;
+  for (const inner of ['', '_inner'])
+    if (state[`accelerometer_rotation${inner}`] === '1') delete state[`user_rotation${inner}`];
   // the system's own word for an agent's reading connected now, and gone with it, where no service is on
   if (state.enabled_accessibility_services === UNSET) delete state.accessibility_enabled;
   // which colours a filter that is off would change
