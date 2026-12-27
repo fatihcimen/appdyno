@@ -245,6 +245,12 @@ static void checkServices(void) {
   [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": to(hosts)}];
   MVCheck(@"sources: an Android phone's, a file's, and a capture with none of them have no such heading", ![android containsString:@"iOS"] && [android containsString:@"| apple.com, 1 request"] && ![none containsString:@"iOS"] && ![said(pane) containsString:@"iOS"], [NSString stringWithFormat:@"%@ ; %@ ; %@", android, none, said(pane)]);
   [pane leaveHome];
+  // a capture an agent began before the window was opened is told with no ways
+  MVNetworkPane *late = opened();
+  [late show:@{@"op": @"network", @"capturing": @"probe", @"platform": @"android"}];
+  [late show:MVNetworkProbing(to(hosts))];
+  MVCheck(@"sources: an Android phone's capture that ran before the window was opened has none either", [said(late) containsString:@"| apple.com, 1 request"] && ![said(late) containsString:@"iOS"], said(late));
+  [late leaveHome];
 }
 
 /// A host hidden stays in the sidebar, where it is shown again; and what its menu offers.

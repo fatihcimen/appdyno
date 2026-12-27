@@ -124,6 +124,16 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
     await p.network.end();
   });
 
+  it('tells the platform of a capture that ran before the pane was opened, before its requests', async () => {
+    const p = pane();
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.told('entries')).toMatchObject({ capturing: 'proxy' });
+    const told = p.said.filter((m) => m.op === 'network');
+    expect(told[0]).toMatchObject({ capturing: 'proxy', platform: 'android' });
+    expect(told[0]).not.toHaveProperty('entries');
+    await p.network.end();
+  });
+
   it("answers a rule's Save by the turn it came with, and nothing else by one", async () => {
     const p = pane();
     p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });

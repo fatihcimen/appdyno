@@ -271,6 +271,10 @@ static void checkFoot(void) {
 }
 
 void MVSweepNetworkSources(MVNetworkPane *pane) {
+  // the sweep's own device is an Android one
+  MVInspector *inspector = [pane valueForKeyPath:@"_side.inspector"];
+  NSString *was = inspector.deviceName;
+  inspector.deviceName = @"iPhone 17 Pro";
   NSArray<NSString *> *hosts = @[@"api.example.test", @"api.example.test", @"cdn.example.test", @"measure.of-a-long-name.example.test", @"gateway.icloud.com", @"init.itunes.apple.com", @"17-courier.push.apple.com:5223"];
   NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
   for (NSString *host in hosts) [entries addObject:MVNetworkRequest((NSInteger)entries.count + 1, @"GET", [NSString stringWithFormat:@"https://%@/v1/feed", host], entries.count == 1 ? 503 : 200, 84)];
@@ -289,6 +293,7 @@ void MVSweepNetworkSources(MVNetworkPane *pane) {
   }
   MVSweepLook(pane.home, @"window: network sidebar, an iPhone's services open");
   [pane.filter clear];
+  inspector.deviceName = was;
 }
 
 /// A long file's sidebar stands with the bar over the list, has its rows in the pass after, and the list's come last:

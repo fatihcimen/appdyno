@@ -305,6 +305,8 @@ static NSArray<NSString *> *namesOf(id said) {
   // one an agent stopped and began again between two reads is told by its time alone
   NSNumber *since = [m[@"since"] isKindOfClass:NSNumber.class] ? m[@"since"] : nil;
   BOOL began = capturing && (!_capturing || (since && _since && fabs(since.doubleValue / 1000 - _since.timeIntervalSince1970) > 0.001));
+  // a capture that ran before the window was opened is told with no ways, and its device's platform beside it
+  if ([m[@"platform"] isKindOfClass:NSString.class]) _android = [m[@"platform"] isEqual:@"android"];
   // the app the requests are of, where the parent names it
   if ([m[@"app"] isKindOfClass:NSString.class]) _app = m[@"app"];
   else if (began) _app = nil;
