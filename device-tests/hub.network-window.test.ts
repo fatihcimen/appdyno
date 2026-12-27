@@ -360,7 +360,7 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
         'it alone in the list',
         LISTED_MS,
         Date.now(),
-        (p) => [WRITTEN, 'Kept'].every((text) => has(p, text)) && !has(p, PATH),
+        (p) => [WRITTEN, 'Pinned'].every((text) => has(p, text)) && !has(p, PATH),
       );
       await shown('kept');
       const url = `http://${android ? '10.0.2.2' : '127.0.0.1'}:${String(web.port)}${PATH}?state=open`;
