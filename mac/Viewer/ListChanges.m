@@ -24,6 +24,17 @@ NSString *MVRowLooks(MVRow *row) {
 /// may now take more lines, or fewer.
 @implementation MVList (Changes)
 
+- (void)setRows:(NSArray<MVRow *> *)rows showing:(NSUInteger)at {
+  if (_lines || NSLocationInRange(at, [_table rowsInRect:_table.visibleRect])) self.rows = rows;
+  else {
+    // told as all others, the table makes its rows where it next stands: each one in sight was made anew only to leave
+    _rows = [rows copy];
+    [_table reloadData];
+    [self moveActs];
+  }
+  [self showRow:at];
+}
+
 - (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was {
   NSIndexSet *changed = [_rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
     MVRow *before = was[row.identity];

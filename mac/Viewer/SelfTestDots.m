@@ -45,7 +45,68 @@ static void checkKeptColors(void) {
   MVCheck(@"palette: a colour kept from before is not given to a person who asks for more contrast, nor the stronger one after", plain != ink && strong == ink && again == plain, [NSString stringWithFormat:@"quiet %.3f, ink %.3f, with more contrast %.3f, without again %.3f", plain, ink, strong, again]);
 }
 
+/// A list that keeps which rows it was asked a cell for.
+@interface MVCountedList : MVList
+@property(nonatomic, readonly) NSMutableIndexSet *asked;
+@end
+
+@implementation MVCountedList
+
+- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)at {
+  if (!_asked) _asked = [NSMutableIndexSet indexSet];
+  [_asked addIndex:(NSUInteger)at];
+  return [super tableView:table viewForTableColumn:column row:at];
+}
+
+@end
+
+static NSArray<MVRow *> *sixtyRows(NSString *detail) {
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  for (NSInteger i = 0; i < 60; i++) {
+    MVRow *row = [MVRow new];
+    row.key = row.title = [NSString stringWithFormat:@"Row %ld", (long)i];
+    row.detail = detail;
+    [rows addObject:row];
+  }
+  return rows;
+}
+
+static NSString *detailAt(NSTableView *table, NSInteger row) {
+  return ((MVRowCell *)[table viewAtColumn:0 row:row makeIfNecessary:NO]).subtitle.stringValue ?: @"no cell";
+}
+
+/// A replay that failed near the top of a long flow made each row at its end anew, and then left them for the step.
+static void checkToldShowing(void) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 300, 300) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVCountedList *list = [[MVCountedList alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+  window.contentView = list;
+  NSTableView *table = list.documentView;
+  list.rows = sixtyRows(@"Recorded");
+  [list scrollToEnd];
+  [window display];
+  BOOL atEnd = [table rowsInRect:table.visibleRect].location > 40;
+  [list.asked removeAllIndexes];
+  [list setRows:sixtyRows(@"Not run") showing:4];
+  [window display];
+  NSUInteger left = [list.asked countOfIndexesInRange:NSMakeRange(40, 20)];
+  MVCheck(@"list: told again with a row to show, it makes that row's part and none of the rows it leaves", atEnd && !left && NSLocationInRange(4, [table rowsInRect:table.visibleRect]) && [detailAt(table, 4) isEqual:@"Not run"], [NSString stringWithFormat:@"at its end %d, %lu left ones made, row 4 says %@", atEnd, (unsigned long)left, detailAt(table, 4)]);
+  // rows in sight already are the ones drawn anew, and those left say what they now are once a person is back at them
+  [list setRows:sixtyRows(@"Passed") showing:5];
+  [window display];
+  NSString *here = detailAt(table, 5);
+  [list scrollToEnd];
+  [window display];
+  MVCheck(@"list: a row it did not have to move for is drawn as it now is, and so is one come back to", [here isEqual:@"Passed"] && [detailAt(table, 59) isEqual:@"Passed"], [NSString stringWithFormat:@"%@, and at the end %@", here, detailAt(table, 59)]);
+  // other rows than before, the same way
+  [list setRows:[sixtyRows(@"Other") subarrayWithRange:NSMakeRange(0, 30)] showing:2];
+  [window display];
+  MVCheck(@"list: rows that are others than before show the one asked for too", table.numberOfRows == 30 && [detailAt(table, 2) isEqual:@"Other"] && NSLocationInRange(2, [table rowsInRect:table.visibleRect]), detailAt(table, 2));
+  [window close];
+}
+
 void MVCheckDots(void) {
+  checkToldShowing();
   checkKeptColors();
   settingChanged(0);
   NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 300, 200) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
