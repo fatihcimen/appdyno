@@ -83,6 +83,7 @@
         <activity android:name=".MovesOnActivity" />
         <activity android:name=".OnwardActivity" />
         <activity android:name=".LayoutsActivity" />
+        <activity android:name=".SearchClosesActivity" />
         <activity android:name=".TapFieldActivity" />
     </application>
 </manifest>

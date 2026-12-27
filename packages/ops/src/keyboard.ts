@@ -22,8 +22,8 @@ export async function keyboardGone(s: Session) {
 /**
  * A selector with no match on the screen, with the keyboard up: the keyboard is closed at once, as the element may be
  * under it, before any wait for the element, which would see only the keyboard for all of its time. The last read
- * says so, and one of the moment then: what closes a keyboard on Android is the back key, which leaves the screen
- * where the app has closed it since. Whether it went.
+ * says so, and one of the moment then: what closes a keyboard on an older Android is the back key, which leaves the
+ * screen where the app has closed it since. Whether it went.
  */
 export async function keyboardFirst(s: Session, selector: Selector) {
   const covered = (x: Screen) =>

@@ -55,7 +55,7 @@ const AGENT_BUILD =
  * The agent's `protocol.minor` this host relies on, the agent's `PROTOCOL_MINOR`: 1, `text.set`'s `secret`, which an
  * older agent would paste; 2, a tree node's `z`, without which what a panel covers is read as shown; 3, `passcode.type`,
  * without which a saved passcode would be read and not typed; 4, `person.here`, without which a phone goes dark in a
- * measure. One that says less is replaced whoever uses it.
+ * measure, and `keyboard.hide`. One that says less is replaced whoever uses it.
  */
 export const AGENT_MINOR = 4;
 

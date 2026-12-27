@@ -82,6 +82,7 @@ itself and sends `cancel {id}`. Device work runs on one thread in arrival order;
 | `stream.sync` (Android)           | –                                                                                                                                            | –                                                                                                                                              |
 | `stream.status` (Android)         | –                                                                                                                                            | `active`, `on`, `w`, `h`, `rotation`, `modes`, `dropped`, `behind?`                                                                            |
 | `person.here` (Android)           | –                                                                                                                                            | –                                                                                                                                              |
+| `keyboard.hide` (Android)         | –                                                                                                                                            | `asked`                                                                                                                                        |
 | `wait`                            | `since?`, `timeoutMs`, `minMs` (300)                                                                                                         | `sig`, `changed`, `reads`, `elapsedMs`, `tree?`                                                                                                |
 | `cancel`                          | `id`                                                                                                                                         | –                                                                                                                                              |
 | `shutdown`                        | –                                                                                                                                            | – (the agent exits)                                                                                                                            |
@@ -407,7 +408,7 @@ engine's `rule`, a `message`, the element's box `b` in tap units and the element
 
 A connection that asks `stream.start` gets video frames (type 2) until it ends, however it ends: the display and the
 codec are released with it. It comes with the same token as any connection, and it counts as a connection for the
-agent's idle exit. `touch`, `stream.clock`, `stream.sync`, `stream.status` and `person.here` are answered on the connection's own
+agent's idle exit. `touch`, `stream.clock`, `stream.sync`, `stream.status`, `person.here` and `keyboard.hide` are answered on the connection's own
 thread, not the one lane of device work: a person's finger waits for no settle.
 
 - `stream.info {w, h, codec, mode, crop?, keepsSending?}` is the agent's own message, with no id, before the first frame

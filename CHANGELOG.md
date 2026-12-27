@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android a flow's step, or a touch by selector, that follows a search no longer leaves the screen. The app had closed its keyboard while it was being read, and the Back key meant for the keyboard went to the app.
 - On Android 14 and later a turn put back while the home screen was in front could send an app that had just opened behind the home screen. The home screen now comes back only where nothing else opened meanwhile.
 - On a Xiaomi a turn of the screen that is put back leaves nothing turned. The phone keeps its rotation twice, the second time for an inner screen, and only the first went back, with the answer “restored orientation”.
 - A row of a list scrolled up behind a screen's title is no longer listed on Android where the app hosts a view in a Compose list, as a hotel's page does. The whole view was told, and a touch at such a row's place pressed the title.

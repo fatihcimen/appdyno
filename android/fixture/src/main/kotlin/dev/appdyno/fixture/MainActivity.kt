@@ -70,6 +70,7 @@ private val LINKED = mapOf(
     "hosted_view" to HostedViewActivity::class.java,
     "moves_on" to MovesOnActivity::class.java,
     "layouts" to LayoutsActivity::class.java,
+    "search_closes" to SearchClosesActivity::class.java,
     "tap_field" to TapFieldActivity::class.java,
     "data" to DataActivity::class.java,
 )
