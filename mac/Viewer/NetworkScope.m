@@ -24,12 +24,15 @@ static const double kFourWide = 840;
   NSTextField *_few;
   NSLayoutConstraint *_high;
   BOOL _compares;
+  /// What stands in it, in it only once it first shows.
+  NSMutableArray<NSView *> *_parts;
 }
 
 - (instancetype)initWithFilter:(MVFilterField *)filter list:(MVNetworkTable *)list {
   if ((self = [super initWithFrame:NSZeroRect])) {
     _filter = filter;
     _list = list;
+    _parts = [NSMutableArray array];
     _all = [self chip:@"networkAll" words:@"All" tip:@"Shows every request" symbol:nil hue:nil];
     _failed = [self chip:@"networkFailed" words:@"Failed" tip:@"Shows only the requests that failed" symbol:@"exclamationmark.triangle.fill" hue:MVRed()];
     _mocked = [self chip:@"networkMocked" words:@"Mocked" tip:@"Shows only the listed requests a rule answered or changed" symbol:@"arrow.triangle.turn.up.right.diamond.fill" hue:MVAgent()];
@@ -40,8 +43,8 @@ static const double kFourWide = 840;
     _kinds.onChange = ^{
       [weak changed];
     };
-    for (NSView *menu in _kinds.menus) [self addSubview:menu];
-    [self addSubview:_kinds.one];
+    [_parts addObjectsFromArray:_kinds.menus];
+    [_parts addObject:_kinds.one];
     _hidden = [MVScopeChip chipNamed:@"networkShowHidden" words:@" " tip:MVWord(@"Shows the requests to the hosts you hid") target:self action:@selector(showHidden:)];
     _hidden.does = MVWord(@"Show");
     _hidden.hidden = YES;
@@ -55,7 +58,8 @@ static const double kFourWide = 840;
     _group.onClear = ^{
       if (weak.onAct) weak.onAct(@"networkByNone");
     };
-    for (NSView *part in @[_hidden, _compare, _few, _group]) [self addSubview:part];
+    [_parts addObjectsFromArray:@[_hidden, _compare, _few, _group]];
+    self.hidden = YES;
     self.accessibilityRole = NSAccessibilityGroupRole;
     self.accessibilityLabel = MVWord(@"Filter");
     self.translatesAutoresizingMaskIntoConstraints = NO;
@@ -71,15 +75,22 @@ static const double kFourWide = 840;
   MVScopeChip *chip = [MVScopeChip chipNamed:name words:MVWord(words) tip:MVWord(tip) target:self action:@selector(scoped:)];
   chip.symbol = symbol;
   chip.hue = hue;
-  [self addSubview:chip];
+  [_parts addObject:chip];
   return chip;
+}
+
+/// Its parts stand in it from when it first shows: AppKit measures what is hidden too, and the Network window opened with
+/// no request yet drew each part's mark to know its width, a tenth of that pass.
+- (void)setHidden:(BOOL)hidden {
+  if (!hidden && !self.subviews.count) self.subviews = _parts;
+  [super setHidden:hidden];
 }
 
 /// The text size chosen again: the bar as high as its chips, and each as wide as its words are now.
 - (void)takeTextSize {
   _high.constant = round(kHigh * MVPaneTextScale());
   _few.font = MVPaneDigits(12, NSFontWeightRegular);
-  for (NSView *part in self.subviews) {
+  for (NSView *part in _parts) {
     [part invalidateIntrinsicContentSize];
     part.needsDisplay = YES;
   }

@@ -176,7 +176,6 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   MVFilterField *filter = pane.filter;
   NSView *top = MVNetworkTop(pane);
-  MVScopeChip *failed = (MVScopeChip *)MVFindControl(pane, @"networkFailed");
   NSArray<NSDictionary *> *two = @[@{@"id": @7,
                                      @"method": @"GET",
                                      @"url": @"https://a.test/x?token=•••",
@@ -186,6 +185,7 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                                      @"how": @"mocked"},
                                    MVNetworkRequest(8, @"POST", @"https://b.test/pay", 500, 9)];
   [pane show:probing(two, @{})];
+  MVScopeChip *failed = (MVScopeChip *)MVFindControl(pane, @"networkFailed");
   MVCheck(@"requests: each stands in the order it began, by its method and path, the card gone and the filter in the toolbar", [[list.rows valueForKey:@"title"] isEqual:(@[@"GET /x", @"POST /pay"])] && [[pane valueForKey:@"_card"] isHidden] && MVStands(list, pane) && MVStands(filter, top) && NSMaxY([filter convertRect:filter.bounds toView:top]) > NSMaxY([pane convertRect:pane.bounds toView:top]), [[list.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
   MVCheck(@"requests: one a rule answered says so, and one the server refused is marked", [pane.rows[0].detail containsString:MVWord(@"Mocked")] && pane.rows[1].tint != nil && !pane.note.length, pane.rows[0].detail);
   [pane show:probing([two arrayByAddingObject:@{@"id": @9,
