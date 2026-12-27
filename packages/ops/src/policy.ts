@@ -14,6 +14,11 @@ export type Policy = {
   /** Apps that may be launched and stopped; empty: any. */
   apps: string[];
   /**
+   * Whether other apps than the selected one, and the home screen, may be touched, where `apps` lists none: read at each
+   * input, as the Mac app's switch may be turned while the server runs; `false`, `--no-other-apps`. None: they may.
+   */
+  otherApps?: false | (() => boolean);
+  /**
    * Links `open_link` may open, and opens with nothing asked. None: a web link, Settings' own, and a scheme the selected
    * app says it opens; any other asks the person.
    */

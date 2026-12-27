@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,14 +10,16 @@ import {
   inToolsets,
   opsFor,
   ServerContext,
+  setOtherApps,
   TOOLSET_NAMES,
   TOOLSETS,
   toolsetsOf,
+  type Policy,
   type Toolset,
 } from '@appdyno/ops';
 import { linkedClient } from '@appdyno/testing/calls.js';
 import { policyFor } from '../src/allow.js';
-import { allowFlags, goalsOf, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
+import { allowFlags, drivenByAi, goalsOf, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
 import { COMMANDS } from '../src/usage.js';
 
 it('offers each goal as a prompt where every tool it calls is listed, and no prompts where none is', () => {
@@ -98,6 +100,23 @@ it('takes a token that is long enough and fits in a URL, and refuses any other b
   expect(tokenFromEnv(good)).toBe(good);
   for (const bad of ['', 'short', `${good}/`, `${good} `, `${good}?a=b`])
     expect(() => tokenFromEnv(bad)).toThrow('openssl rand -hex 32');
+});
+
+it('lets other apps be used until a person turns that off, by a flag, a variable or the Mac app', () => {
+  vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-serve-')));
+  const uses = ({ otherApps }: Policy) =>
+    typeof otherApps === 'function' ? otherApps() : otherApps;
+  const serverOf = (policy: Policy) => drivenByAi(new ServerContext(policy, [])).policy;
+  const plain = serverOf(policyOf({}, {}));
+  expect(uses(plain)).toBe(true);
+  setOtherApps(false);
+  // a server that runs already hears it too, and a person's own window or command is not held
+  expect([uses(plain), policyOf({}, {}).otherApps]).toEqual([false, undefined]);
+  setOtherApps(true);
+  expect(uses(plain)).toBe(true);
+  // the flag holds whatever the app says
+  expect(uses(serverOf(policyOf({ 'no-other-apps': true }, {})))).toBe(false);
+  expect(policyOf({}, { APPDYNO_NO_OTHER_APPS: '1' }).otherApps).toBe(false);
 });
 
 it('refuses an allow list given empty, by flag or variable, as it would let in every one', () => {

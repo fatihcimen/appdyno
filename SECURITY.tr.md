@@ -51,16 +51,17 @@ BrowserStack'in ya da TestMu'nun bir telefonu, ancak bir kişi o servisin anahta
 
 Bunları sunucunun kaydedildiği yerde verirsiniz. Hiçbir araç çağrısı onları değiştiremez.
 
-| verdiğiniz            | neyi sınırlar                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `--allow-devices`     | yalnızca listelediğiniz cihazlar                                                                                     |
-| `--allow-apps`        | yalnızca listelediğiniz uygulamalar. Başka bir uygulamaya, ana ekrana ya da Ayarlar'a düşecek bir dokunuş reddedilir |
-| `--allow-urls`        | yalnızca uyan bağlantılar                                                                                            |
-| `--no-home`           | uygulamadan çıkaran hiçbir tuş, bir de Ayarlar yok                                                                   |
-| `--no-input`          | cihazı gösteren, girdi almayan bir pencere                                                                           |
-| `--no-passcode`       | hiçbir kayıtlı parola yazılmaz ve saklanmaz                                                                          |
-| `APPDYNO_SECRETS=a,b` | her yanıtta, logda ve crash raporunda gizlenen, panoya hiç konmayan değerler                                         |
-| `--toolsets`          | daha kısa bir araç listesi. Bir izin değildir: `run_steps` ötekilere yine ulaşır                                     |
+| verdiğiniz            | neyi sınırlar                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-devices`     | yalnızca listelediğiniz cihazlar                                                                                                               |
+| `--allow-apps`        | yalnızca listelediğiniz uygulamalar. Başka bir uygulamaya, ana ekrana ya da Ayarlar'a düşecek bir dokunuş reddedilir                           |
+| `--allow-urls`        | yalnızca uyan bağlantılar                                                                                                                      |
+| `--no-other-apps`     | yalnızca yapay zekânın seçtiği uygulamaya dokunulabilir. O yokken yapay zekâ her uygulamayı ve ana ekranı kullanabilir. Okumayı hiç engellemez |
+| `--no-home`           | uygulamadan çıkaran hiçbir tuş, bir de Ayarlar yok                                                                                             |
+| `--no-input`          | cihazı gösteren, girdi almayan bir pencere                                                                                                     |
+| `--no-passcode`       | hiçbir kayıtlı parola yazılmaz ve saklanmaz                                                                                                    |
+| `APPDYNO_SECRETS=a,b` | her yanıtta, logda ve crash raporunda gizlenen, panoya hiç konmayan değerler                                                                   |
+| `--toolsets`          | daha kısa bir araç listesi. Bir izin değildir: `run_steps` ötekilere yine ulaşır                                                               |
 
 **Dosyalar.** Bir araç yalnızca sunucunun çalıştığı klasörde, appdyno'nun araçların yaptıkları için ayırdığı klasörlerde ve `--allow-write` ile eklediğiniz klasörlerde okur ve yazar. Başka her yol `POLICY_DENIED` ile reddedilir, bir bağlantının bu klasörlerin dışına çıkardığı da.
 

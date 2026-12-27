@@ -103,6 +103,20 @@ static void checkGeneral(void) {
   BOOL clicked = MVSettingsClick(@"updatesByItself");
   MVCheck(@"general: a real click on Check for updates automatically turns the daily look off", clicked && MVUpdatesByItselfOn() == !wasOn && ((NSButton *)MVSettingsShown(@"updatesByItself")).state == (wasOn ? NSControlStateValueOff : NSControlStateValueOn), nil);
   MVSettingsClick(@"updatesByItself");
+  NSButton *apps = (NSButton *)MVSettingsShown(@"otherAppsOn");
+  BOOL free = apps.state == NSControlStateValueOn && settings.otherAppsOn;
+  NSMutableArray<NSNumber *> *turned = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"action"] isEqual:@"otherApps"]) [turned addObject:message[@"on"] ?: @2];
+  });
+  BOOL turns = MVSettingsClick(@"otherAppsOn");
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"otherApps": @NO});
+  BOOL kept = !settings.otherAppsOn && apps.state == NSControlStateValueOff && settings.noticesOn;
+  MVSettingsClick(@"otherAppsOn");
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"otherApps": @YES});
+  MVCheck(@"general: Use other apps is on until a real click turns it off, asks the parent, and stands as it answers", free && turns && kept && [turned isEqual:@[@NO, @YES]] && apps.state == NSControlStateValueOn, turned.description);
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     if ([message[@"action"] isEqual:@"notices"]) [said addObject:message];

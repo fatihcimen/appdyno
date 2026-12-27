@@ -51,16 +51,17 @@ A phone of BrowserStack or TestMu is used only once a person has set that servic
 
 You give these where the server is registered. No tool call can change them.
 
-| you give              | what it holds                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--allow-devices`     | only the devices you list                                                                                    |
-| `--allow-apps`        | only the apps you list. A touch that would land in another app, on the home screen or in Settings is refused |
-| `--allow-urls`        | only the links that match                                                                                    |
-| `--no-home`           | no key that leaves the app, and no Settings                                                                  |
-| `--no-input`          | a window that shows the device and takes no input                                                            |
-| `--no-passcode`       | no saved passcode is typed or kept                                                                           |
-| `APPDYNO_SECRETS=a,b` | values hidden in every answer, log and crash report, and never put on a clipboard                            |
-| `--toolsets`          | a shorter list of tools. It is not a permission: `run_steps` still reaches the others                        |
+| you give              | what it holds                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-devices`     | only the devices you list                                                                                                  |
+| `--allow-apps`        | only the apps you list. A touch that would land in another app, on the home screen or in Settings is refused               |
+| `--allow-urls`        | only the links that match                                                                                                  |
+| `--no-other-apps`     | only the app the AI selected may be touched. Without it, the AI may use any app and the home screen. Reading is never held |
+| `--no-home`           | no key that leaves the app, and no Settings                                                                                |
+| `--no-input`          | a window that shows the device and takes no input                                                                          |
+| `--no-passcode`       | no saved passcode is typed or kept                                                                                         |
+| `APPDYNO_SECRETS=a,b` | values hidden in every answer, log and crash report, and never put on a clipboard                                          |
+| `--toolsets`          | a shorter list of tools. It is not a permission: `run_steps` still reaches the others                                      |
 
 **Files.** A tool reads and writes files only in the folder the server runs in, in appdyno's own folders for what tools make, and in the folders you add with `--allow-write`. Any other path is refused `POLICY_DENIED`, also where a link leads out of those folders.
 

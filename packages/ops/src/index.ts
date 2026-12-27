@@ -75,6 +75,7 @@ export { holdDebugger } from './debug/holder.js';
 export { handoffDone, handoffRequest } from './mirror/handoff.js';
 export { approvalAnswer, approvalQuestion, askInApp } from './mirror/approval-window.js';
 export { deviceNotice, noticesOn, setNotices } from './mirror/notice.js';
+export { otherAppsOn, setOtherApps } from './other-apps.js';
 export {
   bringForward,
   FOCUS_SIGNAL,

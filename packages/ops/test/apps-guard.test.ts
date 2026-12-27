@@ -233,6 +233,70 @@ async function onDevice(
   return { call, sent, asked, device };
 }
 
+describe('the use of other apps', () => {
+  const LAUNCHER = 'com.google.android.apps.nexuslauncher';
+  const home = screen(app(LAUNCHER), bars);
+  const TOUCHES = [
+    ['tap_screen', { x: 540, y: 1000 }],
+    ['tap_screen', { selector: { text: `in ${LAUNCHER}` } }],
+    ['swipe_screen', { direction: 'up', x: 540, y: 1000 }],
+    ['type_text', { text: 'settings' }],
+  ] as const;
+
+  it('is on with nothing set: the home screen and any other app is read and touched', async () => {
+    for (const policy of [{}, { otherApps: () => true }])
+      for (const [tool, args] of TOUCHES) {
+        const { call, sent } = await onDevice(home, policy);
+        expect((await call('read_screen', {})).text).toContain(`in ${LAUNCHER}`);
+        expect((await call(tool, args)).code, tool).not.toBe('POLICY_DENIED');
+        expect(sent().length, tool).toBeGreaterThan(0);
+      }
+  });
+
+  it('turned off, holds touches and typing to the selected app, and still reads every screen', async () => {
+    const ways = [
+      [() => false, "by turning on Use other apps in Appdyno's Settings, General"],
+      [false, 'by starting it without --no-other-apps'],
+    ] as const;
+    for (const [otherApps, how] of ways)
+      for (const [tool, args] of TOUCHES) {
+        const { call, sent } = await onDevice(home, { otherApps });
+        expect((await call('read_screen', {})).text).toContain(`in ${LAUNCHER}`);
+        const r = await call(tool, args);
+        expect(r.code, tool).toBe('POLICY_DENIED');
+        expect(r.text, tool).toContain(
+          `lands in ${LAUNCHER}, not the selected app (dev.app), and the use of other apps is turned off`,
+        );
+        expect(r.hint, tool).toBe(
+          `launch_app selects an app and opens it; the person who runs this server allows it ${how}, and no call can`,
+        );
+        expect(sent(), tool).toEqual([]);
+      }
+    const own = await onDevice(screen(app('dev.app'), bars), { otherApps: () => false });
+    expect((await own.call('tap_screen', { x: 540, y: 1000 })).code).toBeUndefined();
+  });
+
+  it('is looked at anew at each input, as a person may turn it on while the server runs', async () => {
+    let on = false;
+    const { call } = await onDevice(home, { otherApps: () => on });
+    expect((await call('tap_screen', { x: 540, y: 1000 })).code).toBe('POLICY_DENIED');
+    on = true;
+    expect((await call('tap_screen', { x: 540, y: 1000 })).code).toBeUndefined();
+  });
+
+  it('turned off with no app selected, says so', async () => {
+    const { call } = await onDevice(home, { otherApps: false }, undefined, '');
+    expect((await call('tap_screen', { x: 540, y: 1000 })).text).toContain(
+      `lands in ${LAUNCHER}: no app is selected, and the use of other apps is turned off`,
+    );
+  });
+
+  it('gives way to a list of allowed apps, which names more than the selected one', async () => {
+    const { call } = await onDevice(home, { apps: ['dev.app', LAUNCHER], otherApps: false });
+    expect((await call('tap_screen', { x: 540, y: 1000 })).code).toBeUndefined();
+  });
+});
+
 describe('an input under an app allow list', () => {
   const home = screen(app('com.google.android.apps.nexuslauncher'), bars);
 

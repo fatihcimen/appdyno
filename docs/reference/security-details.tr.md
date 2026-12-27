@@ -82,6 +82,15 @@ O varken uyan bir bağlantı sorulmadan açılır, başkası reddedilir. O yokke
 | hiçbir uygulama seçili değilken ya da cihaz onun neyi açtığını söyleyemezken her şema                            | sorar                                   |
 | `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                                   | hiçbir zaman açılmaz                    |
 
+### `--no-other-apps`
+
+Siz aksini söyleyene kadar bir yapay zekâ cihazdaki her uygulamayı ve ana ekranı kullanabilir. Bu seçenek onu kapatır: bir dokunuş ya da yazı, `--allow-apps` altındaki gibi, yapay zekânın seçtiği uygulamaya ya da kişinin onun üstünde kullandığı bir şeye düşmelidir.
+
+- `launch_app` ve `use_device` başka bir uygulamayı adıyla yine seçer. Durdurduğu, kimsenin adını vermediği bir uygulamaya düşen dokunuştur; bir bağlantıdan ya da reklamdan sonraki gibi.
+- Her ekran yine okunabilir, ana ekran da.
+- Mac uygulamasında aynı anahtar var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Bu Mac'te bir yapay zekâ istemcisinin başlattığı her sunucu için geçerlidir, zaten çalışan biri için de. Kendi pencerenizi, `appdyno test`'i ve bir programı sınırlamaz.
+- `--allow-apps` varken onun yerine o liste geçerlidir.
+
 ### `--no-home`
 
 Uygulamadan çıkaran her tuşu ve herhangi bir araçla Ayarlar'ı engeller: `open_link` `settings`, ona giden bir bağlantı, `launch_app` ve uygulamasını başlatabilen bir `measure_performance` ölçümü.

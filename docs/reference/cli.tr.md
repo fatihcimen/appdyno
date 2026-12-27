@@ -101,7 +101,7 @@ Test ve ölçüm:
 `appdyno <command> --help` bunu yazar. `[]` verilmeyebilir, `...` yeniden verilebilir.
 
 ```text
-appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
+appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
 appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
@@ -182,18 +182,19 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 Sunucu neye dokunabilir:
 
-| seçenek              | değişken                | ne yapar                                                                                                                                  |
-| -------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--device S`         | `APPDYNO_SERIAL`        | kullanılacak cihaz: adb seri numarası, simulator kimliği ya da iPhone UDID'si                                                             |
-| `--app A`            | `APPDYNO_APP`           | kullanılacak uygulama, bundle ya da paket kimliğiyle                                                                                      |
-| `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES` | yalnızca seri numarası, UDID'si ya da adı eşleşen cihazlar                                                                                |
-| `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`    | yalnızca bu uygulamalar: başkasına ulaşacak bir dokunuş, tuş ya da bağlantı reddedilir                                                    |
-| `--allow-urls RE`    | `APPDYNO_ALLOW_URLS`    | yalnızca eşleşen bağlantılar. Sorulmadan açılırlar                                                                                        |
-| `--allow-write DIR`  | `APPDYNO_ALLOW_WRITE`   | bir aracın yazabileceği bir klasör daha. Değişken, `PATH` gibi birkaç tane alır                                                           |
-| `--no-home`          |                         | uygulamadan çıkaran tuşları ve Ayarlar'ı engeller                                                                                         |
-| `--no-passcode`      | `APPDYNO_NO_PASSCODE=1` | hiçbir cihaz parolası kaydetmez, kayıtlı olanla kilit açmaz                                                                               |
-| `--toolsets`         | `APPDYNO_TOOLSETS`      | yalnızca bu [araç gruplarını](tools.tr.md#yalnızca-bazı-araçları-listelemek) listeler, `core,network,perf` gibi                           |
-| `--locked`           |                         | CI ve paylaşılan bir Mac için: sormak yerine reddeder, yalnızca üç izin listesiyle başlar: bkz. [SECURITY](../../SECURITY.tr.md#--locked) |
+| seçenek              | değişken                  | ne yapar                                                                                                                                  |
+| -------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--device S`         | `APPDYNO_SERIAL`          | kullanılacak cihaz: adb seri numarası, simulator kimliği ya da iPhone UDID'si                                                             |
+| `--app A`            | `APPDYNO_APP`             | kullanılacak uygulama, bundle ya da paket kimliğiyle                                                                                      |
+| `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES`   | yalnızca seri numarası, UDID'si ya da adı eşleşen cihazlar                                                                                |
+| `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`      | yalnızca bu uygulamalar: başkasına ulaşacak bir dokunuş, tuş ya da bağlantı reddedilir                                                    |
+| `--allow-urls RE`    | `APPDYNO_ALLOW_URLS`      | yalnızca eşleşen bağlantılar. Sorulmadan açılırlar                                                                                        |
+| `--allow-write DIR`  | `APPDYNO_ALLOW_WRITE`     | bir aracın yazabileceği bir klasör daha. Değişken, `PATH` gibi birkaç tane alır                                                           |
+| `--no-other-apps`    | `APPDYNO_NO_OTHER_APPS=1` | yapay zekâ yalnızca seçtiği uygulamaya dokunur. O yokken her uygulamayı ve ana ekranı kullanabilir. İki durumda da her ekran okunabilir   |
+| `--no-home`          |                           | uygulamadan çıkaran tuşları ve Ayarlar'ı engeller                                                                                         |
+| `--no-passcode`      | `APPDYNO_NO_PASSCODE=1`   | hiçbir cihaz parolası kaydetmez, kayıtlı olanla kilit açmaz                                                                               |
+| `--toolsets`         | `APPDYNO_TOOLSETS`        | yalnızca bu [araç gruplarını](tools.tr.md#yalnızca-bazı-araçları-listelemek) listeler, `core,network,perf` gibi                           |
+| `--locked`           |                           | CI ve paylaşılan bir Mac için: sormak yerine reddeder, yalnızca üç izin listesiyle başlar: bkz. [SECURITY](../../SECURITY.tr.md#--locked) |
 
 Kişiye sorulmadan ne yapılabilir:
 
@@ -230,6 +231,7 @@ Nasıl davranır:
 - iPhone iki proxy seçeneğine de gerek duymaz: Mac uygulaması onu [bir QR koduyla eşleştirir](network-sources.tr.md#wi-fi-üzerinden-bir-iphone).
 - `--takeover` olmadan, cihazı tutan araç asla durdurulmaz. Hata onun adını ve onu durduracak komutu verir.
 - `--pool-max`, `--locked` ya da `--allow-devices` altında hiçbir şey yapmaz.
+- `--no-other-apps`'in Mac uygulamasında bir anahtarı da var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Siz kapatana kadar açıktır ve bu Mac'teki her sunucu için geçerlidir.
 - `--no-home`, x ve y ile verilen bir dokunuşun nereye gittiğini görmez. `--allow-apps` görür ve uygulamadan çıkaracak olanı reddeder.
 - `--allow-urls` olmadan bir web bağlantısı, Ayarlar'a giden bir bağlantı ve seçili uygulamanın bağlantısı sorulmadan açılır. Başkası kişiye sorulur.
 

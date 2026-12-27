@@ -101,7 +101,7 @@ Testing and measuring:
 This is what `appdyno <command> --help` prints. `[]` may be left out, and `...` may be given again.
 
 ```text
-appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
+appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
 appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
@@ -182,18 +182,19 @@ appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 
 What the server may touch:
 
-| flag                 | variable                | what it does                                                                                                                               |
-| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--device S`         | `APPDYNO_SERIAL`        | the device to use: an adb serial, a simulator's id or an iPhone's UDID                                                                     |
-| `--app A`            | `APPDYNO_APP`           | the app to use, by its bundle or package id                                                                                                |
-| `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES` | only devices whose serial, UDID or name matches                                                                                            |
-| `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`    | only these apps: a touch, a key or a link that would reach another is refused                                                              |
-| `--allow-urls RE`    | `APPDYNO_ALLOW_URLS`    | only links that match. They open without asking                                                                                            |
-| `--allow-write DIR`  | `APPDYNO_ALLOW_WRITE`   | one more folder a tool may write in. The variable takes several, as `PATH` does                                                            |
-| `--no-home`          |                         | blocks the keys that leave the app, and Settings                                                                                           |
-| `--no-passcode`      | `APPDYNO_NO_PASSCODE=1` | saves no device passcode, and unlocks no device with one                                                                                   |
-| `--toolsets`         | `APPDYNO_TOOLSETS`      | lists only these [groups of tools](tools.md#listing-only-some-tools), as in `core,network,perf`                                            |
-| `--locked`           |                         | for CI and a shared Mac: refuses instead of asking, and starts only with all three allow lists: see [SECURITY](../../SECURITY.md#--locked) |
+| flag                 | variable                  | what it does                                                                                                                               |
+| -------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--device S`         | `APPDYNO_SERIAL`          | the device to use: an adb serial, a simulator's id or an iPhone's UDID                                                                     |
+| `--app A`            | `APPDYNO_APP`             | the app to use, by its bundle or package id                                                                                                |
+| `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES`   | only devices whose serial, UDID or name matches                                                                                            |
+| `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`      | only these apps: a touch, a key or a link that would reach another is refused                                                              |
+| `--allow-urls RE`    | `APPDYNO_ALLOW_URLS`      | only links that match. They open without asking                                                                                            |
+| `--allow-write DIR`  | `APPDYNO_ALLOW_WRITE`     | one more folder a tool may write in. The variable takes several, as `PATH` does                                                            |
+| `--no-other-apps`    | `APPDYNO_NO_OTHER_APPS=1` | the AI touches only the app it selected. Without it, it may use any app and the home screen. Every screen can be read either way           |
+| `--no-home`          |                           | blocks the keys that leave the app, and Settings                                                                                           |
+| `--no-passcode`      | `APPDYNO_NO_PASSCODE=1`   | saves no device passcode, and unlocks no device with one                                                                                   |
+| `--toolsets`         | `APPDYNO_TOOLSETS`        | lists only these [groups of tools](tools.md#listing-only-some-tools), as in `core,network,perf`                                            |
+| `--locked`           |                           | for CI and a shared Mac: refuses instead of asking, and starts only with all three allow lists: see [SECURITY](../../SECURITY.md#--locked) |
 
 What goes ahead without asking a person:
 
@@ -230,6 +231,7 @@ How it behaves:
 - An iPhone needs neither proxy flag: the Mac app [pairs it with a QR code](network-sources.md#an-iphone-over-wi-fi).
 - With no `--takeover`, the tool that holds a device is never stopped. The error names it, and gives the command that stops it.
 - `--pool-max` makes nothing under `--locked` or `--allow-devices`.
+- `--no-other-apps` is also a switch in the Mac app: **Settings › General › Use other apps**. It is on until you turn it off, and holds every server on this Mac.
 - `--no-home` does not see where a touch by x and y goes. `--allow-apps` does, and refuses one that would leave the app.
 - With no `--allow-urls`, a web link, a link to Settings and a link of the selected app open without asking. Any other asks the person.
 
