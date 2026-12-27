@@ -8,24 +8,19 @@ const WAKE_STEADY_MS = 600;
 
 type Shell = (command: string) => Promise<string>;
 
-/**
- * A key no app has a use for. Android counts it as a person's, so a lit screen's timeout starts again with it, as with
- * neither KEYCODE_WAKEUP, a read nor an app's start: a phone whose 60 s had 2 s left went dark in a measure or a watch.
- */
-const STAY_LIT = 'input keyevent 0';
-const WAKE = 'input keyevent KEYCODE_WAKEUP';
-
-/** A dark screen lit, or a lit one's timeout started again, in one round trip. */
-export const LIGHT = `case "$(dumpsys power 2>/dev/null | grep -m1 'mWakefulness=')" in *=Awake*) ${STAY_LIT};; *) ${WAKE};; esac`;
+/** Lights a dark screen. To a lit one it does nothing: its timeout goes on. */
+export const WAKE = 'input keyevent KEYCODE_WAKEUP';
 
 /**
  * A screen that went dark or locked comes back: wake it, dismiss a keyguard without a credential, and
- * swipe it up when dismissing did not work. One lit already stays so for the whole of its timeout. Says what it did; a
- * locked device with a PIN stays locked.
+ * swipe it up when dismissing did not work. One lit already stays so for the whole of its timeout, by `here`, the
+ * agent's `person.here`: a phone whose 60 s had 2 s left went dark in a measure or a watch, as neither a read, an app's
+ * start nor KEYCODE_WAKEUP starts them again. Says what it did; a locked device with a PIN stays locked.
  */
 export async function wakeScreen(
   shell: Shell,
   screen: () => { w: number; h: number } | undefined,
+  here: () => Promise<unknown>,
 ): Promise<{ woke: boolean; unlocked: boolean; locked: boolean }> {
   const state = async () => {
     const out = await shell(`dumpsys power | grep -m1 'mWakefulness='; ${KEYGUARD_READ}`);
@@ -56,7 +51,8 @@ export async function wakeScreen(
       s = await state();
     }
     unlocked = !s.locked;
-  } else if (!woke) await shell(STAY_LIT);
+    // where the agent cannot say so, no more is lost than a screen left to its own timeout
+  } else if (!woke) await here().catch(() => undefined);
   if (woke || unlocked) await focusSteady(shell);
   return { woke, unlocked, locked: s.locked };
 }

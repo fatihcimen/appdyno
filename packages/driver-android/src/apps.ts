@@ -25,7 +25,7 @@ import { androidLinks } from './links.js';
 import { probed, startProbed, type Probed } from './net-probe.js';
 import { AndroidPermissions } from './permissions.js';
 import { engineShipped, shipsRead } from './views.js';
-import { LIGHT } from './wake.js';
+import { WAKE } from './wake.js';
 import {
   answerInstallPrompts,
   CONSENT_TAPPED,
@@ -200,7 +200,7 @@ export class AndroidApps implements AppManager {
     const { screen, answers } = this;
     if (answers.prompts) await readyForInstall(screen);
     // a Xiaomi asks on its screen, and asleep it would not say no by itself
-    else await this.sh(LIGHT);
+    else await this.sh(WAKE);
     const said: string[] = [];
     const stop = new AbortController();
     let pending = true;

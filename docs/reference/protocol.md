@@ -81,6 +81,7 @@ itself and sends `cancel {id}`. Device work runs on one thread in arrival order;
 | `stream.clock` (Android)          | –                                                                                                                                            | `now` (ns)                                                                                                                                     |
 | `stream.sync` (Android)           | –                                                                                                                                            | –                                                                                                                                              |
 | `stream.status` (Android)         | –                                                                                                                                            | `active`, `on`, `w`, `h`, `rotation`, `modes`, `dropped`, `behind?`                                                                            |
+| `person.here` (Android)           | –                                                                                                                                            | –                                                                                                                                              |
 | `wait`                            | `since?`, `timeoutMs`, `minMs` (300)                                                                                                         | `sig`, `changed`, `reads`, `elapsedMs`, `tree?`                                                                                                |
 | `cancel`                          | `id`                                                                                                                                         | –                                                                                                                                              |
 | `shutdown`                        | –                                                                                                                                            | – (the agent exits)                                                                                                                            |
@@ -406,7 +407,7 @@ engine's `rule`, a `message`, the element's box `b` in tap units and the element
 
 A connection that asks `stream.start` gets video frames (type 2) until it ends, however it ends: the display and the
 codec are released with it. It comes with the same token as any connection, and it counts as a connection for the
-agent's idle exit. `touch`, `stream.clock`, `stream.sync` and `stream.status` are answered on the connection's own
+agent's idle exit. `touch`, `stream.clock`, `stream.sync`, `stream.status` and `person.here` are answered on the connection's own
 thread, not the one lane of device work: a person's finger waits for no settle.
 
 - `stream.info {w, h, codec, mode, crop?, keepsSending?}` is the agent's own message, with no id, before the first frame
@@ -443,8 +444,9 @@ the phone and asks again. Once woken, the app is on the screen before it can tak
 the read that woke it, 6 of 14 were lost, up to 1.5 s after and none at 4 s, with its focus at times on nothing or its launcher; in 10 more rounds
 the button did not show at all. Once the host waited for the focus to hold for 600 ms, 15 of 15 reached the app and every round had its button. These
 are small counts. A long measure wakes it too: a dark phone starts no app, and `am start` reads `UNKNOWN (0)`. On a lit phone a
-measure and a live picture start the screen's timeout again, by `input keyevent 0`, which no app has a use for: a read, an app's start and
-`KEYCODE_WAKEUP` do not, and a phone whose 60 s were nearly over went dark in the middle.
+measure and a live picture start the screen's timeout again, by `person.here`: a read, an app's start and `KEYCODE_WAKEUP` do not, and a
+phone whose 60 s were nearly over went dark in the middle. No key does it: a key waits on an app that does not answer, 12 s in the test that
+showed it, and the system then counts that app as not responding.
 
 A screen that has only dimmed is awake, and no refusal stops a touch there. Yet on that Xiaomi, 42 s after the last touch, with `dumpsys display` reading `policy=DIM`, the touch that brightened the screen reached no window: 3 of 3 were lost with the agent reporting a tap, and with 25 s of quiet none was. The system's focus was the app's and the phone was awake, so nothing on the way said so. The agent now tells the system a person is here just before any finger lands, and the same 3 reached the app. A test that fails only after a quiet stretch is usually this: one failed 4 of 4 in its file's order and passed alone.
 

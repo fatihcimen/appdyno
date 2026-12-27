@@ -3,7 +3,7 @@
     "method": "hello",
     "result": {
       "agentVersion": "0.0.0",
-      "protocol": { "major": 2, "minor": 3 },
+      "protocol": { "major": 2, "minor": 4 },
       "platform": "android",
       "osVersion": "15",
       "sdk": 35,
@@ -222,6 +222,7 @@
       "dropped": 0
     }
   },
+  "person.here": { "method": "person.here", "result": {} },
   "cancel": { "method": "cancel", "result": {} },
   "shutdown": { "method": "shutdown", "result": {} }
 }

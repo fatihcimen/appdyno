@@ -120,6 +120,12 @@ class Server(private val opts: Options, private val handlers: Handlers) {
 
                         "stream.status" -> writer.json(resultJson(id, streams.status()))
 
+                        // on this thread too: a read of an app that does not answer keeps the work lane for seconds
+                        "person.here" -> {
+                            Platform.userActivity()
+                            writer.json(resultJson(id, JSONObject()))
+                        }
+
                         "shutdown" -> {
                             writer.json(resultJson(id, JSONObject()))
                             exitProcess(0)

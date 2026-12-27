@@ -335,6 +335,11 @@ export const METHODS = {
     }),
   },
   /**
+   * Android: the screen's timeout starts again, as a person's touch starts it, with nothing sent to the app in front: a
+   * key would wait on one that does not answer, and the system would then count that app as not responding.
+   */
+  'person.here': { params: z.object({}), result: z.object({}) },
+  /**
    * The device's saved passcode on its own lock screen, key by key, then its confirm where it has one: Android's agent and
    * the iPhone's runner, each checking that screen first, and refusing `DEVICE_LOCKED` where it is not the lock screen's.
    * With no `keys` nothing is typed: asked first, so that an agent that cannot is refused before the passcode is read,

@@ -81,6 +81,7 @@ kendisi başarısız sayar ve `cancel {id}` gönderir. Cihaz işi tek bir thread
 | `stream.clock` (Android)          | –                                                                                                                                                | `now` (ns)                                                                                                                                     |
 | `stream.sync` (Android)           | –                                                                                                                                                | –                                                                                                                                              |
 | `stream.status` (Android)         | –                                                                                                                                                | `active`, `on`, `w`, `h`, `rotation`, `modes`, `dropped`, `behind?`                                                                            |
+| `person.here` (Android)           | –                                                                                                                                                | –                                                                                                                                              |
 | `wait`                            | `since?`, `timeoutMs`, `minMs` (300)                                                                                                             | `sig`, `changed`, `reads`, `elapsedMs`, `tree?`                                                                                                |
 | `cancel`                          | `id`                                                                                                                                             | –                                                                                                                                              |
 | `shutdown`                        | –                                                                                                                                                | – (ajan kapanır)                                                                                                                               |
@@ -406,7 +407,7 @@ nasıl geri koyuyorsa onu da `orientation.set` ile geri koyar.
 
 `stream.start` isteyen bir bağlantı bitene kadar video kareleri (tür 2) alır; nasıl biterse bitsin, ekran ve
 codec onunla birlikte serbest bırakılır. Her bağlantı gibi aynı token ile gelir ve ajanın boşta kapanması için de bir bağlantı
-sayılır. `touch`, `stream.clock`, `stream.sync` ve `stream.status`, cihaz işinin tek hattında değil bağlantının kendi
+sayılır. `touch`, `stream.clock`, `stream.sync`, `stream.status` ve `person.here`, cihaz işinin tek hattında değil bağlantının kendi
 thread'inde yanıtlanır: bir kişinin parmağı hiçbir durulmayı beklemez.
 
 - `stream.info {w, h, codec, mode, crop?, keepsSending?}` ajanın kendi mesajıdır, id'si yoktur ve her kodlayıcının ilk
@@ -443,8 +444,9 @@ uyandırıp yeniden dener. Uyandıktan sonra uygulama, dokunuş alabilmeden önc
 sonraki dokunuşlarda 14'ün 6'sı kayboldu; kayıplar 1,5 s sonrasına kadardı, 4 s'de hiç yoktu; odak zaman zaman hiçbir şeyde ya da launcher'ındaydı; 10 turda daha
 düğme hiç görünmedi. Host odağın 600 ms boyunca sabit kalmasını beklediğinde 15'in 15'i uygulamaya ulaştı ve her turda düğmesi vardı. Bunlar
 küçük sayılar. Uzun bir ölçüm de onu uyandırır: karanlık bir telefon hiçbir uygulama başlatmaz ve `am start` `UNKNOWN (0)` okur. Ekranı
-açık bir telefonda bir ölçüm ve canlı bir görüntü, ekranın zaman aşımını hiçbir uygulamanın kullanmadığı `input keyevent 0` ile yeniden başlatır:
-bir okuma, bir uygulamanın başlatılması ve `KEYCODE_WAKEUP` bunu yapmaz ve 60 s'si dolmak üzere olan bir telefon işin ortasında kararıyordu.
+açık bir telefonda bir ölçüm ve canlı bir görüntü, ekranın zaman aşımını `person.here` ile yeniden başlatır: bir okuma, bir uygulamanın
+başlatılması ve `KEYCODE_WAKEUP` bunu yapmaz ve 60 s'si dolmak üzere olan bir telefon işin ortasında kararıyordu. Bunu bir tuş yapmaz: tuş, yanıt
+vermeyen bir uygulamayı bekler, bunu gösteren testte 12 s, ve sistem o uygulamayı yanıt vermiyor sayar.
 
 Yalnızca kararmış bir ekran uyanıktır ve orada hiçbir ret bir dokunuşu durdurmaz. Yine de o Xiaomi'de, son dokunuştan 42 s sonra, `dumpsys display` `policy=DIM` okurken, ekranı aydınlatan dokunuş hiçbir pencereye ulaşmadı: ajan bir dokunuş bildirdiği halde 3'ün 3'ü kayboldu, 25 s'lik sessizlikte ise hiçbiri kaybolmadı. Sistemin odağı uygulamadaydı ve telefon uyanıktı, bu yüzden yol üzerindeki hiçbir şey bunu söylemedi. Ajan artık herhangi bir parmak inmeden hemen önce sisteme bir kişinin burada olduğunu söyler ve aynı 3 dokunuş da uygulamaya ulaştı. Yalnızca sessiz bir aradan sonra başarısız olan bir test genellikle budur: biri dosyasının sırasında 4'te 4 başarısız oldu ve tek başına geçti.
 
