@@ -290,7 +290,9 @@ NSString *MVStepWords(NSArray *says) {
   NSString *chosen = _steps.selected.key;
   BOOL followed = _followed;
   _followed = _replaying;
-  _steps.rows = rows;
+  // the step a replay failed at stands in sight
+  if (failed != NSNotFound) [_steps setRows:rows showing:failed];
+  else _steps.rows = rows;
   // the step being named stays chosen as its line comes back with its name
   if (chosen.integerValue <= (NSInteger)rows.count) [_steps selectKey:chosen];
   if (_replaying) {
@@ -300,8 +302,7 @@ NSString *MVStepWords(NSArray *says) {
     // the step a replay ran last was chosen by it, not by a person: none stays chosen once it ends
     [_steps selectKey:nil];
   } else if (!_steps.selected && failed == NSNotFound) [_steps scrollToEnd];
-  // the step a replay failed at stands in sight
-  if (failed != NSNotFound) [(NSTableView *)_steps.documentView scrollRowToVisible:(NSInteger)failed];
+  if (failed != NSNotFound) [_steps showRow:failed];
   [self chose:_steps.selected];
   [self holdSteps];
 }

@@ -98,6 +98,8 @@ NSString *MVRowLooks(MVRow *row);
 
 /// The same rows told again.
 @interface MVList (Changes)
+/// The rows told again, one of them brought into sight: no row that leaves for it is drawn anew first.
+- (void)setRows:(NSArray<MVRow *> *)rows showing:(NSUInteger)at;
 /// Each row whose looks differ from the row it was, by its identity in `was`, drawn anew and its height asked again.
 - (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was;
 /// Update changed rows, moves or insertions and removals. Return NO if the table needs a full reload.
