@@ -1,8 +1,8 @@
-// The rows of the Network pane's list: a request on one line, its mark, its status, its method, its path and how long it
-// took; and one still under way as that. A colour says one thing: red that it failed, amber that it waits or was slowed, purple that a rule did it, and blue a
-// method that writes. The mark's shape says the same without it: a circle is the app's fault, a
-// triangle the server's, a slash one that never arrived, a diamond a rule's doing. And the kind of what came back, in
-// the short name its column gives it.
+// The rows of the Network pane's list: a request on one line, its mark, its status, its method, its path and how long
+// it took; and one still under way as that. A colour says one thing: red that it failed, amber that it waits or was
+// slowed, purple that a rule did it, and blue a method that writes. What its status does not say a mark does, by a
+// shape of its own: a slash is one that never arrived, a diamond a rule's doing. A plain 404 or 500 has none, as its
+// status stands in a chip. And the kind of what came back, in the short name its column gives it.
 #import "Network.h"
 #import "Place.h"
 #import "Window.h"
@@ -135,7 +135,8 @@ NSColor *MVNetworkMethodInk(NSString *_Nullable method) {
   return [@[@"POST", @"PUT", @"PATCH", @"DELETE"] containsObject:method.uppercaseString ?: @""] ? MVAccent() : MVQuietColor();
 }
 
-/// The mark of how a request stands, and its colour: none for the dull majority that went well.
+/// The mark of how a request stands, where its status does not say that, and its colour: none for the dull majority
+/// that went well, nor for one its server refused, whose figure in its chip says so.
 static void mark(MVRow *row, NSDictionary *e) {
   NSInteger status = [e[@"status"] integerValue];
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : nil;
@@ -166,11 +167,7 @@ static void mark(MVRow *row, NSDictionary *e) {
   } else if ([e[@"error"] length]) {
     row.symbol = @"wifi.slash";
     row.tint = MVMarkRed();
-  } else if (status >= 500) {
-    row.symbol = @"exclamationmark.triangle.fill";
-    row.tint = MVMarkRed();
   } else if (status >= 400) {
-    row.symbol = @"exclamationmark.circle.fill";
     row.tint = MVMarkRed();
   } else if (status >= 300) {
     row.symbol = @"arrow.turn.down.right";

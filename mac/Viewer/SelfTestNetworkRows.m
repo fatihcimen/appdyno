@@ -79,12 +79,12 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   NSString * (^line)(MVRow *) = ^(MVRow *row) {
     return [@[row.symbol ?: @"-", row.code ?: @"-", row.method ?: @"-", row.line ?: @"-", row.ends ?: @"-"] componentsJoinedByString:@" "];
   };
-  NSArray<NSString *> *want = @[@"- 200 GET /v1/items 23 ms", @"arrow.turn.down.right 304 GET /assets/hero.png 37.3 s", @"exclamationmark.circle.fill 404 DELETE /v1/coupons/SPRING 12 ms", @"exclamationmark.triangle.fill 500 POST /v1/pay 8 ms", @"wifi.slash - GET /v1/health 8 ms", @"arrow.triangle.turn.up.right.diamond.fill 200 GET /v1/profile 1 ms", @"xmark.diamond.fill - GET /v1/ads/banner \u2014", @"hourglass - GET /v1/feed 1.7 s"];
+  NSArray<NSString *> *want = @[@"- 200 GET /v1/items 23 ms", @"arrow.turn.down.right 304 GET /assets/hero.png 37.3 s", @"- 404 DELETE /v1/coupons/SPRING 12 ms", @"- 500 POST /v1/pay 8 ms", @"wifi.slash - GET /v1/health 8 ms", @"arrow.triangle.turn.up.right.diamond.fill 200 GET /v1/profile 1 ms", @"xmark.diamond.fill - GET /v1/ads/banner \u2014", @"hourglass - GET /v1/feed 1.7 s"];
   NSMutableArray<NSString *> *got = [NSMutableArray array];
   for (MVRow *row in rows) [got addObject:line(row)];
   MVCheck(@"rows: each is one line of a mark, a status, a method, a path and how long it took, in seconds past a second", [got isEqual:want], [got componentsJoinedByString:@" | "]);
   MVCheck(@"rows: what went well has no mark and a quiet status; what did not has its status in the main ink", !rows[0].symbol && !rows[0].strong && !rows[0].tint && !rows[1].tint && rows[2].strong && rows[3].strong, nil);
-  MVCheck(@"rows: one hue for what failed, the app's fault, the server's or the way's, each by a mark of its own shape, and one for a rule's doing", [hue(rows[2].tint) isEqual:hue(MVMarkRed())] && [hue(rows[3].tint) isEqual:hue(rows[2].tint)] && [hue(rows[3].tint) isEqual:hue(rows[4].tint)] && [hue(rows[5].tint) isEqual:hue(MVAgent())] && [hue(rows[6].tint) isEqual:hue(MVAgent())] && ![hue(rows[3].tint) isEqual:hue(rows[6].tint)], [@[hue(rows[2].tint), hue(rows[3].tint), hue(rows[5].tint)] componentsJoinedByString:@" | "]);
+  MVCheck(@"rows: one hue for what failed, the app's fault, the server's or the way's, and one for a rule's doing", [hue(rows[2].tint) isEqual:hue(MVMarkRed())] && [hue(rows[3].tint) isEqual:hue(rows[2].tint)] && [hue(rows[3].tint) isEqual:hue(rows[4].tint)] && [hue(rows[5].tint) isEqual:hue(MVAgent())] && [hue(rows[6].tint) isEqual:hue(MVAgent())] && ![hue(rows[3].tint) isEqual:hue(rows[6].tint)], [@[hue(rows[2].tint), hue(rows[3].tint), hue(rows[5].tint)] componentsJoinedByString:@" | "]);
   MVCheck(@"rows: one a rule failed says only that, with no status of 0, no time, no size and no cut error", [rows[6].detail isEqual:MVWord(@"Failed by a rule")] && !rows[6].bad && rows[4].bad && [rows[4].detail isEqual:@"8 ms · Failed: Could not connect to the server."], [NSString stringWithFormat:@"%@ | %@", rows[6].detail, rows[4].detail]);
   MVCheck(@"rows: a screen reader hears how each stands in words, as its mark is none", [rows[3].says isEqual:@"POST /v1/pay, failed, 500, 8 ms"] && [rows[5].says isEqual:@"GET /v1/profile, 200, 1 ms, 29 B, Mocked"] && [rows[7].says isEqual:@"GET /v1/feed, In flight for 1.7 s"], [@[rows[3].says, rows[5].says, rows[7].says] componentsJoinedByString:@" | "]);
   // what each column shows of a row, as it is drawn
@@ -97,8 +97,13 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   NSString *hero = cells(1), *mocked = cells(5);
   // read after its cells, as the timeline's name says the scale they are drawn at
   NSArray<NSString *> *columns = [list.tableView.tableColumns valueForKey:@"title"];
-  NSImage *mark = ((MVNetworkCell *)[list.tableView viewAtColumn:0 row:3 makeIfNecessary:YES]).mark;
-  MVCheck(@"columns: a request's mark, number, status, method, path to its file's name, host with its port, start, duration and size each stand in a column of their own, its type in one a person asks for", [columns isEqual:named] && [hero isEqual:@"|#2|304|GET|/assets/hero.png|api.test:8443||37.3 s||hidden|"] && [mocked isEqual:@"|#6|200|GET|/v1/profile|pay.test||1 ms|29 B|hidden|"] && mark.size.width > 0, [NSString stringWithFormat:@"%@ ; %@ ; %@", hero, mocked, columns.lastObject]);
+  // a mark says what the status does not: that no answer came, and not again that one was a 500
+  MVNetworkCell * (^led)(NSInteger) = ^(NSInteger row) {
+    return (MVNetworkCell *)[list.tableView viewAtColumn:0 row:row makeIfNecessary:YES];
+  };
+  MVNetworkCell *failed = [list.tableView viewAtColumn:2 row:3 makeIfNecessary:YES];
+  MVCheck(@"rows: a 4xx or 5xx is said by its status in a chip and by no mark beside it, and what has no status by a mark", !led(2).mark && !led(3).mark && failed.chip && [failed.words isEqual:@"500"] && led(4).mark.size.width > 0 && led(6).mark.size.width > 0, [NSString stringWithFormat:@"%@ %@ %d %@", led(2).mark, led(3).mark, failed.chip, led(4).mark]);
+  MVCheck(@"columns: a request's mark, number, status, method, path to its file's name, host with its port, start, duration and size each stand in a column of their own, its type in one a person asks for", [columns isEqual:named] && [hero isEqual:@"|#2|304|GET|/assets/hero.png|api.test:8443||37.3 s||hidden|"] && [mocked isEqual:@"|#6|200|GET|/v1/profile|pay.test||1 ms|29 B|hidden|"], [NSString stringWithFormat:@"%@ ; %@ ; %@", hero, mocked, columns.lastObject]);
   list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
   NSString *byStatus = MVNetworkTitles(pane);
   [pane choose:@"networkByHost"];
