@@ -98,9 +98,7 @@ static NSString *_Nullable queryOf(id _Nullable address) {
 }
 
 NSString *MVNetworkHostOf(MVRow *row) {
-  NSURL *url = urlOf(row);
-  if (!url.host) return [row.entry[@"host"] description] ?: @"";
-  return url.port ? [NSString stringWithFormat:@"%@:%@", url.host, url.port] : url.host;
+  return row.host ?: @"";
 }
 
 NSString *MVNetworkEndpointOf(MVRow *row) {

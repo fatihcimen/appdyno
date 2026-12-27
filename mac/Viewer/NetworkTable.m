@@ -29,8 +29,8 @@ static const double kHostHigh = 26;
   MVNetworkTableView *_table;
   /// The requests told, sorted; and the rows as the table stands, a group's over its requests where grouped.
   NSArray<MVRow *> *_requests, *_shown;
-  /// A request's type as its headers named it, and its host, each by its key and its address.
-  NSMutableDictionary<NSString *, NSString *> *_types, *_hosts;
+  /// A request's type as its headers named it, by its key and its address.
+  NSMutableDictionary<NSString *, NSString *> *_types;
   /// Rows set again choose again what was chosen, which tells no one.
   BOOL _quiet;
   MVNetworkWidths *_widths;
@@ -42,7 +42,6 @@ static const double kHostHigh = 26;
   if ((self = [super initWithFrame:frame])) {
     _requests = _shown = @[];
     _types = [NSMutableDictionary dictionary];
-    _hosts = [NSMutableDictionary dictionary];
     _groups = [MVNetworkGroups new];
     _table = [MVNetworkTableView new];
     // from edge to edge, and with no gap of the system's over a group's row, as its other such style has
@@ -232,7 +231,8 @@ static const double kHostHigh = 26;
   BOOL up = by ? by.ascending : YES;
   // each row's value read once, not at each comparison: a HAR of thousands sorted by host parsed each address 20 times
   NSMutableArray *values = [NSMutableArray arrayWithCapacity:rows.count];
-  for (MVRow *row in rows) [values addObject:MVNetworkSortValue(row, key, _types[MVNetworkTypeKey(row)])];
+  BOOL typed = [key isEqual:@"type"];
+  for (MVRow *row in rows) [values addObject:MVNetworkSortValue(row, key, typed ? _types[MVNetworkTypeKey(row)] : nil)];
   NSMutableArray<NSNumber *> *order = [NSMutableArray arrayWithCapacity:rows.count];
   for (NSUInteger i = 0; i < rows.count; i++) [order addObject:@(i)];
   [order sortWithOptions:NSSortStable
@@ -246,12 +246,6 @@ static const double kHostHigh = 26;
   NSMutableArray<MVRow *> *out = [NSMutableArray arrayWithCapacity:rows.count];
   for (NSNumber *i in order) [out addObject:rows[i.unsignedIntegerValue]];
   return out;
-}
-
-/// A request's host, read from its address once.
-- (NSString *)hostOf:(MVRow *)row {
-  NSString *key = MVNetworkTypeKey(row);
-  return _hosts[key] ?: (_hosts[key] = MVNetworkHostOf(row));
 }
 
 - (NSString *)typeOf:(MVRow *)row {

@@ -240,8 +240,9 @@ NSColor *MVMarkAmber(void);
 @property(nonatomic, copy, nullable) NSString *button;
 /// In a sidebar its button stands only where the pointer is or the row is chosen, so that its title has the room.
 @property(nonatomic) BOOL buttonWhenPointed;
-/// What it was made of, for a table that sets its parts out in columns.
+/// What it was made of, for a table that sets its parts out in columns; and a request's host, read as its row is made.
 @property(nonatomic, nullable) NSDictionary *entry;
+@property(nonatomic, copy, nullable) NSString *host;
 + (instancetype)headerNamed:(NSString *)title;
 @end
 
