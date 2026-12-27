@@ -87,6 +87,10 @@ describe('what a device suite left of its device', () => {
     expect(changed(state(), state({ accessibility_enabled: '0' }))).toEqual([]);
     // with no service on, the system says 1 for as long as an agent's own reading is connected
     expect(changed(state(), state({ accessibility_enabled: '1' }))).toEqual([]);
+    // a phone whose list of services was once written has it empty, which is none on as well
+    const none = { enabled_accessibility_services: '' };
+    expect(changed(state(none), state({ ...none, accessibility_enabled: '1' }))).toEqual([]);
+    expect(changed(state(), state(none))).toEqual([]);
     const service = { enabled_accessibility_services: 'a.reader/.Service' };
     expect(changed(state(service), state({ ...service, accessibility_enabled: '1' }))).toHaveLength(
       1,
