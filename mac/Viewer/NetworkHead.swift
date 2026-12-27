@@ -6,7 +6,7 @@
 // buttons are their marks alone.
 import AppKit
 
-private let apart = 6.0, chipSide = 8.0, chipHigh = 22.0, wordsFrom = 480.0, lowCard = 360.0
+private let apart = 6.0, chipSide = 8.0, chipHigh = 22.0, lowCard = 360.0
 /// The least a low card leaves how the request ended, beside the deeds on its line: two lines of its words.
 private let endsLeast = 110.0
 /// How large a request's name is, and in a low card; how far it stands under how the request ended; and the most of a
@@ -251,9 +251,8 @@ final class ChipGround: NSView {
 
   /// Each part where it stands at a width, and how high they are together.
   @nonobjc private final func place(_ width: CGFloat) -> (high: CGFloat, parts: [Placed]) {
-    let scale = MVPaneTextScale(), wide = max(width, 1), whole = deeds.wholeWidth
-    let isTight = isLow && wide - whole - 2 * apart < endsLeast * scale
-    deeds.isBrief = width < wordsFrom || whole > width || isTight
+    let scale = MVPaneTextScale(), wide = max(width, 1)
+    deeds.fit(isLow ? wide - 2 * apart - endsLeast * scale : wide, isWhole: isLow)
     let does = deeds.intrinsicContentSize, line = max(chipHigh * scale, isLow ? does.height : 0)
     var (down, parts) = placeEnds(in: isLow ? max(wide - does.width - 2 * apart, 1) : wide, line: line)
     if isLow { parts.append((deeds, NSRect(x: wide - does.width, y: 0, width: does.width, height: does.height))) }

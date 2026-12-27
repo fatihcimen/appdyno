@@ -94,13 +94,22 @@ final class PointerOver: NSResponder {
   func leave() { isOver = false }
 }
 
-final class DeedButton: MVBarButton, MVShowsWords {
-  fileprivate lazy var pointer = PointerOver(self)
+/// One of the row: its mark, with its words where there is room for them.
+private protocol DeedPart {
+  var pointer: PointerOver { get }
+  var isBrief: Bool { get nonmutating set }
+  func wide(_ worded: Bool) -> CGFloat
+}
+
+private typealias Deed = NSButton & DeedPart
+
+final class DeedButton: MVBarButton, MVShowsWords, DeedPart {
+  fileprivate(set) lazy var pointer = PointerOver(self)
   var symbol = ""
-  var isBrief = false
+  var isBrief = true
 
   private var look: DeedLook { DeedLook(symbol: symbol, words: shownWords) }
-  var wholeWidth: CGFloat { DeedLook(symbol: symbol, words: title).size.width }
+  func wide(_ worded: Bool) -> CGFloat { DeedLook(symbol: symbol, words: worded ? title : "").size.width }
   var shownWords: String { isBrief ? "" : title }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
@@ -110,9 +119,9 @@ final class DeedButton: MVBarButton, MVShowsWords {
 }
 
 /// A menu of deeds, each by its name and key, under a mark and a word.
-final class DeedMenu: NSPopUpButton, MVShowsWords {
-  fileprivate lazy var pointer = PointerOver(self)
-  var isBrief = false
+final class DeedMenu: NSPopUpButton, MVShowsWords, DeedPart {
+  fileprivate(set) lazy var pointer = PointerOver(self)
+  var isBrief = true
   private var symbol = ""
 
   func open(_ menu: NSMenu, _ name: String, words: String, symbol: String) {
@@ -127,7 +136,7 @@ final class DeedMenu: NSPopUpButton, MVShowsWords {
   private var look: DeedLook { whole(shownWords) }
   private var words: String { itemArray.first?.title ?? "" }
   private func whole(_ words: String) -> DeedLook { DeedLook(symbol: symbol, words: words, tail: "chevron.down") }
-  var wholeWidth: CGFloat { whole(words).size.width }
+  func wide(_ worded: Bool) -> CGFloat { whole(worded ? words : "").size.width }
   var shownWords: String { isBrief ? "" : words }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
@@ -163,14 +172,26 @@ final class DeedRow: NSView {
   @available(*, unavailable)
   required init?(coder _: NSCoder) { nil }
 
-  /// Marks alone, where the card has no room for the words.
-  var isBrief = false {
+  /// How many show their words, from the first: the others are their marks alone.
+  private var worded = 0 {
     didSet {
-      if isBrief == oldValue { return }
-      for button in buttons { button.isBrief = isBrief }
-      for menu in [copies, more] { menu.isBrief = isBrief }
+      if worded == oldValue { return }
+      for (at, part) in all.enumerated() { part.isBrief = at >= worded }
       take()
     }
+  }
+
+  /// The words there is room for, lost from the last deed on; or, where they would stand beside others, all or none.
+  func fit(_ room: CGFloat, isWhole: Bool) {
+    let sizes = all.map { ($0.wide(true), $0.wide(false)) }
+    let marks = sizes.reduce(between * Double(sizes.count - 1)) { $0 + $1.1 }
+    var wide = marks, count = 0
+    for size in sizes {
+      wide += size.0 - size.1
+      if wide > room { break }
+      count += 1
+    }
+    worded = isWhole && count < sizes.count ? 0 : count
   }
 
   /// The request is pinned: its button says so, and what a press does now is under the pointer.
@@ -205,17 +226,12 @@ final class DeedRow: NSView {
     }
   }
 
-  private var all: [NSButton] { buttons + [copies, more] }
+  private var all: [Deed] { buttons + [copies, more] }
 
   /// Hidden under the pointer, a button hears of no exit.
   override func viewDidHide() {
     super.viewDidHide()
-    for pointer in buttons.map(\.pointer) + [copies.pointer, more.pointer] { pointer.leave() }
-  }
-
-  /// How wide it is with its words, whether they show or not.
-  var wholeWidth: CGFloat {
-    buttons.reduce(copies.wholeWidth + more.wholeWidth) { $0 + $1.wholeWidth } + between * Double(all.count - 1)
+    for part in all { part.pointer.leave() }
   }
 
   override var intrinsicContentSize: NSSize {

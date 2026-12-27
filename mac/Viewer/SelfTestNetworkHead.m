@@ -132,8 +132,23 @@ static void checkDeeds(void) {
     [head layoutSubtreeIfNeeded];
     return [[(NSArray *)all valueForKey:@"shownWords"] componentsJoinedByString:@" "];
   };
-  NSString *wide = words(480), *narrow = words(479);
-  MVCheck(@"head: Repeat, Mock, Pin, Copy and More have their words from 480 points, and are their marks alone under it, each with its name", [wide isEqual:@"Repeat Mock… Pin Copy More"] && [narrow isEqual:@"    "] && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ %@", wide, narrow, repeat.toolTip, mock.toolTip]);
+  NSArray<NSString *> *names = @[@"Repeat", @"Mock…", @"Pin", @"Copy", @"More"];
+  // from the width that has them all, each a point narrower: what goes is the last word there is, and only for room
+  NSString *wide = words(600), *off = nil;
+  NSUInteger most = names.count;
+  double all5 = 0;
+  NSMutableIndexSet *seen = [NSMutableIndexSet indexSet];
+  for (CGFloat at = 600; at >= 200 && !off; at -= 4) {
+    NSArray<NSString *> *said = [words(at) componentsSeparatedByString:@" "];
+    NSUInteger shown = [said indexOfObject:@""];
+    if (shown == NSNotFound) shown = said.count;
+    [seen addIndex:shown];
+    if (shown == names.count) all5 = at;
+    BOOL first = [[said subarrayWithRange:NSMakeRange(0, shown)] isEqual:[names subarrayWithRange:NSMakeRange(0, shown)]];
+    if (!first || shown > most || NSMaxX(all.lastObject.frame) > at) off = [NSString stringWithFormat:@"at %.0f: %@, to %.0f", at, said, NSMaxX(all.lastObject.frame)];
+    most = shown;
+  }
+  MVCheck(@"head: Repeat, Mock, Pin, Copy and More have the words there is room for, and lose them from the last, each with its name", [wide isEqual:[names componentsJoinedByString:@" "]] && !off && seen.count == names.count + 1 && all5 <= 440 && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ | all of them from %.0f | %@ %@", wide, off, seen, all5, repeat.toolTip, mock.toolTip]);
   [repeat performClick:nil];
   head.whyOff = ^NSString *(NSString *name) {
     return [name isEqual:@"networkMockFrom"] ? @"Requires an active capture" : nil;
