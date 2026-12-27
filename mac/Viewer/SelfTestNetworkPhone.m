@@ -157,7 +157,7 @@ static void checkCode(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
 }
 
 /// Each step ticked as the phone is seen to have done it, and the list as the last one is.
-static void checkPaired(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+static void checkPaired(MVNetworkPane *pane) {
   MVPhonePage *page = [pane valueForKey:@"_phone"];
   [pane show:onWith(nil, @"192.0.2.30")];
   MVCheck(@"phone: paired with no request of it yet, the step it lacks is the proxy", [page.steps isEqual:(@[@"now", @"done", @"later", @"later"])] && [page.said containsString:@"None of its requests came yet"], page.said);
@@ -271,7 +271,7 @@ void MVSweepNetworkPhone(MVNetworkPane *pane) {
 void MVCheckNetworkPhone(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkOff(pane, sent);
   checkCode(pane, sent);
-  checkPaired(pane, sent);
+  checkPaired(pane);
   checkTurnedOff(pane, sent);
   [pane show:onWith(kUrl, nil)];
   checkWords(pane);
