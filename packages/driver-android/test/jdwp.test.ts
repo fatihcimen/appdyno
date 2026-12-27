@@ -8,6 +8,11 @@ import { Jdwp } from '../src/jdwp.js';
 import { callSignal, inCall } from '@appdyno/core';
 import { injectProbe, loadProbe, startProbed } from '../src/net-probe.js';
 
+/** The probe's classes stood in for, so that a clean clone, which has none built, runs these too. */
+const DEX = join(mkdtempSync(join(tmpdir(), 'appdyno-dex-')), 'netprobe.dex');
+writeFileSync(DEX, 'dex\n035');
+vi.mock('@appdyno/core', async (real) => ({ ...(await real<object>()), inPackage: () => DEX }));
+
 const HANDSHAKE = 'JDWP-Handshake';
 const THREAD = 0x77n;
 
