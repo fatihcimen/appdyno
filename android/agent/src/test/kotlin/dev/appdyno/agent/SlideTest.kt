@@ -129,14 +129,41 @@ class SlideTest {
         assertFalse(Slide.short(rect(0, 0, 1080, 2400), rect(0, 0, 1080, 2400), keyboard = false))
     }
 
+    private fun box(l: Int, t: Int, r: Int, b: Int) = Rect().apply {
+        left = l
+        top = t
+        right = r
+        bottom = b
+    }
+
     @Test
-    fun aNodeIsPushedOffOnlyWhenWhollyPastTheDisplay() {
-        // the window 107 px left of its place: its first 107 px are past the edge
-        assertTrue(Slide.pushedOff(0, 0, 100, 50, -107, 0, d))
-        assertFalse(Slide.pushedOff(0, 0, 200, 50, -107, 0, d))
-        assertFalse(Slide.pushedOff(300, 0, 400, 50, -107, 0, d))
+    fun aNodeIsCutOffOnlyWhenWhollyPastTheRegionTheSystemTellsOfItsWindow() {
+        // the window 107 px left of its place, its region cut to the display: its first 107 px are past it
+        val left = box(0, 0, 973, 2400)
+        assertTrue(Slide.cutOff(-107, 0, -7, 50, left))
+        assertFalse(Slide.cutOff(-107, 0, 93, 50, left))
+        assertFalse(Slide.cutOff(193, 0, 293, 50, left))
         // coming in from the right, 80 px short of its place
-        assertTrue(Slide.pushedOff(1000, 0, 1080, 50, 80, 0, d))
-        assertFalse(Slide.pushedOff(900, 0, 1080, 50, 80, 0, d))
+        val right = box(80, 0, 1080, 2400)
+        assertTrue(Slide.cutOff(1080, 0, 1160, 50, right))
+        assertFalse(Slide.cutOff(980, 0, 1160, 50, right))
+        // a whole width beside the display, as a phone's first read of a screen has it, and the region with it: what does
+        // not show there is what the app does not show
+        assertFalse(Slide.cutOff(768, 144, 1175, 193, box(720, 0, 1440, 1600)))
+    }
+
+    @Test
+    fun whatASlideCutOffShowsAtRestUnlessWhatHoldsItDoesNot() {
+        val right = box(188, 0, 1080, 2400)
+        fun node(parent: Int, l: Int, r: Int, shows: Boolean) = CNode(parent, 0, "", null, null, null, null, l, 100, r, 200, if (shows) Flags.VISIBLE else 0)
+        val nodes = listOf(
+            node(-1, 0, 1080, shows = true),
+            // a drawer at the far edge, faded out, and its row; a list and its row's last button
+            node(0, 500, 1080, shows = false),
+            node(1, 900, 1080, shows = false),
+            node(0, 0, 1080, shows = true),
+            node(3, 900, 1080, shows = false),
+        )
+        assertEquals(listOf(4), nodes.indices.filter { Slide.showsAtRest(nodes, it, 188, 0, right) })
     }
 }

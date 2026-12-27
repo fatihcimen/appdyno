@@ -27,6 +27,8 @@ class CWindow(
     /** Its root's box on the screen, and in the window (API 34; empty before): at rest, a window that fills has them alike. */
     val rootScreen: Rect = Rect(),
     val rootWindow: Rect = Rect(),
+    /** The box of its region as the platform told it, on its way too: what lies wholly out of it comes as not shown. */
+    val region: Rect = bounds,
 ) {
     /** How far from its resting place it is: as reported, then as the walk finds it (a node's place on the screen against its place in the window). */
     var offsetX = 0
@@ -144,8 +146,21 @@ object Slide {
     fun hasScreen(type: Int, left: Int, top: Int, right: Int, bottom: Int, d: DisplayInfo) = type == AccessibilityWindowInfo.TYPE_APPLICATION ||
         (type == AccessibilityWindowInfo.TYPE_SYSTEM && !strip(left, top, right, bottom, d))
 
-    /** A node at this place in a window `dx`, `dy` off its own: wholly past the display, so its visibility cannot be known now. */
-    fun pushedOff(left: Int, top: Int, right: Int, bottom: Int, dx: Int, dy: Int, d: DisplayInfo) = right + dx <= 0 || bottom + dy <= 0 || left + dx >= d.width || top + dy >= d.height
+    /**
+     * A box on the screen wholly out of its window's region: the platform says it does not show, whatever the app says. The
+     * region is not always cut to the display: a Xiaomi's, a whole width beside it, held every node, each with the app's word.
+     */
+    fun cutOff(left: Int, top: Int, right: Int, bottom: Int, region: Rect) = right <= region.left || bottom <= region.top || left >= region.right || top >= region.bottom
+
+    /**
+     * Whether node `i`, at its resting place `dx`, `dy` from where it is now and said not to show, will: the slide cut it
+     * off, and what holds it shows. What the app keeps invisible holds nothing that shows, a drawer faded out for one.
+     */
+    fun showsAtRest(nodes: List<CNode>, i: Int, dx: Int, dy: Int, region: Rect): Boolean {
+        val n = nodes[i]
+        val held = n.parent < 0 || nodes[n.parent].flags and Flags.VISIBLE != 0
+        return held && n.flags and Flags.VISIBLE == 0 && cutOff(n.left + dx, n.top + dy, n.right + dx, n.bottom + dy, region)
+    }
 
     fun outside(left: Int, top: Int, right: Int, bottom: Int, d: DisplayInfo) = left < 0 || top < 0 || right > d.width || bottom > d.height
 
@@ -230,7 +245,7 @@ class TreeCapture(private val automation: Automation) {
             val fills = Slide.fills(w.type, inIt.width(), inIt.height(), display)
             val onScreen = Rect().also { root.getBoundsInScreen(it) }
             val scaled = Slide.scaled(onScreen.width(), onScreen.height(), inIt.width(), inIt.height())
-            val window = CWindow(w.id, w.type, root.packageName?.toString(), w.layer, if (fills) Rect(0, 0, display.width, display.height) else b, w.isActive, w.isFocused, fills, scaled, onScreen, inIt)
+            val window = CWindow(w.id, w.type, root.packageName?.toString(), w.layer, if (fills) Rect(0, 0, display.width, display.height) else b, w.isActive, w.isFocused, fills, scaled, onScreen, inIt, b)
             if (fills) {
                 window.offsetX = b.left
                 window.offsetY = b.top
@@ -268,7 +283,7 @@ class TreeCapture(private val automation: Automation) {
             },
             { children(it, prefetch, failedReads) },
         )
-        val unplaced = toRest(windows, nodes, display, inWindow)
+        val unplaced = toRest(windows, nodes, inWindow)
         return Capture(windows, nodes, left > 0 || failedReads.get() > 0, SystemClock.uptimeMillis() - start, display, unplaced, tagged, left)
     }
 
@@ -301,7 +316,7 @@ class TreeCapture(private val automation: Automation) {
      * by index; null: their window does not fill the display), and the visibility the rest will give. How many visible
      * nodes have no such place (virtual ones: Compose, a web view).
      */
-    private fun toRest(windows: List<CWindow>, nodes: List<CNode>, d: DisplayInfo, inWindow: List<Rect?>): Int {
+    private fun toRest(windows: List<CWindow>, nodes: List<CNode>, inWindow: List<Rect?>): Int {
         // a keyboard panning the window moves it up with no transition running
         if (windows.any { it.type == TYPE_IME }) for (w in windows) if (w.offsetX == 0) w.offsetY = 0
         if (windows.none { it.sliding }) return 0
@@ -325,7 +340,7 @@ class TreeCapture(private val automation: Automation) {
                 // under a window above (the status bar's background) it will not be visible
                 visible && windows.drop(n.window + 1).any { it.bounds.contains(n.left, n.top, n.right, n.bottom) } -> n.flags and Flags.VISIBLE.inv()
 
-                !visible && !empty && Slide.pushedOff(n.left, n.top, n.right, n.bottom, w.offsetX, w.offsetY, d) -> n.flags or Flags.VISIBLE
+                !empty && Slide.showsAtRest(nodes, i, w.offsetX, w.offsetY, w.region) -> n.flags or Flags.VISIBLE
 
                 else -> n.flags
             }
