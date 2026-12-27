@@ -80,11 +80,11 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
   p.h2.serve(client, `https://${url.host}`, leaf, {
     opened: (secure) =>
       secure.once('close', () => {
-        if (!p.asked.has(secure)) unopened(p, url, PINNED);
+        if (!p.hasAsked(secure)) unopened(p, url, PINNED);
       }),
     failed: (e) => {
       const refused = REFUSED_CERT.test(String(e.code));
-      if (refused) p.passing.add(url.host);
+      if (refused) p.passing.refused(url.host);
       unopened(p, url, refused ? NOT_TRUSTED : `TLS: ${e.message}`);
     },
   });

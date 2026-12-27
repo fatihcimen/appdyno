@@ -22,6 +22,7 @@ import { exchange } from './exchange.js';
 import { H2 } from './h2.js';
 import { HOLD_MS, streamOf } from './wire.js';
 import { Link } from './link.js';
+import { Passing } from './passing.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom, serverName } from './reach.js';
 import { RuleBook } from './rules.js';
 import { caProfile, macName, PROFILE_TYPE } from './profile.js';
@@ -60,6 +61,8 @@ export type ProxyOptions = {
    * there is given here as the phone installs it, and the proxy sends nothing to it.
    */
   gate?: { address: string; port: number } | undefined;
+  /** How long a host a paired iPhone refused the certificate for waits, at first, to be tried again. */
+  trustWaitMs?: number | undefined;
 };
 
 /** Where the proxy gives its CA's certificate, to a person's browser on a device: Safari on an iPhone installs it as a profile. */
@@ -71,14 +74,13 @@ export type RunningProxy = { port: number; ca: SessionCa; closed: Promise<void>;
 export class ProxyState {
   readonly link = new Link();
   readonly h2 = new H2(this);
-  /** Hosts whose app took no certificate of the capture's: their connections pass through. */
-  readonly passing = new Set<string>();
+  readonly passing: Passing;
   /** The plain socket under an ended TLS, which a reset is made on. */
   readonly raw = new WeakMap<Socket, Socket>();
   /** Where a tunnel's requests go: what their paths are of. */
   readonly origins = new WeakMap<Socket, string>();
   /** The sockets a request or an upgrade came on. */
-  readonly asked = new WeakSet<Socket>();
+  private readonly asked = new WeakSet<Socket>();
   readonly sockets = new Set<Socket>();
   readonly holdMs: number;
   private readonly uses = new Map<string, number>();
@@ -95,6 +97,7 @@ export class ProxyState {
     private readonly o: ProxyOptions,
   ) {
     this.holdMs = o.holdMs ?? HOLD_MS;
+    this.passing = new Passing(!o.gate, o.trustWaitMs);
     this.count = o.numbersFrom ?? 0;
     this.lookup = o.lookup ?? guardedLookup();
     this.agents = {
@@ -104,6 +107,14 @@ export class ProxyState {
   }
 
   next = () => ++this.count;
+
+  /** A request or an upgrade came on that socket: inside a TLS connection ended here, its app took the certificate. */
+  asks(socket: Socket) {
+    this.asked.add(socket);
+    if (this.raw.has(socket)) this.passing.taken();
+  }
+
+  hasAsked = (socket: Socket) => this.asked.has(socket);
 
   book(c: NetworkControl) {
     let b = this.books.get(c);
@@ -284,7 +295,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   http.on('clientError', (_, s: Socket) => s.destroy());
   // what goes wrong with one request or connection ends it alone: the server the proxy runs in goes on
   http.on('request', (req, res) => {
-    p.asked.add(req.socket);
+    p.asks(req.socket);
     const url = urlOf(p, req);
     if (asksCa(req, url, p.port, o))
       res
@@ -310,7 +321,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
       void tunnel(p, req, s, head).catch(() => s.destroy()),
   );
   http.on('upgrade', (req: IncomingMessage, s: Socket, head: Buffer) => {
-    p.asked.add(s);
+    p.asks(s);
     void upgrade(p, req, s, head, urlOf(p, req)).catch(() => s.destroy());
   });
   p.port = await listeningAt(http, o.port, '127.0.0.1');

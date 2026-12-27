@@ -151,7 +151,7 @@ export class H2 {
         stream.close(constants.NGHTTP2_REFUSED_STREAM);
         return;
       }
-      p.asked.add(secure);
+      p.asks(secure);
       // Node's compatibility API gives an HTTP/2 stream as the request and the answer HTTP/1.1 has
       const asked = req as unknown as IncomingMessage;
       exchange(p, asked, res as unknown as ServerResponse, url, secure).catch(() =>
