@@ -384,6 +384,10 @@ describe('gestures, keys, clipboard', () => {
     );
     d.running = false;
     expect((await call('launch_app')).done).toBe('started dev.app');
+    // a process a job started in the background, the app's screens closed: no screen to come back to
+    d.running = true;
+    Object.assign(d, { hasScreen: () => Promise.resolve(false) });
+    expect((await call('launch_app')).done).toBe('started dev.app');
   });
 
   it('warns that the app is not in front only when it left by itself', async () => {

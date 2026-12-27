@@ -162,6 +162,21 @@ describe('launching an app', () => {
     expect(await device('4242\n:appdyno-end:\n').d.appRunning('a.b')).toBe(true);
   });
 
+  it('says whether an app has a screen to come back to, by the tasks the system lists', async () => {
+    const task = (n: number, name: string) =>
+      `RootTask id=${n} bounds=[0,0][720,1600] displayId=0 userId=0\n  taskId=${n}: ${name} bounds=[0,0][720,1600] userId=0 visible=false\n`;
+    const listed = `${task(7, 'a.b/a.b.Main')}${task(8, 'a.bc/a.bc.Main')}`;
+    const { d, ran } = device(listed);
+    expect([await d.hasScreen('a.b'), await d.hasScreen('a.c'), await d.hasScreen('a')]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(ran[0]).toBe('am stack list 2>&1');
+    // a system that lists none leaves it unknown, and the process alone tells
+    await expect(device('Unknown command: list\n').d.hasScreen('a.b')).rejects.toThrow();
+  });
+
   it('takes an answer that a connection ended cleanly in the middle of for a device gone, not for no process', async () => {
     // adb's server ends a client's connection with no error when the device's transport goes
     const cut = device('');

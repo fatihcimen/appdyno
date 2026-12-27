@@ -1,5 +1,5 @@
 import { DeviceError } from '@appdyno/protocol';
-import { assertPkg, shq } from './adb.js';
+import { assertPkg, shq, type Adb } from './adb.js';
 
 const LAUNCHER = '-a android.intent.action.MAIN -c android.intent.category.LAUNCHER';
 
@@ -36,3 +36,18 @@ export async function launcherOf(sh: (command: string) => Promise<string>, pkg: 
  */
 export const launcherArg = async (sh: (command: string) => Promise<string>, pkg: string) =>
   `${LAUNCHER} -n ${shq(await launcherOf(sh, pkg))}`;
+
+/**
+ * Whether the system keeps a task of the app, which a launch brings back: an app closed from the recent apps has none,
+ * and a job of its own may have started its process again since. Unknown where the system lists no task.
+ */
+export async function hasTask(
+  adb: Pick<Adb, 'exec'>,
+  serial: string,
+  app: string,
+): Promise<boolean> {
+  const said = await adb.exec(serial, 'am stack list 2>&1');
+  const tasks = [...said.matchAll(/^\s*taskId=\d+: ([^/\s]+)/gm)].map((m) => m[1]);
+  if (!tasks.length) throw new DeviceError('UNSUPPORTED', 'the system listed no tasks');
+  return tasks.includes(app);
+}
