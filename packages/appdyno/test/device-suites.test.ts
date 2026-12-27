@@ -598,6 +598,7 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
   });
 
   it("runs a release's sweep as ci.sh sets it, a second simulator named for hub-switch", () => {
+    const UNSIGNED = "an iPhone's sweep needs APPDYNO_IOS_TEAM or APPDYNO_IOS_PROFILE";
     const SECOND = '00000000-0000-4000-8000-000000000002';
     const PATH = `${toolsOf({ xcrun: `echo "    iPhone 17 (${SECOND}) (Shutdown)"` })}:${BARE.PATH}`;
     const ran = (variable: string, extra: Record<string, string> = {}) =>
@@ -623,8 +624,13 @@ describe('what ci.sh asks of this Mac before a sweep', () => {
     expect(gone.stderr).toBe(
       `no simulator ${SECOND.replace(/2$/, '3')} on this Mac, which APPDYNO_IOS_UDID_2 names\n`,
     );
-    // an iPhone signs with the caller's team and installs the caller's fixture
-    expect(ran(`APPDYNO_IPHONE_UDID ${IPHONE}`, { APPDYNO_IOS_TEAM: 'T' }).status).toBe(0);
+    // an iPhone signs with the caller's team and installs the caller's fixture: with either missing, suites run less
+    const phone = (given: Record<string, string>) => ran(`APPDYNO_IPHONE_UDID ${IPHONE}`, given);
+    const app = { APPDYNO_IPHONE_FIXTURE_APP: '/none' };
+    expect(phone({ ...app, APPDYNO_IOS_TEAM: 'T' }).status).toBe(0);
+    expect(phone({ ...app, APPDYNO_IOS_PROFILE: '/p' }).status).toBe(0);
+    expect([phone(app).status, phone(app).stderr.split(':')[0]]).toEqual([2, UNSIGNED]);
+    expect(phone({ APPDYNO_IOS_TEAM: 'T' }).stderr).toContain('needs APPDYNO_IPHONE_FIXTURE_APP');
     const text = readFileSync(join(root, 'scripts/ci.sh'), 'utf8');
     const asked = text.indexOf('\n    release_env $variable $all_on || exit 2\n');
     expect(asked).toBeGreaterThan(text.indexOf('release-evidence.mjs ready || exit 2'));

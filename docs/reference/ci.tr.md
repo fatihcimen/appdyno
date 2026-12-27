@@ -106,7 +106,7 @@ Hiçbir cihaz suite'i kendiliğinden çalışmaz: her biri bir değişkene bağl
 
 - GitHub simulator smoke'unu çalıştırır: `ios`, `keys`, `views.simulator` ve `flows-ci` suite'lerinden 20 durum. Linux'ta birim testlerini ve Android smoke'unu çalıştırır. Başka cihaz suite'i orada çalışmaz, bozulmaları yalnızca bir Mac'te görülür.
 - `--iphone`, `APPDYNO_IPHONE_FIXTURE_APP` ister ve onsuz başlamaz. `--all-on` önce o uygulamayı kurar.
-- iOS 27'de runner hazır olmalıdır, bir imzalama değişkeniyle ya da bir kez `appdyno ios build` ile. İkisi de yoksa telefon, üzerine hiçbir şey kurulmadan kullanılır.
+- iOS 27'de imzayı `APPDYNO_IOS_TEAM` ya da `APPDYNO_IOS_PROFILE` ile verin. Durum klasörü kendine ait olan bir takım, `appdyno ios build` ile imzalanan runner'ı görmez ve telefonu, üzerine hiçbir şey kurmadan kullanır. Bir sürümün iPhone'daki testleri, bu ikisinden biri ve fixture verilmeden başlamaz.
 
 `--all-on` cihazın türünü kendisine verilen kimlikten alır ve ondan başka hiçbir şey istemez. Sahibi olduğunuz bir cihaza ulaşabilenleri çalıştırır, bu yüzden ona yalnızca kendi cihazınızı verin: suite'leri fixture'ı kurar, çökertir ve sıfırlar, bazıları da ayarları değiştirip geri koyar.
 
