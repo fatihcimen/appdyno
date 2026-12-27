@@ -365,12 +365,24 @@ static void checkHelp(MVHub *hub) {
   MVCheck(@"help: command-? opens it", [item.keyEquivalent isEqual:@"?"] && item.action == @selector(openHelp:), nil);
 }
 
+/// The label in sight whose words are `words`.
+static NSTextField *_Nullable labelSaying(NSView *view, NSString *words) {
+  if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:words]) return (NSTextField *)view;
+  for (NSView *part in view.subviews) {
+    NSTextField *found = part.hidden ? nil : labelSaying(part, words);
+    if (found) return found;
+  }
+  return nil;
+}
+
 static void checkSidebar(MVHub *hub) {
   NSSplitViewItem *inspector = ((MVRoomView *)hub.room).slot.item;
   NSDictionary *off = @{@"id": @"s", @"serial": @"s", @"kind": @"simulator", @"state": @"stopped", @"name": @"A Simulator"};
-  NSDictionary *up = @{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"Another Simulator"};
+  NSDictionary *up = @{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"Another Simulator (iOS 27.2)", @"model": @"iPhone 17 Pro"};
   [hub show:@{@"devices": @[off, up]}];
   MVPump(0.3);
+  NSTextField *line = labelSaying([hub valueForKey:@"_list"], [MVWord(@"Running") stringByAppendingString:@" · iOS 27.2 · iPhone 17 Pro"]);
+  MVCheck(@"sidebar: how a simulator stands, its system and its model are read whole as the window opens", line && NSWidth(line.frame) + 0.5 >= line.intrinsicContentSize.width, [NSString stringWithFormat:@"%.1f of %.1f in a window of %.0f", NSWidth(line.frame), line.intrinsicContentSize.width, NSWidth([[hub valueForKey:@"_window"] frame])]);
   MVCheck(@"sidebar: a list changing behind a place leaves it standing", hub.placeShown != nil && hub.chosen == nil, nil);
   MVChooseHubRowForSetUp(hub, @"Another Simulator");
   MVPump(0.3);

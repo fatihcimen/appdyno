@@ -13,6 +13,8 @@ static const double kInspectorFrom = 1100, kSidebarFrom = 860;
 static const double kContentLeast = 520;
 static const double kWordsWide = 320;
 static const double kSidebar = 260;
+/// How wide it opens: "Çalışıyor · iOS 27.2 · iPhone 17 Pro" is read whole beneath a name.
+static const double kSidebarOpens = 272;
 /// The kinds a person folded in the sidebar.
 static NSString *const kFoldsKept = @"foldedKinds";
 
@@ -60,7 +62,7 @@ static NSString *stateWords(NSDictionary *device) {
 /// the window's size first, so that it is laid out once, as the window comes in.
 - (NSSplitViewController *)makeParts {
   NSViewController *side = [NSViewController new];
-  side.view = [NSView new];
+  side.view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kSidebarOpens, kOpens.height)];
   NSViewController *main = [NSViewController new];
   main.view = [self roomView];
   MVInspectorSlot *slot = [MVInspectorSlot new];
