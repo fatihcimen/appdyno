@@ -259,14 +259,25 @@ export class PhoneLogs {
   private askAll(stream: PhoneStreamModule, bundle: string) {
     const log = this.logOf(bundle);
     clearTimeout(log.all);
-    log.all = setTimeout(() => {
-      delete log.all;
-      const { followed } = log;
-      if (followed?.all && !followed.ended)
-        void this.follow(stream, bundle, followed.pid).catch(() => undefined);
-    }, FINE_MS);
+    log.all = setTimeout(() => void this.askUsual(stream, bundle, log), FINE_MS);
     // it holds up no process that is done
     log.all.unref();
+  }
+
+  /** The app's info and debug lines are asked for no more. */
+  private async askUsual(stream: PhoneStreamModule, bundle: string, log: AppLog) {
+    clearTimeout(log.all);
+    delete log.all;
+    const { followed } = log;
+    if (followed?.all && !followed.ended)
+      await this.follow(stream, bundle, followed.pid).catch(() => undefined);
+  }
+
+  /** Lets go of every app's info and debug lines now, as a flow begins: what it waits for and times is the app's own pace. */
+  async usual() {
+    const deep = [...this.apps].filter(([, log]) => log.all);
+    const stream = deep.length ? await this.load().catch(() => undefined) : undefined;
+    if (stream) await Promise.all(deep.map(([app, log]) => this.askUsual(stream, app, log)));
   }
 
   /** Follows the process, unless it is followed now with the lines that are asked for; true: a follow began. */

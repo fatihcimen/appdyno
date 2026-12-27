@@ -246,6 +246,20 @@ describe("reading an iPhone's app log", () => {
       expect((await readAt(p, 'info')).lines.at(-2)).toContain('without info and debug lines');
     });
 
+    it('goes back at once where a flow asks for it, and no more by itself', async () => {
+      const p = phone();
+      await p.logs.launch(APP);
+      await p.logs.usual();
+      expect(p.follows).toHaveLength(1);
+      await readAt(p, 'debug');
+      await p.logs.usual();
+      expect(p.follows.map((f) => f.all)).toEqual([false, true, false]);
+      expect(p.follows[1]?.stop).toHaveBeenCalledOnce();
+      expect((await readAt(p, 'info')).fine).toBe(false);
+      await vi.advanceTimersByTimeAsync(150_000);
+      expect(p.follows).toHaveLength(3);
+    });
+
     it('lets go of a follow that begins after another took its place, or after all were let go', async () => {
       const p = phone();
       const { hold, begin } = p.slow();

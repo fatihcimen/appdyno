@@ -274,6 +274,7 @@ export class IosPhoneDevice extends IosDevice {
   /** The app's log as this session followed it, dropped as the session ends. */
   private readonly logKept: PhoneLogs;
 
+  usualLog = () => this.logKept.usual();
   override close(forGood = false) {
     this.events.close();
     this.logKept.close();

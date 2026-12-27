@@ -24,7 +24,7 @@ With no `since` it reads from when the last action began, so what a tap set off 
 
 On an iPhone nothing from before the log was followed can be read. To have an app's first lines, launch it with `launch_app`.
 
-Its info and debug lines are not followed there at first, as an app that is followed for them runs several times slower. Read with `--level debug` to have them, from then on: the app is slow until two minutes after the last such read, and the answer says so. Lines of the default level, `NSLog`'s, errors and faults are always there.
+Its info and debug lines are not followed there at first, as an app that is followed for them runs several times slower. Read with `--level debug` to have them, from then on: the app is slow until a flow runs or two minutes after the last such read, and the answer says so. Lines of the default level, `NSLog`'s, errors and faults are always there.
 
 ### How lines are shown
 
