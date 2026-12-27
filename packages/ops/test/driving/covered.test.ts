@@ -137,10 +137,10 @@ describe('what a view drawn over it covers', () => {
     const d = new Pictured(tree, words(tree, 'Notes', 'Note 1', 'Note 2', 'Note 3', 'NEW NOTE'));
     const { call } = await connect(d, FIXTURE_APP);
     const r = await call('read_screen');
-    for (const under of ['Inbox', 'Trash', 'SETTINGS']) expect(r.text).not.toContain(`"${under}"`);
-    // where the screen over it draws words, the picture cannot tell it is not the drawer's: kept
-    for (const shown of ['Folders', 'Notes', 'Note 1', 'NEW NOTE'])
-      expect(r.text).toContain(`"${shown}"`);
+    // the drawer's title too, though the screen over it draws words of its own there
+    for (const under of ['Folders', 'Inbox', 'Trash', 'SETTINGS'])
+      expect(r.text).not.toContain(`"${under}"`);
+    for (const shown of ['Notes', 'Note 1', 'NEW NOTE']) expect(r.text).toContain(`"${shown}"`);
     // two pictures, which agree
     expect(d.shots).toBe(2);
   });

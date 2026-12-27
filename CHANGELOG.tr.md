@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de bir okuma, uygulamanın ekranı üzerinde açık duran bir sayfanın altında kalanları, sayfa orada bir resim ya da düğme gibi kendi içeriğini çizse de dışarıda bırakıyor. Alttaki satırlar ve düğmeler sayfanınkilerle birlikte listeleniyor, birine yapılan dokunuş hiçbir şey söylenmeden sayfaya gidiyordu. Üzerine çizilen satırlarla klavyenin birlikte örttükleri de artık dışarıda kalıyor.
 - Android'de `type_text`, odakta olduğu hâlde olmadığını söyleyen bir alana, örneğin kendi dokunuşu olan bir Compose arama alanına, her harfle ve `replace` ile yazıyor. Beş saniye sonra `NO_FOCUS` ile reddediliyordu; alan belirtilmediğinde ise yalnızca düz ASCII yazılabiliyordu. Ret artık alanın ref'inin verilmesini söylüyor.
 - Bir açılır pencerenin altında kalanlar, pencere kapandıktan sonra da ekran değişmediği sürece hiçbir okumada görünmeyebiliyordu; bir denetim, göz önündeki bir düğme için ekranda yok diyordu. Pencere açıkken alınan resim o yeri boş göstermiş, bu da akılda kalmıştı. Resmin boş gösterdiği bir yere artık ekran değişince yeniden bakılıyor.
 - Android'de `launch_app`, ekranları kapatılmış ama süreci arka plandaki bir işle yeniden başlamış bir uygulama için artık `started` diyor. Uygulama ilk ekranından başladığı hâlde bıraktığı ekrana getirildiğini söylüyordu; bir kayıt da başlatmayı başlatma olarak yazmıyordu.

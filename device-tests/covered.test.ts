@@ -63,7 +63,7 @@ function coveredOf(get: () => Call) {
 
   it('leaves out a drawer kept behind the screen, by the picture where only the picture tells', async () => {
     const text = await open('covered_drawer');
-    expect(listed(text, 'Inbox', 'Trash', 'SETTINGS')).toEqual([]);
+    expect(listed(text, 'Folders', 'Inbox', 'Trash', 'SETTINGS')).toEqual([]);
     expect(listed(text, 'Notes', 'Note 1', 'NEW NOTE')).toHaveLength(3);
   });
 
@@ -90,6 +90,14 @@ function coveredOf(get: () => Call) {
   it('keeps a list seen through a view that takes every touch and shows a hint in a corner', async () => {
     const text = await open('covered_coach');
     expect(listed(text, 'Place 1', 'Place 4', 'Place 6', 'Tap anywhere to start')).toHaveLength(4);
+  });
+
+  it('leaves out a home under a page that draws over all of it, a picture of its own over the rows', async () => {
+    const text = await open('covered_page');
+    expect(listed(text, ...rows('Shop', 1, 8))).toEqual([]);
+    expect(listed(text, 'Where should it go?', 'USE MY LOCATION', 'ENTER AN ADDRESS')).toHaveLength(
+      3,
+    );
   });
 }
 

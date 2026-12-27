@@ -10,6 +10,7 @@ import {
   type Covered,
   type LookBoxes,
 } from './cover.js';
+import { drawnBy, type CoverLook } from './cover-look.js';
 import { elementsOf, type Rect, type UiElement } from './elements.js';
 import { screenElements, windowRect, type ScreenElement } from './model.js';
 import type { ScreenOptions } from './port.js';
@@ -18,6 +19,7 @@ import { stableRefs } from './refs.js';
 
 export * from './cover.js';
 export * from './cover-look.js';
+export * from './cover-picture.js';
 export * from './elements.js';
 export * from './model.js';
 export * from './port.js';
@@ -54,13 +56,10 @@ export type Screen = {
    * What of the list that has a name only a view as wide as the screen drawn over it covers: whether it hides them only
    * the picture tells (`CoverLooks`). `key`: the element, its place and the view, as a verdict on it is kept.
    */
-  unsure?: Look[];
+  unsure?: CoverLook[];
   /** What the list leaves out as a picture showed nothing of it: looked at again once the screen changed. */
-  shut?: Look[];
+  shut?: CoverLook[];
 };
-
-/** One element for a picture to tell of. */
-type Look = { ref: string; rect: Rect; key: string } & LookBoxes;
 
 /** The on-screen keyboard as the list holds it: one element, as an agent types with type_text and taps no key. */
 export const KEYBOARD_REF = '@keyboard';
@@ -76,6 +75,13 @@ function keyboardOf(tree: Tree, { port }: ScreenOptions, win?: Rect): ScreenElem
   return [
     { ref: KEYBOARD_REF, role, label: '', name: role, nameKind: 'label', rect, x, y, flags: [] },
   ];
+}
+
+/** What of the screen a keyboard at its foot leaves to be seen: what lies under it is under no view of the app. */
+function aboveKeyboard(tree: Tree, opts: ScreenOptions, win: Rect | undefined): Rect | undefined {
+  const [k] = keyboardOf(tree, opts, win);
+  if (!win || !k || k.rect.width < win.width || k.rect.y <= win.y) return win;
+  return { ...win, height: Math.min(win.height, k.rect.y - win.y) };
 }
 
 /** `tree` with each window its platform tells as a system overlay said so: none, and it is `tree` itself. */
@@ -120,7 +126,7 @@ export function buildScreen(
     opts,
   );
   const win = windowRect(elements, opts.port);
-  const { sure: covers, unsure: drawn } = coversOf(elements, win);
+  const { sure: covers, unsure: drawn } = coversOf(elements, aboveKeyboard(tree, opts, win));
   const at = (i: number) => must(elements[i], 'an element');
   const placeOf = (i: number) => {
     const { rect } = at(i);
@@ -138,7 +144,9 @@ export function buildScreen(
     ? laterOver(elements, listed, win, (i) => port.inOrder?.(elements, i) === true)
     : drawn;
   // a row's own words, and a panel's words over it, which a look at the row leaves out
-  const looks = first ? looksOf(elements, maybe, listed) : undefined;
+  const looks: ReadonlyMap<number, LookBoxes> = first
+    ? looksOf(elements, maybe, listed)
+    : drawnBy(elements, maybe);
   const told = covers.size;
   if (blank) coverBlank(elements, covers, maybe, (i, by) => blank(keyOf(i, by)));
   const list = [
@@ -148,11 +156,11 @@ export function buildScreen(
   const covered = covers.size ? coveredIn(elements, all(), covers) : [];
   // a row named by its words inside is asked as a whole, as the words are
   const named = new Set(list.flatMap((e) => (e.label ? [e.ref] : [])));
-  const looksAt = (which: (i: number, by: number, ref: string) => boolean): Look[] =>
+  const looksAt = (which: (i: number, by: number, ref: string) => boolean): CoverLook[] =>
     [...maybe].flatMap(([i, by]) => {
       const { ref, rect } = at(i);
       return ref && rect && which(i, by, ref)
-        ? [{ ref, rect, key: keyOf(i, by), ...looks?.get(i) }]
+        ? [{ ref, rect, key: keyOf(i, by), by: at(by).ref ?? String(by), ...looks.get(i) }]
         : [];
     });
   const unsure = looksAt((i, _, ref) => !covers.has(i) && named.has(ref));
