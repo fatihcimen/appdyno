@@ -286,6 +286,8 @@ export const iosScreen: PlatformScreen = {
 
   contrastAudits: ['contrast'],
   sizeUnit: 'pt',
+  // UIKit's 10 points
+  touchSlop: () => 10,
   // a static text's label and a field's words are drawn; another element's value is its state, as a switch's 1
   wordsDrawn: (e) =>
     (e.type === 'StaticText'

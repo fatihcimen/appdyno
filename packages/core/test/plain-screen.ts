@@ -4,6 +4,7 @@ import type { PlatformScreen } from '../src/screen/index.js';
 export const plainScreen: PlatformScreen = {
   contrastAudits: [],
   sizeUnit: 'pt',
+  touchSlop: () => 10,
   systemAlert: () => undefined,
   overApp: () => false,
   personPrompt: () => undefined,

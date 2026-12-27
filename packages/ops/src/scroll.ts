@@ -17,7 +17,7 @@ import type { ActResult, Point } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { SETTLE } from './answers.js';
 import { closedBy, overApp, overlayOf } from './between.js';
-import { slowingPath, strokeMs, touchSlop } from './gesture-paths.js';
+import { slowingPath, strokeMs } from './gesture-paths.js';
 import { pageRead } from './noticed.js';
 import { notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
 import type { Session } from './session.js';
@@ -386,7 +386,7 @@ const scrollBy = async (
   const c = strokeCentre(box, a, vertical);
   const most = Math.ceil(a.distance / reach) + 4;
   let moved = 0;
-  const slop = touchSlop(s.device);
+  const slop = s.device.platformScreen.touchSlop(s.device.hello?.screen.density);
   let lost = Math.max(SLOP, slop);
   let strokes = 0;
   let last: ActResult = { tree: screen.tree };

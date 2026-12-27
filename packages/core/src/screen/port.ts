@@ -17,6 +17,8 @@ export type PlatformScreen = {
   readonly contrastAudits: readonly AuditType[];
   /** The unit an accessibility rule measures sizes in, WCAG2ICT's reading of the CSS px: points or dp. */
   readonly sizeUnit: 'pt' | 'dp';
+  /** How far a finger may go, in tap units, and still be a touch to the system. `density`: the agent's `screen.density`. */
+  touchSlop(density?: number): number;
   /** The words an element draws, where its text is not them, as a switch's value; absent: its text. */
   readonly wordsDrawn?: (e: UiElement) => string | undefined;
   /** The system alert on the screen, whatever it asks. */

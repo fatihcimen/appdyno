@@ -1,5 +1,7 @@
 package dev.appdyno.agent
 
+import android.annotation.SuppressLint
+import android.os.Build
 import android.os.IBinder
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowInsets
@@ -10,6 +12,7 @@ import android.view.WindowInsets
  * asks no more; the input method service, and with it `dumpsys input_method`, half a second later. The service's own
  * hide is no way either: on Android 16 it showed the keyboard again, as the app still asked for it.
  */
+@SuppressLint("PrivateApi") // the window manager's answer has no public form
 object Keyboard {
     private val windows by lazy { Platform.asInterface("android.view.IWindowManager\$Stub", Platform.service("window")) }
     private val state by lazy { Class.forName("android.view.InsetsState") }
@@ -33,13 +36,16 @@ object Keyboard {
     }
 
     /** Whether the app asks for the keyboard; null where this Android does not say, as those before 14. */
-    private fun asked(): Boolean? = runCatching {
-        val now = state.getConstructor().newInstance()
-        windows.javaClass.getMethod("getWindowInsets", Int::class.javaPrimitiveType, IBinder::class.java, state)
-            .invoke(windows, DEFAULT_DISPLAY, null, now)
-        val sources = (0 until state.getMethod("sourceSize").invoke(now) as Int)
-            .map { state.getMethod("sourceAt", Int::class.javaPrimitiveType).invoke(now, it) }
-        sources.firstOrNull { source.getMethod("getType").invoke(it) == WindowInsets.Type.ime() }
-            ?.let { source.getMethod("isVisible").invoke(it) as Boolean }
-    }.getOrNull()
+    private fun asked(): Boolean? {
+        if (Build.VERSION.SDK_INT < 34) return null
+        return runCatching {
+            val now = state.getConstructor().newInstance()
+            windows.javaClass.getMethod("getWindowInsets", Int::class.javaPrimitiveType, IBinder::class.java, state)
+                .invoke(windows, DEFAULT_DISPLAY, null, now)
+            val sources = (0 until state.getMethod("sourceSize").invoke(now) as Int)
+                .map { state.getMethod("sourceAt", Int::class.javaPrimitiveType).invoke(now, it) }
+            sources.firstOrNull { source.getMethod("getType").invoke(it) == WindowInsets.Type.ime() }
+                ?.let { source.getMethod("isVisible").invoke(it) as Boolean }
+        }.getOrNull()
+    }
 }
