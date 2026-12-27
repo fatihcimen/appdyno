@@ -53,3 +53,57 @@ describe('the rotation a phone keeps once more, for the inner screen of a foldin
     });
   });
 });
+
+describe('a locked rotation put back just after a turn upright', () => {
+  /**
+   * As a screen just turned upright under a lock: SystemUI writes a rotation of 0 a moment later, over what was put
+   * meanwhile, `late` times. An app is in front.
+   */
+  const phone = (held: Record<string, string>, late: number) => {
+    const puts: string[] = [];
+    const sh = (command: string) => {
+      const said = command.split('; ').map((one) => {
+        const [, verb, key = '', v = ''] =
+          /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(one) ?? [];
+        if (verb === 'get') return held[key] ?? 'null';
+        if (verb) {
+          held[key] = verb === 'put' ? v : 'null';
+          puts.push(`${key} ${held[key]}`);
+        }
+        if (one.startsWith('dumpsys window displays'))
+          return '  mFocusedApp=ActivityRecord{2 u0 dev.appdyno.fixture/.MainActivity t9}';
+        return one.startsWith('getprop') ? '34' : one.startsWith('cmd') ? 'com.oem.home/.Main' : '';
+      });
+      if (command.includes('settings put system user_rotation') && late-- > 0)
+        held.user_rotation = '0';
+      return Promise.resolve(said.join('\n'));
+    };
+    return { rotation: new AndroidRotation(sh), puts };
+  };
+
+  it('is put again where the system wrote upright over it, and holds', async () => {
+    for (const late of [1, 2]) {
+      const held = { accelerometer_rotation: '0', user_rotation: '0' };
+      const { rotation } = phone(held, late);
+      await rotation.set('auto-rotate 0, rotation 1');
+      expect(held, `${String(late)} late`).toEqual({
+        accelerometer_rotation: '0',
+        user_rotation: '1',
+      });
+    }
+  });
+
+  it('is put once where nothing is written over it', async () => {
+    const { rotation, puts } = phone({ accelerometer_rotation: '0', user_rotation: '0' }, 0);
+    await rotation.set('auto-rotate 0, rotation 1');
+    expect(puts).toEqual(['user_rotation 1', 'accelerometer_rotation 0']);
+  });
+
+  it('leaves the rotation the system wrote beside a screen that turns by its sensor', async () => {
+    const held = { accelerometer_rotation: '0', user_rotation: '1' };
+    const { rotation, puts } = phone(held, 1);
+    await rotation.set('auto-rotate 1, rotation 1');
+    expect(puts).toEqual(['user_rotation 1', 'accelerometer_rotation 1']);
+    expect(held).toEqual({ accelerometer_rotation: '1', user_rotation: '0' });
+  });
+});

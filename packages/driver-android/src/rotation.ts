@@ -65,17 +65,16 @@ export class AndroidRotation {
     // the user rotation first: the lock's return turns the screen by the sensor, or to it
     const puts = `${put('user_rotation', screen.turn)}; ${locks}`;
     await (screen.lock === '0' ? putUnderHome(this.sh, puts) : this.sh(puts));
-    // a Xiaomi answers a new user rotation with a lock of its own, a moment after ours: asked again until it holds
+    // the system answers a turn a moment after it, over what was put meanwhile: a Xiaomi with a lock of its own, and
+    // SystemUI with a rotation of 0, once a locked screen came to stand upright. Asked again until it holds
     for (let i = 0; i < ASKS; i++) {
       await sleep(HOLDS_MS);
       const now = parted(await this.get());
       // a screen that turns by its sensor holds as asked whatever user rotation the system wrote beside it
-      const holds =
-        now?.screen.lock === screen.lock &&
-        (screen.lock === '1' || now.screen.turn === screen.turn);
+      const turned = screen.lock === '1' || now?.screen.turn === screen.turn;
       const alike = now?.inner?.lock === inner?.lock && now?.inner?.turn === inner?.turn;
-      if (holds && (!inner || alike)) return;
-      await this.sh(locks);
+      if (turned && now?.screen.lock === screen.lock && (!inner || alike)) return;
+      await this.sh(turned ? locks : puts);
     }
   }
 }
