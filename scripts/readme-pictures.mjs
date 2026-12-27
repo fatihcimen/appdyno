@@ -21,7 +21,7 @@
 // a 1-minute load of 8 is taken again; the load each was taken at is in its JSON. What changes then is read by eye: the
 // READMEs' alt text, the site's words for the hub and the shop's calls (site/src/shop.ts, which the cut step prints),
 // and the dates in pictures.ts.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -210,7 +210,10 @@ const said = (c) => {
   const lines = c.text.split('\n');
   const fatal = lines.find((l) => l.includes('Fatal error'));
   // the tap's own words are the line above it
-  const first = ((lines[0] ?? '').split(',')[0] ?? '').replace(/tapped @\S+ "[^"]*"; /, '');
+  // and the crash report's file, on the Mac that took the picture, is of no use to who sees it, and takes the line's end
+  const first = ((lines[0] ?? '').split(',')[0] ?? '')
+    .replace(/tapped @\S+ "[^"]*"; /, '')
+    .replace(/ \(\/[^)]*\)/, '');
   return fatal ? `${first} · ${fatal.replace(/^.*Fatal error/, 'Fatal error')}` : first;
 };
 
@@ -320,9 +323,20 @@ function site() {
       "import('./packages/core/dist/index.js').then(async (m) => console.log(await m.viewerTestBinary()))",
     ]).trim();
     mkdirSync(sweep, { recursive: true });
-    run(binary, ['--selftest', join(repo, 'mac/Viewer/fixtures')], {
-      env: { APPDYNO_SWEEP_LOOK: sweep },
+    const tested = spawnSync(binary, ['--selftest', join(repo, 'mac/Viewer/fixtures')], {
+      env: { ...process.env, APPDYNO_SWEEP_LOOK: sweep },
+      stdio: ['ignore', 'pipe', 'inherit'],
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
     });
+    if (tested.status !== 0) {
+      // the whole self test runs before the sweep: what fails in it is said, not its thousands of lines
+      const lines = tested.stdout.trim().split('\n');
+      const failed = lines.filter((l) => l.includes('"ok":false'));
+      throw new Error(
+        `the viewer's self test failed, its pictures are in ${sweep}:\n${(failed.length ? failed : lines.slice(-5)).join('\n')}`,
+      );
+    }
   }
   const source = readFileSync(join(repo, 'site/src/components/mac/pictures.ts'), 'utf8');
   const kept = readdirSync(sweep);
