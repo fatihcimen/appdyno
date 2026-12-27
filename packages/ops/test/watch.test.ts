@@ -1,7 +1,23 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { deviceStateFile, writeState, type MotionRegion, type MotionWatch } from '@appdyno/core';
+import {
+  deviceStateFile,
+  must,
+  NEEDS,
+  writeState,
+  type MirrorState,
+  type MotionRegion,
+  type MotionWatch,
+} from '@appdyno/core';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { describe, expect, it, vi } from 'vitest';
-import { answerWatches, motionText, movedIn, noPicture, regionLine } from '../src/watch.js';
+import {
+  answerWatches,
+  motionText,
+  movedIn,
+  noPicture,
+  regionLine,
+  untilLive,
+} from '../src/watch.js';
 
 const SCREEN = { w: 400, h: 800 };
 const band: MotionRegion = {
@@ -146,4 +162,49 @@ describe('a watch with no picture', () => {
       `Not supported on this device: it said "${said}"`,
     );
   });
+});
+
+describe("a watch's own stream, asked for", () => {
+  const asleep = { state: 'waiting', need: 'asleep' } as const;
+  const live = { state: 'live' } as const;
+  /** A stream that stands at each status for as long as it says, the last for good. */
+  const stream = (...steps: [ms: number, status: MirrorState][]) => {
+    const began = Date.now();
+    return {
+      get status() {
+        let at = Date.now() - began;
+        for (const [ms, status] of steps) if ((at -= ms) < 0) return status;
+        return must(steps.at(-1), 'a step')[1];
+      },
+    };
+  };
+  const mirror = { check: () => Promise.resolve({ ok: false, need: 'asleep' } as const) };
+
+  it(
+    'waits a moment for a screen it has just woken, which a phone says is off a little longer',
+    fakeTimed(() =>
+      expect(
+        untilLive(stream([1_200, asleep], [400, { state: 'connecting' }], [0, live]), mirror),
+      ).resolves.toBeUndefined(),
+    ),
+  );
+
+  it(
+    'says a screen that stays off, once that moment is over',
+    fakeTimed(async () => {
+      const began = Date.now();
+      await expect(untilLive(stream([0, asleep]), mirror)).rejects.toThrow('The screen is off');
+      expect(Date.now() - began).toBeLessThan(4_000);
+    }),
+  );
+
+  it(
+    'says at once what no wait of its own clears',
+    fakeTimed(async () => {
+      const began = Date.now();
+      const locked = { state: 'waiting', need: 'locked' } as const;
+      await expect(untilLive(stream([0, locked]), mirror)).rejects.toThrow(NEEDS.locked.title);
+      expect(Date.now() - began).toBeLessThan(200);
+    }),
+  );
 });
