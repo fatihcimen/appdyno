@@ -14,7 +14,7 @@ private let offered = [
 ]
 
 /// How a button of the row is drawn: its mark, its words where it has room for them, and what stands at its end.
-private struct DeedLook {
+@MainActor private struct DeedLook {
   let symbol: String
   let words: String
   var tail: String?
@@ -95,7 +95,7 @@ final class PointerOver: NSResponder {
 }
 
 /// One of the row: its mark, with its words where there is room for them.
-private protocol DeedPart {
+@MainActor private protocol DeedPart {
   var pointer: PointerOver { get }
   var isBrief: Bool { get nonmutating set }
   func wide(_ worded: Bool) -> CGFloat

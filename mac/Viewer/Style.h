@@ -13,6 +13,7 @@ NS_SWIFT_UI_ACTOR
 /// A view that draws its words itself and knows whether they fit, as a field's cell knows of its own: how wide they are
 /// drawn, and whether words of the window's own are wider than the room it gives them. What an app or a server sent,
 /// such as an address kept whole at its ends by a cut in its middle, is theirs, and is not cut.
+NS_SWIFT_UI_ACTOR
 @protocol MVFitsWords <MVShowsWords>
 @property(nonatomic, readonly) CGFloat needs;
 @property(nonatomic, readonly) BOOL cut;

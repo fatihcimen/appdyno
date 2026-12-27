@@ -7,7 +7,7 @@ import AppKit
 private let markMiddle = 19.0, wordsFrom = 35.0, arrowsWide = 18.0, high = 36.0
 
 /// How the phone stands: the words for it, the colour of its mark, and what more a pointer over it is told.
-private struct Standing {
+@MainActor private struct Standing {
   var words: String, ink: NSColor, more = ""
 
   init?(_ page: MVPhonePage, isCapturing: Bool) {
