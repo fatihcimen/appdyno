@@ -51,8 +51,8 @@ Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penc
 
 | sekme     | içinde ne var                                                                          |
 | --------- | -------------------------------------------------------------------------------------- |
-| Yanıt     | gelen gövde: **Ağaç** olarak, **Metin** olarak ya da değerleri olmadan **Yapı** olarak |
 | İstek     | sorgu, varsa GraphQL işlemi ve gönderilen gövde                                        |
+| Yanıt     | gelen gövde: **Ağaç** olarak, **Metin** olarak ya da değerleri olmadan **Yapı** olarak |
 | Başlıklar | iki tarafınkiler                                                                       |
 | Zamanlama | DNS, Bağlantı, TLS, Bekleme ve Alma, her biri bir çubuk                                |
 | Farklar   | benzeri olan daha önceki bir istekten farkı                                            |
@@ -62,7 +62,7 @@ Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penc
 
 Pencere, yakalamanın bir gövdeden sakladığının tamamını, en çok 4 MB'ı gösterir, arar ve kopyalar; resimde de sınır 4 MB'tır. Daha uzun bir gövdenin yalnızca metnini gösterir ve ne kadarını gösterdiğini söyler: “ilk 4,2 MB gösteriliyor”.
 
-Adresin altında kart, istekten hemen önce cihazda ne yapıldığını söyler, örneğin “Place order öğesine dokunuldu, 120 ms önce”. İkisini yalnızca zaman bağlar; bu yüzden bir eylem bittikten 10 saniyeden daha sonra başlayan istek hiçbirine bağlanmaz. Cihazın kendisine yapılan dokunuş burada bilinmez, yalnızca bu penceredeki bilinir.
+Host'un altında kart, istekten hemen önce cihazda ne yapıldığını söyler, örneğin “Place order öğesine dokunuldu, 120 ms önce”. İkisini yalnızca zaman bağlar; bu yüzden bir eylem bittikten 10 saniyeden daha sonra başlayan istek hiçbirine bağlanmaz. Cihazın kendisine yapılan dokunuş burada bilinmez, yalnızca bu penceredeki bilinir.
 
 Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değerleri Göster** onları size gösterir, ajana asla.
 
@@ -119,7 +119,7 @@ Geri sayım önce biterse aslı gider. **30 sn Ekle** süreyi uzatır, toplamı 
 
 Dosya › **Aç…** (⌘O), cihaz gerekmeden bir HAR dosyası açar: CI'dan geleni ya da bir iş arkadaşınızın gönderdiğini. İsteklerini arayabilir, karşılaştırabilir, kopyalayabilir ve kurala çevirebilirsiniz; ondan hiçbir şey gönderilmez.
 
-cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **Diğer**'in altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır.
+cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **Kopyala**'nın altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır.
 
 ## Kısayollar
 

@@ -51,8 +51,8 @@ Choose a row and its card opens. Return or a double click opens it in a window o
 
 | tab      | what it holds                                                                           |
 | -------- | --------------------------------------------------------------------------------------- |
-| Response | the body that came back, as a **Tree**, as **Text**, or as its **Shape** without values |
 | Request  | the query, a GraphQL operation, and the body that was sent                              |
+| Response | the body that came back, as a **Tree**, as **Text**, or as its **Shape** without values |
 | Headers  | both sides                                                                              |
 | Timing   | DNS, Connect, TLS, Wait and Receive, each as a bar                                      |
 | Changes  | what differs from an earlier request like it                                            |
@@ -62,7 +62,7 @@ Choose a row and its card opens. Return or a double click opens it in a window o
 
 The window shows, searches and copies all that the capture kept of a body, up to 4 MB, and a picture up to 4 MB. Of a longer body it shows the text alone, and says how much: “first 4.2 MB shown”.
 
-Under the address the card says what was done on the device right before the request, such as “Tapped Place order, 120 ms before”. Time alone ties the two, so a request that begins more than 10 seconds after an action ended is tied to none. A touch on the device itself is not known here, only one in this window.
+Under the host the card says what was done on the device right before the request, such as “Tapped Place order, 120 ms before”. Time alone ties the two, so a request that begins more than 10 seconds after an action ended is tied to none. A touch on the device itself is not known here, only one in this window.
 
 Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values** shows them to you, never to an agent.
 
@@ -119,7 +119,7 @@ If the countdown ends first, the original goes through. **Add 30 s** extends it,
 
 File › **Open…** (⌘O) opens a HAR file, with no device needed: a CI's, or one a colleague sent. You can search, compare and copy its requests and make rules of them, and nothing is sent from it.
 
-Copy as cURL, fetch or URLSession is under **More** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
+Copy as cURL, fetch or URLSession is under **Copy** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
 
 ## Shortcuts
 
