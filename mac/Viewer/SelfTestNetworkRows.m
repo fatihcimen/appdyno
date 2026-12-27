@@ -26,7 +26,11 @@ static void checkHidden(void) {
 /// Its host is read as its row is made, off the main thread for thousands: read as a list was grouped, they held that
 /// pass 16 ms.
 static void checkHosts(void) {
-  MVRow *ported = MVNetworkRow(@{@"id": @1, @"method": @"GET", @"url": @"https://a.test:8443/x"}, 0), *flow = MVNetworkRow(@{@"direction": @"out", @"host": @"b.test"}, 1);
+  MVRow *ported = MVNetworkRow(@{@"id": @1,
+                                 @"method": @"GET",
+                                 @"url": @"https://a.test:8443/x"},
+                               0),
+        *flow = MVNetworkRow(@{@"direction": @"out", @"host": @"b.test"}, 1);
   ported.entry = nil;
   flow.entry = nil;
   NSString *said = [@[MVNetworkHostOf(ported), MVNetworkHostOf(flow), MVNetworkHostOf([MVRow headerNamed:@"c.test"])] componentsJoinedByString:@"|"];
