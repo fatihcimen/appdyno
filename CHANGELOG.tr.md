@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Bir web sayfasında birbirinden uzak duran iki bağlantı, örneğin bir düğme ile üstündeki resmin köşesindeki bağlantı, ayrı birer satır olarak okunuyor. İkisinin de bulunmadığı bir yerde tek paragraf olarak veriliyorlardı.
 - Bir web sayfasının, web görünümünün bittiği yerin altında, uygulamanın sekme çubuğunun arkasında kalan öğeleri iPhone'da artık listelenmiyor. `check_element` bunların ekranda olduğunu söylüyor, onlara kaydırma onlar görünmeden bitiyor, onlara dokunuş da bir sekmeye basıyordu.
 - Android'de aşağı kaydırılmış bir web sayfasında `read_screen`'in “not in the accessibility tree” altında listelediği her şey, çizildiği yerle bildiriliyor. Uzun bir sayfada her biri birkaç yüz piksel aşağıda gösteriliyor, oraya yapılan dokunuş başka bir satıra gidiyordu.
 - `exact` ile `swipe_screen` artık sonunda uzun basmıyor. Son hareketi birkaç pikseli 1,1 saniyede gidiyor, bu da bir web sayfasında bir kelimeyi seçip üstündeki balonu açıyordu. `exact` ya da `until` ile artık henüz okunmamış bir web sayfasını da bekliyor; sayfa kaydığı halde `scrolled up 0 of 400` diyordu.

@@ -180,6 +180,30 @@ describe('a web page read as paragraphs', () => {
     expect(said(table('View'))).toContain('"Blues106+0.577"');
   });
 
+  it('ties no link to one that ends above it, as the button under a picture and the link in its corner', () => {
+    const banner = tree({
+      c: 'android.webkit.WebView',
+      b: [0, 0, 400, 800],
+      kids: [
+        {
+          c: 'View',
+          b: [0, 0, 400, 800],
+          kids: [link('Apply now', [130, 460, 240, 480]), link('Play', [370, 100, 390, 120])],
+        },
+        {
+          c: 'View',
+          b: [0, 500, 400, 560],
+          kids: [text('Read ', [10, 510, 60, 530]), link('the terms', [60, 505, 140, 525])],
+        },
+      ],
+    });
+    const { list, prose } = buildScreen(banner, { port: plainScreen });
+    const lines = renderFolded(list, undefined, prose).split('\n');
+    expect(lines.filter((l) => l.startsWith('p '))).toHaveLength(1);
+    expect(lines.find((l) => l.startsWith('p '))).toContain('"Read" @');
+    expect(lines.filter((l) => /"(Apply now|Play)"/.test(l))).toHaveLength(2);
+  });
+
   it('says nothing new of a screen with no web view', () => {
     const native = buildScreen(
       tree({ c: 'FrameLayout', b: [0, 0, 400, 800], kids: [text('Hello', [0, 0, 100, 20])] }),
