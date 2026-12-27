@@ -233,7 +233,8 @@ describe('an emulator on a Mac with no SDK', () => {
     vi.stubEnv('APPDYNO_EMULATOR_ARGS', '-no-window');
     vi.stubEnv('APPDYNO_EMULATOR_FIRST_PORT', '5600');
     const booted = new AndroidEmulators(running).boot('appdyno_pixel_7');
-    await vi.waitFor(() => expect(existsSync(said)).toBe(true));
+    // a process of its own, which a Mac at work takes over a second to start
+    await vi.waitFor(() => expect(existsSync(said)).toBe(true), { timeout: 10_000 });
     up = true;
     expect(await booted).toBe('emulator-5600');
     expect(readFileSync(said, 'utf8').trim()).toBe(join(tools, 'android-sdk'));
