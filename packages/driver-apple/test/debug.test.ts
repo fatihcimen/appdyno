@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
 import { debuggerXcode, phoneDebug, simulatorDebug } from '../src/debug.js';
 
@@ -118,6 +118,25 @@ describe('the Xcode whose debugger it is', () => {
 });
 
 describe("Xcode's debugger on an iPhone's app", () => {
+  it('refuses an app of the App Store before a debugger is started, which would say that the app had ended', async () => {
+    const start = vi.fn();
+    const pid = vi.fn();
+    const ctl = {
+      pid,
+      app: () =>
+        Promise.resolve({ bundle: APP, url: 'file:///x/Shop.app/', builtByDeveloper: false }),
+    } as unknown as Parameters<typeof phoneDebug>[0];
+    await expect(
+      phoneDebug(ctl, '00008110-000A1C2E3E90801E', { start }).open(APP),
+    ).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: `${APP} may not be debugged`,
+      hint: 'only an app built for debugging may: install its Debug build',
+    });
+    expect(start).not.toHaveBeenCalled();
+    expect(pid).not.toHaveBeenCalled();
+  });
+
   it('attaches on the phone by its commands, given nothing a shell or lldb would read otherwise', async () => {
     const ctl = {
       pid: () => Promise.resolve(812),

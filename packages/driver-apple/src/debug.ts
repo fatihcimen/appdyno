@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 import {
   adapterOf,
   must,
+  notDebuggable,
   watchDebugged,
   type DebugAdapter,
   type DebugSource,
@@ -110,8 +111,12 @@ export const phoneDebug = (
   async open(app): Promise<DebugTarget> {
     // it goes into a command of lldb's
     if (!/^[\w-]+$/.test(udid)) throw new Error(`not a phone's udid: ${udid}`);
+    const installed = await ctl.app(app);
+    // asked of one of the App Store, still running on an iPhone 13 Pro Max (iOS 27.2.1), lldb says `process exited
+    // during launch or attach`
+    if (installed?.builtByDeveloper === false) throw notDebuggable(app);
     const pid = await ctl.pid(app);
-    const url = (await ctl.app(app))?.url;
+    const url = installed?.url;
     const folder = decodeURIComponent(must(url, `the folder of ${basename(app)} on the phone`));
     const [tool, args] = xcodeTool(
       'devicectl',
