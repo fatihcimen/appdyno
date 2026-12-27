@@ -24,7 +24,7 @@ const SHOWN = 300;
 export type ScreenProbe =
   | { state: 'read'; device: string }
   | { state: 'free'; serial: string; device: string }
-  | { state: 'none' }
+  | { state: 'none'; why?: string; fix?: string }
   | { state: 'noTool' }
   | { state: 'slow'; device: string }
   | { state: 'refused'; device?: string; tail: string };
@@ -68,8 +68,15 @@ const textOf = (r: CallToolResult) =>
     .slice(0, SHOWN);
 
 type Listed = ReturnType<typeof DevicesOut.parse>['devices'][number];
-const isFree = (d: Listed) =>
-  ['device', 'booted'].includes(d.state) && d.allowed && !d.heldBy && !d.pool && !d.blocked;
+/** What keeps a device from being read; nothing where it is free. An iPhone's state is `usb`: only `ready` says it is up. */
+function keptBy(d: Listed): { why: string; fix?: string } | undefined {
+  if (d.ready === false) return { why: `its state is ${d.state}` };
+  if (!d.allowed) return { why: 'its entry does not allow it' };
+  if (d.pool) return { why: "it is the pool's" };
+  if (d.heldBy)
+    return { why: 'another session holds it', fix: 'it is free when that session ends' };
+  return d.blocked && { why: d.blocked.title, fix: d.blocked.fix };
+}
 
 /** Names a device that nobody holds, by the server's own tools; reads its screen only where a person asked for that one. */
 async function readScreen(
@@ -81,11 +88,16 @@ async function readScreen(
   if (!tools.includes('list_devices') || !tools.includes('read_screen')) return { state: 'noTool' };
   const listed = await client.callTool({ name: 'list_devices', arguments: {} });
   if (listed.isError) return { state: 'refused', tail: textOf(listed) };
-  const free = (DevicesOut.safeParse(listed.structuredContent).data?.devices ?? []).filter(isFree);
+  const all = DevicesOut.safeParse(listed.structuredContent).data?.devices ?? [];
+  const free = all.filter((d) => !keptBy(d));
   const one = read
     ? free.find((d) => d.serial === read)
     : (free.find((d) => d.serial === near) ?? free.find((d) => d.kind !== 'phone'));
-  if (!one) return { state: 'none' };
+  if (!one) {
+    if (!read) return { state: 'none' };
+    const named = all.find((d) => d.serial === read);
+    return { state: 'none', ...(named ? keptBy(named) : { why: 'it is not connected' }) };
+  }
   const { serial, model: device = serial } = one;
   if (!read) return { state: 'free', serial, device };
   onReading(device);

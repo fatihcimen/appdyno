@@ -90,6 +90,7 @@ A profile named this way is used as it is and never made again: with less than a
 
 ## What differs on a phone
 
+- **"Automation Running".** iOS shows these words on the screen while the runner drives the phone. They are Apple's own, no app can turn them off, and they go when the session ends. Holding both volume buttons, as they say, stops the runner.
 - **Push.** Until APNs is set up, a real iPhone takes no push, and the answer says so. A person sets it up with `appdyno push setup apns`: [Push notifications](../reference/push-and-links.md#push-notifications).
 - **Settings.** The runner sets Web Inspector, Auto-Lock, AssistiveTouch and the phone's language in the Settings app as a person does, and puts each back.
 - **A locked phone.** A saved passcode opens a locked device. It is saved write-only and typed on the device's own lock screen, and nothing reads it back.

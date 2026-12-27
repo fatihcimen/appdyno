@@ -90,6 +90,7 @@ Böyle belirtilen bir profil olduğu gibi kullanılır, hiç yeniden yapılmaz: 
 
 ## Telefonda farklı olanlar
 
+- **"Automation Running".** iOS, runner telefonu kullanırken ekranda bu sözleri gösterir. Apple'ın kendi yazısıdır, hiçbir uygulama kapatamaz ve oturum bitince kaybolur. Yazının dediği gibi iki ses tuşunu birden basılı tutmak runner'ı durdurur.
 - **Push.** APNs kurulana kadar gerçek bir iPhone push almaz; yanıt bunu söyler. Onu bir kişi `appdyno push setup apns` ile kurar: [Push bildirimleri](../reference/push-and-links.tr.md#push-bildirimleri).
 - **Ayarlar.** Runner; Web Denetçisi'ni, Otomatik Kilit'i, AssistiveTouch'ı ve telefonun dilini Ayarlar uygulamasında bir insanın yaptığı gibi ayarlar ve her birini eski haline döndürür.
 - **Kilitli bir telefon.** Kaydedilmiş bir parola kilitli bir cihazı açar. Yalnızca yazılarak kaydedilir, cihazın kendi kilit ekranında girilir ve hiçbir şey onu geri okumaz.
