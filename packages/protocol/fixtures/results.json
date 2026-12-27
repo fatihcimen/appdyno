@@ -223,7 +223,7 @@
     }
   },
   "person.here": { "method": "person.here", "result": {} },
-  "keyboard.hide": { "method": "keyboard.hide", "result": { "asked": true } },
+  "keyboard.hide": { "method": "keyboard.hide", "result": { "told": true } },
   "cancel": { "method": "cancel", "result": {} },
   "shutdown": { "method": "shutdown", "result": {} }
 }

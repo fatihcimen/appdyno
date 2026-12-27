@@ -82,7 +82,7 @@ kendisi başarısız sayar ve `cancel {id}` gönderir. Cihaz işi tek bir thread
 | `stream.sync` (Android)           | –                                                                                                                                                | –                                                                                                                                              |
 | `stream.status` (Android)         | –                                                                                                                                                | `active`, `on`, `w`, `h`, `rotation`, `modes`, `dropped`, `behind?`                                                                            |
 | `person.here` (Android)           | –                                                                                                                                                | –                                                                                                                                              |
-| `keyboard.hide` (Android)         | –                                                                                                                                                | `asked`                                                                                                                                        |
+| `keyboard.hide` (Android)         | –                                                                                                                                                | `told`                                                                                                                                         |
 | `wait`                            | `since?`, `timeoutMs`, `minMs` (300)                                                                                                             | `sig`, `changed`, `reads`, `elapsedMs`, `tree?`                                                                                                |
 | `cancel`                          | `id`                                                                                                                                             | –                                                                                                                                              |
 | `shutdown`                        | –                                                                                                                                                | – (ajan kapanır)                                                                                                                               |
@@ -408,7 +408,7 @@ nasıl geri koyuyorsa onu da `orientation.set` ile geri koyar.
 
 `stream.start` isteyen bir bağlantı bitene kadar video kareleri (tür 2) alır; nasıl biterse bitsin, ekran ve
 codec onunla birlikte serbest bırakılır. Her bağlantı gibi aynı token ile gelir ve ajanın boşta kapanması için de bir bağlantı
-sayılır. `touch`, `stream.clock`, `stream.sync`, `stream.status`, `person.here` ve `keyboard.hide`, cihaz işinin tek hattında değil bağlantının kendi
+sayılır. `touch`, `stream.clock`, `stream.sync`, `stream.status` ve `person.here`, cihaz işinin tek hattında değil bağlantının kendi
 thread'inde yanıtlanır: bir kişinin parmağı hiçbir durulmayı beklemez.
 
 - `stream.info {w, h, codec, mode, crop?, keepsSending?}` ajanın kendi mesajıdır, id'si yoktur ve her kodlayıcının ilk

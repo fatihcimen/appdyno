@@ -2,6 +2,7 @@ package dev.appdyno.agent
 
 import android.os.Build
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import org.json.JSONObject
 
@@ -88,6 +89,8 @@ class Handlers(private val automation: Automation, private val token: String) {
         "locales" -> Reply(JSONObject().put("tags", OneValue.tags(p)?.let(Locales::set) ?: Locales.get()))
 
         "passcode.type" -> passcode.type(p)
+
+        "keyboard.hide" -> Reply(JSONObject().put("told", Keyboard.hide { input.key(KeyEvent.KEYCODE_BACK) }))
 
         "orientation.set" -> {
             automation.turning(OneValue.kept(p))

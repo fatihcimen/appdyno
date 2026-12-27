@@ -1,17 +1,17 @@
 import type { Device } from '@appdyno/core';
 
 /**
- * Closes the keyboard: by the system, `hide`, where it takes that, as no key reaches the app then. A read says the
- * keyboard is there as it was when the read began, half a second before its answer: an app that closed its own
- * meanwhile, as one does for a search it was given, took a Back meant for the keyboard and left its screen. On an
- * Android that cannot be asked it is Back, and only while the system says the keyboard is shown.
+ * Closes the keyboard by Back, which an app that has closed its keyboard itself takes for its own, and leaves its
+ * screen: a read says the keyboard is there as it was when the read began, half a second before its answer. So the
+ * agent, `hide`, looks and presses in one step. Where its Android does not tell it, before 14, the look is here, and
+ * the key goes only while the system says the keyboard is shown.
  */
 export async function closeKeyboard(
   d: Pick<Device, 'key'>,
   sh: (command: string) => Promise<string>,
-  hide: () => Promise<{ result: { asked: boolean } }>,
+  hide: () => Promise<{ result: { told: boolean } }>,
 ) {
-  if ((await hide()).result.asked) return;
+  if ((await hide()).result.told) return;
   const said = await sh('dumpsys input_method | grep -m 1 mInputShown');
   if (!said.includes('mInputShown=false')) await d.key('back', { settle: false, read: 'none' });
 }

@@ -340,10 +340,10 @@ export const METHODS = {
    */
   'person.here': { params: z.object({}), result: z.object({}) },
   /**
-   * Android: the system closes the keyboard, with no key that an app which has closed its own would take for itself.
-   * `asked` is false on an Android that has no such call.
+   * Android: Back, while the app asks for a keyboard: one that has closed its own would take the key for itself. `told`
+   * is false, and no key pressed, on an Android that does not say whether it does.
    */
-  'keyboard.hide': { params: z.object({}), result: z.object({ asked: z.boolean() }) },
+  'keyboard.hide': { params: z.object({}), result: z.object({ told: z.boolean() }) },
   /**
    * The device's saved passcode on its own lock screen, key by key, then its confirm where it has one: Android's agent and
    * the iPhone's runner, each checking that screen first, and refusing `DEVICE_LOCKED` where it is not the lock screen's.

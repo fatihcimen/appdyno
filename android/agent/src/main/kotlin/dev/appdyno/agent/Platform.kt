@@ -93,14 +93,6 @@ object Platform {
         }
     }
 
-    private val keyboards by lazy { asInterface("com.android.internal.view.IInputMethodManager\$Stub", service("input_method")) }
-
-    /**
-     * Closes the keyboard by the system's own word, with no key: Back, pressed as an app closes its keyboard itself, goes
-     * to the app and leaves its screen. False where this Android has no such call.
-     */
-    fun hideKeyboard(): Boolean = runCatching { keyboards.javaClass.getMethod("hideSoftInputFromServerForTest").invoke(keyboards) }.isSuccess
-
     /**
      * Calls the first public method named `name` whose parameters can all be filled from `values`
      * (values are taken in order per parameter type; an Int or a String the values lack is 0 / null).

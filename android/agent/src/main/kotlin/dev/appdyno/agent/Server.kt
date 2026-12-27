@@ -126,8 +126,6 @@ class Server(private val opts: Options, private val handlers: Handlers) {
                             writer.json(resultJson(id, JSONObject()))
                         }
 
-                        "keyboard.hide" -> writer.json(resultJson(id, JSONObject().put("asked", Platform.hideKeyboard())))
-
                         "shutdown" -> {
                             writer.json(resultJson(id, JSONObject()))
                             exitProcess(0)
