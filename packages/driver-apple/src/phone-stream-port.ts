@@ -113,6 +113,12 @@ export type PhoneStreamModule = {
   processes(udid: string): Promise<PhoneProcess[]>;
   /** Its battery and free space, read only. */
   facts(udid: string): Promise<PhoneFacts>;
+  /** The configuration profiles installed on the phone, by their identifiers. */
+  profiles(udid: string): Promise<string[]>;
+  /** Hands the phone a profile, which its Settings then lists as downloaded, to be installed there. */
+  queueProfile(udid: string, profile: string): Promise<void>;
+  /** Takes off the profile of that identifier and no other; false where the phone has none. */
+  removeProfile(udid: string, id: string): Promise<boolean>;
   /** The phone's own conditions: slow network, thermal state. */
   conditions(udid: string): Promise<PhoneCondition[]>;
   /** Turns the one on off, then turns this one on, its connection held while this process lives. */

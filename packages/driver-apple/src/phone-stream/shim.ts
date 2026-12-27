@@ -1,5 +1,5 @@
 import { must } from '@appdyno/core';
-import { lockdownFrame, nextLockdownMessage } from '../usbmux.js';
+import { lockdownFrame, nextLockdownMessage, type Plist } from '../usbmux.js';
 import type { IpStack, TcpConnection } from './ipstack.js';
 import type { ServiceList } from './services.js';
 
@@ -34,7 +34,7 @@ export async function checkIn(connection: TcpConnection) {
 }
 
 /** One question of a plain service, and its answer. */
-export async function askShim(connection: TcpConnection, message: Record<string, string>) {
+export async function askShim(connection: TcpConnection, message: Record<string, Plist>) {
   const answer = answers(connection, 1);
   connection.write(lockdownFrame({ Label: 'appdyno', ...message }));
   return must((await answer).out[0], 'an answer');

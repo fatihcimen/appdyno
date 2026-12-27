@@ -48,6 +48,11 @@ export function caProfile(pem: string, mac: string) {
   const id = caProfileId(sha);
   const ca = commonName(cert) ?? 'appdyno';
   const named = profileName(mac);
+  // another CA than this Mac's own, as a proxy a person runs has, is said by its name
+  const whose = ca.startsWith('appdyno ')
+    ? `The CA of appdyno's proxy on ${mac}. Once it has full trust in Certificate Trust Settings, that proxy reads`
+    : `The CA ${ca}, put here by appdyno on ${mac}. Once it has full trust in Certificate Trust Settings, whoever holds its key reads`;
+  const about = `${whose} the HTTPS of the apps whose requests go through it. Remove this profile to take it back.`;
   const key = (k: string, v: string) => `<key>${k}</key><string>${xmlText(v)}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -65,7 +70,7 @@ ${key('PayloadUUID', uuidOf(sha, 'root'))}
 <key>PayloadVersion</key><integer>1</integer>
 </dict>
 </array>
-${key('PayloadDescription', `The CA of appdyno's proxy on ${mac}, ${ca}. Once it has full trust in Certificate Trust Settings, that proxy reads the HTTPS of the apps whose requests go through it. Remove this profile to take it back.`)}
+${key('PayloadDescription', about)}
 ${key('PayloadDisplayName', named)}
 ${key('PayloadIdentifier', id)}
 ${key('PayloadType', 'Configuration')}

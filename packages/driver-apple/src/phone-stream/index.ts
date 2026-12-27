@@ -25,6 +25,7 @@ import {
 } from './services.js';
 import { openBare } from './bare.js';
 import { readFacts } from './facts.js';
+import { installedProfiles, queueProfile, removeProfile, withProfiles } from './profiles.js';
 import { openTunnel, PhoneRefusal, readPairRecord } from './tunnel.js';
 import type { ToWorker } from './stream-thread.js';
 import { isPaired, openWifiTunnel, pairOnCable, portOnWifi, wifiCheck } from './wifi.js';
@@ -171,6 +172,15 @@ async function facts(udid: string) {
   const { stack, rsdPort } = await tunnelTo(udid);
   try {
     return await readFacts(stack, await readServices(stack, rsdPort));
+  } finally {
+    stack.close();
+  }
+}
+
+async function onProfiles<T>(udid: string, use: Parameters<typeof withProfiles<T>>[2]) {
+  const { stack, rsdPort } = await tunnelTo(udid);
+  try {
+    return await withProfiles(stack, await readServices(stack, rsdPort), use);
   } finally {
     stack.close();
   }
@@ -340,6 +350,9 @@ const phoneStream: PhoneStreamModule = {
   log,
   processes,
   facts,
+  profiles: (udid) => onProfiles(udid, installedProfiles),
+  queueProfile: (udid, profile) => onProfiles(udid, (ask) => queueProfile(ask, profile)),
+  removeProfile: (udid, id) => onProfiles(udid, (ask) => removeProfile(ask, id)),
   conditions,
   induce,
   start,

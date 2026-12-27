@@ -10,7 +10,8 @@ import { plistText, readBplist } from './webinspector.js';
  */
 export const USBMUXD = '/var/run/usbmuxd';
 
-type Plist = string | number | boolean | Plist[] | { [k: string]: Plist };
+/** What a property list holds; bytes are written as `data`, and read back as its base64. */
+export type Plist = string | number | boolean | Buffer | Plist[] | { [k: string]: Plist };
 
 export function plistXml(v: Plist): string {
   const enc = (x: Plist): string => {
@@ -18,6 +19,7 @@ export function plistXml(v: Plist): string {
     if (typeof x === 'number')
       return Number.isInteger(x) ? `<integer>${x}</integer>` : `<real>${x}</real>`;
     if (typeof x === 'boolean') return x ? '<true/>' : '<false/>';
+    if (Buffer.isBuffer(x)) return `<data>${x.toString('base64')}</data>`;
     if (Array.isArray(x)) return `<array>${x.map(enc).join('')}</array>`;
     return `<dict>${Object.entries(x)
       .map(([k, val]) => `<key>${xmlText(k)}</key>${enc(val)}`)
