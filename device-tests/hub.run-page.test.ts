@@ -26,7 +26,8 @@ const sh = promisify(execFile);
 const RUN_MS = 300_000;
 const until = untilWithin(60_000);
 
-const PASSES = 'app com.apple.Preferences\nlaunch\nassert text="General"\n';
+// stopped first: Settings comes to the front on the page a suite before left it on
+const PASSES = 'app com.apple.Preferences\nstop\nlaunch\nassert text="General"\n';
 const FAILS =
   'app com.apple.Preferences\nlaunch\nassert text="No Such Row Anywhere" timeoutMs=2000\n';
 /** Dark mode on, then a wait long enough to be stopped in, of waits of the most a step takes. */
