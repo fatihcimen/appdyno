@@ -1,4 +1,5 @@
 import type { Point } from '@appdyno/protocol';
+import { holds } from './drawn.js';
 import type { Rect, UiElement } from './elements.js';
 import { bare, type ScreenElement } from './model.js';
 
@@ -132,9 +133,6 @@ const TOGGLES = new Set(['switch', 'checkbox']);
 /** Where along its long side a control is touched when a smaller one has its middle. */
 const ASIDE = [0.25, 0.75, 0.1, 0.9];
 
-const holds = (r: Rect, p: Point) =>
-  p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-
 /**
  * Where a touch on an element goes. `own`: on its own switch, `other`, where the row's middle is its label, as is a
  * cell's that holds one switch. `clear`: at a point clear of `other`, a smaller control of other words at its middle,
@@ -203,11 +201,12 @@ const sameBox = (a: Rect, b: Rect) =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 /**
- * What a read's tree tells of two of its elements: whether the first is drawn `later`, so over the other, undefined where
- * it does not tell; and the boxes of the two views their paths from the root part at, none where one holds the other.
+ * What a read's tree tells of two of its elements: whether the first is drawn `later`, so over the other, at a point,
+ * undefined where it does not tell; and the boxes of the two views their paths from the root part at, none where one
+ * holds the other.
  */
 export type Drawn<E> = {
-  later: (c: E, e: E) => boolean | undefined;
+  later: (c: E, e: E, p: Point) => boolean | undefined;
   sides: (c: E, e: E) => [Rect, Rect] | undefined;
 };
 
@@ -227,7 +226,7 @@ function drawnOver<E extends Touchable>(
   later?: Drawn<E>['later'],
 ): E | undefined {
   if (e.order === undefined) return undefined;
-  const after = (c: E, o: E) => later?.(c, o) ?? (c.order ?? -1) > (o.order ?? -1);
+  const after = (c: E, o: E) => later?.(c, o, p) ?? (c.order ?? -1) > (o.order ?? -1);
   const whole = (c: E) => list.every((o) => within(o.rect, c.rect));
   let top: E | undefined;
   for (const c of list)

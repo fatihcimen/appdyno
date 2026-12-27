@@ -1,7 +1,8 @@
 import { must } from '../must.js';
+import { drawnAfter, parting } from './drawn.js';
 import { familyOf, type Rect, type UiElement } from './elements.js';
 import { shownLabel, type ScreenElement } from './model.js';
-import { refName, type Drawn } from './touch.js';
+import { refName } from './touch.js';
 
 /** How far, in tap units, an element may stand out of what covers it: each box is rounded by itself. */
 const SLACK = 2;
@@ -297,60 +298,6 @@ export function coverBlank(
     const words = worded(i) || covers.has(i) ? [] : descendants(i).filter(worded);
     if (words.length && words.every((d) => covers.has(d))) cover(i, by);
   }
-}
-
-/** Whether `p` is drawn after `i`: where their paths from the window's root part, `p`'s side has the higher `z`. */
-function drawnAfter(elements: UiElement[]) {
-  const part = parting(elements);
-  return (p: number, i: number): boolean | undefined => {
-    const [a, b] = part(p, i) ?? [];
-    const za = a === undefined ? undefined : elements[a]?.z;
-    const zb = b === undefined ? undefined : elements[b]?.z;
-    return za === undefined || zb === undefined || za === zb ? undefined : za > zb;
-  };
-}
-
-/** What the whole tree of a read tells of two listed elements, by their refs, for a touch on one to mind the other. */
-export function drawnIn(elements: UiElement[]): Drawn<{ ref: string }> {
-  const at = new Map(elements.map((e, i) => [e.ref, i] as const));
-  const of =
-    <T>(tell: (p: number, i: number) => T | undefined) =>
-    (c: { ref: string }, e: { ref: string }) => {
-      const [p, i] = [at.get(c.ref), at.get(e.ref)];
-      return p === undefined || i === undefined ? undefined : tell(p, i);
-    };
-  const part = parting(elements);
-  return {
-    later: of(drawnAfter(elements)),
-    sides: of((p, i) => {
-      const [a, b] = (part(p, i) ?? []).map((k) => elements[k]?.rect);
-      return a && b && [a, b];
-    }),
-  };
-}
-
-/**
- * Where the paths of `p` and `i` from the window's root part: the two siblings, `p`'s side first; none in another window,
- * or where one holds the other.
- */
-function parting(elements: UiElement[]) {
-  const paths = new Map<number, number[]>();
-  const path = (i: number): number[] => {
-    const known = paths.get(i);
-    if (known) return known;
-    const up = must(elements[i], `element ${i}`).parent;
-    const p = [...(up === undefined ? [] : path(up)), i];
-    paths.set(i, p);
-    return p;
-  };
-  return (p: number, i: number): [number, number] | undefined => {
-    const a = path(p);
-    const b = path(i);
-    let k = 0;
-    while (k < a.length && k < b.length && a[k] === b[k]) k++;
-    if (k === 0 || k >= a.length || k >= b.length) return undefined;
-    return [must(a[k], 'a step'), must(b[k], 'a step')];
-  };
 }
 
 /** An element a view drawn over it leaves out of the list, as the list would name it, with the view's own entry. */
