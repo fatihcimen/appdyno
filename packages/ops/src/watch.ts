@@ -8,6 +8,7 @@ import {
   startViewer,
   writeState,
   type Mirror,
+  type MirrorState,
   type MotionRegion,
   type MotionWatch,
   type Need,
@@ -20,6 +21,8 @@ import { ToolError } from './tool.js';
 
 /** A stream that shows nothing in this long is refused, as a window's first picture is. */
 const LIVE_MS = 20_000;
+/** How long a screen its stream has just woken may still be told as off: a Xiaomi's was for some 90 ms after the key's answer. */
+const WAKES_MS = 3_000;
 const ANSWER_SLACK_MS = 5_000;
 /** A stream's first frames are a keyframe and a rush: on an emulator they read as a jump. */
 const SETTLE_MS = 700;
@@ -80,6 +83,24 @@ async function byWindow(serial: string, ms: number, strip: boolean) {
   throw cannot('its window did not answer', 'look at `show_mirror status`');
 }
 
+/** Until a stream shows its picture, or the reason it shows none. */
+export async function untilLive(
+  session: { readonly status: MirrorState },
+  mirror: Pick<Mirror, 'check'>,
+) {
+  const began = Date.now();
+  for (;;) {
+    const { status } = session;
+    const waited = Date.now() - began;
+    if (status.state === 'live') return;
+    if (status.state === 'stopped') throw cannot(status.why);
+    if (status.state === 'waiting' && (status.need !== 'asleep' || waited > WAKES_MS))
+      throw cannot(await noPicture(mirror, status.need), NEEDS[status.need].fix);
+    if (waited > LIVE_MS) throw cannot(`no picture came in ${LIVE_MS / 1_000} s`);
+    await pause(POLL_MS);
+  }
+}
+
 /** With no window, a stream of its own for this watch alone, on a viewer nothing shows. */
 async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip: boolean) {
   const device = ctx.deviceFor(serial);
@@ -92,16 +113,7 @@ async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip
   });
   try {
     await session.start();
-    const end = Date.now() + LIVE_MS;
-    for (;;) {
-      const status = session.status;
-      if (status.state === 'live') break;
-      if (status.state === 'stopped') throw cannot(status.why);
-      if (status.state === 'waiting')
-        throw cannot(await noPicture(device.mirror, status.need), NEEDS[status.need].fix);
-      if (Date.now() > end) throw cannot(`no picture came in ${LIVE_MS / 1_000} s`);
-      await pause(POLL_MS);
-    }
+    await untilLive(session, device.mirror);
     await pause(SETTLE_MS);
     return await Promise.race([
       session.watch(ms, strip),
