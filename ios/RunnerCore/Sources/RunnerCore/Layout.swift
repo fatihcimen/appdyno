@@ -122,6 +122,27 @@ public func surrounded(_ nodes: [Node]) -> Bool {
     nodes.contains { $0.id == dismissRegion && shown($0) }
 }
 
+/// A push that is not over: UIKit holds the page it leaves some 0.3 of its width aside, under the new one already in
+/// its place, and the tree stands still so for the 0.5 s it takes. Two boxes of one parent say so, of one size and half
+/// the screen or more. (The host's settle of a simulator goes by names: `leftBehind`.)
+public func pageLeaving(_ nodes: [Node]) -> Bool {
+    func area(_ node: Node) -> Int { (node.right - node.left) * (node.bottom - node.top) }
+    let screen = nodes.first.map(area) ?? 0
+    var under: [Int: [Node]] = [:]
+    for node in nodes where shown(node) && node.parent >= 0 && area(node) * 2 >= screen {
+        let place = nodes[node.parent], width = node.right - node.left
+        func same(_ value: Int, _ other: Int) -> Bool { abs(value - other) <= layoutTolerance }
+        // the page in its place, and one of its size under it a third aside
+        if same(node.left, place.left), under[node.parent, default: []].contains(where: { left in
+            let aside = abs(node.left - left.left)
+            return same(left.right - left.left, width) && same(left.top, node.top) && same(left.bottom, node.bottom)
+                && aside * 5 >= width && aside * 20 <= width * 9
+        }) { return true }
+        under[node.parent, default: []].append(node)
+    }
+    return false
+}
+
 /// At most so many named in a web view: its page is yet to come, or a placeholder stands in its place, unless one of
 /// them is a paragraph.
 let pageToComeNamed = 2

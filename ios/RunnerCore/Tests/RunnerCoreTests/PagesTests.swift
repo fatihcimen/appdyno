@@ -76,3 +76,60 @@ final class PagesTests: XCTestCase {
         XCTAssertEqual(page.drawn(thirds), thirds)
     }
 }
+
+final class PageLeavingTests: XCTestCase {
+    private func box(_ parent: Int, _ left: Int, _ top: Int, _ right: Int, _ bottom: Int, _ type: String = "Other",
+                     label: String? = nil, flags: Int = Flag.visible | Flag.enabled) -> Node {
+        Node(parent: parent, window: 0, type: type, label: label, left: left, top: top, right: right, bottom: bottom,
+             flags: flags)
+    }
+
+    /// A navigation controller with its bar hidden, as an iPhone 13 Pro Max read it: the page left at `aside`.
+    private func push(aside: Int, width: Int = 428, onTop: Int = 0) -> [Node] {
+        [box(-1, 0, 0, 428, 926, "Application"), box(0, 0, 0, 428, 926), box(1, aside, 0, aside + width, 926),
+         box(1, onTop, 0, onTop + 428, 926), box(2, aside + 20, 170, aside + 400, 206, "Button", label: "First row 1"),
+         box(3, 20, 170, 400, 206, "Button", label: "Second row 1")]
+    }
+
+    func testAPushHoldsThePageItLeavesAThirdOfTheScreenAside() {
+        XCTAssertTrue(pageLeaving(push(aside: -128)))
+        // from right to left the page goes the other way
+        XCTAssertTrue(pageLeaving(push(aside: 128)))
+    }
+
+    func testAScreenWithNoPageOnItsWayOut() {
+        XCTAssertFalse(pageLeaving(push(aside: 0)), "both in place: a page over another")
+        XCTAssertFalse(pageLeaving(push(aside: -428)), "a pager's page before this one")
+        XCTAssertFalse(pageLeaving(push(aside: -300, width: 300)), "a menu that slides out")
+        XCTAssertFalse(pageLeaving(push(aside: -128, onTop: 300)), "the page pushed is not in place, as in a drag")
+        XCTAssertFalse(pageLeaving([]))
+    }
+
+    func testARowOfCardsIsNoPageOnItsWayOut() {
+        let row = box(0, 0, 300, 428, 500)
+        XCTAssertFalse(pageLeaving([box(-1, 0, 0, 428, 926, "Application"), row, box(1, -128, 300, 300, 500, "Cell"),
+                                    box(1, 0, 300, 428, 500, "Cell")]), "under half of the screen")
+    }
+
+    func testBoxesOfTwoParentsOrOutOfSightAreNoPush() {
+        var apart = push(aside: -128)
+        apart[3].parent = 0
+        XCTAssertFalse(pageLeaving(apart))
+        var hidden = push(aside: -128)
+        hidden[2].flags = Flag.enabled
+        XCTAssertFalse(pageLeaving(hidden))
+    }
+
+    func testAStatePassingByItselfHoldsASettleForItsTimeAlone() {
+        var page = Passing(limitMs: 1200)
+        XCTAssertFalse(page.holds(false, at: 1000))
+        XCTAssertTrue(page.holds(true, at: 1100))
+        XCTAssertTrue(page.holds(true, at: 2299))
+        XCTAssertFalse(page.holds(true, at: 2300), "a layout that stands so for good")
+        XCTAssertFalse(page.holds(false, at: 2400))
+        XCTAssertTrue(page.holds(true, at: 5000), "the next one is a new one")
+        // there before the action: nothing comes up
+        var alert = Passing(limitMs: 450, since: 0)
+        XCTAssertFalse(alert.holds(true, at: 9000))
+    }
+}
