@@ -355,6 +355,8 @@ function site() {
 
 function social() {
   run('node', ['scripts/build-icons.mjs']);
+  // the cards are pictures of the built site's own page
+  run('pnpm', ['--filter', '@appdyno/site', 'build']);
   run('pnpm', ['--filter', '@appdyno/site', 'share']);
 }
 

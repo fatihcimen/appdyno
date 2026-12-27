@@ -81,6 +81,14 @@ await new Promise((ready) => server.listen(0, '127.0.0.1', () => ready(undefined
 const at = server.address();
 if (!at || typeof at === 'string') throw new Error('No port to serve the cards on');
 
+// made once before any is pictured: Chrome pictures an error's page as readily, over the cards there are
+try {
+  for (const lang of LANGS) for (const kind of SHARE_KINDS) cardOf(lang, kind);
+} catch (e) {
+  server.close();
+  throw new Error('No card can be made of dist/. Build the site first: pnpm build', { cause: e });
+}
+
 const made = mkdtempSync(join(tmpdir(), 'appdyno-share-'));
 try {
   for (const lang of LANGS)
