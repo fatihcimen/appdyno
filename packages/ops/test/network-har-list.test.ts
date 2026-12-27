@@ -134,10 +134,14 @@ describe('a host of a HAR file that was read by its name alone', () => {
     for (const asked of ['/checkout', 'https://example.test/checkout'])
       for (const r of await none([cart, tunnel], asked)) {
         expect(r, asked).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
-        expect(r.text).toContain('example.test is read by its host only');
+        // why it was not read is not known of a file: another program may not have been set to read it
+        expect(r.text).toMatch(
+          /example\.test is read by its host only: none cannot be told of it\n/,
+        );
+        expect(r.text).toMatch(/record a session that reads the host whole, and check that file$/);
       }
     for (const r of await none([cart, tunnel], 'https://other.test/checkout'))
-      expect(r.text).toMatch(/^none: no request /);
+      expect(r.text).toMatch(/^none: no request .*\nread by host only: example\.test$/);
   });
 
   it('keeps none from it where the file has what was asked of that host, or the connection failed', async () => {

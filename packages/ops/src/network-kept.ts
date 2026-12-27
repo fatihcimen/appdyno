@@ -54,13 +54,14 @@ export function untold(unread: string[], contains: string | undefined, entries: 
   return unread.filter((host) => mayHave(host, contains, read));
 }
 
+/** Why a capture reads a host by its name alone. Of a file it is not known: its program may not have been set to read it. */
 export const CERT_REFUSED = 'as the app takes no certificate of the capture';
 
 /** The hosts whose requests a list has not, as an answer's line: a list of none says nothing of them. */
-export const unreadLine = (hosts: string[]) =>
+export const unreadLine = (hosts: string[], ofFile: boolean) =>
   hosts.length > 0
     ? [
-        `read by host only, ${CERT_REFUSED}: ${hosts.slice(0, 5).join(', ')}${hosts.length > 5 ? `, and ${String(hosts.length - 5)} more` : ''}`,
+        `read by host only${ofFile ? '' : `, ${CERT_REFUSED}`}: ${hosts.slice(0, 5).join(', ')}${hosts.length > 5 ? `, and ${String(hosts.length - 5)} more` : ''}`,
       ]
     : [];
 

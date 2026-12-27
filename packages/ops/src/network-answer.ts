@@ -382,7 +382,7 @@ export function networkAnswers(ctx: ServerContext) {
         ? ['contains looked in the addresses alone: has looks in headers and bodies']
         : [];
     const unlisted =
-      sifted === undefined || hits.length > 0 ? [] : unreadLine(hostsUnread(entries, after));
+      sifted === undefined || hits.length > 0 ? [] : unreadLine(hostsUnread(entries, after), !c);
     const beside = [...unseenLine(unseen), ...looked, ...unlisted];
     return reply([...head, ...holds, ...kept, ...flying, ...beside, ...rules].join('\n'), {
       entries: list,

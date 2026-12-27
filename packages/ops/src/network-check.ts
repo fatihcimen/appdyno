@@ -100,7 +100,7 @@ async function lookFor({ read, detail }: Looked, w: Wanted, has: Has | undefined
     }
     if (fit.length >= enough || Date.now() >= end) {
       const unread = hostsUnread(entries, w.after);
-      const beside = [...unseenLine(unseen), ...unreadLine(unread)];
+      const beside = [...unseenLine(unseen), ...unreadLine(unread, w.file !== undefined)];
       return { scoped, fit, unsure, unread: untold(unread, w.contains, entries), beside, first };
     }
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
@@ -215,12 +215,18 @@ async function awaitCount(
     );
   // of a host read by its name alone no request is known, and a connection to it counted is no count of them
   const { contains } = w;
-  if (unread.length > 0)
+  if (unread.length > 0) {
+    const [why, of] = w.file === undefined ? [`, ${CERT_REFUSED}`, ''] : ['', ' of it'];
     throw new ToolError(
-      `${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, and ${readByHost(unread)}, ${CERT_REFUSED}: ${n === 0 ? 'none' : n} cannot be told`,
+      `${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, and ${readByHost(unread)}${why}: ${n === 0 ? 'none' : n} cannot be told${of}`,
       'CHECK_FAILED',
-      `${contains?.includes('://') ? '' : 'contains with the whole address, as https://api.example.com/v1/pay, leaves every other host out; '}capture_network paths says which way reads the app whole`,
+      `${contains?.includes('://') ? '' : 'contains with the whole address, as https://api.example.com/v1/pay, leaves every other host out; '}${
+        w.file === undefined
+          ? 'capture_network paths says which way reads the app whole'
+          : 'record a session that reads the host whole, and check that file'
+      }`,
     );
+  }
   const open = scoped.filter(
     (e) => e.inFlight && !e.kind && fits(e, { contains: w.contains, method: w.method }),
   );
