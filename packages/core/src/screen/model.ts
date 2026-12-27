@@ -165,13 +165,14 @@ export function appTree(
   // what the status bar covers is off the screen for a touch as what is past its edge
   const seen = bars.length ? below(Math.min(...bars.map((b) => b.rect.y))) : win;
   // and so is what of a bar's own screen lies under the bar, which takes the touch: what is the bar's own stays, and a
-  // sheet or a cover over that screen is another's. A list cut to its holder's box shows its rows in that box alone
+  // sheet or a cover over that screen is another's. A list cut to its holder's box shows its rows in that box alone, and
+  // a web view its page, whose parts below its end iOS places on, as if seen, under a tab bar
   const cuts = elements.some((el) => el.cut);
   const shownIn = (i: number) => {
     const up = bars.length || cuts ? family.ancestors(i) : [];
     const bar = bars.find((b) => i !== b.i && up.includes(b.parent) && !up.includes(b.i));
     const area = bar ? below(bar.rect.y + bar.rect.height) : seen;
-    const list = elements[up.find((a) => elements[a]?.cut) ?? -1]?.rect;
+    const list = elements[up.find((a) => elements[a]?.cut) ?? page.get(i) ?? -1]?.rect;
     return list && area && overlaps(list, area) ? partIn(list, area) : area;
   };
   // what an element wholly off the screen holds is off it too, wherever the tree places it, as iOS 27.2 puts the texts
