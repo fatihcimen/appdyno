@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, connect, type AddressInfo, type Server, type Socket } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { Jdwp } from '../src/jdwp.js';
 import { callSignal, inCall } from '@appdyno/core';
@@ -29,9 +29,10 @@ const METHODS = ['newApplication', 'wrap', '<init>', 'loadClass', 'init'];
 
 /**
  * A VM that answers what loading the probe asks, as ART does: VM_START once a debugger is there, the breakpoint's event
- * once it is resumed, and `init`'s answer, or `fail` at the step it names.
+ * once it is resumed, and `init`'s answer, or `fail` at the step it names. `falls-silent`: it reads on and answers no
+ * call, as ART's does where the thread that runs the commands is itself suspended.
  */
-function fakeVm(fail?: 'init-throws' | 'dies-at-start') {
+function fakeVm(fail?: 'init-throws' | 'dies-at-start' | 'falls-silent') {
   const seen: Seen[] = [];
   const strings = new Map<bigint, string>();
   let next = 0x1000n;
@@ -109,6 +110,7 @@ function fakeVm(fail?: 'init-throws' | 'dies-at-start') {
             answer();
             break;
           case '3/3': {
+            if (fail === 'falls-silent') break;
             // a static call: `init`, its strings named, or `wrap`
             const method = data.readBigUInt64BE(16);
             const args = data.readInt32BE(24);
@@ -252,6 +254,60 @@ describe('the probe loaded over JDWP', () => {
       inCall({ signal: cancel.signal }, () => startProbed(adb, 'emulator-5554', p)),
     ).rejects.toThrow('cancelled');
     expect(ran.at(-1)).toBe(stop);
+  });
+});
+
+describe('a VM that stops answering its debugger', () => {
+  afterEach(() => void vi.useRealTimers());
+  const ca = join(mkdtempSync(join(tmpdir(), 'appdyno-jdwp-')), 'ca.pem');
+  writeFileSync(ca, 'PEM');
+  const p = { app: 'a.b', port: 1, ca, marker: '/m/appdyno-net-0a1b2c3d' };
+
+  /** An app whose starts meet these VMs, one each, and what was run on its device. */
+  function starts(vms: Awaited<ReturnType<typeof vm>>[]) {
+    const ran: string[] = [];
+    let next = 0;
+    const adb = {
+      open: async () => ({ socket: await vms[next++]?.open(), rest: Buffer.alloc(0) }),
+      exec: (_: string, c: string) => {
+        ran.push(c.split(' ').slice(0, 2).join(' '));
+        if (c.startsWith('am start')) return Promise.resolve('Starting: Intent\n42\n');
+        return Promise.resolve(c.includes('resolve-activity') ? 'a.b/.Main\n' : '');
+      },
+    } as unknown as Adb;
+    return { adb, ran: () => ran.filter((c) => c.startsWith('am ')) };
+  }
+  /** Ten seconds gone by, once this VM was asked for a call it does not answer. */
+  async function silence(of: Awaited<ReturnType<typeof vm>>) {
+    while (!of.seen.some((s) => s.cmd === '3/3')) await new Promise((r) => setImmediate(r));
+    await vi.advanceTimersByTimeAsync(10_000);
+  }
+
+  it('is given up after ten seconds of silence, and the app is started once more with a new one', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const [silent, well] = [await vm('falls-silent'), await vm()];
+    const { adb, ran } = starts([silent, well]);
+    const started = startProbed(adb, 'emulator-5554', p);
+    await silence(silent);
+    expect(await started).toBe(42);
+    expect(ran()).toEqual(['am start', 'am force-stop', 'am start']);
+    expect(well.seen.at(-1)?.cmd).toBe('1/6');
+  });
+
+  it('is said, with the app stopped, where the second start meets the same', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const both = [await vm('falls-silent'), await vm('falls-silent')] as const;
+    const { adb, ran } = starts([...both]);
+    const started = startProbed(adb, 'emulator-5554', p).then(
+      () => 'started',
+      (e: unknown) => e,
+    );
+    for (const one of both) await silence(one);
+    expect(await started).toMatchObject({
+      code: 'TIMEOUT',
+      message: 'the app stopped answering its debugger: no answer to wrap in 10 s',
+    });
+    expect(ran()).toEqual(['am start', 'am force-stop', 'am start', 'am force-stop']);
   });
 });
 

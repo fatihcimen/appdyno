@@ -21,6 +21,23 @@ export class JdwpError extends Error {
   }
 }
 
+/** How long a VM that was asked something may say nothing at all. */
+const SILENCE_MS = 10_000;
+
+/**
+ * A VM that takes no more commands: ART's debugger has been seen with the very thread that runs them suspended. What it
+ * was asked stays unanswered for good, and an app held for its debugger stays held.
+ */
+export class DebuggerSilent extends DeviceError {
+  constructor(what: string) {
+    super(
+      'TIMEOUT',
+      `the app stopped answering its debugger: no answer to ${what} in ${SILENCE_MS / 1000} s`,
+      'stop the app and launch it again: its next start has a new debugger',
+    );
+  }
+}
+
 type Pending = { resolve: (r: Reader) => void; reject: (e: Error) => void; what: string };
 
 /**
@@ -35,6 +52,7 @@ export class Jdwp {
   private readonly waiting: { resolve: (e: JdwpEvent) => void; reject: (e: Error) => void }[] = [];
   private held = Buffer.alloc(0);
   private ended: Error | undefined;
+  private silence: NodeJS.Timeout | undefined;
 
   private constructor(private readonly socket: Socket) {
     socket.on('data', (d: Buffer) => this.feed(d));
@@ -84,8 +102,21 @@ export class Jdwp {
     });
   }
 
+  /** Ends the connection where nothing comes for SILENCE_MS while an answer is owed: from now, at each word of the VM. */
+  private listen() {
+    clearTimeout(this.silence);
+    this.silence = undefined;
+    if (this.ended || this.pending.size === 0) return;
+    this.silence = setTimeout(() => {
+      const [first] = this.pending.values();
+      this.end(new DebuggerSilent(first?.what ?? 'a command'));
+      this.socket.destroy();
+    }, SILENCE_MS);
+  }
+
   private end(e: Error) {
     this.ended ??= e;
+    clearTimeout(this.silence);
     for (const p of this.pending.values()) p.reject(this.ended);
     this.pending.clear();
     for (const w of this.waiting.splice(0)) w.reject(this.ended);
@@ -95,7 +126,7 @@ export class Jdwp {
     this.held = Buffer.concat([this.held, d]);
     while (this.held.length >= HEADER) {
       const length = this.held.readUInt32BE(0);
-      if (this.held.length < length) return;
+      if (this.held.length < length) break;
       const p = this.held.subarray(0, length);
       this.held = this.held.subarray(length);
       if (p.readUInt8(8) & REPLY) {
@@ -108,6 +139,7 @@ export class Jdwp {
       } else if (p.readUInt8(9) === 64 && p.readUInt8(10) === 100)
         this.event(new Reader(p.subarray(HEADER)));
     }
+    this.listen();
   }
 
   /** A composite event's first: what this client asks for comes one at a time. */
@@ -161,6 +193,7 @@ export class Jdwp {
     head.writeUInt8(cmd, 10);
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject, what });
+      if (!this.silence) this.listen();
       this.socket.write(Buffer.concat([head, data]));
     });
   }
