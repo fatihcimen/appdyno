@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- In a web page scrolled down on Android, what `read_screen` lists under “not in the accessibility tree” has the place where it is drawn. On a long page each was told some hundred pixels too low, and a touch there landed on another row.
 - `swipe_screen` with `exact` no longer presses long at its end. Its last stroke went a few pixels in 1.1 s, which on a web page chose a word and opened the bubble over it. With `exact` or `until` it also waits for a web page that nothing has read yet, where it said `scrolled up 0 of 400` and the page had moved.
 - On an Android phone the bubble over chosen text (Copy, Select all) is listed, and a touch on the button under it says whose the place is. The bubble was left out, and a tap on that button pressed “Select all”.
 - On Android a flow's step, or a touch by selector, that follows a search no longer leaves the screen. The app had closed its keyboard while it was being read, and the Back key meant for the keyboard went to the app.

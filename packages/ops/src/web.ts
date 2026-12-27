@@ -83,7 +83,8 @@ export function webViewRect(screen: Screen): Rect | undefined {
 
 /**
  * Where on the screen a page begins: with its web view, or below the bars one on iOS runs on under. Told by the words the
- * page and the web view's own part of the tree have at one place each: the middle of what they say.
+ * page and the web view's own part of the tree have at one place each: the middle of what they say. What a page has
+ * scrolled past lies in Android's tree with no height, at the web view's edge, which is no place of it.
  */
 export function pageRect(dom: Dom, screen: Screen): Rect | undefined {
   const view = webViewRect(screen);
@@ -101,7 +102,7 @@ export function pageRect(dom: Dom, screen: Screen): Rect | undefined {
   const tree = screen.elements.flatMap(({ parent, type, label, text, rect: r }, i) => {
     const within = parent !== undefined && (inPage.has(parent) || holdsPage(screen, parent));
     if (within) inPage.add(i);
-    return within && r && !endsInWebView(type)
+    return within && r?.height && !endsInWebView(type)
       ? [{ words: fold(label || text || ''), y: r.y + r.height / 2 }]
       : [];
   });
