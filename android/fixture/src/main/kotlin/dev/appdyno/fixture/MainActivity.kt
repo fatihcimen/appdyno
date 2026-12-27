@@ -66,6 +66,7 @@ private val LINKED = mapOf(
     "covered_toolbar" to CoveredActivity::class.java,
     "moves_on" to MovesOnActivity::class.java,
     "layouts" to LayoutsActivity::class.java,
+    "tap_field" to TapFieldActivity::class.java,
     "data" to DataActivity::class.java,
 )
 

@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android, `type_text` types into a field that says it has no focus while it has it, as a Compose search field with a tap of its own does, in any letters and with `replace`. It was refused with `NO_FOCUS` after five seconds, and with no field named only plain ASCII went in. The refusal now says to give the field's ref.
 - What lay under a popup's card could stay out of every read after the popup closed, for as long as the screen stood there, and a check said that a button in sight was not on the screen. A picture had shown nothing at its place while the card was up, and that was kept. What a picture showed nothing of is looked at again now once the screen has changed.
 - On Android, `launch_app` says `started` of an app whose screens were closed and whose process a job of its own had started again in the background. It said that the app was brought to the front on the screen it was on, though it began at its first screen, and a recording did not write the start as one.
 - On Android, a capture that starts the app with the network probe no longer waits for good where Android's debugger in the app stops answering, as it does now and then. The app stood held at its start and the call never ended. After 10 s without a word the app is started once more, and where that start meets the same, the answer says so and the app is stopped.
