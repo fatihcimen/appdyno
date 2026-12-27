@@ -1,6 +1,7 @@
-// What is done with a request most, on its card in the Network window: a button each, made from one list, and More,
-// which opens every deed there is. One that cannot work now is dim and says why under the pointer. They draw their own
-// marks and words: AppKit fades a button's in a window behind others, which this one usually is.
+// What is done with a request most, on its card in the Network window: a button each, made from one list, then Copy,
+// which opens the copies there are, and More, which opens every deed there is. One that cannot work now is dim and says
+// why under the pointer. They draw their own marks and words: AppKit fades a button's in a window behind others, which
+// this one usually is.
 import AppKit
 
 private let high = 24.0, side = 10.0, gap = 5.0, between = 6.0
@@ -85,13 +86,23 @@ final class DeedButton: MVBarButton, MVShowsWords {
   override var focusRingMaskBounds: NSRect { bounds }
 }
 
-/// Every deed there is, by its name and key.
+/// A menu of deeds, each by its name and key, under a mark and a word.
 final class DeedMenu: NSPopUpButton, MVShowsWords {
   var isBrief = false
+  private var symbol = ""
+
+  func open(_ menu: NSMenu, _ name: String, words: String, symbol: String) {
+    identifier = NSUserInterfaceItemIdentifier(name)
+    self.symbol = symbol
+    isBordered = false
+    menu.insertItem(withTitle: words, action: nil, keyEquivalent: "", at: 0)
+    self.menu = menu
+    setAccessibilityLabel(words)
+  }
 
   private var look: DeedLook { whole(shownWords) }
   private var words: String { itemArray.first?.title ?? "" }
-  private func whole(_ words: String) -> DeedLook { DeedLook(symbol: "ellipsis", words: words, tail: "chevron.down") }
+  private func whole(_ words: String) -> DeedLook { DeedLook(symbol: symbol, words: words, tail: "chevron.down") }
   var wholeWidth: CGFloat { whole(words).size.width }
   var shownWords: String { isBrief ? "" : words }
   override var wantsUpdateLayer: Bool { false }
@@ -103,6 +114,7 @@ final class DeedMenu: NSPopUpButton, MVShowsWords {
 
 final class DeedRow: NSView {
   let more = DeedMenu(frame: .zero, pullsDown: true)
+  private let copies = DeedMenu(frame: .zero, pullsDown: true)
   private let buttons: [DeedButton]
 
   init(target: AnyObject, deed: Selector, chosen: Selector) {
@@ -114,13 +126,14 @@ final class DeedRow: NSView {
       return button
     }
     super.init(frame: .zero)
-    more.identifier = NSUserInterfaceItemIdentifier("networkActions")
-    more.isBordered = false
-    more.menu = MVNetworkDeedsMenu("", target, chosen)
-    more.menu?.insertItem(withTitle: MVWord("More"), action: nil, keyEquivalent: "", at: 0)
-    more.setAccessibilityLabel(MVWord("More"))
-    for button in buttons { addSubview(button) }
-    addSubview(more)
+    more.open(MVNetworkDeedsMenu("", target, chosen), "networkActions", words: MVWord("More"), symbol: "ellipsis")
+    // the first group of the deeds is the copies
+    let first = MVNetworkDeedsMenu("", target, chosen)
+    let end = first.items.firstIndex(where: \.isSeparatorItem) ?? first.numberOfItems
+    for item in first.items[end...] { first.removeItem(item) }
+    copies.open(first, "networkCopies", words: MVWord("Copy"), symbol: "doc.on.doc")
+    copies.toolTip = MVWord("Copy")
+    for part in all { addSubview(part) }
   }
 
   @available(*, unavailable)
@@ -131,7 +144,7 @@ final class DeedRow: NSView {
     didSet {
       if isBrief == oldValue { return }
       for button in buttons { button.isBrief = isBrief }
-      more.isBrief = isBrief
+      for menu in [copies, more] { menu.isBrief = isBrief }
       take()
     }
   }
@@ -168,11 +181,11 @@ final class DeedRow: NSView {
     }
   }
 
-  private var all: [NSButton] { buttons + [more] }
+  private var all: [NSButton] { buttons + [copies, more] }
 
   /// How wide it is with its words, whether they show or not.
   var wholeWidth: CGFloat {
-    buttons.reduce(more.wholeWidth) { $0 + $1.wholeWidth } + between * Double(buttons.count)
+    buttons.reduce(copies.wholeWidth + more.wholeWidth) { $0 + $1.wholeWidth } + between * Double(all.count - 1)
   }
 
   override var intrinsicContentSize: NSSize {

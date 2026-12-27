@@ -50,7 +50,7 @@ static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
                         arrived);
   NSString *cutKind = ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).kind, *cutHead = card.head;
   MVLook(window, @"request-cut-off");
-  MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came and why it ended", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:@"200 OK | Connection lost · GET"] && [cutHead hasSuffix:@" | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
+  MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came and why it ended", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:[@"200 OK | Connection lost · " stringByAppendingString:MVNetworkTook(30012)]] && [cutHead hasSuffix:@" | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
   NSString *headers = ended(@{@"id": @7,
                               @"method": @"GET",
                               @"url": @"https://a.test/x",
@@ -97,7 +97,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [window pokeClick:@"networkTiming"];
   MVPump(0.05);
   NSString *spent = [card.shown stringByReplacingOccurrencesOfString:@"\u00A0" withString:@" "];
-  MVCheck(@"card: its head says how the request ended, what was done to it and its address, and Timing how its time was spent", [plain isEqual:@"200 OK | Mocked · GET · 3 ms | https://a.test/x"] && [spent hasPrefix:@"DNS 1 ms"] && [spent containsString:@"Connect 2 ms"] && [spent containsString:@"Wait 5 ms"] && [spent containsString:@"Receive 1.25 s"], [NSString stringWithFormat:@"%@ / %@", plain, spent]);
+  MVCheck(@"card: its head says how the request ended, what was done to it, its method and path and its host, and Timing how its time was spent", [plain isEqual:@"200 OK | Mocked · 3 ms | GET /x | a.test"] && [spent hasPrefix:@"DNS 1 ms"] && [spent containsString:@"Connect 2 ms"] && [spent containsString:@"Wait 5 ms"] && [spent containsString:@"Receive 1.25 s"], [NSString stringWithFormat:@"%@ / %@", plain, spent]);
   [window pokeClick:@"networkResponse"];
   // one a rule's set= changed, with what of the rule it could not set, in the row and in the card's head
   NSDictionary *changed = @{@"id": @9,
@@ -126,7 +126,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
                             @"unasked": @"r1"};
   notSet[@"request"] = unasked;
   [pane show:@{@"op": @"network", @"detail": notSet}];
-  MVCheck(@"card: a rule that could not look in the body is said in the row and in the card's head, after how it ended", [MVNetworkRow(unasked, 0).detail hasSuffix:passed] && [card.head hasPrefix:[@"200 OK | POST · " stringByAppendingString:MVNetworkTook(4)]] && [card.head containsString:passed], card.head);
+  MVCheck(@"card: a rule that could not look in the body is said in the row and in the card's head, after how it ended", [MVNetworkRow(unasked, 0).detail hasSuffix:passed] && [card.head hasPrefix:[@"200 OK | " stringByAppendingString:MVNetworkTook(4)]] && [card.head containsString:passed], card.head);
   [pane show:@{@"op": @"network", @"detail": parts}];
   MVCheck(@"card: what a rule answered opens on what came back, set out to be read", [card.tab isEqual:@"networkResponse"] && [card.shown isEqual:@"error: \"down\""], card.shown);
   [window pokeClick:@"networkHeaders"];
@@ -187,9 +187,9 @@ static MVNetworkDetailView *_Nullable ownCard(MVNetworkPane *pane, NSString *key
   return nil;
 }
 
-/// All a card shows and copies: its head, its words and the page drawn in it.
+/// All a card shows and copies: its head, the address under the pointer there, its words and the page drawn in it.
 static NSString *allOf(MVNetworkDetailView *_Nullable card) {
-  return [@[card.head ?: @"", card.text ?: @"", card.shown ?: @""] componentsJoinedByString:@" "];
+  return [@[card.head ?: @"", MVViewNamed(card, @"networkTitle").toolTip ?: @"", card.text ?: @"", card.shown ?: @""] componentsJoinedByString:@" "];
 }
 
 /// Real values go from every card as the capture they showed in ends: the pane's own button no longer says they show, and

@@ -275,8 +275,8 @@ static void checkAddress(MVNetworkPane *pane) {
                  @"detail": @{@"id": @3, @"kept": @YES, @"request": told(token), @"requestHeaders": @[], @"responseHeaders": @[]}}];
     [pane show:list];
     [pane act:@"networkCopyUrl" on:@"3"];
-    NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString], *address = ((NSTextField *)MVFindNamed(window, @"networkAddress")).stringValue;
-    if (![copied isEqual:told(token)[@"url"]] || ![address containsString:[@"token=" stringByAppendingString:token]]) [said addObject:[NSString stringWithFormat:@"%@: copied %@, shown %@", token, copied, address]];
+    NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString], *address = MVFindNamed(window, @"networkTitle").toolTip;
+    if (![copied isEqual:told(token)[@"url"]] || ![address containsString:[@"token=" stringByAppendingString:token]]) [said addObject:[NSString stringWithFormat:@"%@: copied %@, under the pointer %@", token, copied, address]];
   }
   MVCheck(@"next: with real values shown an address stays whole and is copied so, and hidden again it is copied as it is hidden", !said.count && !pane.real, [said componentsJoinedByString:@" | "]);
   [pane closeRequests];

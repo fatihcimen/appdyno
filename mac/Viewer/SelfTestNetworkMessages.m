@@ -100,7 +100,8 @@ static void checkOpenSocket(MVNetworkPane *pane) {
   };
   MVRow *open = pane.rows.firstObject, *tunnel = pane.rows.lastObject;
   MVCheck(@"messages: an open socket's row says that it is live and turns no spinner, as a request under way does", [status(0) isEqual:MVWord(@"Live")] && !open.spins && [open.symbol isEqual:@"dot.radiowaves.left.and.right"] && [status(3) isEqual:@"…"] && tunnel.spins, [NSString stringWithFormat:@"%@ %@ | %@ %@", open.symbol, status(0), tunnel.symbol, status(3)]);
-  MVCheck(@"messages: its address stays as its parts have it, which may be the real one", [card.head containsString:@"token=real"], card.head);
+  NSString *address = MVViewNamed(card, @"networkTitle").toolTip;
+  MVCheck(@"messages: its address stays as its parts have it, which may be the real one", [address containsString:@"token=real"], address);
 }
 
 /// Once its capture has ended the op has none of its messages: those the card had are sought here.

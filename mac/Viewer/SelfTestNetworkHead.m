@@ -1,7 +1,8 @@
-// The head of a request's card in the Network window, checked in a window kept behind: how it says a request ended, its
-// address and its reason, what is done with it by a button, and where each stands as the card narrows and lowers.
+// The head of a request's card in the Network window, checked in a window kept behind: how it says a request ended, what
+// it is called by and its reason, what is done with it by a button, and where each stands as the card narrows and lowers.
 #import "Choices.h"
 #import "NetworkCard.h"
+#import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -9,10 +10,13 @@
 #import "Window.h"
 #import "Words.h"
 
+static NSString *const kAt = @"2026-12-19T16:00:15.812Z";
+
 static NSDictionary *asked(NSInteger number, NSString *method, NSDictionary *more) {
   NSMutableDictionary *all = [@{@"id": @(number),
                                 @"method": method,
                                 @"url": @"https://api.example.test/v2/orders/81?expand=items,address&locale=en-GB",
+                                @"at": kAt,
                                 @"status": @200,
                                 @"ms": @212,
                                 @"bytes": @1430} mutableCopy];
@@ -40,53 +44,75 @@ static void checkEnds(void) {
   MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 600, 120)];
   NSString *lost = @"The network connection was lost.";
   NSArray<NSArray *> *ends = @[
-    @[asked(1, @"GET", @{}), @"200 OK | GET · 212 ms · 1.4 KB"],
-    @[asked(2, @"POST", @{@"status": @404}), @"*404 Not Found | POST · 212 ms · 1.4 KB"],
+    @[asked(1, @"GET", @{}), @"200 OK | 212 ms · 1.4 KB · @"],
+    @[asked(2, @"POST", @{@"status": @404}), @"*404 Not Found | 212 ms · 1.4 KB · @"],
     @[asked(3, @"GET", @{@"error": lost,
                          @"code": @-1005}),
-      @"200 OK | Connection lost · GET · 212 ms · 1.4 KB | The network connection was lost."],
+      @"200 OK | Connection lost · 212 ms · 1.4 KB · @ | The network connection was lost."],
     @[asked(4, @"GET", @{@"status": @0,
                          @"bytes": @0,
                          @"error": @"socket hang up"}),
-      @"*Failed | GET · 212 ms | socket hang up"],
+      @"*Failed | 212 ms · @ | socket hang up"],
     @[asked(5, @"POST", @{@"status": @503,
                           @"how": @"mocked"}),
-      @"*503 Service Unavailable | Mocked · POST · 212 ms · 1.4 KB"],
-    @[asked(6, @"GET", @{@"how": @"changed", @"unset": @"its body has no data.title"}), @"200 OK | Changed by a rule · GET · 212 ms · 1.4 KB | Not set: its body has no data.title"],
-    @[asked(7, @"POST", @{@"graphqlErrors": @YES}), @"200 OK | GraphQL errors · POST · 212 ms · 1.4 KB"],
+      @"*503 Service Unavailable | Mocked · 212 ms · 1.4 KB · @"],
+    @[asked(6, @"GET", @{@"how": @"changed", @"unset": @"its body has no data.title"}), @"200 OK | Changed by a rule · 212 ms · 1.4 KB · @ | Not set: its body has no data.title"],
+    @[asked(7, @"POST", @{@"graphqlErrors": @YES}), @"200 OK | GraphQL errors · 212 ms · 1.4 KB · @"],
     @[asked(8, @"GET", @{@"status": @0,
                          @"ms": @0,
                          @"bytes": @0,
                          @"holding": @{@"at": @"request"}}),
-      @"*Request paused | GET"],
+      @"*Request paused | @"],
+    // a file may say nothing of when
+    @[asked(9, @"GET", @{@"at": @""}), @"200 OK | 212 ms · 1.4 KB"],
   ];
+  // when it was sent, by this Mac's clock, to the second
+  NSString *when = [MVNetworkClock(kAt, YES) substringToIndex:8];
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   for (NSArray *one in ends) {
     NSString *said = saidOf(head, one[0]);
-    if (![said isEqual:one[1]]) [wrong addObject:said];
+    if (![said isEqual:[one[1] stringByReplacingOccurrencesOfString:@"@" withString:when]]) [wrong addObject:said];
   }
-  MVCheck(@"head: a failure, a pause and a mock stand in a chip, what went well plain, each with its words, its method, its time and its size, and why it failed whole", !wrong.count, [wrong componentsJoinedByString:@" / "]);
+  MVCheck(@"head: a failure, a pause and a mock stand in a chip, what went well plain, each with its words, how long it took, how large it was and when, and why it failed whole", !wrong.count, [wrong componentsJoinedByString:@" / "]);
 }
 
-static BOOL same(NSColor *a, NSColor *b) {
-  NSColor *x = [a colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *y = [b colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-  return fabs(x.redComponent - y.redComponent) + fabs(x.greenComponent - y.greenComponent) + fabs(x.blueComponent - y.blueComponent) < 0.01;
-}
-
-/// The address: two lines at the most, its host and its path in ink, what it asks quiet, all of it under the pointer.
-static void checkAddress(void) {
-  MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 420, 200)];
-  NSString *url = [@"https://api.example.test/v2/orders/81?trace=" stringByPaddingToLength:400 withString:@"4f7d91aa" startingAtIndex:0];
-  [head showEntry:asked(1, @"GET", @{@"url": url})];
-  [head layoutSubtreeIfNeeded];
-  NSTextField *address = fieldOf(head, @"networkAddress");
-  NSAttributedString *set = address.attributedStringValue;
-  NSColor * (^ink)(NSString *) = ^NSColor *(NSString *of) {
-    return [set attribute:NSForegroundColorAttributeName atIndex:[url rangeOfString:of].location effectiveRange:NULL];
+/// What a card is called by: its method and its path, the loudest words on it, on two lines at most and cut in the
+/// middle; its host quiet under them; and all of its address under the pointer.
+static void checkTitle(void) {
+  MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 420, 10)];
+  NSTextField *title = fieldOf(head, @"networkTitle"), *host = fieldOf(head, @"networkHost"), *status = fieldOf(head, @"networkStatus");
+  void (^show)(NSDictionary *, double, double) = ^(NSDictionary *entry, double wide, double tall) {
+    [head showEntry:entry];
+    [head setFrameSize:NSMakeSize(wide, [head highIn:NSMakeSize(wide, tall)])];
+    [head layoutSubtreeIfNeeded];
   };
-  CGFloat line = MVLineHeight(MVPaneMono(12, NSFontWeightRegular));
-  BOOL inks = same(ink(@"https"), MVQuietColor()) && same(ink(@"api."), MVInkColor()) && same(ink(@"/v2"), MVInkColor()) && same(ink(@"?trace"), MVQuietColor());
-  MVCheck(@"head: an address stands on two lines at most, its host and path in ink and the rest quiet, to be selected, and whole under the pointer", inks && address.selectable && NSHeight(address.frame) <= 2 * line + 4 && NSHeight(address.frame) > line + 4 && [address.toolTip hasSuffix:url], [NSString stringWithFormat:@"%.0f high, a line %.0f, inks %d", NSHeight(address.frame), line, inks]);
+  show(asked(1, @"GET", @{}), 420, 700);
+  NSString *url = asked(1, @"GET", @{})[@"url"];
+  BOOL named = [title.stringValue isEqual:@"GET /v2/orders/81"] && [host.stringValue isEqual:@"api.example.test"] && title.selectable;
+  BOOL loud = title.font.pointSize == 16 && title.font.pointSize > status.font.pointSize && [host.textColor isEqual:MVQuietColor()] && NSMinY(host.frame) >= NSMaxY(title.frame) - 3;
+  MVCheck(@"head: a request is called by its method and its path, its host quiet under it, and its whole address is under the pointer", named && loud && [title.toolTip hasSuffix:url] && [host.toolTip hasSuffix:url] && [title.accessibilityLabel isEqual:url], [NSString stringWithFormat:@"%@ | %@ | %.0f pt | %@ | %@", title.stringValue, host.stringValue, title.font.pointSize, title.toolTip, title.accessibilityLabel]);
+  NSString *path = [[@"/v2/first" stringByPaddingToLength:300 withString:@"/4f7d91aa" startingAtIndex:0] stringByAppendingString:@"/last-of-it"];
+  NSDictionary *far = asked(2, @"DELETE", @{@"url": [NSString stringWithFormat:@"https://api.example.test:8443%@?q=1", path]});
+  show(far, 420, 700);
+  double line = MVLineHeight(title.font), two = NSHeight(title.frame);
+  NSString *cut = title.stringValue;
+  show(far, 420, 240);
+  double one = NSHeight(title.frame);
+  NSString *low = title.stringValue;
+  BOOL (^sound)(NSString *) = ^BOOL(NSString *said) {
+    return [said hasPrefix:@"DELETE /v2/fi"] && [said hasSuffix:@"last-of-it"] && [said componentsSeparatedByString:@"…"].count == 2;
+  };
+  MVCheck(@"head: a long path stands on two lines at most, on one in a low card, and loses its middle", sound(cut) && two > line * 1.5 && two <= line * 2 + 4 && sound(low) && low.length < cut.length && one <= MVLineHeight(title.font) + 4 && [head.said containsString:path] && [host.stringValue isEqual:@"api.example.test:8443"], [NSString stringWithFormat:@"%@, %.0f high of lines of %.0f | %@, %.0f | %@", cut, two, line, low, one, host.stringValue]);
+  // wide again, all of it that has the room
+  show(far, 2600, 700);
+  BOOL whole = [title.stringValue isEqual:[@"DELETE " stringByAppendingString:path]];
+  // what passed unread is called by its host, which is not said again
+  show(@{@"id": @3,
+         @"method": @"CONNECT",
+         @"url": @"https://far.example.test",
+         @"how": @"passed"},
+       420, 700);
+  MVCheck(@"head: with the room for it a path is whole, and a connection called by its host has it once", whole && [title.stringValue hasPrefix:@"far.example.test"] && host.hidden, [NSString stringWithFormat:@"%d | %@ | %d", whole, title.stringValue, host.hidden]);
 }
 
 /// The deeds by a button each: words where there is room and marks where there is not, each named; dim, with why.
@@ -98,13 +124,16 @@ static void checkDeeds(void) {
   };
   [head showEntry:asked(1, @"GET", @{})];
   NSButton *repeat = MVFindControl(head, @"networkRepeat"), *mock = MVFindControl(head, @"networkMockFrom"), *more = MVFindControl(head, @"networkActions");
-  NSArray<NSButton *> *all = @[repeat, mock, more];
+  NSArray<NSView *> *all = [repeat.superview.subviews sortedArrayUsingComparator:^NSComparisonResult(NSView *a, NSView *b) {
+    return [@(NSMinX(a.frame)) compare:@(NSMinX(b.frame))];
+  }];
   NSString * (^words)(CGFloat) = ^(CGFloat wide) {
-    [head highIn:NSMakeSize(wide, 600)];
+    [head setFrameSize:NSMakeSize(wide, [head highIn:NSMakeSize(wide, 600)])];
+    [head layoutSubtreeIfNeeded];
     return [[(NSArray *)all valueForKey:@"shownWords"] componentsJoinedByString:@" "];
   };
   NSString *wide = words(480), *narrow = words(479);
-  MVCheck(@"head: Repeat, Mock and More have their words from 480 points, and are their marks alone under it, each with its name", [wide isEqual:@"Repeat Mock… More"] && [narrow isEqual:@"  "] && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ %@", wide, narrow, repeat.toolTip, mock.toolTip]);
+  MVCheck(@"head: Repeat, Mock, Pin, Copy and More have their words from 480 points, and are their marks alone under it, each with its name", [wide isEqual:@"Repeat Mock… Pin Copy More"] && [narrow isEqual:@"    "] && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ %@", wide, narrow, repeat.toolTip, mock.toolTip]);
   [repeat performClick:nil];
   head.whyOff = ^NSString *(NSString *name) {
     return [name isEqual:@"networkMockFrom"] ? @"Requires an active capture" : nil;
@@ -114,6 +143,30 @@ static void checkDeeds(void) {
   MVCheck(@"head: one that cannot work now is dim, says why and does nothing, and the others work", [did isEqual:@[@"networkRepeat", @"networkRepeat"]] && !mock.enabled && repeat.enabled && [mock.toolTip isEqual:MVWord(@"Requires an active capture")], [NSString stringWithFormat:@"%@ | %@", did, mock.toolTip]);
 }
 
+/// Copy opens the copies there are, by their names, each taken as More takes it.
+static void checkCopies(void) {
+  MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 600, 200)];
+  NSMutableArray<NSString *> *did = [NSMutableArray array];
+  head.onDeed = ^(NSString *name) {
+    [did addObject:name];
+  };
+  head.whyOff = ^NSString *(NSString *name) {
+    return [name isEqual:@"networkFetch"] ? @"Requires an active capture" : nil;
+  };
+  [head showEntry:asked(1, @"GET", @{})];
+  NSPopUpButton *copy = (NSPopUpButton *)MVFindControl(head, @"networkCopies");
+  NSString * (^titles)(void) = ^{
+    [copy.menu update];
+    return [[copy.itemTitles subarrayWithRange:NSMakeRange(MIN(1, copy.itemTitles.count), copy.itemTitles.count - MIN(1, copy.itemTitles.count))] componentsJoinedByString:@"|"];
+  };
+  NSString *plainly = titles();
+  BOOL off = [copy itemWithTitle:@"Copy as cURL"].enabled && ![copy itemWithTitle:@"Copy as fetch"].enabled;
+  if (copy.numberOfItems > 2) [copy.menu performActionForItemAtIndex:2];
+  head.real = YES;
+  NSString *real = titles();
+  MVCheck(@"head: Copy has the address and the other copies there are, each named and off as in More, and a press copies", [plainly isEqual:@"Copy Address|Copy as cURL|Copy as fetch|Copy as URLSession"] && off && [did isEqual:@[@"networkCurl"]] && [real hasPrefix:@"Copy Address|Copy as cURL with Real Values|"] && [copy.accessibilityLabel isEqual:@"Copy"], [NSString stringWithFormat:@"%@ | %d | %@ | %@ | %@", plainly, off, did, real, copy.accessibilityLabel]);
+}
+
 /// Every part inside the head and none over another, in each width and height a card has.
 static void checkPlaces(void) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
@@ -121,8 +174,8 @@ static void checkPlaces(void) {
                                                                                      @"how": @"changed",
                                                                                      @"ms": @61240,
                                                                                      @"unset": @"its body has no data.title"}),
-                                        asked(3, @"POST", @{@"status": @0,
-                                                            @"error": @"The certificate for this server is invalid. You might be connecting to a server that is pretending to be “cdn.example.test”."})];
+                                        asked(4, @"OPTIONS", @{@"url": [@"https://a-long-name-of-a-host.eu-west-1.example.test:8443/v2" stringByPaddingToLength:380 withString:@"/orders-of-one/4f7d91aa" startingAtIndex:0]}), asked(3, @"POST", @{@"status": @0,
+                                                                                                                                                                                                                                                    @"error": @"The certificate for this server is invalid. You might be connecting to a server that is pretending to be “cdn.example.test”."})];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     for (NSDictionary *one in requests)
@@ -161,7 +214,8 @@ static void checkPlaces(void) {
 
 void MVCheckNetworkHead(void) {
   checkEnds();
-  checkAddress();
+  checkTitle();
   checkDeeds();
+  checkCopies();
   checkPlaces();
 }
