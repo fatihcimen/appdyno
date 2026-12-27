@@ -117,6 +117,101 @@ describe('what a view drawn over it covers', () => {
     expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
   });
 
+  describe('under a bar that slides over the list', () => {
+    /** Rows 200 high in a list of the whole screen, scrolled by `at`, and a bar over its foot, drawn after it. */
+    const under = (at: number, bar: [number, number]) =>
+      wireTree([
+        {
+          c: 'androidx.recyclerview.widget.RecyclerView',
+          b: [0, 0, 1080, 2400],
+          f: 1 | 16 | 256,
+          z: 0,
+        },
+        ...Array.from({ length: 30 }, (_, k) => k)
+          .filter((k) => k * 200 - at < 2400 && k * 200 - at >= 0)
+          .map((k) => ({
+            p: 1,
+            t: `Row ${k + 1}`,
+            b: [0, k * 200 - at, 1080, k * 200 - at + 200] as WireNode['b'],
+            f: CLICKABLE,
+            z: k,
+          })),
+        {
+          c: 'android.widget.FrameLayout',
+          b: [0, bar[0], 1080, bar[1]],
+          f: CLICKABLE,
+          d: 'Tabs',
+          z: 1,
+        },
+      ]);
+    /** Each stroke brings the list on by `step`, and what is in front of it stays. */
+    class Sliding extends Pictured {
+      private at = 0;
+      constructor(
+        private readonly step: number,
+        private readonly bar: [number, number],
+        private lost = 0,
+      ) {
+        super(under(0, bar));
+      }
+      override act(...a: Parameters<FakeDevice['act']>) {
+        if (this.lost-- <= 0) this.at += this.step;
+        this.fixture = under(this.at, this.bar);
+        return super.act(...a);
+      }
+    }
+    const strokes = (d: FakeDevice) => d.calls.filter((c) => c.name === 'act').length;
+
+    it(
+      'goes on where what is looked for stopped behind the bar, and at once from there',
+      fakeTimed(async () => {
+        // row 13 stands at 2200 to 2400 after one stroke, wholly under the bar, and at 2000 after two
+        const after = new Sliding(200, [2150, 2400]);
+        const r = await (
+          await connect(after)
+        ).call('swipe_screen', { until: { text: 'Row 13' }, direction: 'up' });
+        expect(r.text).toMatch(/^found .*"Row 13"/);
+        expect(strokes(after)).toBeGreaterThan(1);
+        const from = new Sliding(400, [2150, 2400]);
+        const at = await connect(from);
+        expect((await at.call('read_screen')).text).not.toContain('"Row 12"');
+        const now = await at.call('swipe_screen', { until: { text: 'Row 12' }, direction: 'up' });
+        expect(now.text).toMatch(/^found .*"Row 12"/);
+      }),
+    );
+
+    it(
+      'is not given up for one stroke that moved nothing, as one that began on the bar',
+      fakeTimed(async () => {
+        const d = new Sliding(200, [2150, 2400], 1);
+        const r = await (
+          await connect(d)
+        ).call('swipe_screen', { until: { text: 'Row 12' }, direction: 'up' });
+        expect(r.text).toMatch(/^found .*"Row 12"/);
+      }),
+    );
+
+    it(
+      'is refused where the list does not move, or goes the way that keeps it there',
+      fakeTimed(async () => {
+        const stuck = new Sliding(0, [2150, 2400]);
+        const r = await (
+          await connect(stuck)
+        ).call('swipe_screen', { until: { text: 'Row 12' }, direction: 'up' });
+        expect(r.text).toMatch(
+          /^NOT_FOUND: text="Row 12" names @\w+ "Row 12", which is covered by /,
+        );
+        expect(strokes(stuck)).toBeLessThan(3);
+        const down = new Sliding(-200, [2150, 2400]);
+        const other = await (
+          await connect(down)
+        ).call('swipe_screen', { until: { text: 'Row 12' }, direction: 'down' });
+        expect(other.text).toMatch(/^NOT_FOUND: .* which is covered by /);
+        expect(strokes(down)).toBe(0);
+      }),
+    );
+  });
+
   it('keeps what a view as large as the screen lies over where its picture shows it, and asks once', async () => {
     for (const [name, shown] of [
       ['overlay', ['Item 1', 'Item 6', 'Saved', 'UNDO']],

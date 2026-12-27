@@ -181,6 +181,17 @@ const passing = ({ role, ...named }: SelectorOf, clean: Around['clean']) => {
   };
 };
 
+/**
+ * What covers a row is a bar at the edge the swipes bring rows in from, which leaves two thirds of the list or more free
+ * past it: a row that stopped wholly behind a bar over a news page's foot came out with the next swipe.
+ */
+const behindBar = (by: Box, box: Box, vertical: boolean, sign: number) => {
+  const [size, before, after] = vertical
+    ? [box.height, by.y - box.y, box.y + box.height - by.y - by.height]
+    : [box.width, by.x - box.x, box.x + box.width - by.x - by.width];
+  return (sign < 0 ? before : after) * 3 >= size * 2;
+};
+
 /** Scrolls until the selector's element is on the screen; a list that did not move has ended. */
 const scrollTo = async (
   { windowSize, line, pick, offer, clean }: Around,
@@ -205,6 +216,7 @@ const scrollTo = async (
   const sign = a.direction === 'up' || a.direction === 'left' ? -1 : 1;
   let pushed = false;
   const passed = passing(a.selector, clean);
+  const hidden = (on: Screen) => selectIn(on.covered ?? [], a.selector);
   // where no swipe of the call moved anything and nothing there says it scrolls, no list has ended
   const nowhere = (on: Screen, at: Point, swipes: number) => {
     const none = still === swipes ? nothingScrolls(on, at, swipes, clean) : undefined;
@@ -227,14 +239,20 @@ const scrollTo = async (
       last = { ...last, ...(last.tree && { tree: screen.tree }) };
       hits = selectOn(screen, a.selector);
     }
-    // under a view drawn over it no swipe of the list brings it out
-    const under = hits.length === 0 ? selectIn(screen.covered ?? [], a.selector)[0] : undefined;
-    if (under) throw coveredRefusal(a.selector, under, clean, swipes > 0);
+    const box = scrollArea(screen, a, await windowSize(s), vertical, overlayOf(s, screen)?.rect);
+    // under a view drawn over it no swipe of the list brings it out, but from behind a bar at the list's edge
+    const under = hits.length === 0 ? hidden(screen)[0] : undefined;
+    if (
+      under &&
+      (swipes >= a.maxSwipes ||
+        still >= STILL_STROKES ||
+        !behindBar(under.by.rect, box, vertical, sign))
+    )
+      throw coveredRefusal(a.selector, under, clean, swipes > 0);
     const shut =
       hits.length === 0 &&
       notSwiped(s, screen, a, clean, what, offer(screen.list, a.selector.text), swipes);
     if (shut) throw shut;
-    const box = scrollArea(screen, a, await windowSize(s), vertical, overlayOf(s, screen)?.rect);
     if (hits.length > 0) {
       // what is looked for is on the screen though several stand apart that match, as a heading a page gives as three
       // in its row; of a row and its words at one place the one a touch takes is the match, as before
@@ -320,7 +338,7 @@ const scrollTo = async (
     still = moved(screen.list.filter(inner), next.list.filter(inner)) ? 0 : still + 1;
     if (still > 0 && !fromMiddle) lost++;
     // a read that holds the target has found it, whatever is said of the list
-    if (still >= STILL_STROKES && selectOn(next, a.selector).length === 0)
+    if (still >= STILL_STROKES && !selectOn(next, a.selector).length && !hidden(next)[0])
       throw (
         nowhere(next, at, swipes + 1) ??
         new ToolError(
