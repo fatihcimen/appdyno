@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de uygulama bir Compose listesinin içinde bir view barındırıyorsa, bir otel sayfasındaki gibi, ekranın başlığının arkasına kaymış bir satır artık listelenmiyor. View'ın tamamı bildiriliyordu ve böyle bir satırın yerine yapılan dokunuş başlığa basıyordu.
 - `until` ile `swipe_screen` ve `scroll_to`, aradıkları şey listenin kenarındaki bir çubuğun tam arkasında durduğunda kaydırmayı sürdürüyor; liste kımıldayamıyorsa reddediliyor. Kalan kaydırmalar varken çubuğun “örttüğü” söylenip vazgeçiliyordu, oysa bir kaydırma daha satırı ortaya çıkarıyordu.
 - Bir web sayfasındaki tablo Android'de hücreleri ayrı okunuyor: `1 Blues 10 6 4 0 0 +0.577 12` tek bir rakam dizisi olarak veriliyordu.
 - Android'de ilk okuma, uygulamanın web view'ını henüz vermediği bir web sayfasını bekliyor: bir telefonun haber sayfasında 17 okumanın 3'ü, sayfa ekrandayken yalnızca uygulamanın çubuğunu listeledi.
