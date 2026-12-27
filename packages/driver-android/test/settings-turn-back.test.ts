@@ -20,6 +20,8 @@ class Phone {
   private coming: string | undefined;
   /** How many times the system misses that the home screen was left, and goes on keeping its rotation. */
   misses = 0;
+  /** An app that opens while the turn goes back, over the page of Settings: a person's, or the next session's. */
+  opensOver = '';
 
   constructor(
     private readonly sdk = 37,
@@ -56,9 +58,16 @@ class Phone {
     if (command.startsWith('cmd package resolve-activity')) return this.homeApp;
     if (/^(timeout \d+ )?am start /.test(command)) {
       this.opened.push(command);
-      if (command.includes(' -W ')) this.open('com.android.settings/.DateTime');
+      if (command.includes(' -W '))
+        this.open((this.opened.length > 1 && this.opensOver) || 'com.android.settings/.DateTime');
       else this.coming = 'com.android.settings/.DateTime';
       return '';
+    }
+    const [, front, then] =
+      /^case "\$\((.*)\)" in \*" (?:.*)"\*\) (.*);; esac$/.exec(command) ?? [];
+    if (front && then) {
+      const app = /\*" (.*)"\*/.exec(command)?.[1] ?? '';
+      return this.one(front).includes(` ${app}`) ? this.one(then) : '';
     }
     if (command === 'input keyevent HOME') {
       if (this.coming) this.open(this.coming);
@@ -76,7 +85,7 @@ class Phone {
           command
             .replace(/ 2>&1$/, '')
             .replace(/for n in 1 2; do (.*?); done/, '$1; $1')
-            .split('; ')
+            .split(/(?<!;); /)
             .map((c) => this.one(c))
             .join('\n'),
         ),
@@ -114,6 +123,15 @@ describe('a turn put back on a phone whose person keeps the screen locked', () =
     expect([phone.auto, phone.user]).toEqual(['0', '0']);
     phone.open('dev.appdyno.fixture/.ListActivity');
     expect([phone.auto, phone.user]).toEqual(['0', '0']);
+  });
+
+  it('leaves an app in front that opened while the turn went back', async () => {
+    const phone = new Phone();
+    phone.user = '1';
+    phone.goHome();
+    phone.opensOver = 'dev.appdyno.fixture/.ListActivity';
+    await phone.settings.set('orientation', 'auto-rotate 0, rotation 0');
+    expect([phone.auto, phone.user, phone.front]).toEqual(['0', '0', phone.opensOver]);
   });
 
   it('holds where the system wrote the upright rotation itself as the home screen came', async () => {

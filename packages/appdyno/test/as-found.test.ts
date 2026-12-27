@@ -171,7 +171,8 @@ describe('what a device suite left of its device', () => {
     expect(told).toHaveLength(2);
     // Android 14 and later keep the lock's rotation while the home screen is in front, and write it over a plain put
     expect(told[0]).toMatch(/^settings put system accelerometer_rotation 1; .*am start -W /);
-    expect(told[0]).toContain(`; ${PUTS}; input keyevent HOME`);
+    expect(told[0]).toContain(`; ${PUTS}; case `);
+    expect(told[0]).toMatch(/input keyevent HOME;; esac$/);
     expect(told[1]).toBe('settings delete system font_scale');
     // an earlier Android, and one with an app in front, take the put as it is
     for (const at of [device('33'), device('36', 'dev.app/.Main')]) {

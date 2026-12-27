@@ -17,8 +17,12 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const EMULATOR = ANDROID.startsWith('emulator-');
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 
+/** Ended after a minute: a start waited for has no end of its own, and holds this process with the test's own limit. */
 const adb = (...words: string[]) =>
-  execFileSync('adb', ['-s', ANDROID, 'shell', ...words], { encoding: 'utf8' }).trim();
+  execFileSync('adb', ['-s', ANDROID, 'shell', ...words], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  }).trim();
 /** The emulator's way to this Mac, as a device reaches it: no route, no answer. */
 const reaches = () => {
   try {
@@ -29,6 +33,7 @@ const reaches = () => {
   }
 };
 const until = untilWithin(15_000);
+const displays = () => adb('dumpsys', 'window', 'displays');
 
 const value = async (call: Call, name: string) => (await call('set_device', { name })).data.value;
 const set = async (call: Call, name: string, to: string) => {
@@ -116,8 +121,9 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     adb('input', 'keyevent', 'HOME');
     await new Promise((r) => setTimeout(r, 1_500));
     device.close();
-    // the agent lets go 2 s after its last host
-    await new Promise((r) => setTimeout(r, 4_000));
+    // the agent lets go 2 s after its last host, and has put the turn back once the home screen is in front again
+    await until('the rotation back', () => lock().join() === '0,0');
+    await until('the home screen', () => /mFocusedApp=.*[Ll]auncher/.test(displays()));
     opened();
     expect(lock()).toEqual(['0', '0']);
   });

@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android 14 ve sonrasında, ana ekran öndeyken geri alınan bir döndürme, o sırada yeni açılmış bir uygulamayı ana ekranın arkasına gönderebiliyordu. Ana ekran artık yalnızca bu arada başka bir şey açılmadıysa geri geliyor.
 - Bir Xiaomi'de geri alınan bir ekran dönüşü artık geride dönmüş bir ayar bırakmıyor. Telefon dönüşünü iki kez tutuyor, ikincisi bir iç ekran için; “restored orientation” yanıtına rağmen yalnızca ilki geri konuyordu.
 - Android'de uygulama bir Compose listesinin içinde bir view barındırıyorsa, bir otel sayfasındaki gibi, ekranın başlığının arkasına kaymış bir satır artık listelenmiyor. View'ın tamamı bildiriliyordu ve böyle bir satırın yerine yapılan dokunuş başlığa basıyordu.
 - `until` ile `swipe_screen` ve `scroll_to`, aradıkları şey listenin kenarındaki bir çubuğun tam arkasında durduğunda kaydırmayı sürdürüyor; liste kımıldayamıyorsa reddediliyor. Kalan kaydırmalar varken çubuğun “örttüğü” söylenip vazgeçiliyordu, oysa bir kaydırma daha satırı ortaya çıkarıyordu.

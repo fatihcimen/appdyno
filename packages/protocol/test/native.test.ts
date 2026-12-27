@@ -282,12 +282,18 @@ describe('a turn put back under the home screen, by the agent and by the host', 
       text.replaceAll(/" \+\s*"/g, ''),
       /(settings put system accelerometer_rotation 1; for n in 1 2; do timeout 5 am start .*?; done)/g,
     ),
-    back: read$(text, /(input keyevent \w+)/g),
+    // from the page alone: an app that opened meanwhile stays in front
+    back: read$(
+      text.replaceAll('\\"', '"').replaceAll(/" \+\s*"/g, ''),
+      /(\*" com\.android\.settings\/"\*\) input keyevent \w+;; esac)/g,
+    ),
   });
 
   it('asks the same of the device, and leaves the home screen the same way', () => {
     const ofAgent = said(agent, /ro\.build\.version\.sdk\).* -ge (\d+)/g);
-    for (const [what, words] of Object.entries(ofAgent)) expect(words, what).toHaveLength(1);
+    // what is in front is asked before the page and after it
+    for (const [what, words] of Object.entries(ofAgent))
+      expect(words, what).toHaveLength(what === 'front' ? 2 : 1);
     expect(said(host, /KEEPS_FROM = (\d+)/g)).toEqual(ofAgent);
   });
 });

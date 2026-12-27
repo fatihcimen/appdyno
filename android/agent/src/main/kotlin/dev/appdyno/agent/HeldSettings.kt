@@ -65,7 +65,8 @@ object SettingsScript {
      * once left, with auto-rotate on meanwhile: the system writes what it kept only over a locked screen. The page is
      * waited for, 5 s at most, as the system writes it once the page is in front, which may be after a put that did not
      * wait. It is opened twice, as the system now and then misses that the home screen was left, and looks again at each
-     * page.
+     * page. The home screen comes back only where that page is still in front: an app that opened meanwhile, a person's
+     * or the next session's, was sent behind it, and its start, waited for, never ended.
      */
     fun undoTurn(old: List<Pair<String, String>>): String {
         if (old.none { (k, v) -> k == "accelerometer_rotation" && v == "0" }) return restoreTurn(old)
@@ -77,7 +78,9 @@ object SettingsScript {
             "if [ \"\$under\" ]; then settings put system accelerometer_rotation 1; " +
                 "for n in 1 2; do timeout 5 am start -W -f 0x58810000 -a android.settings.DATE_SETTINGS >/dev/null 2>&1; done; fi",
             restoreTurn(old),
-            "if [ \"\$under\" ]; then input keyevent HOME; fi",
+            "if [ \"\$under\" ]; then " +
+                "case \"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)\" in " +
+                "*\" com.android.settings/\"*) input keyevent HOME;; esac; fi",
         ).joinToString("; ")
     }
 

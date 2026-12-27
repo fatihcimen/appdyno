@@ -33,15 +33,24 @@ class SettingsScriptTest {
         assertEquals("settings put system user_rotation 1; settings put system accelerometer_rotation 0", script)
     }
 
-    /** Runs a script as the device's shell would, each of its commands a stand-in that says what was asked of it. */
-    private fun ran(script: String, front: String, sdk: Int = 37): List<String> {
+    /**
+     * Runs a script as the device's shell would, each of its commands a stand-in that says what was asked of it: `front`
+     * is what stands in front, and `opened` once the script has opened a page.
+     */
+    private fun ran(
+        script: String,
+        front: String,
+        sdk: Int = 37,
+        opened: String = "com.android.settings/.DateTime",
+    ): List<String> {
         val fakes = """
+            front='$front'
             getprop() { echo $sdk; }
-            dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 $front t13068}"; }
+            dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 ${'$'}front t13068}"; }
             cmd() { echo priority=0; echo com.oem.home/.Launcher; }
             settings() { if [ "${'$'}1" = get ]; then echo ${'$'}stands; else echo "settings ${'$'}*" >&3; fi; }
             timeout() { echo "timeout ${'$'}1" >&3; shift; "${'$'}@"; }
-            am() { echo "am ${'$'}1 ${'$'}2" >&3; }
+            am() { echo "am ${'$'}1 ${'$'}2" >&3; front='$opened'; }
             input() { echo "input ${'$'}*" >&3; }
         """.trimIndent()
         val p = ProcessBuilder("sh", "-c", "exec 3>&1\n$fakes\n$script").start()
@@ -61,6 +70,8 @@ class SettingsScriptTest {
         assertEquals(left + puts + "input keyevent HOME", ran(back, "com.oem.home/.Launcher"))
         assertEquals(puts, ran(back, "dev.appdyno.fixture/.ListActivity"))
         assertEquals(puts, ran(back, "com.oem.home/.Launcher", sdk = 33))
+        // an app that opened over the page meanwhile, a person's or the next session's, stays in front
+        assertEquals(left + puts, ran(back, "com.oem.home/.Launcher", opened = "dev.appdyno.fixture/.ListActivity"))
     }
 
     @Test
