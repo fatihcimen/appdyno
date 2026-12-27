@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- A table of a web page is read on Android with its cells apart: `1 Blues 10 6 4 0 0 +0.577 12` was told as one run of digits.
 - On Android a first read waits for a web page whose web view the app has not given yet: 3 of 17 on a phone's news page listed only the app's bar, with the page on the screen.
 - A swipe left or right turns the page of a gallery on a narrow Android phone: it takes 200 ms where no time is given, for 300. On one 720 px wide 4 of 10 turned it, and now 10 of 10 do. Up and down are as they were.
 - On iOS, a tap on a button in a header no longer says that a row "may take the touch" where that row is scrolled up behind the header. iOS gives such a row its whole box, also the part its list has scrolled out, where a finger does not reach it.
