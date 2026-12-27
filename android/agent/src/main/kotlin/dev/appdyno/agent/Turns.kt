@@ -55,7 +55,7 @@ class Turns {
     fun lettingGo(): () -> String? {
         val now = rotation()
         val stood = ROTATION.zip(now)
-        val turned = if (kept && now != hostFound) {
+        val turned = if (kept && !hostPutBack()) {
             SettingsScript.restoreTurn(stood)
         } else {
             before?.let { SettingsScript.undoTurn(ROTATION.zip(it)) }
@@ -65,6 +65,12 @@ class Turns {
         watcher?.destroy()
         watcher = null
         return { turned ?: SettingsScript.keepTurn(stood, ROTATION.zip(rotation())) }
+    }
+
+    /** The host that turned the screen last has put back what it found. */
+    private fun hostPutBack(): Boolean {
+        val stands = hostFound?.let { SettingsScript.standsAs(ROTATION.zip(it)) } ?: return false
+        return sh("sh", "-c", "if $stands; then echo back; fi").trim() == "back"
     }
 
     private companion object {

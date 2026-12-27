@@ -688,15 +688,19 @@ describe.skipIf(!serial)('android agent on a device', () => {
     await letGo();
     const was = await lock();
     try {
-      await put('1');
-      // a person's turn, which no host writes down, and a session's, which writes down what it found and puts that back
-      await d.setOrientation(1);
-      const found = await d.settings.get('orientation');
-      expect(found).toBe('auto-rotate 0, rotation 1');
-      await d.setOrientation(0, true);
-      await d.settings.set('orientation', found);
-      await letGo();
-      expect(await lock()).toBe('1');
+      // the home screen stands upright, and the system writes that over the rotation the session puts back
+      for (const front of ['input keyevent HOME', `am start -W -n ${APP}/.MainActivity`]) {
+        await d.shell(front);
+        await put('1');
+        // a person's turn, which no host writes down, and a session's, which writes down what it found and puts that back
+        await d.setOrientation(1);
+        const found = await d.settings.get('orientation');
+        expect(found).toBe('auto-rotate 0, rotation 1');
+        await d.setOrientation(0, true);
+        await d.settings.set('orientation', found);
+        await letGo();
+        expect(await lock(), front).toBe('1');
+      }
       // one the session has not put back yet stands: that session does it
       await d.setOrientation(1);
       await d.setOrientation(0, true);
