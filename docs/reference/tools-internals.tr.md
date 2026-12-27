@@ -270,7 +270,7 @@ Android'de, uygulamanın görevini başlatan bağlantıya eşit bir bağlantı, 
 
 Bir simulator, bir uygulamanın şeması onu ilk kez açmadan önce "Open in …?" diye sorar ve bu yanıtlanana kadar hiçbir şey açılmaz. Seçili uygulamanın kendi şemasındaki bir bağlantı, o uygulama öne gelene kadar, en çok 15 s izlenir ve sorusu, o uygulamayı adlandıran tek bir satırsa, yolda yanıtlanır; böylece tek çağrı uygulamanın ekranıyla yanıt verir ve onu yanıtladığını söyler. Zaten önde olan uygulamanın üstüne gelen soru bir saniye izlenir. Bir soruyu yanıtlayan dokunuş, simulator'ın yardımcısı göndermediğinde runner ile gider ve runner Open'a dokunmadan önce soruyu kendisi okur, böylece soruyu dikeyde olduğu gibi yatayda da yanıtlar. Yardımcının okumadığı yerde uygulamanın ekranı bağlantıdan önce okunur ve bağlantı, o ekran değişene kadar, en az bir saniye ve en çok 10 s izlenir; soru ne zaman gelirse yolda yanıtlanır.
 
-Başka bir soru bırakılır ve yanıt o zaman uyarının sözcükleri ve düğmeleriyle `sent` der ve onu `answer_alert` ile yanıtlamayı söyler. `read: none` ile hiçbir şey okunmaz ve `opened` der.
+Başka bir soru bırakılır ve yanıt o zaman uyarının sözcükleri ve düğmeleriyle `sent` der ve onu `answer_alert` ile yanıtlamayı söyler. `read: none` ile hiçbir şey okunmaz ve `opened` der; yalnızca Android'in yeni bir başlatma olmadan öndeki ekrana verdiği bir bağlantı için `sent` der, çünkü onun açılıp açılmadığını ekran söyler.
 
 ## Sistem uyarıları
 

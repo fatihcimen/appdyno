@@ -599,6 +599,10 @@ describe("a link equal to the one that started the app's task", () => {
     expect((await call('open_link', { url: 'app://form' })).done).toBe(
       "sent app://form: Android gave it to the screen in front with no new start, as it does a link equal to the one that started the app's task; restart: true sends it to a fresh start",
     );
+    // with no screen read, nothing tells whether that screen took it
+    expect((await call('open_link', { url: 'app://form', read: 'none' })).text).toBe(
+      'sent app://form: Android gave it to the screen in front with no new start; read the screen to see whether that opened it',
+    );
     // one an activity on top took anew, which changed its screen, is opened as any is
     d.openUrl = () => {
       d.screen = 'form';
