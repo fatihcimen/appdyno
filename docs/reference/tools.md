@@ -801,7 +801,7 @@ A client reads the whole list of tools in every session. `--toolsets`, or `APPDY
 appdyno mcp --toolsets core,network,perf
 ```
 
-The sizes are characters of the list a client is sent; the whole list is 36,726.
+The sizes are characters of the list a client is sent; the whole list is 36,827.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -809,7 +809,7 @@ The sizes are characters of the list a client is sent; the whole list is 36,726.
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,824  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5,149  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7,215  |
-| `network`  | `capture_network`                                                                                                                                                                               | 3,116  |
+| `network`  | `capture_network`                                                                                                                                                                               | 3,217  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,902  |
 
 The whole list is about 8,800 tokens, counted with the open `o200k_base` tokenizer. A model is given about 8,300 of them: titles and hints are for the client and the person. Some clients load less: the tools' names and the server's instructions first, and a tool's words when they look for one.

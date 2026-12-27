@@ -213,7 +213,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  // 36,726, and room for one tool more, of about 1,700: past that, words go before more come
+  // 36,827, and room for one tool more, of about 1,700: past that, words go before more come
   expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(38_450);
   // what a client hands its model of it: no title and no hint, which are for the person and the client
   const read = tools.map(({ name, description, inputSchema }) => ({
@@ -258,6 +258,12 @@ it('keeps the tool catalog within its budget', async () => {
     'With scenario it judges the run and keeps it for compare_performance.',
   );
   expect(measure?.baseline?.description).toBe("launch: 3 runs, as compare_performance's baseline");
+  // "connect my phone to the proxy": a client that weighs this tool alone finds both calls in its words
+  const capture = tools.find((t) => t.name === 'capture_network')?.inputSchema.properties as
+    Record<string, { description?: string }> | undefined;
+  expect(capture?.via?.description).toContain(
+    "proxy: connects the device, a real phone too, to appdyno's proxy, or to proxy's; set_device certificate appdyno then opens its HTTPS;",
+  );
   // as perf/shared.ts's withProbe has it: two measures put the probe in by themselves
   expect(measure?.probe?.description).toBe(
     'iOS simulator: frame probe, by itself for scroll, frames; restarts the app',
@@ -456,7 +462,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
     device: [4, 3_824],
     apps: [4, 5_149],
     evidence: [5, 7_215],
-    network: [1, 3_116],
+    network: [1, 3_217],
     perf: [2, 4_902],
   });
   expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_571]);
