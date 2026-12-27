@@ -119,7 +119,7 @@ double MVNetworkInkAt(NSView *drawn, NSRect box, NSView *over, BOOL ends) {
 /// The figures of a column end under one another: its name's, a request's, and those of the row over an endpoint's calls,
 /// how long under Duration and how many under Started.
 static void checkEnds(MVNetworkPane *pane, MVNetworkTable *list) {
-  [pane.home setContentSize:NSMakeSize(1240, 760)];
+  [pane.home setContentSize:NSMakeSize(1440, 760)];
   NSMutableArray<NSDictionary *> *begun = [NSMutableArray array];
   for (NSDictionary *one in calls()) {
     NSMutableDictionary *e = [one mutableCopy];

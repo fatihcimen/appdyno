@@ -57,8 +57,8 @@ static void checkLists(MVApp *app, NSMutableArray<NSDictionary *> *said) {
               @"entries": @[request(0, @"/checkout", 500), request(1, @"/cart", 200)]});
   MVCheck(@"har window: its requests stand in the list by their places in the file, under its name, with what it lacks", [[pane.rows valueForKey:@"key"] isEqual:@[@"0", @"1"]] && [pane.home.title isEqual:@"ci run.har"] && [pane.home.subtitle isEqual:MVWord(@"HAR file")] && [pane.note isEqual:MVWord(@"The file is incomplete. Some requests may be missing.")], [NSString stringWithFormat:@"%@ | %@ | %@", [pane.rows valueForKey:@"key"], pane.home.title, pane.note]);
   MVCheck(@"har window: the file open says so by its list, and no line at the foot says it again", pane.answer.hidden, nil);
-  NSArray *bar = @[@"networkFind", @"networkLayout", @"networkMenu"];
-  MVCheck(@"har window: its toolbar has the search, the card's place and More, and nothing of a capture's", [itemsOf(pane.home) isEqual:bar] && !pane.home.toolbar.allowsUserCustomization, [itemsOf(pane.home) componentsJoinedByString:@" "]);
+  NSArray *bar = @[@"networkSidebar", @"networkFind", @"networkLayout", @"networkMenu"];
+  MVCheck(@"har window: its toolbar has the sidebar's button, the search, the card's place and More, and nothing of a capture's", [itemsOf(pane.home) isEqual:bar] && !pane.home.toolbar.allowsUserCustomization, [itemsOf(pane.home) componentsJoinedByString:@" "]);
   [said removeAllObjects];
   [[pane valueForKey:@"_list"] selectKey:@"0"];
   [pane showDetail:@"0"];

@@ -209,7 +209,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   // as it opens, and in one at its least size, where the system cuts it, under the pointer on Close HAR
   NSString *saved = @"appdyno network 2026-11-22-04-55-12.har";
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
-  for (NSNumber *wide in @[@0, @1180])
+  for (NSNumber *wide in @[@0, @1200, @1280])
     [cut addObjectsFromArray:MVNetworkCutIn(^(MVNetworkPane *fresh) {
            if (wide.doubleValue) [fresh.home setContentSize:NSMakeSize(wide.doubleValue, 760)];
            [fresh show:@{@"op": @"network",

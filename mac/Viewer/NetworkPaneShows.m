@@ -2,7 +2,7 @@
 #import "Choices.h"
 #import "NetworkColumns.h"
 #import "NetworkEditor.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -122,6 +122,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
 /// case and with or without the marks on a letter; and with the scope on, only what failed. What failed is counted over
 /// the whole capture where the parent counted it.
 - (NSArray<MVRow *> *)siftRows {
+  [self countHosts];
   NSArray<NSString *> *words = [[MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
   _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
@@ -139,6 +140,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   }
   _cutSays = [self listSays:left.count];
   [_scope count:_allRows total:_total failed:_filter.failed latest:_latest];
+  if (self.sourcesStand) [_sources tell];
   [_scope say:!narrowed && _latest ? MVFormat(@"Latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]) : _cutSays whole:_cutSays];
   // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each group's
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list

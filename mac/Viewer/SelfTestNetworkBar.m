@@ -63,7 +63,7 @@ static void checkFits(void) {
     };
     [pane openWindow:YES];
     BOOL grows = YES;
-    for (NSNumber *width in @[@760, @860, @1079, @1080, @1180, @1600]) {
+    for (NSNumber *width in @[@760, @860, @1059, @1060, @1151, @1152, @1180, @1600]) {
       [pane.home setContentSize:NSMakeSize(width.doubleValue, 480)];
       for (NSString *state in states()) {
         [pane show:states()[state]];
@@ -112,7 +112,7 @@ static void checkUnder(void) {
     for (NSString *device in @[@"iPhone 17 Pro", @"iPhone 17 Pro Max", @"iPad Pro 13-inch (M4)"]) {
       inspector.deviceName = device;
       for (NSString *state in @[@"on", @"packets", @"stopped", @"har"])
-        for (NSNumber *width in @[@760, @860, @1000, @1080, @1180]) {
+        for (NSNumber *width in @[@760, @860, @1000, @1060, @1080, @1151, @1152, @1180, @1280]) {
           [pane show:states()[@"on"]];
           if ([state isEqual:@"stopped"]) {
             NSMutableDictionary *ended = [states()[@"on"] mutableCopy];

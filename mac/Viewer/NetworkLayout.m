@@ -1,7 +1,7 @@
 // Where the card of the request chosen stands, or the rules in its place: right of the list, or under it where the window has no room for both side
 // by side or a person put it there. And the line between the two, which leaves each the room it needs.
 #import "Defaults.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -20,8 +20,13 @@ static NSString *const kUnderKept = @"networkCardUnder";
   return MAX(_list.leastWide + scroller, kListWide);
 }
 
+- (CGFloat)besideLeast {
+  return self.listLeast + _split.dividerThickness + kCardWideLeast;
+}
+
+/// By the room left of the sidebar, which stands only where the two have theirs.
 - (BOOL)roomBeside {
-  return NSWidth(_root.frame) >= MAX(kBeside, self.listLeast + _split.dividerThickness + kCardWideLeast);
+  return self.listRoom >= MAX(self.sourcesStand ? 0 : kBeside, self.besideLeast);
 }
 
 - (BOOL)cardUnder {
@@ -76,6 +81,10 @@ static NSString *const kUnderKept = @"networkCardUnder";
 /// No room kept for a card that is closed: the list takes it all.
 - (BOOL)splitView:(NSSplitView *)split shouldHideDividerAtIndex:(NSInteger)divider {
   return !self.beside || self.beside.hidden;
+}
+
+- (BOOL)splitView:(NSSplitView *)split shouldAdjustSizeOfSubview:(NSView *)view {
+  return !_sources.turning || !split.vertical || view == split.subviews.firstObject;
 }
 
 - (void)turnSplit {

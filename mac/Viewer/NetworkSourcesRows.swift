@@ -1,0 +1,124 @@
+// What the Network window's sidebar has a row for: all the requests, those that failed, were mocked, are paused or
+// pinned, each host, and an iPhone's own services, each by the name what narrows the list knows it by.
+import AppKit
+
+/// A host's requests: how many, and how many of them failed.
+struct HostCount: Equatable {
+  let name: String
+  let count: UInt
+  let failed: UInt
+}
+
+/// A row, as a person reads it.
+struct Source: Equatable {
+  enum Kind { case scope, heading, host, services }
+  let kind: Kind
+  /// A chip's name, a host's own, or a heading's: no two rows have one.
+  let name: String
+  let words: String
+  var symbol = ""
+  var count: UInt = 0
+  var failed: UInt = 0
+  /// The list has none of its requests, as a person asked; and a heading's hosts stand under it.
+  var isHidden = false
+  var isOpen = false
+
+  var isChoice: Bool { kind == .scope || kind == .host }
+
+  /// What it says to a screen reader: its words, how many, and what its marks say.
+  var said: String {
+    if kind == .heading { return words }
+    var all = [words, MVFormat(count == 1 ? "%@ request" : "%@ requests", [MVCount(count)])]
+    if failed > 0, kind == .host { all.append(MVFormat("%@ failed", [MVCount(failed)])) }
+    if isHidden { all.append(MVWord("hidden")) }
+    if kind == .services { all.append(MVWord(isOpen ? "open" : "closed")) }
+    return all.joined(separator: ", ")
+  }
+}
+
+/// How requests went, each by its chip's name in the scope bar: the first two always have a row.
+private let scopes = [
+  (name: "networkAll", words: "All Requests", symbol: "list.bullet"),
+  (name: "networkFailed", words: "Failed", symbol: "exclamationmark.triangle"),
+  (name: "networkMocked", words: "Mocked", symbol: "arrow.triangle.turn.up.right.diamond"),
+  (name: "networkPaused", words: "Paused", symbol: "pause.circle"),
+  (name: "networkKept", words: "Pinned", symbol: "pin")
+]
+
+/// Where an iPhone's own services answer, each with every host under it.
+private let phoneDomains = [
+  "apple.com", "icloud.com", "icloud-content.com", "mzstatic.com", "aaplimg.com", "cdn-apple.com", "apple-dns.net"
+]
+
+/// Whether a host is one the phone itself asks, whatever app is open: Apple's own, and those a certificate is checked
+/// at.
+func isPhoneService(_ host: String) -> Bool {
+  let name = host.prefix { $0 != ":" }.lowercased()
+  if phoneDomains.contains(where: { name == $0 || name.hasSuffix("." + $0) }) { return true }
+  let first = name.prefix { $0 != "." }, letters = first.prefix(while: \.isLetter)
+  if first.count == name.count { return false }
+  return ["ocsp", "crl"].contains(letters) && first.dropFirst(letters.count).allSatisfy(\.isNumber)
+}
+
+extension MVNetworkNarrow {
+  /// What is on of how a request went, by its chip's name.
+  var scopesOn: [String] {
+    [(failed, "networkFailed"), (mocked, "networkMocked"), (paused, "networkPaused"), (kept, "networkKept")]
+      .compactMap { $0.0 ? $0.1 : nil }
+  }
+
+  var host: String? { chosen["host"] as? String }
+
+  /// The row that says it: a host's, whatever else is on beside it; else the one scope on, or all; of two none does.
+  var source: String? {
+    if let host { return host }
+    let scopes = scopesOn
+    return scopes.count > 1 ? nil : scopes.first ?? "networkAll"
+  }
+}
+
+/// The hosts of a capture, the most asked first and those asked as often by name; the phone's own services apart.
+struct SourceHosts {
+  private(set) var own: [HostCount] = []
+  private(set) var services: [HostCount] = []
+
+  init() {}
+
+  init(_ counts: [String: [NSNumber]], ofPhone: Bool) {
+    let all = counts
+      .map { HostCount(name: $0.key, count: $0.value.first?.uintValue ?? 0, failed: $0.value.last?.uintValue ?? 0) }
+      .sorted {
+        if $0.count != $1.count { return $0.count > $1.count }
+        return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+      }
+    services = ofPhone ? all.filter { isPhoneService($0.name) } : []
+    own = ofPhone ? all.filter { !isPhoneService($0.name) } : all
+  }
+
+  func has(_ host: String) -> Bool { (own + services).contains { $0.name == host } }
+
+  /// Every row as the list is narrowed: what holds nothing has none, unless it is what narrows it.
+  func rows(_ counts: [String: NSNumber], _ narrow: MVNetworkNarrow, isOpen: Bool) -> [Source] {
+    let chosen = narrow.scopesOn, hidden = Set(narrow.hidden.array.compactMap { $0 as? String })
+    let row = { (host: HostCount) in
+      Source(
+        kind: .host, name: host.name, words: host.name, symbol: "globe", count: host.count, failed: host.failed,
+        isHidden: hidden.contains(host.name))
+    }
+    var rows = scopes.enumerated().compactMap { order, one -> Source? in
+      let count = counts[one.name]?.uintValue ?? 0
+      if order > 1, count == 0, !chosen.contains(one.name) { return nil }
+      return Source(kind: .scope, name: one.name, words: MVWord(one.words), symbol: one.symbol, count: count)
+    }
+    let gone = narrow.host.flatMap { has($0) ? nil : HostCount(name: $0, count: 0, failed: 0) }
+    let own = own + [gone].compactMap { $0 }
+    if !own.isEmpty { rows.append(Source(kind: .heading, name: " hosts", words: MVWord("Hosts"))) }
+    rows += own.map(row)
+    if services.isEmpty { return rows }
+    let isHidden = services.allSatisfy { hidden.contains($0.name) }
+    rows.append(Source(
+      kind: .services, name: " services", words: MVWord("iOS Services"), count: services.reduce(0) { $0 + $1.count },
+      isHidden: isHidden, isOpen: isOpen))
+    return isOpen ? rows + services.map(row) : rows
+  }
+}

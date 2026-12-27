@@ -4,15 +4,16 @@
 // that a person who takes it off the toolbar still has what it does.
 #import "Choices.h"
 #import "Defaults.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 /// The search's least width and its most: between them it takes what the other items leave.
 static const double kSearchLeast = 180, kSearchMost = 420;
-/// The window's width from which its buttons say their words beside their marks.
-static const double kWordsFrom = 1080;
+/// The window's width from which its buttons say their words beside their marks, and what more of it the sidebar's button
+/// takes: the toolbar is as wide as the window whatever stands under it.
+static const double kWordsFrom = 1080, kSwitchTakes = 72;
 /// The system gives the title a quarter of the window beside a full toolbar, less this.
 static const double kTitleGives = 26;
 static NSString *const kKept = @"toolbar.network";
@@ -24,6 +25,9 @@ static NSString *const kNoRules = @"Rules and network speed work with in-app cap
 static NSArray<NSToolbarItemIdentifier> *standing(void) {
   return @[@"networkCapture", @"networkClear", NSToolbarSpaceItemIdentifier, @"networkFind", NSToolbarFlexibleSpaceItemIdentifier, @"networkSpeed", @"networkRules", @"networkLayout", @"networkMenu"];
 }
+
+/// The window's own, at its start where it has the room for the sidebar: no part of what a person made of the toolbar.
+static NSString *const kSwitch = @"networkSidebar";
 
 /// Those of a window of a file alone, which has no capture to start, clear, slow or answer.
 static NSArray<NSToolbarItemIdentifier> *ofFile(void) {
@@ -39,13 +43,14 @@ static NSArray<NSString *> *labelOf(NSString *name) {
                         @"networkRules": @[@"Rules", @"arrow.triangle.turn.up.right.diamond"],
                         @"networkNew": @[@"New Request…", @"square.and.pencil"],
                         @"networkLayout": @[@"Details Under the List", @"rectangle.bottomhalf.inset.filled"],
+                        kSwitch: @[@"Sidebar", @"sidebar.leading"],
                         @"networkMenu": @[@"More", @"ellipsis.circle"]};
   return all[name];
 }
 
 /// What it does in the overflow, where the window has no room for it: the Network menu's own item.
 static NSMenuItem *overflowOf(NSString *name, id target) {
-  NSDictionary *deeds = @{@"networkCapture": @"networkGo", @"networkClear": @"networkClear", @"networkSpeed": @"networkThrottle", @"networkRules": @"networkRules", @"networkNew": @"networkNew", @"networkLayout": @"networkLayout"};
+  NSDictionary *deeds = @{@"networkCapture": @"networkGo", @"networkClear": @"networkClear", @"networkSpeed": @"networkThrottle", @"networkRules": @"networkRules", @"networkNew": @"networkNew", @"networkLayout": @"networkLayout", kSwitch: kSwitch};
   return deeds[name] ? MVNetworkBarItem(deeds[name], target) : nil;
 }
 
@@ -138,16 +143,17 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
   // the palette's default set is the toolbar's own; one made stands as a person left the last
-  return toolbar.customizationPaletteIsRunning ? standing() : [self keptItems];
+  return !toolbar.customizationPaletteIsRunning ? [self keptItems] : self.roomForSources ? [@[kSwitch] arrayByAddingObjectsFromArray:standing()]
+                                                                                         : standing();
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
   // New Request is a person's to put there: with it, a window at its least has no room for More
-  return [standing() arrayByAddingObjectsFromArray:@[@"networkNew", NSToolbarSpaceItemIdentifier]];
+  return [standing() arrayByAddingObjectsFromArray:@[@"networkNew", kSwitch, NSToolbarSpaceItemIdentifier]];
 }
 
 - (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)inserted {
-  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkNew": _compose, @"networkLayout": _placed, @"networkMenu": _more};
+  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkNew": _compose, @"networkLayout": _placed, @"networkMenu": _more, kSwitch: _aside};
   NSArray<NSString *> *label = labelOf(name);
   if (!label) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
@@ -160,6 +166,8 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   // in a view of its own, which the system gives the ground of its look as it does its own buttons
   item.view = [views[name] isKindOfClass:NSButton.class] ? [NSStackView stackViewWithViews:@[views[name]]] : views[name];
   item.menuFormRepresentation = overflowOf(name, self);
+  // left of the title, where a Mac app's sidebar is turned
+  item.navigational = [name isEqual:kSwitch];
   // what goes last where a person puts more there than the window holds
   if ([@[@"networkCapture", @"networkFind"] containsObject:name]) item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
   return item;
@@ -174,24 +182,29 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   dispatch_async(dispatch_get_main_queue(), ^{
     MVNetworkPane *pane = weak;
     if (!pane || !pane->_home.toolbar) return;
-    NSArray *now = [pane->_home.toolbar.items valueForKey:@"itemIdentifier"];
+    NSMutableArray *now = [[pane->_home.toolbar.items valueForKey:@"itemIdentifier"] mutableCopy];
+    [now removeObject:kSwitch];
     if ([now isEqual:standing()]) [MVDefaults() removeObjectForKey:kKept];
     else [MVDefaults() setObject:now forKey:kKept];
   });
 }
 
+- (void)itemMoved:(NSNotification *)note {
+  if (![[note.userInfo[@"item"] itemIdentifier] isEqual:kSwitch]) [self barChanged];
+}
+
 - (void)toolbarWillAddItem:(NSNotification *)note {
-  [self barChanged];
+  [self itemMoved:note];
 }
 
 - (void)toolbarDidRemoveItem:(NSNotification *)note {
-  [self barChanged];
+  [self itemMoved:note];
 }
 
 /// The words beside the marks where the window has the room for them, and the marks alone where it has not. Beside a HAR
 /// the speed and the rules do nothing, and leave the room of their words to the file's name.
 - (void)fitBar {
-  BOOL brief = NSWidth(_root.frame) < kWordsFrom;
+  BOOL brief = NSWidth(_root.frame) < kWordsFrom + (self.roomForSources ? kSwitchTakes : 0);
   for (MVBarAct *one in @[_go, _shut, _again]) one.brief = brief;
   _ruled.brief = _throttle.brief = brief || _har;
   BOOL under = self.cardUnder, room = self.roomBeside;

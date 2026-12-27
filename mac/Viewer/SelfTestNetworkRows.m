@@ -87,7 +87,10 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   MVCheck(@"rows: one hue for what failed, the app's fault, the server's or the way's, and one for a rule's doing", [hue(rows[2].tint) isEqual:hue(MVMarkRed())] && [hue(rows[3].tint) isEqual:hue(rows[2].tint)] && [hue(rows[3].tint) isEqual:hue(rows[4].tint)] && [hue(rows[5].tint) isEqual:hue(MVAgent())] && [hue(rows[6].tint) isEqual:hue(MVAgent())] && ![hue(rows[3].tint) isEqual:hue(rows[6].tint)], [@[hue(rows[2].tint), hue(rows[3].tint), hue(rows[5].tint)] componentsJoinedByString:@" | "]);
   MVCheck(@"rows: one a rule failed says only that, with no status of 0, no time, no size and no cut error", [rows[6].detail isEqual:MVWord(@"Failed by a rule")] && !rows[6].bad && rows[4].bad && [rows[4].detail isEqual:@"8 ms · Failed: Could not connect to the server."], [NSString stringWithFormat:@"%@ | %@", rows[6].detail, rows[4].detail]);
   MVCheck(@"rows: a screen reader hears how each stands in words, as its mark is none", [rows[3].says isEqual:@"POST /v1/pay, failed, 500, 8 ms"] && [rows[5].says isEqual:@"GET /v1/profile, 200, 1 ms, 29 B, Mocked"] && [rows[7].says isEqual:@"GET /v1/feed, In flight for 1.7 s"], [@[rows[3].says, rows[5].says, rows[7].says] componentsJoinedByString:@" | "]);
-  // what each column shows of a row, as it is drawn
+  // what each column shows of a row, as it is drawn, in a list that has the room for all beside the sidebar
+  NSSize was = pane.home.contentView.frame.size;
+  [pane.home setContentSize:NSMakeSize(1440, was.height)];
+  [pane.home layoutIfNeeded];
   NSString * (^cells)(NSUInteger) = ^(NSUInteger at) {
     NSMutableArray<NSString *> *words = [NSMutableArray array];
     for (NSInteger c = 0; c < list.tableView.numberOfColumns; c++) [words addObject:((MVNetworkCell *)[list.tableView viewAtColumn:c row:(NSInteger)at makeIfNecessary:YES]).words ?: @"hidden"];
@@ -104,6 +107,7 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   MVNetworkCell *failed = [list.tableView viewAtColumn:2 row:3 makeIfNecessary:YES];
   MVCheck(@"rows: a 4xx or 5xx is said by its status in a chip and by no mark beside it, and what has no status by a mark", !led(2).mark && !led(3).mark && failed.chip && [failed.words isEqual:@"500"] && led(4).mark.size.width > 0 && led(6).mark.size.width > 0, [NSString stringWithFormat:@"%@ %@ %d %@", led(2).mark, led(3).mark, failed.chip, led(4).mark]);
   MVCheck(@"columns: a request's mark, number, status, method, path to its file's name, host with its port, start, duration and size each stand in a column of their own, its type in one a person asks for", [columns isEqual:named] && [hero isEqual:@"|#2|304|GET|/assets/hero.png|api.test:8443||37.3 s||hidden|"] && [mocked isEqual:@"|#6|200|GET|/v1/profile|pay.test||1 ms|29 B|hidden|"], [NSString stringWithFormat:@"%@ ; %@ ; %@", hero, mocked, columns.lastObject]);
+  [pane.home setContentSize:was];
   list.tableView.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"status" ascending:NO]];
   NSString *byStatus = MVNetworkTitles(pane);
   [pane choose:@"networkByHost"];

@@ -35,6 +35,7 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
                    @[@"networkRules", @"Show Rules", @"arrow.triangle.turn.up.right.diamond", @""],
                    @[@"networkNew", @"New Request…", @"square.and.pencil", @""],
                    @[@"networkLayout", @"Details Under the List", @"rectangle.bottomhalf.inset.filled", @""],
+                   @[@"networkSidebar", @"Show Sidebar", @"sidebar.leading", @""],
                    @[@"networkColumns", @"Columns", @"rectangle.split.3x1", @""]];
   for (NSArray<NSString *> *one in all) {
     if (![one[0] isEqual:name]) continue;
@@ -48,6 +49,10 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
     if ([@[@"networkRules", @"networkNew"] containsObject:name]) {
       item.keyEquivalent = [name isEqual:@"networkNew"] ? @"c" : @"l";
       item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+    }
+    if ([name isEqual:@"networkSidebar"]) {
+      item.keyEquivalent = @"s";
+      item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
     }
     return item;
   }
@@ -138,11 +143,13 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
     for (NSString *name in names) [items addObject:MVNetworkBarItem(name, target)];
     return items;
   };
-  NSArray<NSMenuItem *> *shows = [bars(@[@"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
+  NSArray<NSMenuItem *> *shows = [bars(@[@"networkSidebar", @"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
   for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkNew"]), bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }
+  // the hub's View has the sidebar's key already, which reaches the window in front
+  if ([[bar itemWithTitle:MVWord(@"View")].submenu indexOfItemWithTarget:nil andAction:@selector(toggleSidebar:)] >= 0) shows.firstObject.keyEquivalent = @"";
   [network.submenu addItem:oldRepeat(target)];
   joinFind([bar itemWithTitle:MVWord(@"Edit")].submenu, target);
   // before Window, as an app's own menus stand

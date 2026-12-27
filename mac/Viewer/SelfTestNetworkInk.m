@@ -4,7 +4,7 @@
 // window behind others, where AppKit fades its own.
 #import "NetworkCard.h"
 #import "NetworkColumns.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -59,15 +59,22 @@ static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
 }
 
 /// How far what a view draws in a part of itself stands from its ground, in its window as it is drawn whole.
-static double readsIn(NSView *view, NSRect part) {
+/// `exact` has the picture's colours as they were drawn: a pixel is told as of the generic space whatever the picture's
+/// own is, which has each a step lighter, and white on an accent by a fifth less than it is.
+static double readsAs(NSView *view, NSRect part, BOOL exact) {
   NSView *root = view.window.contentView.superview;
   [view.window displayIfNeeded];
   NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
   [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
+  if (exact) rep = [rep bitmapImageRepByConvertingToColorSpace:NSColorSpace.genericRGBColorSpace renderingIntent:NSColorRenderingIntentDefault];
   NSRect box = [view convertRect:part toView:root];
   double scale = rep.pixelsWide / NSWidth(root.bounds);
   if (!root.isFlipped) box.origin.y = NSHeight(root.bounds) - NSMaxY(box);
   return strongest(rep, NSMakeRect(NSMinX(box) * scale, NSMinY(box) * scale, NSWidth(box) * scale, NSHeight(box) * scale), view.window);
+}
+
+static double readsIn(NSView *view, NSRect part) {
+  return readsAs(view, part, NO);
 }
 
 static double reads(NSView *view) {
@@ -312,7 +319,7 @@ static void checkPaths(void) {
     [want addObject:path[2]];
   }
   [pane show:MVNetworkProbing(asked)];
-  [pane.home setContentSize:NSMakeSize(1240, 480)];
+  [pane.home setContentSize:NSMakeSize(1440, 480)];
   MVPump(0.05);
   NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
   MVNetworkCell * (^cell)(NSUInteger) = ^(NSUInteger row) {
@@ -349,7 +356,7 @@ static void checkPaths(void) {
     right &= quiet >= 4.5 && main > quiet + 2;
     [said addObject:[NSString stringWithFormat:@"its host %.1f, then %.1f", quiet, main]];
   }
-  [pane.home setContentSize:NSMakeSize(1240, 480)];
+  [pane.home setContentSize:NSMakeSize(1440, 480)];
   // a shape is told from its ground at three to one, on a stripe and off one
   NSMutableArray<NSString *> *bars = [NSMutableArray array];
   BOOL told = YES;
@@ -402,6 +409,36 @@ static void checkNames(void) {
   MVCheck(@"ink: the columns' names are in the quiet ink, and the one the list is sorted by in the main one, in light and dark", right, [said componentsJoinedByString:@" | "]);
 }
 
+/// The sidebar's words and how many, on its ground, on the row chosen as the keyboard has it and as it has not.
+static void checkSources(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  [pane.home setContentSize:NSMakeSize(1280, 700)];
+  [pane show:MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/ok", 200, 5), MVNetworkRequest(2, @"GET", @"https://b.test/ok", 200, 5)])];
+  [pane act:@"networkHideHost" on:@"2"];
+  NSTableView *table = ((MVNetworkSources *)[pane valueForKey:@"_sources"]).tableView;
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL right = YES;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    pane.home.appearance = [NSAppearance appearanceNamed:look];
+    for (NSNumber *keyed in @[@NO, @YES]) {
+      [table rowViewAtRow:0 makeIfNecessary:YES].emphasized = keyed.boolValue;
+      MVPump(0.05);
+      // All Requests chosen, Failed, the heading, a host, and one hidden
+      for (NSInteger row = 0; row < table.numberOfRows; row++) {
+        NSView *cell = [table viewAtColumn:0 row:row makeIfNecessary:YES];
+        double most = readsAs(cell, NSMakeRect(24, 0, NSWidth(cell.bounds) / 2, NSHeight(cell.bounds)), YES), count = row == 2 ? most : readsAs(cell, NSMakeRect(NSWidth(cell.bounds) - 8, 0, 8, NSHeight(cell.bounds)), YES);
+        right &= most >= 4.5 && count >= 4.5;
+        [said addObject:[NSString stringWithFormat:@"%.1f %.1f", most, count]];
+      }
+    }
+  }
+  [pane leaveHome];
+  MVCheck(@"ink: each row of the sidebar and how many it says read at 4.5:1 or more, the one chosen too, in light and dark", right && said.count == 20, [said componentsJoinedByString:@", "]);
+}
+
 void MVCheckNetworkInk(MVNetworkPane *pane) {
   checkNames();
   checkPaths();
@@ -411,4 +448,5 @@ void MVCheckNetworkInk(MVNetworkPane *pane) {
   checkJson();
   checkBar();
   checkWords();
+  checkSources();
 }

@@ -305,7 +305,8 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         expect((await parts()).map((p) => p.text)).toContain(`1 of ${String(asked)} match`);
         // and all that failed, the earliest among them
         await typeIn('networkFilter', '');
-        await click('networkFailed');
+        // its row in the sidebar, which stands at the size the window opens at
+        await click('networkSource.networkFailed');
         await until('what failed found', () => lastTold().matched === failed);
         expect(found().length).toBe(failed);
         expect(found().every((e) => e.status === 500)).toBe(true);
@@ -320,7 +321,7 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
           inList('/feed', '500', clockOf(earliest.at)),
         );
         poke({ request: '' });
-        await click('networkFailed');
+        await click('networkSource.networkAll');
         const stopped = await mcp('capture_network', { action: 'stop' });
         expect(stopped.text.split('\n')[0]).toBe('stopped; 1 rule ended with it');
       } finally {

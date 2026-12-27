@@ -76,8 +76,15 @@ static NSAttributedString *counted(NSString *words, NSUInteger count, CGFloat wi
   [self tell];
 }
 
+/// What `one` says is chosen, and clears.
+- (NSDictionary<NSString *, NSString *> *)saidByOne {
+  NSMutableDictionary<NSString *, NSString *> *said = [_filter.narrow.chosen mutableCopy];
+  if (_hostSaid) [said removeObjectForKey:@"host"];
+  return said;
+}
+
 - (void)clearAll {
-  [_filter.narrow.chosen removeAllObjects];
+  [_filter.narrow.chosen removeObjectsForKeys:self.saidByOne.allKeys];
   [self tell];
 }
 
@@ -85,6 +92,7 @@ static NSAttributedString *counted(NSString *words, NSUInteger count, CGFloat wi
 - (void)showChosen {
   NSDictionary<NSString *, NSString *> *chosen = _filter.narrow.chosen;
   for (MVScopeMenu *menu in _menus) menu.choice = chosen[menu.list.identifier];
+  chosen = self.saidByOne;
   _one.choice = chosen.count == 1 ? chosen.allValues.firstObject : chosen.count ? MVCount(chosen.count)
                                                                                 : nil;
 }

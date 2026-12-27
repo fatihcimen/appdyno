@@ -23,6 +23,7 @@
 #import "NetworkEditor.h"
 #import "NetworkPane.h"
 #import "NetworkScope.h"
+#import "NetworkSources.h"
 #import "Open.h"
 #import "Paths.h"
 #import "Place.h"

@@ -1,7 +1,7 @@
 // What the Network pane offers as it stands: the card that starts a capture, the requests or the rules, the filter and
 // the list's note, each shown or hidden by what the pane was last told.
 #import "Choices.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -59,6 +59,8 @@
   [self sayCompare];
   [self tellRules];
   [self nameHome];
+  // last, as it stands and goes with the scope bar, whatever hides that
+  [self fitSources];
   [_side showPane];
 }
 

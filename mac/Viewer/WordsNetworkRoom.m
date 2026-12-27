@@ -55,5 +55,17 @@ const MVWordRow MVWordTableNetworkRoom[] = {
     {"No request has “%@”", "“%@” içeren istek yok"},
     {"No matching requests", "Eşleşen istek yok"},
     {"Clear Search", "Aramayı Temizle"},
+    // the sidebar
+    {"Sidebar", "Kenar Çubuğu"},
+    {"Hide Sidebar", "Kenar Çubuğunu Gizle"},
+    {"The window is too narrow for the sidebar", "Pencere, kenar çubuğunun sığacağı kadar geniş değil"},
+    {"The sidebar shows once a request is listed", "Kenar çubuğu, ilk istek listelenince görünür"},
+    {"All Requests", "Tüm İstekler"},
+    {"Hosts", "Host'lar"},
+    {"iOS Services", "iOS Servisleri"},
+    {"Hide iOS Services", "iOS Servislerini Gizle"},
+    {"Show iOS Services", "iOS Servislerini Göster"},
+    {"Show This Host", "Bu Host'u Göster"},
+    {"hidden", "gizli"},
 };
 const size_t MVWordCountNetworkRoom = sizeof(MVWordTableNetworkRoom) / sizeof(MVWordTableNetworkRoom[0]);

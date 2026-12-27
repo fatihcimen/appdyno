@@ -11,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 static NSString *const kHarOnly = @"A HAR file is read-only. Repeating and pausing require an active capture.";
 static NSString *const kHarNoRule = @"To mock an answer from this file, open it in a device's Network window.";
 
-@class MVNetworkRequestWindow;
+@class MVNetworkRequestWindow, MVNetworkSources;
 
 @interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate, NSToolbarDelegate, NSWindowDelegate> {
   MVNetworkDetailView *_detailView;
@@ -61,6 +61,11 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
   MVNetworkScope *_scope;
   NSView *_listHead;
+  /// Which requests the list shows, left of it, and its width; the toolbar's button for it, and that a person put it away.
+  MVNetworkSources *_sources;
+  NSLayoutConstraint *_sourcesWide;
+  MVBarAct *_aside;
+  BOOL _sourcesAway;
   /// The first request of each endpoint listed, by its key, and the list they are of.
   NSDictionary<NSString *, NSString *> *_firsts;
   NSArray<NSDictionary *> *_firstsOf;

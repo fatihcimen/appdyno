@@ -223,6 +223,7 @@ static void sweepMore(MVNetworkPane *pane) {
                @"ways": @[@"probe", @"trace"],
                @"platform": @"ios"}];
   MVSweepNetworkPhone(pane);
+  MVSweepNetworkSources(pane);
 }
 
 static void choose(MVNetworkPane *pane, NSArray<NSString *> *keys) {

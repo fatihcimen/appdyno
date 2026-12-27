@@ -187,7 +187,9 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   pane.filter.words = @"";
   MVPump(0.45);
   [sent removeAllObjects];
-  [window pokeClick:@"networkFailed"];
+  // by its row in the sidebar, whose counts are the whole capture's as well
+  [pane.home setContentSize:NSMakeSize(1280, 760)];
+  [window pokeClick:@"networkSource.networkFailed"];
   sentOne(sent);
   MVCheck(@"whole: the scope of what failed is asked of the op alone", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control",
                                                                                                               @"name": @"networkFind",
@@ -199,7 +201,7 @@ static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                                @"matched": @14})];
   MVCheck(@"whole: what failed stands flat by when it began, the oldest first", [keys(pane) isEqual:@"12 402 2990"] && [pane.note isEqual:@"14 of 3,000 match"], keys(pane));
   [sent removeAllObjects];
-  [window pokeClick:@"networkFailed"];
+  [window pokeClick:@"networkSource.networkAll"];
   sentOne(sent);
   MVCheck(@"whole: and the op is told when nothing is looked for", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control", @"name": @"networkFind"})], sent.description);
   [pane show:capture(latest, @{@"total": @3000,

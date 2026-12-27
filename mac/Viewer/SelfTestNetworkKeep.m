@@ -180,11 +180,15 @@ static void checkPast(MVNetworkPane *pane) {
   [pane show:told(asked(100, 105), @[@2, @3, @104], @[old[0], old[1]], 104)];
   NSString *all = keys(pane), *marks = marked(pane), *note = pane.note;
   MVScopeChip *chip = (MVScopeChip *)MVViewNamed(pane, @"networkKept");
+  // in a window with no room for the sidebar, which has a row in its place
+  NSSize was = pane.home.contentView.frame.size;
+  [pane.home setContentSize:NSMakeSize(1040, was.height)];
   BOOL stands = MVStands(chip, pane) && [chip.count isEqual:@"3"];
   [chip performClick:nil];
   NSString *alone = keys(pane), *count = pane.note;
   [chip performClick:nil];
   MVCheck(@"keep: what is kept stands past the latest the list holds, and a chip counts all of it and shows it alone", [all isEqual:@"2 3 100 101 102 103 104 105"] && [marks isEqual:@"2 3 104"] && [note containsString:@"6"] && stands && [alone isEqual:@"2 3 104"] && [count isEqual:@"3 of 105 match"] && [keys(pane) isEqual:all], [@[all, marks, note ?: @"", alone, count ?: @"", chip.count ?: @"no count"] componentsJoinedByString:@" | "]);
+  [pane.home setContentSize:was];
   // the one a person reads stays till they choose another, let go or not
   [list selectKey:@"2"];
   [pane showDetail:@"2"];

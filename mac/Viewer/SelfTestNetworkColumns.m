@@ -1,7 +1,7 @@
 // The columns of the Network window's list: which stand in a wide list and which in a narrow one, what a person shows,
 // hides, moves and widens, that it stands so in the next window, and the path with whatever room is left.
 #import "NetworkColumns.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "NetworkWidths.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -29,8 +29,10 @@ static MVNetworkCell *cell(MVNetworkPane *pane, NSString *request, NSString *col
   return (MVNetworkCell *)[list.tableView viewAtColumn:[list.tableView columnWithIdentifier:column] row:row makeIfNecessary:YES];
 }
 
+/// The window as wide as leaves the list and what is open beside it this room: the sidebar's own is besides.
 static void size(MVNetworkPane *pane, double wide) {
   [pane.home setContentSize:NSMakeSize(wide, 700)];
+  [pane.home setContentSize:NSMakeSize(wide + pane.home.contentView.frame.size.width - pane.listRoom, 700)];
   [pane.home layoutIfNeeded];
 }
 

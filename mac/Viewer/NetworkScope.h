@@ -72,6 +72,8 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 /// The four in one, where the bar has no room for each: with the chips it had no room for either.
 @property(nonatomic, readonly) MVScopeMenu *one;
 @property(nonatomic) NSArray<MVScopeChip *> *away;
+/// The host chosen is said beside the bar, in the sidebar: `one` does not say it too.
+@property(nonatomic) BOOL hostSaid;
 @property(nonatomic) NSArray<MVRow *> *rows;
 /// How many of the capture's requests are listed, where that is not all of them.
 @property(nonatomic) NSUInteger latest;
@@ -92,6 +94,12 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 - (void)say:(nullable NSString *)few whole:(nullable NSString *)whole;
 /// Whether two are chosen to be compared, and why they cannot be.
 - (void)compares:(BOOL)two whyOff:(nullable NSString *)why;
+/// How many there are of each chip's, by its name; beside the sidebar, which says them, the bar is Filter and Group.
+@property(nonatomic, readonly) NSDictionary<NSString *, NSNumber *> *counts;
+@property(nonatomic) BOOL light;
+/// The requests a row of the sidebar is for alone: of one chip, by its name, or to one host; every one where both are nil.
+- (void)showOnly:(nullable NSString *)chip host:(nullable NSString *)host;
+- (void)hide:(BOOL)hides hosts:(NSArray<NSString *> *)hosts;
 /// How the list is grouped, as its menu says; and that menu, which the pane fills.
 @property(nonatomic) MVNetworkGrouping grouping;
 @property(nonatomic, readonly) NSMenu *arranging;

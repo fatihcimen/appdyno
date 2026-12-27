@@ -222,11 +222,15 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVCheck(@"requests: words that match nothing, searched for with the window behind, stand enabled in the system's ink, and Failed's mark its own red", words.enabled && failed.enabled && ink && failed.symbol.length && failed.hue && !pane.home.isKeyWindow, [NSString stringWithFormat:@"words %d in %@, Failed %d, its mark %@, key %d", words.enabled, words.textColor, failed.enabled, failed.symbol, pane.home.isKeyWindow]);
   filter.searching = NO;
   filter.words = @"";
+  // the chip, in a window with no room for the sidebar, which has a row in its place
+  NSSize was = pane.home.contentView.frame.size;
+  [pane.home setContentSize:NSMakeSize(1040, was.height)];
   MVCheck(@"requests: what failed is counted over the list, one a rule answered not among it", MVStands(failed, pane) && [failed.accessibilityLabel hasSuffix:@", 1"] && failed.state == NSControlStateValueOff, failed.accessibilityLabel);
   [window pokeClick:@"networkFailed"];
   MVPump(0.1);
   MVCheck(@"requests: its scope leaves only what failed, and says it is on", [MVNetworkTitles(pane) isEqual:@"POST /pay"] && failed.state == NSControlStateValueOn, MVNetworkTitles(pane));
   [window pokeClick:@"networkFailed"];
+  [pane.home setContentSize:was];
   MVPump(0.1);
   NSButton *ruled = MVFindControl(top, @"networkShowRules");
   MVCheck(@"requests: the rules are a switch in the toolbar, off while the requests show", MVStands(ruled, top) && ruled.enabled && ruled.state == NSControlStateValueOff && [ruled.accessibilityValue isEqual:@NO] && [ruled.accessibilityLabel hasPrefix:MVWord(@"Rules")], ruled.accessibilityLabel);

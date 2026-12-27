@@ -4,7 +4,7 @@
 // or its summary in the Inspector shows.
 #import "Choices.h"
 #import "Defaults.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -63,6 +63,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
   home.toolbarStyle = NSWindowToolbarStyleUnified;
   _home = home;
   _barStands = YES;
+  [self fitSources];
   [self fitBar];
   [self nameHome];
 }
@@ -121,6 +122,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
   if (!_home.isVisible || !behind) MVPresent((MVOffscreenWindow *)_home, behind ? MVShowBehind : MVShowFocused);
   // a text size chosen while it was closed, in what it shows first
   MVTakeTextSizesNow(self);
+  [self fitSources];
   _homeShown = YES;
   [self watchAgain];
   [self keepTime];
@@ -128,6 +130,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
 }
 
 - (void)windowDidResize:(NSNotification *)note {
+  [self fitSources];
   [self keepRoom];
   [self fitBar];
   [self nameHome];

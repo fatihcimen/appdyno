@@ -2,7 +2,7 @@
 // capture and on one request, each by the name the parent takes it by.
 #import "Defaults.h"
 #import "NetworkColumns.h"
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Open.h"
 #import "Place.h"
 #import "Toast.h"
@@ -63,6 +63,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     return YES;
   }
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _home);
+  if (item.action == @selector(toggleSidebar:)) return [self validateSidebar:item];
   NSString *name = item.identifier;
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) {
@@ -87,6 +88,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name hasPrefix:@"networkPhone"]) return [self validPhone:item];
   if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.probing;
   if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
+  if ([name isEqual:@"networkSidebar"]) return [self validateSidebar:item];
   if ([name isEqual:@"networkFold"]) {
     BOOL grouped = _list.grouping != MVNetworkGroupingNone;
     item.title = MVWord(grouped && _list.allClosed ? @"Expand All" : @"Collapse All");
@@ -276,9 +278,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     // the host as its column says it, which is what a row is judged by, of a request the list has no more too
     NSString *host = e ? MVNetworkHostOf(MVNetworkRow(e, 0)) : nil;
     if (!host.length) return;
-    [_filter.narrow.hidden addObject:host];
-    [_filter changed:nil];
-    return;
+    return [_scope hide:YES hosts:@[host]];
   }
   // a rule that holds what is like it: its requests, or their answers; and its parts for the editor, to send it again
   BOOL answers = [name isEqual:@"networkHoldAnswers"], editing = [name isEqual:@"networkEditRepeat"];

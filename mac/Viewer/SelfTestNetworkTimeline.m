@@ -136,7 +136,7 @@ static void checkShort(NSString *language) {
   NSMutableArray<NSString *> *lost = [NSMutableArray array], *unheard = [NSMutableArray array];
   NSUInteger bars = 0;
   for (NSNumber *size in @[@(MVPaneTextSmall), @(MVPaneTextMedium), @(MVPaneTextLarge)])
-    for (NSNumber *wide in @[@760, @900, @1240, @1600])
+    for (NSNumber *wide in @[@760, @900, @1240, @1440, @1600])
       for (NSString *open in @[@"", @"2"]) {
         MVSetPaneText((MVPaneText)size.integerValue);
         MVPumpUntil(3, ^BOOL {
@@ -172,7 +172,7 @@ void MVCheckNetworkTimeline(void) {
   pane.onSend = ^(__unused NSDictionary *message) {
   };
   [pane openWindow:YES];
-  [pane.home setContentSize:NSMakeSize(1240, 700)];
+  [pane.home setContentSize:NSMakeSize(1440, 700)];
   checkPlaces(pane);
   checkScale(pane);
   checkKinds(pane);

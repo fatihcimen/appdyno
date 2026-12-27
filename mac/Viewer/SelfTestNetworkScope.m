@@ -20,6 +20,11 @@ static NSString *keys(MVNetworkPane *pane) {
   return [[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "];
 }
 
+/// The whole bar, as it is in a window with no room for the sidebar, which has a row for each chip.
+static void narrow(MVNetworkPane *pane) {
+  [pane.home setContentSize:NSMakeSize(1040, 760)];
+}
+
 /// A press of a chip with a key held, as a person adds one to another.
 static void press(MVNetworkPane *pane, NSString *name, NSEventModifierFlags with) {
   NSButton *chip = MVFindControl(pane, name);
@@ -101,6 +106,7 @@ static void checkFits(void) {
     pane.onSend = ^(__unused NSDictionary *message) {
     };
     [pane openWindow:YES];
+    narrow(pane);
     [pane show:MVNetworkProbing(mixed())];
     [pane act:@"networkHideHost" on:@"5"];
     // the longest it says of the groups
@@ -188,6 +194,7 @@ void MVCheckNetworkScope(void) {
   pane.onSend = ^(__unused NSDictionary *message) {
   };
   [pane openWindow:YES];
+  narrow(pane);
   // a window is put behind the others in a pass after its first: a press posted before it lands beside the chip
   MVPump(0.05);
   NSView *bar = [pane valueForKey:@"_scope"];
@@ -200,4 +207,5 @@ void MVCheckNetworkScope(void) {
   [pane leaveHome];
   checkLong();
   checkFits();
+  MVCheckNetworkSources();
 }

@@ -33,6 +33,7 @@ static const double kFourWide = 840;
     _filter = filter;
     _list = list;
     _parts = [NSMutableArray array];
+    _counts = @{};
     _all = [self chip:@"networkAll" words:@"All" tip:@"Shows every request" symbol:nil hue:nil];
     _failed = [self chip:@"networkFailed" words:@"Failed" tip:@"Shows only the requests that failed" symbol:@"exclamationmark.triangle.fill" hue:MVRed()];
     _mocked = [self chip:@"networkMocked" words:@"Mocked" tip:@"Shows only the listed requests a rule answered or changed" symbol:@"arrow.triangle.turn.up.right.diamond.fill" hue:MVAgent()];
@@ -130,6 +131,7 @@ static const double kFourWide = 840;
     paused += MVNetworkPaused(row.entry);
     kept += row.kept;
   }
+  _counts = @{_all.identifier: @(total), _failed.identifier: @(failed), _mocked.identifier: @(mocked), _paused.identifier: @(paused), _kept.identifier: @(kept)};
   _all.count = MVCount(total);
   _failed.count = MVCount(failed);
   _mocked.count = MVCount(mocked);
@@ -188,6 +190,26 @@ static const double kFourWide = 840;
   [_filter changed:nil];
 }
 
+- (void)showOnly:(NSString *)chip host:(NSString *)host {
+  MVNetworkNarrow *narrow = _filter.narrow;
+  narrow.failed = [chip isEqual:_failed.identifier];
+  narrow.mocked = [chip isEqual:_mocked.identifier];
+  narrow.paused = [chip isEqual:_paused.identifier];
+  narrow.kept = [chip isEqual:_kept.identifier];
+  narrow.chosen[@"host"] = host;
+  // one hidden, asked for by its name, is shown again: chosen and hidden it would leave a list of none
+  if (host) [narrow.hidden removeObject:host];
+  [self changed];
+}
+
+- (void)hide:(BOOL)hides hosts:(NSArray<NSString *> *)hosts {
+  MVNetworkNarrow *narrow = _filter.narrow;
+  if (hides) [narrow.hidden addObjectsFromArray:hosts];
+  else [narrow.hidden removeObjectsInArray:hosts];
+  if (hides && [hosts containsObject:narrow.chosen[@"host"] ?: @""]) narrow.chosen[@"host"] = nil;
+  [self changed];
+}
+
 - (void)showHidden:(MVScopeChip *)chip {
   chip.state = NSControlStateValueOff;
   [_filter.narrow.hidden removeAllObjects];
@@ -228,6 +250,8 @@ static const double kFourWide = 840;
   _few.hidden = !_few.stringValue.length;
   _hidden.hidden = !narrow.hidden.count;
   _compare.hidden = !_compares;
+  if (_light) return [self layoutLight:room];
+  _all.hidden = _failed.hidden = NO;
   NSArray<NSView *> *firsts = [@[_all, _failed, _mocked, _paused, _kept] arrayByAddingObjectsFromArray:_kinds.menus];
   _kinds.one.hidden = YES;
   [self nameGroup:NO];
@@ -250,6 +274,47 @@ static const double kFourWide = 840;
       if ([self wideOf:firsts] + [self wideOf:last] > room) part.hidden = YES;
   }
   _kinds.away = away;
+  [self place:firsts last:last];
+}
+
+- (void)setLight:(BOOL)light {
+  _light = _kinds.hostSaid = light;
+  [_kinds showChosen];
+  self.needsLayout = YES;
+}
+
+/// Beside the sidebar, which has a row for each chip and each host: Filter, Group, and a chip only while no one row there
+/// says what is on, two of them at once or one beside a host. What has no room goes as in the whole bar.
+- (void)layoutLight:(CGFloat)room {
+  MVNetworkNarrow *narrow = _filter.narrow;
+  NSArray<MVScopeChip *> *chips = @[_failed, _mocked, _paused, _kept];
+  NSUInteger on = 0;
+  for (MVScopeChip *chip in chips) on += chip.state == NSControlStateValueOn;
+  BOOL mixed = on + (narrow.chosen[@"host"] != nil) > 1;
+  for (MVScopeChip *chip in chips) chip.hidden = !mixed || chip.state != NSControlStateValueOn;
+  for (NSView *menu in _kinds.menus) menu.hidden = YES;
+  _all.hidden = YES;
+  _kinds.one.hidden = NO;
+  NSArray<NSView *> *firsts = [@[_kinds.one, _group] arrayByAddingObjectsFromArray:chips], *last = @[_few, _compare, _hidden];
+  [self nameGroup:NO];
+  BOOL (^over)(void) = ^BOOL {
+    return [self wideOf:firsts] + [self wideOf:last] > room;
+  };
+  if (over()) [self nameGroup:YES];
+  NSMutableArray<MVScopeChip *> *away = [NSMutableArray array];
+  for (MVScopeChip *chip in @[_hidden, _kept, _mocked, _paused, _failed]) {
+    if (chip.hidden || !over()) continue;
+    chip.hidden = YES;
+    [away insertObject:chip atIndex:0];
+  }
+  for (NSView *part in @[_compare, _few])
+    if (over()) part.hidden = YES;
+  _kinds.away = away;
+  [self place:firsts last:last];
+}
+
+/// Some from the bar's start and some from its end, the last of them first.
+- (void)place:(NSArray<NSView *> *)firsts last:(NSArray<NSView *> *)last {
   CGFloat left = kSide, right = NSWidth(self.bounds) - kSide, middle = NSHeight(self.bounds) / 2;
   for (NSView *part in firsts) {
     if (part.hidden) continue;

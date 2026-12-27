@@ -42,6 +42,11 @@ void MVCheckNetworkEndpoints(void);
 void MVCheckNetworkCame(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
+/// The sidebar: its rows and what each chooses; and where it stands, with the bar over the list as it is beside it.
+void MVCheckNetworkSources(void);
+void MVCheckNetworkSourcesRoom(void);
+/// The sidebar as the sweep looks at it: an iPhone's capture with its services open, a host hidden, and one that failed.
+void MVSweepNetworkSources(MVNetworkPane *pane);
 /// The list's columns by its width and by a person's choice.
 void MVCheckNetworkColumns(void);
 /// The line its words stand on down the window's left, the column of marks, and the host a path is led by.

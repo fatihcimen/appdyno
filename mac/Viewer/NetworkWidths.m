@@ -193,7 +193,9 @@ static double roomFor(NSString *key) {
   // fewer columns first where the list turns narrow, and more once it is wide: the path never passes under its least
   if (_room < was) [self show];
   set();
-  if (_room > was) [self show];
+  // a list with another text size to take is given its columns by that one, in the pass that takes it: those that came
+  // before it were made to go again
+  if (_room > was && _scale == MVPaneTextScale()) [self show];
   _widening = NO;
   [self fill];
 }

@@ -1,6 +1,6 @@
 // The Network window's regions: how far down its first request stands, the size it opens at and the least it takes, and
 // the list and the card a person reads beside it, each with the room it needs.
-#import "NetworkPane.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -54,15 +54,15 @@ static NSString *told(Stands s) {
   return [NSString stringWithFormat:@"%@, list %.0f x %.0f, card %.0f x %.0f", s.under ? @"under" : @"right", s.list.width, s.list.height, s.card.width, s.card.height];
 }
 
-/// The card stands right of the list with 46 percent of the width, at least 420 pt; under it where the window is under
-/// 900 pt wide, or where a person puts it there; and each has the room it needs at the window's least size.
+/// The card stands right of the list with 46 percent of the room beside the sidebar, at least 420 pt; under it where the
+/// window is under 900 pt wide, or where a person puts it there; and each has the room it needs at the window's least size.
 static void checkCard(MVNetworkPane *pane) {
   NSWindow *home = pane.home;
   [home setContentSize:NSMakeSize(1240, 760)];
   [pane chooseRequest:@"2"];
   Stands wide = stands(pane);
-  double share = wide.card.width / 1240;
-  MVCheck(@"layout: at 1240 pt the card stands right of the list, with 46 percent of the width", !wide.under && share > 0.45 && share < 0.47 && wide.list.height == wide.card.height, told(wide));
+  double share = wide.card.width / pane.listRoom;
+  MVCheck(@"layout: at 1240 pt the card stands right of the list, with 46 percent of the room beside the sidebar", !wide.under && share > 0.45 && share < 0.47 && wide.list.height == wide.card.height, told(wide));
   [home setContentSize:NSMakeSize(900, 640)];
   Stands edge = stands(pane);
   [home setContentSize:NSMakeSize(899, 640)];
@@ -91,7 +91,7 @@ static void checkCard(MVNetworkPane *pane) {
   [pane menuChosen:item];
   Stands chosen = stands(pane);
   BOOL host = !((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView.tableColumns[4].hidden, checked = [pane validateMenuItem:item] && item.state == NSControlStateValueOn;
-  MVCheck(@"layout: put under the list by a person it stands there at any width, and the list has its wide columns again", chosen.under && chosen.list.width == 1240 && chosen.card.height >= 300 && chosen.list.height >= 160 && host && checked, [NSString stringWithFormat:@"%@, host %d, checked %d", told(chosen), host, checked]);
+  MVCheck(@"layout: put under the list by a person it stands there at any width, and the list has its wide columns again", chosen.under && chosen.list.width == pane.listRoom && chosen.card.height >= 300 && chosen.list.height >= 160 && host && checked, [NSString stringWithFormat:@"%@, host %d, checked %d", told(chosen), host, checked]);
   [pane menuChosen:item];
   Stands back = stands(pane);
   MVCheck(@"layout: and beside it again as they choose", !back.under && fabs(back.card.width - wide.card.width) < 1, told(back));

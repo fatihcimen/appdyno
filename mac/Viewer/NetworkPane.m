@@ -7,6 +7,8 @@
 #import "Choices.h"
 #import "Defaults.h"
 #import "NetworkColumns.h"
+#import "NetworkSources.h"
+#import "Passes.h"
 #import "Place.h"
 #import "Present.h"
 #import "Toast.h"
@@ -86,6 +88,10 @@ static NSArray<NSString *> *namesOf(id said) {
       // before its rows are laid out anew: after, they were laid out twice in the pass
       [weak keepLine];
       [weak fitBar];
+      // in a pass of its own: another width in this one laid the rows out twice too
+      MVInPasses(@[^{
+        [weak fitSources];
+      }]);
     };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
@@ -120,7 +126,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [self makeMenu];
     // the card that starts a capture, and the iPhone's under it, over the scope bar, which with its note stands right on
     // the list
-    _column = MVPaneFill(self, @[_cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
+    _column = MVPaneFill([self makeSources], @[_cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
     [_column setCustomSpacing:0 afterView:_scope];
     [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
@@ -204,6 +210,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([name isEqual:@"networkRules"]) return [self turnRules];
   if ([name isEqual:@"networkNew"]) return [self writeNew];
   if ([name isEqual:@"networkLayout"]) return [self turnLayout];
+  if ([name isEqual:@"networkSidebar"]) return [self toggleSidebar:nil];
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
   if ([name isEqual:@"networkGo"]) return [self go:nil];
   if ([name isEqual:@"networkRead"]) return [self readAgain:nil];
