@@ -259,6 +259,8 @@ export class FakeDevice extends DeviceActions implements Device {
   /** What a read of the log finds, and what it was asked. */
   logLines: string[] = [];
   logNote: string | undefined;
+  /** Whether its info and debug lines are followed, where they slow the app. */
+  logFine: boolean | undefined;
   logAsked: LogsQuery | undefined;
   logs(q: LogsQuery) {
     this.logAsked = q;
@@ -266,6 +268,7 @@ export class FakeDevice extends DeviceActions implements Device {
       lines: this.logLines,
       source: 'fake log',
       ...(this.logNote && { note: this.logNote }),
+      ...(this.logFine !== undefined && { fine: this.logFine }),
     });
   }
   crashReports: CrashReport[] = [];

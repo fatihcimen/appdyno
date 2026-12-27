@@ -75,6 +75,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"The log is kept from %@: earlier lines were not seen", "Log %@ saatinden beri tutuluyor: daha önceki satırlar görülmedi"},
     {"The log is not followed now (%@): these lines were kept before", "Log şu an izlenmiyor (%@): bu satırlar daha önce tutuldu"},
     {"An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.", "iPhone, çalışan bir uygulamanın logunu bu Mac'e vermez. Crash raporları Crash'lerde durur, telefonun kendi logunu da bu Mac'teki Konsol gösterir."},
+    {"This app's info and debug lines are not here, as they slow it down. Debug and above brings them.", "Bu uygulamanın info ve debug satırları burada yok, çünkü uygulamayı yavaşlatırlar. Onları Hata ayıklama ve üstü getirir."},
+    {"Info and debug lines slow this app down, until 2 minutes after you choose another level or leave this pane.", "Info ve debug satırları, başka bir düzey seçmenizden ya da bu panelden ayrılmanızdan 2 dakika sonrasına kadar bu uygulamayı yavaşlatır."},
     {"Crash reports", "Crash raporları"},
     {"The crash report", "Crash raporu"},
     {"No crash reports of this app.", "Bu uygulamanın crash raporu yok."},

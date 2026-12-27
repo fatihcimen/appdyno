@@ -11,7 +11,7 @@ private let spinAfter = 0.1
 /// The parent's `logs`: lines as they come, a new start for another app or level, and what it cannot read.
 private struct LogTold {
   let resets: Bool
-  let app: String?, note: String?
+  let app: String?, note: String?, aside: String?
   /// No log comes here at all.
   let isNone: Bool
   let lines: [LogLine]
@@ -20,6 +20,7 @@ private struct LogTold {
     resets = (message["reset"] as? NSNumber)?.boolValue ?? false
     app = message["app"] as? String
     note = message["note"] as? String
+    aside = message["aside"] as? String
     isNone = (message["none"] as? NSNumber)?.boolValue ?? false
     lines = (message["lines"] as? NSArray ?? []).compactMap(LogLine.init)
   }
@@ -59,7 +60,7 @@ private struct LogTold {
   /// Each making's number, the newest the only one shown; and whether one is under way.
   private final var generation = 0
   @objc(_making) private final var isMaking = false
-  private final var app = "", note = ""
+  private final var app = "", note = "", aside = ""
   /// The level the parent was last told to read at; none where it reads nothing.
   @nonobjc private final var reads: LogLevel?
   private final var isPaused = false
@@ -275,18 +276,25 @@ private struct LogTold {
       awayRoom.isHidden = !told.isNone
       if told.isNone { away.say(MVWord("No log to show"), words: MVSentence(note)) }
     }
+    if let said = told.aside { aside = said }
     if isPaused { held += told.lines } else { append(told.lines) }
     sayAbout()
   }
 
   /// The head: paused; else whose log it is, as it comes, where a device says nothing of it; and what a device says of
-  /// its log, whole, in the band under, or in the pane's middle where there is no log to stand over.
+  /// its log, whole, in the band under, or in the pane's middle where there is no log to stand over. What is so of a
+  /// log with nothing wrong is in the band too, and no alarm.
   private final func sayAbout() {
     // the app's name, and what a device says of its log, keep its words as they are
     let follows = !app.isEmpty && note.isEmpty
     let line = follows ? MVFormat("The log of %@, as it comes", [app]) : ""
     head.say(isPaused ? MVWord("Paused") : line)
-    if !note.isEmpty, awayRoom.isHidden { head.tell(MVSentence(note), what: "", tone: .caution) } else { head.clear() }
+    let quiet = note.isEmpty, words = quiet ? (app.isEmpty ? "" : aside) : note
+    if words.isEmpty || !awayRoom.isHidden {
+      head.clear()
+    } else {
+      head.tell(MVSentence(words), what: "", tone: quiet ? .note : .caution)
+    }
   }
 
   func showCrashes(_ message: [AnyHashable: Any]) {

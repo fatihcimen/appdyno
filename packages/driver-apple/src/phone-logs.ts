@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import {
+  FINE_MS,
   INSTALLED_APPS,
   notRunningLog,
   sleep,
@@ -28,8 +29,6 @@ const KEPT_AFTER = 0.9;
 const FIRST_WAIT_MS = 1_000;
 /** How long a follow may take to begin: an app started stopped for it stands on its first picture until then. */
 const BEGIN_MS = 10_000;
-/** How long after the last read at debug its lines are followed still: an agent reads, acts and reads again. */
-const ALL_MS = 120_000;
 
 /** As a simulator's compact log names a level. */
 const LETTER: Record<PhoneLogLine['level'], string> = {
@@ -98,12 +97,6 @@ const gap = (was: Followed, pid: number, at: number, all: boolean) =>
       ? `the log is followed again, ${all ? 'with' : 'without'} info and debug lines, from ${clock(at)}`
       : `process ${was.pid} is gone, and process ${pid} is followed from ${clock(at)}: lines between were not seen`;
 
-/** What a read says of info and debug lines: not there, or there at a price. */
-const FOLLOWED = {
-  usual: 'info and debug lines are not followed, as they slow the app: level debug follows them',
-  all: `info and debug lines are followed, so the app runs slower, until ${ALL_MS / 60_000} min after the last read at level debug`,
-};
-
 export class PhoneLogs {
   private readonly apps = new Map<string, AppLog>();
   /** Where each app is on the phone, as last read: a reinstall moves it. */
@@ -170,8 +163,6 @@ export class PhoneLogs {
     if (!log?.kept.length && !running)
       return { lines: [], source: LOG_RELAY, note: notRunningLog(q.app, false) };
     const lowest = LOWEST[q.level];
-    const levels =
-      running && lowest <= 1 ? (log?.followed?.all ? FOLLOWED.all : FOLLOWED.usual) : undefined;
     const asked = (log?.kept ?? []).filter(
       (k) =>
         (!q.pid || k.pid === Number(q.pid) || k.rank === MARK) &&
@@ -194,7 +185,8 @@ export class PhoneLogs {
       // a timed line's time is in its mark, as a simulator's is
       lines: shown.map((k) => (q.timed ? k.text.slice(STAMP_CHARS) : k.text)),
       source: pid ? `${LOG_RELAY} pid ${pid}` : LOG_RELAY,
-      ...((note ?? levels) && { note: [note, levels].filter(Boolean).join('; ') }),
+      ...(note && { note }),
+      ...(running && lowest <= 1 && { fine: log?.followed?.all === true }),
       ...(q.timed && {
         marks: shown.map((k): LogMark => ({
           at: k.at,
@@ -272,7 +264,7 @@ export class PhoneLogs {
       const { followed } = log;
       if (followed?.all && !followed.ended)
         void this.follow(stream, bundle, followed.pid).catch(() => undefined);
-    }, ALL_MS);
+    }, FINE_MS);
     // it holds up no process that is done
     log.all.unref();
   }

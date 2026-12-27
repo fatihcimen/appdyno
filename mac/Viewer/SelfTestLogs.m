@@ -36,6 +36,26 @@ static void checkHeldPastKept(MVWindow *window, MVLogPane *pane) {
   MVCheck(@"logs: a resume with more lines held than the pane keeps shows the newest of them, each kept line once", kept.count >= 2000 && kept.count <= 2500 && [kept.lastObject isEqual:@"line 3799"] && stand.count == kept.count + 1 && [stand.firstObject hasSuffix:kept.firstObject], [NSString stringWithFormat:@"%lu kept, %@ to %@; %lu drawn, the first %@", (unsigned long)kept.count, kept.firstObject, kept.lastObject, (unsigned long)stand.count - 1, stand.firstObject]);
 }
 
+/// What is so of a log with nothing wrong is no alarm: the line that says it is followed stands, with a quiet band under
+/// it, until something is wrong with the log, and again after it.
+static void checkAside(MVLogPane *pane) {
+  NSString *slow = @"Info and debug lines slow this app down, until 2 minutes after you choose another level or leave this pane.";
+  NSString *kept = @"The log is kept from 10:42:06: earlier lines were not seen";
+  [pane show:@{@"op": @"logs",
+               @"reset": @YES,
+               @"app": @"Dev App",
+               @"note": @"",
+               @"aside": slow}];
+  MVAnswerView *band = pane.head.band;
+  BOOL quiet = !band.hidden && band.tone == MVAnswerNote && [band.said isEqual:MVSentence(slow)] && [pane.head.said isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])];
+  [pane show:@{@"op": @"logs", @"note": kept}];
+  BOOL wrong = band.tone == MVAnswerCaution && [band.said isEqual:MVSentence(kept)];
+  [pane show:@{@"op": @"logs", @"note": @""}];
+  BOOL again = band.tone == MVAnswerNote && [band.said isEqual:MVSentence(slow)];
+  [pane show:@{@"op": @"logs", @"aside": @""}];
+  MVCheck(@"logs: that an app's lines slow it stands beside its log as no alarm, under what is wrong with it", quiet && wrong && again && band.hidden, [NSString stringWithFormat:@"%d %d %d %d: %@", quiet, wrong, again, band.hidden, band.said]);
+}
+
 /// The reports are read anew each time the pane comes back: the one that was open stands open, as its row is chosen yet.
 static void checkCrashesAgain(MVWindow *window, MVLogPane *pane) {
   NSDictionary *told = @{@"op": @"crashes",
@@ -166,6 +186,7 @@ void MVCheckBusyLog(MVWindow *window) {
   NSUInteger before = pane.shownLines.count;
   [window pokeClick:@"logPause"];
   MVCheck(@"logs: paused, the head's line says so, and a resume shows what came", about.superview == pane.head && [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
+  checkAside(pane);
   checkHeldPastKept(window, pane);
   checkCrashesAgain(window, pane);
 }

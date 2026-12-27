@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogsQuery } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext, type Policy } from '@appdyno/ops';
-import { NO_PHONE_LOG, OPEN_AN_APP, shapedLine, windowLogs } from '../src/window-logs.js';
+import {
+  FINE_LINES,
+  NO_PHONE_LOG,
+  OPEN_AN_APP,
+  shapedLine,
+  windowLogs,
+} from '../src/window-logs.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 let state: string;
@@ -224,6 +230,27 @@ describe("a window's Logs pane", () => {
     // a log that came is no longer one that never comes: another level starts over with its own note
     logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'debug' });
     expect(phone.of('logs').at(-1)).toMatchObject({ reset: true, note: '' });
+    logs.end();
+  });
+
+  it("says an iPhone's info and debug lines slow the app beside its log, once, and no more where none are read", async () => {
+    const phone = on();
+    phone.device.logFine = false;
+    const logs = windowLogs(phone.ctx, phone.device, phone.session);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const asides = () => phone.of('logs').flatMap((m) => ('aside' in m ? [m.aside] : []));
+    expect(asides()).toEqual([FINE_LINES.off]);
+    // nothing is wrong with the log: its note stays empty
+    expect(phone.of('logs').every((m) => !m.note)).toBe(true);
+    phone.device.logFine = true;
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'debug' });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asides().slice(1)).toEqual([FINE_LINES.on]);
+    phone.device.logFine = undefined;
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'error' });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asides().slice(2)).toEqual(['']);
     logs.end();
   });
 

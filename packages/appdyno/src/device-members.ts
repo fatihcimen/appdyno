@@ -5,6 +5,7 @@ import {
   elementsOf,
   evaluate,
   KEYBOARD_REF,
+  logNotes,
   ORIENTATIONS,
   originEvidence,
   otherHosts,
@@ -128,7 +129,8 @@ export function membersOf({
         ...(since !== undefined && { since }),
       });
       // the newest as many as asked: a driver may give every line since a time, or more than it was asked for
-      const { source, note } = read;
+      const { source } = read;
+      const note = logNotes(read);
       const [lines, marks] = [read.lines.slice(-maxLines), read.marks?.slice(-maxLines)];
       return {
         lines: lines.map((line, n) => {

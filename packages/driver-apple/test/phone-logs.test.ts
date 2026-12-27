@@ -9,8 +9,6 @@ const APP = 'dev.app';
 const URL = 'file:///private/var/containers/Bundle/Application/A/App.app/';
 const T0 = new Date(2026, 10, 18, 10, 42, 7).getTime();
 const clock = (ms: number) => localTime(ms).slice(11);
-const USUAL =
-  'info and debug lines are not followed, as they slow the app: level debug follows them';
 
 /** A phone with its relay: its processes, and each follow it was asked for, which a test feeds lines to. */
 function phone(
@@ -167,7 +165,8 @@ describe("reading an iPhone's app log", () => {
     expect(r).toEqual({
       lines: [],
       source: 'os_trace_relay pid 7',
-      note: `the log is kept from ${clock(T0)}: earlier lines were not seen; ${USUAL}`,
+      note: `the log is kept from ${clock(T0)}: earlier lines were not seen`,
+      fine: false,
     });
   });
 
@@ -211,15 +210,15 @@ describe("reading an iPhone's app log", () => {
       p.last().line({ message: 'began' });
       const usual = await readAt(p, 'info');
       expect(p.follows).toHaveLength(1);
-      expect(usual.note).toContain('info and debug lines are not followed');
-      expect((await read(p.logs, { level: 'error' })).note).not.toContain('info and debug');
+      expect(usual.fine).toBe(false);
+      expect((await read(p.logs, { level: 'error' })).fine).toBeUndefined();
       const deep = await readAt(p, 'debug');
       expect(p.follows.map((f) => [f.pid, f.all])).toEqual([
         [100, false],
         [100, true],
       ]);
       expect(p.follows[0]?.stop).toHaveBeenCalledOnce();
-      expect(deep.note).toContain('the app runs slower');
+      expect(deep.fine).toBe(true);
       p.last().line({ level: 'debug', message: 'a detail' });
       const { lines } = await readAt(p, 'verbose');
       expect(p.follows).toHaveLength(2);
@@ -296,10 +295,10 @@ describe("reading an iPhone's app log", () => {
     expect(since.lines).toEqual(['Df (App) line 3', 'E (App) line 4']);
     expect(since.marks).toEqual([{ at: T0 + 3000 }, { at: T0 + 4000, level: 'error' }]);
     // nothing before the ring's start was asked for: it is not said
-    expect(since.note).toBe(USUAL);
+    expect(since.note).toBeUndefined();
     const newest = await read(p.logs, { maxLines: 2 });
     expect(newest.lines.map((l) => l.slice(-6))).toEqual(['line 3', 'line 4']);
-    expect(newest.note).toBe(USUAL);
+    expect(newest.note).toBeUndefined();
     expect((await read(p.logs, { since: T0 - 60_000 })).note).toContain('kept from');
   });
 
@@ -314,9 +313,7 @@ describe("reading an iPhone's app log", () => {
     expect(kept).toHaveLength(18_000);
     expect(kept[0]).toMatch(/ n2001$/);
     const r = await read(p.logs, { since: T0 });
-    expect(r.note).toBe(
-      `the log is kept from ${clock(T0 + 2001)}: earlier lines were not seen; ${USUAL}`,
-    );
+    expect(r.note).toBe(`the log is kept from ${clock(T0 + 2001)}: earlier lines were not seen`);
   });
 
   it('keeps 8 MB at most', async () => {
