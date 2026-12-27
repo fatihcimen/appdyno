@@ -3,8 +3,9 @@ import SwiftUI
 
 private let linkLog = Logger(subsystem: "dev.appdyno.fixture", category: "link")
 
-/// A known cost by name, from `APPDYNO_FIXTURE_<NAME>_MS`, or kept by `appdyno-fixture://cost/<name>/<ms>` (0 clears
-/// it): a phone's flow launches the app with no environment, so a cost has to outlive a stop.
+/// A known cost by name, from `APPDYNO_FIXTURE_<NAME>_MS`, from the launch argument `-cost_<name> <ms>`, or kept by
+/// `appdyno-fixture://cost/<name>/<ms>` (0 clears it): a phone's flow launches the app with no environment, so a cost
+/// has to outlive a stop.
 func fixtureCost(_ name: String) -> Double? {
     let env = ProcessInfo.processInfo.environment["APPDYNO_FIXTURE_\(name.uppercased())_MS"]
     if let ms = env.flatMap(Double.init) { return ms }
