@@ -1,4 +1,4 @@
-import { must, oneOf, selectOn, type Screen, type ScreenElement } from '@appdyno/core';
+import { fold, must, oneOf, selectOn, type Screen, type ScreenElement } from '@appdyno/core';
 import type { FlowSelector } from './format.js';
 
 /** The roles both platforms give a control alike; the others (`tappable`, a class name) may not match on another. */
@@ -26,19 +26,23 @@ const numbered = (list: ScreenElement[], id: string) => {
  * The selector that names `e` on this screen, judged by the matching replay will use: its id, else its
  * role and text, else its text, whichever alone finds `e`; a list's numbered id after its words. Else the first of
  * them with `e`'s index, and how many it had to choose from. A field's own text is never its name: it changes as it is typed in.
+ * `said`: the words it was asked for by. Where these are a part of its own that finds it alone, they are its text: the
+ * rest may change by itself, as a search bar's hint does.
  */
 export function bestSelector(
   screen: Pick<Screen, 'list' | 'elements' | 'byId'>,
   e: ScreenElement,
+  said?: string,
 ): Chosen {
   const el = screen.elements.find((x) => x.ref === e.ref);
   const id = e.id && !(el?.identifier ?? '').startsWith(FRAMEWORK_ID) ? e.id : undefined;
   const volatile = e.role === 'textField' && !!el?.text;
   const text = e.label && !volatile ? e.label : undefined;
-  const named: FlowSelector[] = [
-    ...(text && PORTABLE_ROLE.test(e.role) ? [{ role: e.role, text }] : []),
-    ...(text ? [{ text }] : []),
-  ];
+  const part = text && said && fold(said) !== fold(text) ? [said] : [];
+  const named: FlowSelector[] = (text ? [...part, text] : []).flatMap((t) => [
+    ...(PORTABLE_ROLE.test(e.role) ? [{ role: e.role, text: t }] : []),
+    { text: t },
+  ]);
   // a row's place is its name only where its words are none, or on others too
   const candidates: FlowSelector[] = !id
     ? named
@@ -58,9 +62,11 @@ export function bestSelector(
   if (unique) return { selector: unique };
   const within = must(
     // a view found by an id of Android's own has no other name
-    [...candidates, { role: e.role }, ...(e.id ? [{ id: e.id }] : [])].find((c) =>
-      hits(c).some((x) => x.ref === e.ref),
-    ),
+    [
+      ...candidates.filter((c) => !c.text || !part.includes(c.text)),
+      { role: e.role },
+      ...(e.id ? [{ id: e.id }] : []),
+    ].find((c) => hits(c).some((x) => x.ref === e.ref)),
     `${e.ref} on the screen it was chosen from`,
   );
   const among = hits(within);

@@ -35,6 +35,13 @@ const field: Node = {
   f: 149,
 };
 const label: Node = { t: 'Search', b: [40, 40, 400, 100] };
+/** A search bar whose hint is another dish at every read, as a food shop's home has. */
+const hint = (n: number): Node => ({
+  c: 'android.view.View',
+  d: `Find ${['tacos', 'soup', 'pizza'][n % 3] ?? ''} nearby`,
+  b: [40, 1800, 1040, 1900],
+  f: 19,
+});
 
 /** The fake app's search: the results' titles are in every read from `titlesFrom` on, by the count of reads. */
 class Search extends FakeDevice {
@@ -42,7 +49,13 @@ class Search extends FakeDevice {
   titlesFrom = 0;
   override current(): Tree {
     this.reads++;
-    return tree([label, field, panel, ...(this.reads >= this.titlesFrom ? [title] : [])]);
+    return tree([
+      label,
+      field,
+      panel,
+      ...(this.reads >= this.titlesFrom ? [title] : []),
+      hint(this.reads),
+    ]);
   }
 }
 
@@ -79,6 +92,18 @@ describe('a recording of a touch by a selector', () => {
     expect(tap).toMatchObject({ x: 540, y: 370 });
     expect(text).toContain('tap id=result_title');
     expect(text).not.toContain('results_panel');
+  });
+
+  it('keeps the words a tap was asked for by, where the rest of the label changes by itself', async () => {
+    // the whole label of the moment was written, and no replay found it
+    const call = callerOf(context());
+    const { text } = await recorded(call, async () => {
+      await call('tap_screen', { selector: { text: 'nearby' } });
+      await call('swipe_screen', { selector: { text: 'nearby' }, direction: 'left' });
+    });
+    expect(text).toContain('tap text="nearby"');
+    expect(text).toMatch(/swipe left .*text="nearby"/);
+    expect(text).not.toMatch(/tacos|soup|pizza/);
   });
 
   it('names the field typing went into, of a label and a field alike', async () => {

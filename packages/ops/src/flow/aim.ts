@@ -20,9 +20,13 @@ export type Aim = {
   flags?: Flag[];
 };
 
-/** The selector of an element, and whether it had to be picked among several. */
-export const named = (screen: Pick<Screen, 'list' | 'elements' | 'byId'>, e: ScreenElement) => {
-  const c = bestSelector(screen, e);
+/** The selector of an element, by the words it was asked for with if any, and whether it was picked among several. */
+export const named = (
+  screen: Pick<Screen, 'list' | 'elements' | 'byId'>,
+  e: ScreenElement,
+  said?: string,
+) => {
+  const c = bestSelector(screen, e, said);
   return {
     selector: c.selector,
     flags: (c.ambiguous !== undefined ? ['ambiguous'] : []) as Flag[],
