@@ -41,7 +41,7 @@ export const en = {
   network: {
     title: 'See which tap made each request',
     text: 'Each request stands under what was done just before it, by you or by an agent. What comes at regular intervals stands apart. Search the headers and the bodies while it records.',
-    shot: 'The Network window grouped by action: two feed requests under Tapped Show more recommendations by Test Client, a video whose connection was lost under At Regular Intervals, and a picture that found no internet under On Its Own, each with its start, duration, size and bar on the timeline.',
+    shot: 'The Network window grouped by action: two feed requests under Tapped Show more recommendations by Test Client, a video whose connection was lost under At Regular Intervals, and a picture that found no internet under On Its Own, each with its start, duration and size, and the hosts called in the sidebar.',
   },
   changes: {
     title: 'See what changed since the last try',

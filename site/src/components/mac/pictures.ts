@@ -24,19 +24,19 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
 export const PICTURES = {
   actions: {
     surface: 'window: network requests by action',
-    taken: '2026-12-27',
+    taken: '2026-12-28',
     crop: 640,
     files: { en: actionsEn, tr: actionsTr },
   },
   changes: {
     surface: 'window: network requests compared',
-    taken: '2026-12-27',
+    taken: '2026-12-28',
     crop: 1010,
     files: { en: changesEn, tr: changesTr },
   },
   rules: {
     surface: 'window: network rule in its form',
-    taken: '2026-12-27',
+    taken: '2026-12-28',
     crop: 1744,
     files: { en: rulesEn, tr: rulesTr },
   },

@@ -40,7 +40,7 @@ export const tr: MacWords = {
   network: {
     title: 'Her isteğin hangi dokunuştan geldiğini görün',
     text: 'Her istek, hemen öncesinde sizin ya da bir ajanın yaptığı işin altında durur. Düzenli aralıklarla gelenler ayrı yerdedir. Kayıt sürerken başlıklarda ve gövdelerde arayabilirsiniz.',
-    shot: 'Eyleme göre gruplanmış Ağ penceresi: Test Client’ın Show more recommendations öğesine dokunuşunun altında iki feed isteği, Düzenli Aralıklarla’nın altında bağlantısı kopan bir video, Kendiliğinden’in altında internet bulamayan bir resim; her birinin başlangıcı, süresi, boyutu ve zaman çizelgesindeki çubuğuyla.',
+    shot: 'Eyleme göre gruplanmış Ağ penceresi: Test Client’ın Show more recommendations öğesine dokunuşunun altında iki feed isteği, Düzenli Aralıklarla’nın altında bağlantısı kopan bir video, Kendiliğinden’in altında internet bulamayan bir resim; her birinin başlangıcı, süresi ve boyutuyla; kenar çubuğunda da çağrılan host’lar.',
   },
   changes: {
     title: 'Son denemeden beri neyin değiştiğini görün',
