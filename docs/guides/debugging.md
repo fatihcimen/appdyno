@@ -9,10 +9,10 @@ The app crashed, froze or showed the wrong thing. Find out why from the log, the
 The answer to the action that killed it says so, with the app's last log lines. This one is from [the shop example](../examples/shop/README.md):
 
 ```text
-APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: its process is gone, and no crash report says why yet
+APP_NOT_RUNNING: the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (/Users/you/Library/Logs/DiagnosticReports/Shop-2026-12-27-173500.ips)
 its last log lines:
-2026-12-18 11:21:59.937 Df Shop[38800:9cb750] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
-hint: launch_app starts it again, and read_logs with source crashes says why it died once the system has written its report, which can take a minute
+2026-12-27 17:34:57.274 Df Shop[53691:3d91505] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
+hint: launch_app starts it again; why it died is above, with its last log lines, and read_logs with source crashes has the whole report
 ```
 
 Then read the crash report, which names the function:

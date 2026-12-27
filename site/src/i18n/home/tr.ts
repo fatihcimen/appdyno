@@ -59,7 +59,7 @@ export const tr: HomeWords = {
     stop: 'Kaydı durdur',
     shot: 'Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub’ındaki bir iPhone simulator’ında Shop örneğinin ödeme adımlarından geçiyor; sepete üç paket kahve çekirdeği koyup Place order’a geliyor ve uygulama çöküyor. Altında çağrılardan çizilen bir şerit her çağrıyı süresiyle ve son yanıtı gösteriyor: APP_NOT_RUNNING, Fatal error: Index out of range.',
     times:
-      'appdyno 1.6.0 ile, iOS 27.2 yüklü bir iPhone 17 Pro simulator’ında, 2026-12-18’de kaydedildi.',
+      'appdyno 1.7.0 ile, iOS 27.2 yüklü bir iPhone 17 Pro simulator’ında, 2026-12-27’de kaydedildi.',
   },
   keep: {
     title: 'Ajanın bir kez yaptığı, sizde test olarak kalır.',
@@ -135,7 +135,7 @@ export const tr: HomeWords = {
       ],
     ],
     more: 'Mac uygulamasını gezin',
-    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor',
+    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor',
   },
   devices: {
     title: 'Elinizdeki cihazlarda çalışır.',

@@ -12,21 +12,21 @@ export type Call = { tool: string; args: string; ms: number };
 
 /**
  * The calls of the run docs/images/checkout.webp records, as the strip drawn under it shows them: an MCP client on an
- * iPhone 17 Pro simulator, iOS 27.2, with appdyno 1.6. `node scripts/readme-pictures.mjs <folder> checkout cut` records
+ * iPhone 17 Pro simulator, iOS 27.2, with appdyno 1.7. `node scripts/readme-pictures.mjs <folder> checkout cut` records
  * it again and prints these.
  */
 export const RECORDED: { calls: Call[]; died: string } = {
   calls: [
-    { tool: 'read_screen', args: '', ms: 161 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Coffee beans"}}', ms: 1326 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1593 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1538 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1533 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Cart (3)"}}', ms: 1196 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Checkout"}}', ms: 976 },
-    { tool: 'tap_screen', args: '{"selector":{"text":"Place order"}}', ms: 5273 },
+    { tool: 'read_screen', args: '', ms: 78 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Coffee beans"}}', ms: 1411 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1624 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1539 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Add to cart"}}', ms: 1535 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Cart (3)"}}', ms: 1033 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Checkout"}}', ms: 969 },
+    { tool: 'tap_screen', args: '{"selector":{"text":"Place order"}}', ms: 5685 },
   ],
-  died: 'APP_NOT_RUNNING: the app died: its process is gone · Fatal error: Index out of range',
+  died: 'APP_NOT_RUNNING: the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 · Fatal error: Index out of range',
 };
 
 /** The first fenced block of a kind in a Markdown text, as its lines. */

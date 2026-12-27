@@ -15,8 +15,8 @@ export const tr: MacWords = {
   needs: 'Apple silicon ve macOS 13.5 ya da üzeri gerekir. Node uygulamayla birlikte gelir.',
   clients:
     'Cihazlarınızı bir yapay zekâ uygulaması da kullansın isterseniz kenar çubuğunda Yapay Zekâ İstemcileri’ni açın, kullandığınızı ekleyin ve onu yeniden başlatın.',
-  hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 46 karede, CPU’yu %39’da, belleği 56 MB’ta okuyor.',
-  hubSource: 'appdyno 1.6.0 ile, canlı bir simulator’da, 2026-12-19’da alındı.',
+  hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor.',
+  hubSource: 'appdyno 1.7.0 ile, canlı bir simulator’da, 2026-12-27’de alındı.',
   tour: {
     title: 'Pencerede neler var',
     ask: 'Yakından bakmak için bir bölüm seçin',

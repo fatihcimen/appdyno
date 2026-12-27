@@ -54,20 +54,20 @@ export const RECORDINGS = {
   checkout: {
     file: '/docs/images/checkout.webp',
     shownIn: "the home page's run and its call times, the playground's checkout job",
-    recorded: 'appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-18',
+    recorded: 'appdyno 1.7.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-27',
     refresh: 're-record at release',
   },
   hub: {
     files: { en: hubEn, tr: hubTr },
     /** Where the parts of the window stand in it, for the tour of them: left, top, width and height, in hundredths. */
     parts: [
-      [0.6, 1, 21, 98],
+      [0.6, 1, 22, 98],
       [39.3, 0.8, 34.2, 5],
       [33.5, 8, 28.6, 89.5],
       [74.4, 0.6, 25.2, 98.8],
     ],
     shownIn: "the home page's Mac band, the Mac page's first picture",
-    recorded: 'appdyno 1.6.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-19',
+    recorded: 'appdyno 1.7.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-27',
     refresh: 're-record at release',
   },
 } as const;

@@ -47,10 +47,10 @@ You need a Mac with Node 22 or newer, and Xcode for iOS or `adb` for Android. An
 When a tap takes the app down, the answer to that tap says so. This one is from the [shop example](https://appdyno.dev/docs/examples/shop/):
 
 ```text
-APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: its process is gone, and no crash report says why yet
+APP_NOT_RUNNING: the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (/Users/you/Library/Logs/DiagnosticReports/Shop-2026-12-27-173500.ips)
 its last log lines:
-2026-12-18 11:21:59.937 Df Shop[38800:9cb750] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
-hint: launch_app starts it again, and read_logs with source crashes says why it died once the system has written its report, which can take a minute
+2026-12-27 17:34:57.274 Df Shop[53691:3d91505] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
+hint: launch_app starts it again; why it died is above, with its last log lines, and read_logs with source crashes has the whole report
 ```
 
 Something in the way? `npx -y appdyno doctor` says what this Mac is missing, and [Troubleshooting](https://appdyno.dev/docs/guides/troubleshooting/) goes by the error on your screen.
@@ -78,7 +78,7 @@ All 29 tools are in the [tools reference](https://appdyno.dev/docs/reference/too
   <img src="docs/images/one-call.svg" alt="An AI agent asks to tap Dark. appdyno finds the element on a fresh read and taps it on the device, waits until the screen is still for 200 ms, at most 3 s, and answers with the settled screen and what changed">
 </picture>
 
-<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone 17 Pro simulator live in the shop example's list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB">
+<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone 17 Pro simulator live in the shop example's list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB">
 
 `appdyno hub` opens every device in one window. You can touch a device while the agent drives it: [The window and the hub](https://appdyno.dev/docs/reference/mirror/).
 

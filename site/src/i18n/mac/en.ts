@@ -13,8 +13,8 @@ export const en = {
   needs: 'Apple silicon, macOS 13.5 or newer. Node comes with it.',
   clients:
     'For an AI app to drive your devices too, open AI Clients in the sidebar, add the one you use and restart it.',
-  hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB.',
-  hubSource: 'Taken on a live simulator, with appdyno 1.6.0, on 2026-12-19.',
+  hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB.',
+  hubSource: 'Taken on a live simulator, with appdyno 1.7.0, on 2026-12-27.',
   tour: {
     title: 'What is in the window',
     ask: 'Pick a part to look at it closely',

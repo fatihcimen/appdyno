@@ -62,7 +62,7 @@ export const en = {
     recording: 'Play the recording',
     stop: 'Stop the recording',
     shot: 'A real run: an MCP client taps through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under it, drawn from the calls, lists each with its time, and the last answer: APP_NOT_RUNNING, Fatal error: Index out of range.',
-    times: 'Recorded with appdyno 1.6.0 on an iPhone 17 Pro simulator, iOS 27.2, on 2026-12-18.',
+    times: 'Recorded with appdyno 1.7.0 on an iPhone 17 Pro simulator, iOS 27.2, on 2026-12-27.',
   },
   keep: {
     title: 'What the agent did once is a test you keep.',
@@ -133,7 +133,7 @@ export const en = {
       ['Connect your AI apps', 'It finds the ones on your Mac and sets them up for you.'],
     ],
     more: 'Tour the Mac app',
-    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 59 frames a second, CPU at 37 % and memory at 56 MB',
+    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB',
   },
   devices: {
     title: 'It runs on the devices you already have.',
