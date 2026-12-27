@@ -16,7 +16,8 @@ import type { PhoneLogLine, PhoneStreamModule } from './phone-stream-port.js';
 
 /**
  * A running app's log on an iPhone, as its log relay sends it, with the app left running: followed from the first launch
- * or read of the app in a session, kept in memory on this Mac until the session ends, and read as a simulator's is.
+ * or read of the app in a session, kept in memory on this Mac until the session ends, and read as a simulator's is. Info
+ * and debug lines are followed only while they are read: an app writes them for a follow alone, and is slowed by it.
  */
 
 /** The ring's bounds, past which its oldest lines go: a tenth at a time, so a full ring is not shifted at each line. */
@@ -27,6 +28,8 @@ const KEPT_AFTER = 0.9;
 const FIRST_WAIT_MS = 1_000;
 /** How long a follow may take to begin: an app started stopped for it stands on its first picture until then. */
 const BEGIN_MS = 10_000;
+/** How long after the last read at debug its lines are followed still: an agent reads, acts and reads again. */
+const ALL_MS = 120_000;
 
 /** As a simulator's compact log names a level. */
 const LETTER: Record<PhoneLogLine['level'], string> = {
@@ -70,19 +73,36 @@ type Kept = { at: number; pid: number; rank: number; apple: boolean; text: strin
 
 type Followed = {
   pid: number;
+  /** With info and debug lines. */
+  all: boolean;
   stop?: () => void;
   ended?: { at: number; why: string };
   /** What the first line after it must be preceded by: the span before it that was not seen. */
   mark?: string;
 };
 
-type AppLog = { kept: Kept[]; bytes: number; from: number; followed?: Followed };
+type AppLog = {
+  kept: Kept[];
+  bytes: number;
+  from: number;
+  followed?: Followed;
+  /** Set while info and debug lines are asked for: what ends that. */
+  all?: NodeJS.Timeout;
+};
 
-/** The span a new follow leaves unseen before it. */
-const gap = (was: Followed, pid: number, at: number) =>
+/** The span a new follow leaves unseen before it, or what it follows of the same process from now on. */
+const gap = (was: Followed, pid: number, at: number, all: boolean) =>
   was.ended
     ? `the log was not followed from ${clock(was.ended.at)} (${was.ended.why}) to ${clock(at)}: lines between were not seen`
-    : `process ${was.pid} is gone, and process ${pid} is followed from ${clock(at)}: lines between were not seen`;
+    : was.pid === pid
+      ? `the log is followed again, ${all ? 'with' : 'without'} info and debug lines, from ${clock(at)}`
+      : `process ${was.pid} is gone, and process ${pid} is followed from ${clock(at)}: lines between were not seen`;
+
+/** What a read says of info and debug lines: not there, or there at a price. */
+const FOLLOWED = {
+  usual: 'info and debug lines are not followed, as they slow the app: level debug follows them',
+  all: `info and debug lines are followed, so the app runs slower, until ${ALL_MS / 60_000} min after the last read at level debug`,
+};
 
 export class PhoneLogs {
   private readonly apps = new Map<string, AppLog>();
@@ -126,6 +146,7 @@ export class PhoneLogs {
   async read(q: LogsQuery): Promise<LogsAnswer> {
     const stream = await this.load().catch(() => undefined);
     if (!stream) return { lines: [], source: 'devicectl', note: PHONE_LOGS_NOTE };
+    if (LOWEST[q.level] === 0) this.askAll(stream, q.app);
     let running = true;
     let why: string | undefined;
     try {
@@ -149,6 +170,8 @@ export class PhoneLogs {
     if (!log?.kept.length && !running)
       return { lines: [], source: LOG_RELAY, note: notRunningLog(q.app, false) };
     const lowest = LOWEST[q.level];
+    const levels =
+      running && lowest <= 1 ? (log?.followed?.all ? FOLLOWED.all : FOLLOWED.usual) : undefined;
     const asked = (log?.kept ?? []).filter(
       (k) =>
         (!q.pid || k.pid === Number(q.pid) || k.rank === MARK) &&
@@ -171,7 +194,7 @@ export class PhoneLogs {
       // a timed line's time is in its mark, as a simulator's is
       lines: shown.map((k) => (q.timed ? k.text.slice(STAMP_CHARS) : k.text)),
       source: pid ? `${LOG_RELAY} pid ${pid}` : LOG_RELAY,
-      ...(note && { note }),
+      ...((note ?? levels) && { note: [note, levels].filter(Boolean).join('; ') }),
       ...(q.timed && {
         marks: shown.map((k): LogMark => ({
           at: k.at,
@@ -188,7 +211,11 @@ export class PhoneLogs {
 
   /** Lets go of every follow, and of what was kept. */
   close() {
-    for (const log of this.apps.values()) log.followed?.stop?.();
+    for (const log of this.apps.values()) {
+      clearTimeout(log.all);
+      log.followed?.stop?.();
+      delete log.followed;
+    }
     this.apps.clear();
   }
 
@@ -230,25 +257,42 @@ export class PhoneLogs {
       });
   }
 
-  /** Follows the process, unless it is followed now; true: a follow began. */
+  private logOf(bundle: string): AppLog {
+    const log = this.apps.get(bundle) ?? { kept: [], bytes: 0, from: this.now() };
+    this.apps.set(bundle, log);
+    return log;
+  }
+
+  /** The app's info and debug lines are asked for: the next follow has them, and the one there a while after the last ask not. */
+  private askAll(stream: PhoneStreamModule, bundle: string) {
+    const log = this.logOf(bundle);
+    clearTimeout(log.all);
+    log.all = setTimeout(() => {
+      delete log.all;
+      const { followed } = log;
+      if (followed?.all && !followed.ended)
+        void this.follow(stream, bundle, followed.pid).catch(() => undefined);
+    }, ALL_MS);
+    // it holds up no process that is done
+    log.all.unref();
+  }
+
+  /** Follows the process, unless it is followed now with the lines that are asked for; true: a follow began. */
   private async follow(stream: PhoneStreamModule, bundle: string, pid: number): Promise<boolean> {
-    let log = this.apps.get(bundle);
-    if (!log) {
-      log = { kept: [], bytes: 0, from: this.now() };
-      this.apps.set(bundle, log);
-    }
+    const log = this.logOf(bundle);
+    const all = log.all !== undefined;
     const was = log.followed;
-    if (was?.pid === pid && !was.ended) return false;
+    if (was?.pid === pid && !was.ended && was.all === all) return false;
     was?.stop?.();
     const at = this.now();
-    const followed: Followed = { pid, ...(was && { mark: gap(was, pid, at) }) };
+    const followed: Followed = { pid, all, ...(was && { mark: gap(was, pid, at, all) }) };
     log.followed = followed;
-    const owner = log;
     const begun = stream.log(
       this.ctl.udid,
       pid,
-      (l) => this.take(owner, followed, l),
+      (l) => this.take(log, followed, l),
       (why) => (followed.ended = { at: this.now(), why }),
+      all,
     );
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<never>((_, reject) => {
@@ -264,7 +308,9 @@ export class PhoneLogs {
       followed.ended = { at, why: (e as Error).message };
       throw e;
     }
-    this.flush(log, followed, at);
+    // another follow took its place while it began, or all were let go: nothing would end this one
+    if (log.followed !== followed) followed.stop();
+    else this.flush(log, followed, at);
     return true;
   }
 

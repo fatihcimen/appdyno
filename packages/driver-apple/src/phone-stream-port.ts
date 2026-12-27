@@ -100,13 +100,14 @@ export type PhoneStreamModule = {
   ): Promise<() => void>;
   /**
    * One process's log lines from now on, until the answer is called: nothing earlier is sent. `onEnd` says why, if the
-   * phone ends it first; a process that ends leaves it open and silent.
+   * phone ends it first; a process that ends leaves it open and silent. `all`: its info and debug lines too, which slow it.
    */
   log(
     udid: string,
     pid: number,
     onLine: (line: PhoneLogLine) => void,
     onEnd: (why: string) => void,
+    all?: boolean,
   ): Promise<() => void>;
   /** The processes running on the phone. */
   processes(udid: string): Promise<PhoneProcess[]>;
