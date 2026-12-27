@@ -135,7 +135,7 @@ function swipeScreenOp(
       distance: 'direction: 10 to 5000 tap units; default 40% of the screen',
       exact: 'direction: the content moves distance, no fling',
       to: 'the ref, selector or x,y to drag to',
-      durationMs: 'of the move; default 300, to 500, scale 400',
+      durationMs: 'of the move; default 300, sideways 200, to 500, scale 400',
       holdMs: 'to: hold first, 0 to 5000, as to lift a row',
       scale: '0.2 to 5: over 1 zooms in',
       pointers: '1 to 5 fingers, each [{ x, y, t }], t in ms',

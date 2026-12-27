@@ -25,6 +25,13 @@ export function swipeLine(
   return { from: clamp(from), to: clamp(to) };
 }
 
+/**
+ * How long a swipe that names no time takes. A pager turns where the finger went past half of it or was fast: a gallery on a
+ * phone 720 px wide turned with 4 of 10 at 300 ms, and with 10 of 10 at 200, one page each.
+ */
+export const swipeMs = (direction: z.infer<typeof Direction>) =>
+  direction === 'left' || direction === 'right' ? 200 : 300;
+
 /** Two fingers from the point outwards (scale > 1, zoom in) or inwards (scale < 1). */
 export function pinchPaths(
   c: Point,
