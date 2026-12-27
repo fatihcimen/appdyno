@@ -187,6 +187,15 @@ export async function heapDump(
   const remote = `/data/local/tmp/appdyno-${randomBytes(4).toString('hex')}.hprof`;
   try {
     const out = await sh(d, `am dumpheap ${pkg} ${remote} 2>&1`, 120_000);
+    // refused, it writes no file: there is none to wait for
+    const refused = /^.*Exception: (.+)$/m.exec(out)?.[1]?.trim();
+    if (refused)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        /not debuggable/i.test(refused)
+          ? `a heap dump needs a debuggable build of ${pkg}: ${refused}`
+          : `no heap dump of ${pkg}: ${refused}`,
+      );
     // the dump is written by the app after the command returns: wait until its size stops growing
     let last = -1;
     for (let i = 0; i < 120; i++) {

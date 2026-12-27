@@ -108,6 +108,9 @@
 
 ### Fixed
 
+- A swipe on Android takes the time it is given. Each step of the finger waited for the app's next frame, so 300 ms took 505 at 60 frames a second and 120 took 220: a shop's gallery did not turn its page in 6 of 6 swipes. A swipe that changes no element now also says that a page of pictures may have turned.
+- `measure_performance heap` refuses an app from a store at once, saying that it needs a debuggable build. It waited 60 seconds for a file that Android had refused to write, then gave a Java trace.
+- The refusal of a covered element reads as a sentence, and a cover with no words is called one: no longer by its class.
 - On Android a tile drawn with Compose in a scrolling list of views is taken for what is seen of it, no longer for its whole box. Half scrolled out, a tile lay over the filters above the list by its numbers: the filters' words were left out of the read as covered, a touch on the tile went to its middle, which was on the bar above, and prices the list had cut off were still listed.
 - A carousel that turns by itself no longer changes the refs of the cards around it. Cards that name nothing were told apart by the nearest text, which on a shop's home was the carousel's own "7/11": it told none of them apart, a ref read a moment before was refused as stale, and the next answer listed 14 elements as changed. A figure now names an element only where none of its likes stands with it, as a price does on its own card.
 - On Android, a read leaves out what lies under a page kept over the app's screen where that page draws something of its own there, as a picture or a button. Its rows and buttons were listed with the page's, and a tap on one landed on the page with no word of it. What rows drawn over it and the keyboard hide between them is left out too.

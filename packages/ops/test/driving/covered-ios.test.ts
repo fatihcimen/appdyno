@@ -106,14 +106,14 @@ describe('what a panel drawn over it covers, on iOS', () => {
       await call('read_screen');
       const byText = await call('tap_screen', { selector: { text: 'Result 9' }, read: 'none' });
       expect(byText.text).toMatch(
-        /^NOT_FOUND: text="Result 9" names @\w+ "Result 9" is covered by @\w+ "Now playing", drawn over it: a touch there lands on that/,
+        /^NOT_FOUND: text="Result 9" names @\w+ "Result 9", which is covered by @\w+ "Now playing", drawn over it: a touch there lands on that/,
       );
       // of the two rows of one id, the one under the panel is no copy to choose from
       const byId = await call('tap_screen', { selector: { id: 'probe' }, read: 'none' });
       expect(byId.error).toBe(false);
       const swipe = await call('swipe_screen', { until: { text: 'Result 11' }, direction: 'up' });
       expect(swipe.text).toMatch(
-        /^NOT_FOUND: text="Result 11" names @\w+ "Result 11" is covered by /,
+        /^NOT_FOUND: text="Result 11" names @\w+ "Result 11", which is covered by /,
       );
       const swipes = d.calls.filter(
         (c) => c.name === 'act' && (c.args[0] as ActParams).kind === 'swipe',
