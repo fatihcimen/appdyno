@@ -11,6 +11,8 @@ static const NSSize kOpens = {1240, 820};
 // under the first a window gives up its Inspector, and under the second its sidebar
 static const double kInspectorFrom = 1100, kSidebarFrom = 860;
 static const double kContentLeast = 520;
+/// What a device's toolbar takes with every control shown, which the room keeps beside its sidebar while it can.
+static const double kContentKeeps = 528;
 static const double kWordsWide = 320;
 static const double kSidebar = 260;
 /// How wide it opens: "Çalışıyor · iOS 27.2 · iPhone 17 Pro" is read whole beneath a name.
@@ -81,6 +83,12 @@ static NSString *stateWords(NSDictionary *device) {
   [split addSplitViewItem:content];
   [split addSplitViewItem:slot.item];
   split.view.frame = NSMakeRect(0, 0, kOpens.width, kOpens.height);
+  // between the sidebar and the Inspector, as the room runs on under both: stronger than what holds the sidebar's width,
+  // which gives what it opened with over its least, and weaker than what holds the Inspector's
+  sidebar.holdingPriority = slot.item.holdingPriority - 4;
+  NSLayoutConstraint *keeps = [slot.item.viewController.view.leadingAnchor constraintGreaterThanOrEqualToAnchor:side.view.trailingAnchor constant:kContentKeeps];
+  keeps.priority = slot.item.holdingPriority - 2;
+  keeps.active = YES;
   _bare = [[MVToolbar alloc] initWithGroups:@{} kind:@"hub" target:self action:@selector(barClicked:)];
   // shown or hidden as a person left the hub's bars; a hub kept behind reads nothing kept
   _bare.store = _shows == MVShowBehind ? nil : MVDefaults();
