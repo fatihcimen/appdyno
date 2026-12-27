@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android, `launch_app` says `started` of an app whose screens were closed and whose process a job of its own had started again in the background. It said that the app was brought to the front on the screen it was on, though it began at its first screen, and a recording did not write the start as one.
 - On Android, a capture that starts the app with the network probe no longer waits for good where Android's debugger in the app stops answering, as it does now and then. The app stood held at its start and the call never ended. After 10 s without a word the app is started once more, and where that start meets the same, the answer says so and the app is stopped.
 - On Android, `type_text` with `submit` could lose its Enter while the answer said `submitted`. In the first field typed into after an app opened, the keyboard, still coming up, kept the key. In some apps' search fields the app had not taken the text in yet, and searched for nothing. Enter now goes once the keyboard is up and the screen has been still for 0.3 s, at most 1.2 s after the text.
 - On a simulator, iOS could cancel a session's first touch where the Mac was busy: a tap did nothing, or a typed text went to no field and a flow's `type` step passed all the same. The first touch now leaves iOS half a second more to take it in, and typing taps a field again where the tap before gave it no focus.

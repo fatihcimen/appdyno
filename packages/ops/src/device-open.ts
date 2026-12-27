@@ -2,6 +2,16 @@ import { reportProgress, type Device } from '@appdyno/core';
 import type { Session } from './session.js';
 
 /**
+ * Whether a launch of `app` finds it running with a screen to come back to; unknown: undefined. Where the device tells
+ * no screens, or fails to, the running app is taken for one with a screen.
+ */
+async function comesBack(device: Device, app: string): Promise<boolean | undefined> {
+  const ran = await device.appRunning(app).catch(() => undefined);
+  if (!ran) return ran;
+  return (await device.hasScreen?.(app).catch(() => undefined)) ?? true;
+}
+
+/**
  * A device's driver object on its way to a session: warmed before the session opens, which then takes the same one,
  * and opened with a first call's launch begun alongside.
  */
@@ -39,7 +49,7 @@ export class DeviceOpener {
       this.firstLaunch = {
         serial,
         app: launching,
-        ran: await device.appRunning(launching).catch(() => undefined),
+        ran: await comesBack(device, launching),
       };
       device.launchAlongside(launching);
     }
@@ -47,12 +57,12 @@ export class DeviceOpener {
     return device;
   }
 
-  /** Whether `app` runs before a launch of it, asked before the launch that began alongside a start; unknown: undefined. */
+  /** Whether `app` runs with a screen to come back to before a launch of it, asked before the launch that began alongside a start; unknown: undefined. */
   ranBeforeLaunch(s: Session, app: string): Promise<boolean | undefined> {
     const first = this.firstLaunch;
     this.firstLaunch = undefined;
     if (first?.serial === s.device.serial && first.app === app) return Promise.resolve(first.ran);
-    return s.device.appRunning(app).catch(() => undefined);
+    return comesBack(s.device, app);
   }
 
   /** Its device is going away: a driver object warmed for it closes. */

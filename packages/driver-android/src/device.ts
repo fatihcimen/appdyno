@@ -32,6 +32,7 @@ import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './
 import { keepOffTheMac } from './clipboard.js';
 import { androidDebug } from './debug.js';
 import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './crashes.js';
+import { hasTask } from './launcher.js';
 import { androidLogs, androidNotifications } from './logs.js';
 import { auditScreen } from './audit.js';
 import { AndroidAgentLauncher } from './agent.js';
@@ -160,6 +161,7 @@ export class AndroidDevice extends RpcDevice implements Device {
       .trim()
       .split(/\s+/)[0] || undefined;
   appRunning = (app: string) => androidRunning(this.adb, this.serial, app);
+  hasScreen = (app: string) => hasTask(this.adb, this.serial, app);
   /** An emulator's AVD name, else the device's own serial number: two AVDs of one image have the same build. */
   identity = async () =>
     (await wholeAnswer(this.adb, this.serial, IDENTITY)).trim().split(/\s*\n/)[0] ?? '';

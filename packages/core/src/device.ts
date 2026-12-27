@@ -358,6 +358,8 @@ export type Device = {
   readonly addedMedia?: AddedMedia;
   /** Whether the app has a live process. */
   appRunning(app: string): Promise<boolean>;
+  /** Whether a launch has a screen of the app to come back to, where one may run without: a job's process on Android. */
+  hasScreen?(app: string): Promise<boolean>;
   /** Its process id, where reading it is cheap enough to do on every action. */
   appPid?(app: string): Promise<string | undefined>;
   /** Whether the system holds the app's process for a crash dialog it shows, alive until that is answered. */
