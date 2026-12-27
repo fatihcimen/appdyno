@@ -1,4 +1,5 @@
 import { must } from '../must.js';
+import { parting } from './drawn.js';
 import { familyOf, type UiElement } from './elements.js';
 import type { ScreenElement } from './model.js';
 import type { PlatformScreen } from './port.js';
@@ -31,6 +32,8 @@ const OPENS = /[-–—/([{“‘«]$/u;
 const CLOSES = /^[.,;:!?)\]}%”’»]/u;
 /** Two words further apart than this, in tap units, on one line, have a space between them. */
 const GAP = 2;
+/** A table of a page, as Chrome names one on Android. */
+const TABLE = '.GridView';
 
 /**
  * A web page read as a person reads it: the texts and links one block of the page holds, side by side in the tree, are
@@ -157,6 +160,13 @@ export function proseOf(elements: UiElement[], list: ScreenElement[], port: Plat
  * space at its end is gone from them, and a word on a lower line gets one back.
  */
 function spaced(words: number[], elements: UiElement[], listed: Map<number, ScreenElement>) {
+  const part = parting(elements);
+  /** Two words of two cells: what holds both is a row of a table. */
+  const cells = (a: number, b: number) => {
+    const [side] = part(a, b) ?? [];
+    const row = elements[elements[side ?? -1]?.parent ?? -1];
+    return (elements[row?.parent ?? -1]?.type ?? '').endsWith(TABLE);
+  };
   return words.map((i, n) => {
     const e = listed.get(i);
     const before = n > 0 ? listed.get(words[n - 1] ?? -1) : undefined;
@@ -164,7 +174,8 @@ function spaced(words: number[], elements: UiElement[], listed: Map<number, Scre
     const was = elements[words[n - 1] ?? -1]?.text ?? before.label;
     const now = elements[i]?.text ?? e.label;
     if (/\s$/u.test(was) || /^\s/u.test(now)) return { ref: e.ref, space: true };
-    // on a lower line, or with a gap between them on one
+    // in cells of their own, whose boxes touch, on a lower line, or with a gap between them on one
+    if (cells(words[n - 1] ?? -1, i)) return { ref: e.ref, space: true };
     const apart =
       e.rect.y >= before.rect.y + before.rect.height ||
       e.rect.x > before.rect.x + before.rect.width + GAP;

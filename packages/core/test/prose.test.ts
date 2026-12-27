@@ -140,6 +140,46 @@ describe('a web page read as paragraphs', () => {
     expect(at('heading "Origins"')).toBeLessThan(at('"Words under it."'));
   });
 
+  it("keeps the cells of a table's row apart, whose boxes touch, and a cell's own words as they are", () => {
+    // a league table on a phone: "10", "6", "4", "+0.577" were said as "1064+0.577"
+    const row = (y: number, ...cells: Spec[]): Spec => ({
+      c: 'View',
+      b: [0, y, 400, y + 40],
+      kids: cells,
+    });
+    const table = (c: string) =>
+      tree({
+        c: 'android.webkit.WebView',
+        b: [0, 0, 400, 800],
+        kids: [
+          {
+            c,
+            b: [0, 0, 400, 40],
+            kids: [
+              row(
+                0,
+                text('Blues', [0, 0, 100, 40]),
+                text('10', [99, 0, 140, 40]),
+                text('6', [139, 0, 180, 40]),
+                {
+                  c: 'View',
+                  b: [179, 0, 280, 40],
+                  kids: [text('+0', [180, 0, 200, 40]), text('.577', [200, 0, 250, 40])],
+                },
+              ),
+            ],
+          },
+        ],
+      });
+    const said = (t: Tree) => {
+      const s = buildScreen(t, { port: plainScreen });
+      return renderFolded(s.list, undefined, s.prose);
+    };
+    expect(said(table('android.widget.GridView'))).toContain('"Blues 10 6 +0.577"');
+    // boxes that touch in any other block are one word in parts
+    expect(said(table('View'))).toContain('"Blues106+0.577"');
+  });
+
   it('says nothing new of a screen with no web view', () => {
     const native = buildScreen(
       tree({ c: 'FrameLayout', b: [0, 0, 400, 800], kids: [text('Hello', [0, 0, 100, 20])] }),
