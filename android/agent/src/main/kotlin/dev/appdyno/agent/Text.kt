@@ -89,6 +89,21 @@ object FocusWait {
     }
 }
 
+/** Enter after a typed text (pure, unit tested). */
+object EnterKey {
+    /** The longest Enter waits for a keyboard: none comes to a device with a hardware one, or to a field that asks for none. */
+    const val KEYBOARD_MS = 800L
+
+    /**
+     * Pressed once the keyboard is up. A key goes to the keyboard app before the app under test, and one still coming up,
+     * as for the first field after an app's start, kept it: the text was typed and never submitted, and said to be.
+     */
+    fun press(keyboardUp: () -> Boolean, cancelled: () -> Boolean, now: () -> Long, sleep: (Long) -> Unit, press: () -> Unit) {
+        FocusWait.until(now() + KEYBOARD_MS, cancelled, now, sleep) { if (keyboardUp()) true else null }
+        press()
+    }
+}
+
 /** `verified`: the field read back holds the text (null: it cannot be read back, a password or no field). */
 class TextOutcome(val mode: String, val verified: Boolean?, val focusMs: Long)
 
@@ -280,6 +295,11 @@ class TextInput(private val automation: Automation, private val input: Input, pr
             else -> ""
         }
         throw AgentFailure("INTERNAL", "the field did not take the text$why", "read the screen; the field may be read-only")
+    }
+
+    /** Presses Enter in the field just typed into (EnterKey). */
+    fun enter(cancelled: () -> Boolean) = EnterKey.press(::keyboardShown, cancelled, SystemClock::uptimeMillis, Thread::sleep) {
+        input.key(android.view.KeyEvent.KEYCODE_ENTER)
     }
 
     /** An input method window is on screen (the keyboard is up). */

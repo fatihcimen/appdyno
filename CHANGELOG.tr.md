@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de `submit` ile çağrılan `type_text`, uygulama açıldıktan sonra yazılan ilk alanda Enter'ı kaybedebiliyordu: henüz açılmakta olan klavye tuşu kendine alıyor, yanıt yine de `submitted` diyordu. Enter artık klavye açılınca gidiyor. En çok React Native uygulamalarında görüldü.
 - Bir simulator'da iOS, Mac meşgulken oturumun ilk dokunuşunu iptal edebiliyordu: dokunuş hiçbir şey yapmıyor ya da yazılan metin hiçbir alana gitmiyor, akışın `type` adımı yine de geçiyordu. İlk dokunuş artık iOS'a onu işlemesi için yarım saniye daha bırakıyor; yazarken de önceki dokunuş alana odak vermediyse alana yeniden dokunuluyor.
 - Metni olmayan bir görünümün `id` değeriyle yapılan denetim o görünümü görüyor; bir Android yerleşimi ya da bir resim gibi. Bir akışta ve `check_element` ile `check=absent`, görünüm ekrandayken de geçiyordu; öyle bir görünümü beklemek ise hep başarısız oluyordu. Bir dokunuş ve bir kaydırma da böyle bir görünümü `id` değeriyle buluyor.
 - Bir Android telefonda yeni açılan bir ekran, uygulamasının görünmez tuttuğu öğeler olmadan okunuyor; saydam bırakılmış bir çekmece gibi. Yeni ekranın tam bir ekran genişliği yandan kayarak geldiği telefonlarda, bir Xiaomi'de olduğu gibi, ilk okuma bu öğeleri görünüyormuş gibi sayıyor ve birinin olmadığını arayan bir denetim kalıyordu.

@@ -146,7 +146,7 @@ class Handlers(private val automation: Automation, private val token: String) {
         val submits = TextPlan.submits(r.submit, o.verified)
         if (submits) {
             job.goOn()
-            input.key(android.view.KeyEvent.KEYCODE_ENTER)
+            text.enter { job.cancelled }
         }
         val at = SystemClock.uptimeMillis()
         return settling.after(r.after, at, job, Results.text(o, notSubmitted = r.submit && !submits), then)
