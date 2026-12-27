@@ -2,6 +2,7 @@
 // each, made as each menu opens and not as each request comes. One of each kind is chosen at a time.
 #import "Choices.h"
 #import "List.h"
+#import "NetworkColumns.h"
 #import "NetworkScope.h"
 #import "Words.h"
 
@@ -91,7 +92,7 @@ static NSAttributedString *counted(NSString *words, NSUInteger count, CGFloat wi
 - (NSString *)said:(MVRow *)row of:(NSString *)kind {
   if ([kind isEqual:@"method"]) return row.method ?: @"";
   if ([kind isEqual:@"status"]) return row.code ?: @"";
-  return ([kind isEqual:@"type"] ? [_list typeOf:row] : [_list hostOf:row]) ?: @"";
+  return ([kind isEqual:@"type"] ? [_list typeOf:row] : MVNetworkHostOf(row)) ?: @"";
 }
 
 /// What there is of a kind, each with how many: statuses by their class and then each, in their order; the rest by how

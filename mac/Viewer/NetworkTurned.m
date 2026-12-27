@@ -33,7 +33,7 @@
 /// The name of the group a request stands under, as the list is grouped.
 - (NSString *)groupOf:(MVRow *)row {
   if (self.grouping == MVNetworkGroupingAct) return self.groups.acts ? MVNetworkActKey(row.entry) : @"";
-  return self.grouping == MVNetworkGroupingHost ? [self hostOf:row] : MVNetworkEndpointOf(row);
+  return self.grouping == MVNetworkGroupingHost ? MVNetworkHostOf(row) : MVNetworkEndpointOf(row);
 }
 
 - (void)turnGroup:(NSString *)name {

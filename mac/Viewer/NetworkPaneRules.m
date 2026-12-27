@@ -96,7 +96,7 @@
   NSMutableArray<NSString *> *keys = [NSMutableArray arrayWithCapacity:_list.rows.count];
   NSCountedSet<NSString *> *hosts = [NSCountedSet set];
   for (MVRow *row in _list.rows) [keys addObject:row.key];
-  for (MVRow *row in _allRows) [hosts addObject:[_list hostOf:row]];
+  for (MVRow *row in _allRows) [hosts addObject:MVNetworkHostOf(row)];
   _rules.off = self.takesRules ? nil : @"Start a capture in the app to turn this rule on. Until then it cannot be saved.";
   [_rules list:keys hosts:[hosts.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)]];
 }

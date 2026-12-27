@@ -112,7 +112,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   for (MVRow *row in _allRows) {
     row.aside = MVNetworkAside(row.entry);
     if (narrow.on && ![narrow takes:row
-                         host:^{ return [list hostOf:row]; }
+                         host:^{ return MVNetworkHostOf(row); }
                          type:^{ return [list typeOf:row]; }]) continue;
     // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
     if (!words.count || [self finds:row words:words]) [left addObject:row];

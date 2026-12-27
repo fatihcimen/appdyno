@@ -200,6 +200,7 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   row.detail = MVNetworkFigures(e);
   NSString *url = [e[@"url"] isKindOfClass:NSString.class] ? e[@"url"] : nil;
   if (!url) {
+    row.host = [e[@"host"] description];
     row.title = [NSString stringWithFormat:@"%@ · %@", MVWord([e[@"direction"] description] ?: @""), MVSentence([e[@"host"] description] ?: @"")];
     row.symbol = @"chart.bar";
     row.ends = row.detail;
@@ -211,6 +212,8 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   // a connection through a proxy names no request of its own, only its host: one that passed unread says so
   BOOL passed = [e[@"how"] isEqual:@"passed"], tunnel = passed || [e[@"method"] isEqual:@"CONNECT"];
   NSString *host = parsed.host ?: url;
+  row.host = !parsed.host ? [e[@"host"] description] : parsed.port ? [NSString stringWithFormat:@"%@:%@", parsed.host, parsed.port]
+                                                                   : parsed.host;
   row.method = tunnel ? nil : [e[@"method"] description] ?
                                                          : @"GET";
   row.line = passed ? [NSString stringWithFormat:@"%@ · %@", host, MVWord(@"Host only")] : tunnel ? host

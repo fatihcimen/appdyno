@@ -23,7 +23,18 @@ static void checkHidden(void) {
 
 /// A row for each way a request can stand: its mark and its figures, with nothing that is no figure; its columns, sorted
 /// as a person clicks them; and what a screen reader has of it.
+/// Its host is read as its row is made, off the main thread for thousands: read as a list was grouped, they held that
+/// pass 16 ms.
+static void checkHosts(void) {
+  MVRow *ported = MVNetworkRow(@{@"id": @1, @"method": @"GET", @"url": @"https://a.test:8443/x"}, 0), *flow = MVNetworkRow(@{@"direction": @"out", @"host": @"b.test"}, 1);
+  ported.entry = nil;
+  flow.entry = nil;
+  NSString *said = [@[MVNetworkHostOf(ported), MVNetworkHostOf(flow), MVNetworkHostOf([MVRow headerNamed:@"c.test"])] componentsJoinedByString:@"|"];
+  MVCheck(@"rows: a request's host, with the port its address names, is read as its row is made", [said isEqual:@"a.test:8443|b.test|"], said);
+}
+
 void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
+  checkHosts();
   checkHidden();
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSDictionary *> *all = @[

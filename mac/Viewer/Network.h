@@ -129,8 +129,7 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 /// The requests a rule open would take, by their keys, each with a bar in a rule's colour at its row's start: a row made
 /// or read again takes its own, and who sets them marks those that stand.
 @property(nonatomic, copy, nullable) NSSet<NSString *> *taken;
-/// A request's host and its type, as its columns say them.
-- (NSString *)hostOf:(MVRow *)row;
+/// A request's type, as its column says it.
 - (NSString *)typeOf:(MVRow *)row;
 /// What came back is of this content type, as its headers said once read.
 - (void)setType:(NSString *)type ofKey:(NSString *)key;
