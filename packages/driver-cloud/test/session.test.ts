@@ -87,14 +87,15 @@ describe.each(['browserstack', 'testmu'] as const)('a session of %s', (name) => 
 
 describe('a session that ends by itself', () => {
   it('is ended here after the idle limit, counted from the last request', async () => {
-    const s = session('browserstack', { idleMs: 120 });
+    // four pauses are over the limit together, and each a second under it, which a busy Mac may lose between two calls
+    const s = session('browserstack', { idleMs: 1_500 });
     await s.start('bs://app0');
     for (let i = 0; i < 4; i++) {
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 450));
       await s.send('GET', 'source');
     }
     expect(fake.open).toHaveLength(1);
-    await expect.poll(() => fake.open.length).toBe(0);
+    await expect.poll(() => fake.open.length, { timeout: 10_000 }).toBe(0);
     expect(fake.sessions.get('s1')?.ended).toBe('deleted');
     expect(await refused(s.send('GET', 'source'))).toContain('without a call');
   });
