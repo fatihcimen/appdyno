@@ -3,6 +3,7 @@ import { activitySince, cameAfter, moved, startOf, type ActivityLine } from '@ap
 import { callOf, OWN_WORDS } from './activity-words.js';
 import { gestureOf, StrokeReader } from './gestures.js';
 import { WINDOW } from './measures.js';
+import type { Apart } from './window-network-apart.js';
 
 /** The acts kept of a device, the newest: those a list's latest requests can have come after. */
 const MOST = 1_000;
@@ -101,7 +102,7 @@ export function actsBeside(serial: string) {
         since = m.since;
         for (const line of activitySince(serial, m.since)) take(line);
       }
-      // a request told alone is on the timer the list shows it on
+      // a request told alone comes at the intervals the list shows it at
       if (m.entries) listed = m.entries;
       const all = new Map(
         [...listed, ...parts.flatMap((part) => m[part] ?? [])].map((one) => {
@@ -109,7 +110,8 @@ export function actsBeside(serial: string) {
           return [e.id, e] as const;
         }),
       );
-      const after = cameAfter([...all.values()], kept);
+      const operation = (e: NetworkEntry) => (e as NetworkEntry & Apart).operation;
+      const after = cameAfter([...all.values()], kept, operation);
       const told = new Map<number, NetworkAct>();
       const named = (one: unknown) => {
         const e = one as NetworkEntry;

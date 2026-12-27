@@ -247,8 +247,18 @@ describe('a request on the clock', () => {
             { id: 9, at: iso(FROM + 50), ms: 10, url: 'https://a.example/z' },
           ],
           ties: [
-            { since: FROM, began: FROM + 120, requests: [{ id: 7, method: 'GET', place: 'x' }] },
-            { since: FROM, began: FROM + 520, requests: [{ id: 8, method: 'GET', place: 'y' }] },
+            {
+              since: FROM,
+              at: FROM + 120,
+              ms: 50,
+              requests: [{ id: 7, method: 'GET', place: 'x' }],
+            },
+            {
+              since: FROM,
+              at: FROM + 520,
+              ms: 50,
+              requests: [{ id: 8, method: 'GET', place: 'y' }],
+            },
           ],
         },
       }),
@@ -261,7 +271,7 @@ describe('a request on the clock', () => {
     ]);
   });
 
-  it('is under no step where the app asks it on a timer, with how often', () => {
+  it('is under no step where it comes at regular intervals, with how often', () => {
     const at = iso(FROM + 600);
     const t = assemble(
       gathered({
@@ -299,7 +309,8 @@ describe('a request on the clock', () => {
           ties: [
             {
               since: FROM,
-              began: FROM + 400,
+              at: FROM + 400,
+              ms: 50,
               requests: [{ id: 3, method: 'GET', place: 'burst' }],
             },
           ],

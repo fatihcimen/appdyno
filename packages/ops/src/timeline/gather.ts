@@ -46,8 +46,8 @@ export type Gathered = {
   samples: LiveSample[];
   logs: LogsAnswer;
   /**
-   * Why no request can be listed, none when a capture ran; the actions that began them, where known; and those the app
-   * asked on a timer.
+   * Why no request can be listed, none when a capture ran; the actions that began them, where known; and those that
+   * came at regular intervals.
    */
   requests: {
     entries: NetworkEntry[];
@@ -165,7 +165,7 @@ export function assemble(g: Gathered): Timeline {
     ok: s.ok,
   }));
   // each request under the step whose action began it: that action began while the step's call ran
-  const began = new Map(g.requests.ties?.flatMap((t) => t.requests.map((r) => [r.id, t.began])));
+  const began = new Map(g.requests.ties?.flatMap((t) => t.requests.map((r) => [r.id, t.at])));
   const stepOf = (id: number | undefined) => {
     const at = id === undefined ? undefined : began.get(id);
     const i = at === undefined ? -1 : stepOfAction(g.steps, at);

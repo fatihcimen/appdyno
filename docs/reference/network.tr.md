@@ -181,7 +181,7 @@ requests: 41–44; GET /v1/cart ×3
 network: POST api.example.com/v1/pay 500 (id 44, before this action)
 ```
 
-İkinci satır, aynı isteği üç kez yapan bir işlemi gösterir. Üçüncüsü daha önceki bir işlemin geç gelen başarısızlığıdır. Uygulamanın bir zamanlayıcıyla yinelediği istek hiçbir işlemin değildir.
+İkinci satır, aynı isteği üç kez yapan bir işlemi gösterir. Üçüncüsü daha önceki bir işlemin geç gelen başarısızlığıdır. Uygulamanın düzenli aralıklarla yinelediği istek hiçbir işlemin değildir; bir işlemin bitiminden on saniyeden uzun süre sonra başlayan istek de öyle.
 
 `start`, `mock` ya da `throttle` ile `strict: true`, isteklerinden biri 5xx aldığında ya da yanıt almadığında, bunu bir kural yapmadıysa, işlemin kendisini `CHECK_FAILED` ile başarısız kılar.
 

@@ -11,9 +11,9 @@ import { callerOf } from './harness.js';
 const TAP = { selector: { text: 'Ana sayfa' } };
 const iso = (t: number) => new Date(t).toISOString();
 
-/** A request that ends a minute from now, so begun under whatever action comes next. */
+/** A request that ends in five seconds, so begun under whatever action comes next, and still in its time. */
 const soon = (over: Partial<NetworkEntry> = {}): NetworkEntry => ({
-  at: iso(Date.now() + 60_000),
+  at: iso(Date.now() + 5_000),
   method: 'GET',
   url: 'https://api.test/v1/cart?page=1',
   status: 200,
@@ -94,7 +94,7 @@ describe('the requests an action began, in its answer', () => {
     at.probe.entries = [];
     await call('tap_screen', TAP);
     // a long poll, which no action waits for
-    const start = Date.now() + 60_000;
+    const start = Date.now() + 1_000;
     const feed = { method: 'GET', url: 'https://api.test/v1/feed' };
     at.probe.entries = [{ ...feed, at: iso(start), inFlight: true, ms: 6_000 }];
     expect(requestsLine((await call('tap_screen', TAP)).text)).toBe('requests: 0');
@@ -114,21 +114,21 @@ describe('the requests an action began, in its answer', () => {
     });
   });
 
-  it('leaves what the app asks on a timer to no action, once its beat is seen', async () => {
+  it('leaves what comes at regular intervals to no action, once that is seen', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
     at.probe.entries = [];
     await call('tap_screen', TAP);
-    const from = Date.now() + 60_000;
+    const from = Date.now() + 1_000;
     const poll = (n: number, over: Partial<NetworkEntry> = {}) =>
-      soon({ url: 'https://api.test/v1/status?n=1', at: iso(from + n * 5_000), ms: 30, ...over });
+      soon({ url: 'https://api.test/v1/status?n=1', at: iso(from + n * 2_000), ms: 30, ...over });
     at.probe.entries = [poll(0), poll(1), poll(2)];
     // three on a beat are not one yet: time ties them to the action before them
     expect(requestsLine((await call('tap_screen', TAP)).text)).toBe(
       'requests: 0–2; GET /v1/status ×3',
     );
     const [, second] = tiesOf(at.device.serial).slice(-2);
-    at.probe.entries.push(poll(3), soon({ at: iso(from + 16_000) }), poll(4, { status: 500 }));
+    at.probe.entries.push(poll(3), soon({ at: iso(from + 7_000) }), poll(4, { status: 500 }));
     const tap = await call('tap_screen', TAP);
     expect(requestsLine(tap.text)).toBe('requests: 4');
     // one that failed is told all the same, as no action's
@@ -137,7 +137,7 @@ describe('the requests an action began, in its answer', () => {
     expect(timedOf(at.device.serial).at(-1)).toMatchObject({
       method: 'GET',
       place: 'api.test/v1/status',
-      everyMs: 5_000,
+      everyMs: 2_000,
       ids: [1, 2, 3, 5],
     });
     expect([5_100, 1_500, 30_000].map(everyOf)).toEqual(['every 5 s', 'every 1.5 s', 'every 30 s']);
@@ -153,7 +153,7 @@ describe('the requests an action began, in its answer', () => {
       if (!tapped) return [];
       since++;
       const cart = { method: 'GET', url: 'https://api.test/v1/cart' };
-      const start = tapped + 60_000;
+      const start = tapped + 1_000;
       return [
         since <= 3
           ? { ...cart, at: iso(start), inFlight: true, ms: 1 }
@@ -201,10 +201,10 @@ describe('the requests each action began, kept', () => {
     const page = readFileSync(join(dir, 'index.html'), 'utf8');
     expect(page).toContain('requests: 0 GET api.test/v1/cart 200, 1 POST api.test/v1/pay 500');
     expect(page).not.toContain('token=abc');
-    expect(page).not.toContain('on a timer');
+    expect(page).not.toContain('at regular intervals');
   });
 
-  it('says once above the steps of a report what the app asked on a timer, and under none', async () => {
+  it('says once above the steps of a report what came at regular intervals, and under none', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
     const dir = join(at.dir, 'artifacts', 'report');
@@ -219,7 +219,7 @@ describe('the requests each action began, kept', () => {
     await call('record_session', { kind: 'report', action: 'stop' });
     const page = readFileSync(join(dir, 'index.html'), 'utf8');
     expect(page).toContain(
-      'asked by the app on a timer, by no step: GET api.test/v1/status every 10 s, 3 requests',
+      'asked by the app at regular intervals, by no step: GET api.test/v1/status every 10 s, 3 requests',
     );
     expect(page).toContain('requests: 0 GET api.test/v1/cart 200<');
   });
@@ -243,10 +243,10 @@ describe('the requests each action began, kept', () => {
       const begun = (t: number, over: Partial<NetworkEntry> = {}) =>
         soon({ at: iso(t + 40), ...over });
       at.probe.entries = [
-        begun(one.began - 1_000),
-        begun(one.began + 1),
-        begun(two.began + 1, { method: 'POST' }),
-        begun(two.began + 2, { how: 'resent', again: 2 }),
+        begun(one.at - 1_000),
+        begun(one.at + 1),
+        begun(two.at + 1, { method: 'POST' }),
+        begun(two.at + 2, { how: 'resent', again: 2 }),
       ];
       await call('capture_network', { action: 'stop' });
       expect([one, two].map((t) => t.requests.map((r) => `${r.id} ${r.method}`))).toEqual([

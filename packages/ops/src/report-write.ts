@@ -152,21 +152,21 @@ const requestLine = (r: Named) =>
 function requestsOf(steps: Step[], ties: readonly Tie[]) {
   const spans = steps.map((st) => ({ began: st.began, at: Date.parse(st.at) }));
   const each = steps.map((): Named[] => []);
-  for (const t of ties) each[stepOfAction(spans, t.began)]?.push(...t.requests);
+  for (const t of ties) each[stepOfAction(spans, t.at)]?.push(...t.requests);
   return each;
 }
 
-/** What the app asked on a timer while the steps ran, said once: it is under no step, as none began it. */
+/** What came at regular intervals while the steps ran, said once: it is under no step, as none began it. */
 function timedNote(steps: Step[], timed: readonly Timed[], clean: Clean) {
   const [from, to] = [steps[0]?.began ?? 0, Date.parse(steps.at(-1)?.at ?? '')];
   const during = timed.filter((t) => t.last >= from && t.first <= to);
   if (during.length === 0) return [];
   const said = during.map(
     (t) =>
-      `${t.method} ${t.place} ${everyOf(t.everyMs)}, ${t.ids.length} ${t.ids.length === 1 ? 'request' : 'requests'}`,
+      `${[t.method, t.place, t.operation].filter(Boolean).join(' ')} ${everyOf(t.everyMs)}, ${t.ids.length} ${t.ids.length === 1 ? 'request' : 'requests'}`,
   );
   return [
-    `<p class="note">${esc(clean(`asked by the app on a timer, by no step: ${said.join('; ')}`))}</p>`,
+    `<p class="note">${esc(clean(`asked by the app at regular intervals, by no step: ${said.join('; ')}`))}</p>`,
   ];
 }
 

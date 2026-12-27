@@ -47,6 +47,24 @@ describe('when each request of the list began', () => {
   const times = (m: { entries?: unknown[]; found?: unknown[]; past?: unknown[] }) =>
     [m.entries, m.found, m.past].map((part) => (part as { at?: string }[] | undefined)?.[0]?.at);
 
+  it('tells four GraphQL operations sent to one address at regular intervals from one that repeats', () => {
+    const acts = actsBeside('apart');
+    const sent = (named: string[]) =>
+      named.map((operation, n) => ({
+        ...asked(n, 1_000 + n * 5_000, 'https://a.test/graphql'),
+        method: 'POST',
+        operation,
+      }));
+    const told = (named: string[]) => words(acts.beside({ since: T, entries: sent(named) }));
+    expect(told(['Cart', 'User', 'Offers', 'Orders'])).toEqual(['', '', '', '']);
+    expect(told(['Cart', 'Cart', 'Cart', 'Cart'])).toEqual([
+      '',
+      'every 5000',
+      'every 5000',
+      'every 5000',
+    ]);
+  });
+
   it('is told of one that ended too, whose capture says when it ended, and moves with no read', () => {
     const acts = actsBeside('emulator-1');
     const poll = { id: 0, url: 'https://a.test/feed' };

@@ -118,9 +118,10 @@ export async function failedSince(
   acted = true,
 ): Promise<string[]> {
   const { serial } = s.device;
+  const act = { at: began, ms: Date.now() - began };
   const c = captures.read(serial);
   // a capture read only at its stop, or one an action would wait on a read of, ties its requests by time there
-  if ((c?.via === 'trace' || c?.via === 'dart') && acted) actionBegan(serial, c.since, began);
+  if ((c?.via === 'trace' || c?.via === 'dart') && acted) actionBegan(serial, c.since, act);
   // the probe's alone: appdyno's proxy takes every app's requests, and another app's are no action's
   if (c?.via !== 'probe') return [];
   let entries: NetworkEntry[];
@@ -155,7 +156,7 @@ export async function failedSince(
   for (const e of ended) ids.add(e.id ?? 0);
   const line = (e: NetworkEntry) =>
     `${shortLine(e, clean)} (id ${e.id ?? 0}${startOf(e) < began ? ', before this action' : ''})`;
-  const mine = acted ? actionBegan(serial, c.since, began, entries) : [];
+  const mine = acted ? actionBegan(serial, c.since, act, entries) : [];
   const breaking = c.strict ? bad.filter(unexpected) : [];
   if (breaking.length > 0)
     throw new ToolError(

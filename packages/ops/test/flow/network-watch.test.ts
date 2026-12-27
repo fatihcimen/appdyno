@@ -5,9 +5,9 @@ import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf, flowsFor } from './harness.js';
 
-/** A request that ends a minute from now: after whatever action comes next began. */
+/** A request that ends in five seconds: after whatever action comes next began, and still in its time. */
 const later = (over: Partial<NetworkEntry> = {}): NetworkEntry => ({
-  at: new Date(Date.now() + 60_000).toISOString(),
+  at: new Date(Date.now() + 5_000).toISOString(),
   method: 'POST',
   url: 'https://api.test/v1/pay?card=4111',
   status: 500,

@@ -1,4 +1,5 @@
 import type { NetworkEntry } from '@appdyno/core';
+import { heardOperations, queryOperation } from './network-graphql.js';
 import { timersIn } from './network-timer.js';
 
 /**
@@ -17,14 +18,30 @@ export type Named = {
   inFlight?: true;
 };
 
-/** One action under a capture, by when it began on this Mac, and the requests it began, the first `MAX_NAMED`. */
-export type Tie = { since: number; began: number; requests: Named[] };
+/** Something done on a device while its requests are captured: when it began, and how long its call took. */
+export type Act = { at: number; ms: number };
 
-/** What the app asked on a timer under a capture, by no action: of where, how far apart, when first and last, and by which ids. */
+/** A request later than this after an action was over is told as none's: by then an app asks on its own. */
+const STILL_ITS_MS = 10_000;
+
+/** The newest of `acts`, the oldest first, that a request begun at `began` came after, in its time: by time alone. */
+export function actBefore<A extends Act>(acts: readonly A[], began: number) {
+  const act = acts.findLast((a) => a.at <= began);
+  return act && began <= act.at + act.ms + STILL_ITS_MS ? act : undefined;
+}
+
+/** One action under a capture, by its time on this Mac, and the requests it began, the first `MAX_NAMED`. */
+export type Tie = Act & { since: number; requests: Named[] };
+
+/**
+ * What came at regular intervals under a capture, by no action: of where, and by which GraphQL operation where one is
+ * known, how far apart, when first and last, and by which ids.
+ */
 export type Timed = {
   since: number;
   method: string;
   place: string;
+  operation?: string;
   everyMs: number;
   first: number;
   last: number;
@@ -40,7 +57,7 @@ const ties = new Map<string, Tie[]>();
 /** The capture whose requests are being tied, by when it began, and its requests tied so far, by id. */
 const tying = new Map<string, { since: number; tied: Map<number, Named> }>();
 
-/** What the app asks on a timer, by device, of every capture this process saw on it. */
+/** What comes at regular intervals, by device, of every capture this process saw on it. */
 const timed = new Map<string, Timed[]>();
 
 type Numbered = NetworkEntry & { id: number };
@@ -74,13 +91,23 @@ const named = (e: Numbered): Named => ({
   ...(e.inFlight && { inFlight: true }),
 });
 
-/** What the app asks on a timer among its requests, each address by its method; `began`: when each action began. */
-export const timersOf = (entries: Numbered[], began: number[]) =>
+/** The GraphQL operation a request is known to name. */
+export type Operation = (e: NetworkEntry) => string | undefined;
+
+/**
+ * What comes at regular intervals among an app's requests, each address by its method and the operation it names: four
+ * operations sent to one address, a few seconds apart, are no one request that repeats. `began`: when each action began.
+ */
+export const timersOf = (
+  entries: Numbered[],
+  began: number[],
+  operation: Operation = (e) => queryOperation(e.url),
+) =>
   timersIn(
     entries
       .map((e) => ({
         id: e.id,
-        key: `${e.method ?? 'GET'} ${placeOf(e.url)}`,
+        key: [e.method ?? 'GET', placeOf(e.url), operation(e) ?? ''].join(' '),
         at: startOf(e),
         ms: e.ms ?? 0,
         ok: !e.error && (e.status ?? 0) < 400,
@@ -89,24 +116,25 @@ export const timersOf = (entries: Numbered[], began: number[]) =>
     began,
   );
 
-/** The requests among `entries` on a timer, kept as the capture's: a few on one beat are seen to be only in time. */
+/** The requests among `entries` at regular intervals, kept as the capture's: a few are seen to be so only in time. */
 function onTimer(serial: string, since: number, entries: Numbered[], mine: Tie[]) {
   const timers = timersOf(
     entries,
-    mine.map((t) => t.began),
+    mine.map((t) => t.at),
+    heardOperations(serial, since),
   ).map(({ key, ...timer }) => {
-    const [method = '', place = ''] = key.split(' ', 2);
-    return { since, method, place, ...timer };
+    const [method = '', place = '', operation] = key.split(' ');
+    return { since, method, place, ...(operation && { operation }), ...timer };
   });
   timed.set(serial, [...(timed.get(serial) ?? []).filter((t) => t.since !== since), ...timers]);
   return new Set(timers.flatMap((t) => t.ids));
 }
 
 /**
- * Ties each of the app's requests no action holds yet to the newest action of the capture that began at or before it,
- * and names again the ones tied, as one in flight before has ended since: each request is one action's, the first that
- * took it, and one begun before the capture's first action is none's. One the app asks on a timer is no action's, and
- * is let go of where it was tied before its beat was seen. What it tied, by the action's place in `list`.
+ * Ties each of the app's requests no action holds yet to the action of the capture it came after (`actBefore`), and
+ * names again the ones tied, as one in flight before has ended since: each request is one action's, the first that took
+ * it, and one begun before the capture's first action, or long after any, is none's. One that comes at regular
+ * intervals is no action's, and is let go of where it was tied before that was seen. What it tied, by the action.
  */
 function tieUp(list: Tie[], serial: string, since: number, entries: NetworkEntry[]) {
   let now = tying.get(serial);
@@ -126,8 +154,7 @@ function tieUp(list: Tie[], serial: string, since: number, entries: NetworkEntry
       Object.assign(was, { status: undefined, failed: undefined, inFlight: undefined }, named(e));
       continue;
     }
-    const at = startOf(e);
-    const by = mine.findLast((t) => t.began <= at);
+    const by = actBefore(mine, startOf(e));
     if (!by) continue;
     const name = named(e);
     now.tied.set(e.id, name);
@@ -138,18 +165,18 @@ function tieUp(list: Tie[], serial: string, since: number, entries: NetworkEntry
 }
 
 /**
- * An action began under the capture that began at `since`: with `entries`, the capture as read once the action was
- * done, the requests it began, each the first time a read lists it. A capture read only at its stop, as an iPhone's
+ * An action was done under the capture that began at `since`: with `entries`, the capture as read once it was, the
+ * requests it began, each the first time a read lists it. A capture read only at its stop, as an iPhone's
  * trace, gives none here, and its requests are tied by `tieByTime`.
  */
 export function actionBegan(
   serial: string,
   since: number,
-  began: number,
+  { at, ms }: Act,
   entries: NetworkEntry[] = [],
 ) {
   const list = ties.get(serial) ?? [];
-  const tie: Tie = { since, began, requests: [] };
+  const tie: Tie = { since, at, ms, requests: [] };
   list.push(tie);
   ties.set(serial, list.slice(-MAX_TIES));
   return tieUp(list, serial, since, entries).get(tie) ?? [];
@@ -170,7 +197,7 @@ export function tieByTime(serial: string, since: number, entries: NetworkEntry[]
 export const stepOfAction = (steps: readonly { began?: number; at: number }[], began: number) =>
   steps.findLastIndex((s) => s.began !== undefined && s.began <= began && began <= s.at);
 
-/** What the app asked on a timer under each capture this process saw on the device. */
+/** What came at regular intervals under each capture this process saw on the device. */
 export const timedOf = (serial: string): readonly Timed[] => timed.get(serial) ?? [];
 
 /** A beat as it is said: whole seconds, but for a short one. */

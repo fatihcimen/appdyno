@@ -11,6 +11,8 @@ import {
 import { writeTimeline } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import { captures, readCapture } from '../network-capture.js';
+import { captureDetail } from '../network-detail.js';
+import { operations } from '../network-graphql.js';
 import { tieByTime, tiesOf, timedOf } from '../network-ties.js';
 import { redactLog } from '../policy.js';
 import { stepsIn } from '../report-state.js';
@@ -87,6 +89,8 @@ async function requestsOf(s: Session): Promise<Gathered['requests']> {
   if (!c) return { entries: [], why: NO_REQUESTS };
   const read = await readCapture(s, c).catch(() => undefined);
   if (!read) return { entries: [], why: `the capture by ${c.via} could not be read` };
+  // four GraphQL operations a few seconds apart are no one request that repeats: what each names is read first
+  await operations(s.device.serial, c, read.entries, captureDetail(s, c));
   tieByTime(s.device.serial, c.since, read.entries);
   const [ties, timed] = [tiesOf(s.device.serial), timedOf(s.device.serial)];
   const ofThis = (t: { since: number }) => t.since === c.since;

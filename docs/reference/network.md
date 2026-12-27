@@ -181,7 +181,7 @@ requests: 41–44; GET /v1/cart ×3
 network: POST api.example.com/v1/pay 500 (id 44, before this action)
 ```
 
-The second line shows an action that made the same request three times. The third is a failure of an earlier action that came late. A request the app repeats on a timer is no action's.
+The second line shows an action that made the same request three times. The third is a failure of an earlier action that came late. A request the app repeats at regular intervals is no action's, nor is one begun more than ten seconds after an action ended.
 
 `strict: true`, with `start`, `mock` or `throttle`, makes the action itself fail, `CHECK_FAILED`, when one of its requests got a 5xx or no answer, unless a rule made it so.
 

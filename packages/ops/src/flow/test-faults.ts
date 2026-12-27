@@ -109,7 +109,7 @@ export type FaultItem = {
 /**
  * The endpoints of a server's own answers among `entries`, in the order they were first called: none a rule made, no
  * picture. Each is under the step whose action began it, by `began` (a request's id to its action's start), or the
- * first step where none did, as the app the probe started called it before any. `id`: a request of it.
+ * first step where none did, as the app called it before any, long after one, or at regular intervals. `id`: a request of it.
  */
 export function endpointsOf(
   entries: readonly NetworkEntry[],
@@ -195,7 +195,7 @@ async function calledBy(
   const began = new Map(
     tiesOf(serial)
       .filter((t) => t.since === c.since)
-      .flatMap((t) => t.requests.map((r) => [r.id, t.began] as const)),
+      .flatMap((t) => t.requests.map((r) => [r.id, t.at] as const)),
   );
   const own = read.entries.filter((e) => (e.id ?? -1) > (after ?? -1));
   const all = endpointsOf(own, began, spans);

@@ -7,9 +7,11 @@ import { checkedIn, type HowMany } from './network-check.js';
 import type { Detail } from './network-detail.js';
 import { harAgain } from './network-har-again.js';
 import { diffLines } from './network-diff.js';
+import { operations } from './network-graphql.js';
 import { openHar } from './network-har-file.js';
 import { hasOf, searched } from './network-has.js';
 import { saveHar, savePath } from './network-save.js';
+import { placeOf } from './network-ties.js';
 import type { Session } from './session.js';
 import { fileTimingLine } from './network-whole.js';
 import { reply, ToolError } from './tool.js';
@@ -67,6 +69,22 @@ export const narrowed = async <R extends NetworkAnswer>(
   return searched(shown, detail, asked, hasOf(has, clean, true));
 };
 
+/** What a request came after, as a line: of those to its address alone, whose bodies may name what each asked for. */
+async function cameLine(
+  { device: { serial } }: Session,
+  now: Capture,
+  entries: NetworkEntry[],
+  one: NetworkEntry,
+  id: number,
+  detail: Detail,
+) {
+  const alike = entries.filter(
+    (e) => e.method === one.method && placeOf(e.url) === placeOf(one.url),
+  );
+  const operation = await operations(serial, now, alike, detail);
+  return afterLine({ serial, since: now.since }, alike, id, operation);
+}
+
 /** One request of a capture whole, or the parts of it asked for; with `save`, that request in a HAR too. */
 export async function readOne(
   s: Session,
@@ -93,7 +111,7 @@ export async function readOne(
   const saved = () => answers.exportHar(s, now, [one], { save, overwrite });
   // a socket's messages by their text, as many as asked
   if (!cutsIn(cuts)) {
-    const after = afterLine(s.device.serial, now.since, entries, id);
+    const after = await cameLine(s, now, entries, one, id, detail);
     return answers.whole(e, d, asked, { ...now, after }, await saved());
   }
   if (!now.bodies && (cuts.path !== undefined || cuts.shape))
