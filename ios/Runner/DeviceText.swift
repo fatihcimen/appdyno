@@ -92,16 +92,41 @@ extension Device {
         return true
     }
 
+    /// The field with the focus once one has it, looked for up to `seconds`.
+    private func awaitFocus(_ app: XCUIApplication, within seconds: Double,
+                            job: Job) -> (field: XCUIElement, snap: XCUIElementSnapshot)? {
+        let end = Date().addingTimeInterval(seconds)
+        var found = focusedField(app)
+        while found == nil, Date() < end, !job.over {
+            Thread.sleep(forTimeInterval: 0.08)
+            found = focusedField(app)
+        }
+        return found
+    }
+
+    /// Taps a text field there once more where the tap before gave nothing the focus and brought no keyboard, and says
+    /// so. iOS can cancel a tap: XCTest gives each a virtual screen of its own, which on a hosted Mac went before the
+    /// lift was handled, for the first tap of 2 runners in 5 runs, and the keys then went nowhere. Only a field is
+    /// tapped again, as another control might act on both.
+    private func tapFieldAgain(_ x: Double, _ y: Double, in app: XCUIApplication, job: Job) throws -> Bool {
+        let types: [XCUIElement.ElementType] = [.textField, .secureTextField, .searchField, .textView]
+        let there = firstIn(app) { types.contains($0.elementType) && self.drawn($0).contains(CGPoint(x: x, y: y)) }
+        guard case .some(.some) = there, !app.keyboards.firstMatch.exists else { return false }
+        NSLog("appdyno runner: the tap gave no field the focus: the field is tapped again")
+        try job.stillWaited(before: "the field was tapped again")
+        try tapField(x, y)
+        return true
+    }
+
     func setText(_ request: TextRequest, job: Job) throws -> [String: Any] {
         let text = request.text
         let start = Date()
         let app = front().0
         let tapped = try request.at.map { try tapUnfocused($0.x, $0.y, in: app, job: job) } ?? false
         let timeout = Double(request.focusTimeoutMs) / 1000
-        var found = focusedField(app)
-        while found == nil, Date().timeIntervalSince(start) < timeout, !job.over {
-            Thread.sleep(forTimeInterval: 0.08)
-            found = focusedField(app)
+        var found = awaitFocus(app, within: timeout, job: job)
+        if found == nil, tapped, let at = request.at, try tapFieldAgain(at.x, at.y, in: app, job: job) {
+            found = awaitFocus(app, within: timeout, job: job)
         }
         let focusMs = Int(Date().timeIntervalSince(start) * 1000)
         // a caller told TIMEOUT or CANCELLED may ask again: its text must not land after that

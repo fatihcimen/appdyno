@@ -189,3 +189,28 @@ struct FocusDropScreen: View {
         .padding()
     }
 }
+
+/// A field whose first touch never reaches it, as one that the system cancels: on a hosted Mac the virtual screen of an
+/// XCTest tap went before its lift was handled. Beside it a button that counts its presses.
+struct TouchLostScreen: View {
+    @State private var text = ""
+    @State private var lost = false
+    @State private var presses = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            TextField("Loses its first touch", text: $text)
+                .accessibilityIdentifier("lost_input")
+                .overlay {
+                    if !lost {
+                        Color.clear.contentShape(Rectangle()).onTapGesture { lost = true }.accessibilityHidden(true)
+                    }
+                }
+            Button("Press") { presses += 1 }.accessibilityIdentifier("press_button")
+            Text("Pressed \(presses)").accessibilityIdentifier("pressed")
+            Spacer()
+        }
+        .textFieldStyle(.roundedBorder)
+        .padding()
+    }
+}

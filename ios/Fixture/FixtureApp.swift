@@ -85,6 +85,7 @@ struct FixtureApp: App {
     private static let screens: [String: (String) -> AnyView] = [
         "form": { _ in AnyView(FormScreen()) },
         "focus_drop": { _ in AnyView(FocusDropScreen()) },
+        "touch_lost": { _ in AnyView(TouchLostScreen()) },
         "list": { _ in AnyView(ListScreen()) },
         "search": { _ in AnyView(SearchScreen()) },
         "list_heavy": { _ in AnyView(CostListScreen(drawMs: 40)) },
