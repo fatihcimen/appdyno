@@ -4,7 +4,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { amStartError, assertPkg, shq, type Adb } from './adb.js';
 import { launcherArg } from './launcher.js';
-import { EVENT, Jdwp } from './jdwp.js';
+import { DebuggerSilent, EVENT, Jdwp } from './jdwp.js';
 
 /** Android 14 brought `am start --suspend`: the app waits for its debugger, held at once, with no time to settle. */
 export const PROBE_SDK = 34;
@@ -204,9 +204,19 @@ const stopHeld = (adb: Adb, serial: string, app: string) =>
 
 /**
  * `app` started anew with the probe in it: stopped, started under its debugger with `extra` for `am start`, and the
- * probe loaded. The process it is in.
+ * probe loaded. The process it is in. Where the app's debugger falls silent on the way, once more: a new process has a
+ * new one.
  */
 export async function startProbed(adb: Adb, serial: string, p: Probed, extra: string[] = []) {
+  try {
+    return await startOnce(adb, serial, p, extra);
+  } catch (e) {
+    if (!(e instanceof DebuggerSilent)) throw e;
+    return startOnce(adb, serial, p, extra);
+  }
+}
+
+async function startOnce(adb: Adb, serial: string, p: Probed, extra: string[]) {
   const app = assertPkg(p.app);
   const activity = await launcherArg((c) => adb.exec(serial, c), app);
   let out: string;

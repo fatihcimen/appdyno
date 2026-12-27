@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android, a capture that starts the app with the network probe no longer waits for good where Android's debugger in the app stops answering, as it does now and then. The app stood held at its start and the call never ended. After 10 s without a word the app is started once more, and where that start meets the same, the answer says so and the app is stopped.
 - On Android, `type_text` with `submit` could lose its Enter in the first field typed into after an app opened: the keyboard, still coming up, kept the key, and the answer said `submitted` all the same. Enter now goes once the keyboard is up. It was seen most in React Native apps.
 - On a simulator, iOS could cancel a session's first touch where the Mac was busy: a tap did nothing, or a typed text went to no field and a flow's `type` step passed all the same. The first touch now leaves iOS half a second more to take it in, and typing taps a field again where the tap before gave it no focus.
 - A check by the `id` of a view with no words, as an Android layout or a picture, sees the view. With `check=absent`, in a flow and in `check_element`, it passed while the view was on the screen, and a wait for one never ended well. A touch and a scroll find such a view by its `id` too.

@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de uygulamayı ağ probe'uyla başlatan bir yakalama, Android'in uygulamadaki hata ayıklayıcısı yanıt vermeyi kestiğinde artık sonsuza dek beklemiyor; bu ara sıra oluyor. Uygulama açılışında askıda kalıyor, çağrı da hiç bitmiyordu. 10 s boyunca hiç yanıt gelmezse uygulama bir kez daha başlatılıyor; o da aynı durumla karşılaşırsa yanıt bunu söylüyor ve uygulama durduruluyor.
 - Android'de `submit` ile çağrılan `type_text`, uygulama açıldıktan sonra yazılan ilk alanda Enter'ı kaybedebiliyordu: henüz açılmakta olan klavye tuşu kendine alıyor, yanıt yine de `submitted` diyordu. Enter artık klavye açılınca gidiyor. En çok React Native uygulamalarında görüldü.
 - Bir simulator'da iOS, Mac meşgulken oturumun ilk dokunuşunu iptal edebiliyordu: dokunuş hiçbir şey yapmıyor ya da yazılan metin hiçbir alana gitmiyor, akışın `type` adımı yine de geçiyordu. İlk dokunuş artık iOS'a onu işlemesi için yarım saniye daha bırakıyor; yazarken de önceki dokunuş alana odak vermediyse alana yeniden dokunuluyor.
 - Metni olmayan bir görünümün `id` değeriyle yapılan denetim o görünümü görüyor; bir Android yerleşimi ya da bir resim gibi. Bir akışta ve `check_element` ile `check=absent`, görünüm ekrandayken de geçiyordu; öyle bir görünümü beklemek ise hep başarısız oluyordu. Bir dokunuş ve bir kaydırma da böyle bir görünümü `id` değeriyle buluyor.
