@@ -5,6 +5,7 @@ import {
   seekOn,
   cutContext,
   drawnIn,
+  holds,
   inPart,
   KEYBOARD_REF,
   nearest,
@@ -206,7 +207,8 @@ function aimedAt(e: ScreenElement, clean: Words['clean'], screen: Screen) {
     return { point, name: `${named(e)}${off ? ', which is not enabled' : ''}`, pkg };
   const note = {
     own: ` by its own ${other.role} ${named(other)}`,
-    clear: ` at ${point.x},${point.y}, clear of ${named(other)} at its middle`,
+    // a tab bar takes a touch beside its tabs too: the one named may not stand at the middle
+    clear: ` at ${point.x},${point.y}, ${holds(other.rect, e) ? `clear of ${named(other)} at its middle` : `above the bar of ${named(other)}`}`,
     covered: `, whose middle is ${named(other)}'s, which may take the touch`,
   }[why];
   return { point, name: `${named(e)}${note}`, pkg };

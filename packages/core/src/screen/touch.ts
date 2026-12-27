@@ -136,8 +136,9 @@ const ASIDE = [0.25, 0.75, 0.1, 0.9];
 /**
  * Where a touch on an element goes. `own`: on its own switch, `other`, where the row's middle is its label, as is a
  * cell's that holds one switch. `clear`: at a point clear of `other`, a smaller control of other words at its middle,
- * which would take the touch (a mini player's Pause). `covered`: at its middle still, and `other` may take the touch:
- * no point of it is clear of such controls, or `other` is drawn over it there, as a search bar over a row under it.
+ * which would take the touch (a mini player's Pause), or above a tab bar over its middle, `other` the nearest tab.
+ * `covered`: at its middle still, and `other` may take the touch: no point of it is clear of such controls, or `other` is
+ * drawn over it there, as a search bar over a row under it.
  */
 export type TouchPoint<E extends Touchable = ScreenElement> = {
   point: Point;
@@ -203,9 +204,10 @@ const sameBox = (a: Rect, b: Rect) =>
 /**
  * What a read's tree tells of two of its elements: whether the first is drawn `later`, so over the other, at a point,
  * undefined where it does not tell; and the boxes of the two views their paths from the root part at, none where one
- * holds the other.
+ * holds the other. `bar`: the tab bar over a screen that holds `e` at a point, and which elements are the bar's.
  */
 export type Drawn<E> = {
+  bar?: (e: E, p: Point) => { rect: Rect; holds: (c: E) => boolean } | undefined;
   later: (c: E, e: E, p: Point) => boolean | undefined;
   sides: (c: E, e: E) => [Rect, Rect] | undefined;
 };
@@ -307,13 +309,41 @@ function webPoint<E extends Touchable>(
 }
 
 /**
+ * Where a touch on `e` goes where its point `at` is under the tab bar at the screen's end: as on the part of it above the
+ * bar, clear of the tab nearest its middle. The bar took it there, and beside its tabs as well, with nothing done.
+ * iOS 26's bar floats, and lets a touch beside it by to what is behind: the part above is right for both.
+ */
+function abovePoint<E extends Touchable>(
+  e: E,
+  list: E[],
+  at: Point,
+  drawn: Drawn<E>,
+): TouchPoint<E> | undefined {
+  const bar = drawn.bar?.(e, at);
+  const height = (bar?.rect.y ?? 0) - e.rect.y;
+  if (!bar || height < STRIP) return undefined;
+  const part = { ...e, rect: { ...e.rect, height }, y: Math.round(e.rect.y + height / 2) };
+  const there = touchPoint(
+    part,
+    list.map((c) => (c === e ? part : c)),
+    { ...drawn, bar: undefined },
+  );
+  if (there.why === 'own' || there.why === 'covered') return there;
+  const far = (c: E) => Math.hypot(c.x - e.x, c.y - e.y);
+  const [other] = list.filter((c) => takesTouch(c) && bar.holds(c)).sort((a, b) => far(a) - far(b));
+  return { point: there.point, why: 'clear', ...(other && { other }) };
+}
+
+/**
  * Where a touch on `e`, one of `list`, goes: a point of its own where its middle is another control's, else `landing`,
  * with what is drawn over it there. The point does not move for that: a touch that lands today lands there still.
  */
 export function touchPoint<E extends Touchable>(e: E, list: E[], drawn?: Drawn<E>): TouchPoint<E> {
   const own = ownPoint(e, list);
+  const point = own?.point ?? landing(e, list);
+  const above = drawn && abovePoint(e, list, point, drawn);
+  if (above) return above;
   if (own) return own;
-  const point = landing(e, list);
   const inPage = drawn && webPoint(e, list, point, drawn.sides);
   if (inPage) return inPage;
   const over = drawnOver(e, list, point, drawn?.later);

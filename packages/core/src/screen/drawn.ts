@@ -1,6 +1,7 @@
 import type { Point } from '@appdyno/protocol';
 import { must } from '../must.js';
 import type { Rect, UiElement } from './elements.js';
+import { bare } from './model.js';
 import type { Drawn } from './touch.js';
 
 /** `p` is in `r`, or on its edge. */
@@ -30,6 +31,20 @@ function scrolledOut(elements: UiElement[], i: number, p: Point): boolean {
   return false;
 }
 
+/** The tab bars that end where their window does, by index: an iPad's may stand at its top, one that hides goes past it. */
+function tabBars(elements: UiElement[]) {
+  const windowOf = (i: number): Rect | undefined => {
+    const { parent, rect } = must(elements[i], `element ${i}`);
+    return parent === undefined ? rect : windowOf(parent);
+  };
+  return elements.flatMap(({ type, visible, rect }, i) => {
+    if (bare(type) !== 'tabbar' || visible === false || !rect) return [];
+    const { y = 0, height = 0 } = windowOf(i) ?? {};
+    const atEnd = rect.y < y + height && rect.y + rect.height >= y + height;
+    return atEnd && rect.y > y + height / 2 ? [{ i, rect }] : [];
+  });
+}
+
 /**
  * What the whole tree of a read tells of two listed elements, by their refs, for a touch on one to mind the other: what
  * its list has scrolled out at the point of the touch is not over it there.
@@ -47,7 +62,19 @@ export function drawnIn(elements: UiElement[]): Drawn<{ ref: string }> {
     const [a, b] = [layer(o), layer(i)];
     return a === undefined || b === undefined || a === b ? undefined : a > b;
   };
+  const bars = tabBars(elements);
   return {
+    bar: (e, p) => {
+      const i = at.get(e.ref);
+      // the view of the screens a bar changes between comes before the bar's, and a panel laid over both after it
+      const bar = bars.find((b) => {
+        const [own, its] = (i !== undefined && holds(b.rect, p) && part(i, b.i)) || [];
+        return own !== undefined && its !== undefined && own < its;
+      });
+      const held = (c: number | undefined): boolean =>
+        c !== undefined && (c === bar?.i || held(elements[c]?.parent));
+      return bar && { rect: bar.rect, holds: (c) => held(at.get(c.ref)) };
+    },
     later: (c, e, p) => {
       const [o, i] = [at.get(c.ref), at.get(e.ref)];
       if (o === undefined || i === undefined) return undefined;

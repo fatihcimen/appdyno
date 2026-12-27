@@ -122,8 +122,9 @@ export type DeviceRefusal = Error & { code: ErrorCode; hint?: string };
 /**
  * Where a touch on an element goes. `why` says where that is not its middle. `own`: on its own switch, `other`, as a
  * switch row's middle is its label. `clear`: clear of `other`, a smaller control of other words at its middle, which
- * would take the touch. `covered`: at its middle still, as no point of it is clear or as `other` is drawn over it there,
- * as a tab bar over a row scrolled under it, and `other` may take the touch.
+ * would take the touch, or above an iPhone's tab bar that stands over its middle, `other` the nearest tab. `covered`: at
+ * its middle still, as no point of it is clear or as `other` is drawn over it there, as a search bar over a row scrolled
+ * under it, and `other` may take the touch.
  */
 export type Aimed = {
   element: ScreenElement;
