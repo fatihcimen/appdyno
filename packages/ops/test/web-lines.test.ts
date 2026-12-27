@@ -19,13 +19,18 @@ const sessionWith = (pages: () => Promise<unknown>) =>
   }) as unknown as Session;
 
 /** A page of rows 20 apart scrolled down by `scrolled`, its script run as the page would run it. */
-const scrolledPage = (rows: string[], scrolled: number, height = 700) => {
-  const cells = rows.map((innerText, i) => ({
-    tagName: 'TD',
+const scrolledPage = (
+  rows: (string | { text: string; tag?: string; attributes: Record<string, string> })[],
+  scrolled: number,
+  height = 700,
+) => {
+  const cells = rows.map((row, i) => ({
+    tagName: (typeof row === 'string' ? undefined : row.tag) ?? 'TD',
     children: [],
-    innerText,
-    hasAttribute: () => false,
-    getAttribute: () => null,
+    innerText: typeof row === 'string' ? row : row.text,
+    hasAttribute: (name: string) => typeof row !== 'string' && name in row.attributes,
+    getAttribute: (name: string) =>
+      (typeof row === 'string' ? undefined : row.attributes[name]) ?? null,
     getBoundingClientRect: () => {
       const top = i * 20 - scrolled;
       return { left: 10, top, width: 100, height: 20, right: 110, bottom: top + 20 };
@@ -198,6 +203,44 @@ describe("a screen's web lines", () => {
     expect(await webLines(s, { ...screen, list } as unknown as Screen, (t) => t)).toBe(
       ['not in the accessibility tree:', 'web td "26" 60,130', 'web td "7" 60,170'].join('\n'),
     );
+  });
+
+  it("say what a table's cell shows, not the name it is read out by, which a button goes by", async () => {
+    const named = (text: string, label: string, tag?: string) => ({
+      text,
+      attributes: { 'aria-label': label },
+      ...(tag && { tag }),
+    });
+    const s = scrolledPage([named('17', 'Played'), named('×', 'Close', 'BUTTON')], 0);
+    const list = [{ ref: '@a', label: 'Played', rect: { x: 10, y: 100, width: 100, height: 20 } }];
+    expect(await webLines(s, { ...screen, list } as unknown as Screen, (t) => t)).toBe(
+      ['not in the accessibility tree:', 'web td "17" 60,110', 'web button "Close" 60,130'].join(
+        '\n',
+      ),
+    );
+  });
+
+  it('leave out a text the list cuts short, and what holds it with others the list says', async () => {
+    const [one, two] = [
+      'The defending champion plays the winner of the evening match, at a quarter past ten',
+      'The afternoon session begins with the two youngest players of the whole tournament',
+    ];
+    const list = [one, two].map((whole, i) => ({
+      ref: `@${i}`,
+      label: `${whole.slice(0, 59)}…`,
+      whole,
+      rect: { x: 10, y: 100 + 20 * i, width: 100, height: 20 },
+    }));
+    const both = { text: `${one}\n\n${two}`, tag: 'UL', attributes: { role: 'list' } };
+    const lines = (page: typeof both) =>
+      webLines(
+        scrolledPage([one, two, page], 0),
+        { ...screen, list } as unknown as Screen,
+        (t) => t,
+      );
+    expect(await lines(both)).toBeUndefined();
+    const short = { ...both, text: 'The afternoon session begins\n\nNew here' };
+    expect(await lines(short)).toContain('web list "The afternoon session begins');
   });
 
   it('add what the page holds and the tree does not, whether the page gives it an id or not', async () => {
