@@ -215,7 +215,7 @@ static void checkTabs(MVNetworkPane *pane, NSMenu *bar) {
     [NSApp sendAction:item.action to:item.target from:item];
     [went addObject:[NSString stringWithFormat:@"%@%lu %@ %d", item.keyEquivalent, item.keyEquivalentModifierMask >> 17, card.tab, [pane validateMenuItem:item]]];
   }
-  MVCheck(@"keys: ⇧⌘] and ⇧⌘[ show the card's next tab and the one before, and are grey with no request chosen", none && [went isEqual:@[@"]9 networkRequest 1", @"[9 networkResponse 1"]], [went componentsJoinedByString:@" | "]);
+  MVCheck(@"keys: ⇧⌘] and ⇧⌘[ show the card's next tab and the one before, and are grey with no request chosen", none && [went isEqual:@[@"]9 networkHeaders 1", @"[9 networkResponse 1"]], [went componentsJoinedByString:@" | "]);
 }
 
 /// A row's menu: what a person does most first, in groups, a symbol at the head of each and at no other.

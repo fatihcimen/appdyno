@@ -87,6 +87,7 @@ NSString *MVNetworkBodyNone(NSDictionary *parts, NSDictionary *entry, BOOL answe
   if (end == MVNetworkEndUnreached) return MVWord(@"It never reached a server.");
   if (end == MVNetworkEndNothing) return MVWord(@"Nothing came back before it ended.");
   if (end == MVNetworkEndByRule) return MVWord(@"A rule ended it, and nothing came back.");
+  if (answer && [entry[@"inFlight"] boolValue]) return MVWord(@"No response yet");
   return MVWord(answer ? @"Nothing came back in its body." : @"It sent no body.");
 }
 

@@ -148,6 +148,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 - (void)tabChosen:(NSString *)name {
   if ([_entry[@"kind"] isKindOfClass:NSString.class]) _socketTab = name;
   else _tab = name;
+  _opens = NO;
   [self fill];
   if ([name isEqual:kMessages]) [self seek];
 }
@@ -212,6 +213,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 
 - (void)peekChanges {
   if (!self.tabs) return;
+  _opens = NO;
   _tabs.chosen = kChanges;
   [self fill];
 }
@@ -224,6 +226,10 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
 
 - (NSString *)tab {
   return _tabs.chosen;
+}
+
+- (NSString *)lastTab {
+  return _tab;
 }
 
 - (void)setTab:(NSString *)tab {
@@ -243,16 +249,18 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   _entry = entry;
   // a socket or a stream has what it said, its headers and its time, and no body of its own to read
   BOOL socket = [entry[@"kind"] isKindOfClass:NSString.class];
-  NSArray<NSString *> *tabs = socket ? @[kMessages, kHeaders, kTiming, kChanges] : @[kAnswer, kSent, kHeaders, kTiming, kChanges];
+  NSArray<NSString *> *tabs = socket ? @[kMessages, kHeaders, kTiming, kChanges] : @[kSent, kAnswer, kHeaders, kTiming, kChanges];
   [_tabs offer:tabs];
   if (!same) {
     _parts = nil;
     [self.messages forget];
-    // the tab a person was at; or, where the list was searched, the one that has what was found, till they choose one
-    NSString *found = self.foundTab, *stays = socket ? _socketTab : _tab;
-    _tabs.chosen = found && [tabs containsObject:found] ? found : stays;
+    // where the list was searched, the tab that has what was found, till a person chooses one
+    NSString *found = self.foundTab;
+    _opens = !found || ![tabs containsObject:found];
+    if (!_opens) _tabs.chosen = found;
   }
   _reading = reading && !_parts;
+  [self openTab];
   [self fill];
 }
 
@@ -285,6 +293,7 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     for (NSString *own in later ? @[@"ms", @"messages", @"bytes"] : @[]) entry[own] = _entry[own] ?: entry[own];
     _entry = entry;
   }
+  [self openTab];
   [self fill];
 }
 

@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
   MVCardTabs *_tabs;
   /// The tab a person chose last, which the next request opens on; a socket or a stream has its own.
   NSString *_tab, *_socketTab;
+  /// No tab was chosen for the request shown yet, by a person or by what there is of it to read.
+  BOOL _opens;
   /// Each tab's page, by its name, made as it first shows: one keeps its place while another is read.
   NSMutableDictionary<NSString *, NSView<MVCardPage> *> *_pages;
   NSStackView *_rows, *_all;
@@ -38,6 +40,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)fill;
 /// The head of the card, and how many of what each tab holds.
 - (void)fillHead;
+@end
+
+@interface MVNetworkDetailView (Opens)
+/// The tab the request opens on, till one is chosen for it.
+- (void)openTab;
 @end
 
 /// What the card asks of its editors.

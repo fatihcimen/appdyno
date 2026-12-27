@@ -86,7 +86,7 @@ static void checkWhich(MVNetworkPane *pane, MVNetworkDetailView *card) {
   [pane show:@{@"op": @"network", @"detail": parts(some()[3], nil)}];
   MVNetworkChooseTab(card, @"networkResponse");
   NSString *own = card.shown;
-  MVCheck(@"tabs: a request opens on what came back, then on the tab last read, never with an earlier request's answer", [first isEqual:@"networkResponse"] && [has isEqual:@[@"networkResponse", @"networkRequest", @"networkHeaders", @"networkTiming", @"networkChanges"]] && [stays isEqual:@"networkHeaders"] && [waits isEqual:MVWord(@"Reading")] && [late isEqual:waits] && [own isEqual:@"of: 4"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@ | %@", first, stays, waits, late, own]);
+  MVCheck(@"tabs: a request opens on what came back, then on the tab last read, never with an earlier request's answer", [first isEqual:@"networkResponse"] && [has isEqual:@[@"networkRequest", @"networkResponse", @"networkHeaders", @"networkTiming", @"networkChanges"]] && [stays isEqual:@"networkHeaders"] && [waits isEqual:MVWord(@"Reading")] && [late isEqual:waits] && [own isEqual:@"of: 4"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@ | %@", first, stays, waits, late, own]);
   MVNetworkChooseTab(card, @"networkTiming");
   choose(pane, @"3");
   NSArray *socket = tabs.offered;
@@ -179,7 +179,7 @@ static void checkRow(MVNetworkPane *pane, MVNetworkDetailView *card) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     MVCardTabs *tabs = [MVCardTabs new];
-    [tabs offer:@[@"networkResponse", @"networkRequest", @"networkHeaders", @"networkTiming", @"networkChanges"]];
+    [tabs offer:@[@"networkRequest", @"networkResponse", @"networkHeaders", @"networkTiming", @"networkChanges"]];
     [tabs setCount:@"23" of:@"networkHeaders"];
     [tabs setCount:@"14" of:@"networkChanges"];
     tabs.chosen = @"networkTiming";
@@ -202,8 +202,8 @@ static void checkRow(MVNetworkPane *pane, MVNetworkDetailView *card) {
   MVCheck(@"tabs: in a narrow card the last ones go into a menu at the row's end, never the one that shows, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
   [card stepTab:1];
   NSString *next = card.tab;
-  [card stepTab:-2];
-  MVCheck(@"tabs: the next and the one before go round", [next isEqual:@"networkRequest"] && [card.tab isEqual:@"networkChanges"], [NSString stringWithFormat:@"%@ %@", next, card.tab]);
+  [card stepTab:-3];
+  MVCheck(@"tabs: the next and the one before go round", [next isEqual:@"networkHeaders"] && [card.tab isEqual:@"networkChanges"], [NSString stringWithFormat:@"%@ %@", next, card.tab]);
 }
 
 /// One opened while it waits for its answer is asked for once more when the list says it ended, and not again; what a

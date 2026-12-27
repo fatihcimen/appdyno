@@ -178,8 +178,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     open = [[MVNetworkRequestWindow alloc] initWithPane:self key:key entry:first];
     _windows[key] = open;
     [self dress:open.card];
-    // on the tab it was read at beside the list
-    if (_detailView.tab.length) open.card.tab = _detailView.tab;
+    // on the tab it was read at beside the list, and another on the one a person was at
+    NSString *tab = [key isEqual:_list.selected.key] ? _detailView.tab : _detailView.lastTab;
+    if (tab.length) open.card.tab = tab;
     [self setOut:open.card key:key entry:open.entry];
     [open.card showEntry:open.entry reading:_keeps];
     if (_keeps) [self askWhole:key];

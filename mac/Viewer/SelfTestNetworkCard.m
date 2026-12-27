@@ -176,6 +176,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVCheckNetworkFields(window, pane, parts);
   MVCheckNetworkHead();
   MVCheckNetworkTabs();
+  MVCheckNetworkOpens();
   MVCheckNetworkChanges();
   MVCheckNetworkViews(window, pane, parts);
 }

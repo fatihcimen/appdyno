@@ -130,9 +130,12 @@ static void checkNext(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSString *asked = asks(sent);
   NSInteger rows = MVNetworkComparedRows(pane);
   choose(pane, @"3");
+  // it opens on a tab with something to read, and says why there as a person goes to this one
+  NSString *opens = card.tab;
+  MVNetworkChooseTab(card, @"networkChanges");
   [pane show:told(orders(), 0, 1, 2)];
   NSString *none = MVWord(@"No earlier request like it. Choose two in the list to compare them.");
-  MVCheck(@"changes: a request chosen after is asked for as its tab shows, and never shows what was said of another", [asked isEqual:@"2<1"] && rows == 0 && [card.shown isEqual:none], [NSString stringWithFormat:@"%@, %ld rows, %@", asked, (long)rows, card.shown]);
+  MVCheck(@"changes: a request chosen after is asked for as its tab shows, and never shows what was said of another", [asked isEqual:@"2<1"] && rows == 0 && [opens isEqual:@"networkResponse"] && [card.shown isEqual:none], [NSString stringWithFormat:@"%@, %ld rows, %@, %@", asked, (long)rows, opens, card.shown]);
   // the parent has the parts of one of the two no more
   choose(pane, @"4");
   NSString *kept = @"Their headers and bodies were not kept, so they cannot be compared. Start a capture with them kept.";

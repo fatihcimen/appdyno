@@ -216,6 +216,8 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 @property(nonatomic, copy, nullable) void (^onWritten)(void);
 /// The tab that shows, by its page's name; set, the one the next request opens on. And the next tab, or the one before.
 @property(nonatomic, copy) NSString *tab;
+/// The one a person chose last, which may have nothing of the request that shows.
+@property(nonatomic, readonly) NSString *lastTab;
 - (void)stepTab:(NSInteger)places;
 /// The request beside an earlier one, told whom it can be compared with before it is shown; and what differs of two.
 @property(nonatomic, readonly) MVCardChanges *changes;
