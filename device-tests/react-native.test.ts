@@ -234,7 +234,7 @@ for (const s of SUITES)
         const r = ok(await t.call('inspect_app', { action: 'rn_reload', metro }));
         // which way it went: Metro's own route, or the runtime's where Metro has none
         console.log(r.text);
-        expect(r.text).toMatch(/^reloaded (through Metro|\S+)$/);
+        expect(r.text).toMatch(/^reloaded (every app connected to the Metro at \S+|\S+)$/);
         ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 15_000 }));
       }, 60_000);
 

@@ -67,6 +67,6 @@ A launch waits for the first content of the app, so the flow needs no pause whil
 
 ## Limits
 
-- The Metro tools (`rn_targets`, `rn_logs`, `rn_reload`, `rn_dev_menu`) were tried against a stand-in for Metro. No run against a real app is recorded yet.
+- The Metro tools (`rn_targets`, `rn_logs`, `rn_reload`, `rn_dev_menu`) were run against a debug build of React Native 0.89.1 on an Android emulator and an iOS simulator, not on a phone.
 - The component tree and JavaScript profiles are not built. `read_screen` with `views` gives the native views.
 - `hitSlop` widens the touch and not the frame, so an accessibility check still measures the smaller box. Set `minWidth` and `minHeight`.
