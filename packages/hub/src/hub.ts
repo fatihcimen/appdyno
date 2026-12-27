@@ -124,17 +124,23 @@ export const hubArgs = (o: Pick<HubRun, 'focus' | 'behind' | 'appearance'>) => [
   ...(o.appearance ? ['--appearance', o.appearance] : []),
 ];
 
+/**
+ * The same, with the pictures it shows: the tile the Dock gives the window, which has none of its own where no app's
+ * bundle holds the viewer, and the dragon of the first launch's welcome. The viewer's sources carry both.
+ */
+export const windowArgs = (o: Parameters<typeof hubArgs>[0]) => [
+  ...hubArgs(o),
+  '--tile',
+  nativeFile('viewer', 'tile.png'),
+  '--welcome',
+  nativeFile('viewer', 'welcome.mov'),
+];
+
 /** How the hub's window is made: by the caller, or a viewer of its own. */
 async function windowMaker(o: HubRun) {
   if (o.viewer) return o.viewer;
   const binary = await viewerBinary();
-  return () =>
-    new ViewerProcess(binary, [
-      ...hubArgs(o),
-      // the dragon of the first launch's welcome, which the viewer's sources carry
-      '--welcome',
-      nativeFile('viewer', 'welcome.mov'),
-    ]);
+  return () => new ViewerProcess(binary, windowArgs(o));
 }
 
 /**

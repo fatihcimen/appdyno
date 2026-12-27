@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { DEFAULT_POLICY, noticesOn, otherAppsOn, ServerContext } from '@appdyno/ops';
-import { hubArgs, runHub } from '../src/hub.js';
+import { hubArgs, runHub, windowArgs } from '../src/hub.js';
 import { SETTINGS_SAY, settingsAsked, windowSettings } from '../src/settings.js';
 
 // a token is kept in a Mac's login Keychain alone, whose commands the fake speaks
@@ -217,6 +217,16 @@ describe("Settings' switch for notices", () => {
     expect(hubArgs({ focus: false })).toContain('--other-apps-off');
     await ask({ op: 'hub', action: 'otherApps', on: true });
     expect([otherAppsOn(), hubArgs({ focus: false })]).toEqual([true, ['--hub']]);
+  });
+
+  it('is what its window starts with, beside the tile the Dock shows and its welcome', () => {
+    const args = windowArgs({ focus: true });
+    expect(args.slice(0, 2)).toEqual(['--hub', '--focus']);
+    for (const name of ['--tile', '--welcome']) {
+      const file = args[args.indexOf(name) + 1];
+      expect(args).toContain(name);
+      expect(existsSync(String(file)), `${name} ${String(file)}`).toBe(true);
+    }
   });
 
   it("is answered on the hub's window, as an ask of its Settings", async () => {
