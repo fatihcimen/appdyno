@@ -82,6 +82,45 @@ describe("a screen's web lines", () => {
     );
   });
 
+  it('stand where they are drawn on a page scrolled down, whose passed parts lie flat at its top edge', async () => {
+    const el = (text: string, y: number) => ({ tag: 'a', text, x: 10, y, w: 100, h: 20 });
+    const passed = Array.from({ length: 8 }, (_, i) => `Passed ${i}`);
+    const dom = {
+      title: '',
+      url: '',
+      width: 400,
+      elements: [
+        ...passed.map((text, i) => el(text, -170 - 10 * i)),
+        el('Shown', 200),
+        el('Only the page has it', 300),
+      ],
+    };
+    const s = {
+      appId: 'com.example',
+      device: {
+        web: {
+          pages: () => Promise.resolve([{ visible: true }]),
+          evaluate: () => Promise.resolve(dom),
+        },
+      },
+    } as unknown as Session;
+    const inPage = (text: string, y: number, height: number) => ({
+      type: 'TextView',
+      text,
+      parent: 0,
+      rect: { x: 10, y, width: 100, height },
+    });
+    const elements = [
+      ...screen.elements,
+      ...passed.map((text) => inPage(text, 100, 0)),
+      inPage('Shown', 300, 20),
+    ];
+    const on = { elements, list: [{ ref: '@a', label: 'Shown' }] } as unknown as Screen;
+    expect(await webLines(s, on, (t) => t)).toBe(
+      'not in the accessibility tree:\nweb a "Only the page has it" 60,410',
+    );
+  });
+
   it('add what the page holds and the tree does not, whether the page gives it an id or not', async () => {
     const dom = {
       title: '',
