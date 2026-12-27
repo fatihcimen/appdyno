@@ -92,13 +92,14 @@ class Asked extends FakeDevice {
   constructor(
     private readonly pageMs: number,
     private readonly home = native,
+    private readonly before = empty,
   ) {
     super();
   }
   override current(): Tree {
     if (!this.opened) return this.home;
     this.askedAt ??= Date.now();
-    return Date.now() - this.askedAt < this.pageMs ? empty : page;
+    return Date.now() - this.askedAt < this.pageMs ? this.before : page;
   }
   override async act(action: ActParams, opts: Parameters<FakeDevice['act']>[1] = {}) {
     if (action.kind === 'tap') this.opened = true;
@@ -110,8 +111,8 @@ class Asked extends FakeDevice {
 }
 
 describe('an Android web view that gives its page only once it is asked, after an action that read nothing', () => {
-  const opened = async (pageMs: number) => {
-    const { call } = await connect(new Asked(pageMs));
+  const opened = async (pageMs: number, before?: Tree) => {
+    const { call } = await connect(new Asked(pageMs, native, before));
     await call('read_screen');
     await call('tap_screen', { selector: { text: 'Open article' }, read: 'none' });
     vi.advanceTimersByTime(5_000);
@@ -141,6 +142,21 @@ describe('an Android web view that gives its page only once it is asked, after a
       await call('tap_screen', { selector: { text: 'Open article' }, read: 'none' });
       vi.advanceTimersByTime(5_000);
       expect((await call('read_screen')).text).toContain('First article');
+    }),
+  );
+
+  it(
+    'is waited for where the app did not give the web view itself yet, only what holds it',
+    fakeTimed(async () => {
+      // a news app on a phone, 3 of 17 first reads: a frame over the page's place that said it held one, and gave none
+      const frame = [{ c: 'android.widget.FrameLayout', b: box(0, 200, 1080, 2300) }];
+      const r = await (await opened(900, wireTree(frame, { truncated: true })))('read_screen');
+      expect(r.text).toContain('First article');
+      // an empty frame of a read with nothing left out is what the app shows
+      const began = Date.now();
+      const whole = await (await opened(60_000, wireTree(frame)))('read_screen');
+      expect(whole.text).not.toContain(LOADING);
+      expect(Date.now() - began).toBeLessThan(6_000);
     }),
   );
 

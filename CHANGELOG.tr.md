@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de ilk okuma, uygulamanın web view'ını henüz vermediği bir web sayfasını bekliyor: bir telefonun haber sayfasında 17 okumanın 3'ü, sayfa ekrandayken yalnızca uygulamanın çubuğunu listeledi.
 - Sola ya da sağa kaydırma, dar bir Android telefonda galerinin sayfasını çeviriyor: süre verilmediğinde 300 yerine 200 ms sürüyor. 720 px genişliğindeki bir telefonda 10 kaydırmanın 4'ü çeviriyordu, şimdi 10'u da çeviriyor. Yukarı ve aşağı eskisi gibi.
 - iOS'ta, üst çubuktaki bir düğmeye dokunuş, o çubuğun arkasına kaydırılmış bir satır için artık "may take the touch" demiyor. iOS böyle bir satırın kutusunu, listesinin dışına kaymış ve parmağın ulaşamadığı parçasıyla birlikte veriyor.
 - iPhone'da, bir sayfa açan bir dokunuşun ya da gönderilen bir metnin yanıtı artık geride bırakılan sayfayı da taşımıyor. Sistemin gezinme çubuğunu gizleyen bir uygulamada, geçişin sürdüğü yarım saniye boyunca iki sayfa da ağaçta duruyor ve orada hiçbir şey kıpırdamıyor: böyle 12 dokunuşun 11'i, bırakılan sayfanın satırlarını 128 pt yana kaymış ve tıklanabilir olarak yeni sayfanınkilerin üstünde listeledi. Yanıt artık geçişin bitmesini bekliyor.

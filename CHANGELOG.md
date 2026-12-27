@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On Android a first read waits for a web page whose web view the app has not given yet: 3 of 17 on a phone's news page listed only the app's bar, with the page on the screen.
 - A swipe left or right turns the page of a gallery on a narrow Android phone: it takes 200 ms where no time is given, for 300. On one 720 px wide 4 of 10 turned it, and now 10 of 10 do. Up and down are as they were.
 - On iOS, a tap on a button in a header no longer says that a row "may take the touch" where that row is scrolled up behind the header. iOS gives such a row its whole box, also the part its list has scrolled out, where a finger does not reach it.
 - On an iPhone, the answer to a tap or a submitted text that opens a page no longer holds the page that was left too. In an app that hides the system's navigation bar both pages stand in the tree for the half second the push takes, and nothing moves there: 11 of 12 such taps listed the rows of the page left as clickable, 128 pt aside, over the new page's own. The answer now waits for the push to end.

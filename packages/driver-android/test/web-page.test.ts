@@ -46,6 +46,20 @@ describe("a web view's page to come", () => {
     expect(pageToCome(page([]), page([]))).toBe(false);
   });
 
+  it('is one where what holds it over half the screen gave nothing of what it said it holds', () => {
+    const frame = (b: WireNode['b'], held: Partial<WireNode>[] = []) =>
+      wireTree([{ c: 'android.widget.FrameLayout', b }, ...held]).nodes;
+    const large = frame([0, 200, 1080, 2300]);
+    expect(pageToCome(native, large, true)).toBe(true);
+    // nothing was left out, a small one, one that holds something, one that does not show
+    expect(pageToCome(native, large)).toBe(false);
+    expect(pageToCome(native, frame([0, 200, 1080, 600]), true)).toBe(false);
+    const text = { p: 1, t: 'Home', b: [0, 200, 1080, 300] as WireNode['b'] };
+    expect(pageToCome(native, frame([0, 200, 1080, 2300], [text]), true)).toBe(false);
+    const hidden = wireTree([{ ...web(), c: 'android.widget.FrameLayout', f: 0 }]).nodes;
+    expect(pageToCome(native, hidden, true)).toBe(false);
+  });
+
   it('is not one whose page a view drawn over it covers: what the page holds is still in the tree', () => {
     // a read leaves out what a panel covers; the page is no emptier for it
     const covered = wireTree([

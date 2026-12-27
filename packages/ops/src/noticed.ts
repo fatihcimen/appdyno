@@ -153,6 +153,12 @@ export async function firstContent(s: Session, now: { screen: Screen; settled: b
 /** The app whose empty web view was last waited for in vain, as a game's that draws its own page. */
 const inVain = new WeakMap<Session, string | undefined>();
 
+/** Whether a screen's web page has yet to come, against `prior`; a read a limit cut short says how much it left out. */
+const toCome =
+  (s: Session, prior: Tree['nodes']) =>
+  ({ tree }: Screen) =>
+    !!s.device.platformScreen.pageToCome?.(prior, tree.nodes, tree.truncated && !tree.left);
+
 /**
  * A web view a link or a launch brought up whose page has yet to come (the platform's `pageToCome`, against `prior`,
  * the screen before the change): watched for until the time `end`, and settled again once it came.
@@ -163,7 +169,7 @@ async function pageCame(
   first: { screen: Screen; settled: boolean },
   end: number,
 ) {
-  const coming = (x: Screen) => !!s.device.platformScreen.pageToCome?.(prior, x.tree.nodes);
+  const coming = toCome(s, prior);
   if (!coming(first.screen)) return first;
   const page = await s.until((x) => !coming(x), Math.max(0, end - Date.now()));
   if (!page.met) {
@@ -184,7 +190,7 @@ const READ_PAGE_MS = 3_000;
  * is not waited for again; one that only a touch's own look found empty is, as nothing had waited for it.
  */
 export async function pageRead(s: Session): Promise<{ screen: Screen; loading: boolean }> {
-  const empty = (x: Screen) => !!s.device.platformScreen.pageToCome?.([], x.tree.nodes);
+  const empty = toCome(s, []);
   const before = s.latest?.screen;
   const known = !!before && empty(before) && inVain.has(s) && inVain.get(s) === before.foreground;
   const first = { screen: await s.read(), settled: true };
