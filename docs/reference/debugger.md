@@ -94,11 +94,11 @@ What ends the app lets it go first: `manage_app` `stop`, `install`, `uninstall` 
 
 ## What it works on
 
-| device        | stacks                                                                      | breakpoints, values, steps            |
-| ------------- | --------------------------------------------------------------------------- | ------------------------------------- |
-| iOS simulator | yes, with the app running                                                   | yes                                   |
-| iPhone        | an app signed for development, stopped for seconds (not yet run on a phone) | the same app (not yet run on a phone) |
-| Android       | a debuggable app: Kotlin and Java, no native code (not yet run on a device) | no. Use Android Studio                |
+| device        | stacks                                                                        | breakpoints, values, steps |
+| ------------- | ----------------------------------------------------------------------------- | -------------------------- |
+| iOS simulator | yes, with the app running                                                     | yes                        |
+| iPhone        | an app signed for development, stopped for seconds                            | the same app               |
+| Android       | a debuggable app: Kotlin and Java, no native code (run on an emulator so far) | no. Use Android Studio     |
 
 - Names and lines come from a debug build. For a release build on this Mac, its dSYM is enough. Where there are none, the answer says for which library.
 - The first breakpoint takes 4 to 6 seconds, and up to 17 on a busy Mac, as LLDB reads the app's symbols. What follows takes under 3.

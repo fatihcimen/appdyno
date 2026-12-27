@@ -93,7 +93,7 @@ export const tr: HomeWords = {
       {
         ask: 'Bu toplam neden yanlış?',
         answer:
-          'iOS simulator’ında uygulamayı kodunuzdaki satırda durdurur, oradaki değişkenleri okur ve uygulamayı sürdürür. Android’de henüz breakpoint yok, yalnızca her thread’in ne yaptığını söyler.',
+          'iOS simulator’ında ya da geliştirme build’i kurulu bir iPhone’da uygulamayı kodunuzdaki satırda durdurur, oradaki değişkenleri okur ve uygulamayı sürdürür. Android’de henüz breakpoint yok, yalnızca her thread’in ne yaptığını söyler.',
         tools: ['debug_app'],
         link: ['Hata ayıklayıcı', '/docs/reference/debugger/'],
       },
