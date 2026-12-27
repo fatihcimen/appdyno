@@ -688,8 +688,14 @@ describe.skipIf(!serial)('android agent on a device', () => {
     await letGo();
     const was = await lock();
     try {
-      // the home screen stands upright, and the system writes that over the rotation the session puts back
-      for (const front of ['input keyevent HOME', `am start -W -n ${APP}/.MainActivity`]) {
+      const app = `am start -W -n ${APP}/.MainActivity`;
+      for (const [front, over] of [
+        // the home screen stands upright, and the system writes that over the rotation the session puts back
+        ['input keyevent HOME', ''],
+        [app, ''],
+        // as SystemUI writes on a busy device, some time after the session's turn upright and over what it put back
+        [app, 'settings put system user_rotation 0'],
+      ] as const) {
         await d.shell(front);
         await put('1');
         // a person's turn, which no host writes down, and a session's, which writes down what it found and puts that back
@@ -698,8 +704,9 @@ describe.skipIf(!serial)('android agent on a device', () => {
         expect(found).toBe('auto-rotate 0, rotation 1');
         await d.setOrientation(0, true);
         await d.settings.set('orientation', found);
+        if (over) await d.shell(over);
         await letGo();
-        expect(await lock(), front).toBe('1');
+        expect(await lock(), `${front} ${over}`).toBe('1');
       }
       // one the session has not put back yet stands: that session does it
       await d.setOrientation(1);
@@ -709,7 +716,7 @@ describe.skipIf(!serial)('android agent on a device', () => {
     } finally {
       await put(was);
     }
-  }, 90_000);
+  }, 120_000);
 
   it("reaches the form's Send button in landscape by scrolling, where a small screen leaves it out", async () => {
     await open('FORM');

@@ -38,6 +38,12 @@ fun sh(vararg cmd: String): String {
 
 /** The shell text that puts settings back (pure, unit tested). */
 object SettingsScript {
+    /**
+     * Where a host says what it put back of a turn, `<user_rotation> <accelerometer_rotation>`, on the device and in the
+     * same command: it may have no connection to the agent then, and the agent may end before it asks. As rotation.ts.
+     */
+    const val PUT_BACK = "debug.appdyno.turn_back"
+
     /** A key that had no value (a device that never set it) is deleted, anything not a number is left alone. */
     fun restore(namespace: String, old: List<Pair<String, String>>) = old.joinToString("; ") { (k, v) ->
         when {
@@ -89,14 +95,24 @@ object SettingsScript {
         ).joinToString("; ")
     }
 
-    /**
-     * A turn undone only where the screen stands as `found`: as the host that turned it after found it, and leaves it once
-     * it put its own turn back. One of that host's that still stands is left to it.
-     */
+    /** A turn undone only once the host that turned the screen after it put back what it `found`: one that stands is left to it. */
     fun undoTurnOver(found: List<Pair<String, String>>, old: List<Pair<String, String>>): String {
-        val stands = standsAs(found) ?: return "true"
-        return "if $stands; then ${undoTurn(old)}; fi"
+        val back = putBack(found) ?: return "true"
+        return "if $back; then ${undoTurn(old)}; fi"
     }
+
+    /**
+     * True in a shell where a host put back what it `found`, which it says itself: SystemUI writes a rotation of 0 some
+     * time after a locked screen came upright, and over a put made meanwhile it reads as that host's own upright turn.
+     * One of a version that does not say it is told by how the screen stands.
+     */
+    fun putBack(found: List<Pair<String, String>>): String? {
+        val stands = standsAs(found) ?: return null
+        return "{ [ \"\$(getprop $PUT_BACK)\" = \"${said(found)}\" ] || { $stands; }; }"
+    }
+
+    /** `found` as a host says it at [PUT_BACK]. */
+    fun said(found: List<Pair<String, String>>) = found.joinToString(" ") { (_, v) -> v }
 
     /**
      * True in a shell where the screen stands as `found`. Under the home screen, which stands upright, the system writes

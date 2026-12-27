@@ -24,6 +24,13 @@ const KEYS = [
 const SAID =
   /^auto-rotate (\d+|null), rotation (\d+|null)(?: \(now (\d+) and (\d+) for an inner screen\))?$/;
 
+/**
+ * Where a put back says itself, the rotation before the lock. The agent undoes a person's turn in a window once the
+ * session that turned the screen after it put its own back, which the settings alone do not tell where the system wrote
+ * over them. On the device and in the same command, as a host that puts back may have no agent. The agent's `PUT_BACK`.
+ */
+const PUT_BACK = 'debug.appdyno.turn_back';
+
 /** A value as `get` says one, taken apart. */
 function parted(value: string): { screen: Pair; inner?: Pair } | undefined {
   const [, lock, turn, innerLock, innerTurn] = SAID.exec(value) ?? [];
@@ -63,7 +70,8 @@ export class AndroidRotation {
         : []),
     ].join('; ');
     // the user rotation first: the lock's return turns the screen by the sensor, or to it
-    const puts = `${put('user_rotation', screen.turn)}; ${locks}`;
+    const said = `setprop ${PUT_BACK} '${screen.turn} ${screen.lock}'`;
+    const puts = `${put('user_rotation', screen.turn)}; ${locks}; ${said}`;
     await (screen.lock === '0' ? putUnderHome(this.sh, puts) : this.sh(puts));
     // the system answers a turn a moment after it, over what was put meanwhile: a Xiaomi with a lock of its own, and
     // SystemUI with a rotation of 0, once a locked screen came to stand upright. Asked again until it holds

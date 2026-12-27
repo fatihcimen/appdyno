@@ -11,6 +11,7 @@ describe('the rotation a phone keeps once more, for the inner screen of a foldin
           .map((one) => {
             const [, verb, key = '', v = ''] =
               /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(one) ?? [];
+            if (!verb) return '';
             if (verb === 'get') return held[key] ?? 'null';
             held[key] = verb === 'put' ? v : 'null';
             return '';
@@ -91,6 +92,20 @@ describe('a locked rotation put back just after a turn upright', () => {
         user_rotation: '1',
       });
     }
+  });
+
+  it('says what it put back, for an agent that reads the device after the system wrote over it', async () => {
+    const said: string[] = [];
+    const rotation = new AndroidRotation((command) => {
+      said.push(...command.split('; ').filter((one) => one.startsWith('setprop')));
+      return Promise.resolve(command.includes('settings get') ? '0\n1\nnull\nnull' : '');
+    });
+    await rotation.set('auto-rotate 0, rotation 1');
+    await rotation.set('auto-rotate 0, rotation null');
+    expect(said.slice(0, 2)).toEqual([
+      "setprop debug.appdyno.turn_back '1 0'",
+      "setprop debug.appdyno.turn_back 'null 0'",
+    ]);
   });
 
   it('is put once where nothing is written over it', async () => {

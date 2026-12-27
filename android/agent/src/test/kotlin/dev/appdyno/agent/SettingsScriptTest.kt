@@ -45,7 +45,7 @@ class SettingsScriptTest {
     ): List<String> {
         val fakes = """
             front='$front'
-            getprop() { echo $sdk; }
+            getprop() { if [ "${'$'}1" = ${SettingsScript.PUT_BACK} ]; then echo "${'$'}back"; else echo $sdk; fi; }
             dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 ${'$'}front t13068}"; }
             cmd() { echo priority=0; echo com.oem.home/.Launcher; }
             settings() { if [ "${'$'}1" = get ]; then case "${'$'}3" in user_rotation) echo "${'$'}{turn:-${'$'}stands}";; *) echo ${'$'}stands;; esac; else echo "settings ${'$'}*" >&3; fi; }
@@ -104,6 +104,21 @@ class SettingsScriptTest {
         assertEquals(emptyList<String>(), ran("turn=0; stands=0; $back", "com.oem.home/.Launcher", sdk = 33))
         // a lock that is not as that host found it is no turn put back
         assertEquals(emptyList<String>(), ran("turn=0; stands=1; $back", "com.oem.home/.Launcher"))
+    }
+
+    @Test
+    fun aTurnAHostSaidItPutBackIsUndoneThoughTheSystemWroteOverIt() {
+        // just after a turn upright SystemUI writes a rotation of 0 over the 1 the host put back, in an app too
+        val found = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        val back = SettingsScript.undoTurnOver(found, listOf("user_rotation" to "0", "accelerometer_rotation" to "1"))
+        val on = "settings put system accelerometer_rotation 1"
+        val undone = listOf("settings put system user_rotation 0", on, on, on, on)
+        val app = "dev.appdyno.fixture/.ListActivity"
+        assertEquals(undone, ran("turn=0; stands=0; back='1 0'; $back", app))
+        assertEquals(undone, ran("turn=0; stands=0; back='1 0'; $back", app, sdk = 33))
+        // one that said nothing has its turn standing, and so has one that put back another turn than it found first
+        assertEquals(emptyList<String>(), ran("turn=0; stands=0; back=; $back", app))
+        assertEquals(emptyList<String>(), ran("turn=0; stands=0; back='0 0'; $back", app))
     }
 
     @Test

@@ -26,10 +26,12 @@ class Turns {
         this.kept = kept
         val first = before
         if (kept) {
-            if (first == null || hostFound != null) return
+            if (first == null || (hostFound != null && !saidBack())) return
             // what the turn before it found is not that host's to know: it goes back once the host put its own back
             val found = rotation()
             hostFound = found
+            // what was put back before this turn is not this turn put back
+            sh("setprop", SettingsScript.PUT_BACK, "")
             watch(SettingsScript.undoTurnOver(ROTATION.zip(found), ROTATION.zip(first)))
         } else if (first == null || hostFound != null) {
             val was = first ?: rotation()
@@ -69,9 +71,12 @@ class Turns {
 
     /** The host that turned the screen last has put back what it found. */
     private fun hostPutBack(): Boolean {
-        val stands = hostFound?.let { SettingsScript.standsAs(ROTATION.zip(it)) } ?: return false
-        return sh("sh", "-c", "if $stands; then echo back; fi").trim() == "back"
+        val back = hostFound?.let { SettingsScript.putBack(ROTATION.zip(it)) } ?: return false
+        return sh("sh", "-c", "if $back; then echo back; fi").trim() == "back"
     }
+
+    /** That host has said so: its next turn is one of its own, over what stands then. */
+    private fun saidBack() = hostFound?.let { SettingsScript.said(ROTATION.zip(it)) } == sh("getprop", SettingsScript.PUT_BACK).trim()
 
     private companion object {
         /** A turn of the screen, the user rotation before the lock, which turns the screen to it. */

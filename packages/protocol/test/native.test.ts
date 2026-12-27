@@ -297,3 +297,17 @@ describe('a turn put back under the home screen, by the agent and by the host', 
     expect(said(host, /KEEPS_FROM = (\d+)/g)).toEqual(ofAgent);
   });
 });
+
+describe('a turn a host put back, which the agent hears of from the device', () => {
+  it('is said and read by one name, the rotation before the lock', () => {
+    const agent = read(`${AGENT}/HeldSettings.kt`);
+    const host = read('packages/driver-android/src/rotation.ts');
+    const [name] = read$(host, /PUT_BACK = '([\w.]+)'/g);
+    expect(read$(agent, /PUT_BACK = "([\w.]+)"/g)).toEqual([name]);
+    // a value of its own shape would never be the one the agent wrote down
+    expect(host).toContain("setprop ${PUT_BACK} '${screen.turn} ${screen.lock}'");
+    expect(read$(read(`${AGENT}/Turns.kt`), /ROTATION = listOf\((.*)\)/g)).toEqual([
+      '"user_rotation", "accelerometer_rotation"',
+    ]);
+  });
+});

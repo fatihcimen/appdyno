@@ -52,6 +52,7 @@ class Phone {
       this[at] = verb === 'put' ? v : 'null';
       return '';
     }
+    if (command.startsWith('setprop ')) return '';
     if (command.startsWith('getprop ro.build.version.sdk')) return String(this.sdk);
     if (command.startsWith('dumpsys window displays'))
       return `  mFocusedApp=ActivityRecord{202050692 u0 ${this.front} t13068}`;

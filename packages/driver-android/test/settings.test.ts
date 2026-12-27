@@ -648,6 +648,7 @@ describe('the rotation lock', () => {
     const one = (command: string) => {
       const [, verb, key = '', v = ''] =
         /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(command) ?? [];
+      if (!verb) return '';
       if (verb === 'get') return held[key] ?? 'null';
       held[key] = verb === 'put' ? v : 'null';
       return '';
@@ -686,6 +687,7 @@ describe('the rotation lock on a phone that locks at a user rotation', () => {
       const out = command.split('; ').map((one) => {
         const [, verb, key = '', v = ''] =
           /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(one) ?? [];
+        if (!verb) return '';
         if (verb === 'get') return held[key] ?? 'null';
         held[key] = verb === 'put' ? v : 'null';
         return '';
@@ -709,6 +711,7 @@ describe('the rotation lock back to the sensor', () => {
       const out = command.split('; ').map((one) => {
         const [, verb, key = '', v = ''] =
           /^settings (get|put|delete) system (\w+) ?(\S*)/.exec(one) ?? [];
+        if (!verb) return '';
         if (verb === 'get') return held[key] ?? 'null';
         puts.push(one);
         // as an emulator on API 36 did: the sensor's return writes the rotation the screen shows, over ours
@@ -755,6 +758,7 @@ describe("the whole device's languages", () => {
         let tags = 'en-US';
         const one = (command: string) => {
           const [, verb, key = ''] = /^settings (get|delete) system (\w+)/.exec(command) ?? [];
+          if (!verb) return '';
           if (verb === 'get') return held[key] ?? 'null';
           if (verb === 'delete') held[key] = 'null';
           return '';
