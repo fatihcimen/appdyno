@@ -94,12 +94,23 @@ object EnterKey {
     /** The longest Enter waits for a keyboard: none comes to a device with a hardware one, or to a field that asks for none. */
     const val KEYBOARD_MS = 800L
 
+    /** How long the screen must be still after the text: an app that is told of the text late has taken it in by then. */
+    const val QUIET_MS = 300L
+
+    /** The longest Enter waits for a still screen: one with a banner that moves by itself is never still. */
+    const val STILL_MS = 1_200L
+
     /**
-     * Pressed once the keyboard is up. A key goes to the keyboard app before the app under test, and one still coming up,
-     * as for the first field after an app's start, kept it: the text was typed and never submitted, and said to be.
+     * Pressed once the keyboard is up and the screen is still. A key goes to the keyboard app before the app under test,
+     * and one still coming up, as for the first field after an app's start, kept it: the text was typed and never
+     * submitted, and said to be. And a shop's search field told its own code of the text a moment later: Enter pressed
+     * at once found nothing to search for, 11 of 14 times in three shops' apps, and none once their screen was still.
+     * `movedAt`: when the screen last changed, by the clock of `now`.
      */
-    fun press(keyboardUp: () -> Boolean, cancelled: () -> Boolean, now: () -> Long, sleep: (Long) -> Unit, press: () -> Unit) {
-        FocusWait.until(now() + KEYBOARD_MS, cancelled, now, sleep) { if (keyboardUp()) true else null }
+    fun press(keyboardUp: () -> Boolean, movedAt: () -> Long, cancelled: () -> Boolean, now: () -> Long, sleep: (Long) -> Unit, press: () -> Unit) {
+        val typedAt = now()
+        FocusWait.until(typedAt + KEYBOARD_MS, cancelled, now, sleep) { if (keyboardUp()) true else null }
+        FocusWait.until(typedAt + STILL_MS, cancelled, now, sleep) { if (now() - maxOf(typedAt, movedAt()) >= QUIET_MS) true else null }
         press()
     }
 }
@@ -298,7 +309,7 @@ class TextInput(private val automation: Automation, private val input: Input, pr
     }
 
     /** Presses Enter in the field just typed into (EnterKey). */
-    fun enter(cancelled: () -> Boolean) = EnterKey.press(::keyboardShown, cancelled, SystemClock::uptimeMillis, Thread::sleep) {
+    fun enter(cancelled: () -> Boolean) = EnterKey.press(::keyboardShown, { automation.lastEventAt }, cancelled, SystemClock::uptimeMillis, Thread::sleep) {
         input.key(android.view.KeyEvent.KEYCODE_ENTER)
     }
 
