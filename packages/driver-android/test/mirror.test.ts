@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import type { AndroidAgentLauncher } from '../src/agent.js';
 import { AndroidMirror } from '../src/mirror.js';
+import { LIGHT } from '../src/wake.js';
 
 const SERIAL = 'phone-1';
 
@@ -246,7 +247,7 @@ describe('an Android mirror', () => {
     expect(calls[0]?.[1]).toMatchObject({ text: 'ş', focusTimeoutMs: 0 });
   });
 
-  it('turns the screen on by the key that does nothing to a lit one', async () => {
+  it('turns a dark screen on, and starts the timeout of a lit one again', async () => {
     const exec = vi.fn(() => Promise.resolve(''));
     const mirror = new AndroidMirror(
       { exec } as unknown as Adb,
@@ -254,7 +255,8 @@ describe('an Android mirror', () => {
       {} as AndroidAgentLauncher,
     );
     await mirror.wake();
-    expect(exec).toHaveBeenCalledWith(SERIAL, 'input keyevent KEYCODE_WAKEUP');
+    expect(exec).toHaveBeenCalledWith(SERIAL, LIGHT);
+    expect(LIGHT).toMatch(/\*=Awake\*\) input keyevent 0;; \*\) input keyevent KEYCODE_WAKEUP;;/);
   });
 
   it('asks for a keyframe', async () => {

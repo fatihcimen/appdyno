@@ -9,8 +9,19 @@ const WAKE_STEADY_MS = 600;
 type Shell = (command: string) => Promise<string>;
 
 /**
+ * A key no app has a use for. Android counts it as a person's, so a lit screen's timeout starts again with it, as with
+ * neither KEYCODE_WAKEUP, a read nor an app's start: a phone whose 60 s had 2 s left went dark in a measure or a watch.
+ */
+const STAY_LIT = 'input keyevent 0';
+const WAKE = 'input keyevent KEYCODE_WAKEUP';
+
+/** A dark screen lit, or a lit one's timeout started again, in one round trip. */
+export const LIGHT = `case "$(dumpsys power 2>/dev/null | grep -m1 'mWakefulness=')" in *=Awake*) ${STAY_LIT};; *) ${WAKE};; esac`;
+
+/**
  * A screen that went dark or locked comes back: wake it, dismiss a keyguard without a credential, and
- * swipe it up when dismissing did not work. Says what it did; a locked device with a PIN stays locked.
+ * swipe it up when dismissing did not work. One lit already stays so for the whole of its timeout. Says what it did; a
+ * locked device with a PIN stays locked.
  */
 export async function wakeScreen(
   shell: Shell,
@@ -27,7 +38,7 @@ export async function wakeScreen(
   let woke = false;
   let unlocked = false;
   if (!s.awake) {
-    await shell('input keyevent KEYCODE_WAKEUP');
+    await shell(WAKE);
     await sleep(400);
     woke = true;
     s = await state();
@@ -45,7 +56,7 @@ export async function wakeScreen(
       s = await state();
     }
     unlocked = !s.locked;
-  }
+  } else if (!woke) await shell(STAY_LIT);
   if (woke || unlocked) await focusSteady(shell);
   return { woke, unlocked, locked: s.locked };
 }
