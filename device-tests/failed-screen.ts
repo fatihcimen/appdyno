@@ -13,8 +13,9 @@ const out = process.env.APPDYNO_SMOKE_OUT;
 const udid = process.env.APPDYNO_IOS_UDID;
 const serial = process.env.APPDYNO_ANDROID_SERIAL;
 const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+// `transport:Recap`: the virtual screen of each touch XCTest makes, with which a touch still down goes too
 const SYSTEM =
-  'process == "SpringBoard" OR subsystem BEGINSWITH "com.apple.launchservices" OR eventMessage CONTAINS[c] "appdyno"';
+  'process == "SpringBoard" OR subsystem BEGINSWITH "com.apple.launchservices" OR eventMessage CONTAINS[c] "appdyno" OR (process == "backboardd" AND eventMessage CONTAINS "transport:Recap")';
 
 /** The screen, and what else tells why, of the one device the run has. */
 function keep(named: string) {

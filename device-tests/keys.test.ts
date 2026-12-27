@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SimulatorMirror } from '../packages/driver-apple/src/mirror-sim.js';
 import { macSyncsPasteboard } from '../packages/driver-apple/src/sim-clipboard.js';
@@ -30,6 +32,30 @@ const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const FIELD = 'name_input';
 // a keyboard's left shift, as a person holds it for @
 const SHIFT = 0xe1;
+
+/** How long each virtual touch screen XCTest made on a simulator since `from` was there (ms), by the simulator's log. */
+async function touchScreens(udid: string, from: number) {
+  const start = new Date(from - new Date().getTimezoneOffset() * 60_000).toISOString();
+  const { stdout } = await promisify(execFile)(
+    'xcrun',
+    [
+      ...['simctl', 'spawn', udid, 'log', 'show', '--style', 'compact'],
+      ...['--start', start.slice(0, 19).replace('T', ' ')],
+      ...['--predicate', 'process == "backboardd" AND eventMessage BEGINSWITH "Service "'],
+    ],
+    { maxBuffer: 1 << 26 },
+  );
+  const line =
+    /^\S+ (\S+) .*Service (added|removed): .* id:(\S+) primaryUsagePage:0xd primaryUsage:0x4 transport:Recap/gm;
+  const seen = [...stdout.matchAll(line)].map(([, at = '', what, id]) => ({
+    at: Date.parse(`1970-01-01T${at}Z`),
+    what,
+    id,
+  }));
+  return seen
+    .filter((x) => x.what === 'added')
+    .map((x) => (seen.find((y) => y.what === 'removed' && y.id === x.id)?.at ?? NaN) - x.at);
+}
 
 /** `synced`: whether a copy there would reach this Mac's clipboard, a person's, as a simulator's or an emulator's may. */
 function keysOf(get: () => Call, synced = () => Promise.resolve(false)) {
@@ -249,6 +275,30 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
     const field = { id: 'lost_input' };
     ok(await o.call('type_text', { selector: field, text: 'Ayşe' }));
     ok(await o.call('check_element', { selector: field, check: 'text', equals: 'Ayşe' }));
+  });
+  it("keeps the virtual screen of a runner's first touch, which presses once", async () => {
+    // XCTest takes a touch's screen away about 100 ms after its lift: on a hosted Mac it went before the lift was
+    // handled, and the system cancelled the touch, each time the first of a runner
+    vi.stubEnv('APPDYNO_SIM_DIRECT', 'off');
+    const first = opsOn(simulatorProvider(), SIMULATOR, APP);
+    try {
+      const d = (await first.ctx.session()).device as IosDevice;
+      await d.stopAgent();
+      const env = { APPDYNO_FIXTURE_SCREEN: 'touch_lost' };
+      ok(await first.call('launch_app', { restart: true, env }));
+      const from = Date.now();
+      for (let i = 0; i < 2; i++)
+        ok(await first.call('tap_screen', { selector: { id: 'press_button' } }));
+      const pressed = { selector: { id: 'pressed' }, check: 'text', equals: 'Pressed 2' };
+      ok(await first.call('check_element', pressed));
+      const [one = 0, two = 0] = await touchScreens(SIMULATOR, from);
+      console.log(`the first touch's screen ${String(one)} ms, the next one's ${String(two)} ms`);
+      expect(one).toBeGreaterThan(550);
+      expect(two).toBeLessThan(550);
+    } finally {
+      vi.stubEnv('APPDYNO_SIM_DIRECT', undefined);
+      await endSession(first.ctx);
+    }
   });
   it("types a window's keys as the Mac reads them, where the simulator's keyboard was left in Turkish", async () => {
     ok(await o.call('open_link', { url: 'appdyno-fixture://open/form' }));

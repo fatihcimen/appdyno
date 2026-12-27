@@ -161,3 +161,13 @@ public func gestureTimeline(_ fingers: [[GesturePoint]]) throws -> (fingers: [[G
     // as long as a tap's touch at least; the last sample keeps a moment of its own
     return (timed, max(0.05, last + 0.01))
 }
+
+/**
+ * When a touch lifts, in seconds from its start: once, and for a runner's first on a simulator once more 0.45 s later.
+ * XCTest makes each touch on a virtual screen of its own and takes it away about 100 ms after the last lift. On a
+ * hosted Mac it went before the lift was handled, twice, each time a runner's first touch, and the system cancelled
+ * the touch. A second lift does nothing to the app, and the screen stays the longer for it.
+ */
+public func touchLifts(at: Double, first: Bool) -> [Double] {
+    first ? [at, at + 0.45] : [at]
+}

@@ -108,7 +108,7 @@
 
 ### Düzeltilenler
 
-- iOS'ta bir alana yazarken, ilk dokunuş kaybolduysa alana yeniden dokunuluyor. iOS, meşgul bir Mac'te bir dokunuşu iptal edebiliyor: metin hiçbir alana gitmiyor, akışın `type` adımı yine de geçiyordu.
+- Bir simulator'da iOS, Mac meşgulken oturumun ilk dokunuşunu iptal edebiliyordu: dokunuş hiçbir şey yapmıyor ya da yazılan metin hiçbir alana gitmiyor, akışın `type` adımı yine de geçiyordu. İlk dokunuş artık iOS'a onu işlemesi için yarım saniye daha bırakıyor; yazarken de önceki dokunuş alana odak vermediyse alana yeniden dokunuluyor.
 - Metni olmayan bir görünümün `id` değeriyle yapılan denetim o görünümü görüyor; bir Android yerleşimi ya da bir resim gibi. Bir akışta ve `check_element` ile `check=absent`, görünüm ekrandayken de geçiyordu; öyle bir görünümü beklemek ise hep başarısız oluyordu. Bir dokunuş ve bir kaydırma da böyle bir görünümü `id` değeriyle buluyor.
 - Bir Android telefonda yeni açılan bir ekran, uygulamasının görünmez tuttuğu öğeler olmadan okunuyor; saydam bırakılmış bir çekmece gibi. Yeni ekranın tam bir ekran genişliği yandan kayarak geldiği telefonlarda, bir Xiaomi'de olduğu gibi, ilk okuma bu öğeleri görünüyormuş gibi sayıyor ve birinin olmadığını arayan bir denetim kalıyordu.
 - Bir Android telefonun ekranı; bir ölçüm, bir izleme ya da canlı bir görüntü başladığında zaman aşımı süresinin tamamı boyunca açık kalıyor. Zaten açık olan bir ekran birkaç saniye sonra kararabiliyordu: bir açılışın ilk karesi olmuyor ya da izleme ekranın kapalı olduğunu söylüyordu. Bir izleme, az önce uyandırdığı ekranı da kısa bir süre bekliyor; hemen reddedebiliyordu.
