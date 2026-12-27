@@ -143,7 +143,9 @@ static void checkUnder(void) {
 /// The window at its size as it opens and at its least; and what its title says.
 static void checkWindow(MVNetworkPane *pane) {
   NSSize opens = pane.home.contentView.frame.size, least = pane.home.contentMinSize;
-  MVCheck(@"toolbar: the window opens at 1180 x 760 and is made as small as 760 x 480", NSEqualSizes(opens, NSMakeSize(1180, 760)) && NSEqualSizes(least, NSMakeSize(760, 480)), [NSString stringWithFormat:@"%@, %@", NSStringFromSize(opens), NSStringFromSize(least)]);
+  // a screen without the width, or without the height for it and its toolbar, has what there was before the sidebar
+  NSSize room = NSScreen.mainScreen.visibleFrame.size, wants = NSMakeSize(room.width < 1280 ? 1180 : 1280, room.height < 852 ? 760 : 800);
+  MVCheck(@"toolbar: the window opens at 1280 x 800 where the screen has it, and is made as small as 760 x 480", NSEqualSizes(opens, wants) && NSEqualSizes(least, NSMakeSize(760, 480)), [NSString stringWithFormat:@"%@, %@", NSStringFromSize(opens), NSStringFromSize(least)]);
   [pane show:running(@{})];
   NSString *unnamed = [NSString stringWithFormat:@"%@ / %@", pane.home.title, pane.home.subtitle];
   [pane show:running(@{@"app": @"Shop"})];

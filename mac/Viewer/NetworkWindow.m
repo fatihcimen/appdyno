@@ -8,8 +8,15 @@
 #import "Place.h"
 #import "Words.h"
 
-/// What the window opens at, and the least it takes: room beside a simulator on a small screen.
-static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 480;
+/// What the window opens at, its sidebar, the list and a request beside each other; what it opens at on a screen without
+/// that width or that height, its toolbar over it; and the least it takes: room beside a simulator on a small screen.
+static const NSSize kOpens = {1280, 800}, kOpensLow = {1180, 760};
+static const double kBarHigh = 52, kLeastWide = 760, kLeastTall = 480;
+
+static NSSize opensAt(void) {
+  NSSize room = NSScreen.mainScreen.visibleFrame.size;
+  return NSMakeSize(room.width < kOpens.width ? kOpensLow.width : kOpens.width, room.height < kOpens.height + kBarHigh ? kOpensLow.height : kOpens.height);
+}
 
 /// The window's own view, which names the device the pane's messages are of: its summary's, in that device's Inspector.
 /// A window of a file alone has a name of its own.
@@ -28,7 +35,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
 
 /// Made with the pane, at the window's size: a pane is told and lays out whether its window is made, shows or not.
 - (void)makeRoot {
-  MVNetworkRoot *root = [[MVNetworkRoot alloc] initWithFrame:NSMakeRect(0, 0, kWide, kTall)];
+  MVNetworkRoot *root = [[MVNetworkRoot alloc] initWithFrame:(NSRect){.size = opensAt()}];
   self.translatesAutoresizingMaskIntoConstraints = NO;
   [root addSubview:self];
   [NSLayoutConstraint activateConstraints:@[
@@ -46,7 +53,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
 /// Made as it is first wanted, and shown only as it is asked for.
 - (void)makeHome {
   NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-  MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(200, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
+  MVOffscreenWindow *home = [[MVOffscreenWindow alloc] initWithContentRect:(NSRect){{200, 140}, opensAt()} styleMask:style backing:NSBackingStoreBuffered defer:YES];
   home.releasedWhenClosed = NO;
   // a list whose columns all stand in sight, in its language, with a request open under it
   [home allowContentFrom:NSMakeSize(MAX(kLeastWide, self.listLeast), kLeastTall)];
@@ -59,7 +66,7 @@ static const double kWide = 1180, kTall = 760, kLeastWide = 760, kLeastTall = 48
   home.contentView = _root;
   home.toolbar = [self newBar];
   // a toolbar put on a window gives what is under it more height than it was made with
-  [home setContentSize:NSMakeSize(kWide, kTall)];
+  [home setContentSize:opensAt()];
   home.toolbarStyle = NSWindowToolbarStyleUnified;
   _home = home;
   _barStands = YES;
