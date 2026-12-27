@@ -76,6 +76,8 @@ export function proseOf(elements: UiElement[], list: ScreenElement[], port: Plat
     if (e?.flags.includes('clickable'))
       return e.role === 'link' || (e.role === 'tappable' && e.label) ? 'link' : 'block';
     if (e && e.role !== 'text') return 'block';
+    // rows are read one by one, whatever link or text stands beside their table
+    if (elements[i]?.type.endsWith(TABLE)) return 'block';
     // a description of what it stands over, as a title or a language: the words are the text under it
     if (e && !kids(i).some(holds)) return seen(must(elements[i], 'its element')) ? 'word' : 'note';
     return kids(i).every((k) => partOf(k) !== 'block') ? 'wrap' : 'block';
