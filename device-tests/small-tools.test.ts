@@ -69,6 +69,21 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
     );
   });
 
+  it('types into a search field that says it has no focus, as one with a tap of its own does', async () => {
+    ok(await call('open_link', { url: 'appdyno-fixture://open/tap_field', read: 'none' }));
+    const field = { selector: { role: 'textField' } };
+    ok(await call('tap_screen', { ...field, read: 'none' }));
+    // with no field named it may be an editor the app draws: refused at once, saying what to name
+    const refused = await call('type_text', { text: 'İzmir', replace: true, read: 'none' });
+    expect(refused.text).toMatch(/^UNSUPPORTED: .*\nhint: give type_text the field's ref, or /);
+    // one after the other, as a run before may have left either there
+    for (const text of ['Iğdır', 'İzmir']) {
+      const typed = ok(await call('type_text', { ...field, text, replace: true, read: 'none' }));
+      expect(typed.text).toBe('typed (5 characters)');
+      expect((await call('read_screen')).text).toContain(`"Typed: ${text}"`);
+    }
+  });
+
   it('fixes a position and ends it, with no test provider left', async () => {
     try {
       ok(await call('set_device', { name: 'location', value: '41.01,28.97' }));

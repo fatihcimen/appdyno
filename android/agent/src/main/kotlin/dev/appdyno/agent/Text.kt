@@ -69,22 +69,25 @@ object FocusWait {
     /** How long an editor the app draws must hold the focus before it is typed into: a tapped field tells its focus later. */
     const val DRAWN_MS = 500L
 
+    /** The same for a field that says it has no focus, as one with a tap of its own does: a slow one tells it in time. */
+    const val SILENT_MS = 1_000L
+
     /**
      * One look of the wait: `field`, the field with the focus, where it is one `meant`; else, where no field has it,
-     * `drawn`, an editor the app draws with the focus (Saber's page, Flutter's rich text), once `steady` has seen it
-     * `DRAWN_MS`. Never while a field has the focus, as the field typed before still has it after a tap in Chrome.
+     * `drawn`, an editor the app draws with the focus (Saber's page, Flutter's rich text) or the field at the point that
+     * says it has none, once `steady` has seen it long enough. Never while a field has the focus, as the field typed before still has it after a tap in Chrome.
      */
     fun <F : Any> look(field: F?, meant: (F) -> Boolean, drawn: () -> F?, steady: Steady<F>, now: Long): F? = if (field != null) field.takeIf(meant).also { steady.of(now, null) } else steady.of(now, drawn())
 
     /** What a look finds, once it has found it at each look for `holdMs`. */
-    class Steady<F : Any>(private val holdMs: Long) {
+    class Steady<F : Any>(private val holdMs: (F) -> Long) {
         private var seen: F? = null
         private var since = 0L
 
         fun of(now: Long, found: F?): F? {
             if (found != seen) since = now
             seen = found
-            return found?.takeIf { now - since >= holdMs }
+            return found?.takeIf { now - since >= holdMs(it) }
         }
     }
 }
@@ -219,10 +222,12 @@ class TextInput(private val automation: Automation, private val input: Input, pr
         }
         val focusMs = SystemClock.uptimeMillis() - start
         if (field != null && !field.isEditable) {
-            // an editor the app draws takes keys, as a person's; it is never cleared, and nothing is read back
-            if (replace) throw AgentFailure("UNSUPPORTED", "the focus is on an editor the app draws, not a field: what it holds cannot be replaced from here", "type without replace")
+            // an editor the app draws takes keys, as a person's; it is never cleared, and nothing is read back. A field on
+            // screen may be the one meant, though it says it has no focus: named, it is typed into
+            val named = if (at == null && editables().isNotEmpty()) "give type_text the field's ref, or " else ""
+            if (replace) throw AgentFailure("UNSUPPORTED", "the focus is on an editor the app draws, not a field: what it holds cannot be replaced from here", "${named}type without replace")
             if (TextPlan.isAscii(text) && input.typeKeys(text)) return TextOutcome("keys", null, focusMs)
-            throw AgentFailure("UNSUPPORTED", "the focus is on an editor the app draws, not a field: it takes plain keys only, ASCII letters, digits and signs", "type the text in plain ASCII")
+            throw AgentFailure("UNSUPPORTED", "the focus is on an editor the app draws, not a field: it takes plain keys only, ASCII letters, digits and signs", "${named}type the text in plain ASCII")
         }
         if (field == null) {
             // no field reports the focus but the keyboard is up (a code entry drawn by the app): the keys go to
@@ -395,15 +400,18 @@ class TextInput(private val automation: Automation, private val input: Input, pr
         return out.sortedByDescending { it.isFocused }
     }
 
-    /** The field with the focus, once it is one `meant`, else an editor the app draws at `at` (FocusWait.look). */
+    /**
+     * The field with the focus, once it is one `meant`, else what has it untold (FocusWait.look): the field at `at` that
+     * says it has none, typed into and read back like any, or an editor the app draws there.
+     */
     private fun waitFocus(deadline: Long, cancelled: () -> Boolean, at: Pair<Float, Float>?, meant: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
-        val steady = FocusWait.Steady<AccessibilityNodeInfo>(FocusWait.DRAWN_MS)
-        // no field at the point, as the tree under it says: asked once, where an editor the app draws has the focus
-        val noField by lazy { at == null || editableAt(at.first, at.second) == null }
+        val steady = FocusWait.Steady<AccessibilityNodeInfo> { if (it.isEditable) FocusWait.SILENT_MS else FocusWait.DRAWN_MS }
+        // asked of the tree once, where no field has the focus and the keyboard is up
+        val there by lazy { at?.let { editableAt(it.first, it.second) } }
         return FocusWait.until(deadline, cancelled, SystemClock::uptimeMillis, Thread::sleep) { polls ->
             // the cached answer may predate the tap's focus change
             if (polls % 3 == 0) automation.clearCache()
-            FocusWait.look(focused(), meant, { drawnEditor(at)?.takeIf { noField } }, steady, SystemClock.uptimeMillis())
+            FocusWait.look(focused(), meant, { drawnEditor(at)?.let { there ?: it } }, steady, SystemClock.uptimeMillis())
         }
     }
 
