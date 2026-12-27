@@ -300,6 +300,18 @@ static void checkKeys(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   press(window, @"networkShowRules");
 }
 
+/// Where the words in sight begin, in the window: NAN where none of them says so.
+static double beginsAt(NSView *view, NSString *words) {
+  if (view.hiddenOrHasHiddenAncestor) return NAN;
+  NSTextField *text = [view isKindOfClass:NSTextField.class] ? (NSTextField *)view : nil;
+  if ([text.stringValue isEqual:words]) return NSMinX([text.superview convertRect:[text alignmentRectForFrame:text.frame] toView:nil]);
+  for (NSView *part in view.subviews) {
+    double x = beginsAt(part, words);
+    if (!isnan(x)) return x;
+  }
+  return NAN;
+}
+
 /// Another's change of the rules while one is open and typed in.
 static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkRules *rules = pane.rules;
@@ -336,11 +348,17 @@ static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                @"ok": @NO,
                @"text": @"That rule was changed elsewhere"}];
   MVCheck(@"rules: a change the parent found no rule for is said in the window's words", [pane.answer.said isEqual:MVWord(@"That rule was changed elsewhere")], pane.answer.said);
-  [pane show:holding(@[first(), second()], nil)];
+  NSMutableDictionary *made = [first() mutableCopy];
+  made[@"by"] = @"Acme Agent";
+  [pane show:holding(@[made, second()], nil)];
   press(window, @"networkRule.0");
   MVRuleType(pane, @"networkRuleStatus", @"418");
+  NSString *by = MVFormat(@"by %@", @[@"Acme Agent"]);
+  BOOL named = !isnan(beginsAt(rules, by));
   [pane show:holding(@[second()], @{@"elsewhere": @YES})];
   MVLook(window, @"rules-moved");
+  double title = beginsAt(rules, MVWord(@"New Rule")), note = beginsAt(rules, MVWord(@"This rule was changed elsewhere. What you typed is kept: save it again, or leave it."));
+  MVCheck(@"rules: one kept as a new one names no maker, and what is said of it begins where its title does", named && isnan(beginsAt(rules, by)) && fabs(title - note) < 0.6, [NSString stringWithFormat:@"named %d, still at %.1f, title %.1f, note %.1f", named, beginsAt(rules, by), title, note]);
   [sent removeAllObjects];
   press(window, @"networkRuleSave");
   NSDictionary *anew = MVRuleSent(sent, @"networkRuleSave");

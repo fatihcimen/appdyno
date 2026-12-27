@@ -247,16 +247,18 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
       poke({ choose: 'networkReal' });
       await quiet(500);
 
-      // a rule of the 500's answer, opened to be added, with its line beside its fields
+      // a rule of the 500's answer, opened to be added
       await choose('POST /v1/pay');
       poke({ choose: 'networkMockFrom' });
       await until(
         'a rule of its answer',
         () => network((m) => typeof m.rule === 'string').length > 0,
       );
-      await click('networkRuleAsText');
-      await looked('rules-line');
+      await looked('rules-new');
       await click('networkRuleCancel');
+      // left, it gives way to the request it was made of: the rules are a button away
+      await click('networkShowRules');
+      await looked('rules');
       await click('networkRule.0');
       await looked('rules-fields');
       poke({ field: 'networkRuleStatus', value: '418' });
