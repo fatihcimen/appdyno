@@ -159,7 +159,9 @@ function tieUp(list: Tie[], serial: string, since: number, entries: NetworkEntry
     const name = named(e);
     now.tied.set(e.id, name);
     if (by.requests.length < MAX_NAMED) by.requests.push(name);
-    taken.set(by, [...(taken.get(by) ?? []), e]);
+    const its = taken.get(by);
+    if (its) its.push(e);
+    else taken.set(by, [e]);
   }
   return taken;
 }

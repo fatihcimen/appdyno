@@ -40,7 +40,18 @@ export function endpointKey(e: NetworkEntry, operation?: string) {
 }
 
 const failed = (e: NetworkEntry) => !!e.error || (e.status ?? 0) >= 400;
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+/** The middle of some times, and of an even number of them the middle of its two, as a whole number. */
+function median(xs: number[]) {
+  const sorted = xs.toSorted((a, b) => a - b);
+  const at = sorted.length / 2;
+  return Math.round(((sorted[Math.ceil(at) - 1] ?? 0) + (sorted[Math.floor(at)] ?? 0)) / 2);
+}
+/** Adds one to those of its key. */
+function addTo<K, V>(groups: Map<K, V[]>, key: K, one: V) {
+  const group = groups.get(key);
+  if (group) group.push(one);
+  else groups.set(key, [one]);
+}
 const distinct = <T>(xs: T[]) => [...new Set(xs)];
 
 /** A line of the list, and how many requests it stands for: a host's heading stands for none. */
@@ -75,22 +86,27 @@ export function compactList(
     hosts.set(host, paths);
     const op = named(e);
     const key = `${e.method ?? 'GET'} ${path}${op ? ` · ${op}` : ''}`;
-    paths.set(key, [...(paths.get(key) ?? []), e]);
+    addTo(paths, key, e);
   }
   const how = (group: NetworkEntry[]) => {
     const all = distinct(group.map(mark));
     return all.length === 1 ? (all[0] ?? '') : '';
   };
   const idsOf = (group: NetworkEntry[]) => {
-    const ids = group.flatMap((g) => (g.id === undefined ? [] : [g.id]));
-    return ids.length > 0 ? ` (ids ${Math.min(...ids)} to ${Math.max(...ids)})` : '';
+    let [first, last] = [Infinity, -Infinity];
+    for (const { id } of group) {
+      if (id === undefined) continue;
+      first = Math.min(first, id);
+      last = Math.max(last, id);
+    }
+    return first <= last ? ` (ids ${first} to ${last})` : '';
   };
   // the same failure again, whatever its time: one line, by the last of them; and one reason at several places, as a
   // refused connection to each host of an app that takes no certificate, is said once, with the places
   const again = new Map<string, NetworkEntry[]>();
   for (const e of bad.slice(-MAX_FAILED)) {
     const key = [e.method, e.error ? '' : (e.url ?? e.host), e.status, e.error, mark(e)].join('\n');
-    again.set(key, [...(again.get(key) ?? []), e]);
+    addTo(again, key, e);
   }
   const failure = (group: NetworkEntry[]): ListLine => {
     const e = group.at(-1);

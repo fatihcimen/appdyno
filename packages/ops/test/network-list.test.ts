@@ -52,7 +52,7 @@ describe('a list of requests as few lines as tell them apart', () => {
     );
     expect(lines.map((l) => l.text)).toEqual([
       'api.test:',
-      '  POST /graphql · GetCart ×2 200 median 102 ms (ids 0 to 2)',
+      '  POST /graphql · GetCart ×2 200 median 101 ms (ids 0 to 2)',
       '  1 POST /graphql · AddItem 200 101 ms 10 B',
       '  3 POST /graphql 200 103 ms 10 B',
     ]);
@@ -62,6 +62,30 @@ describe('a list of requests as few lines as tell them apart', () => {
       'api.test:',
       '  POST /graphql ×4 200 median 102 ms (ids 0 to 3)',
     ]);
+  });
+
+  it('has the middle of the two in the middle where an even number is folded', () => {
+    const times = (...ms: number[]) =>
+      compactList(
+        ms.map((t, id) => get(id, 'https://api.test/v1/pay', { ms: t })),
+        () => '',
+      )[1]?.text;
+    expect(times(990, 10)).toBe('  GET /v1/pay ×2 200 median 500 ms (ids 0 to 1)');
+    expect(times(30, 10, 990, 21)).toBe('  GET /v1/pay ×4 200 median 26 ms (ids 0 to 3)');
+    expect(times(990, 10, 30)).toBe('  GET /v1/pay ×3 200 median 30 ms (ids 0 to 2)');
+  });
+
+  it('is as few lines of a long session, in the time it takes to go through it', () => {
+    const many = Array.from({ length: 150_000 }, (_, id) =>
+      get(id, `https://api.test/v1/items?page=${id}`, { ms: 40 }),
+    );
+    // a copy of the group for each request took minutes, and its ids are more than a call has room for
+    const from = performance.now();
+    expect(compactList(many, () => '').map((l) => l.text)).toEqual([
+      'api.test:',
+      '  GET /v1/items?page ×150000 200 median 40 ms (ids 0 to 149999)',
+    ]);
+    expect(performance.now() - from).toBeLessThan(5_000);
   });
 
   it('folds a failure that came again the same way into one line, as each attempt of a refused connection does', () => {

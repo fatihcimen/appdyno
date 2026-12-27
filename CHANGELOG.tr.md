@@ -109,6 +109,7 @@
 
 ### Düzeltilenler
 
+- Uzun bir oturumun listesi, uzunluğunun gerektirdiği sürede hazırlanıyor: 20.000 istek 318 ms yerine 22 ms sürüyor, 150.000 istekli bir liste de artık hata vermiyor. Çift sayıda isteğin ortanca süresi, ortadaki ikisinin ortası: 10 ms ile 990 ms, 990 ms okunuyordu.
 - `absent` ya da `count` verilen `check`, yalnızca adı okunan bir host'un böyle bir isteği olmuş olabilecekse başarısız oluyor. O host'un istekleri hiç bilinmediği hâlde `/checkout` gibi bir yol yok sayılıp denetim geçiyordu. Adresin tamamı, `https://api.example.com/checkout`, öteki host'ları dışarıda bırakır.
 - Bir HAR dosyasının istekleri yalnızca kendi listesinden okunuyor. Listeden önce bir yorumda ya da başka bir programın bölümünde `entries` sözü geçiyorsa dosya boş okunuyor, bir isteğin gelmediğini sınayan denetim de istek dosyada olduğu hâlde geçiyordu.
 - Bir HAR dosyasında numarası, zamanı ve adresi aynı olan iki istek, gönderdikleri ya da aldıkları farklıysa ikisi de listeleniyor. İkincisi, örneğin başka yanıt alan yeniden deneme, listeye girmiyordu.

@@ -37,7 +37,12 @@ export function toldApart<E extends NetworkEntry>(
 ): (E & Apart)[] {
   const places = entries.map(placeOf);
   const groups = new Map<string, URLSearchParams[]>();
-  for (const p of places) if (p) groups.set(p.key, [...(groups.get(p.key) ?? []), p.query]);
+  for (const p of places) {
+    if (!p) continue;
+    const queries = groups.get(p.key);
+    if (queries) queries.push(p.query);
+    else groups.set(p.key, [p.query]);
+  }
   const differing = new Map<string, string[]>();
   for (const [key, queries] of groups) {
     if (queries.length < 2) continue;
