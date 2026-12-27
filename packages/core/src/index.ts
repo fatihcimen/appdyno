@@ -21,6 +21,7 @@ export * from './claims.js';
 export * from './pool-state.js';
 export * from './host-gate.js';
 export * from './host.js';
+export * from './ca-profile.js';
 export * from './passcode-store.js';
 export * from './passcode-span.js';
 export { agentLeft, olderThan, otherHosts, sharedAgent } from './agent-hosts.js';

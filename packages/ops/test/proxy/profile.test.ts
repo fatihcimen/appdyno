@@ -3,9 +3,8 @@ import { X509Certificate } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { onMac } from '@appdyno/core';
+import { caProfile, onMac, profileName } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { caProfile, profileName } from '../../src/proxy/profile.js';
 import { sessionCa } from '../../src/proxy/tls.js';
 
 describe('the profile an iPhone installs the CA by', () => {

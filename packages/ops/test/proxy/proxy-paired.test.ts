@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { thisOwner, type DeviceProvider } from '@appdyno/core';
+import { PROFILE_TYPE, thisOwner, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
@@ -11,7 +11,6 @@ import { captures } from '../../src/network-capture.js';
 import { captureFor, PAIR_HINT, pairs } from '../../src/network-pair.js';
 import { NO_CAPTURE, openGate, type Gate } from '../../src/proxy/gate.js';
 import { Pairing } from '../../src/proxy/pairing.js';
-import { PROFILE_TYPE } from '../../src/proxy/profile.js';
 import { origin, viaProxy } from './proxy-net.js';
 
 /** The loopback stands for the phone's network: the gate listens there, and every connection comes from 127.0.0.1. */
@@ -116,7 +115,7 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
     const started = await call('capture_network', { action: 'start', via: 'proxy' });
     expect(started.text).toMatch(
       new RegExp(
-        `^appdyno's proxy takes the iPhone at 127\\.0\\.0\\.1 on ${at}, as the Mac app paired it, where its Wi-Fi proxy is set\\. HTTPS is read whole where the app trusts the CA appdyno keeps for it, appdyno device [0-9a-f]{8}, which its QR installs; else`,
+        `^appdyno's proxy takes the iPhone at 127\\.0\\.0\\.1 on ${at}, as the Mac app paired it, where its Wi-Fi proxy is set\\. HTTPS is read whole where the app trusts the CA appdyno keeps for it, appdyno – .+, which its QR installs; else`,
       ),
     );
     // as short as the start on an Android device says it

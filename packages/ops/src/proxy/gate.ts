@@ -4,8 +4,8 @@ import {
   type ServerResponse,
 } from 'node:http';
 import { connect, createServer, type AddressInfo, type Server, type Socket } from 'node:net';
+import { PROFILE_TYPE } from '@appdyno/core';
 import type { Pairing } from './pairing.js';
-import { PROFILE_TYPE } from './profile.js';
 import { CA_PATH } from './server.js';
 
 /** What a browser is told where the QR it opened is spent or old, and on the paired phone where no capture runs. */

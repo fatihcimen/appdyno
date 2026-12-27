@@ -1,13 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { deviceState, isAlive, Owner, run, thisOwner } from '@appdyno/core';
+import {
+  caProfile,
+  deviceState,
+  isAlive,
+  macName,
+  Owner,
+  profileName,
+  run,
+  thisOwner,
+} from '@appdyno/core';
 import { z } from 'zod';
 import { WINDOW } from './context-options.js';
 import { byOwnProxy, captures } from './network-capture.js';
 import { hostPort, keptCaHome } from './network-own.js';
 import { openGate, type Gate } from './proxy/gate.js';
 import { Pairing } from './proxy/pairing.js';
-import { caProfile, macName, profileName } from './proxy/profile.js';
 import { CA_PATH } from './proxy/server.js';
 import { keptCa } from './proxy/tls.js';
 
@@ -155,8 +163,8 @@ export function phonePairing(serial: string, tell: (card: PhoneCard) => void) {
     if (gate && at === address) return told();
     close();
     const kept = pairs.read(serial);
-    const ca = await keptCa(keptCaHome(serial));
     const mac = await macName();
+    const ca = await keptCa(keptCaHome(serial), mac);
     named = { profile: profileName(mac), ca: ca.name };
     pairing = new Pairing();
     const held = pairing;

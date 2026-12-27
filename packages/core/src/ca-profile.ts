@@ -1,9 +1,31 @@
 import { createHash, X509Certificate } from 'node:crypto';
 import { hostname } from 'node:os';
-import { run, xmlText } from '@appdyno/core';
+import { run } from './run.js';
+import { xmlText } from './html.js';
 
 /** What a configuration profile is served as, for Safari on an iPhone to offer to install it. */
 export const PROFILE_TYPE = 'application/x-apple-aspen-config';
+
+/** The name a certificate has, whatever letters are in it: `subject` writes some of them with a backslash. */
+export const commonName = (cert: X509Certificate): string | undefined =>
+  [cert.toLegacyObject().subject.CN].flat()[0];
+
+/**
+ * A CA's name on a phone, by this Mac's, as its profile has it: what a person reads in Certificate Trust Settings. In at
+ * most the 64 characters a certificate has for it, on one line; `nth` where the phone may still hold one made before.
+ */
+export function caName(mac: string, nth = 1) {
+  const also = nth > 1 ? ` (${nth})` : '';
+  const named = Array.from(profileName(mac.replace(/\p{Cc}+/gu, ' ').trim()));
+  const room = NAME_MAX - also.length;
+  return `${named.length > room ? `${named.slice(0, room - 1).join('')}…` : named.join('')}${also}`;
+}
+/** X.520's bound on a common name, which openssl holds it to. */
+const NAME_MAX = 64;
+
+/** The identifier of the profile that puts this CA, and no other, on an iPhone: what it is listed and removed by. */
+export const caProfileId = (sha256: string) =>
+  `dev.appdyno.ca.${sha256.replaceAll(':', '').slice(0, 16).toLowerCase()}`;
 
 /** A UUID's shape for one part of the profile, the same for the same CA: a profile scanned again replaces the one installed. */
 const uuidOf = (sha256: string, part: string) => {
@@ -23,8 +45,8 @@ export const profileName = (mac: string) => `appdyno – ${mac}`;
 export function caProfile(pem: string, mac: string) {
   const cert = new X509Certificate(pem);
   const sha = cert.fingerprint256;
-  const id = `dev.appdyno.ca.${sha.replaceAll(':', '').slice(0, 16).toLowerCase()}`;
-  const ca = /CN=(.+)/.exec(cert.subject)?.[1] ?? 'appdyno';
+  const id = caProfileId(sha);
+  const ca = commonName(cert) ?? 'appdyno';
   const named = profileName(mac);
   const key = (k: string, v: string) => `<key>${k}</key><string>${xmlText(v)}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>

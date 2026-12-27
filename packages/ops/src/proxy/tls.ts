@@ -11,11 +11,15 @@ import {
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { createSecureContext, type SecureContext } from 'node:tls';
-import { openssl } from '@appdyno/core';
+import { caName, commonName, openssl } from '@appdyno/core';
 
-/** A capture's own CA lasts its week; one kept for a device, a year. */
+/**
+ * A capture's own CA lasts its week. One kept for a device lasts 90 days: its key is a file on this Mac, and a phone a
+ * person forgot it on trusts whoever holds that key until it ends, while a person who installs it by hand does so again
+ * four times a year at most.
+ */
 const SESSION_DAYS = '7';
-const KEPT_DAYS = '365';
+const KEPT_DAYS = '90';
 /** A CA's files in its folder, all of them there for a kept one to be read again. */
 const FILES = ['ca.key', 'ca.pem', 'leaf.key', 'leaf.csr'];
 const WEEK_MS = 7 * 86_400_000;
@@ -28,12 +32,17 @@ const SHA = '-sha256';
 /** A name no host has: its certificate is one no client takes for the host it asked for. */
 export const WRONG_HOST = 'wrong-host.invalid';
 
+/** What openssl's configuration would read as its own, in a value: a variable, a comment, a quote. */
+const literal = (value: string) => value.replace(/[\\$#"'`]/g, '\\$&');
+
 const CA_CONFIG = (name: string) => `[req]
 distinguished_name = dn
 x509_extensions = ca
 prompt = no
+utf8 = yes
+string_mask = utf8only
 [dn]
-CN = ${name}
+CN = ${literal(name)}
 [ca]
 basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
@@ -82,26 +91,32 @@ export type SessionCa = {
 };
 
 /**
- * A CA made for one capture in its folder, by `openssl`: valid 7 days, named `appdyno session <8 hex>`, its key and
- * every file beside it readable by this user alone, and gone with the folder. A client that trusts it lets the proxy
- * read its HTTPS; one certificate is signed for each host the capture meets, on one key.
+ * A CA made for one capture in its folder, by `openssl`: valid 7 days, named `appdyno session <8 hex>` unless `name` says
+ * how a person reads it on a phone, its key and every file beside it readable by this user alone, and gone with the
+ * folder. A client that trusts it lets the proxy read its HTTPS; one certificate is signed for each host the capture
+ * meets, on one key.
  */
-export const sessionCa = (dir: string) =>
-  caIn(join(dir, 'ca'), `appdyno session ${randomBytes(4).toString('hex')}`, SESSION_DAYS);
+export const sessionCa = (
+  dir: string,
+  name = `appdyno session ${randomBytes(4).toString('hex')}`,
+) => caIn(join(dir, 'ca'), name, SESSION_DAYS);
 
 /**
- * The CA kept in `home` for one device a person points at the proxy, made there once and valid a year, named
- * `appdyno device <8 hex>`: the person trusts it once, and every capture after reads with it. One that ends within a
- * week is made again, and the person trusts the new one.
+ * The CA kept in `home` for one device a person points at the proxy, made there once and valid 90 days, named for this
+ * Mac as its profile is: the person trusts it once, and every capture after reads with it. One that ends within a week
+ * is made again, and the person trusts the new one: named by its number where the one before had the same name, as the
+ * phone may still hold that. One an earlier appdyno made keeps its name and its days.
  */
-export function keptCa(home: string) {
+export function keptCa(home: string, mac: string) {
   const held = FILES.every((f) => existsSync(join(home, f)))
     ? new X509Certificate(readFileSync(join(home, 'ca.pem')))
     : undefined;
-  const name = held && /CN=(.+)/.exec(held.subject)?.[1];
-  return held && name && Date.parse(held.validTo) - Date.now() > WEEK_MS
-    ? caIn(home, name, KEPT_DAYS, true)
-    : caIn(home, `appdyno device ${randomBytes(4).toString('hex')}`, KEPT_DAYS);
+  const name = held && commonName(held);
+  if (held && name && Date.parse(held.validTo) - Date.now() > WEEK_MS)
+    return caIn(home, name, KEPT_DAYS, true);
+  const nth = Number(/ \((\d+)\)$/.exec(name ?? '')?.[1] ?? 1);
+  const next = name === caName(mac) ? 2 : name === caName(mac, nth) ? nth + 1 : 1;
+  return caIn(home, caName(mac, next), KEPT_DAYS);
 }
 
 /** A CA, by its files in a folder, `at` naming each: its key and certificate, and the one key and request of its hosts'. */
@@ -112,12 +127,17 @@ async function makeCa(at: (f: string) => string, name: string, days: string) {
   await ssl('req', '-x509', '-new', SHA, ...KEY, '-keyout', at('ca.key'), '-out', at('ca.pem'), '-days', days, '-config', at('ca.cnf'));
   // one key and one request for every host: a host's certificate is then one signature
   // prettier-ignore
-  await ssl('req', '-new', ...KEY, '-keyout', at('leaf.key'), '-subj', `/CN=${name} host`, '-out', at('leaf.csr'));
+  await ssl('req', '-new', ...KEY, '-keyout', at('leaf.key'), '-subj', '/CN=appdyno host', '-out', at('leaf.csr'));
   for (const f of FILES) chmodSync(at(f), 0o600);
 }
 
 /** A CA in `home`, made there unless `made` says it is there already, and the certificate it signs for each host. */
-async function caIn(home: string, name: string, days: string, made = false): Promise<SessionCa> {
+export async function caIn(
+  home: string,
+  name: string,
+  days: string,
+  made = false,
+): Promise<SessionCa> {
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const at = (f: string) => join(home, f);
   // Node issues no certificate of its own

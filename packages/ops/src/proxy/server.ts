@@ -17,7 +17,14 @@ import {
 } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { connect as tlsConnect } from 'node:tls';
-import { Folder, sleep, type NetworkControl } from '@appdyno/core';
+import {
+  caProfile,
+  Folder,
+  macName,
+  PROFILE_TYPE,
+  sleep,
+  type NetworkControl,
+} from '@appdyno/core';
 import { exchange } from './exchange.js';
 import { H2 } from './h2.js';
 import { HOLD_MS, streamOf } from './wire.js';
@@ -25,7 +32,6 @@ import { Link } from './link.js';
 import { Passing } from './passing.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom, serverName } from './reach.js';
 import { RuleBook } from './rules.js';
-import { caProfile, macName, PROFILE_TYPE } from './profile.js';
 import { keptCa, sessionCa, type SessionCa } from './tls.js';
 import { tunnel } from './tunnel.js';
 import { upgrade } from './upgrade.js';
@@ -286,7 +292,7 @@ function asksCa(req: IncomingMessage, url: URL | undefined, port: number, o: Pro
  */
 export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const folder = new Folder(o.dir);
-  const ca = o.caHome ? await keptCa(o.caHome) : await sessionCa(o.dir);
+  const ca = o.caHome ? await keptCa(o.caHome, await macName()) : await sessionCa(o.dir);
   const http = createServer({ keepAlive: true });
   const p = new ProxyState(folder, ca, http, o);
   // a paired iPhone installs it as a profile named for this Mac

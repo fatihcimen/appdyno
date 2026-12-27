@@ -305,7 +305,7 @@ describe("capture_network by appdyno's proxy", () => {
     const first = await call('capture_network', { action: 'start', via: 'proxy' });
     const port = portOf(first.text);
     const url = `http://[::1]:${String(port)}/appdyno-ca.crt`;
-    expect(first.text).toContain(`the CA appdyno keeps for this device, appdyno device `);
+    expect(first.text).toContain(`the CA appdyno keeps for this device, appdyno – `);
     expect(first.text).toContain(`which a person installs once from ${url} `);
     const held = must(captures.read(device.serial)?.handle, 'the handle');
     expect(String(held.ca).startsWith(keptCaHome(device.serial))).toBe(true);

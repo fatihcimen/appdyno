@@ -118,7 +118,7 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
     const on = p.card() as Card & { profile: string; ca: string };
     expect(on.address).toBe('127.0.0.1');
     expect(on.profile).toMatch(/^appdyno – /);
-    expect(on.ca).toMatch(/^appdyno device [0-9a-f]{8}$/);
+    expect(on.ca).toBe(on.profile);
     expect(on.url).toMatch(
       new RegExp(`^http://127\\.0\\.0\\.1:${String(on.port)}/appdyno-ca\\.crt\\?k=[\\w-]{22}$`),
     );

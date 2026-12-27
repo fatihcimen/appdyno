@@ -1,11 +1,10 @@
 import { once } from 'node:events';
 import { createServer, request, type Server } from 'node:http';
 import { connect, createServer as createSocketServer, Socket, type AddressInfo } from 'node:net';
-import { sleep } from '@appdyno/core';
+import { PROFILE_TYPE, sleep } from '@appdyno/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_CAPTURE, openGate, SPENT, type Gate } from '../../src/proxy/gate.js';
 import { Pairing } from '../../src/proxy/pairing.js';
-import { PROFILE_TYPE } from '../../src/proxy/profile.js';
 import { CA_PATH } from '../../src/proxy/server.js';
 
 const PROFILE = '<plist>the profile</plist>';

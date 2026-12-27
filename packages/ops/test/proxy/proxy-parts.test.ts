@@ -1,14 +1,14 @@
 import { X509Certificate } from 'node:crypto';
 import type { lookup } from 'node:dns';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { gzipSync } from 'node:zlib';
-import { Folder, must } from '@appdyno/core';
+import { caName, Folder, must } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fromMac, guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
-import { EARLIER_MS, keptCa, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
+import { caIn, EARLIER_MS, keptCa, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
 import { heldUntil } from '../../src/proxy/wire.js';
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-proxy-parts-'));
@@ -83,13 +83,16 @@ describe("a capture's CA", () => {
     await expect(ca.leaf('a.test\nsubjectAltName = DNS:*')).rejects.toThrow(/not a host/);
     expect(WRONG_HOST.endsWith('.invalid')).toBe(true);
   });
-  it('is kept for a device a person points at the proxy: made once, a year, and read again by every capture', async () => {
+  it('is kept for a device a person points at the proxy: made once, 90 days, and read again by every capture', async () => {
     const home = join(fresh(), 'network-ca', 'phone');
-    const first = await keptCa(home);
-    expect(first.name).toMatch(/^appdyno device [0-9a-f]{8}$/);
+    const first = await keptCa(home, 'Example Mac');
+    // a person looks for it by this name in Certificate Trust Settings, as the profile has it
+    expect(first.name).toBe('appdyno – Example Mac');
     const root = new X509Certificate(readFileSync(first.certFile));
-    expect(Date.parse(root.validTo) - Date.now()).toBeGreaterThan(364 * 86_400_000);
-    const again = await keptCa(home);
+    const days = (Date.parse(root.validTo) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(89.9);
+    expect(days).toBeLessThan(90.1);
+    const again = await keptCa(home, 'Example Mac');
     expect([again.name, again.sha256, again.certFile]).toEqual([
       first.name,
       first.sha256,
@@ -104,6 +107,37 @@ describe("a capture's CA", () => {
     for (const f of readdirSync(home)) expect(statSync(join(home, f)).mode & 0o077, f).toBe(0);
     // a capture's own is new each time
     expect((await sessionCa(fresh())).sha256).not.toBe((await sessionCa(fresh())).sha256);
+  });
+  it('keeps one made before under the name it has, and names the next by its number while the phone may hold both', async () => {
+    const home = join(fresh(), 'network-ca', 'phone');
+    // the CA of an earlier appdyno: trusted on the phone by a person, so it is read on as it is
+    const old = await caIn(home, 'appdyno device 1a2b3c4d', '365');
+    const read = await keptCa(home, 'Example Mac');
+    expect([read.name, read.sha256]).toEqual(['appdyno device 1a2b3c4d', old.sha256]);
+    // one that ends within the week is made again, by a name apart from every one before it
+    const ending = async (name: string) => {
+      rmSync(home, { recursive: true, force: true });
+      await caIn(home, name, '3');
+      return (await keptCa(home, 'Example Mac')).name;
+    };
+    expect(await ending('appdyno device 1a2b3c4d')).toBe('appdyno – Example Mac');
+    expect(await ending('appdyno – Example Mac')).toBe('appdyno – Example Mac (2)');
+    expect(await ending('appdyno – Example Mac (2)')).toBe('appdyno – Example Mac (3)');
+    expect(await ending('appdyno – Another Mac')).toBe('appdyno – Example Mac');
+  });
+  it('takes whatever a person named the Mac, in at most the 64 characters a certificate has for it', async () => {
+    const odd = `Örnek’s "Mac" $HOME #1, a/b \\ 'x'`;
+    const ca = await sessionCa(fresh(), caName(odd));
+    expect(ca.name).toBe(`appdyno – ${odd}`);
+    const root = new X509Certificate(readFileSync(ca.certFile));
+    expect(root.toLegacyObject().subject.CN).toBe(`appdyno – ${odd}`);
+    await ca.leaf('api.example.test');
+    const long = caName('ş'.repeat(80), 12);
+    expect(Array.from(long)).toHaveLength(64);
+    expect(long).toMatch(/^appdyno – ş+… \(12\)$/);
+    expect((await sessionCa(fresh(), long)).name).toBe(long);
+    // a line end would start a line of openssl's own configuration
+    expect(caName('One\nbasicConstraints = x')).toBe('appdyno – One basicConstraints = x');
   });
 });
 
