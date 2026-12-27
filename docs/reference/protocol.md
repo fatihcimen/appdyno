@@ -274,7 +274,9 @@ answers only at that cap does not end, so neither a touch nor a read waits for i
 **Answers during a slide.** On API 34+ an application window of the display's size comes to rest filling the
 display, so its nodes' places are given from `getBoundsInWindow`, wherever the window is at the moment: the
 answer's content and places are those of the screen at rest. Its visibility is that of the rest as well: a
-node wholly past the display's edge counts as visible, one under a window above as not. `settled` keeps its
+node under a window above counts as not visible, and one the slide cut off as visible, where what holds it is: cut off is what lies
+wholly out of the window's region, not of the display, as a Xiaomi's region stood a whole width beside the display and held every
+node, a drawer faded out among them, with what the app said of each. `settled` keeps its
 meaning (the content has been still for the window). `settle.moving` (and `moving` on a tree) says a transition
 is still running. Every action and screenshot waits on the device for a running transition to end. Any other window shape, a
 visible virtual node on the sliding window (Compose, a web view: no place in the window) and API 33 and below

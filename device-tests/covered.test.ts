@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +15,20 @@ import { ok, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.j
 const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
+
+/** The height of the Android screen in dp. Of a size and a density set over the device's own, `wm` says the set one last. */
+function androidHeight() {
+  const last = (of: string) =>
+    Number(
+      /(\d+)\s*$/.exec(
+        execFileSync('adb', ['-s', ANDROID, 'shell', `wm ${of}`], { encoding: 'utf8' }),
+      )?.[1],
+    );
+  return (last('size') * 160) / last('density');
+}
+
+const rows = (word: string, from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, k) => `${word} ${String(from + k)}`);
 
 const listed = (text: string, ...words: string[]) => words.filter((w) => text.includes(`"${w}"`));
 
@@ -54,8 +69,11 @@ function coveredOf(get: () => Call) {
 
   it('leaves out a line wholly under the bar of actions at the foot, and keeps one in part above it', async () => {
     const text = await open('covered_toolbar');
-    expect(listed(text, 'Line 12')).toEqual([]);
-    expect(listed(text, 'Line 11', 'Save', 'Contents')).toHaveLength(3);
+    // the lines stand 72 dp apart from 72 dp down, 13 of them, and the bar takes the foot's 96 dp
+    const above = Math.ceil((androidHeight() - 96 - 72) / 72);
+    expect(listed(text, ...rows('Line', 1, 13))).toEqual(rows('Line', 1, above));
+    expect(above).toBeLessThan(13);
+    expect(listed(text, 'Save', 'Contents')).toHaveLength(2);
   });
 
   it('reads a drawer kept over the screen at alpha 0 as not shown', async () => {
@@ -86,9 +104,6 @@ describe.skipIf(!ANDROID)('what a view drawn over it covers, on Android', () => 
   afterAll(() => o.ctx.close());
   coveredOf(() => o.call);
 });
-
-const rows = (word: string, from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, k) => `${word} ${String(from + k)}`);
 
 /**
  * On iOS, where the tree tells no drawing order: a panel by its words given after the list they lie over, and what it

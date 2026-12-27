@@ -273,8 +273,10 @@ API 34+'ta yerleşimi oynatan bir olay değildir. WMS ekrandaki her animasyonu, 
 
 **Kayma sırasında yanıtlar.** API 34+'ta ekran boyutundaki bir uygulama penceresi ekranı dolduracak şekilde
 durur, bu yüzden düğümlerinin yerleri, pencere o an nerede olursa olsun `getBoundsInWindow`'dan verilir: yanıtın
-içeriği ve yerleri durmuş ekranınkilerdir. Görünürlüğü de durmuş halinkidir: ekranın kenarını
-tamamen geçmiş bir düğüm görünür sayılır, üstteki bir pencerenin altındaki bir düğüm ise görünmez. `settled` anlamını
+içeriği ve yerleri durmuş ekranınkilerdir. Görünürlüğü de durmuş halinkidir: üstteki bir pencerenin altındaki
+bir düğüm görünmez, kaymanın kestiği bir düğüm ise onu tutan görünüyorsa görünür sayılır. Kesilen, ekranın değil pencerenin bölgesinin
+bütünüyle dışında kalandır: bir Xiaomi'de bölge ekranın tam bir genişlik yanında duruyor ve saydam bırakılmış bir çekmece dahil
+her düğümü, uygulamanın her biri için söylediğiyle birlikte tutuyordu. `settled` anlamını
 korur (içerik bekleme süresi boyunca durgun kalmıştır). `settle.moving` (ve bir ağaçta `moving`) bir geçişin
 hâlâ sürdüğünü söyler. Her işlem ve ekran görüntüsü, süren bir geçişin bitmesini cihazda bekler. Başka her pencere biçimi, kayan pencerede
 görünür sanal bir düğüm (Compose, bir web görünümü: pencerede yeri yok) ve API 33 ile altı
