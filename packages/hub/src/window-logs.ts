@@ -51,6 +51,11 @@ export const OPEN_AN_APP = 'Open an app of yours to read its log';
 /** What an iPhone's driver tells an agent where it cannot follow an app's log, its commands and tool names left out. */
 export const NO_PHONE_LOG =
   "An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.";
+/** What the pane says beside the log of an app that its info and debug lines slow, as an iPhone's: whether they are read. */
+export const FINE_LINES = {
+  off: "This app's info and debug lines are not here, as they slow it down. Debug and above brings them.",
+  on: 'Info and debug lines slow this app down, until 2 minutes after you choose another level or leave this pane.',
+};
 export const logNoteSaid = (said: string) =>
   said.startsWith("devicectl cannot read a running app's log") ? NO_PHONE_LOG : said;
 
@@ -80,6 +85,7 @@ export function windowLogs(
   /** What a read began under: one that answers after the app or the level changed is of what no longer shows. */
   let turn = 0;
   let said = '';
+  let beside = '';
   /** The device said it gives no log of a running app: so for each app in front, until a read gives one. */
   let noLog = false;
 
@@ -89,6 +95,14 @@ export function windowLogs(
     if (text === said) return {};
     said = text;
     return { note: text };
+  };
+
+  /** What stands beside a log with nothing wrong with it, said once until it changes. */
+  const aside = (fine: boolean | undefined) => {
+    const text = fine === undefined ? '' : fine ? FINE_LINES.on : FINE_LINES.off;
+    if (text === beside) return {};
+    beside = text;
+    return { aside: text };
   };
 
   /** The app in front, where it is a person's own and the server may read it; else why not. */
@@ -195,9 +209,9 @@ export function windowLogs(
     const why = logNoteSaid(r.note ?? '');
     // an iPhone's log relay that could not be followed once may be at the next read
     noLog = why === NO_PHONE_LOG;
-    const noted = note(why);
+    const noted = { ...note(why), ...aside(r.fine) };
     // `none`: no log comes here at all, so the pane hides what works on one
-    if (lines.length || 'note' in noted)
+    if (lines.length || 'note' in noted || 'aside' in noted)
       tell({ lines, ...noted, ...(noted.note === NO_PHONE_LOG && { none: true }) });
   };
 

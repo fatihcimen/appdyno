@@ -1,4 +1,4 @@
-import { must, scanSummary, sizeUnitOf } from '@appdyno/core';
+import { logNotes, must, scanSummary, sizeUnitOf } from '@appdyno/core';
 import { AUDIT_TYPES, STANDARDS, SWEEP_SETTINGS, type A11yScan } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
@@ -212,7 +212,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         const s = await ctx.session();
         const pkg = appOf(s, ctx, app);
         const from = sinceOf(since, s);
-        const { lines, source, note } = await s.device.logs({
+        const read = await s.device.logs({
           app: pkg,
           level,
           maxLines,
@@ -220,9 +220,11 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         });
         // matched as shown: a secret's words find nothing
         const want = contains?.toLowerCase();
-        const read = lines.map((l) => redactLog(ctx.policy, l));
+        const { lines, source } = read;
+        const note = logNotes(read);
+        const safe = lines.map((l) => redactLog(ctx.policy, l));
         const { kept: shown, dropped } = boundLines(
-          want ? read.filter((l) => l.toLowerCase().includes(want)) : read,
+          want ? safe.filter((l) => l.toLowerCase().includes(want)) : safe,
           maxLines,
         );
         // after the choice of lines, which is made on them whole: the same lines, each said shorter

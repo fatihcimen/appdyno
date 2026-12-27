@@ -91,6 +91,22 @@ describe('logs', () => {
     expect(found.text).not.toContain('hunter2');
   });
 
+  it('says whether the lines that slow an app are followed, and how to have them', async () => {
+    const device = new FakeDevice();
+    device.logNote = 'the log is kept from 10:42:06: earlier lines were not seen';
+    const { call } = await connect(device);
+    expect((await call('read_logs')).text).not.toContain('info and debug lines');
+    device.logFine = false;
+    expect((await call('read_logs')).structuredContent).toMatchObject({
+      note: `${device.logNote}; info and debug lines are not followed, as they slow the app: level debug follows them`,
+    });
+    device.logNote = undefined;
+    device.logFine = true;
+    expect((await call('read_logs', { level: 'debug' })).text).toContain(
+      '\ninfo and debug lines are followed, so the app runs slower, until 2 min after the last read at level debug',
+    );
+  });
+
   it('says a line the log repeats as it is once, with how many times it came', async () => {
     const device = new FakeDevice();
     const busy = '2026-11-18 10:42:07.120 E  App[1:2] [dev.app:net] asked of a link not open';

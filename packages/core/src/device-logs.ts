@@ -26,9 +26,26 @@ export type LogsAnswer = {
   lines: string[];
   source: string;
   note?: string;
+  /** Where a log's info and debug lines slow the app, as an iPhone's do: whether they are followed now. */
+  fine?: boolean;
   /** Asked with `timed`, one for each of `lines`. */
   marks?: LogMark[];
 };
+
+/** How long after the last read at debug such lines are followed still: an agent reads, acts and reads again. */
+export const FINE_MS = 120_000;
+
+/** What an agent, or a program, is told of a log: what is wrong or missing in it, and what its finest lines cost. */
+export const logNotes = ({ note, fine }: Pick<LogsAnswer, 'note' | 'fine'>) =>
+  [
+    note,
+    fine === false &&
+      'info and debug lines are not followed, as they slow the app: level debug follows them',
+    fine &&
+      `info and debug lines are followed, so the app runs slower, until ${FINE_MS / 60_000} min after the last read at level debug`,
+  ]
+    .filter(Boolean)
+    .join('; ') || undefined;
 
 export type CrashesQuery = {
   app: string;

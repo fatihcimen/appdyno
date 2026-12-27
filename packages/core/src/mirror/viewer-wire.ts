@@ -270,7 +270,9 @@ export type ViewerOrder = Staged &
         op: 'logs';
         reset?: boolean;
         app?: string;
+        /** What is wrong with the log or missing in it; `aside`: what is so of one with nothing wrong. */
         note?: string;
+        aside?: string;
         lines?: unknown[];
         none?: boolean;
       }
