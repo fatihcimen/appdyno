@@ -123,27 +123,25 @@ static double roomFor(NSString *key) {
 
 /// Where even the path at its least leaves the others too little, each gives its part of what it has over its own least,
 /// and has it again with the room: Duration, the last in a narrow list, stood past its edge at a large text.
-- (BOOL)share {
+- (void)share {
   double room = _table.enclosingScrollView.contentSize.width, needs = self.leadOut, spare = 0;
-  if (room <= 0) return NO;
+  if (room <= 0) return;
   for (NSTableColumn *column in _table.tableColumns) {
     if (column.hidden) continue;
     double asked = [column.identifier isEqual:kPath] ? column.minWidth : [self asked:column];
     needs += asked + _table.intercellSpacing.width;
-    spare += asked - column.minWidth;
+    // the marks' gives none of its own
+    if (![column.identifier isEqual:kMark]) spare += asked - column.minWidth;
   }
   double part = spare > 0 ? MIN(MAX(needs - room, 0) / spare, 1) : 0;
-  BOOL was = _setting, moved = NO;
+  BOOL was = _setting;
   _setting = YES;
   for (NSTableColumn *column in _table.tableColumns) {
     if (column.hidden || [@[kPath, kMark] containsObject:column.identifier]) continue;
     double asked = [self asked:column], to = part > 0 ? MAX(floor(asked - part * (asked - column.minWidth)), column.minWidth) : asked;
-    if (fabs(column.width - to) < 0.5) continue;
-    column.width = to;
-    moved = YES;
+    if (fabs(column.width - to) >= 0.5) column.width = to;
   }
   _setting = was;
-  return moved;
 }
 
 /// What the last column leaves of the list, so that its figures end as far in from its edge as its first words begin.

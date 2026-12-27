@@ -1,6 +1,7 @@
 // What the Network window's list begins with: one line down its left, as far in as the scope bar over it, the column of
 // marks, which stands only where the list has one, and where each request went, said before its path in a list that has
 // no other place for it.
+#import "Choices.h"
 #import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "SelfTest.h"
@@ -126,6 +127,30 @@ static void checkMarks(MVNetworkPane *pane) {
   MVCheck(@"lead: the column of marks comes and goes with the marks listed, and not with a request under way", [under isEqual:first] && [found isEqual:first] && [again isEqual:[NSString stringWithFormat:@"%.0f %.0f", some, less]] && [back isEqual:first], [@[first, under, found, again, back] componentsJoinedByString:@" | "]);
 }
 
+/// A list too narrow for the columns a person made wide, with a mark in it: each gives its part, of which the marks' has
+/// none to give, so that the last one's figures still end 14 points in.
+static void checkTight(MVNetworkPane *pane) {
+  NSTableView *table = tableOf(pane);
+  NSMutableArray<NSString *> *past = [NSMutableArray array];
+  [pane show:MVNetworkProbing([plain() arrayByAddingObject:with(MVNetworkRequest(5, @"GET", @"https://api.shop.test/v2/live", 200, 1), @{@"how": @"mocked"})])];
+  NSDictionary *was = [pane valueForKeyPath:@"_list._widths.chosen"];
+  stand(pane, 1240, @"");
+  for (NSString *key in @[@"status", @"method", @"ms"]) [table tableColumnWithIdentifier:key].width = 1000;
+  MVSetPaneText(MVPaneTextLarge);
+  for (NSNumber *wide in @[@860, @880, @900, @920, @940]) {
+    stand(pane, wide.doubleValue, @"4");
+    double sum = 0;
+    for (NSTableColumn *column in table.tableColumns)
+      if (!column.hidden) sum += column.width + table.intercellSpacing.width;
+    double left = table.enclosingScrollView.contentSize.width - sum + table.intercellSpacing.width / 2 + MVNetworkFigureEnd;
+    if (fabs(left - MVNetworkEdge) > 1) [past addObject:[NSString stringWithFormat:@"%@: %.1f in", wide, left]];
+  }
+  MVSetPaneText(MVPaneTextSmall);
+  [[pane valueForKeyPath:@"_list._widths"] setValue:was forKey:@"chosen"];
+  [pane show:MVNetworkProbing(plain())];
+  MVCheck(@"lead: with marks in a list too narrow for its columns the last figures still end 14 points in", !past.count, [past componentsJoinedByString:@" | "]);
+}
+
 /// Each path as the list draws it, whole, and as a screen reader has it, by its number.
 static NSString *paths(MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -190,6 +215,7 @@ void MVCheckNetworkLead(void) {
   [pane show:MVNetworkProbing(plain())];
   checkLine(pane);
   checkMarks(pane);
+  checkTight(pane);
   checkHosts(pane);
   [pane leaveHome];
 }
