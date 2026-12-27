@@ -370,6 +370,47 @@ describe('a picture of what may be covered', () => {
     expect(taken).toHaveLength(3);
   });
 
+  it('looks again at what a picture showed nothing of, once the screen changed: a popup had lain over it', async () => {
+    let now = 0;
+    const looks = new CoverLooks(() => now);
+    // the picture white over the drawer's rows, as under a popup's card; then the card gone, and its layout with it
+    const { taken, shoot } = shooting(NOTES, NOTES, DRAWER);
+    const at = (hash: string) => () =>
+      buildScreen({ ...drawerBehind, hash }, ANDROID, undefined, looks.blank);
+    const read = async (hash: string) => labels(await looks.look(at(hash)(), shoot, at(hash)));
+    expect(await read('popup')).not.toContain('Inbox');
+    // a wait's reads of a screen that moves take no picture each
+    now = 200;
+    expect(await read('closing')).not.toContain('Inbox');
+    expect(taken).toHaveLength(2);
+    now = 2_000;
+    expect(await read('home')).toContain('Inbox');
+    expect(taken).toHaveLength(3);
+    // asked as one never looked at, and then no more
+    expect(await read('home')).toContain('Inbox');
+    now = 9_000;
+    expect(await read('scrolled')).toContain('Inbox');
+    expect(taken).toHaveLength(4);
+  });
+
+  it('takes one picture for all that is still hidden after a change, and none where nothing changed', async () => {
+    let now = 0;
+    const looks = new CoverLooks(() => now);
+    const { taken, shoot } = shooting(NOTES);
+    const at = (hash: string) => () =>
+      buildScreen({ ...drawerBehind, hash }, ANDROID, undefined, looks.blank);
+    for (const [ms, hash, pictures] of [
+      [0, 'a', 2],
+      [5_000, 'a', 2],
+      [9_000, 'b', 3],
+      [20_000, 'b', 3],
+    ] as const) {
+      now = ms;
+      expect(labels(await looks.look(at(hash)(), shoot, at(hash)))).not.toContain('Inbox');
+      expect(taken).toHaveLength(pictures);
+    }
+  });
+
   it('keeps all where no picture comes, as of a window marked secure, and asks no more', async () => {
     const looks = new CoverLooks();
     const build = reading(looks);

@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Bir açılır pencerenin altında kalanlar, pencere kapandıktan sonra da ekran değişmediği sürece hiçbir okumada görünmeyebiliyordu; bir denetim, göz önündeki bir düğme için ekranda yok diyordu. Pencere açıkken alınan resim o yeri boş göstermiş, bu da akılda kalmıştı. Resmin boş gösterdiği bir yere artık ekran değişince yeniden bakılıyor.
 - Android'de `launch_app`, ekranları kapatılmış ama süreci arka plandaki bir işle yeniden başlamış bir uygulama için artık `started` diyor. Uygulama ilk ekranından başladığı hâlde bıraktığı ekrana getirildiğini söylüyordu; bir kayıt da başlatmayı başlatma olarak yazmıyordu.
 - Android'de uygulamayı ağ probe'uyla başlatan bir yakalama, Android'in uygulamadaki hata ayıklayıcısı yanıt vermeyi kestiğinde artık sonsuza dek beklemiyor; bu ara sıra oluyor. Uygulama açılışında askıda kalıyor, çağrı da hiç bitmiyordu. 10 s boyunca hiç yanıt gelmezse uygulama bir kez daha başlatılıyor; o da aynı durumla karşılaşırsa yanıt bunu söylüyor ve uygulama durduruluyor.
 - Android'de `submit` ile çağrılan `type_text`, yanıt `submitted` derken Enter'ı kaybedebiliyordu. Uygulama açıldıktan sonra yazılan ilk alanda, henüz açılmakta olan klavye tuşu kendine alıyordu. Bazı uygulamaların arama alanında ise uygulama metni daha işlememiş oluyor ve hiçbir şey aramıyordu. Enter artık klavye açılınca ve ekran 0,3 s kıpırdamayınca gidiyor, metinden en çok 1,2 s sonra.
