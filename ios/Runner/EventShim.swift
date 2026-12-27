@@ -83,8 +83,33 @@ import XCTest
         let rawPath = pathType.alloc() as AnyObject
         let path = imp(rawPath, selInitPath, InitPath.self)(rawPath, selInitPath, p, 0)
         imp(path, selLift, Lift.self)(path, selLift, 0.05)
+        let variant = (try? String(contentsOfFile: "/private/tmp/claude-501/zz-variant", encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "0"
+        if variant == "dump" { dump(pathType); dump(recordType) }
+        if variant == "2" { imp(path, selLift, Lift.self)(path, selLift, 0.5) }
+        if variant == "3" { imp(path, selMove, MoveTo.self)(path, selMove, p, 0.5) }
         imp(record, selAdd, AddPath.self)(record, selAdd, path)
-        return try synthesize(record, within: 5, "a tap")
+        if variant == "1" {
+            let rawText = pathType.alloc() as AnyObject
+            let empty = imp(rawText, selInitText, InitText.self)(rawText, selInitText)
+            imp(empty, selTypeText, TypeText.self)(empty, selTypeText, "" as NSString, 0.5, 60, false)
+            imp(record, selAdd, AddPath.self)(record, selAdd, empty)
+        }
+        let began = Date()
+        let out = try synthesize(record, within: 5, "a tap")
+        NSLog("ZZ tap variant %@ took %d ms", variant, Int(Date().timeIntervalSince(began) * 1000))
+        return out
+    }
+
+    private static func dump(_ c: AnyClass) {
+        var n: UInt32 = 0
+        guard let list = class_copyMethodList(c, &n) else { return }
+        for i in 0..<Int(n) {
+            let m = list[i]
+            NSLog("ZZ %@ %@ %@", NSStringFromClass(c), NSStringFromSelector(method_getName(m)),
+                  method_getTypeEncoding(m).map { String(cString: $0) } ?? "")
+        }
+        free(list)
     }
 
     /// One path per touch, all in one record; false or TIMEOUT as for a tap.

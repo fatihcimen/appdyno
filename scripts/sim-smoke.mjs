@@ -261,7 +261,7 @@ function main() {
   const project = undefined;
   if (project) process.once('exit', () => rmSync(project, { recursive: true, force: true }));
   const tried =
-    true ||
+    0 &&
     step(
       'example',
       'pnpm',
