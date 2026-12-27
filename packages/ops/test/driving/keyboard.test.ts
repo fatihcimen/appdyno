@@ -127,6 +127,14 @@ describe('keyboard', () => {
       d.up = true;
       const missing = await call('tap_screen', { selector: { text: 'Nowhere' } });
       expect(missing.data.code).toBe('NOT_FOUND');
+      // no touch went out, and yet the screen is another one: the answer says what changed it
+      expect(d.up).toBe(false);
+      const closed = 'the on-screen keyboard was closed to look under it (no touch was sent)';
+      expect(missing.text).toContain(closed);
+      // with none open nothing was closed, and nothing is said of it
+      const again = await call('tap_screen', { selector: { text: 'Nowhere' } });
+      expect(again.data.code).toBe('NOT_FOUND');
+      expect(again.text).not.toContain('on-screen keyboard');
     }),
   );
 });
