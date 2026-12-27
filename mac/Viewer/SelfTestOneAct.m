@@ -124,7 +124,10 @@ static void checkNames(MVHub *hub) {
 /// With no client on this Mac the page says so where they would stand; what is not here stands by its names, never empty.
 static void checkNoClients(MVHub *hub) {
   [hub goTo:@"AI Clients"];
-  MVPump(0.2);
+  // the page's parts come a pass after another, its server last: on a slow Mac not within a fifth of a second
+  MVPumpUntil(5, ^BOOL {
+    return [wordsIn(hub.placeShown) containsString:MVWord(@"HTTP Server")];
+  });
   NSString *none = MVWord(@"No AI client found on this Mac."), *here = MVWord(@"On This Mac"), *away = MVWord(@"Not on This Mac");
   [hub showClients:@{@"rows": @[@{@"name": @"Five", @"state": @"absent"}],
                      @"browser": @[],
