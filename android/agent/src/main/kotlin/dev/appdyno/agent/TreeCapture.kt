@@ -296,14 +296,16 @@ class TreeCapture(private val automation: Automation) {
 
     private fun children(level: List<Held>, prefetch: Int, failedReads: AtomicInteger): List<Held> {
         val wanted = level.flatMap { item -> (0 until item.node.childCount).map { item to it } }
-        // a node the app cannot give (a web view rebuilding its virtual tree) is left out, not fatal
+        // a node the app cannot give (a web view rebuilding its virtual tree) is left out, not fatal, and counted: a web
+        // view whose tree is not up yet comes as null, and a page that stood on the screen was read as an empty frame
         val read: (Pair<Held, Int>) -> AccessibilityNodeInfo? = { (of, child) ->
-            try {
+            val got = try {
                 if (Build.VERSION.SDK_INT >= 33) of.node.getChild(child, prefetch) else of.node.getChild(child)
             } catch (_: RuntimeException) {
-                failedReads.incrementAndGet()
                 null
             }
+            if (got == null) failedReads.incrementAndGet()
+            got
         }
         val got: List<AccessibilityNodeInfo?> = if (wanted.size <= PARALLEL) {
             wanted.map(read)
