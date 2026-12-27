@@ -1,5 +1,5 @@
-// A list's dots for a person who asks for more than colour: each by its own mark, drawn anew as the setting changes,
-// and no row kept from before given back in its old shape.
+// What a list draws anew: its dots for a person who asks for more than colour, each by its own mark as the setting
+// changes, no row kept from before given back in its old shape; its rows told again; and the colours they are drawn in.
 #import "List.h"
 #import "SelfTest.h"
 #import "Style.h"
@@ -19,7 +19,34 @@ static void settingChanged(int on) {
   [NSWorkspace.sharedWorkspace.notificationCenter postNotificationName:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification object:NSWorkspace.sharedWorkspace];
 }
 
+static CGFloat redOf(NSColor *color) {
+  return [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace].redComponent;
+}
+
+/// Made anew at each call, no two colours were equal: a cell told the same row again was drawn again, and a list's rows
+/// were compared by how each colour is drawn.
+static void checkKeptColors(void) {
+  NSColor *(*const all[])(void) = {MVInkColor, MVQuietColor, MVAccent, MVGreen, MVOrange, MVRed, MVMarkAmber, MVAgent, MVPageColor, MVGroupColor, MVGroundColor, MVSurface, MVSurfaceFill, MVCardEdge, MVFill, MVFillFrom, MVFillTo};
+  NSMutableArray<NSString *> *anew = [NSMutableArray array];
+  for (size_t i = 0; i < sizeof all / sizeof *all; i++)
+    if (all[i]() != all[i]()) [anew addObject:@(i).stringValue];
+  for (NSInteger at = -1; at < 7; at++) {
+    if (MVHue(at) != MVHue(at)) [anew addObject:[NSString stringWithFormat:@"hue %ld", (long)at]];
+    if (MVHueTile(at) != MVHueTile(at)) [anew addObject:[NSString stringWithFormat:@"tile %ld", (long)at]];
+  }
+  MVCheck(@"palette: a colour asked for again is the one it was", !anew.count, [NSString stringWithFormat:@"made anew: %@", [anew componentsJoinedByString:@", "]]);
+  MVTestStrongContrast(0);
+  CGFloat plain = redOf(MVQuietColor()), ink = redOf(MVInkColor());
+  MVTestStrongContrast(1);
+  CGFloat strong = redOf(MVQuietColor());
+  MVTestStrongContrast(0);
+  CGFloat again = redOf(MVQuietColor());
+  MVTestStrongContrast(-1);
+  MVCheck(@"palette: a colour kept from before is not given to a person who asks for more contrast, nor the stronger one after", plain != ink && strong == ink && again == plain, [NSString stringWithFormat:@"quiet %.3f, ink %.3f, with more contrast %.3f, without again %.3f", plain, ink, strong, again]);
+}
+
 void MVCheckDots(void) {
+  checkKeptColors();
   settingChanged(0);
   NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 300, 200) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
   window.releasedWhenClosed = NO;
