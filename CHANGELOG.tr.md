@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- `read: none` ile yapılan bir eylemden sonraki okuma, bir web görünümünün sayfasını bekliyor. Bir Android telefonda ilk `read_screen`, saniyelerdir ekranda duran mağaza sonuçlarını tek bir boş kutu olarak listeliyordu; bir şeyin ekranda olmadığına dair denetim de bunun üstüne geçebiliyordu. Sayfa 3 s içinde gelmezse yanıt bunu söylüyor ve böyle bir denetim geçmiyor.
 - appdyno altına bakmak için ekran klavyesini kapattıktan sonra reddedilen bir dokunuş, klavyenin kapatıldığını söylüyor. Yalnızca dokunuş gönderilmediğini söylüyordu, ekran ise artık başka bir ekrandı.
 - Kaydedilen bir dokunuş, öğeyi tek başına bulduklarında, istenirken kullanılan kelimeleri koruyor. O anki etiketin tamamı yazılıyordu, bu yüzden ipucu kendiliğinden değişen bir arama çubuğunu hiçbir tekrar bulamıyordu.
 - Android'de bir kaydırma artık kendisine verilen süre kadar sürüyor. Parmağın her adımı uygulamanın bir sonraki karesini bekliyordu: saniyede 60 karede 300 ms 505, 120 ms ise 220 sürüyor, bir mağazanın galerisi 6 kaydırmanın 6'sında da sayfa çevirmiyordu. Hiçbir öğeyi değiştirmeyen bir kaydırma artık resimlerden oluşan bir sayfanın dönmüş olabileceğini de söylüyor.

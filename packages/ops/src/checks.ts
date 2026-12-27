@@ -11,8 +11,10 @@ import {
 } from '@appdyno/core';
 import { SETTLE_DEFAULT } from '@appdyno/protocol';
 import type { z } from 'zod';
+import { PAGE_LOADING } from './answer-summary.js';
 import { overApp } from './between.js';
 import type { ServerContext } from './context.js';
+import { pageRead } from './noticed.js';
 import type { Session } from './session.js';
 import { type Check, NAME_AN_ELEMENT, PICK_ONE, showSelector } from './step-schemas.js';
 import { ToolError } from './tool.js';
@@ -45,6 +47,30 @@ export function refuseUnread(s: Session, what: string) {
       `cannot tell that ${what} is not on the screen: its tree has no words, and its picture could not be read: ${s.pictureFailed}`,
       'CHECK_FAILED',
     );
+}
+
+/**
+ * A wait for what holds of a screen that does not show `what`, as `Session.until` waits: a web page that is yet to come
+ * may show it, so its empty web view is no answer. Where the page does not come in time it is not known, and no pass.
+ */
+export async function untilWithout(
+  s: Session,
+  holds: (x: Screen) => boolean,
+  timeoutMs: number,
+  what: string,
+): Promise<{ screen?: Screen; met: boolean }> {
+  const end = Date.now() + timeoutMs;
+  const page = await pageRead(s).catch(() => undefined);
+  if (page && !page.loading && holds(page.screen)) return { screen: page.screen, met: true };
+  const empty = (x: Screen) =>
+    !!page?.loading && !!s.device.platformScreen.pageToCome?.([], x.tree.nodes);
+  const r = await s.until((x) => holds(x) && !empty(x), Math.max(0, end - Date.now()));
+  if (r.screen && !r.met && holds(r.screen))
+    throw new ToolError(
+      `cannot tell that ${what} is not on the screen: ${PAGE_LOADING}`,
+      'CHECK_FAILED',
+    );
+  return r;
 }
 
 /** A selector that names something: its words, with no key set to nothing. */
@@ -173,7 +199,12 @@ export function checksFor({
         'INVALID_ARGUMENT',
         NAME_AN_ELEMENT,
       );
-    const { screen } = await s.until((x) => judge(x, a).pass, a.timeoutMs);
+    const what = a.ref ?? showSelector(selectorOf(a.selector) ?? {});
+    const none = (a.check === 'absent') === a.expect && ['absent', 'exists'].includes(a.check);
+    const passes = (x: Screen) => judge(x, a).pass;
+    const { screen } = none
+      ? await untilWithout(s, passes, a.timeoutMs, what)
+      : await s.until(passes, a.timeoutMs);
     if (!screen) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
     const v = judge(screen, a);
     if (!v.pass)
@@ -182,8 +213,7 @@ export function checksFor({
         'CHECK_FAILED',
         v.many ? PICK_ONE : undefined,
       );
-    if ((a.check === 'absent') === a.expect && (a.check === 'absent' || a.check === 'exists'))
-      refuseUnread(s, a.ref ?? showSelector(selectorOf(a.selector) ?? {}));
+    if (none) refuseUnread(s, what);
     return { screen, done: `check passed: ${v.why}` };
   };
 
@@ -208,20 +238,21 @@ export function checksFor({
       (a.ref ? x.list.filter((e) => e.ref === a.ref) : selectOn(x, must(sel, 'a selector')))[
         sel?.index ?? 0
       ];
+    const what = a.ref ?? showSelector(must(sel, 'a selector'));
     const end = Date.now() + a.timeoutMs;
     let seen: Screen | undefined;
     for (;;) {
-      const { screen, met } = await s.until(
-        (x) => !!found(x) !== a.gone,
-        Math.max(0, end - Date.now()),
-      );
+      const left = Math.max(0, end - Date.now());
+      const { screen, met } = a.gone
+        ? await untilWithout(s, (x) => !found(x), left, what)
+        : await s.until((x) => !!found(x), left);
       if (!screen)
         throw new ToolError(
           'the screen could not be read: nothing to look in',
           'NOT_FOUND',
           UNREAD,
         );
-      if (a.gone && met) refuseUnread(s, a.ref ?? showSelector(must(sel, 'a selector')));
+      if (a.gone && met) refuseUnread(s, what);
       if (!met || a.gone || !hold) return { screen, met, found: found(screen), seen };
       const now = await held(s, screen, (x) => !!found(x), end);
       // at the end of the time one still there counts: a window that never rests is no reason to fail

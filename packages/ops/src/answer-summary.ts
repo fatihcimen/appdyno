@@ -17,7 +17,7 @@ export type Clean = (s: string) => string;
 const MAYBE_MOVING = 'the screen may still be changing';
 
 /** A web view's page that had not come when the wait for it ended: the screen listed is not the action's answer. */
-const PAGE_LOADING =
+export const PAGE_LOADING =
   'the web page was still loading: what it shows is not listed yet; check_element with timeoutMs waits for it';
 
 /**

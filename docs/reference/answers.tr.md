@@ -11,7 +11,7 @@ Bir eylem, ekran durulduğunda ve ekranda neyin değiştiğiyle yanıt verir. So
 - `settled`, ekranın durgun kaldığı demektir.
 - `changed`, ekranın eylemden öncekinden düzeniyle ya da metniyle farklı olduğu demektir. Bunu eylemin yaptığını söylemez.
 
-Hâlâ yüklenen bir web sayfası en çok 10 s beklenir. O zamana kadar gelmediyse yanıt `the web page was still loading` der ve durulmuş sayılmaz. Bir web görünümünde başka bir sayfa yükleyen dokunuş, bir geçiş gibi ekranın tamamıyla yanıtlanır.
+Hâlâ yüklenen bir web sayfası en çok 10 s beklenir. O zamana kadar gelmediyse yanıt `the web page was still loading` der ve durulmuş sayılmaz. `read: none` ile yapılan bir eylemden sonraki okuma onu en çok 3 s bekler ve aynısını söyler; bir şeyin ekranda olmadığına dair denetim de sayfa gelmeden geçmez. Bir web görünümünde başka bir sayfa yükleyen dokunuş, bir geçiş gibi ekranın tamamıyla yanıtlanır.
 
 Bir açılış, ekranının 200 ms durgun kalmasını en çok 3 s, bir bağlantı en çok 5 s bekler. iOS'ta ekrandaki bir spinner bu beklemeyi uzatır. Hiç durmuyorsa yanıtın ilk satırı onu söyler: `(a spinner kept turning)`.
 
