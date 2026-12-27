@@ -284,6 +284,8 @@ class TreeCapture(private val automation: Automation) {
             { children(it, prefetch, failedReads) },
         )
         val unplaced = toRest(windows, nodes, inWindow)
+        // a node with no place in a sliding window is where it is now, and its view where it comes to rest
+        Hosted.cut(nodes) { !windows[nodes[it].window].sliding || inWindow[it]?.let { p -> p != Rect() } ?: true }
         return Capture(windows, nodes, left > 0 || failedReads.get() > 0, SystemClock.uptimeMillis() - start, display, unplaced, tagged, left)
     }
 

@@ -111,6 +111,17 @@ describe.skipIf(!ANDROID)('what a view drawn over it covers, on Android', () => 
   });
   afterAll(() => o.ctx.close());
   coveredOf(() => o.call);
+
+  it('takes a tile of Compose cut off by the list that holds it for no larger than what is seen of it', async () => {
+    const text = await opener(o.call)('cut_tiles');
+    // the bars above and below the list, over which the tiles' whole boxes lie, and a price the list cut off
+    const bars = ['Nothing touched', 'Sort', 'Brand', 'Colour', 'Home', 'Basket'];
+    expect(listed(text, ...bars)).toEqual(bars);
+    expect(text).not.toContain('Price of 4');
+    // its middle is that of the part seen: of the whole box it is on the filters
+    const tap = await o.call('tap_screen', { selector: { text: 'Picture of 1 Price of 1' } });
+    expect(tap.text).toContain('Touched tile 1');
+  });
 });
 
 /**
