@@ -47,6 +47,7 @@ final class RuleEditor: NSStackView {
   private let title = MVText("New Rule", .strong), maker = MVContentText("", .sub)
   private let movedNote = MVPaneNote(
     "This rule was changed elsewhere. What you typed is kept: save it again, or leave it.")
+  private lazy var moved = NSStackView(views: [movedNote])
   private let why = RuleNote(under: false)
   private let more = MVSymbolButton(
     named: "networkRuleMore", symbol: "ellipsis.circle", size: 15, label: "More", target: NSNull(),
@@ -90,8 +91,10 @@ final class RuleEditor: NSStackView {
     fields.onEdit = { [weak self] in self?.edited() }
     fields.onSubmit = { [weak self] in self?.saveRule() }
     let head = MVPaneFoot([title, maker], [more]), foot = MVPaneFoot([remove, twice], [cancel, save])
-    head.edgeInsets.left = pageEdge
-    let column = ruleColumn([head, movedNote, page, well, why, foot], 10)
+    movedNote.setContentCompressionResistancePriority(.init(1), for: .horizontal)
+    // what stands over and under the fields begins and ends where they do
+    for row in [head, moved, why, foot] { (row.edgeInsets.left, row.edgeInsets.right) = (pageEdge, pageEdge) }
+    let column = ruleColumn([head, moved, page, well, why, foot], 10)
     MVPinEdges(column, self)
     well.setContentHuggingPriority(.init(1), for: .vertical)
   }
@@ -152,7 +155,9 @@ final class RuleEditor: NSStackView {
 
   private func lay() {
     title.stringValue = MVWord(id == nil ? "New Rule" : "Change This Rule")
-    movedNote.isHidden = !isMoved
+    moved.isHidden = !isMoved
+    // a copy, and one taken out elsewhere and kept, are the person's own
+    maker.isHidden = id == nil
     remove.isHidden = id == nil
     twice.isHidden = id == nil
     enable()
