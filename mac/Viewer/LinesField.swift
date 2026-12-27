@@ -2,9 +2,8 @@
 // scrolls, and its plate grows with it. Return begins a line there, which the pane says to the field editor.
 import AppKit
 
-/// The most lines a field shows before it scrolls; the least a plate stands, as a field of one line's does, and what it
-/// keeps around its field.
-private let mostLines = 6.0, plateLeast = 30.0, plateAround = 12.0
+/// The most lines a field shows before it scrolls, and what a plate keeps around its field.
+private let mostLines = 6.0, plateAround = 8.0
 
 final class LinesField: NSTextField {
   /// One named as a pane's fields are, its delegate the pane, which says what Return does in it.
@@ -64,17 +63,16 @@ final class LinesField: NSTextField {
   /// It on a plate as the form's other fields are, the plate as tall as its lines.
   func onPlate() -> NSView {
     let plate = MVFieldPlate(self, nil)
-    // the plate a field of one line stands on is of one height: this one is as tall as its field's lines
-    for fixed in plate.constraints
-    where fixed.firstItem === plate && fixed.firstAttribute == .height && fixed.secondItem == nil {
-      fixed.isActive = false
+    // the plate a field of one line stands on is of one height: this one is as tall as its field's lines, and no less
+    for height in plate.constraints
+    where height.firstItem === plate && height.firstAttribute == .height && height.secondItem == nil {
+      height.isActive = false
+      let least = plate.heightAnchor.constraint(equalToConstant: height.constant)
+      least.priority = .defaultLow
+      least.isActive = true
+      plate.heightAnchor.constraint(greaterThanOrEqualToConstant: height.constant).isActive = true
     }
-    let least = plate.heightAnchor.constraint(equalToConstant: plateLeast)
-    least.priority = .defaultLow
-    NSLayoutConstraint.activate([
-      least, plate.heightAnchor.constraint(greaterThanOrEqualToConstant: plateLeast),
-      plate.heightAnchor.constraint(greaterThanOrEqualTo: heightAnchor, constant: plateAround)
-    ])
+    plate.heightAnchor.constraint(greaterThanOrEqualTo: heightAnchor, constant: plateAround).isActive = true
     return plate
   }
 }
