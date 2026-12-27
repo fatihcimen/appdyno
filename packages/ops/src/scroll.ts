@@ -17,7 +17,8 @@ import type { ActResult, Point } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { SETTLE } from './answers.js';
 import { closedBy, overApp, overlayOf } from './between.js';
-import { slowingPath } from './gesture-paths.js';
+import { slowingPath, strokeMs, touchSlop } from './gesture-paths.js';
+import { pageRead } from './noticed.js';
 import { notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
 import type { Session } from './session.js';
 import { type Direction, showSelector } from './step-schemas.js';
@@ -43,8 +44,7 @@ const STILL_GAP_MS = 50;
 /** A stroke covers at most this share of the list, so that what is on the screen after it was there before. */
 const STROKE_REACH = 0.6;
 
-/** A slow stroke, and its finger still this long before it lifts. */
-const STROKE_MS = 900;
+/** How long a stroke's finger is still before it lifts. */
 const STROKE_REST_MS = 200;
 /** A stroke that looks for something need not be so slow: only stop. */
 const SEEK_STROKE_MS = 500;
@@ -63,7 +63,7 @@ export const moved = (was: ScreenElement[], now: ScreenElement[]) =>
     return e.label !== o.label || hasMoved(e, o);
   });
 
-/** What a finger travels before the list takes it, as a first guess: each stroke then measures it. */
+/** What a finger travels before the list takes it, at least, as a first guess: each stroke then measures it. */
 const SLOP = 12;
 
 /** Whole points or pixels, and a rect read as the list stops: this close is there. */
@@ -204,7 +204,7 @@ const scrollTo = async (
     y?: number;
   },
 ) => {
-  let screen = await s.read();
+  let { screen } = await pageRead(s);
   let last: ActResult = { tree: screen.tree };
   let still = 0;
   let lost = 0;
@@ -378,7 +378,7 @@ const scrollBy = async (
 ) => {
   const vertical = a.direction === 'up' || a.direction === 'down';
   const sign = a.direction === 'up' || a.direction === 'left' ? -1 : 1;
-  let screen = await s.read();
+  let { screen } = await pageRead(s);
   const shut = notSwiped(s, screen, a, clean);
   if (shut) throw shut;
   const box = scrollArea(screen, a, await windowSize(s), vertical, overlayOf(s, screen)?.rect);
@@ -386,13 +386,15 @@ const scrollBy = async (
   const c = strokeCentre(box, a, vertical);
   const most = Math.ceil(a.distance / reach) + 4;
   let moved = 0;
-  let lost = SLOP;
+  const slop = touchSlop(s.device);
+  let lost = Math.max(SLOP, slop);
   let strokes = 0;
   let last: ActResult = { tree: screen.tree };
   let ended = false;
   while (Math.abs(a.distance - moved) > CLOSE_ENOUGH && strokes < most && !ended) {
     const left = a.distance - moved;
     const length = Math.min(Math.abs(left) + lost, reach);
+    if (length <= slop) break; // no stroke, but a touch
     const half = (Math.sign(left) * sign * length) / 2;
     const at = (k: number) => ({
       x: Math.round(c.x + (vertical ? 0 : k * half)),
@@ -400,7 +402,7 @@ const scrollBy = async (
     });
     reportProgress(`scrolling (stroke ${strokes + 1})`);
     last = await s.device.act(
-      { kind: 'gesture', pointers: [slowingPath(at(-1), at(1), STROKE_MS, STROKE_REST_MS)] },
+      { kind: 'gesture', pointers: [slowingPath(at(-1), at(1), strokeMs(length), STROKE_REST_MS)] },
       { settle: SETTLE, read: 'tree', before: screen.hash },
     );
     throwIfCancelled('swipe_screen');

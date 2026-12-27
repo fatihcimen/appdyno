@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- `swipe_screen` with `exact` no longer presses long at its end. Its last stroke went a few pixels in 1.1 s, which on a web page chose a word and opened the bubble over it. With `exact` or `until` it also waits for a web page that nothing has read yet, where it said `scrolled up 0 of 400` and the page had moved.
 - On an Android phone the bubble over chosen text (Copy, Select all) is listed, and a touch on the button under it says whose the place is. The bubble was left out, and a tap on that button pressed “Select all”.
 - On Android a flow's step, or a touch by selector, that follows a search no longer leaves the screen. The app had closed its keyboard while it was being read, and the Back key meant for the keyboard went to the app.
 - On Android 14 and later a turn put back while the home screen was in front could send an app that had just opened behind the home screen. The home screen now comes back only where nothing else opened meanwhile.

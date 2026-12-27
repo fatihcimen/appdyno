@@ -105,7 +105,7 @@ class Asked extends FakeDevice {
     if (action.kind === 'tap') this.opened = true;
     const r = await super.act(action, opts);
     // what the touch itself looked at was the page before
-    this.askedAt = undefined;
+    if (action.kind === 'tap') this.askedAt = undefined;
     return r;
   }
 }
@@ -189,6 +189,54 @@ describe('an Android web view that gives its page only once it is asked, after a
       const second = await call('read_screen');
       expect(second.text).not.toContain(LOADING);
       expect(Date.now() - next).toBeLessThan(500);
+    }),
+  );
+});
+
+/** As `Asked`, with a page that a finger scrolls: Android keeps 21 px of its way to tell a scroll from a touch. */
+class Long extends Asked {
+  offset = 0;
+  override current(): Tree {
+    const now = super.current();
+    if (now !== page) return now;
+    const lines = Array.from({ length: 40 }, (_, i) => ({ i, y: 220 + 100 * i - this.offset }));
+    return wireTree([
+      web,
+      ...lines
+        .filter(({ y }) => y >= 200 && y < 2240)
+        .map(({ i, y }) => ({ p: 1, t: `Paragraph ${i}`, b: box(40, y, 1040, y + 60) })),
+    ]);
+  }
+  override act(action: ActParams, opts: Parameters<FakeDevice['act']>[1] = {}) {
+    const path = action.kind === 'gesture' ? action.pointers[0] : undefined;
+    const by = (path?.[0]?.y ?? 0) - (path?.at(-1)?.y ?? 0);
+    if (Math.abs(by) > 21) this.offset += by - Math.sign(by) * 21;
+    return super.act(action, opts);
+  }
+}
+
+describe('a swipe on a web page that nothing has read yet', () => {
+  it(
+    'waits for the page, and says how far it went',
+    fakeTimed(async () => {
+      const d = new Long(1_500);
+      const { call } = await connect(d);
+      await call('tap_screen', { selector: { text: 'Open article' }, read: 'none' });
+      const r = await call('swipe_screen', { direction: 'up', distance: 400, exact: true });
+      expect(r.text).toMatch(/^scrolled up 400 of 400 in 1 stroke/);
+      expect(d.offset).toBe(400);
+    }),
+  );
+
+  it(
+    'finds what the page shows without a stroke past it',
+    fakeTimed(async () => {
+      const d = new Long(1_500);
+      const { call } = await connect(d);
+      await call('tap_screen', { selector: { text: 'Open article' }, read: 'none' });
+      const r = await call('swipe_screen', { direction: 'up', until: { text: 'Paragraph 3' } });
+      expect(r.text).toMatch(/^already on the screen|found .*"Paragraph 3"/);
+      expect(d.offset).toBe(0);
     }),
   );
 });

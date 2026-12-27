@@ -51,6 +51,16 @@ describe.skipIf(!ANDROID)('what comes late after a link or a launch, on Android'
     expect(Date.now() - started).toBeLessThan(10_000);
   }, 30_000);
 
+  it('scrolls a web page that nothing has read yet by the distance asked for, with no stroke that is a long press', async () => {
+    ok(await call('open_link', { url: 'appdyno-fixture://open/web_long', read: 'none' }));
+    // with the page not waited for, it went 300 and the answer was `scrolled up 0 of 300: the list ended`
+    const r = ok(await call('swipe_screen', { direction: 'up', distance: 300, exact: true }));
+    expect(r.text).toMatch(/^scrolled up (29[89]|30[0-2]) of 300 in \d strokes?/);
+    // chosen words bring up a bubble that copies them
+    expect(r.text).toContain('Paragraph');
+    expect(r.text).not.toMatch(/"(Copy|Kopyala)"/);
+  }, 30_000);
+
   it('taps a row of a search that closed its own keyboard, and leaves the search open for it', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'appdyno-search-')), 'search.flow');
     // a read that began before the keyboard went said it was there: Back, sent for it, left the search 7 times of 20
