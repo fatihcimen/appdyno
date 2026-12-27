@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Android'de bir aramadan sonra gelen flow adımı ya da seçiciyle yapılan dokunuş artık ekrandan çıkmıyor. Uygulama klavyesini ekran okunurken kapatmış oluyor, klavye için basılan Geri tuşu uygulamaya gidiyordu.
 - Android 14 ve sonrasında, ana ekran öndeyken geri alınan bir döndürme, o sırada yeni açılmış bir uygulamayı ana ekranın arkasına gönderebiliyordu. Ana ekran artık yalnızca bu arada başka bir şey açılmadıysa geri geliyor.
 - Bir Xiaomi'de geri alınan bir ekran dönüşü artık geride dönmüş bir ayar bırakmıyor. Telefon dönüşünü iki kez tutuyor, ikincisi bir iç ekran için; “restored orientation” yanıtına rağmen yalnızca ilki geri konuyordu.
 - Android'de uygulama bir Compose listesinin içinde bir view barındırıyorsa, bir otel sayfasındaki gibi, ekranın başlığının arkasına kaymış bir satır artık listelenmiyor. View'ın tamamı bildiriliyordu ve böyle bir satırın yerine yapılan dokunuş başlığa basıyordu.

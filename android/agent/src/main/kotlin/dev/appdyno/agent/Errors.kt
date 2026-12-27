@@ -8,8 +8,8 @@ const val PROTOCOL_MAJOR = 2
 
 /**
  * What the agent took within that major that a host relies on, the host's `AGENT_MINOR`: 1, `text.set`'s `secret`; 2,
- * a tree node's `z`, what is drawn over what; 3, `passcode.type`; 4, `person.here`. A host replaces an agent that says
- * less, whoever uses it.
+ * a tree node's `z`, what is drawn over what; 3, `passcode.type`; 4, `person.here` and `keyboard.hide`. A host replaces
+ * an agent that says less, whoever uses it.
  */
 const val PROTOCOL_MINOR = 4
 

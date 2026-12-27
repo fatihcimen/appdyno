@@ -43,6 +43,7 @@ import type { InstallAnswers } from './install-consent.js';
 import { linkRefused } from './links.js';
 import { AndroidEvents } from './events.js';
 import { AndroidSettings, emulatorConsole } from './settings.js';
+import { closeKeyboard } from './keyboard.js';
 import { AndroidLifecycle } from './lifecycle.js';
 import { AndroidMedia } from './media.js';
 import { AndroidNetwork } from './network.js';
@@ -192,9 +193,8 @@ export class AndroidDevice extends RpcDevice implements Device {
   devMenu = () => this.sh('input keyevent 82').then(() => 'the menu key');
   endInBackground = (app: string) => this.life.endInBackground(app);
   addMedia = (files: string[]) => this.addedMedia.add(files);
-  dismissKeyboard = async () => {
-    await this.key('back', { settle: false, read: 'none' });
-  };
+  dismissKeyboard = () =>
+    closeKeyboard(this, this.sh, () => this.call('keyboard.hide', {}, TIMEOUTS.action));
 
   protected async startAgent() {
     const agent = await this.reach.connect();

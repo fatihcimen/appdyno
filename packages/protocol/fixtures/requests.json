@@ -182,6 +182,7 @@
   "stream.sync": { "method": "stream.sync", "params": {} },
   "stream.status": { "method": "stream.status", "params": {} },
   "person.here": { "method": "person.here", "params": {} },
+  "keyboard.hide": { "method": "keyboard.hide", "params": {} },
   "cancel": { "method": "cancel", "params": { "id": 7 } },
   "shutdown": { "method": "shutdown", "params": {} }
 }

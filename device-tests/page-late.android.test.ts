@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -50,6 +50,21 @@ describe.skipIf(!ANDROID)('what comes late after a link or a launch, on Android'
     expect(r.text).not.toContain(LOADING);
     expect(Date.now() - started).toBeLessThan(10_000);
   }, 30_000);
+
+  it('taps a row of a search that closed its own keyboard, and leaves the search open for it', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'appdyno-search-')), 'search.flow');
+    // a read that began before the keyboard went said it was there: Back, sent for it, left the search 7 times of 20
+    for (const ms of [400, 420, 440, 460, 480]) {
+      const steps = [
+        `open_link "appdyno-fixture://open/search_closes?ms=${ms}"`,
+        'type "otel" id=search_field submit',
+        'tap text="Found 2"',
+        'assert id=search_opened check=text equals="Opened: 2"',
+      ];
+      writeFileSync(file, `app ${APP}\n\n${steps.join('\n')}\n`);
+      ok(await call('run_flow', { action: 'run', file }));
+    }
+  }, 90_000);
 
   it('answers a launch with the first screen that comes after an empty window', async () => {
     // past what the launch's own settle covers: 1.5 s was within it on an API 37 emulator
