@@ -291,8 +291,34 @@ void MVSweepNetworkSources(MVNetworkPane *pane) {
   [pane.filter clear];
 }
 
+/// A long file's sidebar stands with the bar over the list, has its rows in the pass after, and the list's come last:
+/// what each pass of the main thread left, each state once.
+static void checkLong(void) {
+  MVNetworkPane *pane = opened();
+  size(pane, 1280);
+  NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
+  for (NSInteger i = 0; i < 600; i++) [many addObject:MVNetworkRequest(i, @"GET", [NSString stringWithFormat:@"https://h%02ld.test/v1/%ld", (long)(i % 30), (long)i], 200, 5)];
+  NSMutableArray<NSString *> *left = [NSMutableArray array];
+  NSTableView *hosts = sources(pane).tableView, *list = [[pane valueForKey:@"_list"] tableView];
+  CFRunLoopObserverRef asleep = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
+    if (!stands(pane)) return;
+    NSString *state = [NSString stringWithFormat:@"%ld and %ld", (long)hosts.numberOfRows, (long)list.numberOfRows];
+    if (![left.lastObject isEqual:state]) [left addObject:state];
+  });
+  CFRunLoopAddObserver(CFRunLoopGetMain(), asleep, kCFRunLoopCommonModes);
+  [pane show:@{@"op": @"network", @"har": @"long.har", @"entries": many}];
+  MVPumpUntil(5, ^BOOL { return list.numberOfRows == 600; });
+  MVPump(0.05);
+  CFRunLoopRemoveObserver(CFRunLoopGetMain(), asleep, kCFRunLoopCommonModes);
+  CFRelease(asleep);
+  // all the requests, those that failed, the heading and thirty hosts
+  MVCheck(@"sources: a long file's sidebar stands, then has its rows, and then the list has its own, each in a pass of its own", [left isEqual:(@[@"0 and 0", @"33 and 0", @"33 and 600"])], [left componentsJoinedByString:@"; "]);
+  [pane leaveHome];
+}
+
 void MVCheckNetworkSourcesRoom(void) {
   checkRoom();
+  checkLong();
   checkText();
   checkBar();
   checkTurns();

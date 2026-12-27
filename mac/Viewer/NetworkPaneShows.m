@@ -76,6 +76,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
 
 /// A long list's own place, its bar and its header, stands a pass before the rows in it where none stood: with them, in
 /// one pass, a file of 3,000 held the main thread for up to 100 ms. One that no word of the search is in has no such place.
+/// The sidebar stands with that place, and its rows have the pass between.
 - (void)placeRows:(NSArray<MVRow *> *)rows {
   _allRows = rows;
   if (!_split.hidden || !_homeShown || ![self siftRows].count) return [self showRows:rows];
@@ -84,9 +85,13 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   [self layOut];
   __weak MVNetworkPane *weak = self;
   MVInPasses(@[^{
-    MVNetworkPane *pane = weak;
-    if (pane && pane->_toldCount == told) [pane showRows:rows];
-  }]);
+                 MVNetworkPane *pane = weak;
+                 if (pane.sourcesStand) [pane->_sources tell];
+               },
+               ^{
+                 MVNetworkPane *pane = weak;
+                 if (pane && pane->_toldCount == told) [pane showRows:rows];
+               }]);
 }
 
 - (void)showRows:(NSArray<MVRow *> *)rows {

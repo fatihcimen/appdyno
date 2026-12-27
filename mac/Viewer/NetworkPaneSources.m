@@ -100,7 +100,8 @@ static NSDictionary<NSString *, NSArray<NSNumber *> *> *hostsOf(NSArray<MVRow *>
     // a text size chosen while it was away
     MVTakeTextSizesNow(_sources);
     [self countHosts];
-    [_sources tell];
+    // a long list's sidebar has its rows in the next pass
+    if (!_rowsDue) [_sources tell];
   }
   // the list has more room now, or less
   [self keepRoom];
