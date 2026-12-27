@@ -42,6 +42,33 @@ const words = (m: { entries?: unknown[]; acts?: { id: number; said: string }[] }
     return e.everyMs ? `every ${e.everyMs}` : act ? `${act.said} +${e.actMs ?? ''}` : '';
   });
 
+describe('when each request of the list began', () => {
+  const at = (ms: number) => new Date(T + ms).toISOString();
+  const times = (m: { entries?: unknown[]; found?: unknown[]; past?: unknown[] }) =>
+    [m.entries, m.found, m.past].map((part) => (part as { at?: string }[] | undefined)?.[0]?.at);
+
+  it('is told of one that ended too, whose capture says when it ended, and moves with no read', () => {
+    const acts = actsBeside('emulator-1');
+    const poll = { id: 0, url: 'https://a.test/feed' };
+    const going = { ...poll, inFlight: true, ms: 40_000, at: at(0) };
+    const ended = { ...poll, status: 200, ms: 43_000, at: at(43_000) };
+    expect(times(acts.beside({ since: T, entries: [going] }))[0]).toBe(at(0));
+    const list = { since: T, entries: [ended], found: [ended], past: [ended] };
+    expect(times(acts.beside(list))).toEqual([at(0), at(0), at(0)]);
+    expect(times(acts.beside(list))).toEqual([at(0), at(0), at(0)]);
+  });
+
+  it("is as a file has it, and a count's or one with no time is left as it is", () => {
+    const acts = actsBeside('emulator-1');
+    const one = { id: 0, url: 'https://a.test/x', ms: 500, at: at(0) };
+    expect(times(acts.beside({ har: { path: '/a.har' }, entries: [one] }))[0]).toBe(at(0));
+    expect(times(acts.beside({ entries: [{ direction: 'out', packets: 3 }] }))[0]).toBeUndefined();
+    expect(times(acts.beside({ entries: [{ id: 1, url: 'https://a.test/y', ms: 5 }] }))[0]).toBe(
+      undefined,
+    );
+  });
+});
+
 describe('what each request of the list came after', () => {
   it("is an agent's call, in the words the Activity pane has for it, with who made it", () => {
     const acts = actsBeside('emulator-1');

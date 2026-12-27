@@ -1,5 +1,5 @@
 import type { InputEvent, NetworkAct, NetworkEntry } from '@appdyno/core';
-import { activitySince, cameAfter, moved, type ActivityLine } from '@appdyno/ops';
+import { activitySince, cameAfter, moved, startOf, type ActivityLine } from '@appdyno/ops';
 import { callOf, OWN_WORDS } from './activity-words.js';
 import { gestureOf, StrokeReader } from './gestures.js';
 import { WINDOW } from './measures.js';
@@ -18,6 +18,15 @@ const TOLD = ['entries', 'found', 'past'] as const;
 type List = { since?: number | undefined; har?: unknown } & Partial<
   Record<(typeof TOLD)[number], unknown[]>
 >;
+
+/**
+ * A request with the time it began, as a file's has it: a capture's that ended says when it did, and the pane's Started
+ * and its timeline had a poll of 43 s begin as it was answered.
+ */
+function begun(e: NetworkEntry): NetworkEntry {
+  const began = startOf(e);
+  return Number.isNaN(began) ? e : { ...e, at: new Date(began).toISOString() };
+}
 
 /**
  * What was done on the device while its requests are captured: an agent's calls, by the activity its server keeps for
@@ -80,7 +89,10 @@ export function actsBeside(serial: string) {
     /** Another once a call is heard: its line is written as it ends, after the requests it began were listed. */
     mark: () => heardOf,
 
-    /** What the pane is told, with what each request in it came after, and those acts; a file's know nothing of them. */
+    /**
+     * What the pane is told: when each request in it began, what it came after, and those acts. A file's know nothing of
+     * them, and say when they began.
+     */
     beside: <L extends List>(m: L): L & { acts?: NetworkAct[] } => {
       const parts = TOLD.filter((part) => m[part]);
       if (parts.length === 0 || m.har !== undefined) return m;
@@ -102,11 +114,11 @@ export function actsBeside(serial: string) {
       const named = (one: unknown) => {
         const e = one as NetworkEntry;
         const came = e.id === undefined ? undefined : after.get(e.id);
-        if (!came) return e;
-        if ('everyMs' in came) return { ...e, everyMs: came.everyMs };
+        if (!came) return begun(e);
+        if ('everyMs' in came) return { ...begun(e), everyMs: came.everyMs };
         const { ms: _, ...act } = came.act;
         told.set(act.id, act);
-        return { ...e, act: act.id, actMs: came.ms };
+        return { ...begun(e), act: act.id, actMs: came.ms };
       };
       const names = Object.fromEntries(parts.map((part) => [part, m[part]?.map(named)]));
       return {
