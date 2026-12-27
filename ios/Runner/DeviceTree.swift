@@ -26,6 +26,8 @@ extension Device {
         var busy: Bool
         /// When it was read, in ms.
         var at = Int(Date().timeIntervalSince1970 * 1000)
+        /// How long the look at the app took.
+        var lookMs = 0
         var hash: String { layoutHash(nodes) }
     }
 
@@ -37,6 +39,12 @@ extension Device {
     static let startingReadS = 5.0
     /// The apps whose private read gave nothing for all of `startingReadS`.
     static var unanswered = Set<String>()
+
+    /// What `look` gave, and how long it took in ms.
+    private func timed<T>(_ look: () throws -> T) rethrows -> (T, Int) {
+        let start = Date()
+        return (try look(), Int(Date().timeIntervalSince(start) * 1000))
+    }
 
     /// The snapshot of `app`, whose id is `id`. A process just started is in iOS's list of apps in front some 300 ms
     /// before XCTest takes it for running, and the list's object of it stays not running: XCTest's own object for the
@@ -132,7 +140,7 @@ extension Device {
                 nodes.append(node)
             }
         }
-        let snap = try snapshot(of: app, id: id, job: job, front: pkg == nil)
+        let (snap, lookMs) = try timed { try snapshot(of: app, id: id, job: job, front: pkg == nil) }
         // the app's frame, not UIScreen's: a runner without a launch screen is told 320 x 480 on a bigger one. The home
         // screen app read in place of an app it shows something over: asking that app how it stands held a read 15 s
         // once it had gone behind the home screen
@@ -165,7 +173,7 @@ extension Device {
         for index in containerBars(nodes, screenW: Int(screen.width), screenH: Int(screen.height)) {
             nodes[index].flags &= ~Flag.visible
         }
-        return Capture(windows: windows, nodes: nodes, truncated: truncated, busy: busy)
+        return Capture(windows: windows, nodes: nodes, truncated: truncated, busy: busy, lookMs: lookMs)
     }
 
     /// Where each element of the home screen app's `read` is on a device turned to landscape: its windows stand
@@ -219,7 +227,8 @@ extension Device {
             var unasked = verdict?.stale(places: places, cover: cover, at: c.at, still: still) ?? true
             // a read asks of one group at least; what is not asked by then stays as it was last known, shown where
             // it never was, and is asked at the next read
-            if unasked, Date() < soon || !askedOne {
+            if unasked, Date() < soon || !askedOne,
+               questions.worthAsking(copies: idxs.count, lookMs: c.lookMs, at: c.at) {
                 askedOne = true
                 // why XCUI is asked: each look took an iPhone 0.4 to 1.9 s
                 NSLog("appdyno runner: the copies of %@ are asked of, %@", id, verdict.map {
@@ -229,7 +238,7 @@ extension Device {
                     verdict = CopiesVerdict(places: places, hidden: hidden,
                                             cover: coverKey(c.nodes, hidden.map { idxs[$0] }), at: c.at)
                     unasked = false
-                }
+                } else { questions.ranOut(copies: idxs.count, lookMs: c.lookMs, at: c.at) }
             }
             // what was left unasked is said, so that no one keeps this read's copies as XCUI's verdict
             if unasked { c.truncated = true }

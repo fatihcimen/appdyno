@@ -344,6 +344,37 @@ final class RepeatedControlTests: XCTestCase {
         XCTAssertEqual(repeatedControls([at("dictation", 810), at("dictation", 812)]), [[0, 1]])
     }
 
+    func testAQuestionOfCopiesThatCannotEndInItsTimeIsNotBegun() {
+        let begun = { (copies: Int, lookMs: Int) in
+            CopiesQuestions(limitMs: 3000).worthAsking(copies: copies, lookMs: lookMs, at: 0)
+        }
+        // an iPhone 13 Pro Max: a look at a feed took 120 ms, and 1240 to 1480 while a web view far under the screen
+        // had its page's script busy; not one question ended then, at 5 to 6 s each, asked again at every read
+        XCTAssertTrue(begun(2, 120))
+        XCTAssertTrue(begun(3, 470))
+        XCTAssertFalse(begun(2, 1240))
+        XCTAssertFalse(begun(3, 850))
+        // the last copy's own looks may end past the limit, as they always could
+        XCTAssertTrue(begun(2, 1000))
+        XCTAssertFalse(begun(2, 1001))
+    }
+
+    func testAfterAQuestionOfCopiesRanOutNoneAsLongIsBegunWhileLooksAreAsSlow() {
+        var questions = CopiesQuestions(limitMs: 3000)
+        questions.ranOut(copies: 3, lookMs: 400, at: 1000)
+        // of any control, as what a look takes is the app's: a feed's next box had another id at each swipe
+        XCTAssertFalse(questions.worthAsking(copies: 3, lookMs: 400, at: 2000))
+        XCTAssertFalse(questions.worthAsking(copies: 3, lookMs: 201, at: 2000))
+        // fewer copies are fewer looks, and looks twice as quick may end in time
+        XCTAssertTrue(questions.worthAsking(copies: 2, lookMs: 400, at: 2000))
+        XCTAssertTrue(questions.worthAsking(copies: 3, lookMs: 200, at: 2000))
+        // a hold-up of a moment is not kept for good
+        XCTAssertFalse(questions.worthAsking(copies: 3, lookMs: 400, at: 30_999))
+        XCTAssertTrue(questions.worthAsking(copies: 3, lookMs: 400, at: 31_000))
+        questions.ranOut(copies: 2, lookMs: 400, at: 40_000)
+        XCTAssertFalse(questions.worthAsking(copies: 3, lookMs: 400, at: 41_000))
+    }
+
     func testGroupsComeInTheScreensOrder() {
         let nodes = [control("b"), control("a"), control("b"), control("a"), control("c"), control("c")]
         for _ in 0 ..< 20 { XCTAssertEqual(repeatedControls(nodes), [[0, 2], [1, 3], [4, 5]]) }

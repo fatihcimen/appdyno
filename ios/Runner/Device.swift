@@ -12,6 +12,7 @@ import XCTest
     /// What XCUI said of the copies of each control lately asked of, by `copiesId` (each hittability check costs a
     /// query).
     var unreachable: [(id: String, verdict: CopiesVerdict)] = []
+    var questions = CopiesQuestions(limitMs: Int(copiesGroupS * 1000))
     /// What is known of the screen to keep moving by itself, and when the last action began.
     var cycling = Cycling()
     var actedAt = 0
