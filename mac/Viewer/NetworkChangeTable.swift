@@ -86,12 +86,11 @@ struct ChangeRow {
     return set
   }
 
-  /// Its place, what it was and what it is, as they are drawn in a row that wide: `over`, the one ink of a row chosen.
-  func words(in width: CGFloat, over: NSColor? = nil) -> [NSAttributedString] {
+  /// Its place, what it was and what it is, as they are drawn at those places: `over`, the one ink of a row chosen.
+  func words(in places: ChangePlaces, over: NSColor? = nil) -> [NSAttributedString] {
     let quiet = over ?? MVQuietColor(), plain = MVPaneFont(wordsHigh, .regular)
     if case let .heads(was, now) = kind {
-      let wide = ChangePlaces(width).was.wide
-      return [MVWord("Field"), was, now].map { Self.head($0, in: wide, quiet) }
+      return [MVWord("Field"), was, now].map { Self.head($0, in: places.was.wide, quiet) }
     }
     guard let place else { return [] }
     let mono = MVPaneMono(wordsHigh, .regular), ink = over ?? MVInkColor()
@@ -105,14 +104,13 @@ struct ChangeRow {
     return [Self.set(place.name, mono, ink, by: .byCharWrapping), value(place.was), now]
   }
 
-  func high(in width: CGFloat) -> CGFloat {
+  func high(in places: ChangePlaces) -> CGFloat {
     let scale = MVPaneTextScale()
     switch kind {
     case .title, .always, .more: return ceil(titleHigh * scale)
     case .same: return ceil(56 * scale)
     case .heads, .place:
-      let places = ChangePlaces(width)
-      let lines = zip(words(in: width), [places.name, places.was, places.now]).map { FieldRow.lines($0, in: $1.wide) }
+      let lines = zip(words(in: places), [places.name, places.was, places.now]).map { FieldRow.lines($0, in: $1.wide) }
       return ceil(max(rowLeast, Double(min(lines.max() ?? 1, linesMost)) * lineLeast + 6) * scale)
     }
   }
@@ -187,7 +185,7 @@ final class ChangeCell: DrawnCell {
       MVRule(0.12).setFill()
       NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill(using: .sourceOver)
     }
-    for (words, place) in zip(row.words(in: bounds.width, over: over), [places.name, places.was, places.now]) {
+    for (words, place) in zip(row.words(in: places, over: over), [places.name, places.was, places.now]) {
       words.draw(
         with: NSRect(x: place.left, y: top, width: place.wide, height: high),
         options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
@@ -200,6 +198,8 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
   private var found: Compared?
   private(set) var lines: [ChangeRow] = []
   private var heights: [CGFloat] = []
+  /// Its rows are measured as its page is next laid out, which knows how wide they stand: once for what is shown anew.
+  private var isDue = false
   /// The headers that always differ stand open: kept from one request to the next.
   private var isOpen = false
   var onTall: (() -> Void)?
@@ -222,8 +222,9 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
   func show(_ found: Compared?) {
     self.found = found
     lines = rows
+    heights = []
+    isDue = true
     reloadData()
-    again()
   }
 
   private var rows: [ChangeRow] {
@@ -257,8 +258,9 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
 
   /// Each row as tall as its words now, those chosen still so.
   private func again() {
-    let chosen = selectedRowIndexes
-    heights = lines.map { $0.high(in: wide) }
+    let chosen = selectedRowIndexes, places = ChangePlaces(wide)
+    isDue = false
+    heights = lines.map { $0.high(in: places) }
     noteHeightOfRows(withIndexesChanged: IndexSet(lines.indices))
     reloadData()
     selectRowIndexes(chosen.filteredIndexSet { lines.indices.contains($0) }, byExtendingSelection: false)
@@ -267,7 +269,7 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
 
   /// How tall it stands whole at a width.
   func high(in width: CGFloat) -> CGFloat {
-    if wide != width {
+    if isDue || wide != width {
       tableColumns[0].minWidth = 1
       tableColumns[0].width = width
       again()

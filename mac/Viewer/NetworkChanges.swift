@@ -133,10 +133,12 @@ private struct Comparing {
   }
 }
 
-/// The pop-up that names the request compared with, after its words.
-private final class AgainstRow: NSView {
+/// The pop-up that names the request compared with, after its words. Shut, it holds that one alone, and the others as
+/// its menu opens: it measures each item it holds, and thirty took 25 ms of the pass that showed a comparison.
+private final class AgainstRow: NSView, NSMenuDelegate {
   let label = MVContentText("", .callout)
   let choice = NSPopUpButton()
+  private var others: [Listed] = [], shown: Listed?, chosen = 0, isOpen = false
 
   init() {
     super.init(frame: .zero)
@@ -145,6 +147,7 @@ private final class AgainstRow: NSView {
     choice.identifier = NSUserInterfaceItemIdentifier("networkAgainst")
     choice.setAccessibilityLabel(MVWord("The request it is compared with"))
     (choice.cell as? NSPopUpButtonCell)?.lineBreakMode = .byTruncatingTail
+    choice.menu?.delegate = self
     for part in [label, choice] { addSubview(part) }
     take()
   }
@@ -153,6 +156,42 @@ private final class AgainstRow: NSView {
   required init?(coder _: NSCoder) { nil }
 
   override var isFlipped: Bool { true }
+
+  /// Those `shown` can be compared with, and the key of the one it is.
+  func offer(_ others: [Listed], beside shown: Listed, against key: String?) {
+    self.others = others
+    self.shown = shown
+    chosen = others.firstIndex { $0.key == key } ?? 0
+    fill(isWhole: isOpen)
+  }
+
+  /// Those that stand in it already stay, in the menu there is: a person may have it open.
+  private func fill(isWhole: Bool) {
+    guard let shown, let menu = choice.menu else { return }
+    let held = isWhole ? others : others.indices.contains(chosen) ? [others[chosen]] : []
+    let names = held.map { $0.named(beside: shown) }, keys = held.map(\.key)
+    if choice.itemTitles != names || choice.itemArray.map({ $0.representedObject as? String }) != keys {
+      menu.removeAllItems()
+      for (name, key) in zip(names, keys) {
+        menu.addItem(withTitle: name, action: nil, keyEquivalent: "").representedObject = key
+      }
+      needsLayout = true
+    }
+    choice.selectItem(at: isWhole ? chosen : held.count - 1)
+    choice.toolTip = choice.titleOfSelectedItem
+  }
+
+  /// Asked as its menu is about to open, by a click, a key or VoiceOver.
+  func menuNeedsUpdate(_: NSMenu) { fill(isWhole: true) }
+  func menuWillOpen(_: NSMenu) { isOpen = true }
+
+  /// Shut, it holds the one it names again, once the one chosen in it, if any was, has been acted on.
+  func menuDidClose(_: NSMenu) {
+    isOpen = false
+    DispatchQueue.main.async { [weak self] in
+      if let self, !self.isOpen { self.fill(isWhole: false) }
+    }
+  }
 
   func take() {
     label.font = MVPaneFont(12, .regular)
@@ -221,7 +260,8 @@ private final class AgainstRow: NSView {
 
   func showParts(_: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
     guard let changes else { return }
-    offer(changes, beside: Listed(entry: entry as NSDictionary))
+    let others = changes.others.prefix(most).map { Listed(entry: $0 as NSDictionary) }
+    against.offer(others, beside: Listed(entry: entry as NSDictionary), against: changes.against)
     let about = "\(entry["id"] ?? "") \(changes.against ?? "")", told = changes.told as NSDictionary?
     let isOther = about != shownFor
     if !isOther, told == seen { return }
@@ -236,24 +276,6 @@ private final class AgainstRow: NSView {
     if isOther { page.contentView.scroll(to: .zero) }
     page.needsLayout = true
     needsLayout = true
-  }
-
-  private final func offer(_ changes: MVCardChanges, beside shown: Listed) {
-    let others = changes.others.prefix(most).map { Listed(entry: $0 as NSDictionary) }
-    let names = others.map { $0.named(beside: shown) }, keys = others.map(\.key)
-    // the same stay in the menu there is, which a person may have open
-    let stood = against.choice.itemArray
-    if stood.map(\.title) != names || stood.map({ $0.representedObject as? String }) != keys {
-      let menu = NSMenu()
-      for (name, key) in zip(names, keys) {
-        menu.addItem(withTitle: name, action: nil, keyEquivalent: "").representedObject = key
-      }
-      against.choice.menu = menu
-    }
-    let at = keys.firstIndex { $0 == changes.against }
-    against.choice.selectItem(at: at ?? 0)
-    against.choice.toolTip = against.choice.titleOfSelectedItem
-    against.needsLayout = true
   }
 
   private func chosen() {

@@ -66,6 +66,19 @@ static NSPopUpButton *against(MVNetworkDetailView *card) {
   return (NSPopUpButton *)MVViewNamed(card, @"networkAgainst");
 }
 
+/// The pop-up as its menu is about to open, which is when it holds them all.
+static NSPopUpButton *opened(MVNetworkDetailView *card) {
+  NSPopUpButton *choice = against(card);
+  [choice.menu.delegate menuNeedsUpdate:choice.menu];
+  [choice.menu.delegate menuWillOpen:choice.menu];
+  return choice;
+}
+
+static void shut(NSPopUpButton *choice) {
+  [choice.menu.delegate menuDidClose:choice.menu];
+  MVPump(0.05);
+}
+
 static NSString *asks(NSArray<NSDictionary *> *sent) {
   NSMutableArray<NSString *> *asked = [NSMutableArray array];
   for (NSDictionary *one in sent)
@@ -88,12 +101,19 @@ static void checkWhich(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   [pane show:listed(orders())];
   MVCheck(@"changes: as a request's parts come it is compared with the latest earlier one of its endpoint, once, and its tab says how many differ", !before.length && [asked isEqual:@"5<4"] && [asks(sent) isEqual:asked] && [waits isEqual:@"Changes"] && [countOn(card) isEqual:@"Changes, 3"] && [card.tab isEqual:@"networkResponse"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", before, asks(sent), waits, countOn(card)]);
   MVNetworkChooseTab(card, @"networkChanges");
-  NSArray<NSString *> *names = against(card).itemTitles;
+  // thirty in it were measured one by one as the tab opened, 25 ms of its pass
+  NSArray<NSString *> *closed = against(card).itemTitles, *names = opened(card).itemTitles;
   NSArray<NSString *> *want = @[@"#5, 404, 10 s before", @"#2, 500, 40 s before", @"#1, 200, 1 min before"];
-  MVCheck(@"changes: a pop-up names the one it is compared with and holds the others, the latest first", [names isEqual:want] && against(card).indexOfSelectedItem == 0, [names componentsJoinedByString:@" | "]);
+  MVCheck(@"changes: a pop-up names the one it is compared with and, opened, holds the others, the latest first", [closed isEqual:@[want[0]]] && [names isEqual:want] && against(card).indexOfSelectedItem == 0, [NSString stringWithFormat:@"%@; opened %@", [closed componentsJoinedByString:@" | "], [names componentsJoinedByString:@" | "]]);
+  shut(against(card));
+  BOOL again = [against(card).itemTitles isEqual:closed];
   [sent removeAllObjects];
-  [against(card) selectItemAtIndex:1];
+  // the menu shuts, and then what was chosen in it is told
+  [opened(card) selectItemAtIndex:1];
+  [against(card).menu.delegate menuDidClose:against(card).menu];
   [against(card) sendAction:against(card).action to:against(card).target];
+  MVPump(0.05);
+  MVCheck(@"changes: shut, the pop-up holds the one it is compared with alone, chosen in it or not", again && [against(card).itemTitles isEqual:@[want[1]]], [against(card).itemTitles componentsJoinedByString:@" | "]);
   NSString *other = asks(sent);
   // the answer of the two before comes late
   [pane show:told(orders(), 4, 3, 3)];
@@ -226,19 +246,21 @@ static void checkTwo(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) 
   NSArray<NSDictionary *> *answered = [orders() arrayByAddingObjectsFromArray:@[order(6, 7, 200, @"10:03:00.000"), order(7, 7, 200, @"10:04:00.000")]];
   [pane show:listed(answered)];
   NSString *late = asks(sent);
-  NSMenu *held = against(card).menu;
+  NSMenu *held = opened(card).menu;
   [pane show:listed([answered arrayByAddingObject:order(8, 7, 200, @"10:05:00.000")])];
   MVCheck(@"changes: an earlier one that waited is compared once it has its answer", [early isEqual:@"7<6"] && [late isEqual:@"7<6 7<6"] && [asks(sent) isEqual:late], asks(sent));
   // a person may have it open as the next requests come
   MVCheck(@"changes: the pop-up's list stands as the requests are listed again, where it holds the same", against(card).menu == held && held.numberOfItems == 5, [NSString stringWithFormat:@"%d, %ld", against(card).menu == held, (long)held.numberOfItems]);
+  shut(against(card));
   choose(pane, @"6");
   [sent removeAllObjects];
   [pane choose:@"networkReal"];
   NSString *real = asks(sent);
   [pane choose:@"networkReal"];
   MVCheck(@"changes: real values shown, or hidden again, are asked for", [real isEqual:@"6<4 real"] && [asks(sent) isEqual:@"6<4 real 6<4"], asks(sent));
-  [against(card) selectItemAtIndex:1];
+  [opened(card) selectItemAtIndex:1];
   [against(card) sendAction:against(card).action to:against(card).target];
+  shut(against(card));
   NSString *mine = asks(sent).copy;
   mine = [mine componentsSeparatedByString:@" "].lastObject;
   [sent removeAllObjects];
