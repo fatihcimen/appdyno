@@ -342,7 +342,7 @@ These have no form there:
 - `launch language=` and `stop background`;
 - a setup or a teardown.
 
-A `screenshot` becomes `takeScreenshot`, and `fresh` becomes `stopApp` or `clearState`. A role beside a text is left out, and a comment in the YAML says so. A text there matches a whole label, where a flow's also takes a part of one.
+A `screenshot` becomes `takeScreenshot`, and `fresh` becomes `stopApp` or `clearState`. A role beside a text is left out, and a comment in the YAML says so. A text there matches a whole label, where a flow's also takes a part of one. The steps of a file that `run` brings in are written in its place.
 
 What the commands do not say of a step stands above them as the step's own line, in a comment: `# flow: type "hi" id=name`. Maestro passes over it, and an import reads it, so a flow exported and imported again is the same flow. Where the commands under such a line were changed since, the import goes by the commands.
 

@@ -342,7 +342,7 @@ Orada karşılığı olmayanlar:
 - `launch language=` ve `stop background`;
 - bir setup ya da teardown.
 
-Bir `screenshot`, `takeScreenshot` olur; `fresh` de `stopApp` ya da `clearState`. Bir metnin yanındaki rol yazılmaz ve YAML'daki bir yorum bunu söyler. Oradaki bir metin etiketin tamamıyla eşleşir, bir flow'unki ise bir parçasıyla da eşleşir.
+Bir `screenshot`, `takeScreenshot` olur; `fresh` de `stopApp` ya da `clearState`. Bir metnin yanındaki rol yazılmaz ve YAML'daki bir yorum bunu söyler. Oradaki bir metin etiketin tamamıyla eşleşir, bir flow'unki ise bir parçasıyla da eşleşir. `run` ile alınan bir dosyanın adımları onun yerine yazılır.
 
 Komutların bir adım hakkında söylemediği şey, onların üstünde adımın kendi satırı olarak bir yorumda durur: `# flow: type "hi" id=name`. Maestro onu atlar, bir içe aktarma okur; böylece dışa aktarılıp yeniden içe aktarılan bir flow aynı flow'dur. Böyle bir satırın altındaki komutlar o günden beri değiştiyse içe aktarma komutlara bakar.
 
