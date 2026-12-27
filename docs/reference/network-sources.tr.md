@@ -90,7 +90,7 @@ Telefon, appdyno'nun sürdüğü ve bu Mac'le aynı Wi-Fi'da olan bir telefondur
 
 Telefon parolasını isterse onu telefonda siz yazarsınız. Bu sırada çıkan bir uyarıyı da siz yanıtlarsınız. Ajan orada durur ve siz yanıtlayınca sürdürür.
 
-Telefonun Ayarlar'ı appdyno'nun bildiği gibi değilse yanıtta sunucu, port, sertifika için bir adres ve adımlar bulunur. Ajanınız kendi olağan araçlarıyla sürdürür ya da siz sürdürürsünüz.
+Telefonun Ayarlar'ı appdyno'nun bildiği gibi değilse yanıtta sunucu, port, sertifika için bir adres ve adımlar bulunur. Ajanınız kendi olağan araçlarıyla sürdürür ya da siz sürdürürsünüz. Böyle ayarlanan bir proxy'yi `stop` geri almaz: onu önce aynı yerden geri alın, yoksa telefonun ağı olmaz.
 
 #### Siz yaparsınız
 

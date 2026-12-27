@@ -90,7 +90,7 @@ The two take about a minute. `stop`, `set_device` `restore` and the session's en
 
 The phone's passcode, if it asks for one, is yours to type on the phone. So is the answer to any alert that comes up meanwhile. The agent stops there, and goes on when you have answered.
 
-Where the phone's Settings is not as appdyno knows it, the answer has the server, the port, an address for the certificate and the steps. Your agent goes on with its ordinary tools, or you do.
+Where the phone's Settings is not as appdyno knows it, the answer has the server, the port, an address for the certificate and the steps. Your agent goes on with its ordinary tools, or you do. A proxy set that way is not put back by `stop`: set it back in the same place first, or the phone has no network.
 
 #### You do it
 
