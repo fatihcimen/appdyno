@@ -96,7 +96,7 @@ export const en = {
       {
         ask: 'Why is this total wrong?',
         answer:
-          'On an iOS simulator it stops the app at your line of code, reads the variables there and lets it go on. Android has no breakpoints yet, only what each thread is doing.',
+          'On an iOS simulator, or on an iPhone with a development build, it stops the app at your line of code, reads the variables there and lets it go on. Android has no breakpoints yet, only what each thread is doing.',
         tools: ['debug_app'],
         link: ['The debugger', '/docs/reference/debugger/'],
       },

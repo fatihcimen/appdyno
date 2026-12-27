@@ -94,11 +94,11 @@ Uygulamayı sonlandıran her şey önce onu bırakır: `manage_app` `stop`, `ins
 
 ## Nerede çalışır
 
-| cihaz         | çağrı yığınları                                                                                    | breakpoint'ler, değerler, adımlar                  |
-| ------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| iOS simulator | evet, uygulama çalışırken                                                                          | evet                                               |
-| iPhone        | geliştirme için imzalı bir uygulama, saniyelerce durdurulur (henüz bir telefonda çalıştırılmadı)   | aynı uygulama (henüz bir telefonda çalıştırılmadı) |
-| Android       | hata ayıklanabilir bir uygulama: Kotlin ve Java, native kod yok (henüz bir cihazda çalıştırılmadı) | hayır. Android Studio kullanın                     |
+| cihaz         | çağrı yığınları                                                                                         | breakpoint'ler, değerler, adımlar |
+| ------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| iOS simulator | evet, uygulama çalışırken                                                                               | evet                              |
+| iPhone        | geliştirme için imzalı bir uygulama, saniyelerce durdurulur                                             | aynı uygulama                     |
+| Android       | hata ayıklanabilir bir uygulama: Kotlin ve Java, native kod yok (şimdilik bir emulator'de çalıştırıldı) | hayır. Android Studio kullanın    |
 
 - Adlar ve satırlar bir debug build'den gelir. Bu Mac'teki bir release build için dSYM'i yeter. Hiçbiri yoksa yanıt hangi kütüphane için olduğunu söyler.
 - İlk breakpoint 4 ile 6 saniye, meşgul bir Mac'te 17 saniyeye kadar sürer, çünkü LLDB uygulamanın sembollerini okur. Sonrakiler 3 saniyeden az sürer.
