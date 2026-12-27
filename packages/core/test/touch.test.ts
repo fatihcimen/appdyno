@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   byRef,
   comparedWith,
+  drawnIn,
   landing,
   oneOf,
   refName,
   touchPoint,
+  withFamily,
   withShownWords,
   type Rect,
   type ScreenElement,
+  type UiElement,
 } from '../src/screen/index.js';
 
 const el = (
@@ -208,6 +211,57 @@ describe('where a touch on an element goes', () => {
       'text Symptoms covered by textField Health',
       'image Forward covered by textField Health',
     ]);
+  });
+
+  it('is not said to be under a row its list has scrolled out there, whose whole box iOS gives', () => {
+    // an app's own header given before its list, with a row that reaches up behind it, as an iPhone reads them
+    const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+    const tree = (listTop: number): UiElement[] => [
+      { type: 'Window', rect: box(0, 0, 428, 926) },
+      {
+        type: 'Button',
+        ref: '@b',
+        label: 'Back',
+        clickable: true,
+        rect: box(12, 53, 41, 44),
+        parent: 0,
+      },
+      {
+        type: 'CollectionView',
+        scrollable: true,
+        rect: box(0, listTop, 428, 926 - listTop),
+        parent: 0,
+      },
+      {
+        type: 'Cell',
+        ref: '@r',
+        label: 'A row',
+        clickable: true,
+        rect: box(10, -107, 199, 405),
+        parent: 2,
+      },
+      {
+        type: 'Cell',
+        ref: '@s',
+        label: 'Another',
+        clickable: true,
+        rect: box(10, 310, 199, 405),
+        parent: 2,
+      },
+    ];
+    const back = (elements: UiElement[]) => {
+      const list = [
+        el('@b', 'Back', [12, 53, 41, 44]),
+        el('@r', 'A row', [10, -107, 199, 405], { role: 'cell' }),
+        el('@s', 'Another', [10, 310, 199, 405], { role: 'cell' }),
+      ];
+      const family = withFamily(list, elements);
+      const [button] = family;
+      return button && touchPoint(button, family, drawnIn(elements));
+    };
+    expect(back(tree(104))).toEqual({ point: { x: 33, y: 75 } });
+    // a list that reaches up there does take it
+    expect(back(tree(0))).toMatchObject({ why: 'covered', other: { ref: '@r' } });
   });
 
   it('is the own switch of a switch row, whose middle is its label', () => {

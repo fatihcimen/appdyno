@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- On iOS, a tap on a button in a header no longer says that a row "may take the touch" where that row is scrolled up behind the header. iOS gives such a row its whole box, also the part its list has scrolled out, where a finger does not reach it.
 - On an iPhone, the answer to a tap or a submitted text that opens a page no longer holds the page that was left too. In an app that hides the system's navigation bar both pages stand in the tree for the half second the push takes, and nothing moves there: 11 of 12 such taps listed the rows of the page left as clickable, 128 pt aside, over the new page's own. The answer now waits for the push to end.
 - A touch on a card of a web page that stands half under a bar the page keeps over its rows goes to the part of the card the bar leaves free, and the answer says so. It pressed the bar's own button, as a shop's filter, and the answer named the card. Where the bar holds all of the card, the answer says that the bar may take the touch.
 - A button or a field of a web page about twice as high as its lines of text is touched at its middle. It was taken for a link over two lines and touched near its right end.

@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- iOS'ta, üst çubuktaki bir düğmeye dokunuş, o çubuğun arkasına kaydırılmış bir satır için artık "may take the touch" demiyor. iOS böyle bir satırın kutusunu, listesinin dışına kaymış ve parmağın ulaşamadığı parçasıyla birlikte veriyor.
 - iPhone'da, bir sayfa açan bir dokunuşun ya da gönderilen bir metnin yanıtı artık geride bırakılan sayfayı da taşımıyor. Sistemin gezinme çubuğunu gizleyen bir uygulamada, geçişin sürdüğü yarım saniye boyunca iki sayfa da ağaçta duruyor ve orada hiçbir şey kıpırdamıyor: böyle 12 dokunuşun 11'i, bırakılan sayfanın satırlarını 128 pt yana kaymış ve tıklanabilir olarak yeni sayfanınkilerin üstünde listeledi. Yanıt artık geçişin bitmesini bekliyor.
 - Bir web sayfasında, sayfanın satırların üstünde sabit tuttuğu çubuğun altına yarı yarıya giren bir karta dokunuş, kartın çubuğun dışında kalan yerine gidiyor ve yanıt bunu söylüyor. Dokunuş, bir mağazanın filtresi gibi çubuğun kendi düğmesine basıyor, yanıt ise kartın adını veriyordu. Çubuk kartın tamamını kaplıyorsa yanıt, dokunuşu çubuğun alabileceğini söylüyor.
 - Web sayfasında yazı satırlarının yaklaşık iki katı yükseklikteki bir düğmeye veya alana ortasından dokunuluyor. İki satıra yayılan bir bağlantı sanılıyor, sağ ucuna yakın bir yerden dokunuluyordu.

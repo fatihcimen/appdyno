@@ -18,6 +18,7 @@ import { proseOf, type Prose } from './prose.js';
 import { stableRefs } from './refs.js';
 
 export * from './cover.js';
+export { drawnIn } from './drawn.js';
 export * from './cover-look.js';
 export * from './cover-picture.js';
 export * from './elements.js';
