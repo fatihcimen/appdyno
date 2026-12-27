@@ -202,16 +202,23 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
       await d.tap(byId(s, 'fetch'), { settle: false }).catch(() => undefined);
       await allowLocalNetwork(5_000);
       size = bytes;
-      const n = (
-        await d.measure.network(APP, 3_000, async () => {
+      const download = () =>
+        d.measure.network(APP, 3_000, async () => {
           await d.inFront(APP);
           await d.tap(byId(s, 'fetch'), { settle: false });
-        })
-      ).value;
+        });
+      let read = await download().catch((e: unknown) => e as Error);
       const shown = buildScreen(await d.tree(), { port: d.platformScreen, appId: APP });
       const said = shown.list.find((e) => /^(fetched|failed)/.test(e.label))?.label ?? '';
-      console.log('network', JSON.stringify(n), said);
       if (!said.startsWith('fetched')) return ctx.skip();
+      // now and then the recording has no period of the app through a download it made (`bytesRead`): refused, never
+      // read as 0 bytes, and measured again, as the refusal says to
+      if (read instanceof Error) {
+        expect(read.message).toContain('recorded no period');
+        read = await download();
+      }
+      const n = read.value;
+      console.log('network', JSON.stringify(n), said);
       expect(said).toContain(` ${bytes} `);
       within(n.rxBytes, bytes, 0.15);
       expect(n.txBytes).toBeGreaterThan(0);
