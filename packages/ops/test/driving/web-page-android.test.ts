@@ -84,3 +84,77 @@ describe('an Android web view whose page joins the tree after it shows', () => {
     }),
   );
 });
+
+/** As a shop's web search on a phone: its web view gives its page `pageMs` after the first read, however long it stood there. */
+class Asked extends FakeDevice {
+  private opened = false;
+  private askedAt: number | undefined;
+  constructor(private readonly pageMs: number) {
+    super();
+  }
+  override current(): Tree {
+    if (!this.opened) return native;
+    this.askedAt ??= Date.now();
+    return Date.now() - this.askedAt < this.pageMs ? empty : page;
+  }
+  override async act(action: ActParams, opts: Parameters<FakeDevice['act']>[1] = {}) {
+    if (action.kind === 'tap') this.opened = true;
+    const r = await super.act(action, opts);
+    // what the touch itself looked at was the page before
+    this.askedAt = undefined;
+    return r;
+  }
+}
+
+describe('an Android web view that gives its page only once it is asked, after an action that read nothing', () => {
+  const opened = async (pageMs: number) => {
+    const { call } = await connect(new Asked(pageMs));
+    await call('read_screen');
+    await call('tap_screen', { selector: { text: 'Open article' }, read: 'none' });
+    vi.advanceTimersByTime(5_000);
+    return call;
+  };
+
+  it(
+    'is read with its page, whole and by a selector',
+    fakeTimed(async () => {
+      const whole = await (await opened(900))('read_screen');
+      expect(whole.text).toContain('First article');
+      expect(whole.text).not.toContain(LOADING);
+      const one = await (await opened(900))('read_screen', { selector: { text: 'First article' } });
+      expect(one.data.matches).toHaveLength(1);
+    }),
+  );
+
+  it(
+    'passes no check that its words are not on the screen',
+    fakeTimed(async () => {
+      const selector = { text: 'First article' };
+      for (const args of [{ check: 'absent' }, { check: 'absent', timeoutMs: 1_000 }]) {
+        const r = await (await opened(900))('check_element', { selector, ...args });
+        expect(r.data.code, JSON.stringify(args)).toBe('CHECK_FAILED');
+        expect(r.text).not.toContain('cannot tell');
+      }
+      // the page that never came is not known to be without them
+      const never = await (await opened(60_000))('check_element', { selector, check: 'absent' });
+      expect(never.data.code).toBe('CHECK_FAILED');
+      expect(never.text).toContain(`cannot tell that text="First article" is not on the screen`);
+      expect(never.text).toContain(LOADING);
+    }),
+  );
+
+  it(
+    'is said to be still loading where its page does not come, once, as one that draws its page itself has none',
+    fakeTimed(async () => {
+      const call = await opened(60_000);
+      const began = Date.now();
+      const first = await call('read_screen');
+      expect(first.text).toContain(LOADING);
+      expect(Date.now() - began).toBeLessThan(4_000);
+      const next = Date.now();
+      const second = await call('read_screen');
+      expect(second.text).not.toContain(LOADING);
+      expect(Date.now() - next).toBeLessThan(500);
+    }),
+  );
+});

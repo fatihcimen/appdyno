@@ -11,7 +11,7 @@ An action answers once the screen has settled, with what changed on it. You rare
 - `settled` means the screen held still.
 - `changed` means the screen differs from before the action, in layout or text. It does not say that the action caused it.
 
-A web page that is still loading is waited for, up to 10 s. If it has not come by then, the answer says `the web page was still loading` and is not settled. A touch that loads another page in a web view is answered with the whole screen, as a navigation is.
+A web page that is still loading is waited for, up to 10 s. If it has not come by then, the answer says `the web page was still loading` and is not settled. A read after an action with `read: none` waits for it up to 3 s and says the same, and a check that something is absent does not pass before the page is there. A touch that loads another page in a web view is answered with the whole screen, as a navigation is.
 
 A launch waits up to 3 s for its screen to hold still for 200 ms, and a link up to 5 s. On iOS a spinner on the screen holds that wait. Where one never stops, the first line of the answer names it, as `(a spinner kept turning)`.
 

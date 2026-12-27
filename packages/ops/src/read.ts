@@ -17,6 +17,8 @@ import type { Answers } from './answers.js';
 import { unlisted } from './between.js';
 import { selectorOf } from './checks.js';
 import type { ServerContext } from './context.js';
+import { PAGE_LOADING } from './answer-summary.js';
+import { pageRead } from './noticed.js';
 import { picturesHideNothing, redact, type Policy } from './policy.js';
 import { FindOut, ScreenOut, ScreenshotOut, WaitOut } from './schemas.js';
 import type { Session } from './session.js';
@@ -245,10 +247,10 @@ export function readOps(
           throw new ToolError('selector reads one view only with views', 'INVALID_ARGUMENT');
         const s = await ctx.session();
         if (views) return readViews(s, clean, raw === true, selector);
-        const screen = await s.read();
+        const { screen, loading } = await pageRead(s);
         s.show(screen.list);
         const fg = await noticed(s, screen);
-        const rest = unlisted(s, screen, clean);
+        const rest = [...unlisted(s, screen, clean), ...(loading ? [PAGE_LOADING] : [])];
         const web = await webLines(s, screen, clean);
         return reply([`${header(screen)}${web ? `\n${web}` : ''}${fg}`, ...rest].join('\n'), {
           elements: screen.list.length,
@@ -271,7 +273,7 @@ export function readOps(
             NAME_AN_ELEMENT,
           );
         const s = await ctx.session();
-        const screen = await s.read();
+        const { screen, loading } = await pageRead(s);
         const all = selectOn(screen, sel);
         const hits = index === undefined ? all : all.slice(index, index + 1);
         const matches = hits.map((e) => {
@@ -289,7 +291,10 @@ export function readOps(
           };
         });
         if (hits.length === 0)
-          return reply(`not found (${screen.list.length} elements)`, { matches });
+          return reply(
+            `not found (${screen.list.length} elements)${loading ? `: ${PAGE_LOADING}` : ''}`,
+            { matches },
+          );
         return reply(
           matches
             .map(

@@ -4,11 +4,12 @@ import {
   pause,
   selectOn,
   type AppNotification,
+  type Screen,
   type ScreenElement,
 } from '@appdyno/core';
 import type { BaselineSummary } from '@appdyno/protocol';
 import { AUDIT_GATE, selectorLine, type FlowStep } from '@appdyno/flows';
-import { refuseUnread } from '../checks.js';
+import { refuseUnread, untilWithout } from '../checks.js';
 import { notificationsOf } from '../notifications.js';
 import { noApp } from '../policy.js';
 import type { Session } from '../session.js';
@@ -82,7 +83,10 @@ export async function checkHere(
   const ms = (a.timeoutMs as number | undefined) ?? REPLAY_WAIT_MS;
   if (st.action === 'assert') {
     const sel = st.selector ?? {};
-    const { screen } = await s.until((x) => countFits(a, selectOn(x, sel).length), ms);
+    const fits = (x: Screen) => countFits(a, selectOn(x, sel).length);
+    const { screen } = countFits(a, 0)
+      ? await untilWithout(s, fits, ms, selectorLine(sel))
+      : await s.until(fits, ms);
     if (!screen) throw new ToolError('the screen could not be read to count on', 'CHECK_FAILED');
     const hits = selectOn(screen, sel);
     if (countFits(a, hits.length)) {

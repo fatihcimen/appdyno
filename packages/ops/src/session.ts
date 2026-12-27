@@ -187,7 +187,8 @@ export class Session {
 
   /** Device actions so far. */
   version = 0;
-  private latest: Latest | undefined;
+  /** The newest read, whether an action came after it or not: `fresh` is the one that still holds. */
+  latest: Latest | undefined;
   /** The newest read of the call it runs in, which a read of another call beside it leaves as it was. */
   private readonly own = new AsyncLocalStorage<{ latest: Latest | undefined }>();
 
