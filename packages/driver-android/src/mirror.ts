@@ -13,7 +13,7 @@ import { pause } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage, KEYS } from '@appdyno/protocol';
 import { overNetwork, type Adb } from './adb.js';
 import type { AndroidAgentLauncher } from './agent.js';
-import { LIGHT } from './wake.js';
+import { WAKE } from './wake.js';
 
 /** Android 10: below it the agent has no mirror to make. */
 const MIN_SDK = 29;
@@ -121,8 +121,12 @@ export class AndroidMirror implements Mirror {
     };
   }
 
+  /** A dark screen lit, or a lit one's timeout started again: a picture goes on with a screen that may be lit alone. */
   async wake() {
-    await this.adb.exec(this.serial, LIGHT);
+    await this.adb.exec(this.serial, WAKE);
+    await this.agent()
+      .then((rpc) => rpc.call('person.here', {}, { timeoutMs: STATUS_MS }))
+      .catch(() => undefined);
   }
 
   /**

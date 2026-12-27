@@ -181,6 +181,7 @@
   "stream.clock": { "method": "stream.clock", "params": {} },
   "stream.sync": { "method": "stream.sync", "params": {} },
   "stream.status": { "method": "stream.status", "params": {} },
+  "person.here": { "method": "person.here", "params": {} },
   "cancel": { "method": "cancel", "params": { "id": 7 } },
   "shutdown": { "method": "shutdown", "params": {} }
 }

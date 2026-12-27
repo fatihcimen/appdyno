@@ -240,7 +240,8 @@ export class AndroidDevice extends RpcDevice implements Device {
 
   /** A screen that went dark or locked comes back, and says what it did (`wake.ts`). */
   ensureAwake() {
-    return wakeScreen(this.sh, () => this.helloInfo?.screen);
+    const here = () => this.call('person.here', {}, TIMEOUTS.action);
+    return wakeScreen(this.sh, () => this.helloInfo?.screen, here);
   }
 
   private readonly sh = (command: string) => this.shell(command);
@@ -379,10 +380,7 @@ export class AndroidDevice extends RpcDevice implements Device {
     return this.queue.run(() => this.adb.exec(this.serial, command, { timeoutMs }));
   }
 
-  /**
-   * As `shell`, but not queued behind the device's other commands: a recording that runs while the
-   * caller acts on the device (its own adb connection).
-   */
+  /** As `shell`, not queued behind the device's other commands, as a recording runs beside them: its own connection. */
   async shellAlongside(command: string, timeoutMs: number = TIMEOUTS.action): Promise<string> {
     return this.adb.exec(this.serial, command, { timeoutMs });
   }

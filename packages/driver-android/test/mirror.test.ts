@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import type { AndroidAgentLauncher } from '../src/agent.js';
 import { AndroidMirror } from '../src/mirror.js';
-import { LIGHT } from '../src/wake.js';
 
 const SERIAL = 'phone-1';
 
@@ -30,6 +29,7 @@ function setup(
       this.closed = true;
     }),
   };
+  const exec = vi.fn((_serial: string, _command: string) => Promise.resolve(String(o.sdk ?? 34)));
   const adb = {
     port: 5037,
     devices: () =>
@@ -38,7 +38,7 @@ function setup(
           ? []
           : [{ serial: SERIAL, state: o.state ?? 'device', props: {} }],
       ),
-    exec: () => Promise.resolve(String(o.sdk ?? 34)),
+    exec,
   } as unknown as Adb;
   const connect = vi.fn(() => {
     if (o.connect) return Promise.reject(o.connect);
@@ -50,6 +50,7 @@ function setup(
   } as unknown as AndroidAgentLauncher;
   return {
     mirror: new AndroidMirror(adb, SERIAL, launcher),
+    exec,
     rpc,
     calls,
     status,
@@ -248,15 +249,10 @@ describe('an Android mirror', () => {
   });
 
   it('turns a dark screen on, and starts the timeout of a lit one again', async () => {
-    const exec = vi.fn(() => Promise.resolve(''));
-    const mirror = new AndroidMirror(
-      { exec } as unknown as Adb,
-      SERIAL,
-      {} as AndroidAgentLauncher,
-    );
+    const { mirror, calls, exec } = setup();
     await mirror.wake();
-    expect(exec).toHaveBeenCalledWith(SERIAL, LIGHT);
-    expect(LIGHT).toMatch(/\*=Awake\*\) input keyevent 0;; \*\) input keyevent KEYCODE_WAKEUP;;/);
+    expect(exec.mock.calls).toEqual([[SERIAL, 'input keyevent KEYCODE_WAKEUP']]);
+    expect(calls).toEqual([['person.here', {}]]);
   });
 
   it('asks for a keyframe', async () => {
