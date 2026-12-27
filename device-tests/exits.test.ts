@@ -61,11 +61,15 @@ describe.skipIf(!SERIAL)('how an app ended', () => {
 
   it('reads a permission taken away while it ran', async () => {
     // held first: a suite before this one may have installed the app again, with nothing granted, and a revoke of what
-    // the app does not hold ends nothing
+    // the app does not hold ends nothing; and given back only to an app that held it
+    const held = shell('dumpsys', 'package', APP).includes(`${PERMISSION}: granted=true`);
     shell('pm', 'grant', APP, PERMISSION);
-    const { exits } = await after(() => shell('pm', 'revoke', APP, PERMISSION));
-    shell('pm', 'grant', APP, PERMISSION);
-    expect(reasons(exits)).toContain('PERMISSION CHANGE');
+    try {
+      const { exits } = await after(() => shell('pm', 'revoke', APP, PERMISSION));
+      expect(reasons(exits)).toContain('PERMISSION CHANGE');
+    } finally {
+      shell('pm', held ? 'grant' : 'revoke', APP, PERMISSION);
+    }
   });
 
   it('reads a crash, kept as a report too', async () => {

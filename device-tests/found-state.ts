@@ -51,7 +51,10 @@ const SPACES = Object.entries(ANDROID_KEYS);
 /** A lock and the turn it holds, which are put back together (`turnBack`). */
 const ROTATION = ['accelerometer_rotation', 'user_rotation'];
 
-/** Off in other words: a switch never set and one set to 0, a proxy never set and the `:0` that ends one at once. */
+/**
+ * Off in other words: a switch never set and one set to 0, a proxy never set and the `:0` that ends one at once, a list
+ * of services never written and one written empty.
+ */
 const OFF: Record<string, string> = {
   http_proxy: ':0',
   accessibility_enabled: '0',
@@ -59,6 +62,7 @@ const OFF: Record<string, string> = {
   high_text_contrast_enabled: '0',
   airplane_mode_on: '0',
   low_power: '0',
+  enabled_accessibility_services: '',
 };
 
 const ASK_ANDROID = [
