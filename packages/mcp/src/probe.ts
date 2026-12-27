@@ -18,13 +18,26 @@ const TAIL = 2_000;
 const SHOWN = 300;
 
 /**
- * How far a screen is. `free`: a device that could be read, once a person asks for it. `none`: no device is. `noTool`:
- * the entry lists no tool for it, as with `--toolsets`. `refused`: with what the server said.
+ * What keeps a device a person named from being read: `gone` from the list, `down` where it is listed and does not
+ * answer, `notAllowed` by the entry, `pooled`, `inUse` by another session, or `blocked` till a person does what `need`
+ * names. `why` and `fix` are a terminal's words for it; a window has its own, by the code.
+ */
+export type Kept = {
+  by: 'gone' | 'down' | 'notAllowed' | 'pooled' | 'inUse' | 'blocked';
+  why: string;
+  fix?: string;
+  need?: string;
+};
+
+/**
+ * How far a screen is. `free`: a device that could be read, once a person asks for it. `none`: no device is, and why the
+ * one a person named is not. `noTool`: the entry lists no tool for it, as with `--toolsets`. `refused`: with what the
+ * server said.
  */
 export type ScreenProbe =
   | { state: 'read'; device: string }
   | { state: 'free'; serial: string; device: string }
-  | { state: 'none'; why?: string; fix?: string }
+  | { state: 'none'; device?: string; kept?: Kept }
   | { state: 'noTool' }
   | { state: 'slow'; device: string }
   | { state: 'refused'; device?: string; tail: string };
@@ -69,14 +82,25 @@ const textOf = (r: CallToolResult) =>
 
 type Listed = ReturnType<typeof DevicesOut.parse>['devices'][number];
 /** What keeps a device from being read; nothing where it is free. An iPhone's state is `usb`: only `ready` says it is up. */
-function keptBy(d: Listed): { why: string; fix?: string } | undefined {
-  if (d.ready === false) return { why: `its state is ${d.state}` };
-  if (!d.allowed) return { why: 'its entry does not allow it' };
-  if (d.pool) return { why: "it is the pool's" };
+function keptBy({ blocked, ...d }: Listed): Kept | undefined {
+  const waits = blocked && { need: blocked.need, fix: blocked.fix };
+  if (d.ready === false)
+    return {
+      by: 'down',
+      why: `its state is ${d.state}`,
+      ...(blocked?.need !== 'not-connected' && waits),
+    };
+  if (!d.allowed) return { by: 'notAllowed', why: 'its entry does not allow it' };
+  if (d.pool) return { by: 'pooled', why: "it is the pool's" };
   if (d.heldBy)
-    return { why: 'another session holds it', fix: 'it is free when that session ends' };
-  return d.blocked && { why: d.blocked.title, fix: d.blocked.fix };
+    return {
+      by: 'inUse',
+      why: 'another session holds it',
+      fix: 'it is free when that session ends',
+    };
+  return waits && { by: 'blocked', why: blocked.title, ...waits };
 }
+const GONE: Kept = { by: 'gone', why: 'it is not connected' };
 
 /** Names a device that nobody holds, by the server's own tools; reads its screen only where a person asked for that one. */
 async function readScreen(
@@ -96,7 +120,8 @@ async function readScreen(
   if (!one) {
     if (!read) return { state: 'none' };
     const named = all.find((d) => d.serial === read);
-    return { state: 'none', ...(named ? keptBy(named) : { why: 'it is not connected' }) };
+    const kept = named ? keptBy(named) : GONE;
+    return { state: 'none', ...(named && { device: named.model ?? read }), ...(kept && { kept }) };
   }
   const { serial, model: device = serial } = one;
   if (!read) return { state: 'free', serial, device };

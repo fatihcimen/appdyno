@@ -58,6 +58,8 @@ Test Et bağlantının nerede koptuğunu bulur. Dört şeyi sırayla denetler; h
 
 Ardından o cihazın yanındaki Ekranını Oku, ekranı bir kez istemcinin kendi sunucusuna okutur. En son seçtiğiniz cihazı ya da çalışan ve kimsenin tutmadığı bir simulator'ı veya emulator'ı alır. Seçmediğiniz bir telefonu asla almaz.
 
+O ekran okunamazsa test başarısız olur ve nedenini söyler. Cihaz bağlı olmayabilir, onu başka bir oturum kullanıyor olabilir ya da cihaz kilitli olabilir. Sunucunun kendi adımı olduğu gibi kalır; aynı düğme yeniden dener.
+
 Test Et, Dock'tan açılan bir istemciyi Dock'un ona verdiği kısa `PATH` ile dener. Orada çalışmayacak bir girdinin yanında, tam yolları yazan Güncelle durur: bkz. [Uygulama npx'i veya adb'yi bulamıyor](clients.tr.md#uygulama-npxi-veya-adbyi-bulamıyor).
 
 Yapay zekâ cihazdaki her uygulamaya ve ana ekrana dokunabilir. Onu yalnızca açtığı uygulamayla sınırlamak için **Ayarlar › Genel**'deki **Diğer uygulamaları kullan**'ı kapatın. Her ekranı yine okuyabilir, sizin pencereniz de sınırlanmaz.

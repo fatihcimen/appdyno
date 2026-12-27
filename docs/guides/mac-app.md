@@ -58,6 +58,8 @@ Test finds where a connection breaks. It checks four things in turn, and says wh
 
 Read Its Screen, beside that device, then has the client's own server read the screen once. It picks the device you last chose, or a running simulator or emulator nobody holds. It never picks a phone you did not choose.
 
+If that screen cannot be read, the test fails and says why. The device may not be connected, another session may be using it, or it may be locked. The server's own step still stands, and the same button tries again.
+
 Test tries a client from the Dock with the short `PATH` the Dock gives it. An entry that would fail there has Update beside it, which writes full paths: see [An app cannot find npx or adb](clients.md#an-app-cannot-find-npx-or-adb).
 
 An AI may touch every app on a device and its home screen. To hold it to the app it opened, turn off **Use other apps** in **Settings › General**. It can still read every screen, and your own window is not held.

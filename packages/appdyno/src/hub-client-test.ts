@@ -1,4 +1,4 @@
-import { ago } from '@appdyno/core';
+import { ago, type Need } from '@appdyno/core';
 import { clientRows, entryCommand, entryEnv, type Client, type ClientRow } from '@appdyno/cli';
 import {
   lastWords,
@@ -56,6 +56,48 @@ export const TRIED = {
     '',
   ],
   noTool: ['No screen read: its entry leaves out the tools that read one.', ''],
+  // why the device a person named was not read, by what keeps it
+  gone: [
+    'The screen was not read: the device is not connected.',
+    'Connect it, or start it, then read its screen.',
+  ],
+  down: [
+    'The screen of %@ was not read: the device does not answer.',
+    'Plug it in again, or start it again, then read its screen.',
+  ],
+  notAllowed: [
+    'The screen of %@ was not read: its entry does not allow the device.',
+    'The entry in its settings file names the devices it may use. Add this one, then test again.',
+  ],
+  pooled: [
+    'The screen of %@ was not read: the device belongs to the pool.',
+    'Choose another device, then test again.',
+  ],
+  inUse: [
+    'The screen of %@ was not read: another session uses the device.',
+    'It is free when that session ends. Then read its screen.',
+  ],
+  blocked: [
+    'The screen of %@ was not read: the device is not ready.',
+    'Open its window to see what it needs, then read its screen.',
+  ],
+  locked: [
+    'The screen of %@ was not read: the device is locked.',
+    'Unlock it, then read its screen.',
+  ],
+  notTrusted: [
+    'The screen of %@ was not read: the device does not trust this Mac.',
+    'Unlock it and tap Trust, or accept the USB debugging prompt.',
+  ],
+  noDeveloper: [
+    'The screen of %@ was not read: Developer Mode is off.',
+    'Turn it on in Settings, Privacy & Security, Developer Mode.',
+  ],
+  oldOs: ['The screen of %@ was not read: its OS is too old.', 'Update the device.'],
+  noToolRead: [
+    'The screen was not read: its entry leaves out the tools that read one.',
+    'Add the core tools to its entry, then test again.',
+  ],
   notHere: ['No screen read: a call would take the server from your client.', ''],
   refused: [
     'It could not read the screen of %@.',
@@ -69,9 +111,18 @@ export const TRIED = {
   slowList: ['It did not list the devices in 60 s.', 'Run Doctor in Help, then test again.'],
 } as const;
 
+/** What a device needs of a person first, where it has words of its own. */
+const NEEDED: Record<string, keyof typeof TRIED> = {
+  locked: 'locked',
+  'not-trusted': 'notTrusted',
+  'developer-mode-off': 'noDeveloper',
+  'os-too-old': 'oldOs',
+  'not-connected': 'down',
+} satisfies Partial<Record<Need, keyof typeof TRIED>>;
+
 /**
  * One step of a test. `open`: not done, and no failure of the client's; `going`: under way. `read`: the device whose screen
- * a person can have read next.
+ * a person can have read next, or once more where it was not.
  */
 type Step = {
   what: 'entry' | 'server' | 'call' | 'screen';
@@ -115,17 +166,33 @@ function serverWords(
   return { ok: false, said, next, ...(tail && { tail }) };
 }
 
-/** What came of the screen: its step, and where it failed what to do. */
-function screenWords(screen: ScreenProbe): { step: Step; failed?: Found } {
+/** What came of a screen that was not read, or only looked for: no failure where nobody asked for one. */
+function unread(screen: ScreenProbe, asked: boolean): [keyof typeof TRIED, device?: string] {
+  if (screen.state === 'noTool') return [asked ? 'noToolRead' : 'noTool'];
+  if (screen.state === 'none') {
+    const { kept } = screen;
+    return [NEEDED[kept?.need ?? ''] ?? kept?.by ?? 'noDevice', screen.device];
+  }
+  const slow = screen.state === 'slow';
+  if (!screen.device) return [slow ? 'slowList' : 'noList'];
+  return [slow ? 'slowRead' : 'refused', screen.device];
+}
+
+/**
+ * What came of the screen: its step, and where it failed what to do. `read` is the device a person asked for: its screen
+ * not read is what the test found then, whatever kept it, and it can be asked for again from there.
+ */
+function screenWords(
+  screen: ScreenProbe,
+  read: string | undefined,
+): { step: Step; failed?: Found } {
   if (screen.state === 'read') return { step: step('screen', 'ok', 'read', screen.device) };
   if (screen.state === 'free')
     return { step: { ...step('screen', 'open', 'free', screen.device), read: screen.serial } };
-  if (screen.state === 'none' || screen.state === 'noTool')
-    return { step: step('screen', 'open', screen.state === 'none' ? 'noDevice' : 'noTool') };
-  const { state, device } = screen;
-  const slow = state === 'slow';
-  const key = device ? (slow ? 'slowRead' : 'refused') : slow ? 'slowList' : 'noList';
-  const failed = step('screen', 'failed', key, device);
+  const [key, device] = unread(screen, read !== undefined);
+  if (read === undefined && (screen.state === 'none' || screen.state === 'noTool'))
+    return { step: step('screen', 'open', key) };
+  const failed = { ...step('screen', 'failed', key, device), ...(read && { read }) };
   const tail = screen.state === 'refused' ? lastWords(screen.tail) : '';
   return {
     step: failed,
@@ -217,7 +284,7 @@ export async function tryEntry(
     path: env.PATH,
   });
   if (!probe.ok) return failed(server);
-  const screen = probe.screen && screenWords(probe.screen);
+  const screen = probe.screen && screenWords(probe.screen, o.read);
   return {
     ...(screen?.failed ?? server),
     steps: [own, listed(probe.tools), call, ...(screen ? [screen.step] : [])],

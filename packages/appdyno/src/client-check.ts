@@ -50,8 +50,8 @@ function screenFound(screen: ScreenProbe | undefined, lists: string, serial = ''
     return named
       ? {
           ok: false,
-          detail: `${started}, and ${serial} was not read${screen.why ? `: ${screen.why}` : ''}`,
-          fix: screen.fix ?? 'appdyno devices lists what is connected',
+          detail: `${started}, and ${serial} was not read${screen.kept ? `: ${screen.kept.why}` : ''}`,
+          fix: screen.kept?.fix ?? 'appdyno devices lists what is connected',
         }
       : { ok: true, detail: `${started}. No device is free to call` };
   const what = screen?.device ? `did not read the screen of ${screen.device}` : 'listed no devices';

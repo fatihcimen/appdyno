@@ -38,17 +38,17 @@ static NSDictionary *stepOf(NSString *state, NSString *said) {
 
 NSDictionary *MVTestSteps(NSString *screen) {
   NSString *server = @"It started, and lists 28 tools.";
-  NSString *said = @{@"going": @"Reading the screen of iPhone 17 Pro Max…", @"open": @"iPhone 17 Pro Max is free. Its screen is not read yet.", @"failed": @"It could not read the screen of iPhone 17 Pro Max."}[screen];
-  NSMutableDictionary *last = [stepOf(screen, said) mutableCopy];
-  if ([screen isEqual:@"open"]) last[@"read"] = @"sim";
+  NSString *said = @{@"going": @"Reading the screen of iPhone 17 Pro Max…", @"open": @"iPhone 17 Pro Max is free. Its screen is not read yet.", @"failed": @"It could not read the screen of iPhone 17 Pro Max.", @"used": @"The screen of iPhone 17 Pro Max was not read: another session uses the device."}[screen];
+  BOOL used = [screen isEqual:@"used"], failed = used || [screen isEqual:@"failed"];
+  NSMutableDictionary *last = [stepOf(failed ? @"failed" : screen, said) mutableCopy];
+  if (![screen isEqual:@"going"]) last[@"read"] = @"sim";
   NSArray *steps = @[stepOf(@"ok", @"Appdyno is in its settings file."), stepOf(@"ok", server), stepOf(@"open", @"It has not called a tool yet."), last];
-  BOOL failed = [screen isEqual:@"failed"];
   NSMutableDictionary *tested = [@{@"client": @"Two",
                                    @"ok": @(!failed),
                                    @"said": failed ? said : server,
                                    @"steps": steps} mutableCopy];
   if ([screen isEqual:@"going"]) tested[@"going"] = @YES;
-  if (failed) [tested addEntriesFromDictionary:@{@"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
+  if (failed) [tested addEntriesFromDictionary:used ? @{@"next": @"It is free when that session ends. Then read its screen."} : @{@"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
   return @{@"tested": tested};
 }
 
@@ -211,6 +211,12 @@ static void checkSteps(MVHub *hub) {
   MVCheck(@"clients: the screen of the device it named is read at a click, and that one alone", [asked[@"do"] isEqual:@"test"] && [asked[@"read"] isEqual:@"SIM-1"], asked.description);
   words = wordsOf(hub);
   MVCheck(@"clients: with what the test found left standing, and no second click", [words containsString:MVSentence(server)] && !has(hub, @"read:One") && !((NSButton *)MVFindControl(page, @"test:One")).enabled, words);
+  // not read, and said as what was asked for: the same device can be asked for again from there
+  free[@"state"] = @"failed";
+  free[@"said"] = @"The screen of iPhone 17 was not read: another session uses the device.";
+  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": free[@"said"], @"next": @"", @"steps": [found arrayByAddingObject:free]}}];
+  words = wordsOf(hub);
+  MVCheck(@"clients: a screen asked for and not read says why, beside a server that stands as well as it did and the button to ask again", [words containsString:MVSentence(free[@"said"])] && [words containsString:MVSentence(server)] && ![words containsString:check] && has(hub, @"read:One") && [MVLastAnnounced() isEqual:MVSentence(free[@"said"])], words);
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"said": server, @"next": @"", @"steps": [found arrayByAddingObject:stepOf(@"ok", @"It read the screen of iPhone 17.")]}}];
   NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
   [rows addObject:@{@"name": @"Stranger", @"state": @"connected", @"lastSaid": @"2 minutes ago"}];

@@ -117,8 +117,8 @@ describe('a client tried as far as a screen', () => {
   ])('neither names nor reads %s, and says why where it was asked for', async (_, device, why) => {
     for (const how of [{}, { near: 'S' }, { read: 'S' }]) {
       const { screen, asked } = await tried([device], how);
-      expect(screen).toMatchObject({ state: 'none', ...('read' in how && { why }) });
-      if (!('read' in how)) expect(screen).not.toHaveProperty('why');
+      expect(screen).toMatchObject({ state: 'none', ...('read' in how && { kept: { why } }) });
+      if (!('read' in how)) expect(screen).not.toHaveProperty('kept');
       expect(asked).toEqual(['list_devices {}']);
     }
   });
