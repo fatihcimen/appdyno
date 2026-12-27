@@ -58,6 +58,9 @@ void MVCheckPushLines(void) {
   NSWindow *panel = pane.window;
   [panel layoutIfNeeded];
   NSDictionary<NSString *, NSTextField *> *inputs = [pane valueForKey:@"_inputs"];
+  NSMutableArray<NSNumber *> *high = [NSMutableArray array];
+  for (NSString *name in @[@"title", @"body", @"data"]) [high addObject:@(NSHeight(inputs[name].superview.frame))];
+  MVCheck(@"push: a field of lines with one line stands as tall as a field of one line", [NSSet setWithArray:high].count == 1, [high componentsJoinedByString:@", "]);
   NSTextField *body = inputs[@"body"], *data = inputs[@"data"];
   NSView *plate = body.superview;
   CGFloat one = NSHeight(plate.frame);
