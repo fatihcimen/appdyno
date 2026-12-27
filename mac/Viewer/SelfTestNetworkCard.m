@@ -190,6 +190,7 @@ static MVNetworkDetailView *_Nullable ownCard(MVNetworkPane *pane, NSString *key
 
 /// All a card shows and copies: its head, the address under the pointer there, its words and the page drawn in it.
 static NSString *allOf(MVNetworkDetailView *_Nullable card) {
+  if (!card) return @"";
   return [@[card.head ?: @"", MVViewNamed(card, @"networkTitle").toolTip ?: @"", card.text ?: @"", card.shown ?: @""] componentsJoinedByString:@" "];
 }
 
