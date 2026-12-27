@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -23,7 +24,8 @@ private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
  * drawer kept behind the main screen, as React Native's drawers are; `covered_faded`, that drawer over it at alpha 0;
  * `covered_overlay`, a host as large as the screen that draws nothing but a snackbar at its foot, over a list a person
  * still sees whole; `covered_coach`, a view as large as the screen that takes every touch and shows a hint in a corner,
- * over a list seen through it; `covered_toolbar`, an article's bar of actions kept over the foot of its lines.
+ * over a list seen through it; `covered_toolbar`, an article's bar of actions kept over the foot of its lines;
+ * `covered_page`, a page that asks for a permission kept over an app's home, with a drawing, a title and two buttons.
  */
 class CoveredActivity : Activity() {
     override fun onCreate(state: Bundle?) {
@@ -35,6 +37,7 @@ class CoveredActivity : Activity() {
                 "covered_overlay" -> overlay()
                 "covered_coach" -> coach()
                 "covered_toolbar" -> toolbar()
+                "covered_page" -> page()
                 else -> sheet()
             },
         )
@@ -75,6 +78,18 @@ class CoveredActivity : Activity() {
             }
         }
         addView(bar, FrameLayout.LayoutParams(MATCH, (96 * dp).toInt(), Gravity.BOTTOM))
+    }
+
+    /** A white page over a home's rows, which takes no touch itself: its drawing has no words, and lies over most of them. */
+    private fun page() = FrameLayout(this).apply {
+        addView(rows("Shop", 8), FrameLayout.LayoutParams(MATCH, MATCH))
+        val asks = context.panel(Color.WHITE, belowBar) {
+            addView(ImageView(context).apply { setImageResource(android.R.drawable.ic_dialog_map) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            label("Where should it go?")
+            button("Use my location") { }
+            button("Enter an address") { }
+        }
+        addView(asks, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
     private val dp get() = resources.displayMetrics.density

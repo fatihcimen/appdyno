@@ -101,6 +101,46 @@ const seenThrough = treeOf([
   { p: 8, t: 'Tap to start', b: [700, 100, 1000, 200], z: 1 },
 ]);
 
+/**
+ * A page kept over the app's home, as wide as the screen and taking no touch: a drawing with no words, a title and a
+ * button. Of the home's rows one lies beside them all, one partly under the title, one under the drawing but for its
+ * sides, and one under the button but for its edges.
+ */
+const pageOverHome = treeOf([
+  { p: 0, c: 'android.widget.LinearLayout', b: [0, 0, 1080, 2400], z: 1 },
+  ...row('Groceries', 1, 3, [0, 100, 1080, 260], 1),
+  ...row('Meals', 1, 5, [0, 500, 1080, 700], 2),
+  ...row('Pharmacy', 1, 7, [0, 1250, 1080, 1450], 3),
+  ...row('Wallet', 1, 9, [300, 1780, 700, 1980], 4),
+  { p: 0, c: 'android.widget.FrameLayout', b: [0, 0, 1080, 2400], z: 2 },
+  { p: 10, c: 'android.widget.ImageView', b: [100, 300, 980, 1300], z: 1 },
+  { p: 10, t: 'Where should it go?', b: [40, 1400, 1040, 1560], z: 2 },
+  { p: 10, c: 'android.widget.Button', t: 'Allow', b: [40, 1800, 1040, 1960], f: CLICKABLE, z: 3 },
+]);
+
+/**
+ * A page of suggestions over a grid whose cards have no words the tree tells: rows of the page hold a card between them
+ * down to the keyboard, which holds the rest of it, and another reaches above the first row.
+ */
+const cardsUnderRows: Tree = {
+  ...treeOf([
+    { p: 0, c: 'android.widget.LinearLayout', b: [0, 0, 1080, 2400], z: 1 },
+    { p: 1, c: 'android.widget.FrameLayout', b: [40, 800, 400, 1700], f: CLICKABLE, z: 1 },
+    { p: 1, c: 'android.widget.FrameLayout', b: [440, 300, 800, 1700], f: CLICKABLE, z: 2 },
+    { p: 0, c: 'android.widget.ScrollView', b: [0, 400, 1080, 2400], f: SCROLLABLE, z: 2 },
+    ...row('red shoes', 4, 6, [0, 400, 1080, 900], 1),
+    ...row('blue shoes', 4, 8, [0, 900, 1080, 1500], 2),
+  ]),
+};
+const withKeyboard = {
+  port: {
+    ...plainScreen,
+    keyboardOpen: () => true,
+    keyboardArea: () => ({ x: 0, y: 1400, width: 1080, height: 1000 }),
+  },
+  appId: 'dev.app',
+};
+
 const ANDROID = { port: plainScreen, appId: 'dev.app' };
 const labels = (s: Screen) => s.list.map((e) => e.label);
 const READS: Reads<Screen, ScreenElement> = {
@@ -254,6 +294,13 @@ describe('what a view drawn over it covers', () => {
     expect(labels(under(undefined))).toContain('Theme');
   });
 
+  it('is left out where the keyboard holds the rest of it, under rows that hold it down to the keyboard', () => {
+    const cards = (s: Screen) => s.list.filter((e) => e.rect.width === 360).map((e) => e.rect.y);
+    // with no keyboard its foot is seen below the rows
+    expect(cards(buildScreen(cardsUnderRows, ANDROID))).toEqual([800, 300]);
+    expect(cards(buildScreen(cardsUnderRows, withKeyboard))).toEqual([300]);
+  });
+
   it('is never sure under a list, nor under a view that takes the touch and draws elsewhere', () => {
     const s = buildScreen(seenThrough, ANDROID);
     expect(labels(s)).toEqual(
@@ -344,6 +391,30 @@ describe('a picture of what may be covered', () => {
     expect(labels(await looks.look(build(), shoot, build))).not.toContain('Inbox');
     expect(labels(await looks.look(build(), shoot, build))).not.toContain('Inbox');
     expect(taken).toHaveLength(2);
+  });
+
+  /** The page's drawing, title and button at a tenth of its size, with what else is seen. */
+  const pageShot = (...more: [number, number, number, number][]) =>
+    encodePng(picture(108, 240, [[14, 36, 60, 80], [6, 142, 80, 10], [4, 180, 100, 16], ...more]));
+  const home = ['Groceries', 'Meals', 'Pharmacy', 'Wallet'];
+  const homeUnder = async (...shots: Buffer[]) => {
+    const looks = new CoverLooks();
+    const build = () => buildScreen(pageOverHome, ANDROID, undefined, looks.blank);
+    const s = await looks.look(build(), shooting(...shots).shoot, build);
+    return labels(s).filter((l) => !['Where should it go?', 'Allow'].includes(l));
+  };
+
+  it('leaves out all that a page hides which draws over some of it: nothing shows beside what it draws', async () => {
+    expect([...new Set(labels(buildScreen(pageOverHome, ANDROID)))]).toEqual(
+      expect.arrayContaining(home),
+    );
+    expect(await homeUnder(pageShot())).toEqual([]);
+  });
+
+  it('keeps what lies under what a page draws where anything beside that shows: it is seen through', async () => {
+    // the words of the row beside the page's own things, and those of the one partly under its title
+    const seen = await homeUnder(pageShot([6, 14, 30, 8], [8, 131, 30, 7]));
+    expect([...new Set(seen)].sort()).toEqual(home);
   });
 
   it('keeps what only one picture showed nothing of, as one taken a frame later than the tree', async () => {
