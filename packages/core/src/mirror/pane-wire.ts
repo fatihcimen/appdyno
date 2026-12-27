@@ -69,9 +69,15 @@ export type PaneControl =
   | { name: 'networkHar'; file?: string }
   /**
    * The Network pane's iPhone over Wi-Fi card: turned on, on the address of this Mac's a person chose where it has more
-   * than one, or off; a new QR; the paired phone let go.
+   * than one, or off; a new QR; the paired phone let go. `bodies`: whether the capture that begins as it is paired keeps
+   * headers and bodies, as it does unless a person wants none kept.
    */
-  | { name: 'networkPhone'; act: 'on' | 'off' | 'fresh' | 'unpair'; address?: string };
+  | {
+      name: 'networkPhone';
+      act: 'on' | 'off' | 'fresh' | 'unpair';
+      address?: string;
+      bodies?: boolean;
+    };
 
 /**
  * Where two requests differ: the part, the path in it, and each one's value as text, none where one lacks the place.

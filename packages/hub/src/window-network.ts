@@ -100,8 +100,11 @@ export function windowNetwork(
     measuring: () => o.measuring(),
     ...(o.named && { named: o.named }),
   });
-  // a paired iPhone has appdyno's own proxy among its ways: the pane is told them again
-  const phone = phoneCard(device, tell, () => capture.look());
+  // a paired iPhone has appdyno's own proxy among its ways: the pane is told them again. Its requests fail while no
+  // capture takes them, so that one begins as it is paired, and only where none runs
+  const phone = phoneCard(device, tell, ({ on, bodies }) =>
+    on && !captures.read(serial) ? capture.start('proxy', bodies) : capture.look(),
+  );
 
   /** Whether the capture holds the rule of that id now. */
   const holds = (id: unknown) =>

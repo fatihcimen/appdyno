@@ -134,14 +134,18 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
       address: '127.0.0.1',
       port: on.port,
     });
-    // appdyno's own proxy is its first way now, started here as an agent starts it
-    await expect.poll(() => p.told('ways').ways).toEqual(['proxy', 'trace']);
-    expect(p.told('ways').needs).toBeUndefined();
-    p.control({ name: 'networkStart', via: 'proxy', bodies: true });
+    // a phone set to this Mac's proxy has no network while none runs: a capture begins as it is paired, bodies kept
     await expect.poll(() => captures.read(p.device.serial)?.via).toBe('proxy');
     expect(captures.read(p.device.serial)?.bodies).toBe(true);
+    await expect.poll(() => p.told('capturing').capturing).toBe('proxy');
     p.control({ name: 'networkStop' });
     await expect.poll(() => captures.read(p.device.serial)).toBeUndefined();
+    // appdyno's own proxy is its first way now, and one a person stopped stays stopped
+    await expect.poll(() => p.told('ways').ways).toEqual(['proxy', 'trace']);
+    expect(p.told('ways').needs).toBeUndefined();
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(captures.read(p.device.serial)).toBeUndefined();
     // let go: a new QR, and the proxy no longer one of its ways
     p.control({ name: 'networkPhone', act: 'unpair' });
     await expect.poll(() => p.card()?.paired).toBeUndefined();
@@ -180,6 +184,27 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
     expect(first.card()?.url).not.toBe(url);
     expect(await fetched(String(url).replace(/\?.*/, ''))).toBe(403);
     await first.network.end();
+  });
+
+  it('begins no capture over one that runs, and keeps no bodies where a person wants none kept', async () => {
+    const p = pane();
+    p.control({ name: 'networkPhone', act: 'on', bodies: false });
+    await expect.poll(() => p.card()?.url, { timeout: MADE_MS }).toBeDefined();
+    p.control({ name: 'networkStart', via: 'trace' });
+    await expect.poll(() => captures.read(p.device.serial)?.via).toBe('trace');
+    expect(await fetched(String(p.card()?.url))).toBe(200);
+    await expect.poll(() => p.card()?.paired).toBe('127.0.0.1');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(captures.read(p.device.serial)?.via).toBe('trace');
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => captures.read(p.device.serial)).toBeUndefined();
+    p.control({ name: 'networkPhone', act: 'unpair' });
+    await expect.poll(() => p.card()?.url).toMatch(/k=[\w-]{22}$/);
+    expect(await fetched(String(p.card()?.url))).toBe(200);
+    await expect.poll(() => captures.read(p.device.serial)?.via).toBe('proxy');
+    expect(captures.read(p.device.serial)?.bodies).not.toBe(true);
+    await p.network.end();
+    expect(captures.read(p.device.serial)).toBeUndefined();
   });
 
   it('is no card of an Android device', async () => {

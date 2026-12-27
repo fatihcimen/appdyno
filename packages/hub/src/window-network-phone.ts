@@ -6,14 +6,15 @@ import { DeviceError } from '@appdyno/protocol';
  * The Network pane's iPhone over Wi-Fi card, on a device whose proxy this tool has no switch for, as an iPhone's is in
  * its Wi-Fi settings: off until a person turns it on, then the gate on this Mac's network that pairs the phone by the QR
  * the card shows. It is the window's own control, which no agent's call reaches, and it goes with the window. `paired`
- * hears that the phone was paired or let go, as the ways it has change.
+ * hears that the phone was paired or let go, as the ways it has change, and whether a person wants bodies kept of it.
  */
 export function phoneCard(
   device: Device,
   tell: (m: ViewerTold<'network'>) => void,
-  paired: () => Promise<void>,
+  paired: (phone: { on: boolean; bodies: boolean }) => Promise<void>,
 ) {
   let was: string | undefined;
+  let keeps = true;
   let card: ReturnType<typeof phonePairing> | undefined;
   let ours: Promise<boolean> | undefined;
   /** The card, where the device is one a person points; asked of the device once, as the pane first shows. */
@@ -27,11 +28,12 @@ export function phoneCard(
       tell({ phone });
       if (phone.paired === was) return;
       was = phone.paired;
-      void paired().catch(() => undefined);
+      void paired({ on: phone.paired !== undefined, bodies: keeps }).catch(() => undefined);
     }));
   };
   return {
-    control: async ({ act, address }: ViewerControl<'networkPhone'>) => {
+    control: async ({ act, address, bodies }: ViewerControl<'networkPhone'>) => {
+      if (act === 'on') keeps = bodies !== false;
       const c = await cardOf();
       await (act === 'on' ? c?.on(address) : c?.[act]());
     },
