@@ -274,7 +274,8 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
             text: `http://127.0.0.1:${String(port)}/${path}`,
             replace: true,
           });
-          for (let i = 0; i < times; i++) await ok('tap_screen', { selector: { id: 'fetch' } });
+          const tap = { selector: { id: 'fetch' }, read: 'none' };
+          for (let i = 0; i < times; i++) await ok('tap_screen', tap);
         };
         await ask(FIRST, 1);
         await ask('feed', MANY);
@@ -316,10 +317,11 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         const [earliest] = found().sort((a, b) => a.id - b.id);
         assert(earliest);
         expect(earliest.id).toBeLessThan(Math.min(...latest.map((e) => e.id)));
+        const began = clockOf(earliest.at);
+        await until('the row of the first that failed', () => inList('/feed', '500', began));
+        // opened, its card says when it began, to the second: beside it the list has no room for that column
         poke({ request: String(earliest.id) });
-        await until('the row of the first that failed', () =>
-          inList('/feed', '500', clockOf(earliest.at)),
-        );
+        await until('the card of the first that failed', () => inList('500 ', began.slice(0, 8)));
         poke({ request: '' });
         await click('networkSource.networkAll');
         const stopped = await mcp('capture_network', { action: 'stop' });
