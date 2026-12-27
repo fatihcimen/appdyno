@@ -161,12 +161,16 @@ export const androidScreen: PlatformScreen = {
     return app ? app.b[1] : Math.round((STATUS_BAND_DP * density) / 160);
   },
 
-  /** By resource id: the system UI's, and another package's while the app is in front, but for a system dialog. */
+  /**
+   * By resource id: the system UI's, and another package's while the app is in front, but for a system dialog and what
+   * the app's own windows hold: the bubble over chosen text has its maker's ids there, and takes the touch.
+   */
   notTheApp(el, front) {
     const pkg = packageOf(el.identifier);
     if (pkg === undefined || el.prompt) return false;
     if (pkg === SYSTEM_UI) return true;
-    return !!front && pkg !== front && pkg !== 'android' && !SYSTEM_DIALOGS.test(el.pkg ?? '');
+    if (!front || pkg === front || el.pkg === front || pkg === 'android') return false;
+    return !SYSTEM_DIALOGS.test(el.pkg ?? '');
   },
 
   isSystemUi: (el) => packageOf(el.identifier) === SYSTEM_UI,

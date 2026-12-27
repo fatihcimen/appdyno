@@ -371,6 +371,13 @@ describe('what a tester sees of a tree', () => {
     expect(seen([clock, other], { port: androidScreen, appId: 'not.here' })).toEqual(['reklam']);
   });
 
+  it("keeps what the app's own window holds of another package, as the bubble over chosen text", () => {
+    // a phone's bubble (Copy, Select all) has the ids of its maker's editor: left out, the button under it was touched
+    const copy = node('Copy', 'com.maker.editor:id/item_text', { pkg: 'dev.app' });
+    const under = node('Read more', 'dev.app:id/more');
+    expect(seen([under, copy])).toEqual(['Read more', 'Copy']);
+  });
+
   it("keeps the framework's nodes, a system dialog's and a prompt's", () => {
     expect(seen([node('Tamam', 'android:id/button1')])).toEqual(['Tamam']);
     const dialog = node('İzin', 'other.app:id/allow', {
