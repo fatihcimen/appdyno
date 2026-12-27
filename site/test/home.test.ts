@@ -129,7 +129,11 @@ test("the tools are counted from the server's own groups", () => {
 });
 
 test("the shop example's lines are its own: the crash, the flow that keeps it out, and its replay", () => {
-  assert.match(DIED[0] ?? '', /^APP_NOT_RUNNING: .+"Place order"/);
+  // why it died and the example's own report, by a path that is nobody's
+  assert.match(
+    DIED[0] ?? '',
+    /^APP_NOT_RUNNING: .*the app died: EXC_\w+ .+ \(\/Users\/you\/Library\/Logs\/DiagnosticReports\/Shop-[\d-]+\.ips\)$/,
+  );
   assert.ok(DIED.some((line) => line.includes('Fatal error: Index out of range')));
   for (const lang of LANGS) {
     assert.equal(FLOW.at(-1), `assert text="${home[lang].keep.placed}"`);
