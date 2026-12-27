@@ -20,6 +20,7 @@ const DEVICES = [
     serial: 'E',
     kind: 'emulator',
     state: 'device',
+    ready: true,
     model: 'The E',
     allowed: true,
     selected: false,
@@ -93,7 +94,7 @@ describe('install --check', () => {
     const [gone] = await checked('X');
     expect(gone).toMatchObject({
       ok: false,
-      detail: 'its server started and lists 3 tools, and X is not free to read',
+      detail: 'its server started and lists 3 tools, and X was not read: it is not connected',
     });
     expect(gone?.fix).toContain('appdyno devices');
   });

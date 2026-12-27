@@ -158,6 +158,8 @@ export const DevicesOut = z.object({
     z.object({
       serial: z.string(),
       state: z.string(),
+      /** Whether it is up and answers: its state's own word differs by platform. */
+      ready: z.boolean().optional(),
       model: z.string().optional(),
       kind: z.enum(['phone', 'simulator', 'emulator']),
       /** The USB port a phone is on, by its path. */

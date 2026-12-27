@@ -9,6 +9,7 @@ const row = (serial: string, kind: string, more: object = {}) => ({
   serial,
   kind,
   state: 'device',
+  ready: true,
   model: `The ${serial}`,
   allowed: true,
   selected: false,
@@ -83,16 +84,41 @@ describe('a client tried as far as a screen', () => {
     expect((await tried(two, { near: 'gone' })).screen).toMatchObject({ serial: 'A' });
   });
 
+  it("reads an iPhone, whose state on a cable is its own, as a simulator's is", async () => {
+    const phone = row('00008110-0000000000000001', 'phone', { state: 'usb', drive: 'runner' });
+    const { screen } = await tried([phone], { read: '00008110-0000000000000001' });
+    expect(screen).toEqual({ state: 'read', device: 'The 00008110-0000000000000001' });
+    expect((await tried([row('S', 'simulator', { state: 'booted' })])).screen).toMatchObject({
+      serial: 'S',
+    });
+  });
+
   it.each([
-    ['one another holds', row('S', 'simulator', HELD)],
-    ['one of the pool', row('S', 'simulator', { pool: { waiting: 0 } })],
-    ['one its entry does not allow', row('S', 'simulator', { allowed: false })],
-    ['one that needs a person', row('S', 'simulator', { blocked: { need: 'x' } })],
-    ['one that is not up', row('S', 'emulator', { state: 'offline' })],
-  ])('neither names nor reads %s, chosen or not', async (_, device) => {
+    ['one another holds', row('S', 'simulator', HELD), 'another session holds it'],
+    ['one of the pool', row('S', 'simulator', { pool: { waiting: 0 } }), "it is the pool's"],
+    [
+      'one its entry does not allow',
+      row('S', 'simulator', { allowed: false }),
+      'its entry does not allow it',
+    ],
+    [
+      'one that needs a person',
+      row('S', 'phone', {
+        blocked: { need: 'locked', title: 'The phone is locked', fix: 'open it' },
+      }),
+      'The phone is locked',
+    ],
+    [
+      'one that is not up',
+      row('S', 'emulator', { state: 'offline', ready: false }),
+      'its state is offline',
+    ],
+    ['one that is not there', row('T', 'phone', { allowed: false }), 'it is not connected'],
+  ])('neither names nor reads %s, and says why where it was asked for', async (_, device, why) => {
     for (const how of [{}, { near: 'S' }, { read: 'S' }]) {
       const { screen, asked } = await tried([device], how);
-      expect(screen).toEqual({ state: 'none' });
+      expect(screen).toMatchObject({ state: 'none', ...('read' in how && { why }) });
+      if (!('read' in how)) expect(screen).not.toHaveProperty('why');
       expect(asked).toEqual(['list_devices {}']);
     }
   });
