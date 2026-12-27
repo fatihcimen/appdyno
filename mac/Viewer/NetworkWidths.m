@@ -1,7 +1,8 @@
 // A request list's columns by its width and by a person's choice. A column shown, hidden or set moves every cell after
 // it, in each row the table holds: with thousands of requests a list whose every column was squeezed as a card opened
-// beside it held the main thread for what a person sees as a hitch. So only the path's width follows the list's, and a
-// list lets go of the columns it will have no room for before it is made narrow.
+// beside it held the main thread for what a person sees as a hitch. So only the path's width follows the list's, a list
+// lets go of the columns it will have no room for before it is made narrow, and the others give of their own width only
+// where the path is at its least and the last of them would stand past the edge.
 #import "NetworkWidths.h"
 #import "Choices.h"
 #import "NetworkColumns.h"

@@ -115,6 +115,7 @@
 - Two requests of a HAR file with one number, time and address are both listed where what they sent or got differs. The second, as a retry with another answer, was left out.
 - A HAR file that changes while it is read is refused with that said. The details of a request could come from the file put in its place.
 - Deleting a network rule asks first, from the Delete key in the list of rules and from **Delete** in the rule's form, and says that what you changed in it goes too. The rule went at once, with no way back.
+- With text at Large, the Network window keeps **Duration** in sight at its narrowest and beside an open request. The column stood past the list's edge, and was scrolled to sideways.
 - Deleting a network rule asks first, from the Delete key in the list of rules and from **Delete…** in the rule's form, and says that what you changed in it goes too. The rule went at once, with no way back.
 - On Android 14 and later, auto-rotate comes back also where the home screen is in front as a session ends. After you had turned the screen in appdyno's window and a session had turned it too, auto-rotate stayed off.
 - `press_key home` with `read: none` answers once the app has left the screen, as it did with a read. It answered at once, so the next read could still show that app, for up to 1.5 s on a simulator and 0.2 s on an emulator, and a touch could land in it instead of on the home screen.

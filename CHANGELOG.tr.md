@@ -115,6 +115,7 @@
 - Bir HAR dosyasında numarası, zamanı ve adresi aynı olan iki istek, gönderdikleri ya da aldıkları farklıysa ikisi de listeleniyor. İkincisi, örneğin başka yanıt alan yeniden deneme, listeye girmiyordu.
 - Okunurken değişen bir HAR dosyası, nedeni söylenerek reddediliyor. Bir isteğin ayrıntıları, yerine konan dosyadan gelebiliyordu.
 - Bir ağ kuralını silmek önce soruyor: kural listesindeki Delete tuşu da kuralın formundaki **Sil** de. Kuralda yaptığınız değişikliklerin de kaybolacağını söylüyor. Kural hemen siliniyordu ve geri getirilemiyordu.
+- Metin **Büyük** seçiliyken Ağ penceresi, en dar halinde ve açık bir isteğin yanında da **Süre** sütununu görünür tutuyor. Sütun listenin kenarının dışında kalıyor, görmek için yana kaydırmak gerekiyordu.
 - Bir ağ kuralını silmek önce soruyor: kural listesindeki Delete tuşu da kuralın formundaki **Sil…** de. Kuralda yaptığınız değişikliklerin de kaybolacağını söylüyor. Kural hemen siliniyordu ve geri getirilemiyordu.
 - Android 14 ve sonrasında otomatik döndürme, oturum biterken ana ekran önde olsa da geri geliyor. Ekranı siz appdyno'nun penceresinde, ardından bir oturum da kendisi döndürdüyse otomatik döndürme kapalı kalıyordu.
 - `press_key home`, `read: none` ile de artık uygulama ekrandan ayrılınca yanıtlıyor; okumayla birlikte zaten öyleydi. Hemen yanıtladığı için sonraki okuma simulator'da 1,5 saniyeye, emulator'da 0,2 saniyeye kadar o uygulamayı gösterebiliyor, bir dokunuş da ana ekran yerine ona gidebiliyordu.
