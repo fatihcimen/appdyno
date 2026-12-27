@@ -300,16 +300,16 @@ static void checkKeys(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   press(window, @"networkShowRules");
 }
 
-/// Where the words in sight begin, in the window: NAN where none of them says so.
-static double beginsAt(NSView *view, NSString *words) {
-  if (view.hiddenOrHasHiddenAncestor) return NAN;
+/// Where words in sight stand in the window: nowhere, where none of them says so.
+static NSRect placeOf(NSView *view, NSString *words) {
+  if (view.hiddenOrHasHiddenAncestor) return NSZeroRect;
   NSTextField *text = [view isKindOfClass:NSTextField.class] ? (NSTextField *)view : nil;
-  if ([text.stringValue isEqual:words]) return NSMinX([text.superview convertRect:[text alignmentRectForFrame:text.frame] toView:nil]);
+  if ([text.stringValue isEqual:words]) return [text.superview convertRect:[text alignmentRectForFrame:text.frame] toView:nil];
   for (NSView *part in view.subviews) {
-    double x = beginsAt(part, words);
-    if (!isnan(x)) return x;
+    NSRect place = placeOf(part, words);
+    if (!NSIsEmptyRect(place)) return place;
   }
-  return NAN;
+  return NSZeroRect;
 }
 
 /// Another's change of the rules while one is open and typed in.
@@ -354,11 +354,12 @@ static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   press(window, @"networkRule.0");
   MVRuleType(pane, @"networkRuleStatus", @"418");
   NSString *by = MVFormat(@"by %@", @[@"Acme Agent"]);
-  BOOL named = !isnan(beginsAt(rules, by));
+  BOOL named = !NSIsEmptyRect(placeOf(rules, by));
   [pane show:holding(@[second()], @{@"elsewhere": @YES})];
   MVLook(window, @"rules-moved");
-  double title = beginsAt(rules, MVWord(@"New Rule")), note = beginsAt(rules, MVWord(@"This rule was changed elsewhere. What you typed is kept: save it again, or leave it."));
-  MVCheck(@"rules: one kept as a new one names no maker, and what is said of it begins where its title does", named && isnan(beginsAt(rules, by)) && fabs(title - note) < 0.6, [NSString stringWithFormat:@"named %d, still at %.1f, title %.1f, note %.1f", named, beginsAt(rules, by), title, note]);
+  [pane.home layoutIfNeeded];
+  NSRect title = placeOf(rules, MVWord(@"New Rule")), note = placeOf(rules, MVWord(@"This rule was changed elsewhere. What you typed is kept: save it again, or leave it.")), still = placeOf(rules, by), save = [control(pane, @"networkRuleSave") convertRect:control(pane, @"networkRuleSave").bounds toView:nil];
+  MVCheck(@"rules: one kept as a new one names no maker, and what is said of it stands under its title, as wide as the form", named && NSIsEmptyRect(still) && fabs(NSMinX(title) - NSMinX(note)) < 0.6 && fabs(NSMaxX(note) - NSMaxX(save)) < 4, [NSString stringWithFormat:@"named %d, still %@, title %@, note %@, Save %@", named, NSStringFromRect(still), NSStringFromRect(title), NSStringFromRect(note), NSStringFromRect(save)]);
   [sent removeAllObjects];
   press(window, @"networkRuleSave");
   NSDictionary *anew = MVRuleSent(sent, @"networkRuleSave");

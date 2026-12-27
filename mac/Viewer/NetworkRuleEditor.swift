@@ -92,6 +92,7 @@ final class RuleEditor: NSStackView {
     fields.onSubmit = { [weak self] in self?.saveRule() }
     let head = MVPaneFoot([title, maker], [more]), foot = MVPaneFoot([remove, twice], [cancel, save])
     movedNote.setContentCompressionResistancePriority(.init(1), for: .horizontal)
+    moved.distribution = .fill
     // what stands over and under the fields begins and ends where they do
     for row in [head, moved, why, foot] { (row.edgeInsets.left, row.edgeInsets.right) = (pageEdge, pageEdge) }
     let column = ruleColumn([head, moved, page, well, why, foot], 10)
