@@ -211,7 +211,7 @@ A WebSocket, an event stream and a request a rule holds are not waited for. `rea
 
 A miss is `CHECK_FAILED`, with the nearest request and what differed. `absent` and `count` watch for the whole wait, so give them a short one.
 
-`absent` and `count` also fail where the capture may have missed one: the app was started again without the probe, or only the host could be read. `packets` and `bytes` list no requests, so a check of them is refused.
+`absent` and `count` also fail where the capture may have missed one: the app was started again without the probe, or a host was read by its name only and the address asked for may be one of its. The whole address, `https://api.example.com/v1/pay`, leaves every other host out. `packets` and `bytes` list no requests, so a check of them is refused.
 
 ### Holding a request
 

@@ -9,14 +9,50 @@ export const hostOnly = (e: NetworkEntry) =>
   e.method === 'CONNECT' &&
   (!!e.inFlight || e.how === 'passed' || e.how === 'sent' || e.error === NOT_TRUSTED);
 
-/** The hosts read by their name alone past the request of id `after`, or on a connection open since before it. */
-export const hostsUnread = (entries: NetworkEntry[], after = -1) => [
-  ...new Set(
-    entries
-      .filter((e) => hostOnly(e) && (e.inFlight || (e.id ?? Infinity) > after))
-      .flatMap((e) => (e.url && URL.canParse(e.url) ? [new URL(e.url).host] : [])),
-  ),
-];
+/** The host of an address, with its port where that is not its scheme's own; another program's CONNECT has no scheme. */
+const hostOf = (url = '') => {
+  const whole = /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `https://${url}`;
+  return URL.canParse(whole) ? new URL(whole).host : undefined;
+};
+const hostsOf = (entries: NetworkEntry[]) =>
+  new Set(entries.flatMap((e) => (e.url && hostOf(e.url)) || []));
+
+/**
+ * The hosts read by their name alone past the request of id `after`, or on a connection open since before it. Another
+ * program's file has such a connection as a CONNECT that was answered, and may have one of a host it did read too.
+ */
+export function hostsUnread(entries: NetworkEntry[], after = -1) {
+  const plain = (e: NetworkEntry) => e.method === 'CONNECT' && !e.how && !e.error && !!e.status;
+  const connected = entries.filter(
+    (e) => (hostOnly(e) || plain(e)) && (e.inFlight || (e.id ?? Infinity) > after),
+  );
+  const read = hostsOf(connected.some(plain) ? entries.filter((e) => e.method !== 'CONNECT') : []);
+  const unread = connected.filter((e) => hostOnly(e) || !read.has(hostOf(e.url) ?? ''));
+  return [...hostsOf(unread)];
+}
+
+/**
+ * Whether a request to `host`, of which nothing but that name was read, may have `contains` in its address. Its path is
+ * not known, so any words may be in it, but for two kinds that name another host: an address from its scheme on, and
+ * one that begins with the name of a host the list has `read`.
+ */
+export function mayHave(host: string, contains: string | undefined, read: ReadonlySet<string>) {
+  if (!contains) return true;
+  const [, scheme, name = '', rest = ''] =
+    /^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)(.*)$/is.exec(contains) ?? [];
+  const asked = name.toLowerCase();
+  if (scheme) return rest ? host === asked.replace(/:443$/, '') : host.startsWith(asked);
+  if (!read.has(asked)) return true;
+  // a host whose name ends as that one's has its address in it too
+  return rest ? host.endsWith(asked) : host.includes(asked);
+}
+
+/** The hosts that keep a list from telling how many requests to have `contains`, by what `mayHave` says of each. */
+export function untold(unread: string[], contains: string | undefined, entries: NetworkEntry[]) {
+  const read = hostsOf(entries);
+  for (const host of unread) read.delete(host);
+  return unread.filter((host) => mayHave(host, contains, read));
+}
 
 export const CERT_REFUSED = 'as the app takes no certificate of the capture';
 

@@ -211,7 +211,7 @@ Bir WebSocket, bir olay akışı ve bir kuralın tuttuğu istek beklenmez. `read
 
 Bulamazsa `CHECK_FAILED` ile, en yakın isteği ve neyin farklı olduğunu söyler. `absent` ve `count` bütün bekleme boyunca izler; onlara kısa bir süre verin.
 
-`absent` ve `count`, yakalama bir isteği kaçırmış olabileceğinde de başarısız olur: uygulama probe olmadan yeniden başlatıldıysa ya da yalnızca host okunabildiyse. `packets` ve `bytes` istek listelemez; bu yüzden onların denetimi reddedilir.
+`absent` ve `count`, yakalama bir isteği kaçırmış olabileceğinde de başarısız olur: uygulama probe olmadan yeniden başlatıldıysa ya da bir host'un yalnızca adı okunabildiyse ve aranan adres onun olabilecekse. Adresin tamamı, `https://api.example.com/v1/pay`, öteki host'ları dışarıda bırakır. `packets` ve `bytes` istek listelemez; bu yüzden onların denetimi reddedilir.
 
 ### Bir isteği tutmak
 

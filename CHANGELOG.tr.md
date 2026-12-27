@@ -109,6 +109,7 @@
 
 ### Düzeltilenler
 
+- `absent` ya da `count` verilen `check`, yalnızca adı okunan bir host'un böyle bir isteği olmuş olabilecekse başarısız oluyor. O host'un istekleri hiç bilinmediği hâlde `/checkout` gibi bir yol yok sayılıp denetim geçiyordu. Adresin tamamı, `https://api.example.com/checkout`, öteki host'ları dışarıda bırakır.
 - Bir HAR dosyasının istekleri yalnızca kendi listesinden okunuyor. Listeden önce bir yorumda ya da başka bir programın bölümünde `entries` sözü geçiyorsa dosya boş okunuyor, bir isteğin gelmediğini sınayan denetim de istek dosyada olduğu hâlde geçiyordu.
 - Bir HAR dosyasında numarası, zamanı ve adresi aynı olan iki istek, gönderdikleri ya da aldıkları farklıysa ikisi de listeleniyor. İkincisi, örneğin başka yanıt alan yeniden deneme, listeye girmiyordu.
 - Okunurken değişen bir HAR dosyası, nedeni söylenerek reddediliyor. Bir isteğin ayrıntıları, yerine konan dosyadan gelebiliyordu.

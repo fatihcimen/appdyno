@@ -108,3 +108,43 @@ describe('two requests of a HAR file that share a number, a time and an address'
     expect(await list(seven, { ...seven, pageref: 'page_2' }, seven)).toHaveLength(1);
   });
 });
+
+describe('a host of a HAR file that was read by its name alone', () => {
+  const connect = (url: string, more: object = {}) => ({
+    ...PAY,
+    request: { method: 'CONNECT', url },
+    response: { status: 200, content: { size: 0, mimeType: 'text/plain' } },
+    ...more,
+  });
+  const cart = { ...PAY, request: { method: 'GET', url: 'https://api.test/v1/cart' } };
+  const none = async (entries: object[], contains: string) => {
+    const { network } = shop(JSON.stringify({ log: { entries } }));
+    const all = [{ absent: true }, { count: 0 }].map((way) =>
+      network({ action: 'check', contains, ...way }),
+    );
+    return Promise.all(all);
+  };
+
+  it.each([
+    ["as this program's own file says it", connect('https://example.test', { _how: 'passed' })],
+    ["as another program's does", connect('https://example.test')],
+    ['with its port', connect('https://example.test:443/')],
+    ['with no scheme', connect('example.test:443')],
+  ])('keeps a check of a path from passing, %s', async (_, tunnel) => {
+    for (const asked of ['/checkout', 'https://example.test/checkout'])
+      for (const r of await none([cart, tunnel], asked)) {
+        expect(r, asked).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+        expect(r.text).toContain('example.test is read by its host only');
+      }
+    for (const r of await none([cart, tunnel], 'https://other.test/checkout'))
+      expect(r.text).toMatch(/^none: no request /);
+  });
+
+  it('keeps none from it where the file has what was asked of that host, or the connection failed', async () => {
+    const read = [connect('https://api.test'), cart];
+    const failed = connect('https://example.test', { response: { status: 0 }, _error: 'refused' });
+    for (const entries of [read, [cart, failed]])
+      for (const r of await none(entries, '/checkout'))
+        expect(r.text).toMatch(/^none: no request /);
+  });
+});

@@ -9,7 +9,7 @@ import {
 } from './network-answer.js';
 import { captureDetail, type Detail } from './network-detail.js';
 import { hasOf, type Has } from './network-has.js';
-import { CERT_REFUSED, hostsUnread, unreadLine } from './network-kept.js';
+import { CERT_REFUSED, hostsUnread, unreadLine, untold } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { startOf } from './network-ties.js';
 import { shortLine } from './network-watch.js';
@@ -101,10 +101,20 @@ async function lookFor({ read, detail }: Looked, w: Wanted, has: Has | undefined
     if (fit.length >= enough || Date.now() >= end) {
       const unread = hostsUnread(entries, w.after);
       const beside = [...unseenLine(unseen), ...unreadLine(unread)];
-      return { scoped, fit, unsure, unread, beside, first };
+      return { scoped, fit, unsure, unread: untold(unread, w.contains, entries), beside, first };
     }
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }
+}
+
+/** The most hosts a refusal names: the rest are counted. */
+const MOST_HOSTS = 3;
+/** Which hosts no more than the name of was read, as a refusal says it. */
+function readByHost(hosts: string[]) {
+  if (hosts.length === 1) return `${hosts[0] ?? ''} is read by its host only`;
+  const more = hosts.length - MOST_HOSTS;
+  const said = [...hosts.slice(0, MOST_HOSTS), ...(more > 0 ? [`${more} more`] : [])];
+  return `${said.slice(0, -1).join(', ')} and ${said.at(-1) ?? ''} are read by their host only`;
 }
 
 /** The most requests a check that found none looks in once more, for the words in another part. */
@@ -205,16 +215,11 @@ async function awaitCount(
     );
   // of a host read by its name alone no request is known, and a connection to it counted is no count of them
   const { contains } = w;
-  const host = unread.find(
-    (h) =>
-      (contains !== undefined && (contains.includes(h) || `https://${h}`.includes(contains))) ||
-      fit.some((e) => e.url === `https://${h}`),
-  );
-  if (host !== undefined)
+  if (unread.length > 0)
     throw new ToolError(
-      `${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, and ${host} is read by its host only, ${CERT_REFUSED}: ${n === 0 ? 'none' : n} cannot be told`,
+      `${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, and ${readByHost(unread)}, ${CERT_REFUSED}: ${n === 0 ? 'none' : n} cannot be told`,
       'CHECK_FAILED',
-      'capture_network paths says which way reads the app whole',
+      `${contains?.includes('://') ? '' : 'contains with the whole address, as https://api.example.com/v1/pay, leaves every other host out; '}capture_network paths says which way reads the app whole`,
     );
   const open = scoped.filter(
     (e) => e.inFlight && !e.kind && fits(e, { contains: w.contains, method: w.method }),

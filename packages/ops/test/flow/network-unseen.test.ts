@@ -82,7 +82,8 @@ describe('a check of a capture that did not see all', () => {
     };
     const { check } = await start([CART, tunnel]);
     const why = 'pay.test is read by its host only, as the app takes no certificate of the capture';
-    const hint = 'capture_network paths says which way reads the app whole';
+    const hint =
+      'contains with the whole address, as https://api.example.com/v1/pay, leaves every other host out; capture_network paths says which way reads the app whole';
     const none = await refusal(check({ absent: true, contains: 'pay.test/v1/pay' }));
     expect(none.message).toBe(
       `0 requests pay.test/v1/pay in 300 ms, and ${why}: none cannot be told`,
@@ -95,11 +96,75 @@ describe('a check of a capture that did not see all', () => {
     expect(
       (await refusal(check({ absent: true, contains: 'pay.test', method: 'POST' }))).message,
     ).toContain(`and ${why}: none cannot be told`);
-    expect((await check({ absent: true, contains: '/v1/other' })).text).toBe(
-      'none: no request /v1/other in 300 ms\nread by host only, as the app takes no certificate of the capture: pay.test',
-    );
     expect((await refusal(check({ contains: 'pay.test/v1/pay' }))).message).toContain(
       '; read by host only, as the app takes no certificate of the capture: pay.test',
+    );
+  });
+
+  const unread = (...hosts: string[]): NetworkEntry[] =>
+    hosts.map((h) => ({ ...CART, method: 'CONNECT', url: `https://${h}`, how: 'passed' }));
+  const ways = [{ absent: true }, { count: 0 }];
+
+  it.each([
+    ['a path, which any host may have', { contains: '/v1/other' }],
+    ['a word of one', { contains: 'other' }],
+    ['a word with a dot in it, which may be a file', { contains: 'cart.json' }],
+    ['no address at all', { method: 'POST' }],
+    ['its answer alone', { status: '5xx' }],
+    ['its whole address', { contains: 'https://pay.test/v1/other' }],
+    ['the start of its address', { contains: 'https://pay', method: 'POST' }],
+    ['its host in other letters', { contains: 'https://Pay.test/v1/other' }],
+    ['the end of its host', { contains: 'ay.test/v1/other' }],
+    ['a host that nothing read tells from a path', { contains: 'other.test/v1/other' }],
+  ])('tells no count where such a host may have had one: of %s', async (_, asked) => {
+    const { check } = await start([CART, ...unread('pay.test')]);
+    for (const way of ways)
+      expect((await refusal(check({ ...way, ...asked }))).message, JSON.stringify(way)).toMatch(
+        /^0 requests .*pay\.test is read by its host only, .*: none cannot be told$/,
+      );
+  });
+
+  it.each([
+    ['another host by its whole address', 'https://other.test/v1/pay'],
+    ['a host whose name begins as its own', 'https://pay.test.example/v1/pay'],
+    ['its host at another port', 'https://pay.test:8443/v1/pay'],
+    ['a host the capture reads, by its name', 'api.test/v1/pay'],
+    ['a host the capture reads, at its port', 'api.test:8443/v1/pay'],
+  ])('tells a count of what is none of its own: %s', async (_, contains) => {
+    const more = { ...CART, url: 'https://api.test:8443/v1/cart' };
+    const { check } = await start([CART, more, ...unread('pay.test')]);
+    for (const way of ways)
+      expect((await check({ ...way, contains })).text).toBe(
+        `none: no request ${contains} in 300 ms\nread by host only, as the app takes no certificate of the capture: pay.test`,
+      );
+  });
+
+  it('tells none by the name of a host it reads where another so named at its end is not read', async () => {
+    const { check } = await start([CART, ...unread('my-api.test')]);
+    expect((await refusal(check({ absent: true, contains: 'api.test/v1/pay' }))).message).toMatch(
+      /my-api\.test is read by its host only/,
+    );
+    expect((await check({ absent: true, contains: 'https://api.test/v1/pay' })).text).toMatch(
+      /^none: /,
+    );
+  });
+
+  it('asks for the whole address only where it was not given', async () => {
+    const { check } = await start([CART, ...unread('pay.test')]);
+    const none = await refusal(check({ absent: true, contains: 'https://pay.test/v1/pay' }));
+    expect(none.hint).toBe('capture_network paths says which way reads the app whole');
+  });
+
+  it('counts what came of a host it reads, and names each of those that keep a count from it', async () => {
+    const { check } = await start([
+      CART,
+      ...unread('pay.test', 'ads.test', 'log.test', 'cdn.test'),
+    ]);
+    expect((await check({ count: 1, contains: 'https://api.test/v1/cart' })).text).toContain(
+      'found 1 in 300 ms:',
+    );
+    expect((await refusal(check({ count: 1, contains: '/v1/cart' }))).message).toContain(
+      'pay.test, ads.test, log.test and 1 more are read by their host only',
     );
   });
 

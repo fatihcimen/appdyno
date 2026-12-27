@@ -109,6 +109,7 @@
 
 ### Fixed
 
+- `check` with `absent` or `count` fails where a host was read by its name only and may have had the request. A path, `/checkout`, passed as absent though nothing of that host's requests was known. The whole address, `https://api.example.com/checkout`, leaves every other host out.
 - The requests of a HAR file are read from its own list alone. Where the word `entries` stood before it, as a comment or in a program's own part, the file read as empty, and a check that a request was absent passed though it was there.
 - Two requests of a HAR file with one number, time and address are both listed where what they sent or got differs. The second, as a retry with another answer, was left out.
 - A HAR file that changes while it is read is refused with that said. The details of a request could come from the file put in its place.
