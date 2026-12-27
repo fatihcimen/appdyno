@@ -46,6 +46,8 @@ export type UiElement = {
   parent?: number;
   /** Android: its place in its parent's drawing, where the tree tells it: a sibling with a higher one is drawn over it. */
   z?: number;
+  /** On a window's root: the window's place among the others, a higher one over a lower. */
+  layer?: number;
   /** Package of the window the element is in (Android). */
   pkg?: string;
   /** In a system UI window that holds the focus: what is on the screen (Android). */
@@ -138,6 +140,7 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
       ...(has('compose') && { compose: true }),
       ...(parent !== undefined && { parent }),
       ...(n.z !== undefined && { z: n.z }),
+      ...(parent === undefined && win && { layer: win.layer }),
       ...(win?.pkg && { pkg: win.pkg }),
       ...(win && systemUi(win) && { prompt: true }),
     };

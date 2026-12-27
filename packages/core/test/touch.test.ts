@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
+import type { Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
+import { must } from '../src/must.js';
 import {
   byRef,
   comparedWith,
   drawnIn,
+  elementsOf,
   landing,
   oneOf,
   refName,
@@ -262,6 +265,52 @@ describe('where a touch on an element goes', () => {
     expect(back(tree(104))).toEqual({ point: { x: 33, y: 75 } });
     // a list that reaches up there does take it
     expect(back(tree(0))).toMatchObject({ why: 'covered', other: { ref: '@r' } });
+  });
+
+  it("is said to be another window's of the app, as the bubble over chosen text is one, by the windows' order", () => {
+    // a phone's tree gives the bubble's window first, and a tap on the button under it pressed Select all
+    const node = (over: Partial<Tree['nodes'][number]>) => ({
+      p: -1,
+      w: 0,
+      c: 'View',
+      f: 17,
+      ...over,
+    });
+    const windows = (bubble: number, page: number): Tree['windows'] => [
+      {
+        type: 1,
+        pkg: 'dev.app',
+        layer: bubble,
+        b: [118, 662, 672, 762],
+        active: false,
+        focused: false,
+      },
+      { type: 1, pkg: 'dev.app', layer: page, b: [0, 0, 720, 1600], active: true, focused: true },
+    ];
+    const under = (bubble: number, page: number) => {
+      const elements = elementsOf({
+        windows: windows(bubble, page),
+        nodes: [
+          node({ b: [118, 662, 672, 762] }),
+          node({ p: 0, t: 'Select all', b: [360, 662, 577, 762] }),
+          node({ w: 1, b: [0, 0, 720, 1600] }),
+          node({ w: 1, p: 2, t: 'Listen live', b: [32, 664, 688, 754] }),
+        ],
+        hash: '',
+        truncated: false,
+        elapsedMs: 1,
+      } as Tree);
+      const list = withFamily(
+        [
+          el('n1', 'Select all', [360, 662, 217, 100]),
+          el('n3', 'Listen live', [32, 664, 656, 90], { flags: ['clickable', 'web'] }),
+        ],
+        elements,
+      );
+      return touchPoint(must(list[1], 'the button'), list, drawnIn(elements));
+    };
+    expect(under(3, 0)).toMatchObject({ why: 'covered', other: { label: 'Select all' } });
+    expect(under(0, 3)).toEqual({ point: { x: 360, y: 709 } });
   });
 
   it('is the own switch of a switch row, whose middle is its label', () => {

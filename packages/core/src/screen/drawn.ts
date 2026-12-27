@@ -38,11 +38,20 @@ export function drawnIn(elements: UiElement[]): Drawn<{ ref: string }> {
   const at = new Map(elements.map((e, i) => [e.ref, i] as const));
   const over = drawnAfter(elements);
   const part = parting(elements);
+  const layer = (i: number): number | undefined => {
+    const { parent, layer: own } = must(elements[i], `element ${i}`);
+    return parent === undefined ? own : layer(parent);
+  };
+  /** Of two windows, as the bubble over chosen text is one of its own: a tree gives them in no order of theirs. */
+  const above = (o: number, i: number) => {
+    const [a, b] = [layer(o), layer(i)];
+    return a === undefined || b === undefined || a === b ? undefined : a > b;
+  };
   return {
     later: (c, e, p) => {
       const [o, i] = [at.get(c.ref), at.get(e.ref)];
       if (o === undefined || i === undefined) return undefined;
-      return scrolledOut(elements, o, p) ? false : over(o, i);
+      return scrolledOut(elements, o, p) ? false : (above(o, i) ?? over(o, i));
     },
     sides: (c, e) => {
       const [o, i] = [at.get(c.ref), at.get(e.ref)];
