@@ -79,6 +79,7 @@
         <activity android:name=".SheetActivity" />
         <activity android:name=".CoveredActivity" />
         <activity android:name=".CutTilesActivity" />
+        <activity android:name=".HostedViewActivity" />
         <activity android:name=".MovesOnActivity" />
         <activity android:name=".OnwardActivity" />
         <activity android:name=".LayoutsActivity" />

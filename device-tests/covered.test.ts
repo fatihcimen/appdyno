@@ -138,6 +138,16 @@ describe.skipIf(!ANDROID)('what a view drawn over it covers, on Android', () => 
     const tap = await o.call('tap_screen', { selector: { text: 'Picture of 1 Price of 1' } });
     expect(tap.text).toContain('Touched tile 1');
   });
+
+  it("takes a view held in Compose's list for no larger than what the list shows of it", async () => {
+    const text = await opener(o.call)('hosted_view');
+    // two rows are behind the title, whose words a touch at their places would press
+    expect(listed(text, ...rows('Row', 1, 8))).toEqual(rows('Row', 3, 8));
+    const tap = await o.call('tap_screen', { selector: { text: 'Row 3' } });
+    expect(tap.text).toContain('Touched row 3');
+    const gone = await o.call('tap_screen', { selector: { text: 'Row 1' }, read: 'none' });
+    expect(gone.text).toMatch(/^NOT_FOUND/);
+  });
 });
 
 /**
