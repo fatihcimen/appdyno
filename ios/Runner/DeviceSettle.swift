@@ -64,7 +64,9 @@ extension Device {
         var left = false
         // an alert or sheet that came up during the settle is still animating in: a tap on it then is
         // lost, so the screen counts as busy for its appear animation
-        var alertSince: Date? = before.flatMap { hasAlert($0) ? Date.distantPast : nil }
+        var alert = Passing(limitMs: SettleTimes.alertAppearMs, since: before.flatMap { hasAlert($0) ? 0 : nil })
+        // whatever pushed it, a touch, a Return or the app itself: until it ends the page left is read with the new
+        var leaving = Passing(limitMs: SettleTimes.pageLeavesMs)
         // the screen the tap was on, as the host's settle has it: the newest kept where the host named none
         let tappedOn = before ?? recent.last?.nodes ?? []
         // the last read that showed a popover's surround: that screen, or one of this settle's
@@ -80,13 +82,9 @@ extension Device {
             if popoverClosing(before: surroundedOn, now: c.nodes) { c.busy = true } else if surrounded(c.nodes) {
                 surroundedOn = c.nodes
             }
-            if hasAlert(c.nodes) {
-                let since = alertSince ?? Date()
-                alertSince = since
-                if Date().timeIntervalSince(since) < Double(SettleTimes.alertAppearMs) / 1000 { c.busy = true }
-            } else {
-                alertSince = nil
-            }
+            let now = Int(Date().timeIntervalSince1970 * 1000)
+            let comes = alert.holds(hasAlert(c.nodes), at: now), leaves = leaving.holds(pageLeaving(c.nodes), at: now)
+            if comes || leaves { c.busy = true }
             return c
         }
         let seen = before.map { Capture(windows: [], nodes: $0, truncated: false, busy: false) }

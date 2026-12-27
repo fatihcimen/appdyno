@@ -9,11 +9,31 @@ public enum SettleTimes {
     public static let alertWatchMs = 800
     /// How long an alert or sheet takes to come up (UIKit's presentation is about 0.3–0.4 s).
     public static let alertAppearMs = 450
+    /// The longest a page on its way out (`pageLeaving`) holds a settle: a push is over well before.
+    public static let pageLeavesMs = 1200
     /// How long a control's copies stand at a new place before they are asked of again.
     public static let copiesStillMs = 300
     /// Until when after a tap a web view it brought up, with next to nothing in it, is watched for its page: an
     /// encyclopedia's article joined the tree 5 to 7 s after the tap (iOS 27.2).
     public static let webPageMs = 10000
+}
+
+/// Something on the screen that passes by itself, as an alert on its way in: it holds a settle from when it is first
+/// seen for `limitMs` at most, and again once it was gone.
+public struct Passing {
+    private let limitMs: Int
+    private var since: Int?
+
+    public init(limitMs: Int, since: Int? = nil) {
+        self.limitMs = limitMs
+        self.since = since
+    }
+
+    public mutating func holds(_ seen: Bool, at now: Int) -> Bool {
+        let first = since ?? now
+        since = seen ? first : nil
+        return seen && now - first < limitMs
+    }
 }
 
 /// What a settle asks of its caller: a read of the screen, whether two reads show one layout, whether a read shows
