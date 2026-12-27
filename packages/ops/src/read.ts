@@ -7,7 +7,7 @@ import {
   imageSize,
   must,
   safeName,
-  selectIn,
+  selectOn,
   shownLabel,
   UNCHANGED,
   type UiElement,
@@ -272,7 +272,7 @@ export function readOps(
           );
         const s = await ctx.session();
         const screen = await s.read();
-        const all = selectIn(screen.list, sel);
+        const all = selectOn(screen, sel);
         const hits = index === undefined ? all : all.slice(index, index + 1);
         const matches = hits.map((e) => {
           const { text: _whole, value, ...at } = attributesOf(screen.elements, e);

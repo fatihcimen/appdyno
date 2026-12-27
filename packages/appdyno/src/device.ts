@@ -11,7 +11,7 @@ import {
   release,
   seek,
   seekOn,
-  selectIn,
+  selectOn,
   settleBy,
   SHARE_BY_LIBRARY,
   shownLabel,
@@ -134,7 +134,7 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
     fronts.delete(tree.hash);
     fronts.set(tree.hash, frontOf(tree));
     for (const old of [...fronts.keys()].slice(0, -READS_KEPT)) fronts.delete(old);
-    const { list, elements, hash, foreground, window, covered } = read;
+    const { list, elements, hash, foreground, window, covered, byId } = read;
     const screen: Screen = {
       elements: withFamily(list, elements).map((e) => hidden(e, clean)),
       ...(covered && {
@@ -145,6 +145,7 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
       ...(window && { window }),
     };
     DRAWN.set(screen, drawnLater(elements));
+    BY_ID.set(screen, () => byId?.().map((e) => hidden(e, clean)) ?? []);
     return screen;
   };
   /** The screen read now, or of a tree just read. */
@@ -268,7 +269,7 @@ function hidden(
 
 /** The elements a selector names on a read, an exact match of its text before one that only holds it. */
 export const select = (screen: Screen, selector: Selector): ScreenElement[] =>
-  selectIn(screen.elements, selector);
+  selectOn({ list: screen.elements, byId: () => READS.byId?.(screen) ?? [] }, selector);
 
 /**
  * The one element a selector or a ref names on a read, and where a touch on it goes. A touch that takes `on` as its
@@ -281,11 +282,15 @@ export const aim = (screen: Screen, target: Selector | { ref: string }): Aimed =
 /** What each read's whole tree told of what is drawn over what, which its list does not have. */
 const DRAWN = new WeakMap<Screen, ReturnType<typeof drawnLater>>();
 
+/** What each read has that its list leaves out, named by its id alone. */
+const BY_ID = new WeakMap<Screen, () => ScreenElement[]>();
+
 /** How long `Device.aim` waits for an element still coming, as a tool does. */
 const AIM_WAIT_MS = 1_500;
 
 const READS: Reads<Screen, ScreenElement> = {
   list: (x) => x.elements,
+  byId: (x) => BY_ID.get(x)?.() ?? [],
   byRef: (x, ref) => x.elements.find((e) => e.ref === ref),
   covered: (x) => x.covered ?? [],
 };

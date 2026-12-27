@@ -67,7 +67,7 @@ export const bare = (type: string) => {
 const isWebView = (type: string) => /^web.?view$/.test(bare(type));
 /** `com.android.systemui:id/clock` → `com.android.systemui`. */
 export const packageOf = (id: string | undefined) => /^([A-Za-z][\w.]*):id\//.exec(id ?? '')?.[1];
-const ownName = (el: UiElement) => (el.label || el.text || '').trim();
+export const ownName = (el: UiElement) => (el.label || el.text || '').trim();
 /** A picture a page names by its file, as one with no words of its own does: `120px-Map.svg.png?source=…`. */
 const PICTURE_FILE =
   /^(?:[a-z][\w+.-]*:\/\/)?(?:\S*\/)?([^\s/?#]+\.(?:png|jpe?g|gif|webp|svg|avif|bmp|heic))(?:[?#]\S*)?$/i;
@@ -130,12 +130,14 @@ export function windowRect(elements: UiElement[], port: PlatformScreen): Rect | 
 
 /**
  * The app's part of the tree: what the platform says is none of the app's goes, with what it holds but
- * for what carries the app's own id. Elements mostly off the screen are left out, and those `covered` names.
+ * for what carries the app's own id. Elements mostly off the screen are left out, and those `covered` names. `holders`:
+ * one longer than the screen that only holds others stays too, where what of it shows fills enough of the screen.
  */
-function appTree(
+export function appTree(
   elements: UiElement[],
   opts: ScreenOptions,
   covered?: ReadonlyMap<number, number>,
+  holders = false,
 ) {
   const { port } = opts;
   // an app not on the screen has nothing to keep apart from: what is in front is what must be seen
@@ -196,7 +198,7 @@ function appTree(
       return;
     const shown = seen && shownIn(index);
     // what holds others is no content of its own, as a web page's main part, unless a touch on it does something
-    const content = () => !!el.clickable || family.descendants(index).length === 0;
+    const content = () => holders || !!el.clickable || family.descendants(index).length === 0;
     if (el.visible === false || covered?.has(index)) return;
     if (shown && !onScreen(el.rect, shown, content)) return;
     const type = bare(el.type);

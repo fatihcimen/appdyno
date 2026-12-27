@@ -39,7 +39,7 @@ All lines are checked before the first step acts. A bad line or a missing value 
 
 ## Naming an element
 
-A step names its target by `id=`, `role=` and `text=`, any of them or several together. `index=`, from 0, picks one of several matches and never stands alone. Text matches [as it does in the tools](answers.md#how-text-matches).
+A step names its target by `id=`, `role=` and `text=`, any of them or several together. `index=`, from 0, picks one of several matches and never stands alone. Text matches [as it does in the tools](answers.md#how-text-matches). `id=` also finds a view with no words, such as a layout, which a read of the screen leaves out.
 
 `tap`, `long_press`, `double_tap`, `type`, `swipe` and `drag` also take a point: `x= y=` with `screen=` and `!coordinates`. A recording writes that where nothing names the place. A `ref=` is refused, as a ref holds for one session only.
 

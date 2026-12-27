@@ -1,4 +1,4 @@
-import { byRef, must, type Screen, type ScreenElement, selectIn } from '@appdyno/core';
+import { byRef, must, type Screen, type ScreenElement, selectOn } from '@appdyno/core';
 import { type FlowSelector, type FlowStep, type Flag, Recording } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
 import { AppDied } from '../app-death.js';
@@ -52,8 +52,8 @@ async function aim(s: Session, t: Target): Promise<Aim> {
       return aimAt(screen, { x: e.x, y: e.y }, await size(s));
   } else if (t.selector) {
     const sel = t.selector;
-    screen = (await s.until((x) => selectIn(x.list, sel).length > 0, NO_MATCH_WAIT_MS)).screen;
-    e = screen && selectIn(screen.list, sel)[sel.index ?? 0];
+    screen = (await s.until((x) => selectOn(x, sel).length > 0, NO_MATCH_WAIT_MS)).screen;
+    e = screen && selectOn(screen, sel)[sel.index ?? 0];
   } else if (t.x !== undefined && t.y !== undefined) {
     return aimAt(await s.current(), { x: t.x, y: t.y }, await size(s));
   } else return { screen: await s.current() };

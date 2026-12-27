@@ -6,6 +6,7 @@ import {
   pause,
   reportProgress,
   selectIn,
+  selectOn,
   throwIfCancelled,
   type Rect as Box,
   type Screen,
@@ -151,7 +152,7 @@ const holdsStill = async (s: Session, sel: SelectorOf): Promise<Screen> => {
   let since = 0;
   for (;;) {
     const screen = await s.read();
-    const r = selectIn(screen.list, sel)[sel.index ?? 0]?.rect;
+    const r = selectOn(screen, sel)[sel.index ?? 0]?.rect;
     if (!r) return screen;
     const now = `${r.x},${r.y},${r.width},${r.height}`;
     if (now !== place) {
@@ -218,13 +219,13 @@ const scrollTo = async (
     );
   };
   for (let swipes = 0; ; swipes++) {
-    let hits = selectIn(screen.list, a.selector);
+    let hits = selectOn(screen, a.selector);
     if (hits.length === 0) passed.see(screen.list);
     if (hits.length > 0 && swipes > 0) {
       // the answer says where it is: not while the list still carries it along
       screen = await holdsStill(s, a.selector);
       last = { ...last, ...(last.tree && { tree: screen.tree }) };
-      hits = selectIn(screen.list, a.selector);
+      hits = selectOn(screen, a.selector);
     }
     // under a view drawn over it no swipe of the list brings it out
     const under = hits.length === 0 ? selectIn(screen.covered ?? [], a.selector)[0] : undefined;
@@ -299,7 +300,7 @@ const scrollTo = async (
     const next = last.tree ? s.screenOf(last.tree) : await s.read();
     s.remember(next);
     // what shows now is another screen, which was not to be searched
-    const closed = selectIn(next.list, a.selector).length === 0 && closedBy(s, screen, next, clean);
+    const closed = selectOn(next, a.selector).length === 0 && closedBy(s, screen, next, clean);
     if (closed)
       throw new ToolError(
         `${what} not found: swipe ${swipes + 1} closed ${closed}, and no more were sent${offer(next.list, a.selector.text)}`,
@@ -319,7 +320,7 @@ const scrollTo = async (
     still = moved(screen.list.filter(inner), next.list.filter(inner)) ? 0 : still + 1;
     if (still > 0 && !fromMiddle) lost++;
     // a read that holds the target has found it, whatever is said of the list
-    if (still >= STILL_STROKES && selectIn(next.list, a.selector).length === 0)
+    if (still >= STILL_STROKES && selectOn(next, a.selector).length === 0)
       throw (
         nowhere(next, at, swipes + 1) ??
         new ToolError(

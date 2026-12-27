@@ -37,6 +37,15 @@ export function selectIn<E extends Selectable>(list: E[], sel: Selector): E[] {
   return shown.length > 0 ? shown : hits;
 }
 
+/** What a read gives a selector: its list, and what the list leaves out that has an id and no words (`namedByIdAlone`). */
+export type Among<E> = { list: E[]; byId?: () => E[] };
+
+/** The elements a selector names on a read: of its list, and where that holds none, by the id of a view with no words. */
+export function selectOn<E extends Selectable>({ list, byId }: Among<E>, sel: Selector): E[] {
+  const hits = selectIn(list, sel);
+  return hits.length > 0 || !sel.id || !byId ? hits : selectIn(byId(), sel);
+}
+
 /** Longer than this, a text is a paragraph's. */
 const PARAGRAPH = 40;
 

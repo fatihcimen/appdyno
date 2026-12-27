@@ -1,4 +1,4 @@
-import { selectIn, type Screen, type Selector } from '@appdyno/core';
+import { selectOn, type Screen, type Selector } from '@appdyno/core';
 import type { Session } from './session.js';
 import type { Aimed } from './targets.js';
 import { ToolError } from './tool.js';
@@ -27,7 +27,7 @@ export async function keyboardGone(s: Session) {
  */
 export async function keyboardFirst(s: Session, selector: Selector) {
   const covered = (x: Screen) =>
-    !selectIn(x.list, selector).length && s.device.platformScreen.keyboardOpen(x.tree);
+    !selectOn(x, selector).length && s.device.platformScreen.keyboardOpen(x.tree);
   if (covered(await s.current()) && covered(await s.justNow())) await hideKeyboard(s);
 }
 

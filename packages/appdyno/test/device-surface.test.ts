@@ -6,8 +6,9 @@ import { must, type AppManager } from '@appdyno/core';
 import { holder } from '@appdyno/ops';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { tree } from '@appdyno/testing/fake-screens.js';
+import { wireTree } from '@appdyno/testing/fake-agent.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { openDevice } from '../src/device.js';
+import { openDevice, select } from '../src/device.js';
 import { connect } from '../src/library.js';
 
 /** Its own serial: what holds a device is a file other tests of this run write too. */
@@ -765,5 +766,20 @@ describe('a touch aimed on a read that is no longer in front, on an iPhone', () 
     await phone.tap(aimed.point, { before: aimed.on });
     expect(reads()).toBe(then + 1);
     await phone.close();
+  });
+});
+
+describe('a view with an id and no words', () => {
+  it('is named by the id, and in no list', async () => {
+    const id = 'dev.app:id/loaded';
+    device.fixture = wireTree([
+      { c: 'android.widget.LinearLayout', id, b: [0, 200, 1080, 1400], f: 1 | 16 },
+    ]);
+    const d = await openDevice(SERIAL, { share: true });
+    const screen = await d.screen();
+    expect(screen.elements.map((e) => e.id)).not.toContain('loaded');
+    expect(select(screen, { id: 'loaded' })).toMatchObject([{ id: 'loaded', label: '' }]);
+    expect((await d.aim({ id: 'loaded' })).point).toEqual({ x: 540, y: 800 });
+    await d.close();
   });
 });

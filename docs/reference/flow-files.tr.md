@@ -39,7 +39,7 @@ Bütün satırlar ilk adım iş yapmadan önce denetlenir. Bozuk bir satır ya d
 
 ## Bir öğeyi adlandırmak
 
-Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da birkaçıyla birlikte. 0'dan sayılan `index=` birkaç eşleşmeden birini seçer ve hiç tek başına durmaz. Metin [araçlarda olduğu gibi](answers.tr.md#metin-nasıl-eşleşir) eşleşir.
+Bir adım hedefini `id=`, `role=` ve `text=` ile adlandırır; biriyle ya da birkaçıyla birlikte. 0'dan sayılan `index=` birkaç eşleşmeden birini seçer ve hiç tek başına durmaz. Metin [araçlarda olduğu gibi](answers.tr.md#metin-nasıl-eşleşir) eşleşir. `id=`, bir yerleşim gibi metni olmayan ve ekran okumasında yer almayan bir görünümü de bulur.
 
 `tap`, `long_press`, `double_tap`, `type`, `swipe` ve `drag` bir nokta da alır: `screen=` ve `!coordinates` ile birlikte `x= y=`. Bir kayıt bunu, yeri hiçbir şey adlandırmadığında yazar. Bir `ref=` reddedilir, çünkü bir ref yalnızca tek bir oturumda geçerlidir.
 

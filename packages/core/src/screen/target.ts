@@ -1,7 +1,7 @@
 import type { Tree } from '@appdyno/protocol';
 import { pause, throwIfCancelled } from '../call.js';
 import type { Settling } from './port.js';
-import { selectIn, type Selectable, type Selector } from './select.js';
+import { selectIn, selectOn, type Selectable, type Selector } from './select.js';
 import { oneOf, type Touchable } from './touch.js';
 
 /** Reads apart while a screen settles after a launch or a link: a simulator's helper reads in 15-30 ms. */
@@ -124,6 +124,8 @@ export type Reader<S> = {
  */
 export type Reads<S, E> = {
   list(screen: S): E[];
+  /** What the list leaves out that has an id and no words, which a selector may name by it. */
+  byId?(screen: S): E[];
   byRef(screen: S, ref: string): E | undefined;
   covered?(screen: S): (E & { by: E })[];
 };
@@ -156,6 +158,9 @@ export function chosen<E extends Aimable>(
   return element ? { element } : { miss: 'several' };
 }
 
+const named = <S, E extends Aimable>(screen: S, target: Selector, reads: Reads<S, E>) =>
+  selectOn({ list: reads.list(screen), byId: () => reads.byId?.(screen) ?? [] }, target);
+
 /**
  * A target on one read, as it stands. `only`: the kind an action is for; of several matches with no index, the one of
  * that kind alone is meant, as the field among a label and the field named by it.
@@ -175,7 +180,7 @@ export function seekOn<S, E extends Aimable>(
     if (element) return { element, list, screen };
     return under(covered().find((c) => c.ref === target.ref)) ?? { miss: 'ref', hits: [], screen };
   }
-  const all = selectIn(list, target);
+  const all = named(screen, target, reads);
   const kind = only && target.index === undefined && all.length > 1 ? all.filter(only) : [];
   const hits = kind.length === 1 ? kind : all;
   const one = chosen(hits, target.index);
@@ -201,7 +206,7 @@ export async function seek<S, E extends Aimable>(
     if (there(first)) return seekOn(first, target, reads);
     return seekOn((await reader.until(there, waitMs)).screen ?? first, target, reads);
   }
-  const matches = (x: S) => selectIn(reads.list(x), target).length > 0;
+  const matches = (x: S) => named(x, target, reads).length > 0;
   const { screen } = await reader.until(matches, waitMs);
   return screen ? seekOn(screen, target, reads, only) : { miss: 'unread', hits: [] };
 }
