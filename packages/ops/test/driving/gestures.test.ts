@@ -51,6 +51,21 @@ describe('gestures, keys, clipboard', () => {
     expect(r.text).toContain('a zoom may change only the picture: take_screenshot shows it');
   });
 
+  it('swipes sideways fast enough to turn a page, and up and down as before', async () => {
+    const d = new FakeDevice();
+    const { call } = await connect(d);
+    const ms = async (args: Record<string, unknown>) => {
+      await call('swipe_screen', { ...args, read: 'none' });
+      const act = d.calls.filter((c) => c.name === 'act').at(-1)?.args[0] as { durationMs: number };
+      return act.durationMs;
+    };
+    // a gallery on a phone 720 px wide turned with 4 of 10 at 300 ms, and with 10 of 10 at 200
+    expect(await ms({ direction: 'left' })).toBe(200);
+    expect(await ms({ direction: 'right' })).toBe(200);
+    expect(await ms({ direction: 'up' })).toBe(300);
+    expect(await ms({ direction: 'left', durationMs: 900 })).toBe(900);
+  });
+
   it('says a swipe that changed no element may have turned a page of pictures', async () => {
     const { call } = await connect(new FakeDevice());
     const r = await call('swipe_screen', { direction: 'left' });

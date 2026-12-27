@@ -20,7 +20,7 @@ import type { scrollingFor } from './scroll.js';
 import { typingAsIs } from './conditions-change.js';
 import { selectorOf, type checksFor } from './checks.js';
 import type { aim, Aim, Aimed } from './targets.js';
-import { dragPath, swipeLine } from './gesture-paths.js';
+import { dragPath, swipeLine, swipeMs } from './gesture-paths.js';
 
 const DRAG_HOLD_MS = 150;
 
@@ -275,7 +275,7 @@ export async function stepOnDevice(
       }
       const { from, to } = swipeLine(await windowSize(s), { ...st, ...t?.point });
       return {
-        r: await s.device.swipe(from, to, st.durationMs ?? 300, aimedOn(opts, t)),
+        r: await s.device.swipe(from, to, st.durationMs ?? swipeMs(st.direction), aimedOn(opts, t)),
         done: `swiped (${st.direction})`,
       };
     }

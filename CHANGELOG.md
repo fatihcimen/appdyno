@@ -52,7 +52,7 @@
 - A device that takes a moment to connect has a spinner alone. A card said "Connecting" over the device, wider than a narrow one, while the window's bar said it too. The bar says it in quiet words, and its turning arrows are gone.
 - In **Goals** each act stands at the end of its row, and in **Tools** the fields of a form are of one width.
 - In **AI Clients** a settings file that cannot be edited has **Show in Finder**. What its reader made of it, as "Unexpected end of JSON input", is under the pointer.
-- The list of tools is 36,712 characters with its 29 tools, from 46,690 with 28: about 8,800 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back, and each argument what its name does not. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
+- The list of tools is 36,726 characters with its 29 tools, from 46,690 with 28: about 8,800 tokens in place of 11,300. Each tool still says when to use it, when to use another, what it changes and what comes back, and each argument what its name does not. What an argument takes in full is in `appdyno <command> --help`, and in the refusal of one in the wrong form. No name, argument or value changed.
 - A plain `capture_network` `read` gives an MCP client the latest 50 requests as data, or as many as `limit` asks. It gave 200, about 11,700 tokens beside a text of 380 that tells of them all. `limit: 200` gives them as before.
 - The line `screen changed` of an action's answer no longer repeats how an element is written. The whole screen it differs from says it.
 - An answer's body, and a picture, is kept to 4 MB with `bodies`, and the Network window shows, searches and copies all of it. Past 64 kB an answer was cut and a picture left out, and nothing in the window said so. Of a longer one it says how much it shows. A capture has 40 MB for long answers and 40 MB for large pictures.
@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- A swipe left or right turns the page of a gallery on a narrow Android phone: it takes 200 ms where no time is given, for 300. On one 720 px wide 4 of 10 turned it, and now 10 of 10 do. Up and down are as they were.
 - On iOS, a tap on a button in a header no longer says that a row "may take the touch" where that row is scrolled up behind the header. iOS gives such a row its whole box, also the part its list has scrolled out, where a finger does not reach it.
 - On an iPhone, the answer to a tap or a submitted text that opens a page no longer holds the page that was left too. In an app that hides the system's navigation bar both pages stand in the tree for the half second the push takes, and nothing moves there: 11 of 12 such taps listed the rows of the page left as clickable, 128 pt aside, over the new page's own. The answer now waits for the push to end.
 - A touch on a card of a web page that stands half under a bar the page keeps over its rows goes to the part of the card the bar leaves free, and the answer says so. It pressed the bar's own button, as a shop's filter, and the answer named the card. Where the bar holds all of the card, the answer says that the bar may take the touch.

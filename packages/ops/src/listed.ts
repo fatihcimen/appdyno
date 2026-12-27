@@ -89,7 +89,7 @@ export const LISTED: Record<string, Record<string, string>> = {
     distance: 'in tap units',
     exact: 'no fling',
     to: 'ref, selector or x,y',
-    durationMs: 'default 300',
+    durationMs: 'default 300, sideways 200',
     holdMs: 'to: first, to lift a row',
     scale: 'over 1 zooms in',
     pointers: 'a path a finger, t in ms',
