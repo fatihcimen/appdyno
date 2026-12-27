@@ -197,6 +197,31 @@ public func repeatedControls(_ nodes: [Node]) -> [[Int]] {
     return groups.values.filter { (2 ... 3).contains($0.count) && !keyboards($0) }.sorted { $0[0] < $1[0] }
 }
 
+/// Which questions of a control's copies are worth asking of XCUI. What a look at the app takes is the app's, not the
+/// control's: a web view anywhere in its window holds every look for as long as its page's script is busy, and each
+/// question then took its limit, at each read, for no answer.
+public struct CopiesQuestions {
+    /// How long one that ran out speaks for the next: what held it may have been a moment's.
+    static let ranOutMs = 30_000
+    private struct RanOut { let copies, lookMs, at: Int }
+    private let limitMs: Int
+    private var last: RanOut?
+
+    public init(limitMs: Int) { self.limitMs = limitMs }
+
+    /// Whether one of `copies` copies can end within the limit where the read's own look took `lookMs`: a look counts
+    /// them, and each copy before the last takes two at least. Not where one of as many or fewer ran out a moment ago,
+    /// with looks less than twice as slow.
+    public func worthAsking(copies: Int, lookMs: Int, at: Int) -> Bool {
+        if let last, copies >= last.copies, lookMs * 2 > last.lookMs, at - last.at < Self.ranOutMs { return false }
+        return (2 * copies - 1) * lookMs <= limitMs
+    }
+
+    public mutating func ranOut(copies: Int, lookMs: Int, at: Int) {
+        last = RanOut(copies: copies, lookMs: lookMs, at: at)
+    }
+}
+
 /// What a group of copies is known by: the control and how many of it there are. Where they stand, and how large,
 /// is the verdict's to compare.
 public func copiesId(_ nodes: [Node], _ copies: [Int]) -> String {
