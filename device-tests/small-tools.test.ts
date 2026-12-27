@@ -84,6 +84,16 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
     }
   });
 
+  it('types into that field again after Enter, which leaves the focus with a button of the keyboard', async () => {
+    const field = { selector: { role: 'textField' }, replace: true, read: 'none' };
+    // an app stopped has a keyboard with no focus of its own again
+    ok(await call('launch_app', { restart: true, read: 'none' }));
+    ok(await call('open_link', { url: 'appdyno-fixture://open/tap_field', read: 'none' }));
+    ok(await call('type_text', { ...field, text: 'Bolu', submit: true }));
+    ok(await call('type_text', { ...field, text: 'Muğla' }));
+    expect((await call('read_screen')).text).toContain('"Typed: Muğla"');
+  });
+
   it('fixes a position and ends it, with no test provider left', async () => {
     try {
       ok(await call('set_device', { name: 'location', value: '41.01,28.97' }));

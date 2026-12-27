@@ -43,6 +43,16 @@ class DrawnEditorTest {
     }
 
     @Test
+    fun theFocusOfAKeyboardsOwnButtonIsNotTheApps() {
+        // after a key such as Enter a button of the keyboard has it, and the app's window its own all the while
+        val keyboards = { f: String -> f.startsWith("key") }
+        assertEquals("page", FocusWait.inApp("key menu", keyboards) { "page" })
+        assertNull(FocusWait.inApp("key menu", keyboards) { null })
+        assertEquals("field", FocusWait.inApp("field", keyboards) { "page" })
+        assertNull(FocusWait.inApp(null, keyboards) { "page" })
+    }
+
+    @Test
     fun aFlickerStartsTheHoldAgain() {
         assertEquals(960L to "page", firstFound(null, { null }, { if (it == 400L) null else "page" }))
         assertNull(firstFound(null, { null }, { null }).second)
