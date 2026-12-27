@@ -109,6 +109,8 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
 
   it('launches an app by its name', () => byName(call));
 
+  it('reads the home screen just after home, and touches it', () => readsHome(call));
+
   it('saves a picture at the size of the screen', async () => {
     // a phone's screen is a person's: no picture of it stays
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-shot-'));
@@ -179,6 +181,22 @@ const turns = async (call: Call) => {
 };
 
 /** By what a launcher shows: the fixture's name is the same on every device. */
+/** Home that read nothing answered before the app had left: the read after it was still the app's, for up to 1.5 s. */
+async function readsHome(call: Call) {
+  for (let i = 0; i < 3; i++) {
+    ok(await call('launch_app', { read: 'none' }));
+    expect(ok(await call('read_screen')).data.foreground).toBe(APP);
+    ok(await call('press_key', { key: 'home', read: 'none' }));
+    const home = ok(await call('read_screen'));
+    expect(home.data.foreground).toMatch(/launcher|home|springboard/i);
+    expect(home.data.elements).toBeGreaterThan(3);
+  }
+  // a touch between two pages of icons: it lands on the home screen, and nothing there stops it
+  ok(await call('swipe_screen', { direction: 'left', read: 'none' }));
+  ok(await call('press_key', { key: 'home', read: 'none' }));
+  ok(await call('launch_app', { read: 'none' }));
+}
+
 const byName = async (call: Call) => {
   await call('manage_app', { action: 'stop' });
   expect(ok(await call('launch_app', { app: 'appdyno fixture' })).text).toContain(`started ${APP}`);
@@ -323,6 +341,8 @@ describe.skipIf(!SIMULATOR)('small tools on a simulator', () => {
 
   it('launches an app by its name', () => byName(call));
 
+  it('reads the home screen just after home, and touches it', () => readsHome(call));
+
   it('holds a drag before it moves: the pad sees the same travel, later', async () => {
     ok(await call('open_link', { url: 'appdyno-fixture://open/gestures' }));
     const at = Date.now();
@@ -404,6 +424,8 @@ describe.skipIf(!IPHONE)('small tools on an iPhone', () => {
   it('takes a picture of a width, and no wider than the screen', () => atWidth(call));
 
   it('launches an app by its name', () => byName(call));
+
+  it('reads the home screen just after home, and touches it', () => readsHome(call));
 
   it('holds a drag before it moves: the pad sees the same travel, later', async () => {
     ok(await call('open_link', { url: 'appdyno-fixture://open/gestures' }));

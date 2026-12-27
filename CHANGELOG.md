@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- `press_key home` with `read: none` answers once the app has left the screen, as it did with a read. It answered at once, so the next read could still show that app, for up to 1.5 s on a simulator and 0.2 s on an emulator, and a touch could land in it instead of on the home screen.
 - On Android, `open_link` with `read: none` says `sent`, and to read the screen, for a link that Android gave to the screen in front with no new start. It said `opened`, also where the link equals the one that started the app's task and no screen of the app got it.
 - On Android, `type_text` types into an editor the app draws, or a field that says it has no focus, after an Enter too. Enter pressed with the keyboard up gave Android's focus to a button of the keyboard itself, and until the app was closed each such typing was refused with `NO_FOCUS` after five seconds.
 - In a web page scrolled far down, what `read_screen` lists under “not in the accessibility tree” is what the screen shows. It took the page's first 200 elements, most of them scrolled past, and stopped without a word: a long table's later rows had no numbers. It also left out a number where another text held its digits, as 26 in 2026, gave a cell the name of its column in the number's stead, and said a long paragraph that the list had already.
