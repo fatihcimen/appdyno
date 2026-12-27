@@ -275,7 +275,7 @@ void MVSweepNetworkSources(MVNetworkPane *pane) {
   MVInspector *inspector = [pane valueForKeyPath:@"_side.inspector"];
   NSString *was = inspector.deviceName;
   inspector.deviceName = @"iPhone 17 Pro";
-  NSArray<NSString *> *hosts = @[@"api.example.test", @"api.example.test", @"cdn.example.test", @"measure.of-a-long-name.example.test", @"gateway.icloud.com", @"init.itunes.apple.com", @"17-courier.push.apple.com:5223"];
+  NSArray<NSString *> *hosts = @[@"api.example.test", @"api.example.test", @"cdn.example.test", @"telemetry-gateway-eu-1.example.test", @"gateway.icloud.com", @"init.itunes.apple.com", @"17-courier.push.apple.com:5223"];
   NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
   for (NSString *host in hosts) [entries addObject:MVNetworkRequest((NSInteger)entries.count + 1, @"GET", [NSString stringWithFormat:@"https://%@/v1/feed", host], entries.count == 1 ? 503 : 200, 84)];
   [pane show:@{@"op": @"network",
