@@ -117,7 +117,7 @@ export function proseOf(elements: UiElement[], list: ScreenElement[], port: Plat
       run = [];
     };
     for (const k of kids(c)) {
-      if (partOf(k) === 'block' || below(k, run)) {
+      if (partOf(k) === 'block' || below(k, run) || above(k, run)) {
         end();
         visit(k);
       } else if (partOf(k) !== 'none') run.push(k);
@@ -139,6 +139,12 @@ export function proseOf(elements: UiElement[], list: ScreenElement[], port: Plat
     return (
       own.length >= MIN_WORDS && !!first && !!last && first.rect.y >= last.rect.y + last.rect.height
     );
+  };
+  // and what ends above where the words before it begin is no next word of theirs, as the link of a picture's corner
+  // after the one of a button under it
+  const above = (k: number, run: number[]) => {
+    const [first, last] = [wordsOf([k])[0], wordsOf(run).at(-1)].map((w) => listed.get(w ?? -1));
+    return !!first && !!last && first.rect.y + first.rect.height <= last.rect.y;
   };
   const order: string[] = [];
   const walk = (i: number) => {
