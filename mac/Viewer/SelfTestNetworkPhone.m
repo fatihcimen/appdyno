@@ -253,11 +253,11 @@ static void checkFoot(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVCheck(@"phone: another phone paired while the capture runs is not told by the requests that came before it", page.stands && [page.steps isEqual:(@[@"now", @"done", @"later", @"later"])], page.steps.description);
   [pane show:captured(hostOnly())];
   press(page, @"networkPhoneList");
-  MVCheck(@"phone: before its certificate is trusted, the sidebar's foot says that no HTTPS was read", pane.sourcesStand && MVStands(foot(), pane) && [foot().said isEqual:@"iPhone 13 Pro Max\nHTTPS not read yet"], foot().said);
+  MVCheck(@"phone: before its certificate is trusted, the sidebar's foot says that no HTTPS was read", pane.sourcesStand && MVStands(foot(), pane) && [foot().said isEqual:[page.deviceName stringByAppendingString:@"\nHTTPS not read yet"]], foot().said);
   [pane show:captured(readWhole())];
   NSArray *all = @[@"iPhone Connection…", @"Unpair", @"Turn Off iPhone over Wi-Fi…"];
-  MVCheck(@"phone: connected, the foot says by what, and has in its menu all that may be done of it", [foot().said isEqual:@"iPhone 13 Pro Max\nConnected over Wi-Fi"] && foot().enabled && [offers(foot(), pane) isEqual:all], [NSString stringWithFormat:@"%@ %@", foot().said, offers(foot(), pane)]);
-  MVCheck(@"phone: a screen reader hears the foot whole", [foot().accessibilityLabel isEqual:@"iPhone 13 Pro Max, Connected over Wi-Fi"], foot().accessibilityLabel);
+  MVCheck(@"phone: connected, the foot says by what, and has in its menu all that may be done of it", [foot().said isEqual:[page.deviceName stringByAppendingString:@"\nConnected over Wi-Fi"]] && foot().enabled && [offers(foot(), pane) isEqual:all], [NSString stringWithFormat:@"%@ %@", foot().said, offers(foot(), pane)]);
+  MVCheck(@"phone: a screen reader hears the foot whole", [foot().accessibilityLabel isEqual:[page.deviceName stringByAppendingString:@", Connected over Wi-Fi"]], foot().accessibilityLabel);
   [sent removeAllObjects];
   [pane choose:@"networkPhoneUnpair"];
   MVCheck(@"phone: Unpair in the foot's menu asks the parent", [sent isEqual:@[asked(@"unpair")]], sent.description);
