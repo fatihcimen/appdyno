@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { openssl, type DeviceCertificates } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { shq, type Adb } from './adb.js';
+import { SettingsCertificates, type SettingsHands } from './settings-certificate.js';
 
 /** The CAs a person added, a file each named by its subject's old OpenSSL hash: what a security config calls "user". */
 const USER_STORE = '/data/misc/user/0/cacerts-added';
@@ -19,16 +20,35 @@ export const caByHand = (serial: string, file: string) =>
   `Android takes this CA from a person here, in Settings: adb -s ${serial} push ${file} /sdcard/Download/, then Settings, Security & privacy, More security & privacy, Encryption & credentials, Install a certificate, CA certificate, Install anyway, and pick it (Settings' search finds "CA certificate" where the way differs); Trusted credentials, User, the certificate, Uninstall takes it back. appdyno sets no screen lock, where a phone asks for one. ${TRUSTED_WHERE}`;
 
 /**
- * The CAs an emulator trusts in its user store, put there and taken back by root as Settings does, a file each: no screen
- * lock, and no other CA touched. Only an emulator's root is asked: a phone's su would ask its owner.
+ * The CAs in a device's user store. An emulator's are put there and taken back by root as Settings does, a file each: no
+ * screen lock, and no other CA touched. Only an emulator's root is asked, as a phone's su would ask its owner: a phone's go
+ * on, are read and come off in its own Settings, by `hands` on its screen.
  */
 export class AndroidCertificates implements DeviceCertificates {
   private rooted: Promise<boolean> | undefined;
+  private readonly inApp: SettingsCertificates | undefined;
 
   constructor(
     private readonly adb: Adb,
     private readonly serial: string,
-  ) {}
+    hands?: SettingsHands,
+  ) {
+    if (hands && !serial.startsWith('emulator-'))
+      this.inApp = new SettingsCertificates(
+        serial,
+        (command) => adb.exec(serial, command),
+        (from, to) => adb.run(['-s', serial, 'push', from, to]),
+        hands,
+      );
+  }
+
+  get inSettings() {
+    return !!this.inApp;
+  }
+
+  steps(file: string) {
+    return caByHand(this.serial, file);
+  }
 
   private hasRoot() {
     this.rooted ??= this.serial.startsWith('emulator-')
@@ -75,14 +95,19 @@ export class AndroidCertificates implements DeviceCertificates {
   }
 
   async cannot(file: string) {
-    return (await this.hasRoot()) ? undefined : caByHand(this.serial, file);
+    return this.inApp || (await this.hasRoot()) ? undefined : caByHand(this.serial, file);
   }
 
-  async trusts(sha256: string) {
+  async trusts(sha256: string, name?: string) {
+    if (this.inApp) return this.inApp.trusts(sha256, name);
     return [...(await this.files()).values()].includes(sha256);
   }
 
-  async add(file: string) {
+  async add(file: string, sha256 = '') {
+    if (this.inApp) {
+      await this.inApp.add(file, sha256);
+      return `installed in the phone's Settings app, as a person does it. ${TRUSTED_WHERE}`;
+    }
     const taken = await this.files();
     const { stdout } = await openssl(['x509', '-subject_hash_old', '-noout', '-in', file]);
     let name = '';
@@ -97,7 +122,8 @@ export class AndroidCertificates implements DeviceCertificates {
     return `in the user store as ${name}. ${TRUSTED_WHERE}`;
   }
 
-  async remove(sha256: string) {
+  async remove(sha256: string, name?: string) {
+    if (this.inApp) return this.inApp.remove(sha256, name);
     const names = [...(await this.files())].filter(([, sha]) => sha === sha256).map(([n]) => n);
     const files = names.map((n) => `${USER_STORE}/${n}`).join(' ');
     await this.root(`${names.length > 0 ? `rm -f ${files}; ` : ''}${CHANGED}`);

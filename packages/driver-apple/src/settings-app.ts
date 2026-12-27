@@ -1,5 +1,5 @@
 import {
-  PasscodeWanted,
+  AlertOver,
   sleep,
   type ActOptions,
   type SettingName,
@@ -67,23 +67,13 @@ export function alertOn(t: Tree) {
 }
 type Alert = NonNullable<ReturnType<typeof alertOn>>;
 
-/** An alert stands over Settings that no touch of this tool's brought: whatever it asks is a person's to answer. */
-export class AlertOver extends DeviceError {
-  constructor(alert: Alert) {
-    const what = alert.words ? `"${alert.words}"` : 'whose words only a screenshot shows';
-    const buttons = alert.buttons.map(said).join(' and ') || 'no button read';
-    super(
-      'PERMISSION_REQUIRED',
-      `an alert is over Settings that appdyno did not ask for, ${what}, with ${buttons}: it was not touched`,
-      'the person answers it, never an agent: tell them what it says, and make the same call again once it is gone. It may ask about an account, a payment or an update, and Allow or OK there is their word',
-    );
-  }
-}
+const over = (alert: Alert) =>
+  new AlertOver(alert.words && `"${alert.words}"`, alert.buttons.map(said));
 
 /** Refuses a page an alert stands on: before a walk's first touch, whoever's it is. */
 export function noAlert(t: Tree) {
   const alert = alertOn(t);
-  if (alert) throw new AlertOver(alert);
+  if (alert) throw over(alert);
   return t;
 }
 
@@ -96,14 +86,14 @@ export function careful(h: SettingsHands): SettingsHands {
   const read = async (told = false) => {
     const t = await h.read(told);
     const alert = alertOn(t);
-    if (alert && !alert.own && !(told && alert.buttons.length === 1)) throw new AlertOver(alert);
+    if (alert && !alert.own && !(told && alert.buttons.length === 1)) throw over(alert);
     return t;
   };
   const sure = async (asked?: Tree) => {
     const was = asked && alertOn(asked);
     const now = alertOn(await h.read(true));
     if (now?.key === was?.key) return;
-    if (now) throw new AlertOver(now);
+    if (now) throw over(now);
     throw new DeviceError(
       'UNSUPPORTED',
       'the question Settings asked is gone: nothing was touched',
@@ -123,22 +113,6 @@ export function careful(h: SettingsHands): SettingsHands {
     type: (at, text) => sure().then(() => h.type(at, text)),
     restarting: (at, maybe, asked) => sure(asked).then(() => h.restarting(at, maybe)),
   };
-}
-
-/**
- * `run`, and Settings left after it, whatever it ended in: but the page that asks a person for the passcode stays, and
- * so does an alert that is theirs to answer.
- */
-export async function leavingAfter<T>(run: () => Promise<T>, leave: () => Promise<unknown>) {
-  let asks = false;
-  try {
-    return await run();
-  } catch (e) {
-    asks = e instanceof PasscodeWanted || e instanceof AlertOver;
-    throw e;
-  } finally {
-    if (!asks) await leave();
-  }
 }
 
 /** What the hands take of an iOS device driven by its runner. */

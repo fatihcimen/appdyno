@@ -18,6 +18,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { connect as tlsConnect } from 'node:tls';
 import {
+  caName,
   caProfile,
   Folder,
   macName,
@@ -50,6 +51,8 @@ export type ProxyOptions = {
   client?: string | undefined;
   /** The device is an emulator: its name for this Mac's loopback is taken as that, from the device alone. */
   emulator?: boolean | undefined;
+  /** The device is a phone, whose person reads the CA's name in its Settings: it is named for this Mac there. */
+  phone?: boolean | undefined;
   /** How a host's name becomes an address; by default the system's, with this Mac's own refused. */
   lookup?: LookupFunction | undefined;
   /** The CAs a server's certificate is checked against, beside the system's. */
@@ -292,7 +295,9 @@ function asksCa(req: IncomingMessage, url: URL | undefined, port: number, o: Pro
  */
 export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const folder = new Folder(o.dir);
-  const ca = o.caHome ? await keptCa(o.caHome, await macName()) : await sessionCa(o.dir);
+  const ca = o.caHome
+    ? await keptCa(o.caHome, await macName())
+    : await sessionCa(o.dir, o.phone ? caName(await macName()) : undefined);
   const http = createServer({ keepAlive: true });
   const p = new ProxyState(folder, ca, http, o);
   // an iPhone, whose CA is kept, installs it as a profile named for this Mac

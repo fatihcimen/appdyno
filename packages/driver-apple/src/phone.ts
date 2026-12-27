@@ -9,6 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DeviceError, LOCKED_HINT, type Point } from '@appdyno/protocol';
 import {
+  leavingAfter,
   sleep,
   stateDir,
   swipePath,
@@ -43,7 +44,7 @@ import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 import { Devicectl } from './devicectl.js';
-import { careful, handsOf, leavingAfter, type SettingsHands } from './settings-app.js';
+import { careful, handsOf, type SettingsHands } from './settings-app.js';
 import { LOCK_GOES_MS, LOCK_OPENED, LOCK_PRESSES, onLock, SETTINGS } from './phone-lock.js';
 
 /** The runner built for phones (unsigned; signed for the profile at first use): built once when missing. */

@@ -39,6 +39,7 @@ export * from './device-apps.js';
 export * from './device-capture.js';
 export * from './device-cloud.js';
 export * from './device-conditions.js';
+export * from './settings-walk.js';
 export * from './device-logs.js';
 export * from './device-network.js';
 export * from './network-throttle.js';

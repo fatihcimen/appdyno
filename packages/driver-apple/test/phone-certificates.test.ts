@@ -2,11 +2,11 @@ import { X509Certificate } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { caProfileId, openssl, PasscodeWanted } from '@appdyno/core';
+import { AlertOver, caProfileId, leavingAfter, openssl, PasscodeWanted } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import { PhoneCertificates } from '../src/phone-certificates.js';
 import type { PhoneStreamModule } from '../src/phone-stream-port.js';
-import { AlertOver, careful, leavingAfter } from '../src/settings-app.js';
+import { careful } from '../src/settings-app.js';
 import { FakeNetworkSettings } from './fake-network-settings.js';
 
 vi.mock('@appdyno/core', async (actual) => ({

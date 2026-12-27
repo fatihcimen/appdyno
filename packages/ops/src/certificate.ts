@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  AlertOver,
   CERTIFICATE,
   commonName,
   onLine,
@@ -153,16 +154,24 @@ async function trust(policy: Policy, s: Session, value: string) {
       'set_device certificate none first',
     );
   const about = `${ca.who} (SHA-256 ${ca.sha256})`;
+  const steps = () => certs.steps && byOwnHands(certs.steps(file, url));
+  // a call that stopped at the passcode was said yes to, and this one goes on from there
+  let yes = covered.get(s) === ca.sha256 || (held !== undefined && agreed.get(s) === ca.sha256);
+  agreed.delete(s);
+  // where a look at its CAs walks through the device's Settings, the person is asked before it too, but for what is
+  // there by their yes
+  if (certs.inSettings && !certs.installed && !held && !yes) {
+    await approveCertificate(policy, s, ca);
+    yes = true;
+  }
   // the device first: one this tool put on may be gone since, as at a wipe, and goes on again once a person says so;
   // the person's own, or one put on before this tool came, is never written down, so never taken back
-  if (await certs.trusts(ca.sha256, ca.name)) {
+  if (await certs.trusts(ca.sha256, ca.name).catch((e: unknown) => throwWith(e, steps()))) {
     const t = `certificate: ${about} is trusted already${held ? `; ${whenBack(s)}` : ', and this tool will not take it back'}`;
+    if (covered.has(s)) tellConnecting(serial, { installed: true, trusted: true });
     return reply(t, { done: t, value: ca.sha256 });
   }
-  // a call that stopped at the passcode was said yes to, and this one goes on from there
-  const again = covered.get(s) === ca.sha256 || (held !== undefined && agreed.get(s) === ca.sha256);
-  agreed.delete(s);
-  if (!again) await approveCertificate(policy, s, ca);
+  if (!yes) await approveCertificate(policy, s, ca);
   const said = await putOn(s, certs, ca, { file, ...(url && { url }) });
   if (covered.has(s)) tellConnecting(serial, { installed: true, trusted: true });
   s.acted();
@@ -213,21 +222,30 @@ async function putOn(
     return said;
   } catch (e) {
     if (certs.inSettings) s.acted();
-    // half on the device, and a person's to go on with: it stays written down, and so comes off at the end whatever comes
-    if (e instanceof PasscodeWanted) {
+    // half on the device, and a person's to go on with: it stays written down, and so comes off at the end whatever
+    // comes. An alert is left alone the same way where taking it back would walk through Settings under it
+    const passcode = e instanceof PasscodeWanted;
+    if (passcode || (e instanceof AlertOver && !certs.installed)) {
       agreed.set(s, ca.sha256);
-      s.personNeeded?.('a passcode');
+      if (passcode) s.personNeeded?.('a passcode');
       throw e;
     }
     // another page than the one this tool knows: the caller has eyes and hands of its own there. What they put on stays
     // written down, and so comes off at the end as this tool's own does
-    if (certs.steps && e instanceof DeviceError && e.code === 'UNSUPPORTED' && !e.hint)
-      throw new ToolError(e.message, e.code, byOwnHands(certs.steps(from.file, from.url)));
+    if (lostItsWay(e) && certs.steps) throwWith(e, byOwnHands(certs.steps(from.file, from.url)));
     // whatever of it went on comes off, and nothing stays written down that the answer did not say
     await restoreCondition(s, CERTIFICATE).catch(() => undefined);
     throw e;
   }
 }
+
+/** A walk that found another page of the device's Settings than the one it knows. */
+const lostItsWay = (e: unknown): e is DeviceError =>
+  e instanceof DeviceError && e.code === 'UNSUPPORTED' && !e.hint;
+/** `e` as it is, or with the steps to go on by where its walk lost its way. */
+const throwWith = (e: unknown, steps: string | undefined): never => {
+  throw steps && lostItsWay(e) ? new ToolError(e.message, e.code, steps) : e;
+};
 
 /** What an agent does where this tool lost its way in the device's Settings. */
 export const byOwnHands = (steps: string) =>

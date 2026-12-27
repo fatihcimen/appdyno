@@ -48,6 +48,7 @@ export async function startOwnProxy(o: {
   address?: string | undefined;
   client?: string | undefined;
   emulator: boolean;
+  phone?: boolean | undefined;
   kept?: string | undefined;
   /** Where its requests' numbers start: past a simulator's probe's, beside which it writes in one log. */
   numbersFrom?: number | undefined;
@@ -62,6 +63,7 @@ export async function startOwnProxy(o: {
       address: o.address,
       client: o.client,
       emulator: o.emulator,
+      phone: o.phone,
       numbersFrom: o.numbersFrom,
       gate: o.gate,
       ...(o.kept && { port: personPorts.get(o.kept), caHome: keptCaHome(o.kept) }),

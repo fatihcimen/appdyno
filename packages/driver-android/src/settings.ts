@@ -2,6 +2,7 @@ import { LYING, must, type DeviceSettings, TIMEOUTS, type SettingName } from '@a
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, shq } from './adb.js';
 import { AndroidCertificates } from './certificate.js';
+import type { SettingsHands } from './settings-certificate.js';
 import { AndroidBattery } from './battery.js';
 import { EmulatorSensors } from './console-conditions.js';
 import { AndroidFold } from './fold.js';
@@ -90,6 +91,8 @@ export class AndroidSettings implements DeviceSettings {
     /** The whole device's languages, by the agent, set first when given. */
     deviceLocales: (set?: string) => Promise<string> = () =>
       Promise.reject(new DeviceError('UNSUPPORTED', 'no agent to reach the device languages')),
+    /** The device's screen and a finger on it, for what only its Settings app changes. */
+    hands?: SettingsHands,
   ) {
     this.locale = new AndroidLocale(this.sh, async (set) => {
       if (!set) return deviceLocales();
@@ -110,7 +113,7 @@ export class AndroidSettings implements DeviceSettings {
       this.power,
     );
     this.radios = new AndroidRadios(this.sh, serial);
-    this.certificates = new AndroidCertificates(adb, serial);
+    this.certificates = new AndroidCertificates(adb, serial, hands);
     this.record = new AndroidRecord(adb, serial);
     this.own = ownParts(this.sh, this.power, OVER_ITS_NETWORK.test(serial));
   }

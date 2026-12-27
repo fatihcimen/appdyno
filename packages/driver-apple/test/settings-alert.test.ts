@@ -1,6 +1,6 @@
-import { PasscodeWanted } from '@appdyno/core';
+import { AlertOver, leavingAfter, PasscodeWanted } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
-import { AlertOver, careful, leavingAfter, type SettingsHands } from '../src/settings-app.js';
+import { careful, type SettingsHands } from '../src/settings-app.js';
 import { installProfile, setTrust } from '../src/settings-profile.js';
 import { readWifi, setWifiProxy } from '../src/settings-wifi.js';
 import { FakeNetworkSettings } from './fake-network-settings.js';

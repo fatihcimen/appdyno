@@ -98,6 +98,7 @@ export async function startOwnProxyCapture(
       : { address: policy.proxyAddress, client: policy.proxyClient }),
     // a simulator is refused above: a virtual device here is an emulator
     emulator: s.device.virtual,
+    phone: !s.device.virtual,
     // a device a person points here keeps its port and its CA, set and trusted once
     ...(was instanceof Error && { kept: s.device.serial }),
   });

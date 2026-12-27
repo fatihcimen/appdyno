@@ -222,20 +222,6 @@ export type CallAct = 'ring' | 'accept' | 'end';
  */
 export const CERTIFICATE = 'certificate';
 
-/**
- * The device asks for its own passcode on the way, which a person types on the device and no tool does: what was done
- * stays as it is, and the same call again goes on from there.
- */
-export class PasscodeWanted extends DeviceError {
-  constructor(serial: string, what: string) {
-    super(
-      'PERMISSION_REQUIRED',
-      `${serial} asks for its passcode ${what}: a person types it on the device`,
-      'ask the person to type it on the device, and never for the passcode itself; then the same call again goes on from there',
-    );
-  }
-}
-
 export type DeviceCertificates = {
   /** Whether a CA goes on, and its trust is read, in the device's Settings app, as a person's hands would do it. */
   readonly inSettings?: boolean;

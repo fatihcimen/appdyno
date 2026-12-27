@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync 
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { caProfile, macName, must, PROFILE_TYPE, type DeviceProvider } from '@appdyno/core';
+import { caName, caProfile, macName, must, PROFILE_TYPE, type DeviceProvider } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -64,6 +64,19 @@ describe("capture_network by appdyno's proxy", () => {
     web.close();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("names a phone's CA for this Mac, which its person reads in Settings, one of its own for each capture", async () => {
+    device.virtual = false;
+    const call = callerOf(server());
+    const cas = [];
+    for (let i = 0; i < 2; i++) {
+      const { text } = await call('capture_network', { action: 'start', via: 'proxy' });
+      expect(text).toContain(`the capture's CA, ${caName(await macName())} (`);
+      cas.push(readFileSync(String(captures.read(device.serial)?.handle?.ca), 'utf8'));
+      await call('capture_network', { action: 'stop' });
+    }
+    expect(cas[0]).not.toBe(cas[1]);
   });
 
   it('points the device at it, reads and rules what passes, hides credentials, and puts all back', async () => {

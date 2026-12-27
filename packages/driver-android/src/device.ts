@@ -127,6 +127,7 @@ export class AndroidDevice extends RpcDevice implements Device {
       serial,
       () => this.releaseAnimations(),
       async (set) => (await this.call('locales', set ? { set } : {}, TIMEOUTS.action)).result.tags,
+      this,
     );
     this.events = new AndroidEvents(adb, serial, () => this.tree());
     const sh = (command: string) => this.shell(command, TIMEOUTS.app);
@@ -372,9 +373,7 @@ export class AndroidDevice extends RpcDevice implements Device {
 
   /** Not through `shell`: it runs while connecting, inside the queue. */
   private clearStaleLocation() {
-    return clearStaleTestLocation((c, ms = TIMEOUTS.action) =>
-      this.adb.exec(this.serial, c, { timeoutMs: ms }),
-    );
+    return clearStaleTestLocation((c, ms) => this.shellAlongside(c, ms));
   }
 
   /** A shell command on the device (adb protocol, no adb process); output with stderr when redirected. */
