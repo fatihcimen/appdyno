@@ -31,7 +31,8 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
     vi.stubEnv('APPDYNO_STATE_DIR', STATE);
     o = opsOn(androidProvider(new Adb()), ANDROID, APP);
     call = o.call;
-    ok(await call('launch_app'));
+    // Android gives an app that a link started no equal link again, as one an earlier suite left may be
+    ok(await call('launch_app', { restart: true }));
   });
   afterAll(async () => {
     await call('set_device', { name: 'orientation', value: 'portrait' });

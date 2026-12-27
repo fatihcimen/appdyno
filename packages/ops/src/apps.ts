@@ -81,6 +81,9 @@ const LINK_SETTLE_MS = 5_000;
 /** Android's answer to a link equal to the one that started the app's task: the task comes to the front, and that is all. */
 const TO_FRONT =
   ": Android gave it to the screen in front with no new start, as it does a link equal to the one that started the app's task; restart: true sends it to a fresh start";
+/** The same answer where no screen is read after it. */
+const TO_FRONT_UNREAD =
+  ': Android gave it to the screen in front with no new start; read the screen to see whether that opened it';
 
 /**
  * What a link did, by the screen it left: iOS asks before a scheme first opens an app, and nothing opens until then.
@@ -107,7 +110,8 @@ const linkSaid =
     const other =
       notIn ??
       (before && !same && screen?.foreground && screen.foreground !== app ? app : undefined);
-    return `${same ? 'sent' : 'opened'} ${href}${other ? ` in another app: ${other} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${same && said.toFront ? TO_FRONT : ''}`;
+    const front = said.toFront && (!screen ? TO_FRONT_UNREAD : same && TO_FRONT);
+    return `${same || front ? 'sent' : 'opened'} ${href}${other ? ` in another app: ${other} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${front || ''}`;
   };
 
 /** What open_link's inputs are. */

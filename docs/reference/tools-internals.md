@@ -270,7 +270,7 @@ On Android, a link equal to the one that started the app's task, sent while anot
 
 A simulator asks "Open in …?" before an app's scheme first opens it, and nothing opens until that is answered. A link in a scheme of the selected app's own is followed until that app is in front, up to 15 s, and its prompt is answered on the way when it is that prompt, one line that names that app, so that one call answers with the app's screen, and says it answered it. One that comes over the app already in front is watched for a second. The touch that answers a prompt goes by the runner where the simulator's helper sends none, and the runner reads the prompt itself before it touches Open, so that it answers in landscape as in portrait. Where the helper does not read, the app's screen is read before the link, and the link is followed until that screen differs, no sooner than a second and up to 10 s, with the prompt answered on the way whenever it comes.
 
-Any other prompt is left, and the answer then says `sent`, with the alert's words and buttons, and to answer it with `answer_alert`. With `read: none` nothing is read, and it says `opened`.
+Any other prompt is left, and the answer then says `sent`, with the alert's words and buttons, and to answer it with `answer_alert`. With `read: none` nothing is read, and it says `opened`, but for a link Android gave to the screen in front with no new start: that one is `sent`, as only the screen tells whether it opened.
 
 ## System alerts
 
