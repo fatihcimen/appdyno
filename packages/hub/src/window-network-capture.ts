@@ -326,7 +326,6 @@ export function paneCapture(
       tell({ capturing: false, ...(await waysOf(device)) });
       return;
     }
-    // with no ways asked of the device, which would hold the list back: its platform is known
     tell({ capturing: c.via, ...owned(c), since: c.since, platform: device.platform });
     await read();
     // a Flutter app's own profile is read again as the probe's file is

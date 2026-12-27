@@ -135,7 +135,10 @@ export type NetworkToldMore = {
   acts?: NetworkAct[];
   /** The capture is appdyno's own proxy's, which takes rules, a throttle and bodies as the probe's does. */
   own?: boolean;
-  /** With the ways it has, and as a capture is first told: the device's platform, as a way such as the probe sees otherwise on each. */
+  /**
+   * The device's platform, as a way such as the probe sees otherwise on each: with the ways it has, and with a capture
+   * that already runs, which is told without them, as asking the device for them would hold its list back.
+   */
   platform?: string;
   /** A socket's or a stream's messages, as `networkMessages` asked for them. */
   messages?: unknown;
