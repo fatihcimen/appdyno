@@ -60,7 +60,7 @@ void MVCheckNetworkRuleDeletes(void) {
   NSButton *remove = MVFindControl(pane.rules, @"networkRuleRemove"), *twice = MVFindControl(pane.rules, @"networkRuleDuplicate"), *cancel = MVFindControl(pane.rules, @"networkRuleCancel");
   [pane.home layoutIfNeeded];
   double apart = NSMinX(twice.frame) - NSMaxX(remove.frame), beside = NSMinX(cancel.frame) - NSMaxX(twice.frame);
-  MVCheck(@"rule form: Delete stands at the form's one side, and Duplicate with the others at its other", apart > 3 * beside && beside > 0, [NSString stringWithFormat:@"%.0f from Duplicate, which is %.0f from Cancel", apart, beside]);
+  MVCheck(@"rule form: Delete, which asks, stands at the form's one side, and Duplicate with the others at its other", [remove.title isEqual:MVWord(@"Delete…")] && [remove.title hasSuffix:@"…"] && apart > 3 * beside && beside > 0, [NSString stringWithFormat:@"%@: %.0f from Duplicate, which is %.0f from Cancel", remove.title, apart, beside]);
   [remove performClick:nil];
   said = saidIn(pane.home.attachedSheet.contentView);
   [MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleRemoveCancel") performClick:nil];

@@ -56,7 +56,7 @@ final class RuleEditor: NSStackView {
   private var well = NSView()
   /// The fields scroll where the window is too short for them all, and the buttons under them stay in sight.
   private lazy var page = rulePage(fields, edge: pageEdge)
-  private let remove = MVPlaceButton("Delete", "networkRuleRemove", NSNull(), #selector(removeRule))
+  private let remove = MVPlaceButton("Delete…", "networkRuleRemove", NSNull(), #selector(removeRule))
   private let twice = MVPlaceButton("Duplicate", "networkRuleDuplicate", NSNull(), #selector(duplicate))
   private let cancel = MVPlaceButton("Cancel", "networkRuleCancel", NSNull(), #selector(leaveNow))
   private let save = MVPlacePrimary("Save", "networkRuleSave", NSNull(), #selector(saveRule))
