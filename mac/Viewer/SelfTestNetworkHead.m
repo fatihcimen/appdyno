@@ -167,6 +167,43 @@ static void checkCopies(void) {
   MVCheck(@"head: Copy has the address and the other copies there are, each named and off as in More, and a press copies", [plainly isEqual:@"Copy Address|Copy as cURL|Copy as fetch|Copy as URLSession"] && off && [did isEqual:@[@"networkCurl"]] && [real hasPrefix:@"Copy Address|Copy as cURL with Real Values|"] && [copy.accessibilityLabel isEqual:@"Copy"], [NSString stringWithFormat:@"%@ | %d | %@ | %@ | %@", plainly, off, did, real, copy.accessibilityLabel]);
 }
 
+/// How dark a control is drawn at a place clear of its marks, as the pointer comes over it and as it leaves.
+static NSString *pointedAt(NSControl *control) {
+  double (^ground)(void) = ^{
+    [control displayIfNeeded];
+    NSBitmapImageRep *drawn = [control bitmapImageRepForCachingDisplayInRect:control.bounds];
+    [control cacheDisplayInRect:control.bounds toBitmapImageRep:drawn];
+    return [[drawn colorAtX:3 * drawn.pixelsWide / (NSInteger)MAX(NSWidth(control.bounds), 1) y:drawn.pixelsHigh / 2] alphaComponent];
+  };
+  NSEvent * (^crosses)(NSEventType) = ^(NSEventType type) {
+    return [NSEvent enterExitEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 trackingNumber:0 userData:NULL];
+  };
+  double before = ground();
+  for (NSTrackingArea *area in control.trackingAreas) [(NSResponder *)area.owner mouseEntered:crosses(NSEventTypeMouseEntered)];
+  double over = ground();
+  for (NSTrackingArea *area in control.trackingAreas) [(NSResponder *)area.owner mouseExited:crosses(NSEventTypeMouseExited)];
+  return [NSString stringWithFormat:@"%d%d", over > before + 0.02, fabs(ground() - before) < 0.01];
+}
+
+/// Each button of the head answers the pointer, a menu as a button does, and one that cannot work now does not.
+static void checkPointer(void) {
+  MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 600, 200)];
+  __block NSString *why = nil;
+  head.whyOff = ^NSString *(__unused NSString *name) {
+    return why;
+  };
+  [head showEntry:asked(1, @"GET", @{})];
+  [head layoutSubtreeIfNeeded];
+  NSMutableArray<NSString *> *answers = [NSMutableArray array];
+  for (NSString *off in @[@"", @"Requires an active capture"]) {
+    why = off.length ? off : nil;
+    [head showEntry:asked(1, @"GET", @{})];
+    for (NSString *name in @[@"networkRepeat", @"networkPin", @"networkCopies", @"networkActions"]) [answers addObject:pointedAt(MVFindControl(head, name))];
+  }
+  NSString *said = [answers componentsJoinedByString:@" "];
+  MVCheck(@"head: its buttons and menus answer the pointer and let go of it, and one that cannot work does not", [said isEqual:@"11 11 11 11 01 01 11 11"], said);
+}
+
 /// Every part inside the head and none over another, in each width and height a card has.
 static void checkPlaces(void) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
@@ -217,5 +254,6 @@ void MVCheckNetworkHead(void) {
   checkTitle();
   checkDeeds();
   checkCopies();
+  checkPointer();
   checkPlaces();
 }

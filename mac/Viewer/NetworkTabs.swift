@@ -33,7 +33,9 @@ private final class CardTab: MVBarButton, MVShowsWords {
   var count: String?
   /// Whether its count has room.
   var counts = true
-  var isShown = false
+  /// The one that shows has its line, and the others a plate as the pointer comes.
+  var isShown = false { didSet { answersPointer = !isShown } }
+  override var pointerPlate: NSRect { bounds.insetBy(dx: -6, dy: 1) }
 
   var said: String { [words, count].compactMap { $0 }.joined(separator: " ") }
   var shownWords: String { counts ? said : words }
@@ -117,6 +119,7 @@ private final class CardTab: MVBarButton, MVShowsWords {
       if let tab = had.first(where: { $0.identifier?.rawValue == name }) { return tab }
       let tab = MVMadeButton(CardTab.self, "", self, #selector(tabChosen)) as? CardTab ?? CardTab()
       tab.identifier = NSUserInterfaceItemIdentifier(name)
+      tab.isShown = false
       tab.words = title(of: name)
       tab.isBordered = false
       tab.setAccessibilityRole(.radioButton)

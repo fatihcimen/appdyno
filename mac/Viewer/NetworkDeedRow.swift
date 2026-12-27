@@ -38,7 +38,8 @@ private struct DeedLook {
     return NSSize(width: wide, height: ceil(high * scale))
   }
 
-  func draw(in bounds: NSRect, isOn: Bool, isPressed: Bool) {
+  func draw(in control: NSButton, isUnder: Bool) {
+    let bounds = control.bounds, isOn = control.isEnabled
     guard let page = NSGraphicsContext.current?.cgContext else { return }
     page.saveGState()
     if !isOn {
@@ -47,7 +48,7 @@ private struct DeedLook {
       page.beginTransparencyLayer(auxiliaryInfo: nil)
     }
     let box = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
-    MVRule(isPressed ? 0.16 : 0.07).setFill()
+    MVRule(control.isHighlighted ? 0.18 : isOn && isUnder ? 0.12 : 0.07).setFill()
     box.fill()
     if MVStrongContrast() {
       MVRule(0.6).setStroke()
@@ -72,7 +73,29 @@ private struct DeedLook {
   }
 }
 
+/// Whether the pointer is over a control, which is drawn again as it comes and goes. A button of the app's own has a
+/// plate for that, which a menu has not: here the two stand side by side.
+final class PointerOver: NSResponder {
+  private weak var control: NSControl?
+  private(set) var isOver = false { didSet { if isOver != oldValue { control?.needsDisplay = true } } }
+
+  init(_ control: NSControl) {
+    self.control = control
+    super.init()
+    let options: NSTrackingArea.Options = [.mouseEnteredAndExited, .activeAlways, .inVisibleRect]
+    control.addTrackingArea(NSTrackingArea(rect: .zero, options: options, owner: self))
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  override func mouseEntered(with _: NSEvent) { isOver = true }
+  override func mouseExited(with _: NSEvent) { isOver = false }
+  func leave() { isOver = false }
+}
+
 final class DeedButton: MVBarButton, MVShowsWords {
+  fileprivate lazy var pointer = PointerOver(self)
   var symbol = ""
   var isBrief = false
 
@@ -81,13 +104,14 @@ final class DeedButton: MVBarButton, MVShowsWords {
   var shownWords: String { isBrief ? "" : title }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
-  override func draw(_: NSRect) { look.draw(in: bounds, isOn: isEnabled, isPressed: isHighlighted) }
+  override func draw(_: NSRect) { look.draw(in: self, isUnder: pointer.isOver) }
   override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill() }
   override var focusRingMaskBounds: NSRect { bounds }
 }
 
 /// A menu of deeds, each by its name and key, under a mark and a word.
 final class DeedMenu: NSPopUpButton, MVShowsWords {
+  fileprivate lazy var pointer = PointerOver(self)
   var isBrief = false
   private var symbol = ""
 
@@ -107,7 +131,7 @@ final class DeedMenu: NSPopUpButton, MVShowsWords {
   var shownWords: String { isBrief ? "" : words }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
-  override func draw(_: NSRect) { look.draw(in: bounds, isOn: isEnabled, isPressed: isHighlighted) }
+  override func draw(_: NSRect) { look.draw(in: self, isUnder: pointer.isOver) }
   override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill() }
   override var focusRingMaskBounds: NSRect { bounds }
 }
@@ -182,6 +206,12 @@ final class DeedRow: NSView {
   }
 
   private var all: [NSButton] { buttons + [copies, more] }
+
+  /// Hidden under the pointer, a button hears of no exit.
+  override func viewDidHide() {
+    super.viewDidHide()
+    for pointer in buttons.map(\.pointer) + [copies.pointer, more.pointer] { pointer.leave() }
+  }
 
   /// How wide it is with its words, whether they show or not.
   var wholeWidth: CGFloat {

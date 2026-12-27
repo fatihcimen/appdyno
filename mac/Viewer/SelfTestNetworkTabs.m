@@ -199,6 +199,11 @@ static void checkRow(MVNetworkPane *pane, MVNetworkDetailView *card) {
     }
   }
   MVTestTurkish(NO);
+  BOOL answers = ((MVBarButton *)headers).answersPointer && !((MVBarButton *)response).answersPointer;
+  MVNetworkChooseTab(card, @"networkHeaders");
+  [tabsOf(card) layoutSubtreeIfNeeded];
+  MVCheck(@"tabs: each but the one that shows answers the pointer", answers && !((MVBarButton *)headers).answersPointer && ((MVBarButton *)response).answersPointer, @"");
+  MVNetworkChooseTab(card, @"networkResponse");
   MVCheck(@"tabs: in a narrow card the last ones go into a menu at the row's end, never the one that shows, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
   [card stepTab:1];
   NSString *next = card.tab;
