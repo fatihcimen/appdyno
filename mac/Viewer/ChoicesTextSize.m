@@ -13,6 +13,22 @@ static BOOL gAsked;
 
 static void ask(void);
 
+static BOOL last(NSView<MVTakesTextSize> *view) {
+  return [view respondsToSelector:@selector(takesTextSizeLast)] && view.takesTextSizeLast;
+}
+
+/// Those of `views` as they stand in their window, from its top down and each row from its left, and those that ask to be
+/// last after them: a table of weak objects hands them on by where each is in memory, and a list that took the size
+/// before the bar over it and the card beside it laid them out in its own pass too, half as long again.
+static NSArray<NSView<MVTakesTextSize> *> *inTurn(NSHashTable<NSView<MVTakesTextSize> *> *views) {
+  return [views.allObjects sortedArrayUsingComparator:^NSComparisonResult(NSView<MVTakesTextSize> *a, NSView<MVTakesTextSize> *b) {
+    if (last(a) != last(b)) return last(a) ? NSOrderedDescending : NSOrderedAscending;
+    NSRect one = [a convertRect:a.bounds toView:nil], two = [b convertRect:b.bounds toView:nil];
+    if (NSMaxY(one) != NSMaxY(two)) return NSMaxY(one) > NSMaxY(two) ? NSOrderedAscending : NSOrderedDescending;
+    return [@(NSMinX(one)) compare:@(NSMinX(two))];
+  }];
+}
+
 /// The first due that is seen takes the size, and the next comes a pass later. One no longer seen keeps it.
 static void takeNext(void) {
   gAsked = NO;
@@ -42,7 +58,7 @@ void MVTextSizeMaySee(NSView<MVTakesTextSize> *view) {
 }
 
 void MVTakeTextSizesNow(NSView *view) {
-  for (NSView<MVTakesTextSize> *kept in gKept.allObjects)
+  for (NSView<MVTakesTextSize> *kept in inTurn(gKept))
     if ([kept isDescendantOf:view] && kept.window.isVisible && !kept.isHiddenOrHasHiddenAncestor) {
       [gKept removeObject:kept];
       [kept takeTextSize];
@@ -59,7 +75,7 @@ void MVTakeTextSizes(NSView<MVTakesTextSize> *view) {
                         object:nil
                          queue:nil
                     usingBlock:^(__unused NSNotification *note) {
-                      for (NSView<MVTakesTextSize> *taking in gTaking.allObjects) {
+                      for (NSView<MVTakesTextSize> *taking in inTurn(gTaking)) {
                         [gKept addObject:taking];
                         MVTextSizeMaySee(taking);
                       }
@@ -69,7 +85,7 @@ void MVTakeTextSizes(NSView<MVTakesTextSize> *view) {
                         object:nil
                          queue:nil
                     usingBlock:^(NSNotification *note) {
-                      for (NSView<MVTakesTextSize> *kept in gKept.allObjects)
+                      for (NSView<MVTakesTextSize> *kept in inTurn(gKept))
                         if (kept.window == note.object) MVTextSizeMaySee(kept);
                     }];
   }

@@ -101,6 +101,11 @@ static const double kHostHigh = 26;
   return self;
 }
 
+/// Its columns ask for another width at each size, and the card beside it has what they leave.
+- (BOOL)takesTextSizeLast {
+  return YES;
+}
+
 /// The text size chosen again: rows as tall as a line of it, columns grown as it did, and each cell drawn in it.
 - (void)takeTextSize {
   _quiet = YES;

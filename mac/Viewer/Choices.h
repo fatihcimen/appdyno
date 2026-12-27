@@ -49,6 +49,9 @@ NS_SWIFT_UI_ACTOR
 @protocol MVTakesTextSize <NSObject>
 /// The size chosen, set again in it.
 - (void)takeTextSize;
+@optional
+/// Whether it takes it after the others of its window: one that gives them their room as it does.
+@property(nonatomic, readonly) BOOL takesTextSizeLast;
 @end
 
 /// `view` takes each size chosen from now on where a person sees it: in a pass after the one that chose it, a view a pass,
