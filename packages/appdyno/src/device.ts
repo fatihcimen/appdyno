@@ -4,7 +4,7 @@ import {
   coverPicture,
   CoverLooks,
   coveredWords,
-  drawnLater,
+  drawnIn,
   frontChanged,
   frontOf,
   refName,
@@ -144,7 +144,7 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
       ...(foreground && { foreground }),
       ...(window && { window }),
     };
-    DRAWN.set(screen, drawnLater(elements));
+    DRAWN.set(screen, drawnIn(elements));
     BY_ID.set(screen, () => byId?.().map((e) => hidden(e, clean)) ?? []);
     return screen;
   };
@@ -280,7 +280,7 @@ export const aim = (screen: Screen, target: Selector | { ref: string }): Aimed =
   aimed(seekOn(screen, target, READS), target);
 
 /** What each read's whole tree told of what is drawn over what, which its list does not have. */
-const DRAWN = new WeakMap<Screen, ReturnType<typeof drawnLater>>();
+const DRAWN = new WeakMap<Screen, ReturnType<typeof drawnIn>>();
 
 /** What each read has that its list leaves out, named by its id alone. */
 const BY_ID = new WeakMap<Screen, () => ScreenElement[]>();

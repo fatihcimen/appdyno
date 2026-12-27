@@ -108,6 +108,8 @@
 
 ### Fixed
 
+- A touch on a card of a web page that stands half under a bar the page keeps over its rows goes to the part of the card the bar leaves free, and the answer says so. It pressed the bar's own button, as a shop's filter, and the answer named the card. Where the bar holds all of the card, the answer says that the bar may take the touch.
+- A button or a field of a web page about twice as high as its lines of text is touched at its middle. It was taken for a link over two lines and touched near its right end.
 - A read after an action with `read: none` waits for the page of a web view. On an Android phone the first `read_screen` listed a shop's results as one empty box, though they had been on the screen for seconds, and a check that something was absent could pass on it. Where the page does not come in 3 s the answer says so, and such a check does not pass.
 - A touch refused after appdyno closed the on-screen keyboard to look under it says that it was closed. It said only that no touch was sent, and the screen was another one.
 - A recorded tap keeps the words it was asked for by, where they find the element alone. The whole label of that moment was written, so a search bar whose hint changes by itself was found by no replay.

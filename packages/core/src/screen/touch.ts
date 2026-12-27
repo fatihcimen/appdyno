@@ -74,15 +74,20 @@ export function oneOf<E extends Touchable>(hits: E[], index?: number): E | undef
   return beside ? text : undefined;
 }
 
+const web = (e: Touchable) => e.flags.includes('web');
+
+/** What stands in a web page as one box, however high: a button as high as two lines is no link over two. */
+const ONE_BOX = new Set(['button', 'textField', 'image', 'switch', 'checkbox']);
+
 /**
  * Where a touch on `e` lands: its middle, but on a web element over two lines, as a link that wraps, its first line's
  * end, where the middle of its box is the text between the lines. A line is as tall as most of the page's elements.
  */
 export function landing(e: Touchable, list: Touchable[]): Point {
-  if (!e.flags.includes('web')) return { x: e.x, y: e.y };
+  if (!web(e) || ONE_BOX.has(e.role)) return { x: e.x, y: e.y };
   const heights = new Map<number, number>();
   for (const w of list)
-    if (w.flags.includes('web') && w.label && w.rect.height > 0)
+    if (web(w) && w.label && w.rect.height > 0)
       heights.set(w.rect.height, (heights.get(w.rect.height) ?? 0) + 1);
   const [line] = [...heights].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0] ?? [];
   if (!line || e.rect.height < line * 1.6 || e.rect.height > line * 2.6) return { x: e.x, y: e.y };
@@ -192,11 +197,19 @@ function ownPoint<E extends Touchable>(e: E, list: E[]): TouchPoint<E> | undefin
     : { point: { x: e.x, y: e.y }, why: 'covered', other: over };
 }
 
+const takesTouch = (e: Touchable) => e.flags.includes('clickable') || e.role === 'textField';
+
 const sameBox = (a: Rect, b: Rect) =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-/** Whether one element of a read is drawn over another; undefined where its tree does not tell. */
-export type DrawnLater<E> = (c: E, e: E) => boolean | undefined;
+/**
+ * What a read's tree tells of two of its elements: whether the first is drawn `later`, so over the other, undefined where
+ * it does not tell; and the boxes of the two views their paths from the root part at, none where one holds the other.
+ */
+export type Drawn<E> = {
+  later: (c: E, e: E) => boolean | undefined;
+  sides: (c: E, e: E) => [Rect, Rect] | undefined;
+};
 
 /**
  * The control drawn over `e` at `p`, the last drawn where several are: one that takes a touch, as a field does, is
@@ -204,18 +217,17 @@ export type DrawnLater<E> = (c: E, e: E) => boolean | undefined;
  * (`parent`), nor `e` again in the same box, as a row and the button of its words at its very place are one. None where
  * the list has no order: its place in the list says nothing of what is on top, as a read lists a tree level by level.
  * Nor one that holds the whole list, whose place says nothing either: Flutter gives a dialog's barrier after the dialog,
- * for a screen reader to read it last, under it. Nor of two elements of a web page, which places them as it likes: over
- * those the app's own bar counts.
+ * for a screen reader to read it last, under it. Nor of two elements of a web page, which places them as it likes, as
+ * `webPoint` has it: over those the app's own bar counts.
  */
 function drawnOver<E extends Touchable>(
   e: E,
   list: E[],
   p: Point,
-  later?: DrawnLater<E>,
+  later?: Drawn<E>['later'],
 ): E | undefined {
   if (e.order === undefined) return undefined;
   const after = (c: E, o: E) => later?.(c, o) ?? (c.order ?? -1) > (o.order ?? -1);
-  const web = (o: E) => o.flags.includes('web');
   const whole = (c: E) => list.every((o) => within(o.rect, c.rect));
   let top: E | undefined;
   for (const c of list)
@@ -225,7 +237,7 @@ function drawnOver<E extends Touchable>(
       after(c, e) &&
       (!top || after(c, top)) &&
       !(web(e) && web(c)) &&
-      (c.flags.includes('clickable') || c.role === 'textField') &&
+      takesTouch(c) &&
       holds(c.rect, p) &&
       !sameBox(c.rect, e.rect) &&
       !heldBy(list, e, c) &&
@@ -235,19 +247,77 @@ function drawnOver<E extends Touchable>(
   return top;
 }
 
+/** A strip thinner than this is an edge: boxes are rounded, and what is seen of a page's element ends short of its box. */
+const STRIP = 8;
+
+/** The middle of the largest strip of `r` that `over` leaves free, above, below or beside it. */
+function besides(r: Rect, over: Rect): Point | undefined {
+  const [right, bottom] = [r.x + r.width, r.y + r.height];
+  const [overRight, overBottom] = [over.x + over.width, over.y + over.height];
+  const [strip] = [
+    { ...r, height: over.y - r.y },
+    { ...r, y: overBottom, height: bottom - overBottom },
+    { ...r, width: over.x - r.x },
+    { ...r, x: overRight, width: right - overRight },
+  ]
+    .filter((s) => s.width >= STRIP && s.height >= STRIP)
+    .sort((a, b) => area(b) - area(a));
+  return (
+    strip && {
+      x: Math.round(strip.x + strip.width / 2),
+      y: Math.round(strip.y + strip.height / 2),
+    }
+  );
+}
+
+/**
+ * Where a touch on `e`, of a web page, goes where another control of the page has its point `at` and neither holds the
+ * other: a bar the page keeps over its rows, whose filter took the touch on a card half under it. No tree tells which of
+ * the two is on top, so the touch goes to a part of `e` that the other's side of the page does not hold, right for both.
+ * Where there is none, the smaller side is taken for the one on top, as a bar is over the rows, and may take the touch.
+ * A side wholly in `e` is a part of it, as a card's price beside the link laid over all of the card: it is no reason to
+ * leave a point, nor to name it, but where the card has a part with none in it.
+ */
+function webPoint<E extends Touchable>(
+  e: E,
+  list: E[],
+  at: Point,
+  sides: Drawn<E>['sides'],
+): TouchPoint<E> | undefined {
+  if (!web(e)) return undefined;
+  // a link over two lines keeps the point `landing` gave it: a strip of its box may be the text between them
+  const middle = at.x === e.x && at.y === e.y;
+  const others = list.filter(
+    (c) => c !== e && web(c) && takesTouch(c) && !sameBox(c.rect, e.rect) && c.label !== e.label,
+  );
+  // what is at both points, as a link behind a whole row, makes neither the better one
+  const elsewhere = others.filter((c) => !holds(c.rect, at));
+  for (const other of others.filter((c) => holds(c.rect, at))) {
+    const [its, own] = sides(other, e) ?? [];
+    if (!its || !own) continue;
+    const part = within(its, e.rect);
+    const point = middle ? besides(e.rect, its) : undefined;
+    const taken = (c: E, p: Point) => {
+      const [side] = (holds(c.rect, p) && sides(c, e)) || [];
+      return !!side && (part || !within(side, e.rect));
+    };
+    if (point && !elsewhere.some((c) => taken(c, point))) return { point, why: 'clear', other };
+    if (!part && area(its) < area(own)) return { point: at, why: 'covered', other };
+  }
+  return undefined;
+}
+
 /**
  * Where a touch on `e`, one of `list`, goes: a point of its own where its middle is another control's, else `landing`,
  * with what is drawn over it there. The point does not move for that: a touch that lands today lands there still.
  */
-export function touchPoint<E extends Touchable>(
-  e: E,
-  list: E[],
-  later?: DrawnLater<E>,
-): TouchPoint<E> {
+export function touchPoint<E extends Touchable>(e: E, list: E[], drawn?: Drawn<E>): TouchPoint<E> {
   const own = ownPoint(e, list);
   if (own) return own;
   const point = landing(e, list);
-  const over = drawnOver(e, list, point, later);
+  const inPage = drawn && webPoint(e, list, point, drawn.sides);
+  if (inPage) return inPage;
+  const over = drawnOver(e, list, point, drawn?.later);
   return over ? { point, why: 'covered', other: over } : { point };
 }
 

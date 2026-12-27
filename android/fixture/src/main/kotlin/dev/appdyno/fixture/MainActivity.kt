@@ -37,6 +37,7 @@ private val LINKED = mapOf(
     "faults" to FaultsActivity::class.java,
     "late" to LateActivity::class.java,
     "web_late" to WebActivity::class.java,
+    "covered_web" to WebActivity::class.java,
     "gestures" to GesturesActivity::class.java,
     "code" to CodeActivity::class.java,
     "a11y" to A11yActivity::class.java,

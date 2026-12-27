@@ -116,11 +116,11 @@ VoiceOver yine de başka bir yol izleyebilir, çünkü ekrandaki yere göre gide
 
 `aim(screen, target)` bir seçici ya da `ref` alır; adlandırdığı tek `element`'i ve ona yapılacak dokunuşun gideceği `point`'i verir. Araçlar da aynı kurala uyar. Nokta öğenin ortasıdır; `why`'ın adlandırdığı şunlar dışında:
 
-| `why`     | nokta nerede                                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------------- |
-| `own`     | satırın kendi anahtarında                                                                                        |
-| `clear`   | ortadaki daha küçük bir denetimin dışında; mini player'ın Duraklat düğmesi gibi o denetim `other` olarak verilir |
-| `covered` | `other` orada üstüne çizilmiş ya da hiçbir noktası açık değilse yine ortada. Dokunuşu `other` alabilir           |
+| `why`     | nokta nerede                                                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `own`     | satırın kendi anahtarında                                                                                                                                               |
+| `clear`   | ortada duran ve `other` olarak verilen başka bir denetimin dışında: mini player'ın Duraklat düğmesi ya da web sayfasının satırların üstünde tuttuğu bir çubuğun düğmesi |
+| `covered` | `other` orada üstüne çizilmiş ya da hiçbir noktası açık değilse yine ortada. Dokunuşu `other` alabilir                                                                  |
 
 | ret         | ne zaman                                                     |
 | ----------- | ------------------------------------------------------------ |
