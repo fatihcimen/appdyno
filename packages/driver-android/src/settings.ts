@@ -1,17 +1,17 @@
-import { LYING, must, type DeviceSettings, sleep, TIMEOUTS, type SettingName } from '@appdyno/core';
+import { LYING, must, type DeviceSettings, TIMEOUTS, type SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, shq } from './adb.js';
 import { AndroidCertificates } from './certificate.js';
 import { AndroidBattery } from './battery.js';
 import { EmulatorSensors } from './console-conditions.js';
 import { AndroidFold } from './fold.js';
-import { putUnderHome } from './home-turn.js';
 import { AndroidLocale } from './locale.js';
 import { isOwn, ownParts } from './own-settings.js';
 import { AndroidPower } from './power.js';
 import { AndroidRadios, OVER_ITS_NETWORK } from './radios.js';
 import { AndroidRecord } from './record-kept.js';
 import { leadAgain, leadPort, loopbackPort, unleadPort } from './reverse.js';
+import { AndroidRotation } from './rotation.js';
 import { AndroidScale } from './scale.js';
 import { AndroidShaping } from './shaping.js';
 import { AndroidSight } from './sight.js';
@@ -30,12 +30,6 @@ const NIGHT_KEYS = [
   'dark_theme_custom_end_time',
 ];
 const NIGHT_WORDS: Partial<Record<string, string>> = { yes: 'on', no: 'off' };
-
-/** What a turn of the screen sets, the rotation lock (`1` turns by the sensor) and the user rotation. */
-const ROTATION_KEYS = ['accelerometer_rotation', 'user_rotation'];
-/** How long the system may take to write a lock of its own after a user rotation, and how often the lock is asked again. */
-const ROTATION_HOLDS_MS = 300;
-const ROTATION_ASKS = 3;
 
 /** Android's own: high contrast text, the nearest it has to increasing contrast. */
 const HIGH_CONTRAST = 'high_text_contrast_enabled';
@@ -126,6 +120,7 @@ export class AndroidSettings implements DeviceSettings {
   private readonly locale: AndroidLocale;
   private readonly scale = new AndroidScale(this.sh);
   private readonly fold: AndroidFold;
+  private readonly rotation = new AndroidRotation(this.sh);
   private readonly shaping: AndroidShaping;
   private readonly sight = new AndroidSight(this.sh);
   private readonly power = new AndroidPower(this.sh);
@@ -239,11 +234,8 @@ export class AndroidSettings implements DeviceSettings {
         return (await this.unlocked()) ? `none on ${await this.avd()}` : 'pin';
       case 'autocorrect':
         throw new DeviceError('UNSUPPORTED', "an Android keyboard's corrections are not set here");
-      case 'orientation': {
-        const out = await this.sh(ROTATION_KEYS.map((k) => `settings get system ${k}`).join('; '));
-        const [lock = '', turn = ''] = out.split('\n').map((l) => l.trim());
-        return `auto-rotate ${lock}, rotation ${turn}`;
-      }
+      case 'orientation':
+        return this.rotation.get();
     }
   }
 
@@ -361,23 +353,7 @@ export class AndroidSettings implements DeviceSettings {
             'UNSUPPORTED',
             `an Android device lies flat only in a person's hand: ${value} is a simulator's`,
           );
-        const was = /^auto-rotate (\d+|null), rotation (\d+|null)$/.exec(value);
-        if (!was)
-          throw new DeviceError('INVALID_ARGUMENT', `orientation: as get reads it, not ${value}`);
-        // the user rotation first: the lock's return turns the screen by the sensor, or to it
-        const [, lock, turn] = was;
-        const put = (k: string, v = '') =>
-          v === 'null' ? `settings delete system ${k}` : `settings put system ${k} ${v}`;
-        const puts = `${put('user_rotation', turn)}; ${put('accelerometer_rotation', lock)}`;
-        await (lock === '0' ? putUnderHome(this.sh, puts) : this.sh(puts));
-        // a Xiaomi answers a new user rotation with a lock of its own, a moment after ours: asked again until it holds
-        for (let i = 0; i < ROTATION_ASKS; i++) {
-          await sleep(ROTATION_HOLDS_MS);
-          const now = await this.get('orientation');
-          // a screen that turns by its sensor holds as asked whatever user rotation the system wrote beside it
-          if (now === value || (lock === '1' && now.startsWith('auto-rotate 1,'))) return;
-          await this.sh(put('accelerometer_rotation', lock));
-        }
+        await this.rotation.set(value);
         return;
       }
       case 'fold':

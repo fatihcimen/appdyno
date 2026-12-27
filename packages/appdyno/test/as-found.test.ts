@@ -98,6 +98,11 @@ describe('what a device suite left of its device', () => {
     // by the sensor the system writes the rotation the screen shows: only a locked one is anyone's
     const turns = { accelerometer_rotation: '1' };
     expect(changed(state(turns), state({ ...turns, user_rotation: '1' }))).toEqual([]);
+    // a Xiaomi keeps the two once more, which a turn put back left locked
+    const inner = { accelerometer_rotation_inner: '1', user_rotation_inner: '0' };
+    const locked = { accelerometer_rotation_inner: '0', user_rotation_inner: '1' };
+    expect(changed(state(inner), state({ ...inner, user_rotation_inner: '1' }))).toEqual([]);
+    expect(changed(state(inner), state(locked))).not.toEqual([]);
     // a new emulator has 1.0 where a person's or the driver's own 1 is the same speed
     const scales = { window_animation_scale: '1.0', font_scale: '1.0' };
     const plain = { window_animation_scale: '1', font_scale: '1' };
