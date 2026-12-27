@@ -54,8 +54,13 @@ export type Screen = {
    * What of the list that has a name only a view as wide as the screen drawn over it covers: whether it hides them only
    * the picture tells (`CoverLooks`). `key`: the element, its place and the view, as a verdict on it is kept.
    */
-  unsure?: ({ ref: string; rect: Rect; key: string } & LookBoxes)[];
+  unsure?: Look[];
+  /** What the list leaves out as a picture showed nothing of it: looked at again once the screen changed. */
+  shut?: Look[];
 };
+
+/** One element for a picture to tell of. */
+type Look = { ref: string; rect: Rect; key: string } & LookBoxes;
 
 /** The on-screen keyboard as the list holds it: one element, as an agent types with type_text and taps no key. */
 export const KEYBOARD_REF = '@keyboard';
@@ -143,12 +148,15 @@ export function buildScreen(
   const covered = covers.size ? coveredIn(elements, all(), covers) : [];
   // a row named by its words inside is asked as a whole, as the words are
   const named = new Set(list.flatMap((e) => (e.label ? [e.ref] : [])));
-  const unsure = [...maybe].flatMap(([i, by]) => {
-    const { ref, rect } = at(i);
-    return !covers.has(i) && ref && rect && named.has(ref)
-      ? [{ ref, rect, key: keyOf(i, by), ...looks?.get(i) }]
-      : [];
-  });
+  const looksAt = (which: (i: number, by: number, ref: string) => boolean): Look[] =>
+    [...maybe].flatMap(([i, by]) => {
+      const { ref, rect } = at(i);
+      return ref && rect && which(i, by, ref)
+        ? [{ ref, rect, key: keyOf(i, by), ...looks?.get(i) }]
+        : [];
+    });
+  const unsure = looksAt((i, _, ref) => !covers.has(i) && named.has(ref));
+  const shut = blank ? looksAt((i, by) => blank(keyOf(i, by))) : [];
   let wordless: ScreenElement[] | undefined;
   const byId = () =>
     (wordless ??= namedByIdAlone(elements, opts, new Set(list.map((e) => e.ref)), covers));
@@ -164,6 +172,7 @@ export function buildScreen(
     hash: tree.hash,
     ...(covered.length > 0 && { covered }),
     ...(unsure.length > 0 && { unsure }),
+    ...(shut.length > 0 && { shut }),
     ...(active?.pkg && { foreground: active.pkg }),
     ...(win && { window: { w: win.x + win.width, h: win.height } }),
   };
