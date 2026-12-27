@@ -90,6 +90,14 @@ void MVCheckTools(MVHub *hub) {
   MVCheck(@"tools: App stands on the line of its field", appName && appList && fabs(nameMid - listMid) < 1.5, [NSString stringWithFormat:@"%.1f, %.1f", nameMid, listMid]);
   NSView *app = [tools valueForKey:@"_app"], *folder = [tools valueForKey:@"_folder"];
   MVCheck(@"tools: the app's and the folder's fields are heard by their names, filled or not", [app.accessibilityLabel isEqual:MVWord(@"App")] && [folder.accessibilityLabel isEqual:MVWord(@"Folder")], app.accessibilityLabel);
+  __block BOOL landed = NO;
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"clicked"] && [message[@"name"] isEqual:@"app"]) landed = [message[@"found"] boolValue];
+  });
+  [hub pokeClick:@"app"];
+  MVPump(0.1);
+  MVTapEmits(nil);
+  MVCheck(@"tools: a test's click finds a field by its name, as it does in a device's window", landed, nil);
   NSButton *save = MVFindControl(top, @"run:baseline");
   MVCheck(@"tools: a button that lacks something stands in its place, dimmed, and says what under the pointer and to VoiceOver", !save.hiddenOrHasHiddenAncestor && !save.enabled && [save.toolTip isEqual:MVWord(@"Needs an app")] && [save.accessibilityHelp isEqual:MVWord(@"Needs an app")], [NSString stringWithFormat:@"hidden %d, enabled %d, %@, heard %@", save.hiddenOrHasHiddenAncestor, save.enabled, save.toolTip, save.accessibilityHelp]);
   NSString *choose = MVWord(@"Choose the app and the device these tools work on. The pool has devices of its own.");
