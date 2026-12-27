@@ -33,7 +33,9 @@ const reaches = () => {
   }
 };
 const until = untilWithin(15_000);
-const displays = () => adb('dumpsys', 'window', 'displays');
+/** Whether what is in front goes by `name`. */
+const front = (name: string) =>
+  new RegExp(`mFocusedApp=.*${name}`).test(adb('dumpsys', 'window', 'displays'));
 
 const value = async (call: Call, name: string) => (await call('set_device', { name })).data.value;
 const set = async (call: Call, name: string, to: string) => {
@@ -121,9 +123,10 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     adb('input', 'keyevent', 'HOME');
     await new Promise((r) => setTimeout(r, 1_500));
     device.close();
-    // the agent lets go 2 s after its last host, and has put the turn back once the home screen is in front again
-    await until('the rotation back', () => lock().join() === '0,0');
-    await until('the home screen', () => /mFocusedApp=.*[Ll]auncher/.test(displays()));
+    // the agent lets go 2 s after its last host, and puts the turn back from a page of Settings, home again after it: the
+    // rotation tells nothing before that, as it reads 0 over the home screen, whatever the system kept to write later
+    await until('the page the turn goes back from', () => front('com.android.settings/'));
+    await until('the home screen', () => front('[Ll]auncher'));
     opened();
     expect(lock()).toEqual(['0', '0']);
   });
