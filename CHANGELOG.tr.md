@@ -109,6 +109,7 @@
 
 ### Düzeltilenler
 
+- Android 14 ve sonrasında otomatik döndürme, oturum biterken ana ekran önde olsa da geri geliyor. Ekranı siz appdyno'nun penceresinde, ardından bir oturum da kendisi döndürdüyse otomatik döndürme kapalı kalıyordu.
 - `press_key home`, `read: none` ile de artık uygulama ekrandan ayrılınca yanıtlıyor; okumayla birlikte zaten öyleydi. Hemen yanıtladığı için sonraki okuma simulator'da 1,5 saniyeye, emulator'da 0,2 saniyeye kadar o uygulamayı gösterebiliyor, bir dokunuş da ana ekran yerine ona gidebiliyordu.
 - Android'de `read: none` ile `open_link`, Android'in yeni bir başlatma olmadan öndeki ekrana verdiği bir bağlantı için `sent` diyor ve ekranı okumayı söylüyor. Bağlantı uygulamanın görevini başlatan bağlantıya eşit olduğunda ve uygulamanın hiçbir ekranı onu almadığında bile `opened` diyordu.
 - Android'de `type_text`, uygulamanın kendi çizdiği bir düzenleyiciye ya da odağı olmadığını söyleyen bir alana, Enter'dan sonra da yazıyor. Klavye açıkken basılan Enter, Android'in odağını klavyenin kendi düğmelerinden birine veriyordu ve uygulama kapanana dek böyle her yazma beş saniye sonra `NO_FOCUS` ile reddediliyordu.

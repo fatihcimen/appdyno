@@ -271,7 +271,7 @@ describe('the stream, which a viewer speaks to the agent with no host between th
 });
 
 describe('a turn put back under the home screen, by the agent and by the host', () => {
-  const agent = inside(read(`${AGENT}/HeldSettings.kt`), /fun undoTurn\(/, '\n    }');
+  const agent = inside(read(`${AGENT}/HeldSettings.kt`), /val UNDER_HOME = /, '\n    }');
   const host = read('packages/driver-android/src/home-turn.ts');
   /** What each side writes of it, by what it is: one changed alone puts a turn back that the other's next app undoes. */
   const said = (text: string, sdk: RegExp) => ({

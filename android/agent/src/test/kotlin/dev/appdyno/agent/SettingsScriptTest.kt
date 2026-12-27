@@ -48,7 +48,7 @@ class SettingsScriptTest {
             getprop() { echo $sdk; }
             dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 ${'$'}front t13068}"; }
             cmd() { echo priority=0; echo com.oem.home/.Launcher; }
-            settings() { if [ "${'$'}1" = get ]; then echo ${'$'}stands; else echo "settings ${'$'}*" >&3; fi; }
+            settings() { if [ "${'$'}1" = get ]; then case "${'$'}3" in user_rotation) echo "${'$'}{turn:-${'$'}stands}";; *) echo ${'$'}stands;; esac; else echo "settings ${'$'}*" >&3; fi; }
             timeout() { echo "timeout ${'$'}1" >&3; shift; "${'$'}@"; }
             am() { echo "am ${'$'}1 ${'$'}2" >&3; front='$opened'; }
             input() { echo "input ${'$'}*" >&3; }
@@ -89,6 +89,21 @@ class SettingsScriptTest {
         assertEquals(puts, ran("stands=0; $back", "dev.appdyno.fixture/.ListActivity"))
         assertEquals(emptyList<String>(), ran("stands=1; $back", "dev.appdyno.fixture/.ListActivity"))
         assertEquals("true", SettingsScript.undoTurnOver(listOf("user_rotation" to "1; reboot"), before))
+    }
+
+    @Test
+    fun aTurnAHostPutBackUnderTheHomeScreenIsUndoneThoughTheRotationReadsUpright() {
+        // the home screen stands upright, and the system writes 0 over what the host has just put back
+        val found = listOf("user_rotation" to "1", "accelerometer_rotation" to "0")
+        val back = SettingsScript.undoTurnOver(found, listOf("user_rotation" to "0", "accelerometer_rotation" to "1"))
+        val on = "settings put system accelerometer_rotation 1"
+        val undone = listOf("settings put system user_rotation 0", on, on, on, on)
+        assertEquals(undone, ran("turn=0; stands=0; $back", "com.oem.home/.Launcher"))
+        // in an app it is that host's own turn, which still stands, as it is where no rotation is kept
+        assertEquals(emptyList<String>(), ran("turn=0; stands=0; $back", "dev.appdyno.fixture/.ListActivity"))
+        assertEquals(emptyList<String>(), ran("turn=0; stands=0; $back", "com.oem.home/.Launcher", sdk = 33))
+        // a lock that is not as that host found it is no turn put back
+        assertEquals(emptyList<String>(), ran("turn=0; stands=1; $back", "com.oem.home/.Launcher"))
     }
 
     @Test

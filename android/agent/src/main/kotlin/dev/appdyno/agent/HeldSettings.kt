@@ -58,6 +58,14 @@ object SettingsScript {
         return "${restore("system", old)}; for i in 1 2 3; do sleep 1; ${restore("system", sensor)}; done"
     }
 
+    /** Leaves in `under` whether the home screen is in front, on an Android that keeps a locked screen's rotation there. */
+    private val UNDER_HOME = listOf(
+        "home=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1)",
+        "under=",
+        "if [ \"\$(getprop ro.build.version.sdk)\" -ge 34 ]; then " +
+            "case \"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)\" in *\" \${home%%/*}/\"*) under=1;; esac; fi",
+    ).joinToString("; ")
+
     /**
      * A turn undone, so that it holds. The home screen stands upright whatever the lock says: as it comes in front,
      * Android 14 and later keep the lock's rotation, and write it over any put since once an app opens. A locked screen's
@@ -71,10 +79,7 @@ object SettingsScript {
     fun undoTurn(old: List<Pair<String, String>>): String {
         if (old.none { (k, v) -> k == "accelerometer_rotation" && v == "0" }) return restoreTurn(old)
         return listOf(
-            "home=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1)",
-            "under=",
-            "if [ \"\$(getprop ro.build.version.sdk)\" -ge 34 ]; then " +
-                "case \"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)\" in *\" \${home%%/*}/\"*) under=1;; esac; fi",
+            UNDER_HOME,
             "if [ \"\$under\" ]; then settings put system accelerometer_rotation 1; " +
                 "for n in 1 2; do timeout 5 am start -W -f 0x58810000 -a android.settings.DATE_SETTINGS >/dev/null 2>&1; done; fi",
             restoreTurn(old),
@@ -89,9 +94,23 @@ object SettingsScript {
      * it put its own turn back. One of that host's that still stands is left to it.
      */
     fun undoTurnOver(found: List<Pair<String, String>>, old: List<Pair<String, String>>): String {
-        if (found.any { (_, v) -> !Regex("[0-9]+|null").matches(v) }) return "true"
-        val stands = found.joinToString(" && ") { (k, v) -> "[ \"\$(settings get system $k)\" = $v ]" }
+        val stands = standsAs(found) ?: return "true"
         return "if $stands; then ${undoTurn(old)}; fi"
+    }
+
+    /**
+     * True in a shell where the screen stands as `found`. Under the home screen, which stands upright, the system writes
+     * the rotation as 0 over what a host has just put back, and keeps that one to itself: the lock alone tells there.
+     * None where `found` is not what `settings get` says.
+     */
+    fun standsAs(found: List<Pair<String, String>>): String? {
+        if (found.any { (_, v) -> !Regex("[0-9]+|null").matches(v) }) return null
+        val each = found.joinToString(" && ") { (k, v) ->
+            val now = "\$(settings get system $k)"
+            // "10" is the home screen in front and a rotation of 0
+            if (k == "user_rotation") "{ [ \"$now\" = $v ] || [ \"\$under$now\" = 10 ]; }" else "[ \"$now\" = $v ]"
+        }
+        return "$UNDER_HOME; $each"
     }
 
     /**
