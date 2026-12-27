@@ -41,6 +41,20 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     mkdirSync(join(tests, '.appdyno'), { recursive: true });
     writeFileSync(join(tests, '.appdyno', 'test.json'), JSON.stringify(said));
   };
+  it('has the lines a read at debug asked for followed no more before its first step: they slow the app it times', async () => {
+    Object.assign(device, {
+      usualLog: () => {
+        device.calls.push({ name: 'usualLog', args: [] });
+        return Promise.resolve();
+      },
+    });
+    write('one.flow', 'app dev.app', '', 'launch');
+    expect((await test(context())).passed).toBe(true);
+    const names = device.calls.map((c) => c.name);
+    expect(names.filter((n) => n === 'usualLog')).toHaveLength(1);
+    expect(names.indexOf('usualLog')).toBeLessThan(names.indexOf('launch'));
+  });
+
   const test = async (ctx: ServerContext, o: { iterations?: number; retries?: number } = {}) => {
     const artifacts = join(dir, 'artifacts');
     const lines: string[] = [];

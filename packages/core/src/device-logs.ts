@@ -42,7 +42,7 @@ export const logNotes = ({ note, fine }: Pick<LogsAnswer, 'note' | 'fine'>) =>
     fine === false &&
       'info and debug lines are not followed, as they slow the app: level debug follows them',
     fine &&
-      `info and debug lines are followed, so the app runs slower, until ${FINE_MS / 60_000} min after the last read at level debug`,
+      `info and debug lines are followed, so the app runs slower, until a flow runs or ${FINE_MS / 60_000} min after the last read at level debug`,
   ]
     .filter(Boolean)
     .join('; ') || undefined;

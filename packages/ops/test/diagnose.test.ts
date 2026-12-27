@@ -103,7 +103,7 @@ describe('logs', () => {
     device.logNote = undefined;
     device.logFine = true;
     expect((await call('read_logs', { level: 'debug' })).text).toContain(
-      '\ninfo and debug lines are followed, so the app runs slower, until 2 min after the last read at level debug',
+      '\ninfo and debug lines are followed, so the app runs slower, until a flow runs or 2 min after the last read at level debug',
     );
   });
 

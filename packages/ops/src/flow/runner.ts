@@ -382,6 +382,7 @@ export function flowRunner(
     try {
       const fresh = o.startFresh && flow.fresh !== 'clear' ? 'stop' : flow.fresh;
       await freshen(ctx, s, fresh, at.prepares);
+      await s.device.usualLog?.();
       // what the run sets of the app's network before its first step goes at its end, as a mock step's rules do
       const judge = await firstNetwork(s, file, o.network, (st) => act(s, st, at));
       const recorded = [...at.made];

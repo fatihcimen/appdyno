@@ -317,6 +317,8 @@ export type Device = {
    */
   leave?(): Promise<string | undefined>;
   logs(q: LogsQuery): Promise<LogsAnswer>;
+  /** Lets go of the lines a read at debug has followed for a while, where they slow the app. */
+  usualLog?(): Promise<void>;
   crashes(q: CrashesQuery): Promise<CrashesAnswer>;
   /** The notifications `app` posted, read and never posted: none where this kind of device cannot read them. */
   notifications?(app: string): Promise<NotificationsAnswer>;

@@ -24,7 +24,7 @@ appdyno read-logs --source crashes
 
 Bir iPhone'da log izlenmeye başlamadan öncesi okunamaz. Bir uygulamanın ilk satırlarını almak için onu `launch_app` ile başlatın.
 
-Orada info ve debug satırları başta izlenmez, çünkü bunlar için izlenen bir uygulama birkaç kat yavaş çalışır. Onları o andan itibaren almak için `--level debug` ile okuyun: uygulama, böyle son okumadan iki dakika sonrasına kadar yavaştır ve yanıt bunu söyler. Varsayılan düzeydeki satırlar, `NSLog` satırları, error'lar ve fault'lar her zaman oradadır.
+Orada info ve debug satırları başta izlenmez, çünkü bunlar için izlenen bir uygulama birkaç kat yavaş çalışır. Onları o andan itibaren almak için `--level debug` ile okuyun: uygulama, bir akış koşana ya da böyle son okumadan iki dakika sonrasına kadar yavaştır ve yanıt bunu söyler. Varsayılan düzeydeki satırlar, `NSLog` satırları, error'lar ve fault'lar her zaman oradadır.
 
 ### Satırlar nasıl gösterilir
 
