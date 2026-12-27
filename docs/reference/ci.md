@@ -106,7 +106,7 @@ No device suite runs by itself: each gates on a variable, and every one a run mu
 
 - GitHub runs the simulator smoke: 20 cases of `ios`, `keys`, `views.simulator` and `flows-ci`. On Linux it runs the unit suite and the Android smoke. No other device suite runs there, so their rot is seen only on a Mac.
 - `--iphone` needs `APPDYNO_IPHONE_FIXTURE_APP`, and refuses to start without it. `--all-on` installs that app first.
-- On iOS 27 the runner must be at hand, by a signing variable or one `appdyno ios build`. With none, the phone is driven with nothing installed.
+- On iOS 27 name the signing, by `APPDYNO_IOS_TEAM` or `APPDYNO_IOS_PROFILE`. A suite with a state folder of its own does not see a runner that `appdyno ios build` signed, and drives the phone with nothing installed. A release's sweep of an iPhone does not start without one of the two and the fixture.
 
 `--all-on` takes the kind of device from the id it is given, and asks nothing else of it. It runs what can reach a device you own, so give it no other: its suites install, crash and reset the fixture, and some change settings and put them back.
 

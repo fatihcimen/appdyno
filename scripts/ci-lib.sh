@@ -151,9 +151,18 @@ clicks_refused() { # before what: the sweep, or a suite
 # what a release's sweep runs with: ci.sh's own settings, and of the caller's only the second simulator hub-switch
 # takes, which no default names. A soak cut short, the helpers turned off or a measure repeated fewer times each read
 # as a pass, and a hub-switch with no second simulator ran nothing three hours in. An iPhone signs with the caller's
-# team and installs the caller's fixture
+# team and installs the caller's fixture, both named: a suite with a state folder of its own sees no runner that
+# `appdyno ios build` signed, and from iOS 27 on it drives the phone with nothing installed, half of them green
 release_env() { # variable, id
-  [[ $1 == APPDYNO_IPHONE_UDID ]] && return
+  if [[ $1 == APPDYNO_IPHONE_UDID ]]; then
+    if [[ -z ${APPDYNO_IOS_TEAM:-}${APPDYNO_IOS_PROFILE:-} ]]; then
+      echo "an iPhone's sweep needs APPDYNO_IOS_TEAM or APPDYNO_IOS_PROFILE: a suite with a state folder of its own sees no runner that appdyno ios build signed" >&2
+      return 2
+    fi
+    [[ -n ${APPDYNO_IPHONE_FIXTURE_APP:-} ]] && return
+    echo "an iPhone's sweep needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture signed for the phone its suites skip" >&2
+    return 2
+  fi
   local own=(${(k)parameters[(I)APPDYNO_*]})
   local caller=(${own:#APPDYNO_IOS_UDID_2})
   if ((${#caller})); then
