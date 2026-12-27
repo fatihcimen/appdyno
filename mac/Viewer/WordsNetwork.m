@@ -95,6 +95,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"The HAR file changed since it was opened. Open it again", "HAR dosyası açıldığından beri değişti. Yeniden açın"},
     {"The file is incomplete. Some requests may be missing.", "Dosya eksik. Bazı istekler bulunmayabilir."},
     {"Some requests are too long to show.", "Bazı istekler gösterilemeyecek kadar uzun."},
+    {"The file has two lists of requests. Only the first is shown.", "Dosyada iki istek listesi var. Yalnızca ilki gösteriliyor."},
     {"HAR file", "HAR dosyası"},
     {"Close HAR", "HAR'ı Kapat"},
     {"A HAR file is read-only. Repeating and pausing require an active capture.", "HAR dosyası salt okunurdur. Yinelemek ve duraklatmak için etkin bir yakalama gerekir."},

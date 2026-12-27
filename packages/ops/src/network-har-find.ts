@@ -1,5 +1,6 @@
 import { fold, type NetworkDetail } from '@appdyno/core';
-import { cleanHeaders, detailOf, eachEntry } from './network-har.js';
+import { cleanHeaders, detailOf } from './network-har.js';
+import { eachEntry } from './network-har-walk.js';
 
 /**
  * Where a request holds a word: its headers or its body, as it was sent or as it was answered; or the messages of a

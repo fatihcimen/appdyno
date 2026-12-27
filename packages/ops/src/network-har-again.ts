@@ -1,14 +1,7 @@
 import { wholeSize } from './network-kept.js';
 import { messagesAgain } from './network-messages.js';
-import {
-  detailOf,
-  eachEntry,
-  fieldOf,
-  PHASES,
-  queryOf,
-  reasonOf,
-  type HarEntry,
-} from './network-har.js';
+import { detailOf, fieldOf, PHASES, queryOf, reasonOf, type HarEntry } from './network-har.js';
+import { eachEntry } from './network-har-walk.js';
 
 type Clean = (text: string) => string;
 type Pair = { name?: string; value?: string };

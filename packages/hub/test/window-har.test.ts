@@ -6,7 +6,7 @@ import { DEFAULT_POLICY, openHar, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runHub } from '../src/hub.js';
 import { HAR_STAGE } from '../src/window-har.js';
-import { HAR_CUT, HAR_OPENED, HAR_UNREAD } from '../src/window-network-har.js';
+import { HAR_CUT, HAR_OPENED, HAR_TWO, HAR_UNREAD } from '../src/window-network-har.js';
 
 let state: string;
 beforeEach(() => {
@@ -166,6 +166,9 @@ describe('a HAR file opened with no device', () => {
     const h = await hub();
     h.control({ name: 'networkHar', file: written('cut.har', HAR.slice(0, HAR.length - 40)) });
     await vi.waitFor(() => expect(h.last('har')).toMatchObject({ har: 'cut.har', note: HAR_CUT }));
+    const two = HAR.replace(/\}\}$/, ',"entries":[]}}');
+    h.control({ name: 'networkHar', file: written('two.har', two) });
+    await vi.waitFor(() => expect(h.last('har')).toMatchObject({ har: 'two.har', note: HAR_TWO }));
     h.control({ name: 'networkHar', file: written('no.har', 'not a HAR') });
     await vi.waitFor(() =>
       expect(h.answers().at(-1)).toMatchObject({ ok: false, text: HAR_UNREAD }),

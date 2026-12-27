@@ -1,8 +1,7 @@
-import { createReadStream } from 'node:fs';
 import { isImage, isText, LONG_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { openedSize, wholeSize } from './network-kept.js';
+import { eachEntry } from './network-har-walk.js';
 import { harMessages, messagesIn, socketIn, type HarSocket } from './network-messages.js';
-import { ToolError } from './tool.js';
 
 type HarHeader = { name?: string; value?: string };
 type Posted = { mimeType?: string; text?: string; params?: HarHeader[]; _opened?: unknown };
@@ -74,126 +73,6 @@ export const toEntry = (e: HarEntry): NetworkEntry => {
     ...(typeof e._how === 'string' && /^[a-z]{1,20}$/.test(e._how) && { how: e._how }),
   };
 };
-
-/** Above this one entry is not parsed: a string cannot hold much more, and it is a body anyway. */
-const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
-const ENTRIES = Buffer.from('"entries"');
-const OPEN = 0x7b;
-const CLOSE = 0x7d;
-const END = 0x5d;
-const QUOTE = 0x22;
-const BACKSLASH = 0x5c;
-
-/** One request of a HAR by its bytes: what does not parse there is a file that is no HAR, and is called so. */
-function entryOf(bytes: Buffer) {
-  try {
-    return JSON.parse(bytes.toString('utf8')) as HarEntry;
-  } catch (e) {
-    throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
-  }
-}
-
-/**
- * A file's bytes, in the chunks it is read in: what fails in the reading says the file could not be read, and why, and
- * nothing a reader of the chunks does is taken for it.
- */
-async function* chunksOf(file: string) {
-  try {
-    for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) yield chunk;
-  } catch (e) {
-    throw new ToolError(`${file} could not be read: ${(e as Error).message}`, 'INVALID_ARGUMENT');
-  }
-}
-
-/** What is said of a file whose end is missing. */
-export const CUT_SHORT = 'the file ends before its list of requests does';
-
-/**
- * Each request of a HAR file once, in its order, parsed one at a time: a proxy's session reaches hundreds of megabytes,
- * past what a string may hold. `take` has each with the bytes of the file it lies in, and ends the walk by answering
- * true. Why its list is not whole, where the file ends before the list does or holds a request too long to read; nothing
- * where all of it was read.
- */
-export async function eachEntry(
-  file: string,
-  take: (e: HarEntry, from: number, to: number) => boolean,
-): Promise<string | undefined> {
-  let found = false;
-  let closed = false;
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  let parts: Buffer[] = [];
-  let size = 0;
-  let tooLong = 0;
-  let read = 0;
-  const finish = (end: number) => {
-    if (size > MAX_ENTRY_BYTES) {
-      tooLong++;
-      return false;
-    }
-    const e = entryOf(Buffer.concat(parts));
-    // a proxy's whole-session export lists a request once per group it falls in; two files put together may give two
-    // requests one number, and those are two
-    if (e._id !== undefined) {
-      const same = JSON.stringify([e._id, e.startedDateTime, e.request?.method, e.request?.url]);
-      if (seen.has(same)) return false;
-      seen.add(same);
-    }
-    return take(e, end - size, end);
-  };
-  const seen = new Set<string>();
-  let tail = Buffer.alloc(0);
-  for await (const chunk of chunksOf(file)) {
-    let b = chunk;
-    read += chunk.length;
-    if (!found) {
-      const joined = Buffer.concat([tail, b]);
-      const at = joined.indexOf(ENTRIES);
-      if (at < 0) {
-        tail = joined.subarray(Math.max(0, joined.length - ENTRIES.length));
-        continue;
-      }
-      found = true;
-      b = joined.subarray(at + ENTRIES.length);
-    }
-    let from = depth > 0 ? 0 : -1;
-    for (let i = 0; i < b.length; i++) {
-      // within the bounds the loop keeps to: a call for each byte would be one for each of hundreds of millions
-      const c = b[i] ?? 0;
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (c === BACKSLASH) escaped = true;
-        else if (c === QUOTE) inString = false;
-      } else if (c === QUOTE) inString = depth > 0;
-      else if (c === OPEN) {
-        if (depth++ === 0) from = i;
-      } else if (c === CLOSE) {
-        if (--depth === 0) {
-          parts.push(b.subarray(from, i + 1));
-          size += i + 1 - from;
-          const done = finish(read - b.length + i + 1);
-          parts = [];
-          size = 0;
-          from = -1;
-          if (done) return undefined;
-        }
-      } else if (c === END && depth === 0) {
-        // the list's own end: what follows it in `log` is no request
-        closed = true;
-        break;
-      }
-    }
-    if (closed) break;
-    if (depth > 0 && from >= 0 && (size += b.length - from) <= MAX_ENTRY_BYTES)
-      parts.push(b.subarray(from));
-  }
-  if (!found) throw new ToolError(`not a HAR file: it has no entries`, 'INVALID_ARGUMENT');
-  if (!closed) return CUT_SHORT;
-  return tooLong > 0
-    ? `${tooLong} of its requests ${tooLong === 1 ? 'is' : 'are'} too long to read`
-    : undefined;
-}
 
 /** The requests of a HAR file (what a debugging proxy exports) from `since` on. */
 export async function harEntries(file: string, since?: number): Promise<NetworkEntry[]> {

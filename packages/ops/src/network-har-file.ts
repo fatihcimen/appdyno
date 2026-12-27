@@ -1,7 +1,8 @@
-import { open } from 'node:fs/promises';
 import type { NetworkEntry } from '@appdyno/core';
 import { graphqlSaid } from './network-graphql.js';
-import { detailOf, eachEntry, toEntry, wholeOf, type HarEntry } from './network-har.js';
+import { detailOf, toEntry, wholeOf } from './network-har.js';
+import { eachEntry, entryAt, fileStamp, type Lies } from './network-har-walk.js';
+import { ToolError } from './tool.js';
 
 /** A HAR file read through once, and each of its requests by itself after. */
 export type HarFile = {
@@ -15,23 +16,19 @@ export type HarFile = {
   ids: unknown[];
   /** One request whole, by its place, from where it lies in the file, each body to `cap`; none where it holds none there. */
   whole: (id: number, cap?: number) => Promise<ReturnType<typeof wholeOf> | undefined>;
+  /** Refuses where the file is no more the one its list was read of. */
+  unchanged: () => void;
   /** Why the list may lack a request the session made; none where the file was read whole. */
   lacks?: string | undefined;
 };
 
-/** The request those bytes of a file hold, or none where they hold none any more. */
-async function entryAt(file: string, [from, to]: readonly [number, number]) {
-  const held = await open(file);
-  try {
-    const bytes = Buffer.alloc(to - from);
-    await held.read(bytes, 0, bytes.length, from);
-    return JSON.parse(bytes.toString('utf8')) as HarEntry;
-  } catch {
-    return undefined;
-  } finally {
-    await held.close();
-  }
-}
+/** The refusal of a file written over, or put in another's place, since its list was read. */
+const changed = (file: string) =>
+  new ToolError(
+    `${file} changed while it was read`,
+    'INVALID_ARGUMENT',
+    'ask again: the file is then read as it stands now',
+  );
 
 /** Opens a HAR file for a reader of its list, and of any of its requests after. */
 export async function openHar(file: string): Promise<HarFile> {
@@ -40,7 +37,11 @@ export async function openHar(file: string): Promise<HarFile> {
   const types = new Map<number, string>();
   const ids: unknown[] = [];
   // where each lies: the last of 10,000 is read without the rest, and no body is held meanwhile
-  const places: (readonly [number, number])[] = [];
+  const places: Lies[] = [];
+  const stamp = fileStamp(file);
+  const unchanged = () => {
+    if (fileStamp(file) !== stamp) throw changed(file);
+  };
   const lacks = await eachEntry(file, (e, from, to) => {
     const id = entries.length;
     ids.push(e._id);
@@ -56,6 +57,7 @@ export async function openHar(file: string): Promise<HarFile> {
       types.set(id, content.mimeType);
     return false;
   });
+  unchanged();
   return {
     entries,
     named: (e) => (e.id === undefined ? undefined : names.get(e.id)),
@@ -63,9 +65,12 @@ export async function openHar(file: string): Promise<HarFile> {
     ids,
     whole: async (id, cap) => {
       const place = places[id];
-      const e = place && (await entryAt(file, place));
+      const e = place && (await entryAt(file, place, stamp));
+      // its places are another file's now: what lies there is another request, which was given as the one asked for
+      if (!e) unchanged();
       return e && wholeOf(e, id, cap);
     },
+    unchanged,
     lacks,
   };
 }

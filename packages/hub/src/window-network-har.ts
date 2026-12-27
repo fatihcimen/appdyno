@@ -7,6 +7,7 @@ import {
   openHar,
   redactNetwork,
   shownEntry,
+  TWO_LISTS,
   type HarFile,
   type Policy,
 } from '@appdyno/ops';
@@ -20,7 +21,10 @@ export const HAR_EMPTY = 'That HAR file holds no request';
 export const HAR_UNREAD = 'That file could not be read as a HAR';
 export const HAR_CUT = 'The file is incomplete. Some requests may be missing.';
 export const HAR_LONG = 'Some requests are too long to show.';
+export const HAR_TWO = 'The file has two lists of requests. Only the first is shown.';
 export const HAR_CHANGED = 'The HAR file changed since it was opened. Open it again';
+/** What a person reads of a list that is not whole, by what an agent hears of it. */
+const NOTES: Record<string, string> = { [CUT_SHORT]: HAR_CUT, [TWO_LISTS]: HAR_TWO };
 
 /** What is looked in of a capture kept past its stop: its file, the id of the request at each place there, and its list. */
 export type KeptSearch = {
@@ -107,7 +111,7 @@ export function paneHar(
         return;
       }
       const { named, typed, lacks } = read;
-      const note = lacks && (lacks === CUT_SHORT ? HAR_CUT : HAR_LONG);
+      const note = lacks && (NOTES[lacks] ?? HAR_LONG);
       const entries = read.entries.map((e) => {
         const mime = typed(e);
         return { ...shownEntry(e, clean), ...(mime && { mime }) };

@@ -151,7 +151,7 @@ export async function readHar(
 ) {
   const file = readInside(ctx.policy, har);
   const to = asked.save === undefined ? undefined : savePath(ctx.policy, asked.save, file);
-  const { entries: all, named, lacks, whole } = await openHar(file);
+  const { entries: all, named, lacks, whole, unchanged } = await openHar(file);
   // a file holds each body to its end, and so is it looked in
   const detail = async (place: number) => (await whole(place, Infinity))?.detail;
   mustHave(all, asked.ids, har);
@@ -159,9 +159,11 @@ export async function readHar(
     if (to === undefined) return undefined;
     const places = new Set(some.flatMap((e) => (e.id === undefined ? [] : [e.id])));
     const { entries, left } = await harAgain(file, places, answers.clean);
+    unchanged();
     return saveHar(to, entries, asked.overwrite, left);
   };
-  const part = lacks && `${all.length} requests could be read, and ${lacks}`;
+  const part =
+    lacks && `${all.length} request${all.length === 1 ? '' : 's'} could be read, and ${lacks}`;
   if (id !== undefined) {
     const one = all[id];
     if (!one)
