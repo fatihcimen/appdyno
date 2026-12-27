@@ -529,6 +529,38 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
   );
 
   it.runIf(serial && name !== 'iPhone')(
+    'opens a Maestro test by File › Open… as the flow it makes beside it, and replays that',
+    async () => {
+      const file = join(home, 'opened.yaml');
+      const yaml = [
+        `appId: ${APP}`,
+        '---',
+        '- launchApp',
+        `- openLink: ${FORM}`,
+        '- tapOn:',
+        '    id: name_input',
+        '- inputText: Ada',
+        '- tapOn:',
+        '    id: submit',
+        '- assertVisible: "Sent: Ada"',
+      ];
+      writeFileSync(file, `${yaml.join('\n')}\n`);
+      const w = await windowOn(await device());
+      try {
+        w.openFlow(file);
+        await until('its steps', () => w.flowSaid()?.lines.length === 7);
+        expect(w.flowSaid()?.file).toBe(join(home, 'opened.flow'));
+        await pause(400);
+        w.poke({ clickOn: 'replayFlow' });
+        await until('it passed', () => w.flowSaid()?.run?.state === 'passed', LONG_MS / 2);
+      } finally {
+        await w.close();
+      }
+    },
+    LONG_MS,
+  );
+
+  it.runIf(serial && name !== 'iPhone')(
     "writes a person's Push pane send, turn and drag along no axis as steps, and replays them",
     async () => {
       const d = await device();
