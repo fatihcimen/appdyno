@@ -187,8 +187,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     switch key {
     case "escape": closeRules()
     case "open" where rules.indices.contains(row): openRule(at: row)
-    case "delete" where rules.indices.contains(row):
-      if let id = rules[row].id { send("networkRuleRemove", ["id": id]) }
+    case "delete" where rules.indices.contains(row): editor.askToRemove(rules[row])
     default: return false
     }
     return true

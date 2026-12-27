@@ -95,6 +95,9 @@ const MVWordRow MVWordTableRules[] = {
     {"Start a capture in the app to turn this rule on. Until then it cannot be saved.", "Bu kuralı açmak için uygulamada bir yakalama başlatın. O zamana dek kaydedilemez."},
     {"Close this rule without saving it?", "Bu kural kaydedilmeden kapatılsın mı?"},
     {"What you changed in it will be lost.", "Yaptığınız değişiklikler kaybolacak."},
+    {"Delete this rule?", "Bu kural silinsin mi?"},
+    {"The capture stops using it, and it cannot be brought back.", "Yakalama onu artık kullanmaz ve kural geri getirilemez."},
+    {"What you changed in it will be lost too.", "Yaptığınız değişiklikler de kaybolacak."},
     {"Close Without Saving", "Kaydetmeden Kapat"},
     {"Close the open rule first", "Önce açık kuralı kapatın"},
 };

@@ -65,6 +65,13 @@ void MVRuleDrop(MVNetworkPane *pane) {
   MVPump(0.2);
 }
 
+BOOL MVRuleDelete(MVNetworkPane *pane) {
+  NSButton *yes = MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleRemoveGo");
+  [yes performClick:nil];
+  MVPump(0.2);
+  return yes != nil;
+}
+
 void MVRuleAnswered(MVNetworkPane *pane, NSArray<NSDictionary *> *sent, BOOL ok) {
   [pane show:@{@"op": @"answer",
                @"name": @"network",
@@ -274,8 +281,9 @@ static void checkSaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVCheck(@"rules: and is sent as one new rule", [MVRuleSent(sent, @"networkRuleSave") isEqual:added], [MVRuleSent(sent, @"networkRuleSave") description]);
   press(window, @"networkRule.1");
   press(window, @"networkRuleRemove");
+  BOOL asked = MVRuleDelete(pane);
   NSDictionary *removed = @{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"};
-  MVCheck(@"rules: and one is removed by its name, the rest left as they are", [sent.lastObject isEqual:removed] && !rules.editing, [sent.lastObject description]);
+  MVCheck(@"rules: and one is removed by its name, once a person says so, the rest left as they are", asked && [sent.lastObject isEqual:removed] && !rules.editing, [sent.lastObject description]);
 }
 
 /// As a list takes the keyboard: the arrow keys choose, Return opens, Delete takes out the one chosen, Esc closes.
@@ -294,9 +302,9 @@ static void checkKeys(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   BOOL back = !rules.editing && !rules.hidden && pane.home.firstResponder == table && table.selectedRow == 1;
   [sent removeAllObjects];
   keyed(pane.home, NSDeleteCharacter, kVK_Delete);
-  BOOL deleted = [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"})];
+  BOOL deleted = MVRuleDelete(pane) && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"})];
   keyed(pane.home, 0x1B, kVK_Escape);
-  MVCheck(@"rules: the arrow keys choose a rule, Return opens it, Delete takes it out, and Esc closes the form and then the rules", down && opened && back && deleted && rules.hidden, [NSString stringWithFormat:@"down %d, opened %d, back %d, deleted %d, hidden %d", down, opened, back, deleted, rules.hidden]);
+  MVCheck(@"rules: the arrow keys choose a rule, Return opens it, Delete asks and takes it out, and Esc closes the form and then the rules", down && opened && back && deleted && rules.hidden, [NSString stringWithFormat:@"down %d, opened %d, back %d, deleted %d, hidden %d", down, opened, back, deleted, rules.hidden]);
   press(window, @"networkShowRules");
 }
 

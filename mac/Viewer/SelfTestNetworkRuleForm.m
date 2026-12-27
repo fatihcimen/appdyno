@@ -405,4 +405,5 @@ void MVCheckNetworkRuleTakes(void) {
   checkMockElsewhere(pane);
   checkText(pane, sent);
   [pane leaveHome];
+  MVCheckNetworkRuleDeletes();
 }

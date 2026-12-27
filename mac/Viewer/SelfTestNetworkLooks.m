@@ -299,7 +299,18 @@ void MVCheckCardAheadStands(void) {
   MVCheck(@"network: a long reason's card opened first, made ahead as the rows showed, stands as one made as it opened: its head and its well within a point, at 1240 and at the window's least", same, [said componentsJoinedByString:@"; "]);
 }
 
+/// The question before a rule is deleted, over the form that is open.
+static void sweepDelete(MVNetworkPane *pane) {
+  [MVFindControl(pane.rules, @"networkRuleRemove") performClick:nil];
+  MVPump(0.1);
+  NSWindow *sheet = pane.home.attachedSheet;
+  if (!sheet) return MVSweepMissing(@"sheet: delete a rule");
+  MVSweepLook(sheet, @"sheet: delete a rule");
+  [pane.home endSheet:sheet returnCode:NSModalResponseAbort];
+}
+
 void MVSweepNetworkOpen(MVNetworkPane *pane) {
+  sweepDelete(pane);
   [pane closeRules];
   showRequests(pane);
   choose(pane, @[@"1"]);

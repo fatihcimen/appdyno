@@ -90,7 +90,7 @@ final class RuleEditor: NSStackView {
     maker.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     fields.onEdit = { [weak self] in self?.edited() }
     fields.onSubmit = { [weak self] in self?.saveRule() }
-    let head = MVPaneFoot([title, maker], [more]), foot = MVPaneFoot([remove, twice], [cancel, save])
+    let head = MVPaneFoot([title, maker], [more]), foot = MVPaneFoot([remove], [twice, cancel, save])
     movedNote.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     moved.distribution = .fill
     // what stands over and under the fields begins and ends where they do
@@ -171,6 +171,7 @@ final class RuleEditor: NSStackView {
 
   private func enable() {
     save.isEnabled = canSave
+    remove.isEnabled = !isWaiting
     twice.isEnabled = !isAsText
     // what the parent alone could tell is wrong is said here, as its words name the field
     why.say((wrong.map { .wrong(MVSentence($0)) }) ?? off.map { .lacks($0) })
@@ -218,9 +219,32 @@ final class RuleEditor: NSStackView {
   }
 
   @objc private func removeRule() {
-    guard let id else { return }
-    close()
-    send("networkRuleRemove", ["id": id])
+    if let id, let rule = rules.first(where: { $0.id == id }) { askToRemove(rule) }
+  }
+
+  /// A rule goes once a person says so, from this form or from its row, with what was typed here where it is the one
+  /// open. Return says neither.
+  func askToRemove(_ rule: RuleTold) {
+    guard let id = rule.id, let window, window.attachedSheet?.identifier != Self.sheet else { return }
+    let alert = NSAlert(), losing = isOpen && self.id == id && isChanged
+    alert.messageText = MVWord("Delete this rule?")
+    alert.informativeText = [
+      rule.sentence,
+      MVWord("The capture stops using it, and it cannot be brought back.")
+        + (losing ? " " + MVWord("What you changed in it will be lost too.") : "")
+    ].joined(separator: "\n\n")
+    let yes = alert.addButton(withTitle: MVWord("Delete"))
+    yes.identifier = .init("networkRuleRemoveGo")
+    yes.hasDestructiveAction = true
+    yes.keyEquivalent = ""
+    MVAlertCancel(alert, "networkRuleRemoveCancel")
+    alert.window.identifier = Self.sheet
+    alert.beginSheetModal(for: window) { [weak self] answer in
+      guard let self, answer == .alertFirstButtonReturn else { return }
+      // one told while it was asked can have opened another form here, which stays
+      if isOpen, self.id == id { close() }
+      send("networkRuleRemove", ["id": id])
+    }
   }
 
   @objc private func duplicate() {
@@ -261,7 +285,8 @@ final class RuleEditor: NSStackView {
     }
   }
 
-  private static let sheet = NSUserInterfaceItemIdentifier("networkRuleLeave")
+  /// Either question of a rule's: one stands at a time.
+  private static let sheet = NSUserInterfaceItemIdentifier("networkRuleAsks")
 
   private func close() {
     timer?.invalidate()
