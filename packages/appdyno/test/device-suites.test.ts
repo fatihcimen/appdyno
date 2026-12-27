@@ -38,6 +38,7 @@ const OWN_GATE = [
   'hub.pool.test.ts',
   'hub.room.test.ts',
   'hub.shared.test.ts',
+  'iphone-connect.lan.test.ts',
   'iphone-pair.lan.test.ts',
   'lock.iphone.test.ts',
   'mirror.pair.test.ts',

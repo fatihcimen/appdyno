@@ -15,7 +15,7 @@ import {
 import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterAll, describe, expect, it } from 'vitest';
-import { lanAddresses } from '../packages/ops/src/network-pair.js';
+import { lanAddresses } from '../packages/ops/src/network-lan.js';
 
 /**
  * The iPhone over Wi-Fi card on this Mac's own address on its network, with this Mac standing in for the phone: its
