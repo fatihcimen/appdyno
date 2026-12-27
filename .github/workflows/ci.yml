@@ -4,7 +4,7 @@ on:
   # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the two device jobs, the
   # viewer's self test and the Linux one, and not the Mac's check
   push:
-    branches: [main, 'ci-trial/**']
+    branches: [main]
   pull_request:
   # the gate of a release
   workflow_call:

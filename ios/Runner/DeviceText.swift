@@ -106,6 +106,7 @@ extension Device {
         let focusMs = Int(Date().timeIntervalSince(start) * 1000)
         // a caller told TIMEOUT or CANCELLED may ask again: its text must not land after that
         try job.stillWaited(before: "the text was typed")
+        NSLog("ZZ text %d chars, tapped %d, found %@ in %d ms", text.count, tapped ? 1 : 0, found.map { $0.snap.identifier } ?? "none", focusMs)
         guard let (field, snap) = found else {
             return try typeUnfocused(request, into: app, job: job, focusMs: focusMs)
         }
@@ -126,13 +127,16 @@ extension Device {
                 try job.stillWaited(before: "the text was typed")
                 throw Device.lostFocus
             }
+            NSLog("ZZ keys go, before %d chars", before.count)
             if !replace || now(input) != nil { try type(text, into: input, perSecond: 60) }
+            NSLog("ZZ keys went")
             // a secure field reads back as dots: waiting for it to hold the text took the whole echo wait, 1.5 s
             // a field that formats what is typed (a phone number) drops a key that comes while it rewrites itself,
             // one of ten at 60 a second: where what it must hold is known, it is typed again, a key at a time, once
             // it holds the focus again: a field that let go of it reads back as other
             let known = replace || before.isEmpty
             verified = secure ? nil : echoed(input, givesUp: known, holds: holds)
+            NSLog("ZZ echoed %@, reads %d chars", verified.map { $0 ? "yes" : "no" } ?? "nil", currentText(input)?.count ?? -1)
             // from `extrasEnd` on no step of the retype begins, each checked before it goes: a look held for all of
             // XCTest's wait then would outlast the deadline. The first attempt goes on to the deadline, as before
             input.end = job.extrasEnd

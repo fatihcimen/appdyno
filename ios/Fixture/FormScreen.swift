@@ -24,6 +24,8 @@ struct FormScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Enter your details")
             TextField("Your name", text: $name).accessibilityIdentifier("name_input")
+                .onChange(of: name) { a, b in NSLog("ZZ form name %@ -> %@", a, b) }
+                .onChange(of: password) { _, b in NSLog("ZZ form password now %d", b.count) }
             TextField("Phone", text: $phone).keyboardType(.phonePad).accessibilityIdentifier("phone_input")
             SecureField("Password", text: $password).accessibilityIdentifier("password_input")
             // formats the digits as they come, as phone fields do: "(599) 999-9900"
@@ -36,7 +38,7 @@ struct FormScreen: View {
                 }
             // the same digits, formatted by a UIKit field's delegate that keeps its caret where the edit was
             CaretPhoneField()
-            Button("Send") { result = "Sent: \(name)" }.accessibilityIdentifier("submit")
+            Button("Send") { NSLog("ZZ form send with %@", name); result = "Sent: \(name)" }.accessibilityIdentifier("submit")
             // the same control twice, one copy drawn under another control (as an overlay's spare bubble
             // under a header): only the one in the open can be tapped
             HStack {
@@ -51,6 +53,8 @@ struct FormScreen: View {
         }
         .textFieldStyle(.roundedBorder)
         .padding()
+        .onAppear { NSLog("ZZ form appears") }
+        .onDisappear { NSLog("ZZ form goes") }
     }
 }
 

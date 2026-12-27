@@ -39,6 +39,7 @@ struct FixtureApp: App {
     /// followed from the launch has, and one followed from later has not.
     init() {
         linkLog.log("appdyno-fixture started")
+        NSLog("ZZ started")
         if let ms = fixtureCost("startup") { usleep(UInt32(ms) * 1000) }
         if let ms = fixtureCost("cpu") { DispatchQueue.global(qos: .userInitiated).async { knownCpuCost(ms) } }
     }
@@ -50,6 +51,7 @@ struct FixtureApp: App {
                     .navigationDestination(for: String.self) { screen($0) }
             }
             .onOpenURL { url in
+                NSLog("ZZ link %@ over %@", url.absoluteString, path.joined(separator: ","))
                 lastLink = url.absoluteString
                 if url.host == "open", let key = url.pathComponents.last { path = [key] }
                 // public: a phone's log shows an NSLog line, or a string not marked so, as `<private>`
