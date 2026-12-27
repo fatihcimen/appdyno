@@ -37,12 +37,12 @@ type Found = { id: number; status: number; at: string };
 /** A word the window shows, and where it stands from its top. */
 type Part = { text: string; y: number; h: number };
 
-/** When a request began, as its row says it: to the second in a list beside a request open. */
-const clockOf = (at: string, seconds = false) => {
+/** When a request began, as its row says it: to the tenth of a second it was in. */
+const clockOf = (at: string) => {
   const d = new Date(at);
   const two = (n: number) => String(n).padStart(2, '0');
   const time = [d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join(':');
-  return seconds ? time : `${time}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+  return `${time}.${String(Math.floor(d.getMilliseconds() / 100))}`;
 };
 
 const until = untilWithin(30_000);
@@ -317,7 +317,7 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         expect(earliest.id).toBeLessThan(Math.min(...latest.map((e) => e.id)));
         poke({ request: String(earliest.id) });
         await until('the row of the first that failed', () =>
-          inList('/feed', '500', clockOf(earliest.at, true)),
+          inList('/feed', '500', clockOf(earliest.at)),
         );
         poke({ request: '' });
         await click('networkFailed');
