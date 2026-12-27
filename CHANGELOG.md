@@ -108,6 +108,7 @@
 
 ### Fixed
 
+- `swipe_screen` with `until`, and `scroll_to`, go on where what they look for has stopped wholly behind a bar over the list's edge, and are refused where the list cannot move. They gave up with swipes left: “covered by” the bar, where one more swipe brought the row out.
 - A table of a web page is read on Android with its cells apart: `1 Blues 10 6 4 0 0 +0.577 12` was told as one run of digits.
 - On Android a first read waits for a web page whose web view the app has not given yet: 3 of 17 on a phone's news page listed only the app's bar, with the page on the screen.
 - A swipe left or right turns the page of a gallery on a narrow Android phone: it takes 200 ms where no time is given, for 300. On one 720 px wide 4 of 10 turned it, and now 10 of 10 do. Up and down are as they were.

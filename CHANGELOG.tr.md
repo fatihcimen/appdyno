@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- `until` ile `swipe_screen` ve `scroll_to`, aradıkları şey listenin kenarındaki bir çubuğun tam arkasında durduğunda kaydırmayı sürdürüyor; liste kımıldayamıyorsa reddediliyor. Kalan kaydırmalar varken çubuğun “örttüğü” söylenip vazgeçiliyordu, oysa bir kaydırma daha satırı ortaya çıkarıyordu.
 - Bir web sayfasındaki tablo Android'de hücreleri ayrı okunuyor: `1 Blues 10 6 4 0 0 +0.577 12` tek bir rakam dizisi olarak veriliyordu.
 - Android'de ilk okuma, uygulamanın web view'ını henüz vermediği bir web sayfasını bekliyor: bir telefonun haber sayfasında 17 okumanın 3'ü, sayfa ekrandayken yalnızca uygulamanın çubuğunu listeledi.
 - Sola ya da sağa kaydırma, dar bir Android telefonda galerinin sayfasını çeviriyor: süre verilmediğinde 300 yerine 200 ms sürüyor. 720 px genişliğindeki bir telefonda 10 kaydırmanın 4'ü çeviriyordu, şimdi 10'u da çeviriyor. Yukarı ve aşağı eskisi gibi.
