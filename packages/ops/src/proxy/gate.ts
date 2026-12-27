@@ -10,7 +10,7 @@ import { CA_PATH } from './server.js';
 
 /** What a browser is told where the QR it opened is spent or old, and on the paired phone where no capture runs. */
 export const SPENT =
-  "This code was used, or is older than 10 minutes: make a new QR in the Mac app's Network pane, under iPhone over Wi-Fi.";
+  "This code was used, or is older than 10 minutes: choose New Code beside it in the Mac app's Network window.";
 export const NO_CAPTURE =
   "No capture runs for this iPhone: start one in the Mac app's Network pane, or turn this iPhone's Wi-Fi proxy off.";
 /** How long a request that is not piped on has to say what it asks. */

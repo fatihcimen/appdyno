@@ -36,7 +36,7 @@ The request for the simulator's helper is a download of a public file. GitHub se
 | an emulator's picture          | that emulator's own gRPC port                            | whoever has its token, kept in a file only your user can read                |
 | a network capture's proxy      | this Mac's loopback, while the capture runs              | see [the network proxy](#appdynos-network-proxy)                             |
 | the debugger of a command line | a socket in a temporary folder, while an app is debugged | your user alone                                                              |
-| the card iPhone over Wi-Fi     | one address of this Mac's, while the card is on          | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
+| an iPhone you connect          | one address of this Mac's, until you turn it off         | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
 | an iPhone your agent connects  | one address of this Mac's, while the capture runs        | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
 
 The Android agent runs as the shell user. The window's viewer gets its token by its standard input, so the token is not in a list of processes.
@@ -222,14 +222,14 @@ The proxy gives the certificate at `/appdyno-ca.crt`, to that device and to this
 
 ### An iPhone over Wi-Fi
 
-The Mac app's card listens on one address and one port, only while a person has it on. No tool call can turn it on.
+Connect iPhone in the Mac app listens on one address and one port, only until a person turns it off. No tool call can turn it on.
 
-An agent can connect an iPhone without the card, after your yes for that phone and that capture. Its server then listens on this Mac's address on the phone's network, to that phone's address alone, until the capture stops. Where it cannot set the phone up in Settings, it listens as the card does, with a code of its own.
+An agent can connect an iPhone by itself, after your yes for that phone and that capture. Its server then listens on this Mac's address on the phone's network, to that phone's address alone, until the capture stops. Where it cannot set the phone up in Settings, it listens as the Mac app does, with a code of its own.
 
-- It takes one iPhone: the first that brings the code in the card's QR, 128 random bits, good once and for 10 minutes.
+- It takes one iPhone: the first that brings the code in the QR, 128 random bits, good once and for 10 minutes.
 - Without the code the CA is not given, and every connection but the paired phone's is ended unanswered.
-- **Whoever reads your screen while the code is good can pair a device of theirs in the phone's place.** The card says whom it paired.
-- The pairing is held in memory, and ends as the card is turned off. The phone is passed on only to a capture whose server still runs.
+- **Whoever reads your screen while the code is good can pair a device of theirs in the phone's place.** The Mac app says whom it paired.
+- The pairing is held in memory, and ends as it is turned off. The phone is passed on only to a capture whose server still runs.
 
 ## The network probe in an Android app
 

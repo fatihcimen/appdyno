@@ -77,7 +77,7 @@ Sunucu ölürse cihaz artık olmayan bir proxy'de kalır ve ağını kaybeder. O
 
 ### Wi-Fi üzerinden bir iPhone
 
-Aynı proxy bir iPhone'un isteklerini de, kurallarıyla birlikte alır. Ajanınızdan telefonu bağlamasını isteyin ya da bunu Mac uygulamasındaki kartla kendiniz yapın.
+Aynı proxy bir iPhone'un isteklerini de, kurallarıyla birlikte alır. Ajanınızdan telefonu bağlamasını isteyin ya da bunu Mac uygulamasıyla kendiniz yapın.
 
 #### Ajanınız yapar
 
@@ -94,14 +94,13 @@ Telefonun Ayarlar'ı appdyno'nun bildiği gibi değilse yanıtta sunucu, port, s
 
 #### Siz yaparsınız
 
-1. Mac uygulamasında telefonun Ağ penceresini açın ve Başlat'ın altındaki Wi-Fi üzerinden iPhone'u açık duruma getirin.
-2. Telefonda: Wi-Fi, ⓘ, Proxy'yi Ayarla, Elle. Kartın gösterdiği Sunucu ve Kapı değerlerini yazın ve Kaydet'e dokunun.
-3. Kartın QR'ını kamerayla okutun ve Safari'de indirmeye izin verin.
+1. Mac uygulamasında telefonun Ağ penceresini açın ve iPhone'u Bağla'yı seçin.
+2. Telefonda: Wi-Fi, ⓘ, Proxy'yi Ayarla, Elle. Pencerenin gösterdiği Sunucu ve Kapı değerlerini yazın ve Kaydet'e dokunun.
+3. Yanlarındaki QR'ı kamerayla okutun ve Safari'de indirmeye izin verin. Yakalama başlar.
 4. Ayarlar, Genel, VPN ve Aygıt Yönetimi, profil, Yükle.
 5. Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları; ona tam güveni açın.
-6. Pencerede bir yakalama başlatın ya da ajanınızdan `via: proxy` ile isteyin.
 
-QR bir kez, 10 dakika boyunca geçerlidir. Mac yalnızca eşleşen telefonun bağlantılarını kabul eder ve kartı kapattığınızda dinlemeyi bırakır. Telefonda geri almak için Proxy'yi Ayarla'yı Kapalı yapın, Kaydet'e dokunun ve profili silin.
+QR bir kez, 10 dakika boyunca geçerlidir. Mac yalnızca eşleşen telefonun bağlantılarını kabul eder ve Kapat'ı seçtiğinizde dinlemeyi bırakır. Telefonda geri almak için Proxy'yi Ayarla'yı Kapalı yapın, Kaydet'e dokunun ve profili silin.
 
 iOS 27.2.1'li bir iPhone 13 Pro Max iki yoldan da 27 ve 28 Aralık 2026'da baştan sona geçti.
 

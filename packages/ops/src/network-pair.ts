@@ -90,7 +90,7 @@ export function cardElsewhere(serial: string) {
 
 /** What a refusal for an iPhone no card has paired says a person does. */
 export const PAIR_HINT =
-  "a person opens the Mac app's Network pane for this iPhone, turns on iPhone over Wi-Fi, and scans its QR with the iPhone's camera";
+  "a person opens the Mac app's Network window for this iPhone, chooses Connect iPhone, and scans its QR with the iPhone's camera";
 
 /** What the Network pane's card shows: whether it listens, where, the QR's address while its code is good, and whom. */
 export type PhoneCard = {

@@ -68,7 +68,7 @@ export type PaneControl =
   /** A HAR file a person picked, opened in the Network pane to read; with no file, the one open closed. */
   | { name: 'networkHar'; file?: string }
   /**
-   * The Network pane's iPhone over Wi-Fi card: turned on, on the address of this Mac's a person chose where it has more
+   * The page that connects an iPhone over Wi-Fi: turned on, on the address of this Mac's a person chose where it has more
    * than one, or off; a new QR; the paired phone let go. `bodies`: whether the capture that begins as it is paired keeps
    * headers and bodies, as it does unless a person wants none kept.
    */

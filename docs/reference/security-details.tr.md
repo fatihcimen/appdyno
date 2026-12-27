@@ -36,7 +36,7 @@ Simulator'ın yardımcısı için yapılan istek, herkese açık bir dosyanın i
 | bir emulator'ın görüntüsü         | o emulator'ın kendi gRPC portu                                   | yalnızca sizin kullanıcınızın okuyabildiği bir dosyada duran token'ını taşıyan                     |
 | bir ağ yakalamasının proxy'si     | yakalama sürerken bu Mac'in loopback'i                           | bkz. [ağ proxy'si](#appdynonun-ağ-proxysi)                                                         |
 | komut satırının hata ayıklayıcısı | bir uygulamada hata ayıklanırken geçici bir klasördeki bir soket | yalnızca sizin kullanıcınız                                                                        |
-| Wi-Fi üzerinden iPhone kartı      | kart açıkken bu Mac'in tek bir adresi                            | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
+| sizin bağladığınız bir iPhone     | siz kapatana kadar bu Mac'in tek bir adresi                      | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
 | ajanınızın bağladığı bir iPhone   | yakalama sürerken bu Mac'in tek bir adresi                       | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
 
 Android ajanı shell kullanıcısı olarak çalışır. Pencerenin görüntüleyicisi token'ını standart girdisinden alır; böylece token süreç listesinde görünmez.
@@ -222,14 +222,14 @@ Proxy sertifikayı `/appdyno-ca.crt`'de yalnızca o cihaza ve bu Mac'e verir, an
 
 ### Wi-Fi üzerinden bir iPhone
 
-Mac uygulamasının kartı tek bir adreste ve tek bir portta, yalnızca bir kişi onu açık tuttuğu sürece dinler. Onu hiçbir araç çağrısı açamaz.
+Mac uygulamasındaki iPhone'u Bağla tek bir adreste ve tek bir portta, yalnızca bir kişi onu kapatana kadar dinler. Onu hiçbir araç çağrısı açamaz.
 
-Bir ajan, siz o telefon ve o yakalama için onay verdikten sonra bir iPhone'u kart olmadan bağlayabilir. Sunucusu o zaman yakalama durana kadar bu Mac'in telefonun ağındaki adresinde, yalnızca o telefonun adresini dinler. Telefonu Ayarlar'da ayarlayamadığı yerde, kendi koduyla kart gibi dinler.
+Bir ajan, siz o telefon ve o yakalama için onay verdikten sonra bir iPhone'u kendisi bağlayabilir. Sunucusu o zaman yakalama durana kadar bu Mac'in telefonun ağındaki adresinde, yalnızca o telefonun adresini dinler. Telefonu Ayarlar'da ayarlayamadığı yerde, kendi koduyla Mac uygulaması gibi dinler.
 
-- Tek bir iPhone'u kabul eder: kartın QR'ındaki kodu ilk getireni. Kod 128 rastgele bittir, bir kez ve 10 dakika geçerlidir.
+- Tek bir iPhone'u kabul eder: QR'daki kodu ilk getireni. Kod 128 rastgele bittir, bir kez ve 10 dakika geçerlidir.
 - Kod olmadan CA verilmez ve eşleşmiş telefonunki dışındaki her bağlantı yanıtsız kapatılır.
-- **Kod geçerliyken ekranınızı okuyan biri, telefonun yerine kendi cihazını eşleştirebilir.** Kart kimi eşleştirdiğini söyler.
-- Eşleşme bellekte tutulur ve kart kapatılınca biter. Telefon yalnızca sunucusu hâlâ çalışan bir yakalamaya geçirilir.
+- **Kod geçerliyken ekranınızı okuyan biri, telefonun yerine kendi cihazını eşleştirebilir.** Mac uygulaması kimi eşleştirdiğini söyler.
+- Eşleşme bellekte tutulur ve kapatılınca biter. Telefon yalnızca sunucusu hâlâ çalışan bir yakalamaya geçirilir.
 
 ## Bir Android uygulamasında ağ probe'u
 

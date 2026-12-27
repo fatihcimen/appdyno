@@ -203,7 +203,7 @@ Android'de: dosyayı telefona kopyalayın, sonra Settings, Security & privacy, M
 
 Bir iPhone'da:
 
-1. Mac uygulamasının Wi-Fi üzerinden iPhone kartındaki QR'ı okutun ya da yanıtın verdiği adresi, `http://<address>:<port>/appdyno-ca.crt`, Safari'de açın ve indirmeye izin verin.
+1. Mac uygulamasının iPhone'u Bağla'dan sonra gösterdiği QR'ı okutun ya da yanıtın verdiği adresi, `http://<address>:<port>/appdyno-ca.crt`, Safari'de açın ve indirmeye izin verin.
 2. Ayarlar, Genel, VPN ve Aygıt Yönetimi, profil, Yükle.
 3. Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları; orada ona tam güveni açın.
 

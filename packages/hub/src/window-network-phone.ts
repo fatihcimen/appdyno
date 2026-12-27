@@ -3,10 +3,11 @@ import { phonePairing } from '@appdyno/ops';
 import { DeviceError } from '@appdyno/protocol';
 
 /**
- * The Network pane's iPhone over Wi-Fi card, on a device whose proxy this tool has no switch for, as an iPhone's is in
- * its Wi-Fi settings: off until a person turns it on, then the gate on this Mac's network that pairs the phone by the QR
- * the card shows. It is the window's own control, which no agent's call reaches, and it goes with the window. `paired`
- * hears that the phone was paired or let go, as the ways it has change, and whether a person wants bodies kept of it.
+ * What the page that connects an iPhone over Wi-Fi is told and asks, on a device whose proxy this tool has no switch
+ * for, as an iPhone's is in its Wi-Fi settings: off until a person turns it on, then the gate on this Mac's network that
+ * pairs the phone by the QR the page shows. It is the window's own control, which no agent's call reaches, and it goes
+ * with the window. `paired` hears that the phone was paired or let go, as the ways it has change, and whether a person
+ * wants bodies kept of it.
  */
 export function phoneCard(
   device: Device,

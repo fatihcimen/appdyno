@@ -77,7 +77,7 @@ If the server dies, the device keeps a proxy that is gone, and loses its network
 
 ### An iPhone over Wi-Fi
 
-The same proxy takes an iPhone's requests, with rules and all. Ask your agent to connect the phone, or do it yourself with the card in the Mac app.
+The same proxy takes an iPhone's requests, with rules and all. Ask your agent to connect the phone, or do it yourself with the Mac app.
 
 #### Your agent does it
 
@@ -94,14 +94,13 @@ Where the phone's Settings is not as appdyno knows it, the answer has the server
 
 #### You do it
 
-1. In the Mac app, open the phone's Network window and turn on iPhone over Wi-Fi, under Start.
-2. On the phone: Wi-Fi, ⓘ, Configure Proxy, Manual. Type the Server and Port the card shows, and tap Save.
-3. Scan the card's QR with the camera, and allow the download in Safari.
+1. In the Mac app, open the phone's Network window and choose Connect iPhone.
+2. On the phone: Wi-Fi, ⓘ, Configure Proxy, Manual. Type the Server and Port the window shows, and tap Save.
+3. Scan the QR beside them with the camera, and allow the download in Safari. The capture begins.
 4. Settings, General, VPN & Device Management, the profile, Install.
 5. Settings, General, About, Certificate Trust Settings, and turn on full trust for it.
-6. Start a capture in the window, or ask your agent for one with `via: proxy`.
 
-The QR works once, for 10 minutes. The Mac takes only the paired phone's connections, and stops listening when you turn the card off. To undo it on the phone, set Configure Proxy to Off, tap Save, and remove the profile.
+The QR works once, for 10 minutes. The Mac takes only the paired phone's connections, and stops listening when you choose Turn Off. To undo it on the phone, set Configure Proxy to Off, tap Save, and remove the profile.
 
 An iPhone 13 Pro Max with iOS 27.2.1 went through both ways whole, on 27 and 28 December 2026.
 

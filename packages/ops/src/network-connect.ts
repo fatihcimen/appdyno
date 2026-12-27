@@ -151,7 +151,7 @@ async function forHands(
 ) {
   const { serial, settings } = s.device;
   if (cardElsewhere(serial))
-    return new ToolError(e.message, e.code, `its card is on in the Mac app: ${PAIR_HINT}`);
+    return new ToolError(e.message, e.code, `the Mac app listens for it now: ${PAIR_HINT}`);
   let card: PhoneCard | undefined;
   let began = false;
   const pairing = phonePairing(serial, (now) => {

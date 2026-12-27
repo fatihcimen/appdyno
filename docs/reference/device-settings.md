@@ -203,7 +203,7 @@ On Android: copy the file to the phone, then Settings, Security & privacy, More 
 
 On an iPhone:
 
-1. Scan the QR of the Mac app's iPhone over Wi-Fi card, or open the address the answer gives in Safari, `http://<address>:<port>/appdyno-ca.crt`, and allow the download.
+1. Scan the QR the Mac app shows after Connect iPhone, or open the address the answer gives in Safari, `http://<address>:<port>/appdyno-ca.crt`, and allow the download.
 2. Settings, General, VPN & Device Management, the profile, Install.
 3. Settings, General, About, Certificate Trust Settings, and turn on full trust for it.
 
