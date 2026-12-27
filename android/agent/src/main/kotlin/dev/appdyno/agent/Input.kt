@@ -18,6 +18,13 @@ object Paths {
 
     fun line(fromX: Float, fromY: Float, toX: Float, toY: Float, durationMs: Long): List<Sample> = resample(listOf(Sample(0, fromX, fromY), Sample(durationMs, toX, toY)))
 
+    /**
+     * When the move after the one at `t` is made, `elapsed` into the gesture: a step on, or the step the clock is at
+     * where the app took longer over the last one. An app takes a move with its next frame, so at 60 frames a second
+     * steps made each in its turn stretched 300 ms to 505.
+     */
+    fun next(t: Long, elapsed: Long, end: Long) = minOf(end, maxOf(t + STEP_MS, (elapsed + STEP_MS - 1) / STEP_MS * STEP_MS))
+
     /** Points every STEP_MS between the given samples (linear), the last sample always included. */
     fun resample(points: List<Sample>): List<Sample> {
         if (points.size == 1) return points
@@ -116,15 +123,14 @@ class Input(private val automation: Automation) {
             val action = MotionEvent.ACTION_POINTER_DOWN or (i shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
             automation.inject(multi(down, down, action, i + 1, props, coords))
         }
-        var t = Paths.STEP_MS
-        while (t <= end) {
+        var t = 0L
+        while (t < end) {
+            t = Paths.next(t, SystemClock.uptimeMillis() - down, end)
             sleepUntil(down + t, cancelled)
             if (cancelled()) return letGo(down, n, props, coords)
             at(t)
             automation.inject(multi(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, n, props, coords))
-            t += Paths.STEP_MS
         }
-        at(end)
         for (i in n - 1 downTo 1) {
             val action = MotionEvent.ACTION_POINTER_UP or (i shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
             automation.inject(multi(down, SystemClock.uptimeMillis(), action, i + 1, props, coords))
