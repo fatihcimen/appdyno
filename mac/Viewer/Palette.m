@@ -87,7 +87,11 @@ static const MVSide *sideOf(NSAppearance *look) {
 }
 
 #ifdef MV_SELFTEST
-static int gWithoutColor = -1, gStrongContrast = -1;
+static int gWithoutColor = -1, gStrongContrast = -1, gReadsAloud = -1;
+
+void MVTestReadsAloud(int on) {
+  gReadsAloud = on;
+}
 
 void MVTestWithoutColor(int on) {
   gWithoutColor = on;
@@ -110,6 +114,13 @@ BOOL MVWithoutColor(void) {
   if (gWithoutColor >= 0) return gWithoutColor;
 #endif
   return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldDifferentiateWithoutColor;
+}
+
+BOOL MVReadsAloud(void) {
+#ifdef MV_SELFTEST
+  if (gReadsAloud >= 0) return gReadsAloud;
+#endif
+  return NSWorkspace.sharedWorkspace.voiceOverEnabled;
 }
 
 static NSColor *byLook(NSColor * (^of)(const MVSide *side)) {

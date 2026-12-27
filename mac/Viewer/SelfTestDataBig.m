@@ -120,6 +120,88 @@ static void checkBigGrid(MVWindow *window, MVDataPane *pane) {
   MVJudgeTime(@"speed: a query of 5,000 rows shown and scrolled to its last, and the text size changed with them shown and back, each within a hitch", shown < 100 && scrolled < 100 && large < 100 && small < 100, [NSString stringWithFormat:@"shown %.1f ms, scrolled %.1f ms, Large %.1f ms, Small %.1f ms", shown, scrolled, large, small]);
 }
 
+/// The cells of the rows in sight that say what they should, and the columns in sight one of which does not: `made` is
+/// how many a row has at most.
+static NSString *_Nullable wrongIn(MVDataGrid *grid, NSUInteger *made) {
+  NSTableView *table = grid.tableView;
+  [grid.window layoutIfNeeded];
+  [grid.window displayIfNeeded];
+  NSRange rows = [table rowsInRect:table.visibleRect];
+  NSIndexSet *columns = [table columnIndexesInRect:table.visibleRect];
+  *made = 0;
+  if (!rows.length || !columns.count) return @"nothing in sight";
+  for (NSUInteger row = rows.location; row < NSMaxRange(rows); row++) {
+    NSUInteger cells = 0;
+    for (NSInteger column = 0; column < table.numberOfColumns; column++) {
+      NSTextField *cell = [table viewAtColumn:column row:(NSInteger)row makeIfNecessary:NO];
+      NSString *due = [NSString stringWithFormat:@"%ld of %lu", (long)column, (unsigned long)row];
+      if (cell) cells++;
+      if (cell ? ![cell.stringValue isEqual:due] : [columns containsIndex:(NSUInteger)column]) return [NSString stringWithFormat:@"column %@ says %@", due, cell.stringValue ?: @"nothing"];
+    }
+    *made = MAX(*made, cells);
+  }
+  return nil;
+}
+
+/// A table of thirty columns, some four in sight: the system makes a cell in each, and a screen scrolled took 28 ms.
+static void checkWideTable(MVDataPane *pane) {
+  [pane choosePart:MVDataSql];
+  NSMutableArray *names = [NSMutableArray array], *rows = [NSMutableArray array];
+  for (NSUInteger column = 0; column < 30; column++) [names addObject:[NSString stringWithFormat:@"column_%lu", (unsigned long)column]];
+  for (NSUInteger row = 0; row < 500; row++) {
+    NSMutableArray *cells = [NSMutableArray array];
+    for (NSUInteger column = 0; column < 30; column++) [cells addObject:[NSString stringWithFormat:@"%lu of %lu", (unsigned long)column, (unsigned long)row]];
+    [rows addObject:cells];
+  }
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"table": @{@"path": @"databases/orders.db"},
+               @"columns": names,
+               @"rows": rows}];
+  MVDataGrid *grid = [pane valueForKey:@"_grid"];
+  NSTableView *table = grid.tableView;
+  NSUInteger made = 0, most = 0;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  void (^look)(NSString *) = ^(NSString *when) {
+    NSUInteger here = 0;
+    NSString *said = wrongIn(grid, &here);
+    if (said) [wrong addObject:[NSString stringWithFormat:@"%@: %@", when, said]];
+  };
+  look(@"shown");
+  NSString *first = wrongIn(grid, &made);
+  most = made;
+  [table scrollRowToVisible:499];
+  look(@"at the last row");
+  (void)wrongIn(grid, &made);
+  most = MAX(most, made);
+  [table scrollColumnToVisible:29];
+  look(@"at the last column");
+  [table scrollRowToVisible:100];
+  look(@"up, at the last column");
+  [table scrollColumnToVisible:0];
+  look(@"back at the first column");
+  // columns made narrow bring others into sight with nothing scrolled
+  for (NSTableColumn *column in table.tableColumns) column.width = column.minWidth;
+  look(@"its columns narrow");
+  MVSetPaneText(MVPaneTextLarge);
+  look(@"in Large");
+  MVSetPaneText(MVPaneTextSmall);
+  look(@"in Small again");
+  NSUInteger sight = [table columnIndexesInRect:table.visibleRect].count;
+  MVCheck(@"data: a table of thirty columns says every cell in sight, wherever it is scrolled and however wide its columns", !first && !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  MVCheck(@"data: a table of thirty columns makes the cells near what is in sight, and no others", most > 0 && most <= sight + 3, [NSString stringWithFormat:@"%lu a row, %lu columns in sight", (unsigned long)most, (unsigned long)sight]);
+  // a screen reader reads a row whole, its cells out of sight too
+  MVTestReadsAloud(1);
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"table": @{@"path": @"databases/orders.db"},
+               @"columns": names,
+               @"rows": rows}];
+  NSString *aloud = wrongIn(grid, &made);
+  MVTestReadsAloud(-1);
+  MVCheck(@"data: a screen reader finds each row's every cell", !aloud && made == 30, [NSString stringWithFormat:@"%lu a row %@", (unsigned long)made, aloud ?: @""]);
+}
+
 /// Copy as CSV: a field that holds a comma, a quote or a line's end quoted, its quotes doubled, a cell of none empty, a
 /// record ended as RFC 4180 ends it; and the button says it copied. Told after the 5,000 rows above, scrolled to their
 /// last: two rows in their place stand drawn, where the table asked the two for row 4,990.
@@ -349,6 +431,7 @@ void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
   MVCheckDataTrust(window, pane);
   checkAccents();
   checkBigTree(window, pane);
+  checkWideTable(pane);
   checkBigGrid(window, pane);
   checkCsv(window, pane);
   checkWrites(pane);
