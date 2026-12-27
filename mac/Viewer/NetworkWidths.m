@@ -96,13 +96,15 @@ static double roomFor(NSString *key) {
   [self fill];
 }
 
-static double roomAt(double wide) {
-  return wide > 0 ? wide / MVPaneTextScale() : INFINITY;
+/// By the text size the columns stand at, which the list takes in a pass of its own: another part that took the one
+/// chosen first may move the list before.
+- (double)roomAt:(double)wide {
+  return wide > 0 ? wide / _scale : INFINITY;
 }
 
 - (void)wide:(double)wide set:(void (^)(void))set {
   double was = _room;
-  _room = roomAt(wide);
+  _room = [self roomAt:wide];
   // fewer columns first where the list turns narrow, and more once it is wide: the path never passes under its least
   BOOL turned = _room < was && [self show];
   set();
@@ -120,7 +122,7 @@ static double roomAt(double wide) {
   _setting = YES;
   // before a column goes, which lays the rows out: each is asked for its height then, and kept at it
   _table.rowHeight = rowHeight;
-  _room = roomAt(wide);
+  _room = [self roomAt:wide];
   [self show];
   MVNetworkSizeColumns(_table, grown);
   // the last of them last, as the one a card shows

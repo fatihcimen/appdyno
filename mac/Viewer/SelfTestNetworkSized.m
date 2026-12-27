@@ -350,6 +350,7 @@ void MVCheckNetworkSized(void) {
   @autoreleasepool {
     checkChosenAgain();
     checkOpenedOn();
+    MVCheckSizedOrder();
     checkEmptied();
     checkCardAndTree();
     checkChosenKept();

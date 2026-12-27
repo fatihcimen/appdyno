@@ -186,10 +186,10 @@ private let takenWide = 3.0
     }
     draw(words, in: line, ink: over ?? ink, cut: lineCut, lead: over == nil ? Int(lead) : 0)
     // a query stands in no more than the words leave: cut with the path, its end stood in sight and the file's name not
+    // and only a cell with one measures its words: every cell in sight did, at each text size
+    guard let query, !query.isEmpty, (aside ?? "").isEmpty else { return }
     let ends = before + needs, left = before + room - ends
-    if let query, !query.isEmpty, (aside ?? "").isEmpty, left > queryLeast {
-      drawAfter(query, from: ends, wide: left, line, over)
-    }
+    if left > queryLeast { drawAfter(query, from: ends, wide: left, line, over) }
   }
 
   /// The mark at the cell's end, and what it takes there.
