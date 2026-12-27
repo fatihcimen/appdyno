@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- `press_key home`, `read: none` ile de artık uygulama ekrandan ayrılınca yanıtlıyor; okumayla birlikte zaten öyleydi. Hemen yanıtladığı için sonraki okuma simulator'da 1,5 saniyeye, emulator'da 0,2 saniyeye kadar o uygulamayı gösterebiliyor, bir dokunuş da ana ekran yerine ona gidebiliyordu.
 - Android'de `read: none` ile `open_link`, Android'in yeni bir başlatma olmadan öndeki ekrana verdiği bir bağlantı için `sent` diyor ve ekranı okumayı söylüyor. Bağlantı uygulamanın görevini başlatan bağlantıya eşit olduğunda ve uygulamanın hiçbir ekranı onu almadığında bile `opened` diyordu.
 - Android'de `type_text`, uygulamanın kendi çizdiği bir düzenleyiciye ya da odağı olmadığını söyleyen bir alana, Enter'dan sonra da yazıyor. Klavye açıkken basılan Enter, Android'in odağını klavyenin kendi düğmelerinden birine veriyordu ve uygulama kapanana dek böyle her yazma beş saniye sonra `NO_FOCUS` ile reddediliyordu.
 - Çok aşağı kaydırılmış bir web sayfasında `read_screen`'in “not in the accessibility tree” altında listeledikleri artık ekranda görünenler. Sayfanın, çoğu geride kalmış ilk 200 öğesini alıyor ve bir şey söylemeden duruyordu: uzun bir tablonun sonraki satırlarında sayılar yoktu. Rakamları başka bir yazıda geçen bir sayıyı da atlıyordu, 2026 içindeki 26 gibi; bir hücre için sayı yerine sütununun adını veriyor, listede zaten bulunan uzun bir paragrafı da yineliyordu.

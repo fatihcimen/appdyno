@@ -368,6 +368,39 @@ describe('policy', () => {
     );
   });
 
+  describe('home that reads nothing', () => {
+    const LAUNCHER = 'com.google.android.apps.nexuslauncher';
+    /** Home pressed with `fronts` in front: the app at the press, then at each look after it. */
+    const pressed = async (fronts: string[], read?: 'none') => {
+      const t = await connect();
+      let last = '';
+      t.device.foreground = () => Promise.resolve((last = fronts.shift() ?? last));
+      const r = await t.textOf('press_key', { key: 'home', ...(read && { read }) });
+      return { text: r.text.split('\n')[0], left: fronts };
+    };
+
+    it('answers once the app has left, as the next read still showed it for 1.5 s', async () => {
+      const r = await pressed(['dev.app', 'dev.app', 'dev.app', LAUNCHER, 'not asked'], 'none');
+      expect(r).toEqual({ text: 'pressed home', left: ['not asked'] });
+    });
+
+    it('waits for nothing on the home screen, nor where its own read has waited', async () => {
+      expect((await pressed([LAUNCHER, 'not asked'], 'none')).left).toEqual(['not asked']);
+      expect((await pressed(['not asked'])).left).toEqual(['not asked']);
+    });
+
+    it('says an app that stays in front', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+      try {
+        const r = pressed(['dev.app'], 'none');
+        await vi.advanceTimersByTimeAsync(6_000);
+        expect((await r).text).toBe('pressed home, but dev.app is still in front 5 s after');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   it('drives only the allowed devices', async () => {
     const t = await connect({ devices: /^emulator-55\d\d$/ });
     expect((await t.textOf('use_device', { device: 'EXAMPLE0SERIAL00' })).error).toBe(true);

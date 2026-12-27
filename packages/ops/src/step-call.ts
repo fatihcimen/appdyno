@@ -3,6 +3,7 @@ import {
   type Screen,
   comparedWith,
   must,
+  sleep,
   throwIfCancelled,
   type ActOptions,
 } from '@appdyno/core';
@@ -169,6 +170,28 @@ async function typeText(
   };
 }
 
+/** An app goes 0.9 to 1.8 s after home on a simulator, at load 7 to 40, and some 0.2 s after it on an emulator. */
+const LEAVES_MS = 5_000;
+const LEFT_LOOK_MS = 50;
+
+/**
+ * Home, pressed for an answer that reads nothing: once the app in front at the press has left, as a read just after it
+ * showed that app still, and a touch would have landed in it. An answer with a screen has waited by its own settle.
+ */
+async function homeOnceLeft(s: Session, press: () => Promise<void>) {
+  const front = () => s.device.foreground().catch(() => undefined);
+  const was = await front();
+  await press();
+  if (!was || s.device.platformScreen.homeScreen?.(was)) return '';
+  const end = Date.now() + LEAVES_MS;
+  while ((await front()) === was) {
+    if (Date.now() >= end) return `, but ${was} is still in front ${LEAVES_MS / 1000} s after`;
+    throwIfCancelled('press_key');
+    await sleep(LEFT_LOOK_MS);
+  }
+  return '';
+}
+
 async function pressKey(
   { policy, settleRead }: Kit,
   s: Session,
@@ -186,15 +209,19 @@ async function pressKey(
   const quiet = { settle: false, read: 'none' } as const;
   const count = st.count ?? 1;
   const pressed: ActResult[] = [];
-  for (let i = 1; i < count; i++) {
-    pressed.push(await s.device.key(key, quiet, modifiers));
-    // a call refused meanwhile, as its app died, presses no more
-    throwIfCancelled('press_key');
-  }
-  const r = await s.device.key(key, dark ? quiet : opts, modifiers);
+  const press = async () => {
+    for (let i = 1; i < count; i++) {
+      pressed.push(await s.device.key(key, quiet, modifiers));
+      // a call refused meanwhile, as its app died, presses no more
+      throwIfCancelled('press_key');
+    }
+    pressed.push(await s.device.key(key, dark ? quiet : opts, modifiers));
+  };
+  const alone = key === 'home' && modifiers.length === 0 && opts.read !== 'tree';
+  const stays = alone ? await homeOnceLeft(s, press) : await press().then(() => '');
   return {
-    r,
-    done: `pressed ${st.key}${count > 1 ? ` ${count} times` : ''}${dark ? ' (the screen was not read)' : ''}${readBack(st.key, key, [...pressed, r])}`,
+    r: must(pressed.at(-1), 'the last press'),
+    done: `pressed ${st.key}${count > 1 ? ` ${count} times` : ''}${stays}${dark ? ' (the screen was not read)' : ''}${readBack(st.key, key, pressed)}`,
   };
 }
 
