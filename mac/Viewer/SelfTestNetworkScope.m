@@ -148,6 +148,41 @@ static void checkFits(void) {
   MVTestTurkish(NO);
 }
 
+/// What stood each time the main thread went to sleep, as a file of 600 requests was listed where nothing was: the list's
+/// place, what the bar counts, the rows, and whether none was said to match.
+static void checkLong(void) {
+  MVNetworkPane *pane = [MVNetworkPane new];
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  [pane openWindow:YES];
+  MVPump(0.05);
+  NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
+  for (int i = 0; i < 600; i++) [many addObject:MVNetworkRequest(i, @"GET", [NSString stringWithFormat:@"https://api.test/items/%d", i], 200, 5)];
+  NSView *split = [pane valueForKey:@"_split"], *none = [pane valueForKey:@"_none"];
+  NSMutableArray<NSString *> *stood = [NSMutableArray array];
+  CFRunLoopObserverRef asleep = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
+    NSString *all = ((MVScopeChip *)MVViewNamed(pane, @"networkAll")).count, *now = split.hidden ? @"nothing" : [NSString stringWithFormat:@"%@ over %lu%@", all, (unsigned long)pane.rows.count, none.hidden ? @"" : @", none match"];
+    if (![stood.lastObject isEqual:now]) [stood addObject:now];
+  });
+  CFRunLoopAddObserver(CFRunLoopGetMain(), asleep, kCFRunLoopCommonModes);
+  [pane show:@{@"op": @"network", @"har": @"long.har", @"entries": many}];
+  MVPumpUntil(5, ^BOOL { return pane.rows.count == many.count; });
+  MVPump(0.05);
+  CFRunLoopRemoveObserver(CFRunLoopGetMain(), asleep, kCFRunLoopCommonModes);
+  CFRelease(asleep);
+  if ([stood.firstObject isEqual:@"nothing"]) [stood removeObjectAtIndex:0];
+  MVCheck(@"scope: a long file's bar and its list's place stand a pass before the rows, and none is said to match meanwhile", [stood isEqual:(@[@"600 over 0", @"600 over 600"])], [stood componentsJoinedByString:@" | "]);
+  // with words that none of them has, it is said at once
+  [pane show:@{@"op": @"network",
+               @"har": @"empty.har",
+               @"entries": @[]}];
+  pane.filter.words = @"nowhere";
+  [pane show:@{@"op": @"network", @"har": @"long.har", @"entries": many}];
+  MVPumpUntil(5, ^BOOL { return !none.hidden; });
+  MVCheck(@"scope: a long file that no word of the search is in says so, and lists nothing", !none.hidden && split.hidden && !pane.rows.count, [NSString stringWithFormat:@"%d %d %lu", none.hidden, split.hidden, (unsigned long)pane.rows.count]);
+  [pane leaveHome];
+}
+
 void MVCheckNetworkScope(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   pane.onSend = ^(__unused NSDictionary *message) {
@@ -155,9 +190,14 @@ void MVCheckNetworkScope(void) {
   [pane openWindow:YES];
   // a window is put behind the others in a pass after its first: a press posted before it lands beside the chip
   MVPump(0.05);
+  NSView *bar = [pane valueForKey:@"_scope"];
+  NSUInteger before = bar.subviews.count;
+  [pane show:MVNetworkProbing(@[mixed()[0]])];
+  MVCheck(@"scope: the bar holds its parts from when it first shows, as AppKit measures what is hidden too", bar.hidden == NO && !before && bar.subviews.count > 8, [NSString stringWithFormat:@"%lu, then %lu", (unsigned long)before, (unsigned long)bar.subviews.count]);
   checkChips(pane);
   checkMenus(pane);
   checkHidden(pane);
   [pane leaveHome];
+  checkLong();
   checkFits();
 }

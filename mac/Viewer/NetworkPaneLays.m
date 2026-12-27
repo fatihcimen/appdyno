@@ -29,7 +29,7 @@
   _filter.enabled = any || _filter.narrows;
   // nothing is sent once the capture is over: what was written of a new request is there in the next one
   if (!self.probing) [_detailView leaveNew];
-  _split.hidden = !_onRules && !_detailView.writes && !_list.rows.count;
+  _split.hidden = !_onRules && !_detailView.writes && !_list.rows.count && !_rowsDue;
   // the list shown again takes a text size chosen while it stood hidden, before it is drawn
   MVTakeTextSizesNow(_split);
   _card.hidden = _onRules || any;
@@ -48,7 +48,7 @@
   _anew.hidden = !(over && _ways.count);
   _listHead.hidden = _note.hidden;
   _slack.hidden = !_split.hidden || !_card.hidden;
-  [self sayNone:any && !_list.rows.count];
+  [self sayNone:any && !_list.rows.count && !_rowsDue];
   [_split adjustSubviews];
   // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs;
   // and a HAR is opened from it wherever the pane is

@@ -69,12 +69,28 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
     NSArray<MVRow *> *rows = rowsOf(entries, pins);
     dispatch_async(dispatch_get_main_queue(), ^{
       MVNetworkPane *pane = weak;
-      if (pane && pane->_toldCount == told) [pane showRows:rows];
+      if (pane && pane->_toldCount == told) [pane placeRows:rows];
     });
   });
 }
 
+/// A long list's own place, its bar and its header, stands a pass before the rows in it where none stood: with them, in
+/// one pass, a file of 3,000 held the main thread for up to 100 ms. One that no word of the search is in has no such place.
+- (void)placeRows:(NSArray<MVRow *> *)rows {
+  _allRows = rows;
+  if (!_split.hidden || !_homeShown || ![self siftRows].count) return [self showRows:rows];
+  NSUInteger told = _toldCount;
+  _rowsDue = YES;
+  [self layOut];
+  __weak MVNetworkPane *weak = self;
+  MVInPasses(@[^{
+    MVNetworkPane *pane = weak;
+    if (pane && pane->_toldCount == told) [pane showRows:rows];
+  }]);
+}
+
 - (void)showRows:(NSArray<MVRow *> *)rows {
+  _rowsDue = NO;
   _allRows = rows;
   [self listRows];
   [self layOut];
@@ -98,10 +114,14 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   }]);
 }
 
+- (void)listRows {
+  _list.rows = [self siftRows];
+}
+
 /// The rows a person's words leave: each word in a row's method and address, in its figures or in how it stands, in any
 /// case and with or without the marks on a letter; and with the scope on, only what failed. What failed is counted over
 /// the whole capture where the parent counted it.
-- (void)listRows {
+- (NSArray<MVRow *> *)siftRows {
   NSArray<NSString *> *words = [[MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
   _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
@@ -125,7 +145,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   _list.counts = narrowed ? nil : _counts;
   _list.narrowed = narrowed;
   _list.groups.acts = _acts;
-  _list.rows = left;
+  return left;
 }
 
 /// How many stand in the list where that is not all of them. What the scope bar narrows by but Failed is known here of
