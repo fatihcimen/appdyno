@@ -87,7 +87,7 @@ const prefOf = (text: string, key: string) =>
 
 /**
  * The launches the fixture counted, once two reads two seconds apart agree: a phone's file is the daemon's to write, a
- * few seconds after the app wrote it.
+ * few seconds after the app wrote it, and an app just installed has no count in it till then.
  */
 async function launches(call: Call) {
   const read = async () =>
@@ -98,7 +98,7 @@ async function launches(call: Call) {
   for (let was = await read(), i = 0; i < 10; i++) {
     await new Promise((r) => setTimeout(r, 2_000));
     const now = await read();
-    if (now === was) return Number(now);
+    if (now !== undefined && now === was) return Number(now);
     was = now;
   }
   throw new Error('the launch count did not settle in 20 s');
