@@ -12,6 +12,7 @@ import {
   DEFAULT_POLICY,
   inToolsets,
   opsFor,
+  otherAppsOn,
   projectHidden,
   toolsetsOf,
   secretsOf,
@@ -128,6 +129,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...(devices && { devices }),
     ...(urls && { urls }),
     apps: listOf(given('allow-apps', 'APPDYNO_ALLOW_APPS')),
+    ...((values['no-other-apps'] || env.APPDYNO_NO_OTHER_APPS === '1') && { otherApps: false }),
     allowHome: !values['no-home'],
     secrets: secretsOf(env),
     ...(named.length > 0 && { named }),
@@ -196,9 +198,10 @@ export const ownPaths = <V extends object>(
 });
 
 /** The devices and apps a server this process starts may drive, as its flags: the same as this one's. */
-export const allowFlags = ({ devices, apps, passcode }: Policy) => [
+export const allowFlags = ({ devices, apps, otherApps, passcode }: Policy) => [
   ...(devices ? ['--allow-devices', devices.source] : []),
   ...(apps.length > 0 ? ['--allow-apps', apps.join(',')] : []),
+  ...(otherApps === false ? ['--no-other-apps'] : []),
   ...(passcode === false ? ['--no-passcode'] : []),
 ];
 
@@ -220,6 +223,12 @@ export const goalsOf = (ctx: ServerContext, ops: Record<string, Op>) => {
   return prompts.list.length > 0 ? prompts : undefined;
 };
 
+/** A server's context, which an AI drives: the Mac app's switch for other apps holds it, and no window or command of a person's. */
+export function drivenByAi(ctx: ServerContext) {
+  ctx.policy.otherApps ??= otherAppsOn;
+  return ctx;
+}
+
 /**
  * `appdyno mcp`: the MCP server over stdio, until its client closes stdin or a signal ends it. With `--http`,
  * the same server on this Mac's loopback until a signal ends it, with a context for each client in turn.
@@ -239,7 +248,7 @@ export async function serveCommand(
   // a device named at the start: its first call finds what it needs started
   const started = (ctx: ServerContext) => {
     if (ctx.selected) ctx.warm(ctx.selected);
-    return ctx;
+    return drivenByAi(ctx);
   };
   const after = values[PUT_BACK_AFTER];
   if (after) {

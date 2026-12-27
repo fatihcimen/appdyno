@@ -75,6 +75,7 @@ describe("an element pressed by name by an iPhone's inspector", () => {
     const held: [Partial<Policy>, string][] = [
       [{ apps: ['dev.app'] }, 'it may land outside the allowed apps (dev.app)'],
       [{ allowHome: false }, 'it may leave the app'],
+      [{ otherApps: false }, 'it may land outside the selected app'],
     ];
     for (const [policy, why] of held) {
       const { device, press } = inspected();

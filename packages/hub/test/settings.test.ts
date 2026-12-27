@@ -15,8 +15,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
-import { DEFAULT_POLICY, noticesOn, ServerContext } from '@appdyno/ops';
-import { runHub } from '../src/hub.js';
+import { DEFAULT_POLICY, noticesOn, otherAppsOn, ServerContext } from '@appdyno/ops';
+import { hubArgs, runHub } from '../src/hub.js';
 import { SETTINGS_SAY, settingsAsked, windowSettings } from '../src/settings.js';
 
 // a token is kept in a Mac's login Keychain alone, whose commands the fake speaks
@@ -205,6 +205,18 @@ describe("Settings' switch for notices", () => {
       op: 'hub',
       notices: true,
     });
+  });
+
+  it('is one of two: the use of other apps is on until a person turns it off, for every server on this Mac', async () => {
+    expect(await ask({ op: 'hub', action: 'otherApps' })).toEqual({ op: 'hub', otherApps: true });
+    expect(await ask({ op: 'hub', action: 'otherApps', on: false })).toEqual({
+      op: 'hub',
+      otherApps: false,
+    });
+    expect([otherAppsOn(), noticesOn()]).toEqual([false, true]);
+    expect(hubArgs({ focus: false })).toContain('--other-apps-off');
+    await ask({ op: 'hub', action: 'otherApps', on: true });
+    expect([otherAppsOn(), hubArgs({ focus: false })]).toEqual([true, ['--hub']]);
   });
 
   it("is answered on the hub's window, as an ask of its Settings", async () => {

@@ -29,6 +29,7 @@ export const COMMANDS = {
       'allow-cloud': on,
       locked: on,
       toolsets: value(TOOLSET_NAMES.join(',')),
+      'no-other-apps': on,
       'no-home': on,
       'no-passcode': on,
       silent: on,

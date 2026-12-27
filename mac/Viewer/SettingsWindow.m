@@ -125,11 +125,13 @@ void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
 
 @interface MVSettings () <NSToolbarDelegate>
 @property(nonatomic, readwrite) BOOL noticesOn;
+@property(nonatomic, readwrite) BOOL otherAppsOn;
 @end
 
 BOOL MVSettingsHeard(NSDictionary *message) {
   if ([message[@"figma"] isKindOfClass:NSDictionary.class]) [MVFigma.shared heard:message[@"figma"]];
   else if ([message[@"notices"] isKindOfClass:NSNumber.class]) MVSettings.shared.noticesOn = [message[@"notices"] boolValue];
+  else if ([message[@"otherApps"] isKindOfClass:NSNumber.class]) MVSettings.shared.otherAppsOn = [message[@"otherApps"] boolValue];
   else return NO;
   return YES;
 }
@@ -153,6 +155,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   if ((self = [super init])) {
     // a hub started with them off says so as it starts; any window asks its parent as Settings shows
     _noticesOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"];
+    _otherAppsOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--other-apps-off"];
     NSString *last = MVPlaceIsBehind() ? nil : [MVDefaults() stringForKey:kLastPane];
     _pane = last && [order() containsObject:last] ? last : MVSettingsGeneral;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(chosen:) name:MVChoicesChanged object:nil];
@@ -173,11 +176,17 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   [NSNotificationCenter.defaultCenter postNotificationName:MVChoicesChanged object:@"notices"];
 }
 
+- (void)setOtherAppsOn:(BOOL)on {
+  _otherAppsOn = on;
+  [NSNotificationCenter.defaultCenter postNotificationName:MVChoicesChanged object:@"otherApps"];
+}
+
 - (void)show {
   if (!_window) [self make];
   [self showPane:_pane];
   // what the parent keeps is asked of it each time: a terminal may have changed it meanwhile
   MVEmit(@{@"op": @"hub", @"action": @"notices"});
+  MVEmit(@{@"op": @"hub", @"action": @"otherApps"});
   MVFigmaAsk(@"status", nil);
   MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
   // Figma's pane made as Settings stands open, a part a pass, ahead of its first click: made at it, it held 42 to 44 ms

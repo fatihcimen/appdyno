@@ -1,6 +1,7 @@
 import type { PlatformScreen, Screen, SystemAlert } from '@appdyno/core';
 import { NODE_FLAGS, type Point, type Tree } from '@appdyno/protocol';
 import { ALLOW_POWER, approvePower } from './approval.js';
+import { heldTo } from './other-apps.js';
 import { byPerson, type Policy } from './policy.js';
 import { BUTTONS, LEAVES, SIDE_KEYS } from './keys.js';
 import { systemAsks } from './noticed.js';
@@ -84,11 +85,15 @@ export const mayTouch =
   (app: string) =>
     apps.length === 0 || apps.includes(app);
 
-/** The guard of every input of a session, under `--allow-apps`: one that lands outside the allowed apps is refused. */
+/**
+ * The guard of every input of a session, under `--allow-apps` or with the use of other apps turned off: one that lands
+ * outside the apps it is held to is refused.
+ */
 export const appsGuard =
   (policy: Policy): InputGuard =>
   async (s, input) => {
-    if (policy.apps.length === 0) return;
+    const held = heldTo(policy, s.appId);
+    if (!held) return;
     // what leaves a screen, and the side keys, are the home key's flag's and the power guard's
     if (input.key && (LEAVES.has(input.key) || SIDE_KEYS.has(input.key))) return;
     // the read the power guard judges by too: one read for both
@@ -98,17 +103,13 @@ export const appsGuard =
     const screen = s.fresh ?? (await s.current());
     const before = s.shownApp ?? s.appId;
     const out =
-      outsideApps(policy.apps, screen.tree, s.device.platformScreen, input, before) ??
+      outsideApps(held.apps, screen.tree, s.device.platformScreen, input, before) ??
       (await homeTouched(s, screen, input, before));
     if (out)
       throw new ToolError(
-        `${out.what}, not an allowed app (${policy.apps.join(', ')})`,
+        `${out.what}${held.not}`,
         'POLICY_DENIED',
-        `press_key back, or launch_app an allowed app, leaves this screen; ${byPerson(
-          out.allow
-            ? `by adding ${out.allow} to --allow-apps`
-            : 'by starting it without --allow-apps',
-        )}`,
+        `${held.leave}; ${byPerson(held.allow(out.allow))}`,
       );
   };
 
@@ -120,15 +121,17 @@ const BY_NAME_AHEAD = `a press by name has no place on the screen to tell a powe
  * where the server holds to an app, else asked of the person.
  */
 async function pressedByName(policy: Policy, s: Session, name: string) {
-  const [why, flag] =
-    policy.apps.length > 0
-      ? [`it may land outside the allowed apps (${policy.apps.join(', ')})`, '--allow-apps']
-      : [policy.allowHome ? undefined : 'it may leave the app', '--no-home'];
+  const held = heldTo(policy, s.appId);
+  const [why, how] = held
+    ? policy.apps.length > 0
+      ? [`it may land outside the allowed apps (${policy.apps.join(', ')})`, held.allow(undefined)]
+      : ['it may land outside the selected app', held.allow(undefined)]
+    : [policy.allowHome ? undefined : 'it may leave the app', 'by starting it without --no-home'];
   if (why)
     throw new ToolError(
       `a press by name is off on this server: ${why}`,
       'POLICY_DENIED',
-      byPerson(`by starting it without ${flag}`),
+      byPerson(how),
     );
   await approvePower(
     policy,

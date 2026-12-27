@@ -15,7 +15,13 @@ import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
 import { hubPaths } from './hub-paths.js';
 import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
-import { checkCreate, FOCUS_SIGNAL, noticesOn, type ServerContext } from '@appdyno/ops';
+import {
+  checkCreate,
+  FOCUS_SIGNAL,
+  noticesOn,
+  otherAppsOn,
+  type ServerContext,
+} from '@appdyno/ops';
 import { settingsAsked } from './settings.js';
 import { HAR_STAGE, harWindow } from './window-har.js';
 
@@ -108,11 +114,12 @@ export function stageHeard(
   to?.message(m);
 }
 
-/** What the hub's own viewer is started with: the app's switch shows as it is, each time the window starts. */
+/** What the hub's own viewer is started with: the app's switches show as they are, each time the window starts. */
 export const hubArgs = (o: Pick<HubRun, 'focus' | 'behind' | 'appearance'>) => [
   '--hub',
   ...(o.focus ? ['--focus'] : []),
   ...(noticesOn() ? [] : ['--notices-off']),
+  ...(otherAppsOn() ? [] : ['--other-apps-off']),
   ...(o.behind ? ['--behind'] : []),
   ...(o.appearance ? ['--appearance', o.appearance] : []),
 ];
@@ -239,6 +246,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),
     // Settings' asks, each answered with how things stand after it
     notices: (m) => settingsAsked(m, (told) => link.send(told)),
+    otherApps: (m) => settingsAsked(m, (told) => link.send(told)),
     figma: (m) => settingsAsked(m, (told) => link.send(told)),
     path: (m) => paths.ask(m),
   };

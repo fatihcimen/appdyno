@@ -9,7 +9,7 @@ import {
   type ViewerOrder,
   type WindowControl,
 } from '@appdyno/core';
-import { noticesOn, setNotices } from '@appdyno/ops';
+import { noticesOn, otherAppsOn, setNotices, setOtherApps } from '@appdyno/ops';
 
 /** What an ask of the Settings window came to, as the window words it: none of it is ever the token. */
 export const SETTINGS_SAY = {
@@ -20,7 +20,7 @@ export const SETTINGS_SAY = {
   cleared: 'Cleared',
 } as const;
 
-type SettingsAsked = ViewerHubAsk<'notices' | 'figma'>;
+type SettingsAsked = ViewerHubAsk<'notices' | 'otherApps' | 'figma'>;
 
 /** How Figma's token stands, and what the ask before came to. */
 async function figmaNow(answer?: FigmaOutcome): Promise<FigmaTold> {
@@ -59,14 +59,19 @@ async function figmaDone(
 }
 
 /**
- * The Settings window's asks for what its process keeps: the switch for notices, set where every server on this Mac
- * reads it, and Figma's token, which the system's secret tool takes on its standard input, as `appdyno figma token`
+ * The Settings window's asks for what its process keeps: the switches for notices and for other apps, set where every server on
+ * this Mac reads them, and Figma's token, which the system's secret tool takes on its standard input, as `appdyno figma token`
  * saves it. Each is answered with how things stand after it, and what was given is held no longer than the ask.
  */
 export async function settingsAsked(m: SettingsAsked, tell: (m: ViewerOrder) => void) {
   if (m.action === 'notices') {
     if (m.on !== undefined) setNotices(m.on);
     tell({ op: 'hub', notices: noticesOn() });
+    return;
+  }
+  if (m.action === 'otherApps') {
+    if (m.on !== undefined) setOtherApps(m.on);
+    tell({ op: 'hub', otherApps: otherAppsOn() });
     return;
   }
   tell({ op: 'hub', figma: await figmaNow(await figmaDone(m)) });
@@ -76,7 +81,8 @@ export async function settingsAsked(m: SettingsAsked, tell: (m: ViewerOrder) => 
 export function windowSettings(session: () => { tell(m: ViewerOrder): void }) {
   return {
     onWindow(m: WindowControl): boolean {
-      if (m.op !== 'hub' || (m.action !== 'notices' && m.action !== 'figma')) return false;
+      if (m.op !== 'hub') return false;
+      if (m.action !== 'notices' && m.action !== 'otherApps' && m.action !== 'figma') return false;
       // a keychain that fails as it is read is said on the window, as the hub's own notes are
       settingsAsked(m, (told) => session().tell(told)).catch((e: unknown) => {
         session().tell({ op: 'note', text: e instanceof Error ? e.message : String(e) });
