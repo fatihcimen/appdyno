@@ -116,11 +116,11 @@ An element under something drawn over it, such as a list under an open player, i
 
 `aim(screen, target)` takes a selector or a `ref`, and gives the one `element` it names with the `point` a touch on it goes to. The tools go by the same rule. The point is the element's middle, but for these, which `why` names:
 
-| `why`     | where the point is                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `own`     | on the row's own switch                                                                                                              |
-| `clear`   | clear of another control at the middle, given as `other`: a mini player's Pause, or a button of a bar a web page keeps over its rows |
-| `covered` | still at the middle, though `other` is drawn over it there, or no point is clear. `other` may take the touch                         |
+| `why`     | where the point is                                                                                                                                                                                                                     |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `own`     | on the row's own switch                                                                                                                                                                                                                |
+| `clear`   | clear of another control at the middle, given as `other`: a mini player's Pause, or a button of a bar a web page keeps over its rows. On an iPhone also above the tab bar that stands over the middle, with its nearest tab as `other` |
+| `covered` | still at the middle, though `other` is drawn over it there, or no point is clear. `other` may take the touch                                                                                                                           |
 
 | refused     | when                                                           |
 | ----------- | -------------------------------------------------------------- |

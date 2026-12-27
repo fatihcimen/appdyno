@@ -313,6 +313,82 @@ describe('where a touch on an element goes', () => {
     expect(under(0, 3)).toEqual({ point: { x: 360, y: 709 } });
   });
 
+  describe('of a card half under the tab bar at the end of an iPhone screen', () => {
+    // as three shops' apps give it: the screens the bar changes between come before the bar among its siblings
+    const box = (y: number, height: number, x = 0, width = 428) => ({ x, y, width, height });
+    const node = (ref: string, type: string, parent: number, rect: Rect): UiElement => ({
+      ref,
+      type,
+      parent,
+      rect,
+      visible: true,
+    });
+    const BAR = box(843, 83);
+    const right = (y: number, height: number) => box(y, height, 216, 204);
+    const touched = (
+      ref: string,
+      card: Rect,
+      { bar = BAR, type = 'TabBar', like = box(card.y, 24, 390, 24), held = false } = {},
+    ) => {
+      const elements: UiElement[] = [
+        { ref: 'app', type: 'Application', rect: box(0, 926) },
+        node('all', 'Other', 0, box(0, 926)),
+        node('pages', 'Other', 1, box(0, 926)),
+        node('bar', held ? 'Other' : type, 1, held ? box(0, 926) : bar),
+        node('panel', 'Other', 1, box(600, 326)),
+        node('card', 'Cell', 2, card),
+        node('cart', 'Button', held ? 10 : 3, box(bar.y + 1, 48, 173, 82)),
+        node('mail', 'Button', held ? 10 : 3, box(bar.y + 1, 48, 344, 82)),
+        node('close', 'Button', 4, box(840, 60, 20, 120)),
+        node('like', 'Button', 5, like),
+        ...(held ? [node('its', type, 3, bar)] : []),
+      ];
+      const shown = ['card', 'cart', 'mail', 'close', 'like'].map((r) => {
+        const { x, y, width, height } = must(elements.find((e) => e.ref === r)?.rect, r);
+        return el(r, r, [x, y, width, height]);
+      });
+      const list = withFamily(shown, elements);
+      const meant = list.find((e) => e.ref === ref);
+      return touchPoint(must(meant, ref), list, drawnIn(elements));
+    };
+
+    it('is in the part above the bar, and the tab nearest its middle is said', () => {
+      // a bar that floats, as iOS 26 draws it, stands in a view of its own
+      for (const held of [false, true])
+        expect(touched('card', right(738, 348), { held })).toMatchObject({
+          point: { x: 318, y: 791 },
+          why: 'clear',
+          other: { ref: 'mail' },
+        });
+    });
+
+    it('is clear of a control of the card at the middle of that part', () => {
+      const like = box(776, 30, 303, 30);
+      expect(touched('card', right(738, 348), { like })).toMatchObject({
+        point: { x: 267, y: 791 },
+        why: 'clear',
+        other: { ref: 'mail' },
+      });
+    });
+
+    it('stays where the middle is above the bar, where only an edge of the card is, and on what is no page of it', () => {
+      expect(touched('card', right(640, 300))).toEqual({ point: { x: 318, y: 790 } });
+      expect(touched('card', right(838, 120)).point).toEqual({ x: 318, y: 898 });
+      expect(touched('cart', right(738, 348)).point).toEqual({ x: 214, y: 868 });
+      expect(touched('close', right(738, 348)).point).toEqual({ x: 80, y: 870 });
+    });
+
+    it('stays with a bar at the top, one gone past the end, and a toolbar as large as the screen', () => {
+      const middle = { x: 318, y: 912 };
+      for (const how of [
+        { bar: box(24, 83) },
+        { bar: box(926, 83) },
+        { bar: box(0, 926), type: 'Toolbar' },
+      ])
+        expect(touched('card', right(738, 348), how).point).toEqual(middle);
+    });
+  });
+
   it('is the own switch of a switch row, whose middle is its label', () => {
     const row = el('@row', 'Dark mode', [0, 0, 400, 60], { role: 'switch' });
     const own = el('@own', '', [320, 10, 60, 40], { role: 'switch' });
