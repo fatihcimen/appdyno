@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- `exact` ile `swipe_screen` artık sonunda uzun basmıyor. Son hareketi birkaç pikseli 1,1 saniyede gidiyor, bu da bir web sayfasında bir kelimeyi seçip üstündeki balonu açıyordu. `exact` ya da `until` ile artık henüz okunmamış bir web sayfasını da bekliyor; sayfa kaydığı halde `scrolled up 0 of 400` diyordu.
 - Bir Android telefonda seçili metnin üstündeki balon (Kopyala, Tümünü seç) listeleniyor, altındaki düğmeye yapılan dokunuş da o yerin kime ait olduğunu söylüyor. Balon listede yoktu ve o düğmeye dokunuş “Tümünü seç”e basıyordu.
 - Android'de bir aramadan sonra gelen flow adımı ya da seçiciyle yapılan dokunuş artık ekrandan çıkmıyor. Uygulama klavyesini ekran okunurken kapatmış oluyor, klavye için basılan Geri tuşu uygulamaya gidiyordu.
 - Android 14 ve sonrasında, ana ekran öndeyken geri alınan bir döndürme, o sırada yeni açılmış bir uygulamayı ana ekranın arkasına gönderebiliyordu. Ana ekran artık yalnızca bu arada başka bir şey açılmadıysa geri geliyor.

@@ -1,3 +1,4 @@
+import type { Device } from '@appdyno/core';
 import type { Point } from '@appdyno/protocol';
 import { z } from 'zod';
 import { Direction } from './step-schemas.js';
@@ -55,6 +56,20 @@ export const dragPath = (from: Point, to: Point, durationMs: number, holdMs = 0)
   { ...to, t: holdMs + durationMs },
   { ...to, t: holdMs + durationMs + 80 },
 ];
+
+/** A stroke that is to be exact, at most, and the part of it that a short one has too. */
+const STROKE_MS = 900;
+const SHORT_STROKE_MS = 200;
+
+/**
+ * An exact stroke's time by its way. A list's last stroke goes a few pixels and what Android keeps to tell a scroll from
+ * a touch: crawled over the time of a long one, it was a long press, which chose a word on a web page.
+ */
+export const strokeMs = (length: number) => Math.min(STROKE_MS, SHORT_STROKE_MS + 2 * length);
+
+/** How far a finger may go, in tap units, and still be a touch to the system: Android's 8 dp, UIKit's 10 points. */
+export const touchSlop = ({ platform, hello }: Pick<Device, 'platform' | 'hello'>) =>
+  platform === 'ios' ? 10 : Math.ceil((8 * (hello?.screen.density ?? 160)) / 160);
 
 const SLOWING_SAMPLES = 12;
 

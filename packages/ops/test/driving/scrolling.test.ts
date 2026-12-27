@@ -565,9 +565,17 @@ describe('swipe exact', () => {
     }),
   );
 
+  /** A phone's list, that loses what Android does of a finger's way (8 dp, 21 px here), and `more` or less of it. */
+  class OnPhone extends ScrollingList {
+    more = 0;
+    override taken(by: number) {
+      return Math.abs(by) <= 21 ? 0 : by - Math.sign(by) * (21 + this.more);
+    }
+  }
+
   it('goes an exact distance in a list that gives each row, and the text in it by the same words', async () => {
     // as iOS lists a cell, and its label inside it
-    class Twice extends ScrollingList {
+    class Twice extends OnPhone {
       override current(): Tree {
         const t = super.current();
         const rows = t.nodes.length;
@@ -584,6 +592,38 @@ describe('swipe exact', () => {
     const r = await call('swipe_screen', { direction: 'up', distance: 1000, exact: true });
     expect(r.text).toMatch(/^scrolled up 1000 of 1000/);
     expect(d.offset).toBe(1000);
+  });
+
+  /** How long the finger of a stroke stood within a touch's reach of where it landed, and how far it went. */
+  const crawls = (d: FakeDevice) =>
+    act(d).flatMap((a) => {
+      if (a.kind !== 'gesture') return [];
+      const p = must(a.pointers[0], 'a path');
+      const y = must(p[0], 'its start').y;
+      const off = p.find((q) => Math.abs(q.y - y) > 21);
+      return [{ ms: off?.t ?? Infinity, way: Math.abs(must(p.at(-1), 'its end').y - y) }];
+    });
+
+  it('takes a short last stroke out of a long press', async () => {
+    const d = new OnPhone();
+    // the first stroke falls short by 5, so the one after it goes 5 and what is lost: 31 px
+    d.more = 5;
+    const { call } = await connect(d);
+    const r = await call('swipe_screen', { direction: 'up', distance: 400, exact: true });
+    expect(r.text).toMatch(/^scrolled up 400 of 400 in 2 strokes/);
+    expect(crawls(d).map((c) => c.way)).toEqual([421, 31]);
+    expect(Math.max(...crawls(d).map((c) => c.ms))).toBeLessThan(200);
+  });
+
+  it('sends no stroke too short to be one: it would be a touch', async () => {
+    const d = new OnPhone();
+    d.more = -15;
+    const { call } = await connect(d);
+    // 15 too far, and 21 of the finger's way would bring it back: Android takes that for a touch that stayed
+    const r = await call('swipe_screen', { direction: 'up', distance: 400, exact: true });
+    expect(r.text).toMatch(/^scrolled up 415 of 400 in 1 stroke/);
+    expect(r.text).not.toContain('the list ended');
+    expect(crawls(d).map((c) => c.way)).toEqual([421]);
   });
 
   it('a list that ends is no failure: the answer says how far it went', async () => {
