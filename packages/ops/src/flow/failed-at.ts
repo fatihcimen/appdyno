@@ -1,4 +1,4 @@
-import { selectIn } from '@appdyno/core';
+import { selectOn } from '@appdyno/core';
 import type { FlowStep, RunFailure } from '@appdyno/flows';
 import type { Answers } from '../answers.js';
 import {
@@ -66,7 +66,7 @@ export async function seenAsItFailed(
     });
   // what the step named, where the screen still shows it: alone, or by its index among several; none of a count of many
   const sel = was.step?.selector;
-  const hits = screen && sel ? selectIn(screen.list, sel) : [];
+  const hits = screen && sel ? selectOn(screen, sel) : [];
   const named =
     sel?.index === undefined ? (hits.length === 1 ? hits[0] : undefined) : hits[sel.index];
   if (evidence)

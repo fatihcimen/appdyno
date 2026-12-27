@@ -21,7 +21,7 @@ export type Aim = {
 };
 
 /** The selector of an element, and whether it had to be picked among several. */
-export const named = (screen: Pick<Screen, 'list' | 'elements'>, e: ScreenElement) => {
+export const named = (screen: Pick<Screen, 'list' | 'elements' | 'byId'>, e: ScreenElement) => {
   const c = bestSelector(screen, e);
   return {
     selector: c.selector,

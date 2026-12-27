@@ -4,7 +4,7 @@ import {
   frontOf,
   must,
   oneOf,
-  selectIn,
+  selectOn,
   type Screen,
   type ScreenElement,
   type Selector as SelectorOf,
@@ -85,7 +85,7 @@ export function checksFor({
   ): { pass: boolean; why: string; none?: boolean; many?: boolean } => {
     const sel = selectorOf(a.selector) ?? {};
     const what = a.ref ?? showSelector(sel);
-    const all = a.ref ? screen.list.filter((e) => e.ref === a.ref) : selectIn(screen.list, sel);
+    const all = a.ref ? screen.list.filter((e) => e.ref === a.ref) : selectOn(screen, sel);
     const hits = sel.index === undefined ? all : all.slice(sel.index, sel.index + 1);
     const missing = `${what} is not on the screen${offer(screen.list, sel.text ?? sel.id)}`;
     if (a.check === 'exists' || a.check === 'absent') {
@@ -142,7 +142,7 @@ export function checksFor({
     const sel = selectorOf(a.selector);
     const element = a.ref
       ? screen.list.find((e) => e.ref === a.ref)
-      : sel && selectIn(screen.list, sel)[sel.index ?? 0];
+      : sel && selectOn(screen, sel)[sel.index ?? 0];
     if ((a.ref || sel) && !element)
       throw new ToolError('nothing to watch by those words', 'CHECK_FAILED');
     const box = element && {
@@ -205,7 +205,7 @@ export function checksFor({
         NAME_AN_ELEMENT,
       );
     const found = (x: Screen) =>
-      (a.ref ? x.list.filter((e) => e.ref === a.ref) : selectIn(x.list, must(sel, 'a selector')))[
+      (a.ref ? x.list.filter((e) => e.ref === a.ref) : selectOn(x, must(sel, 'a selector')))[
         sel?.index ?? 0
       ];
     const end = Date.now() + a.timeoutMs;

@@ -1,4 +1,4 @@
-import { selectIn, type Rect, type Screen } from '@appdyno/core';
+import { selectOn, type Rect, type Screen } from '@appdyno/core';
 import type { Recording } from '@appdyno/flows';
 import type { Point } from '@appdyno/protocol';
 import { type Direction, type Fraction, gestureOf, type Stroke } from './gestures.js';
@@ -57,7 +57,7 @@ export class TouchSteps {
     this.scrolled = undefined;
     if (!s || !a.selector || a.flags?.includes('ambiguous')) return;
     if (r.state.steps.length !== s.first + s.count) return;
-    if (selectIn(s.screen.list, a.selector).length > 0) return;
+    if (selectOn(s.screen, a.selector).length > 0) return;
     const direction = s.direction === 'up' ? undefined : s.direction;
     this.steps.rewrite(r, s.count, stepOf('scroll_to', { selector: a.selector }, { direction }));
   }

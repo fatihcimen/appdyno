@@ -1,5 +1,6 @@
 import type { Traversal, Tree } from '@appdyno/protocol';
 import { must } from '../must.js';
+import { namedByIdAlone } from './by-id.js';
 import {
   coverBlank,
   coveredIn,
@@ -37,6 +38,8 @@ export type Screen = {
   tree: Tree;
   elements: UiElement[];
   list: ScreenElement[];
+  /** What the list leaves out that has an id and no words, as a layout: found where a selector's id is on no other. */
+  byId?: () => ScreenElement[];
   /** The agent's layout digest (equal digests: the same settled layout). */
   hash: string;
   /** Package of the active application window. */
@@ -146,6 +149,9 @@ export function buildScreen(
       ? [{ ref, rect, key: keyOf(i, by), ...looks?.get(i) }]
       : [];
   });
+  let wordless: ScreenElement[] | undefined;
+  const byId = () =>
+    (wordless ??= namedByIdAlone(elements, opts, new Set(list.map((e) => e.ref)), covers));
   // the topmost active application window (a dialog activity over the app), else the topmost
   const app = tree.windows.filter((w) => w.type === 1).sort((a, b) => b.layer - a.layer);
   const active = app.find((w) => w.active) ?? app[0];
@@ -153,6 +159,7 @@ export function buildScreen(
     tree,
     elements,
     list,
+    byId,
     prose: proseOf(elements, list, opts.port),
     hash: tree.hash,
     ...(covered.length > 0 && { covered }),

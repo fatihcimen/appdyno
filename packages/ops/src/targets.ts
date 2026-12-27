@@ -143,6 +143,7 @@ export function missed(
 /** How a session's read gives its elements: a ref names one of the list, else one of the whole tree. */
 const READS: Reads<Screen, ScreenElement> = {
   list: (x) => x.list,
+  byId: (x) => x.byId?.() ?? [],
   byRef,
   covered: (x) => x.covered ?? [],
 };

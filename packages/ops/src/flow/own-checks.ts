@@ -2,7 +2,7 @@ import {
   baselineLine,
   passesGate,
   pause,
-  selectIn,
+  selectOn,
   type AppNotification,
   type ScreenElement,
 } from '@appdyno/core';
@@ -82,9 +82,9 @@ export async function checkHere(
   const ms = (a.timeoutMs as number | undefined) ?? REPLAY_WAIT_MS;
   if (st.action === 'assert') {
     const sel = st.selector ?? {};
-    const { screen } = await s.until((x) => countFits(a, selectIn(x.list, sel).length), ms);
+    const { screen } = await s.until((x) => countFits(a, selectOn(x, sel).length), ms);
     if (!screen) throw new ToolError('the screen could not be read to count on', 'CHECK_FAILED');
-    const hits = selectIn(screen.list, sel);
+    const hits = selectOn(screen, sel);
     if (countFits(a, hits.length)) {
       if (hits.length === 0) refuseUnread(s, selectorLine(sel));
       return;
