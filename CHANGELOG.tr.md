@@ -108,6 +108,7 @@
 
 ### Düzeltilenler
 
+- Kendiliğinden dönen bir karusel artık çevresindeki kartların ref'lerini değiştirmiyor. Adı olmayan kartlar en yakın yazıyla ayırt ediliyordu, bir mağazanın ana sayfasında bu karuselin kendi "7/11" yazısıydı: hiçbirini ayırt etmiyordu, az önce okunan bir ref bayat diye reddediliyordu ve sonraki yanıt 14 öğeyi değişmiş sayıyordu. Bir rakam artık bir öğeyi yalnızca benzeri yanında durmuyorsa adlandırıyor, bir fiyatın kendi kartında yaptığı gibi.
 - Android'de bir okuma, uygulamanın ekranı üzerinde açık duran bir sayfanın altında kalanları, sayfa orada bir resim ya da düğme gibi kendi içeriğini çizse de dışarıda bırakıyor. Alttaki satırlar ve düğmeler sayfanınkilerle birlikte listeleniyor, birine yapılan dokunuş hiçbir şey söylenmeden sayfaya gidiyordu. Üzerine çizilen satırlarla klavyenin birlikte örttükleri de artık dışarıda kalıyor.
 - Android'de `type_text`, odakta olduğu hâlde olmadığını söyleyen bir alana, örneğin kendi dokunuşu olan bir Compose arama alanına, her harfle ve `replace` ile yazıyor. Beş saniye sonra `NO_FOCUS` ile reddediliyordu; alan belirtilmediğinde ise yalnızca düz ASCII yazılabiliyordu. Ret artık alanın ref'inin verilmesini söylüyor.
 - Bir açılır pencerenin altında kalanlar, pencere kapandıktan sonra da ekran değişmediği sürece hiçbir okumada görünmeyebiliyordu; bir denetim, göz önündeki bir düğme için ekranda yok diyordu. Pencere açıkken alınan resim o yeri boş göstermiş, bu da akılda kalmıştı. Resmin boş gösterdiği bir yere artık ekran değişince yeniden bakılıyor.
