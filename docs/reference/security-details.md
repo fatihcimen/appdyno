@@ -37,6 +37,7 @@ The request for the simulator's helper is a download of a public file. GitHub se
 | a network capture's proxy      | this Mac's loopback, while the capture runs              | see [the network proxy](#appdynos-network-proxy)                             |
 | the debugger of a command line | a socket in a temporary folder, while an app is debugged | your user alone                                                              |
 | the card iPhone over Wi-Fi     | one address of this Mac's, while the card is on          | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
+| an iPhone your agent connects  | one address of this Mac's, while the capture runs        | see [An iPhone over Wi-Fi](#an-iphone-over-wi-fi)                            |
 
 The Android agent runs as the shell user. The window's viewer gets its token by its standard input, so the token is not in a list of processes.
 
@@ -205,7 +206,7 @@ A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` a
 
 - **Where it listens.** On `127.0.0.1`, at a free port. On another address only where the person who starts the server gives `--proxy-address`, and then only for the one device in `--proxy-client`, without which the first is refused. It asks for no password.
 - **What it sees.** Every request of every app that keeps the system's proxy. Plain HTTP whole. HTTPS by its host, time and size, and whole only where the app trusts the capture's CA.
-- **The capture's CA.** Made for one capture with `/usr/bin/openssl`, named `appdyno session <8 hex>`, valid for 7 days. Its key stays in the capture's folder, readable by your user alone, and is deleted with it. appdyno installs it on no device by itself: see [A CA on a device](#a-ca-on-a-device).
+- **The capture's CA.** Made for one capture with `/usr/bin/openssl`, named `appdyno session <8 hex>`, or on a phone `appdyno – <Mac name>`, valid for 7 days. Its key stays in the capture's folder, readable by your user alone, and is deleted with it. appdyno installs it on no device by itself: see [A CA on a device](#a-ca-on-a-device).
 - **What it keeps.** Each request's line. With `bodies` also its headers, its text bodies and a socket's messages: a body to 4 MB, a message to 64 kB, and at most 140 MB a capture. All is deleted at `stop` and at the session's end.
 - **Where it sends.** Only to the host a request names, or to the one a rule names, which is on this Mac or its network unless `--allow-urls` names it. Every server's certificate is checked. A server sees this Mac's address.
 - **The loopback.** A phone's request for its own loopback is refused, as on the Mac it would reach this Mac's own services. An emulator reaches them by itself at `10.0.2.2`, so its request goes there.
@@ -213,7 +214,7 @@ A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` a
 
 ### A CA kept for a phone
 
-For a device you point at the proxy yourself, one CA is kept, so that you trust it once: `appdyno device <8 hex>`, valid for a year, in the state folder's `network-ca/`.
+For an iPhone, and for a device you point at the proxy yourself, one CA is kept, so that you trust it once: `appdyno – <Mac name>`, valid for 90 days, in the state folder's `network-ca/`. One an earlier version made, `appdyno device <8 hex>`, keeps its name and its year.
 
 Whoever reads its key can read that phone's HTTPS while the phone trusts it and goes through the proxy. Delete the folder to end it here, and use Remove Profile to end it on the phone.
 
@@ -222,6 +223,8 @@ The proxy gives the certificate at `/appdyno-ca.crt`, to that device and to this
 ### An iPhone over Wi-Fi
 
 The Mac app's card listens on one address and one port, only while a person has it on. No tool call can turn it on.
+
+An agent can connect an iPhone without the card, after your yes for that phone and that capture. Its server then listens on this Mac's address on the phone's network, to that phone's address alone, until the capture stops. Where it cannot set the phone up in Settings, it listens as the card does, with a code of its own.
 
 - It takes one iPhone: the first that brings the code in the card's QR, 128 random bits, good once and for 10 minutes.
 - Without the code the CA is not given, and every connection but the paired phone's is ended unanswered.
@@ -257,9 +260,9 @@ BrowserStack and TestMu lend their own phones, over HTTPS at their addresses, to
 
 ## A CA on a device
 
-`set_device` `certificate` puts a CA on a simulator or an emulator. Whoever holds that CA's key can read and change what the apps that trust it send.
+`set_device` `certificate` puts a CA on a device. Whoever holds that CA's key can read and change what the apps that trust it send.
 
-- **Asked each time.** The question names the certificate, its issuer, its SHA-256 and the days it is valid. No flag allows it ahead, and `--locked` refuses it.
+- **Asked each time.** The question names the certificate, its issuer, its SHA-256 and the days it is valid. No flag allows it ahead, and `--locked` refuses it. On an iPhone your agent connects, the question for the capture covers its certificate too.
 - **What goes on.** One CA certificate: from [the folders a tool reads in](#reading-and-writing-files), from `certificates/` in the state folder, where the Mac app keeps a copy of one you picked, or the running capture's own. A file with a key, with several certificates, or with none that is a CA's, is refused. The device gets the certificate you were asked about, written out again, not the file the call named.
-- **How it is taken back.** By its SHA-256 alone: at `restore`, at `none`, at the session's end, or at the next session's start after a server died. A CA the device trusted before is never touched.
-- **Where it goes.** A simulator, and an emulator whose image has root, as a `google_apis` one has. appdyno uses that root for this alone. A phone gets none: the answer says what a person does there.
+- **How it is taken back.** By its SHA-256 alone: at `restore`, at `none`, at the session's end, or at the next session's start after a server died. On a phone, the capture's own goes at the capture's `stop` too. A CA the device trusted before is never touched.
+- **Where it goes.** A simulator, and an emulator whose image has root, as a `google_apis` one has. appdyno uses that root for this alone. A phone gets it in its own Settings, which appdyno drives as your hands would. It types no passcode, asks for none and keeps none. It looks at the screen before each touch, and stops where an alert it did not cause stands there. An emulator with no root gets none: the answer says what a person does there.

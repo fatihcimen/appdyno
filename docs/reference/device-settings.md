@@ -61,7 +61,7 @@ An emulator's clipboard works while no emulator with a window runs here: [Simula
 | `keychain`                                        | `reset`                                                                                | simulator                                   |
 | `memory_warning`, `shake`                         | [Apps](apps.md#memory-warnings-shakes-photos-and-an-app-ended-in-the-background)       | see there                                   |
 | `web_inspector`, `auto_lock`, `assistive_touch`   | `on`, `off`; `never`, `30s`, `5m`                                                      | iPhone                                      |
-| `certificate`                                     | a CA file, `appdyno`, `none`                                                           | simulator, emulator                         |
+| `certificate`                                     | a CA file, `appdyno`, `none`                                                           | every device                                |
 | `passcode`, `unlock`                              | [below](#a-saved-device-passcode)                                                      | a phone, an emulator                        |
 
 What a device cannot do is refused with `UNSUPPORTED` and why.
@@ -179,7 +179,7 @@ They hold only on battery, so appdyno tells the device it is unplugged first, an
 
 ## A CA a device trusts
 
-`certificate` makes a simulator or an emulator trust a CA, so that a proxy it signs for can read an app's HTTPS. Give `appdyno` for the CA of appdyno's own capture, or a CA file, PEM or DER. `none` takes it back.
+`certificate` makes a device trust a CA, so that a proxy it signs for can read an app's HTTPS. Give `appdyno` for the CA of appdyno's own capture, or a CA file, PEM or DER. `none` takes it back.
 
 It asks the person each time, as whoever holds the CA's key can read what the apps send. No flag allows it ahead, and `--locked` refuses it.
 
@@ -187,11 +187,17 @@ It asks the person each time, as whoever holds the CA's key can read what the ap
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | simulator                                 | the CA is added, and taken back by itself                                                                            |
 | emulator with root, a `google_apis` image | added to the user store. Only an app whose network security config trusts user CAs takes it, as many debug builds do |
-| a Play Store emulator, any phone          | refused, with the steps for a person                                                                                 |
+| an Android phone                          | installed in the phone's Settings, as a person would. The same apps take it                                          |
+| an iPhone                                 | installed in the phone's Settings as a profile named for this Mac, and trusted there                                 |
+| a Play Store emulator                     | refused, with the steps for a person                                                                                 |
+
+On a phone this takes about 20 seconds, and you see it on its screen. A phone that asks for its passcode, or shows an alert meanwhile, waits for you: the same call goes on once you have answered. A certificate or a profile of your own is not touched.
 
 A debuggable Android build needs no CA at all: read its HTTPS with `capture_network` `via: probe`.
 
 ### Put a CA on a phone by hand
+
+You need this only where appdyno cannot do it, as the answer then says.
 
 On Android: copy the file to the phone, then Settings, Security & privacy, More security & privacy, Encryption & credentials, Install a certificate, CA certificate, Install anyway. Trusted credentials, User, takes it back.
 
@@ -201,7 +207,7 @@ On an iPhone:
 2. Settings, General, VPN & Device Management, the profile, Install.
 3. Settings, General, About, Certificate Trust Settings, and turn on full trust for it.
 
-This is done once. While the phone trusts the CA, the HTTPS of every app that goes through the proxy is read. Remove Profile in VPN & Device Management takes it back.
+This is done once in 90 days. While the phone trusts the CA, the HTTPS of every app that goes through the proxy is read. Remove Profile in VPN & Device Management takes it back.
 
 An app's open connections, and a TLS session it takes up again, keep the trust they were made with until they end.
 

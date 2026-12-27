@@ -55,7 +55,7 @@ It sees every app on the device that keeps the system's proxy, not only yours.
 | `[host only: the app takes no certificate of the capture]`              | the app refused the certificate. Its first connection failed, and later ones pass unread               |
 | "the app ended the connection after its TLS handshake, with no request" | most often a certificate pinned in the app's code. Its HTTPS to that host fails while the capture runs |
 
-To read an app's HTTPS, let its debug build trust user certificates in its network security config, and call `set_device certificate appdyno` on an emulator. A debuggable build needs neither with `via: probe`.
+To read an app's HTTPS, let its debug build trust user certificates in its network security config, and call `set_device certificate appdyno`, which asks you first. A debuggable build needs neither with `via: probe`.
 
 If the app was running already, start it again with `launch_app` `restart: true`, as the connections it had open stay outside the proxy. A rule for a host that is read by its host alone can only fail it, delay it or send it elsewhere.
 
@@ -77,18 +77,33 @@ If the server dies, the device keeps a proxy that is gone, and loses its network
 
 ### An iPhone over Wi-Fi
 
-The Mac app can take an iPhone's requests through the same proxy, with rules and all. You set it up on the phone yourself:
+The same proxy takes an iPhone's requests, with rules and all. Ask your agent to connect the phone, or do it yourself with the card in the Mac app.
 
-1. In the hub, open the phone's Network pane and turn on the card iPhone over Wi-Fi.
-2. On the phone: Wi-Fi, ⓘ, Configure Proxy, Manual, and type the Server and Port the card shows.
+#### Your agent does it
+
+The phone is one appdyno drives, on the same Wi-Fi as this Mac.
+
+1. `capture_network` `start` `via: proxy` asks you once, for this phone. After your yes it sets the Wi-Fi proxy in the phone's Settings.
+2. `set_device` `certificate` `appdyno` installs the certificate there and trusts it, by the same yes.
+
+The two take about a minute. `stop`, `set_device` `restore` and the session's end put the proxy back as it was and take the certificate off. If the server died, the next session on the phone does that.
+
+The phone's passcode, if it asks for one, is yours to type on the phone. So is the answer to any alert that comes up meanwhile. The agent stops there, and goes on when you have answered.
+
+Where the phone's Settings is not as appdyno knows it, the answer has the server, the port, an address for the certificate and the steps. Your agent goes on with its ordinary tools, or you do.
+
+#### You do it
+
+1. In the Mac app, open the phone's Network window and turn on iPhone over Wi-Fi, under Start.
+2. On the phone: Wi-Fi, ⓘ, Configure Proxy, Manual. Type the Server and Port the card shows, and tap Save.
 3. Scan the card's QR with the camera, and allow the download in Safari.
 4. Settings, General, VPN & Device Management, the profile, Install.
 5. Settings, General, About, Certificate Trust Settings, and turn on full trust for it.
-6. Start a capture in the pane, or ask your agent for one with `via: proxy`.
+6. Start a capture in the window, or ask your agent for one with `via: proxy`.
 
-The QR works once, for 10 minutes. The Mac takes only the paired phone's connections, and stops listening when you turn the card off. To undo it on the phone, set Configure Proxy to Off and remove the profile.
+The QR works once, for 10 minutes. The Mac takes only the paired phone's connections, and stops listening when you turn the card off. To undo it on the phone, set Configure Proxy to Off, tap Save, and remove the profile.
 
-An agent cannot turn the card on. This was tried with a Mac standing in for the phone: no iPhone has scanned the QR yet.
+An iPhone 13 Pro Max with iOS 27.2.1 went through both ways whole, on 27 and 28 December 2026.
 
 ## The probe in an Android app
 

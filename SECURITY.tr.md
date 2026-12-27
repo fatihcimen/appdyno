@@ -81,7 +81,7 @@ Yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildi�
 - Bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz: `manage_app build_and_run`, bir flow'un `prepare` komutu ve `cleanup` komutu yoktur.
 - Çağıranın hiçbir script'i bir web view'da çalışmaz (`inspect_app` `web_eval`). Bir sayfayı okumak ve bir seçiciyle tıklamak devam eder.
 - Çağıranın hiçbir ifadesi ve koşulu bir uygulamanın içinde çalışmaz (`debug_app` `evaluate` ve `when` ile `break`). Çağrı yığınları, breakpoint'ler ve değerler devam eder.
-- Hiçbir cihaza CA konmaz (`set_device` `certificate`) ve hiçbir kayıtlı parola kullanılmaz.
+- Hiçbir cihaza CA konmaz (`set_device` `certificate`), hiçbir iPhone bir ajanca proxy'ye bağlanmaz ve hiçbir kayıtlı parola kullanılmaz.
 - Bir güç, acil durum ya da silme denetimine bir girdi yine sorar ve sorulacak kimse yoksa reddedilir.
 
 `--proxy-address` kalır, çünkü onu yalnızca sunucuyu başlatan kişi verir. Kimsenin bir cihazı elle proxy'ye yöneltmediği yerde vermeyin.
@@ -129,9 +129,9 @@ Soru istemcinizde, istemcinin soramadığı yerde Mac uygulamasında çıkar. Ev
 | appdyno'nun proxy'si | sistemin proxy'sini kullanan her uygulama. HTTPS'i bütünüyle yalnızca uygulama CA'sına güveniyorsa | cihazın proxy'sini, sonunda geri konur                            |
 | iPhone'da trace      | tek bir uygulamanın istekleri, yalnızca geliştirme için imzalanmış bir build'de                    | hiçbir şeyi                                                       |
 
-Bir yakalamanın tuttukları yalnızca sizin kullanıcınızın okuyabildiği bir klasörde durur ve yakalama durunca silinir. Proxy, siz başka bir adres vermedikçe bu Mac'in loopback'inde dinler.
+Bir yakalamanın tuttukları yalnızca sizin kullanıcınızın okuyabildiği bir klasörde durur ve yakalama durunca silinir. Proxy, siz başka bir adres vermedikçe ya da ona bir iPhone bağlamadıkça bu Mac'in loopback'inde dinler. O zaman yalnızca o tek telefonun bağlantılarını kabul eder.
 
-**Bir CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir.** Bir yakalamanın CA'sı o yakalama için yapılır ve anahtarı onunla silinir. appdyno bir simulator'a ya da emulator'a ancak bir kişi evet dedikten sonra CA koyar ve onu geri alır. Bir telefonda ikisini de siz yaparsınız.
+**Bir CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir.** Bir yakalamanın CA'sı o yakalama için yapılır ve anahtarı onunla silinir. Bir iPhone'unki anahtarıyla birlikte bu Mac'te 90 gün tutulur. appdyno bir cihaza ancak bir kişi evet dedikten sonra CA koyar ve onu geri alır. Bir telefona elle koyduğunuzu kaldırmak size kalır.
 
 Kalanı [Ayrıntılarıyla güvenlik](docs/reference/security-details.tr.md#appdynonun-ağ-proxysi) sayfasındadır.
 

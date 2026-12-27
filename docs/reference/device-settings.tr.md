@@ -61,7 +61,7 @@ Bir emulator'ınki, burada penceresi olan bir emulator çalışmıyorken çalı�
 | `keychain`                                        | `reset`                                                                                                     | simulator                                        |
 | `memory_warning`, `shake`                         | [Uygulamalar](apps.tr.md#bellek-uyarıları-sallamalar-fotoğraflar-ve-arka-planda-sonlandırılan-bir-uygulama) | orada yazıyor                                    |
 | `web_inspector`, `auto_lock`, `assistive_touch`   | `on`, `off`; `never`, `30s`, `5m`                                                                           | iPhone                                           |
-| `certificate`                                     | bir CA dosyası, `appdyno`, `none`                                                                           | simulator, emulator                              |
+| `certificate`                                     | bir CA dosyası, `appdyno`, `none`                                                                           | her cihaz                                        |
 | `passcode`, `unlock`                              | [aşağıda](#kaydedilmiş-cihaz-parolası)                                                                      | bir telefon, bir emulator                        |
 
 Cihazın yapamadığı bir şey, nedeniyle `UNSUPPORTED` diye reddedilir.
@@ -179,7 +179,7 @@ Bir emulator'da `battery` bir düzey, `plugged` ya da `unplugged`, bir durum (`c
 
 ## Bir cihazın güvendiği CA
 
-`certificate`, bir simulator'ın ya da emulator'ın bir CA'ya güvenmesini sağlar; böylece onun imzaladığı bir proxy bir uygulamanın HTTPS'ini okuyabilir. appdyno'nun kendi yakalamasının CA'sı için `appdyno`, ya da PEM veya DER bir CA dosyası verin. `none` onu geri alır.
+`certificate`, bir cihazın bir CA'ya güvenmesini sağlar; böylece onun imzaladığı bir proxy bir uygulamanın HTTPS'ini okuyabilir. appdyno'nun kendi yakalamasının CA'sı için `appdyno`, ya da PEM veya DER bir CA dosyası verin. `none` onu geri alır.
 
 Her seferinde kişiye sorar, çünkü CA'nın anahtarını tutan herkes uygulamaların gönderdiğini okuyabilir. Hiçbir bayrak buna önceden izin vermez ve `--locked` reddeder.
 
@@ -187,11 +187,17 @@ Her seferinde kişiye sorar, çünkü CA'nın anahtarını tutan herkes uygulama
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | simulator                                 | CA eklenir ve kendiliğinden geri alınır                                                                                                           |
 | root'lu emulator, bir `google_apis` imajı | kullanıcı deposuna eklenir. Onu yalnızca ağ güvenliği yapılandırması kullanıcı CA'larına güvenen bir uygulama kabul eder, birçok debug build gibi |
-| Play Store'lu bir emulator, her telefon   | reddedilir ve bir kişinin yapacağı adımlar verilir                                                                                                |
+| bir Android telefon                       | bir kişinin yapacağı gibi telefonun Ayarlar'ında yüklenir. Onu aynı uygulamalar kabul eder                                                        |
+| bir iPhone                                | telefonun Ayarlar'ında bu Mac'in adını taşıyan bir profil olarak yüklenir ve orada ona güven açılır                                               |
+| Play Store'lu bir emulator                | reddedilir ve bir kişinin yapacağı adımlar verilir                                                                                                |
+
+Bir telefonda bu yaklaşık 20 saniye sürer ve ekranında görürsünüz. Parolasını isteyen ya da bu sırada bir uyarı gösteren bir telefon sizi bekler: siz yanıtlayınca aynı çağrı sürdürür. Kendi sertifikanıza ya da profilinize dokunulmaz.
 
 Debuggable bir Android build'i hiç CA istemez: HTTPS'ini `capture_network` `via: probe` ile okuyun.
 
 ### Bir telefona CA'yı elle koymak
+
+Buna yalnızca appdyno'nun yapamadığı yerde gerek duyarsınız; yanıt o zaman bunu söyler.
 
 Android'de: dosyayı telefona kopyalayın, sonra Settings, Security & privacy, More security & privacy, Encryption & credentials, Install a certificate, CA certificate, Install anyway. Trusted credentials, User onu geri alır.
 
@@ -201,7 +207,7 @@ Bir iPhone'da:
 2. Ayarlar, Genel, VPN ve Aygıt Yönetimi, profil, Yükle.
 3. Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları; orada ona tam güveni açın.
 
-Bu bir kez yapılır. Telefon CA'ya güvendiği sürece proxy'den geçen her uygulamanın HTTPS'i okunur. VPN ve Aygıt Yönetimi'nde Profili Sil onu geri alır.
+Bu 90 günde bir kez yapılır. Telefon CA'ya güvendiği sürece proxy'den geçen her uygulamanın HTTPS'i okunur. VPN ve Aygıt Yönetimi'nde Profili Sil onu geri alır.
 
 Bir uygulamanın açık bağlantıları ve yeniden ele aldığı bir TLS oturumu, bitene dek kuruldukları güveni korur.
 

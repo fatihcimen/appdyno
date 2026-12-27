@@ -81,7 +81,7 @@ It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all giv
 - Nothing of a project's own runs on this Mac: no `manage_app build_and_run`, no `prepare` command of a flow, no `cleanup` command.
 - No script of the caller's runs in a web view (`inspect_app` `web_eval`). Reading a page and clicking by a selector go on.
 - No expression and no condition of the caller's runs in an app (`debug_app` `evaluate`, and `break` with `when`). Its stacks, breakpoints and values go on.
-- No CA goes on a device (`set_device` `certificate`), and no saved passcode is used.
+- No CA goes on a device (`set_device` `certificate`), no iPhone is connected to the proxy by an agent, and no saved passcode is used.
 - An input on a power, emergency or erase control still asks, and is refused where nobody can be asked.
 
 `--proxy-address` stays allowed, as only the person who starts the server gives it. Leave it out where nobody points a device at the proxy by hand.
@@ -129,9 +129,9 @@ Two things are past what the server can hold back:
 | appdyno's proxy      | every app that keeps the system's proxy. HTTPS whole only where the app trusts its CA | the device's proxy, put back at the end                           |
 | trace on an iPhone   | one app's requests, in a build signed for development alone                           | nothing                                                           |
 
-What a capture keeps stays in a folder only your user can read, and is deleted when it stops. The proxy listens on this Mac's loopback, unless you give it another address.
+What a capture keeps stays in a folder only your user can read, and is deleted when it stops. The proxy listens on this Mac's loopback, unless you give it another address or connect an iPhone to it. It then takes that one phone's connections alone.
 
-**Whoever holds a CA's key can read what the apps that trust it send.** The CA of a capture is made for that capture, and its key is deleted with it. appdyno puts a CA on a simulator or an emulator only after a person says yes, and takes it back. On a phone, you do both.
+**Whoever holds a CA's key can read what the apps that trust it send.** The CA of a capture is made for that capture, and its key is deleted with it. An iPhone's is kept on this Mac for 90 days, with its key. appdyno puts a CA on a device only after a person says yes, and takes it back. One you put on a phone by hand is yours to take off.
 
 The rest is in [Security in detail](docs/reference/security-details.md#appdynos-network-proxy).
 

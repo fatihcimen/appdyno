@@ -653,7 +653,7 @@ Refused:
 
 - `UNSUPPORTED`: that way does not reach this app, as the probe a release build. The hint names one that does
 - `CHECK_FAILED`: `check` found no such request
-- `PERMISSION_REQUIRED`: `send`, for all but GET, HEAD and OPTIONS
+- `PERMISSION_REQUIRED`: `send`, for all but GET, HEAD and OPTIONS, and `start` with `via: proxy` on an iPhone, [ask the person](approvals.md)
 
 More: [Network debugging](../guides/network.md), [every action](network.md), [Which way to take](network-sources.md#which-way-to-take).
 

@@ -26,7 +26,7 @@ Requests show as they come, each within about a quarter of a second. A capture y
 
 ### An iPhone over Wi-Fi
 
-Choose **Connect iPhone**. A page shows a QR and four steps to do on the phone, with the server and the port to type there, and ticks each step as the phone does it. [The steps](network-sources.md#an-iphone-over-wi-fi) take a few minutes, once. The capture begins by itself, and the list comes as the first HTTPS request is read.
+Choose **Connect iPhone**. A page shows a QR and four steps to do on the phone, with the server and the port to type there, and ticks each step as the phone does it. [The steps](network-sources.md#an-iphone-over-wi-fi) take a few minutes, once. The capture begins by itself, and the list comes as the first HTTPS request is read. Your agent can also [connect the phone](network-sources.md#your-agent-does-it) for you, once you say yes, and undoes it at the end.
 
 While no capture runs, the phone has no network through this Mac. **Turn Off…** ends it, and says where to turn the phone's own proxy off. Tried on 27 December 2026 with an iPhone 13 Pro Max on iOS 27.2.1.
 

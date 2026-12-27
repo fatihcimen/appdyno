@@ -26,7 +26,7 @@ Her yolun neyi gördüğü ve ne istediği [Yakalama yolları](network-sources.t
 
 ### Wi-Fi üzerinden iPhone
 
-**iPhone'u Bağla**'yı seçin. Bir sayfa, bir QR ile telefonda yapılacak dört adımı, orada yazılacak sunucu ve kapıyla birlikte gösterir ve telefon yaptıkça her adımı işaretler. [Adımlar](network-sources.tr.md#wi-fi-üzerinden-bir-iphone) bir kez yapılır ve birkaç dakika sürer. Yakalama kendiliğinden başlar, ilk HTTPS isteği okununca liste gelir.
+**iPhone'u Bağla**'yı seçin. Bir sayfa, bir QR ile telefonda yapılacak dört adımı, orada yazılacak sunucu ve kapıyla birlikte gösterir ve telefon yaptıkça her adımı işaretler. [Adımlar](network-sources.tr.md#wi-fi-üzerinden-bir-iphone) bir kez yapılır ve birkaç dakika sürer. Yakalama kendiliğinden başlar, ilk HTTPS isteği okununca liste gelir. Onay verdiğinizde ajanınız da [telefonu sizin yerinize bağlayabilir](network-sources.tr.md#ajanınız-yapar) ve sonunda geri alır.
 
 Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. **Kapat…** onu bitirir ve telefonun kendi proxy'sinin nereden kapatılacağını söyler. 27 Aralık 2026'da, iOS 27.2.1 yüklü bir iPhone 13 Pro Max ile denendi.
 

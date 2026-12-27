@@ -653,7 +653,7 @@ Reddedilir:
 
 - `UNSUPPORTED`: o yol bu uygulamaya ulaşmıyor, probe'un bir release build'e ulaşmadığı gibi. İpucu ulaşanı söyler
 - `CHECK_FAILED`: `check` öyle bir istek bulamadı
-- `PERMISSION_REQUIRED`: GET, HEAD ve OPTIONS dışında `send`
+- `PERMISSION_REQUIRED`: GET, HEAD ve OPTIONS dışında `send` ve bir iPhone'da `via: proxy` ile `start` [kişiye sorar](approvals.tr.md)
 
 Ayrıntısı: [Ağ hatalarını ayıklamak](../guides/network.tr.md), [her işlem](network.tr.md), [Hangi yolu seçmeli](network-sources.tr.md#hangi-yolu-seçmeli).
 

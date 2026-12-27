@@ -37,6 +37,7 @@ Simulator'ın yardımcısı için yapılan istek, herkese açık bir dosyanın i
 | bir ağ yakalamasının proxy'si     | yakalama sürerken bu Mac'in loopback'i                           | bkz. [ağ proxy'si](#appdynonun-ağ-proxysi)                                                         |
 | komut satırının hata ayıklayıcısı | bir uygulamada hata ayıklanırken geçici bir klasördeki bir soket | yalnızca sizin kullanıcınız                                                                        |
 | Wi-Fi üzerinden iPhone kartı      | kart açıkken bu Mac'in tek bir adresi                            | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
+| ajanınızın bağladığı bir iPhone   | yakalama sürerken bu Mac'in tek bir adresi                       | bkz. [Wi-Fi üzerinden bir iPhone](#wi-fi-üzerinden-bir-iphone)                                     |
 
 Android ajanı shell kullanıcısı olarak çalışır. Pencerenin görüntüleyicisi token'ını standart girdisinden alır; böylece token süreç listesinde görünmez.
 
@@ -205,7 +206,7 @@ Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow
 
 - **Nerede dinler.** `127.0.0.1`'de, boş bir portta. Başka bir adreste yalnızca sunucuyu başlatan kişi `--proxy-address` verdiğinde, o zaman da yalnızca `--proxy-client`'taki tek cihaz için; ikincisi olmadan birincisi reddedilir. Parola istemez.
 - **Ne görür.** Sistemin proxy'sini kullanan her uygulamanın her isteğini. Düz HTTP'yi bütünüyle. HTTPS'i host'u, süresi ve boyutuyla, bütünüyle yalnızca uygulama yakalamanın CA'sına güveniyorsa.
-- **Yakalamanın CA'sı.** Tek bir yakalama için `/usr/bin/openssl` ile yapılır, adı `appdyno session <8 hex>`'tir, 7 gün geçerlidir. Anahtarı yakalamanın klasöründe, yalnızca sizin kullanıcınızın okuyabildiği biçimde durur ve onunla silinir. appdyno onu kendiliğinden hiçbir cihaza kurmaz: bkz. [Bir cihazda bir CA](#bir-cihazda-bir-ca).
+- **Yakalamanın CA'sı.** Tek bir yakalama için `/usr/bin/openssl` ile yapılır, adı `appdyno session <8 hex>`'tir, bir telefonda ise `appdyno – <Mac name>`; 7 gün geçerlidir. Anahtarı yakalamanın klasöründe, yalnızca sizin kullanıcınızın okuyabildiği biçimde durur ve onunla silinir. appdyno onu kendiliğinden hiçbir cihaza kurmaz: bkz. [Bir cihazda bir CA](#bir-cihazda-bir-ca).
 - **Ne tutar.** Her isteğin satırını. `bodies` ile başlıklarını, metin gövdelerini ve bir soketin mesajlarını da: bir gövdeyi 4 MB'ye, bir mesajı 64 kB'ye kadar, bir yakalamada en çok 140 MB. Hepsi `stop`'ta ve oturumun sonunda silinir.
 - **Nereye gönderir.** Yalnızca bir isteğin adlandırdığı host'a ya da bir kuralın adlandırdığına; o da `--allow-urls` onu adlandırmadıkça bu Mac'te ya da onun ağındadır. Her sunucunun sertifikası denetlenir. Bir sunucu bu Mac'in adresini görür.
 - **Loopback.** Bir telefonun kendi loopback'i için yaptığı istek reddedilir, çünkü Mac'te bu Mac'in kendi servislerine ulaşırdı. Bir emulator onlara kendiliğinden `10.0.2.2`'de ulaşır, bu yüzden onun isteği oraya gider.
@@ -213,7 +214,7 @@ Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow
 
 ### Bir telefon için tutulan CA
 
-Proxy'ye kendiniz yönelttiğiniz bir cihaz için tek bir CA tutulur, böylece ona bir kez güvenirsiniz: `appdyno device <8 hex>`, bir yıl geçerli, durum klasörünün `network-ca/` klasöründe.
+Bir iPhone ve proxy'ye kendiniz yönelttiğiniz bir cihaz için tek bir CA tutulur, böylece ona bir kez güvenirsiniz: `appdyno – <Mac name>`, 90 gün geçerli, durum klasörünün `network-ca/` klasöründe. Önceki bir sürümün yaptığı, `appdyno device <8 hex>`, adını ve bir yılını korur.
 
 Onun anahtarını okuyan, telefon ona güvendiği ve proxy'den geçtiği sürece o telefonun HTTPS'ini okuyabilir. Burada bitirmek için klasörü silin, telefonda bitirmek için Profili Sil'i kullanın.
 
@@ -222,6 +223,8 @@ Proxy sertifikayı `/appdyno-ca.crt`'de yalnızca o cihaza ve bu Mac'e verir, an
 ### Wi-Fi üzerinden bir iPhone
 
 Mac uygulamasının kartı tek bir adreste ve tek bir portta, yalnızca bir kişi onu açık tuttuğu sürece dinler. Onu hiçbir araç çağrısı açamaz.
+
+Bir ajan, siz o telefon ve o yakalama için onay verdikten sonra bir iPhone'u kart olmadan bağlayabilir. Sunucusu o zaman yakalama durana kadar bu Mac'in telefonun ağındaki adresinde, yalnızca o telefonun adresini dinler. Telefonu Ayarlar'da ayarlayamadığı yerde, kendi koduyla kart gibi dinler.
 
 - Tek bir iPhone'u kabul eder: kartın QR'ındaki kodu ilk getireni. Kod 128 rastgele bittir, bir kez ve 10 dakika geçerlidir.
 - Kod olmadan CA verilmez ve eşleşmiş telefonunki dışındaki her bağlantı yanıtsız kapatılır.
@@ -257,9 +260,9 @@ BrowserStack ve TestMu kendi telefonlarını, kendi adreslerinde HTTPS üzerinde
 
 ## Bir cihazda bir CA
 
-`set_device` `certificate` bir simulator'a ya da emulator'a bir CA koyar. O CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir ve değiştirebilir.
+`set_device` `certificate` bir cihaza bir CA koyar. O CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir ve değiştirebilir.
 
-- **Her seferinde sorulur.** Soru sertifikayı, onu vereni, SHA-256'sını ve geçerli olduğu günleri söyler. Hiçbir seçenek buna önceden izin vermez, `--locked` da onu reddeder.
+- **Her seferinde sorulur.** Soru sertifikayı, onu vereni, SHA-256'sını ve geçerli olduğu günleri söyler. Hiçbir seçenek buna önceden izin vermez, `--locked` da onu reddeder. Ajanınızın bağladığı bir iPhone'da yakalamanın sorusu onun sertifikasını da kapsar.
 - **Ne konur.** Tek bir CA sertifikası: [bir aracın okuduğu klasörlerden](#dosya-okumak-ve-yazmak), Mac uygulamasının seçtiğiniz birinin kopyasını tuttuğu durum klasöründeki `certificates/` içinden ya da çalışan yakalamanın kendisinden. Bir anahtar, birden çok sertifika ya da hiçbiri bir CA'nın olmayan sertifikalar tutan bir dosya reddedilir. Cihaz, çağrının adlandırdığı dosyayı değil, size sorulan sertifikayı yeniden yazılmış olarak alır.
-- **Nasıl geri alınır.** Yalnızca SHA-256'sıyla: `restore`'da, `none`'da, oturumun sonunda ya da bir sunucu öldükten sonra bir sonraki oturumun başında. Cihazın önceden güvendiği bir CA'ya asla dokunulmaz.
-- **Nereye konur.** Bir simulator'a ve imajında root olan bir emulator'a, bir `google_apis` imajında olduğu gibi. appdyno o root'u yalnızca bunun için kullanır. Bir telefona konmaz: yanıt orada bir kişinin ne yapacağını söyler.
+- **Nasıl geri alınır.** Yalnızca SHA-256'sıyla: `restore`'da, `none`'da, oturumun sonunda ya da bir sunucu öldükten sonra bir sonraki oturumun başında. Bir telefonda yakalamanın kendi CA'sı, yakalamanın `stop`'unda da kaldırılır. Cihazın önceden güvendiği bir CA'ya asla dokunulmaz.
+- **Nereye konur.** Bir simulator'a ve imajında root olan bir emulator'a, bir `google_apis` imajında olduğu gibi. appdyno o root'u yalnızca bunun için kullanır. Bir telefona, appdyno'nun sizin elleriniz gibi sürdüğü kendi Ayarlar'ında konur. Hiçbir parola yazmaz, istemez ve saklamaz. Her dokunuştan önce ekrana bakar ve kendisinin açmadığı bir uyarı orada duruyorsa durur. Root'u olmayan bir emulator'a konmaz: yanıt orada bir kişinin ne yapacağını söyler.

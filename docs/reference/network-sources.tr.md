@@ -55,7 +55,7 @@ Yalnızca sizinkini değil, cihazda sistemin proxy'sini kullanan her uygulamayı
 | `[host only: the app takes no certificate of the capture]`              | uygulama sertifikayı reddetti. İlk bağlantısı başarısız oldu, sonrakiler okunmadan geçer                   |
 | "the app ended the connection after its TLS handshake, with no request" | çoğunlukla uygulamanın kodunda sabitlenmiş bir sertifika. Yakalama sürerken o hosta HTTPS'i başarısız olur |
 
-Bir uygulamanın HTTPS'ini okumak için debug build'inin ağ güvenliği yapılandırmasında kullanıcı sertifikalarına güvenmesini sağlayın ve bir emulator'da `set_device certificate appdyno` çağırın. Debuggable bir build `via: probe` ile ikisini de istemez.
+Bir uygulamanın HTTPS'ini okumak için debug build'inin ağ güvenliği yapılandırmasında kullanıcı sertifikalarına güvenmesini sağlayın ve önce size soran `set_device certificate appdyno`'yu çağırın. Debuggable bir build `via: probe` ile ikisini de istemez.
 
 Uygulama zaten çalışıyorduysa onu `launch_app` `restart: true` ile yeniden başlatın, çünkü açık bağlantıları proxy'nin dışında kalır. Yalnızca hostu okunan bir host için kural onu ancak düşürebilir, geciktirebilir ya da başka yere gönderebilir.
 
@@ -77,18 +77,33 @@ Sunucu ölürse cihaz artık olmayan bir proxy'de kalır ve ağını kaybeder. O
 
 ### Wi-Fi üzerinden bir iPhone
 
-Mac uygulaması bir iPhone'un isteklerini aynı proxy'den, kurallarıyla birlikte alabilir. Telefonda kurulumu siz yaparsınız:
+Aynı proxy bir iPhone'un isteklerini de, kurallarıyla birlikte alır. Ajanınızdan telefonu bağlamasını isteyin ya da bunu Mac uygulamasındaki kartla kendiniz yapın.
 
-1. Hub'da telefonun Ağ panelini açın ve Wi-Fi üzerinden iPhone kartını açık duruma getirin.
-2. Telefonda: Wi-Fi, ⓘ, Proxy'yi Ayarla, Elle; kartın gösterdiği Sunucu ve Kapı değerlerini yazın.
+#### Ajanınız yapar
+
+Telefon, appdyno'nun sürdüğü ve bu Mac'le aynı Wi-Fi'da olan bir telefondur.
+
+1. `capture_network` `start` `via: proxy` size bu telefon için bir kez sorar. Onayınızdan sonra telefonun Ayarlar'ında Wi-Fi proxy'sini ayarlar.
+2. `set_device` `certificate` `appdyno` aynı onayla sertifikayı orada yükler ve ona güveni açar.
+
+İkisi yaklaşık bir dakika sürer. `stop`, `set_device` `restore` ve oturumun sonu proxy'yi bulunduğu hale getirir ve sertifikayı kaldırır. Sunucu ölürse bunu telefondaki bir sonraki oturum yapar.
+
+Telefon parolasını isterse onu telefonda siz yazarsınız. Bu sırada çıkan bir uyarıyı da siz yanıtlarsınız. Ajan orada durur ve siz yanıtlayınca sürdürür.
+
+Telefonun Ayarlar'ı appdyno'nun bildiği gibi değilse yanıtta sunucu, port, sertifika için bir adres ve adımlar bulunur. Ajanınız kendi olağan araçlarıyla sürdürür ya da siz sürdürürsünüz.
+
+#### Siz yaparsınız
+
+1. Mac uygulamasında telefonun Ağ penceresini açın ve Başlat'ın altındaki Wi-Fi üzerinden iPhone'u açık duruma getirin.
+2. Telefonda: Wi-Fi, ⓘ, Proxy'yi Ayarla, Elle. Kartın gösterdiği Sunucu ve Kapı değerlerini yazın ve Kaydet'e dokunun.
 3. Kartın QR'ını kamerayla okutun ve Safari'de indirmeye izin verin.
 4. Ayarlar, Genel, VPN ve Aygıt Yönetimi, profil, Yükle.
 5. Ayarlar, Genel, Hakkında, Sertifika Güven Ayarları; ona tam güveni açın.
-6. Panelde bir yakalama başlatın ya da ajanınızdan `via: proxy` ile isteyin.
+6. Pencerede bir yakalama başlatın ya da ajanınızdan `via: proxy` ile isteyin.
 
-QR bir kez, 10 dakika boyunca geçerlidir. Mac yalnızca eşleşen telefonun bağlantılarını kabul eder ve kartı kapattığınızda dinlemeyi bırakır. Telefonda geri almak için Proxy'yi Ayarla'yı Kapalı yapın ve profili silin.
+QR bir kez, 10 dakika boyunca geçerlidir. Mac yalnızca eşleşen telefonun bağlantılarını kabul eder ve kartı kapattığınızda dinlemeyi bırakır. Telefonda geri almak için Proxy'yi Ayarla'yı Kapalı yapın, Kaydet'e dokunun ve profili silin.
 
-Bir ajan kartı açamaz. Bu, telefonun yerine bir Mac ile denendi: henüz hiçbir iPhone QR'ı okutmadı.
+iOS 27.2.1'li bir iPhone 13 Pro Max iki yoldan da 27 ve 28 Aralık 2026'da baştan sona geçti.
 
 ## Bir Android uygulamasında probe
 
