@@ -146,6 +146,8 @@ export const androidScreen: PlatformScreen = {
 
   contrastAudits: ['contrast', 'imageContrast'],
   sizeUnit: 'dp',
+  // ViewConfiguration's 8 dp
+  touchSlop: (density = 160) => Math.ceil((8 * density) / 160),
 
   keyboardOpen: (tree) => tree.windows.some((w) => w.type === INPUT_METHOD_WINDOW),
 
