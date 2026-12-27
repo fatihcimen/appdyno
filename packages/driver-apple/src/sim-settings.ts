@@ -68,6 +68,7 @@ const NOT_IN_ITS_SETTINGS = {
   auto_lock: 'a simulator has no Auto-Lock: its screen does not lock by itself',
   assistive_touch:
     'a simulator has no AssistiveTouch: its Accessibility settings have no Touch page',
+  wifi_proxy: "a simulator has no Wi-Fi of its own: its apps go by this Mac's proxy",
 };
 /** The one language a locale alone is set with; none for no locale. */
 const languagesOf = (locale: string) => (locale ? [locale.replace('_', '-')] : undefined);
@@ -253,6 +254,7 @@ export class SimulatorSettings implements DeviceSettings {
       case 'web_inspector':
       case 'auto_lock':
       case 'assistive_touch':
+      case 'wifi_proxy':
         throw new DeviceError('UNSUPPORTED', NOT_IN_ITS_SETTINGS[name]);
       case 'orientation': {
         // the device's turn, written down and put back as Android's rotation lock is; the runner reads one lying flat as

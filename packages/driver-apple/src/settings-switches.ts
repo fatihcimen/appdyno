@@ -75,7 +75,7 @@ export function switchOf(toggle: Toggle, t: Tree): WireNode | undefined {
  * Where a switch takes a touch: an iPhone's Settings gives its row a switch the width of the row, whose middle takes
  * none, and the knob inside it a switch of its own.
  */
-const knobOf = (s: WireNode, t: Tree) =>
+export const knobOf = (s: WireNode, t: Tree) =>
   switches(t).find((k) => {
     // its knob stands a few points past its right edge
     const { x, y } = centre(k);

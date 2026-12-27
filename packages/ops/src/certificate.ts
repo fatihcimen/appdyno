@@ -2,14 +2,22 @@ import { randomBytes, X509Certificate } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CERTIFICATE, onLine, stateDir } from '@appdyno/core';
+import {
+  CERTIFICATE,
+  commonName,
+  onLine,
+  PasscodeWanted,
+  stateDir,
+  type DeviceCertificates,
+} from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { approveCertificate } from './approval.js';
 import { conditions, keep } from './conditions-kept.js';
 import { captures, proxyCa } from './network-capture.js';
 import { fileInside } from './network-rules.js';
-import { checkLocked, type Policy } from './policy.js';
+import { checkInSettings, checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
-import { restoreCondition, whenBack } from './conditions-change.js';
+import { INSTALLED, restoreCondition, whenBack } from './conditions-change.js';
 import { reply, ToolError } from './tool.js';
 
 /** A CA certificate as a person is asked about it: what it is, who issued it, until when, and its SHA-256. */
@@ -21,6 +29,8 @@ export type CaFile = {
   sha256: string;
   /** The certificate alone, as PEM: what goes on a device is what was asked about. */
   pem: string;
+  /** Its common name, where it has one: what a device's own Settings may list it by. */
+  name?: string | undefined;
 };
 
 /** A name the certificate gives itself, which anyone may write: on one line, and short enough that its SHA-256 stays in view. */
@@ -58,6 +68,7 @@ export function readCa(file: string): CaFile {
     valid: `${day(x.validFrom)} to ${day(x.validTo)}`,
     sha256: x.fingerprint256,
     pem: x.toString(),
+    name: commonName(x),
   };
 }
 
@@ -110,14 +121,18 @@ function captureCa(serial: string) {
   return { file, ...(typeof url === 'string' && { url }) };
 }
 
+/** The CA each session waits for a passcode to go on putting there, which a person said yes to already. */
+const agreed = new WeakMap<Session, string>();
+
 /** Puts the CA on the device, written down first so that a crash cannot lose it; asked of the person each time. */
 async function trust(policy: Policy, s: Session, value: string) {
   checkLocked(policy, 'set_device certificate');
   const serial = s.device.serial;
+  const certs = certificatesOf(s);
+  if (certs.inSettings) checkInSettings(policy, s.device.platform);
   const { file, url } =
     value === 'appdyno' ? captureCa(serial) : { file: fileInside(policy, value, keptCaDir()) };
   const ca = readCa(file);
-  const certs = certificatesOf(s);
   const cannot = await certs.cannot(file, url);
   if (cannot)
     throw new ToolError(
@@ -135,20 +150,41 @@ async function trust(policy: Policy, s: Session, value: string) {
   const about = `${ca.who} (SHA-256 ${ca.sha256})`;
   // the device first: one this tool put on may be gone since, as at a wipe, and goes on again once a person says so;
   // the person's own, or one put on before this tool came, is never written down, so never taken back
-  if (await certs.trusts(ca.sha256)) {
+  if (await certs.trusts(ca.sha256, ca.name)) {
     const t = `certificate: ${about} is trusted already${held ? `; ${whenBack(s)}` : ', and this tool will not take it back'}`;
     return reply(t, { done: t, value: ca.sha256 });
   }
-  await approveCertificate(policy, s, ca);
-  let said: string | undefined;
+  // a call that stopped at the passcode was said yes to, and this one goes on from there
+  const again = held !== undefined && agreed.get(s) === ca.sha256;
+  agreed.delete(s);
+  if (!again) await approveCertificate(policy, s, ca);
+  const said = await putOn(s, certs, ca, { file, url });
+  s.acted();
+  // the probe's own capture reads its app with none: this one is for what goes beside it, as a web view's requests
+  const byProbe = value === 'appdyno' && captures.read(serial)?.via === 'probe';
+  const t = [`certificate: ${about} is trusted`, said, !byProbe && PROBE_INSTEAD, whenBack(s)]
+    .filter(Boolean)
+    .join('; ');
+  return reply(t, { done: t, value: ca.sha256, changed: { [CERTIFICATE]: ca.sha256 } });
+}
+
+/** The CA written down, put on and read back: what the answer should add. One that did not go on whole comes off. */
+async function putOn(
+  s: Session,
+  certs: DeviceCertificates,
+  ca: CaFile,
+  from: { file: string; url?: string },
+) {
   try {
-    said = await s.conditions.run(async () => {
+    const said = await s.conditions.run(async () => {
+      const was = (await certs.installed?.(ca.sha256)) ? INSTALLED : 'none';
       await keep(s, (now = {}) => ({
         ...now,
         // one written down before stays as it is: the device had none of it, and who answers for it is the same
         [CERTIFICATE]: now[CERTIFICATE] ?? {
-          was: 'none',
+          was,
           now: `${ca.sha256} ${ca.who}`,
+          ...(ca.name && { ca: ca.name }),
           owner: s.owner,
         },
       }));
@@ -160,21 +196,32 @@ async function trust(policy: Policy, s: Session, value: string) {
         rmSync(dir, { recursive: true, force: true });
       }
     });
-    if (!(await certs.trusts(ca.sha256)))
-      throw new ToolError(`the device does not trust ${about} after it was added`, 'INTERNAL');
+    if (!(await certs.trusts(ca.sha256, ca.name)))
+      throw new ToolError(
+        `the device does not trust ${ca.who} (SHA-256 ${ca.sha256}) after it was added`,
+        'INTERNAL',
+      );
+    return said;
   } catch (e) {
+    if (certs.inSettings) s.acted();
+    // half on the device, and a person's to go on with: it stays written down, and so comes off at the end whatever comes
+    if (e instanceof PasscodeWanted) {
+      agreed.set(s, ca.sha256);
+      s.personNeeded?.('a passcode');
+      throw e;
+    }
     // whatever of it went on comes off, and nothing stays written down that the answer did not say
     await restoreCondition(s, CERTIFICATE).catch(() => undefined);
+    // another page than the one this tool knows: the caller has eyes and hands of its own there
+    if (certs.steps && e instanceof DeviceError && e.code === 'UNSUPPORTED' && !e.hint)
+      throw new ToolError(e.message, e.code, byOwnHands(certs.steps(from.file, from.url)));
     throw e;
   }
-  s.acted();
-  // the probe's own capture reads its app with none: this one is for what goes beside it, as a web view's requests
-  const byProbe = value === 'appdyno' && captures.read(serial)?.via === 'probe';
-  const t = [`certificate: ${about} is trusted`, said, !byProbe && PROBE_INSTEAD, whenBack(s)]
-    .filter(Boolean)
-    .join('; ');
-  return reply(t, { done: t, value: ca.sha256, changed: { [CERTIFICATE]: ca.sha256 } });
 }
+
+/** What an agent does where this tool lost its way in the device's Settings. */
+export const byOwnHands = (steps: string) =>
+  `take these steps on the device with your own tools, or ask_person shows a person them: ${steps}`;
 
 /**
  * set_device certificate: `value` a CA's file in this server's folder, `appdyno` for the capture's own, `none` to take
@@ -184,6 +231,7 @@ export async function certificateOp(policy: Policy, s: Session, value: string | 
   const held = heldCa(s.device.serial);
   if (value === 'none') {
     if (held) await restoreCondition(s, CERTIFICATE);
+    agreed.delete(s);
     const t = held
       ? heldCa(s.device.serial)
         ? `certificate: ${held.who} is still trusted: another process holds it, or the device kept it`
@@ -196,9 +244,11 @@ export async function certificateOp(policy: Policy, s: Session, value: string | 
     const t = 'certificate: none put on this device by appdyno';
     return reply(t, { done: t, value: 'none' });
   }
-  const trusted = await certificatesOf(s)
-    .trusts(held.sha256)
-    .catch(() => undefined);
+  const certs = certificatesOf(s);
+  // its trust is read in Settings on such a device, which a look does not open
+  const trusted = certs.inSettings
+    ? undefined
+    : await certs.trusts(held.sha256).catch(() => undefined);
   const t = `certificate: ${held.who} (SHA-256 ${held.sha256})${trusted === false ? ', which the device no longer trusts' : ''}; ${whenBack(s)}`;
   return reply(t, { done: t, value: held.sha256 });
 }

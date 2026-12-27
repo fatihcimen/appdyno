@@ -313,7 +313,7 @@ describe('the table of words', () => {
     const source = (path: string) => readFileSync(join(import.meta.dirname, '../..', path), 'utf8');
     const quoted = (text: string, pattern: RegExp) =>
       must(pattern.exec(text)?.[1], String(pattern));
-    const phone = source('driver-apple/src/phone-manage.ts');
+    const phone = source('driver-apple/src/phone-certificates.ts');
     const android = source('driver-android/src/certificate.ts');
     const profiles = quoted(phone, /const PROFILES = '([^']+)'/);
     // by the proxy's address, then by a file

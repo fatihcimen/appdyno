@@ -418,6 +418,9 @@ export class FakeSettings implements SettingsHands {
     hit?.then();
     return Promise.resolve();
   }
+  type(): Promise<void> {
+    throw new Error('no field here is typed into');
+  }
   drag(path: Path) {
     const from = path[0];
     const to = path.at(-1);

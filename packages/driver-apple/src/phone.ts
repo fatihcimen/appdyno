@@ -43,7 +43,7 @@ import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 import { Devicectl } from './devicectl.js';
-import { handsOf, type SettingsHands } from './settings-app.js';
+import { handsOf, leavingAfter, type SettingsHands } from './settings-app.js';
 import { LOCK_GOES_MS, LOCK_OPENED, LOCK_PRESSES, onLock, SETTINGS } from './phone-lock.js';
 
 /** The runner built for phones (unsigned; signed for the profile at first use): built once when missing. */
@@ -367,13 +367,15 @@ export class IosPhoneDevice extends IosDevice {
       const was = this.targetApp;
       // a lock screen no passcode guards goes before Settings is opened, whose link it would cover
       await this.tree();
+      const h = handsOf(this, () => this.ctl.pid(SETTINGS));
+      const back = () =>
+        was && was !== SETTINGS ? this.launch(was) : this.key('home', { settle: false });
       try {
-        const h = handsOf(this, () => this.ctl.pid(SETTINGS));
-        return await run({ ...h, link: (url) => this.settingsLink(url) });
+        return await leavingAfter(
+          () => run({ ...h, link: (url) => this.settingsLink(url) }),
+          () => back().catch(() => undefined),
+        );
       } finally {
-        await (
-          was && was !== SETTINGS ? this.launch(was) : this.key('home', { settle: false })
-        ).catch(() => undefined);
         // and where that launch failed, as on a lock screen, the next walk still comes back to it
         this.targetApp = was;
       }

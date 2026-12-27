@@ -88,7 +88,8 @@ export function colorFilterOf(value: string): ColorFilter {
  * shell's right to mock a location and the location switch, which a fixed place turns on. On an iPhone, an app's
  * process `manage_app suspend` stopped, which goes on again. On iOS, the keyboards, as a language added
  * brings its own and its removal leaves it: those read before a whole device's language is set, each by its identifier,
- * and those added since taken off.
+ * and those added since taken off. And an iPhone's proxy on one Wi-Fi network, which a capture by appdyno's proxy sets in
+ * its Settings: `app` is that network.
  */
 export const HELD = [
   'screen_lock',
@@ -102,6 +103,7 @@ export const HELD = [
   'location_switch',
   'suspended',
   'keyboards',
+  'wifi_proxy',
 ] as const;
 
 export type SettingName = (typeof SETTINGS)[number] | (typeof HELD)[number];
@@ -179,6 +181,11 @@ export type DeviceSettings = {
    * loses it: what that did, in words for the answer; none where nothing was lost.
    */
   proxyAgain?(proxy: string): Promise<string | undefined>;
+  /**
+   * The Wi-Fi network the device is on, where its proxy is that network's own and is set in the device's Settings app, as
+   * an iPhone's is: `wifi_proxy` of that network sets it. Read there, so never by a look.
+   */
+  wifi?(): Promise<WifiNow>;
   /** What was set is on the device's disk, where a kill would lose what it took last. */
   persist?(): Promise<void>;
   /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */
@@ -186,6 +193,9 @@ export type DeviceSettings = {
   /** What this tool changed, written on the device itself: none where it has no place of this tool's to keep it. */
   readonly record?: DeviceRecord;
 };
+
+/** A device's Wi-Fi network: its name, the device's own address and mask there, and its proxy, `off` or `host:port`. */
+export type WifiNow = { network: string; address: string; mask: string; proxy: string };
 
 /**
  * The conditions this tool changed and has yet to put back, kept on the device beside this Mac's own record, an entry a
@@ -212,17 +222,38 @@ export type CallAct = 'ring' | 'accept' | 'end';
  */
 export const CERTIFICATE = 'certificate';
 
+/**
+ * The device asks for its own passcode on the way, which a person types on the device and no tool does: what was done
+ * stays as it is, and the same call again goes on from there.
+ */
+export class PasscodeWanted extends DeviceError {
+  constructor(serial: string, what: string) {
+    super(
+      'PERMISSION_REQUIRED',
+      `${serial} asks for its passcode ${what}: a person types it on the device`,
+      'ask the person to type it on the device, and never for the passcode itself; then the same call again goes on from there',
+    );
+  }
+}
+
 export type DeviceCertificates = {
+  /** Whether a CA goes on, and its trust is read, in the device's Settings app, as a person's hands would do it. */
+  readonly inSettings?: boolean;
+  /** What a hand does in the device's Settings to put it there, and to take it back: a person's, or a caller's tools. */
+  steps?(file: string, url?: string): string;
   /**
    * Why appdyno cannot put the CA in `file` on this device, with what a person does instead; none: it can. `url`: where
    * appdyno's proxy gives that CA to a device a person points at it, which opens it there.
    */
   cannot(file: string, url?: string): Promise<string | undefined>;
-  trusts(sha256: string): Promise<boolean>;
+  /** Whether it is on the device, trusted or not, where a device keeps the two apart, as an iPhone does. */
+  installed?(sha256: string): Promise<boolean>;
+  /** `name`: the CA's common name, where a device lists its CAs by that alone, and tells the SHA-256 of one it opens. */
+  trusts(sha256: string, name?: string): Promise<boolean>;
   /** Trusts the one certificate in `file`, a PEM, whose SHA-256 is `sha256`; what the answer should add. */
   add(file: string, sha256: string): Promise<string | undefined>;
-  /** Takes back that one and no other. */
-  remove(sha256: string): Promise<void>;
+  /** Takes back that one and no other; `trustAlone`: one that was installed before stays, trusted no more. */
+  remove(sha256: string, name?: string, trustAlone?: boolean): Promise<void>;
 };
 
 /**

@@ -11,6 +11,8 @@ const Change = z.object({
   now: z.string().optional(),
   /** What the device read once it was set: one that reads otherwise later was changed since by another hand. */
   set: z.string().optional(),
+  /** A CA's common name, which a device's Settings may list it by. */
+  ca: z.string().optional(),
   /** When it was written down, in ms: entries read from a device go back newest first, as this Mac's do. */
   at: z.number().optional(),
 });

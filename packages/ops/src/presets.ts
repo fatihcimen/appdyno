@@ -9,7 +9,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
-import { checkApp, checkSettings, noApp, noSettings, type Policy } from './policy.js';
+import { checkApp, checkInSettings, noApp, type Policy } from './policy.js';
 import { askLanguage } from './power.js';
 import type { Session } from './session.js';
 import { asSet, readCondition, setCondition, whenBack, wordOf } from './conditions-change.js';
@@ -59,10 +59,7 @@ export async function conditionApp(
   if (pkg) checkApp(policy, pkg);
   else if (own) throw noApp();
   // read and set in the device's Settings app, which the app is left for
-  if (s.device.settings.inSettingsApp?.(name, pkg)) {
-    if (!policy.allowHome) throw noSettings();
-    checkSettings(policy, s.device.platform);
-  }
+  if (s.device.settings.inSettingsApp?.(name, pkg)) checkInSettings(policy, s.device.platform);
   if (name === 'locale' && value) await askLanguage(policy, s, value, pkg);
   return pkg;
 }

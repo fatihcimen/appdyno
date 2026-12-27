@@ -1,4 +1,10 @@
-import { sleep, type ActOptions, type SettingName, type SettingsPage } from '@appdyno/core';
+import {
+  PasscodeWanted,
+  sleep,
+  type ActOptions,
+  type SettingName,
+  type SettingsPage,
+} from '@appdyno/core';
 import {
   DeviceError,
   NODE_FLAGS,
@@ -29,15 +35,34 @@ export type SettingsHands = {
    * `maybe`: one that may not restart it, back once Settings' process has stood that long.
    */
   restarting(at: Point, maybe?: boolean): Promise<void>;
+  /** Text that takes the place of what the field at a point holds. */
+  type(at: Point, text: string): Promise<void>;
   /** Settings at a page under a section, by a link of its own, where the device takes one: an iPhone does. */
   link?(url: string): Promise<void>;
 };
+
+/** `run` with the phone's Settings app driven by the runner, as a person's hands drive it. */
+export type InSettings = <T>(run: (h: SettingsHands) => Promise<T>) => Promise<T>;
+
+/** `run`, and Settings left after it, whatever it ended in: but the page that asks a person for the passcode stays. */
+export async function leavingAfter<T>(run: () => Promise<T>, leave: () => Promise<unknown>) {
+  let asks = false;
+  try {
+    return await run();
+  } catch (e) {
+    asks = e instanceof PasscodeWanted;
+    throw e;
+  } finally {
+    if (!asks) await leave();
+  }
+}
 
 /** What the hands take of an iOS device driven by its runner. */
 export type Driven = {
   openSettings(to: { page: SettingsPage }): Promise<unknown>;
   tree(): Promise<Tree>;
   act(action: ActParams, opts?: ActOptions): Promise<unknown>;
+  typeText(text: string, opts: { at: Point; replace: true } & ActOptions): Promise<unknown>;
 };
 
 /** How long a restart is waited for, from the answer Settings asked for until the phone answers reads again. */
@@ -77,6 +102,9 @@ export function handsOf(d: Driven, settingsPid: () => Promise<number>): Settings
     },
     drag: async (path) => {
       await d.act({ kind: 'gesture', pointers: [path] }, SETTLED);
+    },
+    type: async (at, text) => {
+      await d.typeText(text, { at, replace: true, ...SETTLED });
     },
     restarting: async (at, maybe = false) => {
       const before = await settingsPid().catch(() => 0);

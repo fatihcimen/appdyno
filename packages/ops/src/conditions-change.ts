@@ -250,6 +250,9 @@ export async function typingAsIs(s: Session) {
   return said;
 }
 
+/** What a CA is written down as where the device had it, not trusted; `none` where it had none of it. */
+export const INSTALLED = 'installed, not trusted';
+
 /** What is written down beside the conditions a device reads: a fixed location, and the CA this tool put on it. */
 type Kept = SettingName | typeof LOCATION | typeof CERTIFICATE;
 
@@ -257,7 +260,12 @@ type Kept = SettingName | typeof LOCATION | typeof CERTIFICATE;
 export async function putBack(
   s: Session,
   name: Kept,
-  c: { was: string; app?: string | undefined; now?: string | undefined },
+  c: {
+    was: string;
+    app?: string | undefined;
+    now?: string | undefined;
+    ca?: string | undefined;
+  },
 ) {
   if (name === LOCATION) {
     stopRoute(s);
@@ -270,8 +278,9 @@ export async function putBack(
     const sha256 = c.now?.split(' ')[0] ?? '';
     const certs = s.device.settings.certificates;
     if (certs && sha256) {
-      await certs.remove(sha256);
-      if (await certs.trusts(sha256)) return `trusted (SHA-256 ${sha256})`;
+      // one that was on the device before, as a person installed it, stays, trusted no more
+      await certs.remove(sha256, c.ca, c.was === INSTALLED);
+      if (await certs.trusts(sha256, c.ca)) return `trusted (SHA-256 ${sha256})`;
     }
     await forget(s, name);
     return undefined;

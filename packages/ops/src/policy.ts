@@ -197,6 +197,12 @@ export function checkSettings(policy: Policy, platform: Platform) {
     );
 }
 
+/** Under either, nothing drives the device's Settings app, as a condition or a CA that only a hand there sets would. */
+export function checkInSettings(policy: Policy, platform: Platform) {
+  if (!policy.allowHome) throw noSettings();
+  checkSettings(policy, platform);
+}
+
 export function checkUrl(policy: Policy, url: string, platform: Platform): string {
   const u = url.trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u))

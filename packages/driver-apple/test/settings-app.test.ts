@@ -266,6 +266,7 @@ describe("a runner's hands through a restart", () => {
   const driven = (trees: (() => Tree)[], pids: number[]) => {
     const acts: unknown[] = [];
     const d: Driven = {
+      typeText: () => Promise.resolve(),
       openSettings: () => Promise.resolve(),
       tree: () => Promise.resolve().then(() => (trees.shift() ?? (() => tree))()),
       act: (a) => Promise.resolve(void acts.push(a)),
@@ -285,6 +286,7 @@ describe("a runner's hands through a restart", () => {
       const fails = [new Error('simctl spawn: could not reach a helper'), new Error('again')];
       let opened = 0;
       const d: Driven = {
+        typeText: () => Promise.resolve(),
         openSettings: () => {
           const e = fails.shift();
           if (e) return Promise.reject(e);

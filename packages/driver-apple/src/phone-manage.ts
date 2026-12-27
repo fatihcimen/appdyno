@@ -7,12 +7,13 @@ import type {
   BuildRequest,
   AppEntry,
   LaunchOptions,
-  DeviceCertificates,
   DeviceSettings,
   SettingName,
+  WifiNow,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { buildScheme } from './build.js';
+import { PhoneCertificates } from './phone-certificates.js';
 import { PhoneConditions } from './phone-conditions.js';
 import type { PhoneStreamModule } from './phone-stream-port.js';
 import type { Devicectl } from './devicectl.js';
@@ -21,9 +22,10 @@ import { PhoneData } from './phone-data.js';
 import { groupApps, isGroup } from './phone-group.js';
 import { awaitAppExit, signalApp, suspendApp, suspendedApp } from './phone-process.js';
 import { setVoiceOver, voiceOver } from './phone-voiceover.js';
-import { IN_SETTINGS_APP, type SettingsHands } from './settings-app.js';
+import { IN_SETTINGS_APP, type InSettings, type SettingsHands } from './settings-app.js';
 import { lockTimes, readInSettings, setInSettings } from './settings-switches.js';
 import { keepKeyboards, readKeyboards, readWhole, setWhole } from './settings-language.js';
+import { PhoneWifi } from './settings-wifi.js';
 import { assertBundle } from './simctl.js';
 import {
   DATA_FOLDERS,
@@ -267,21 +269,6 @@ const noSwitch = (name: SettingName) =>
     REFUSED[name] ?? `an iPhone or iPad has no ${name} switch this tool can reach`,
   );
 
-/** Where the profile a CA becomes on an iPhone is installed, and taken back by Remove Profile. */
-const PROFILES = 'Settings, General, VPN & Device Management';
-
-/**
- * What a person does on an iPhone for a CA, which appdyno can neither put there nor read: by the URL appdyno's proxy
- * gives the CA it keeps for the phone at, once, or by a file sent to it. Named as Apple's page names them; VPN ve Aygıt Yönetimi and Sertifika Güven Ayarları, their Turkish, were read on iOS 27.2.
- */
-const byHand = (file: string, url?: string) =>
-  url
-    ? `an iPhone trusts a CA only by a person's hands, and once for this phone, as appdyno keeps this CA for it: open ${url} in Safari on it, on this Mac's network, and allow the download; install the profile in ${PROFILES}, then turn it on in Settings, General, About, Certificate Trust Settings, under Enable full trust for root certificates. While it is trusted, appdyno's proxy reads the HTTPS of every app on the phone that goes through it, not only the app under test's. Remove Profile in ${PROFILES} takes it back`
-    : `an iPhone trusts a CA only by a person's hands: open ${file} on it (AirDrop it from this Mac, or mail it), install the profile in ${PROFILES}, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile in ${PROFILES} takes it back`;
-
-/** `run` with the phone's Settings app driven by the runner, as a person's hands drive it. */
-export type InSettings = <T>(run: (h: SettingsHands) => Promise<T>) => Promise<T>;
-
 /** What an answer adds of a change made in the phone's Settings app. */
 const IN_SETTINGS_SAID = "set in the phone's Settings app by the runner, as a person sets it";
 const WHOLE_SAID =
@@ -295,12 +282,10 @@ const WHOLE_SAID =
 export class PhoneSettings implements DeviceSettings {
   private readonly conditions: PhoneConditions;
 
-  readonly certificates: DeviceCertificates = {
-    cannot: (file, url) => Promise.resolve(byHand(file, url)),
-    trusts: () => Promise.reject(new DeviceError('UNSUPPORTED', byHand('the certificate'))),
-    add: (file) => Promise.reject(new DeviceError('UNSUPPORTED', byHand(file))),
-    remove: () => Promise.reject(new DeviceError('UNSUPPORTED', byHand('the certificate'))),
-  };
+  readonly certificates: PhoneCertificates;
+  /** The Wi-Fi network the phone is on and its proxy, where a runner can read them in Settings. */
+  readonly wifi?: () => Promise<WifiNow>;
+  private readonly wifiProxy: PhoneWifi | undefined;
 
   constructor(
     private readonly ctl: Devicectl,
@@ -308,13 +293,20 @@ export class PhoneSettings implements DeviceSettings {
     private readonly inSettings?: InSettings,
   ) {
     this.conditions = new PhoneConditions(ctl.udid, load);
+    this.certificates = new PhoneCertificates(ctl.udid, load, inSettings);
+    this.wifiProxy = inSettings && new PhoneWifi(inSettings);
+    const wifi = this.wifiProxy;
+    if (wifi) this.wifi = () => wifi.now();
   }
 
   /** Whether reading or setting `name` drives the phone's Settings app, which a look must not do. */
   inSettingsApp(name: SettingName, app?: string) {
     return (
       !!this.inSettings &&
-      (IN_SETTINGS_APP.has(name) || name === 'keyboards' || (name === 'locale' && app === ''))
+      (IN_SETTINGS_APP.has(name) ||
+        name === 'keyboards' ||
+        name === 'wifi_proxy' ||
+        (name === 'locale' && app === ''))
     );
   }
 
@@ -354,6 +346,7 @@ export class PhoneSettings implements DeviceSettings {
     if (name === 'locale') return appLanguage(this.ctl.udid, this.appOf(app));
     if (IN_SETTINGS_APP.has(name)) return this.settingsApp(name, (h) => readInSettings(h, name));
     if (name === 'keyboards') return this.settingsApp(name, readKeyboards);
+    if (name === 'wifi_proxy' && this.wifiProxy) return this.wifiProxy.get(app);
     if (name === 'network' || name === 'thermal') return this.conditions.get(name);
     if (name === 'suspended') return suspendedApp(this.ctl, this.appOf(app, name));
     if (name === 'voiceover') return voiceOver(this.ctl);
@@ -397,6 +390,7 @@ export class PhoneSettings implements DeviceSettings {
       await this.settingsApp(name, (h) => keepKeyboards(h, value));
       return;
     }
+    if (name === 'wifi_proxy' && this.wifiProxy) return this.wifiProxy.set(value, app);
     if (name === 'locale') {
       const bundle = this.appOf(app);
       return holdAppLanguage(this.ctl.udid, bundle, value, async () => {
