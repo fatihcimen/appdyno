@@ -8,8 +8,8 @@ private let high = 24.0, side = 10.0, gap = 5.0, between = 6.0
 /// The buttons, first to last: each by its deed's name, with the short word it goes by here.
 private let offered = [
   (name: "networkRepeat", words: "Repeat", symbol: "arrow.clockwise"),
-  (name: "networkMockFrom", words: "Mock", symbol: "arrow.triangle.turn.up.right.diamond"),
-  (name: "networkPin", words: "Keep", symbol: "bookmark")
+  (name: "networkMockFrom", words: "Mock…", symbol: "arrow.triangle.turn.up.right.diamond"),
+  (name: "networkPin", words: "Pin", symbol: "pin")
 ]
 
 /// How a button of the row is drawn: its mark, its words where it has room for them, and what stands at its end.
@@ -132,20 +132,20 @@ final class DeedRow: NSView {
     }
   }
 
-  /// The request is kept: its button says so, and what a press does now is under the pointer.
+  /// The request is pinned: its button says so, and what a press does now is under the pointer.
   var isKept = false {
     didSet {
       if isKept == oldValue { return }
       for button in buttons where button.identifier?.rawValue == "networkPin" {
-        button.symbol = isKept ? "bookmark.fill" : "bookmark"
-        button.title = isKept ? MVWordFor("Kept", "request") : MVWord("Keep")
+        button.symbol = isKept ? "pin.fill" : "pin"
+        button.title = isKept ? MVWordFor("Pinned", "request") : MVWord("Pin")
       }
       take()
     }
   }
 
   func title(_ name: String) -> String {
-    isKept && name == "networkPin" ? MVWord("Stop Keeping") : MVNetworkDeedTitle(name, false)
+    isKept && name == "networkPin" ? MVWord("Unpin") : MVNetworkDeedTitle(name, false)
   }
 
   func take() {

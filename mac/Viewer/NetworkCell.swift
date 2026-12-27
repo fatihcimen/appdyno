@@ -9,7 +9,7 @@ private let queryLeast = 24.0
 /// A chip: how high, how round, what it has at each side of its words, and how much of its hue its ground is.
 private let chipHigh = 16.0, chipRound = 4.0, chipSide = 5.0, chipAlpha = 0.1
 
-/// The mark of a request kept: how large, and what it takes at the end of its path.
+/// The mark of a request pinned: how large, and what it takes at the end of its path.
 private let keptMark = 10.0, keptWide = 18.0
 
 /// What a column's words begin in from its edge, as the name over them does.
@@ -195,7 +195,7 @@ private let takenWide = 3.0
   /// The mark at the cell's end, and what it takes there.
   private final func drawKept(_ over: NSColor?) -> CGFloat {
     let scale = MVPaneTextScale(), wide = keptWide * scale
-    if let mark = MVSymbol("bookmark.fill", over ?? MVInkColor(), keptMark * scale, .medium) {
+    if let mark = MVSymbol("pin.fill", over ?? MVInkColor(), keptMark * scale, .medium) {
       drawMark(mark, middle: bounds.width - wide / 2)
     }
     return wide

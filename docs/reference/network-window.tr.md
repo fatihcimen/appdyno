@@ -2,7 +2,7 @@
 
 [English](network-window.md)
 
-Öndeki uygulamanın isteklerini izleyin, birini bütünüyle açın, bir tıklamayla yineleyin ya da kurala çevirin.
+Öndeki uygulamanın isteklerini izleyin, birini bütünüyle açın, bir tıklamayla yeniden gönderin ya da kurala çevirin.
 
 Kısa rehber [Ağ hatalarını ayıklamak](../guides/network.tr.md) sayfasıdır. Bu sayfada pencerenin her parçası var.
 
@@ -32,14 +32,14 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz; işiniz bitince telefon
 
 ## Bir isteği bulmak
 
-- Listenin üstünde **Tümü** ve **Başarısız** durur; varsa **Sahte yanıt**, **Duraklatıldı** ve **Saklanan** da. ⌘ ile tıklamak birini ötekine ekler.
+- Listenin üstünde **Tümü** ve **Başarısız** durur; varsa **Sahte yanıt**, **Duraklatıldı** ve **Sabitlenen** de. ⌘ ile tıklamak birini ötekine ekler.
 - **Yöntem**, **Durum**, **Tür** ve **Host** listeyi içindekilere göre daraltır.
 - Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `failed` ve `#12` de çalışır.
 - **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, başarısızlarını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
 - **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Zamanlayıcıyla** uygulamanın kendiliğinden tekrar tekrar sorduklarını, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.
 - Bir satırın menüsündeki **Bu Host'u Gizle**, kalabalık eden bir host'u listeden çıkarır.
 
-Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sakla** (Boşluk) bir isteği bu 200'ün ve **Listeyi Temizle**'nin ötesinde listede tutar.
+Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sabitle** (Boşluk) bir isteği bu 200'ün ve **Listeyi Temizle**'nin ötesinde listede tutar.
 
 **Zaman Çizelgesi** sütunu her isteği sürdüğü kadar uzun çizer. **Başlangıç**'a göre sıralıyken aynı anda çalışanlar bir çizgiyle birleşir.
 
@@ -74,17 +74,17 @@ Her satır adres, durum, sorgu, başlık ve gövde için **Eklendi**, **Kaldır�
 
 ## Yeniden göndermek ya da yenisini yazmak
 
-- **Yinele** (⌘↩) isteği olduğu gibi yeniden gönderir ve ilkinin yanında **Farklar**'da açılır.
-- **Düzenle ve Yinele** (⌥⌘↩) önce değiştirmenizi sağlar.
-- **Yeni İstek** (⌥⌘C) baştan bir istek yazar. Yalnızca uygulamanın bu yakalamada aradığı bir adrese gider.
+- **Yeniden Gönder** (⌘↩) isteği olduğu gibi yeniden gönderir ve ilkinin yanında **Farklar**'da açılır.
+- **Düzenle ve Yeniden Gönder…** (⌥⌘↩) önce değiştirmenizi sağlar.
+- **Yeni İstek…** (⌥⌘C) baştan bir istek yazar. Yalnızca uygulamanın bu yakalamada aradığı bir adrese gider.
 
-Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yinelenmez: yarısı giderdi. `•••` hiçbir zaman gönderilmez: gizli bir değeri düzenlemek için düzenleyicide **Gerçek Değerleri Göster**'i açın.
+Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yeniden gönderilmez: yarısı giderdi. `•••` hiçbir zaman gönderilmez: gizli bir değeri düzenlemek için düzenleyicide **Gerçek Değerleri Göster**'i açın.
 
 Üçü de uygulamadan değil, Mac'inizden gönderilir. Yeni bir istek uygulamanın oturumu ve çerezleri olmadan gider. GET, HEAD ya da OPTIONS dışındaki bir yöntem önce sorar.
 
 ## Kurallar: sahtele, değiştir, başarısız kıl
 
-**Bu Yanıtı Sahtele** (⇧⌘M), isteğin ve yanıtının değerleriyle dolu bir kural açar. İstediğinizi değiştirip **Kaydet**'e (⌘↩) basın.
+**Bu Yanıtı Sahtele…** (⇧⌘M), isteğin ve yanıtının değerleriyle dolu bir kural açar. İstediğinizi değiştirip **Kaydet**'e (⌘↩) basın.
 
 **Kurallar** (⌥⌘L) her kuralı anahtarı ve kaç istek aldığıyla listeler. İlk uyan kullanılır. Kuralda **İstek şöyleyse** hangi istekleri alacağını, **O zaman** ne olacağını söyler:
 
@@ -125,17 +125,17 @@ cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **Diğer**'in
 
 Ağ penceresi öndeyken çalışırlar.
 
-| işlem                                        | tuşlar       |
-| -------------------------------------------- | ------------ |
-| Yinele, Düzenle ve Yinele, Bu Yanıtı Sahtele | ⌘↩, ⌥⌘↩, ⇧⌘M |
-| Yeni İstek                                   | ⌥⌘C          |
-| Öncekiyle Karşılaştır ya da seçili ikisi     | ⇧⌘D          |
-| Pencerede Aç                                 | ⌥⌘O          |
-| adresleri kopyala, cURL Olarak Kopyala       | ⌘C, ⌥⇧⌘C     |
-| Gövdede Bul, Sonrakini Bul, Öncekini Bul     | ⇧⌘F, ⌘G, ⇧⌘G |
-| kartın sonraki, önceki sekmesi               | ⇧⌘], ⇧⌘[     |
-| Sakla, HAR Olarak Kaydet…                    | Boşluk, ⇧⌘S  |
-| Listeyi Temizle, Kuralları Göster            | ⌘K, ⌥⌘L      |
+| işlem                                                          | tuşlar       |
+| -------------------------------------------------------------- | ------------ |
+| Yeniden Gönder, Düzenle ve Yeniden Gönder…, Bu Yanıtı Sahtele… | ⌘↩, ⌥⌘↩, ⇧⌘M |
+| Yeni İstek…                                                    | ⌥⌘C          |
+| Öncekiyle Karşılaştır ya da seçili ikisi                       | ⇧⌘D          |
+| Pencerede Aç                                                   | ⌥⌘O          |
+| adresleri kopyala, cURL Olarak Kopyala                         | ⌘C, ⌥⇧⌘C     |
+| Gövdede Bul, Sonrakini Bul, Öncekini Bul                       | ⇧⌘F, ⌘G, ⇧⌘G |
+| kartın sonraki, önceki sekmesi                                 | ⇧⌘], ⇧⌘[     |
+| Sabitle, HAR Olarak Kaydet…                                    | Boşluk, ⇧⌘S  |
+| Listeyi Temizle, Kuralları Göster                              | ⌘K, ⌥⌘L      |
 
 ⌘↩, taslakta ya da duraklatılmış istekte yazdığınızı gönderir, kuralda kaydeder.
 

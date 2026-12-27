@@ -24,7 +24,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
   private let empty = MVPaneNote(
     "Answer a request yourself, change what comes back, or make it fail, without touching the server. "
       + "Rules hold until the capture stops.")
-  private let add = MVPlaceButton("New Rule", "networkRuleNew", NSNull(), #selector(newRule))
+  private let add = MVPlaceButton("New Rule…", "networkRuleNew", NSNull(), #selector(newRule))
   private let scenario = NSPopUpButton(), scenarioName = MVText("Scenario", .callout)
   @nonobjc private var rules: [RuleTold] = []
   private var listCard = NSView()

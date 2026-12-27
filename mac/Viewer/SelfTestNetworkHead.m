@@ -104,7 +104,7 @@ static void checkDeeds(void) {
     return [[(NSArray *)all valueForKey:@"shownWords"] componentsJoinedByString:@" "];
   };
   NSString *wide = words(480), *narrow = words(479);
-  MVCheck(@"head: Repeat, Mock and More have their words from 480 points, and are their marks alone under it, each with its name", [wide isEqual:@"Repeat Mock More"] && [narrow isEqual:@"  "] && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer"] && [mock.accessibilityLabel isEqual:@"Mock This Answer"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ %@", wide, narrow, repeat.toolTip, mock.toolTip]);
+  MVCheck(@"head: Repeat, Mock and More have their words from 480 points, and are their marks alone under it, each with its name", [wide isEqual:@"Repeat Mock… More"] && [narrow isEqual:@"  "] && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ %@", wide, narrow, repeat.toolTip, mock.toolTip]);
   [repeat performClick:nil];
   head.whyOff = ^NSString *(NSString *name) {
     return [name isEqual:@"networkMockFrom"] ? @"Requires an active capture" : nil;

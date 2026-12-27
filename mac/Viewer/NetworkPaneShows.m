@@ -16,7 +16,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
     if (![e isKindOfClass:NSDictionary.class]) return;
     MVRow *row = MVNetworkRow(e, at);
     row.kept = [pins containsObject:row.key];
-    if (row.kept) row.says = [NSString stringWithFormat:@"%@, %@", row.says ?: row.title, MVWord(@"kept")];
+    if (row.kept) row.says = [NSString stringWithFormat:@"%@, %@", row.says ?: row.title, MVWord(@"pinned")];
     [rows addObject:row];
   }];
   return rows;

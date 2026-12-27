@@ -148,7 +148,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
   if (item.action == @selector(tabStepped:)) return _card.tabs;
   if (![MVNetworkDeedNames() containsObject:item.identifier]) return [_pane validateMenuItem:item];
   BOOL valid = MVNetworkDeedValid(item, _card.whyOff(item.identifier), _pane.real);
-  if ([item.identifier isEqual:@"networkPin"] && [_entry[@"pinned"] boolValue]) item.title = MVWord(@"Stop Keeping");
+  if ([item.identifier isEqual:@"networkPin"] && [_entry[@"pinned"] boolValue]) item.title = MVWord(@"Unpin");
   return valid;
 }
 

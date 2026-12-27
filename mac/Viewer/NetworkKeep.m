@@ -1,4 +1,4 @@
-// What a person keeps of the Network window's requests: in the list past the latest it holds and past Clear List, until
+// What a person pins of the Network window's requests: in the list past the latest it holds and past Clear List, until
 // they let it go or another capture begins. The parent holds them beside the capture, so that a window closed loses
 // none, and tells them with each list; and a new capture asks first, as it lets go of them. And the requests chosen,
 // saved as a HAR of their own.
@@ -44,7 +44,7 @@ static NSString *const kSheet = @"networkStart";
 }
 
 - (NSString *)titleOf:(NSString *)name on:(nullable NSString *)key {
-  if ([name isEqual:@"networkPin"] && [self holds:[self deedKeys:key]]) return MVWord(@"Stop Keeping");
+  if ([name isEqual:@"networkPin"] && [self holds:[self deedKeys:key]]) return MVWord(@"Unpin");
   // two chosen are those compared
   return [name isEqual:@"networkCompare"] && [self chosenBeside:key] ? MVWord(@"Compare") : MVNetworkDeedTitle(name, _real);
 }
@@ -61,7 +61,7 @@ static NSString *const kSheet = @"networkStart";
   if ([home.attachedSheet.identifier isEqual:kSheet]) return;
   NSAlert *alert = [NSAlert new];
   alert.messageText = MVWord(@"Start a new capture?");
-  alert.informativeText = _pins.count == 1 ? MVWord(@"This removes the request you keep from the list.") : MVFormat(@"This removes the %@ requests you keep from the list.", @[MVCount(_pins.count)]);
+  alert.informativeText = _pins.count == 1 ? MVWord(@"This removes the request you pinned from the list.") : MVFormat(@"This removes the %@ requests you pinned from the list.", @[MVCount(_pins.count)]);
   [alert addButtonWithTitle:MVWord(@"Save…")].identifier = @"networkSaveStart";
   NSButton *now = [alert addButtonWithTitle:MVWord(@"Start Without Saving")];
   now.identifier = @"networkStartNow";

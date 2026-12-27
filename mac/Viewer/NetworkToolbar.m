@@ -37,7 +37,7 @@ static NSArray<NSString *> *labelOf(NSString *name) {
                         @"networkFind": @[@"Search", @"magnifyingglass"],
                         @"networkSpeed": @[@"Network Speed", @"gauge.high"],
                         @"networkRules": @[@"Rules", @"arrow.triangle.turn.up.right.diamond"],
-                        @"networkNew": @[@"New Request", @"square.and.pencil"],
+                        @"networkNew": @[@"New Request…", @"square.and.pencil"],
                         @"networkLayout": @[@"Details Under the List", @"rectangle.bottomhalf.inset.filled"],
                         @"networkMenu": @[@"More", @"ellipsis.circle"]};
   return all[name];
@@ -77,7 +77,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   _ruled = [MVBarAct actNamed:@"networkShowRules" symbol:@"arrow.triangle.turn.up.right.diamond" words:MVWord(@"Rules") target:self action:@selector(turnRules)];
   // it says which of the two shows, as a switch does
   _ruled.buttonType = NSButtonTypePushOnPushOff;
-  _compose = [MVBarAct actNamed:@"networkNew" symbol:@"square.and.pencil" words:MVWord(@"New Request") target:self action:@selector(writeNew)];
+  _compose = [MVBarAct actNamed:@"networkNew" symbol:@"square.and.pencil" words:MVWord(@"New Request…") target:self action:@selector(writeNew)];
   _compose.brief = YES;
   _placed = [MVBarAct actNamed:@"networkLayout" symbol:@"rectangle.righthalf.inset.filled" words:MVWord(@"Details Under the List") target:self action:@selector(turnLayout)];
   _placed.brief = YES;
@@ -232,7 +232,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   _ruled.enabled = probe || _onRules;
   _throttle.enabled = probe;
   _compose.enabled = !self.whyNoNew;
-  _compose.toolTip = MVWord(self.whyNoNew ?: @"New Request");
+  _compose.toolTip = MVWord(self.whyNoNew ?: @"New Request…");
   [self fitBar];
 }
 

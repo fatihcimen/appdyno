@@ -96,7 +96,7 @@ static void checkSpace(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   MVPump(0.02);
   NSString *marks = marked(pane), *says = heardOf(pane, @"8");
   BOOL runs = [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [keys(pane) isEqual:@"5 6 7 8 9 10"];
-  MVCheck(@"keep: Space keeps the requests chosen, each has its mark at the end of its path, and it is said", [kept isEqual:@"networkPin 6,8 on"] && [marks isEqual:@"6 8"] && [says containsString:MVWord(@"kept")] && ![heardOf(pane, @"7") containsString:MVWord(@"kept")] && runs, [@[kept, marks, says, keys(pane)] componentsJoinedByString:@" | "]);
+  MVCheck(@"keep: Space keeps the requests chosen, each has its mark at the end of its path, and it is said", [kept isEqual:@"networkPin 6,8 on"] && [marks isEqual:@"6 8"] && [says containsString:MVWord(@"pinned")] && ![heardOf(pane, @"7") containsString:MVWord(@"pinned")] && runs, [@[kept, marks, says, keys(pane)] componentsJoinedByString:@" | "]);
   [sent removeAllObjects];
   [list selectKeys:@[@"6", @"7"]];
   space(pane);
@@ -118,7 +118,7 @@ static void checkMenu(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSMenuItem *one = itemOf(pane, @"6", @"networkPin");
   NSString *other = one.title;
   [NSApp sendAction:one.action to:one.target from:one];
-  MVCheck(@"keep: a row's menu keeps every request chosen where it is one of them, and it alone where not, and says when it lets go", [all isEqual:[MVWord(@"Keep") stringByAppendingString:@" [ ]"]] && [other isEqual:MVWord(@"Stop Keeping")] && [sentOf(sent) isEqual:@"networkPin 5,7,10 on | networkPin 6 off"], [@[all, other, sentOf(sent)] componentsJoinedByString:@" | "]);
+  MVCheck(@"keep: a row's menu keeps every request chosen where it is one of them, and it alone where not, and says when it lets go", [all isEqual:[MVWord(@"Pin") stringByAppendingString:@" [ ]"]] && [other isEqual:MVWord(@"Unpin")] && [sentOf(sent) isEqual:@"networkPin 5,7,10 on | networkPin 6 off"], [@[all, other, sentOf(sent)] componentsJoinedByString:@" | "]);
   [sent removeAllObjects];
   NSMenuItem *save = itemOf(pane, @"7", @"networkSaveSome");
   BOOL offered = save.enabled;
@@ -151,8 +151,8 @@ static void checkCard(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   [list selectKey:@"7"];
   [pane showDetail:@"7"];
   NSString *next = keep.title;
-  NSString *offers = [NSString stringWithFormat:@"%@ [%@]", MVWord(@"Keep"), MVWord(@"Keep")], *holds = [NSString stringWithFormat:@"%@ [%@]", MVWordFor(@"Kept", @"request"), MVWord(@"Stop Keeping")];
-  MVCheck(@"keep: the card has a button that keeps its request, says when it is kept, and lets it go", MVStands(keep, pane) && [before isEqual:offers] && [asks isEqual:@"networkPin 6 on"] && [after isEqual:holds] && [next isEqual:MVWord(@"Keep")], [@[before, asks, after, next] componentsJoinedByString:@" | "]);
+  NSString *offers = [NSString stringWithFormat:@"%@ [%@]", MVWord(@"Pin"), MVWord(@"Pin")], *holds = [NSString stringWithFormat:@"%@ [%@]", MVWordFor(@"Pinned", @"request"), MVWord(@"Unpin")];
+  MVCheck(@"keep: the card has a button that keeps its request, says when it is kept, and lets it go", MVStands(keep, pane) && [before isEqual:offers] && [asks isEqual:@"networkPin 6 on"] && [after isEqual:holds] && [next isEqual:MVWord(@"Pin")], [@[before, asks, after, next] componentsJoinedByString:@" | "]);
   [list selectKeys:@[@"6", @"8"]];
   [pane openRequest:@"6"];
   id own = ((NSDictionary *)[pane valueForKey:@"_windows"])[@"6"];
@@ -163,7 +163,7 @@ static void checkCard(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"" action:@selector(deedChosen:) keyEquivalent:@""];
   item.identifier = @"networkPin";
   [(id<NSMenuItemValidation>)own validateMenuItem:item];
-  MVCheck(@"keep: in a window of its own a request is kept and let go alone, whatever is chosen in the list", [kept isEqual:MVWordFor(@"Kept", @"request")] && [sentOf(sent) isEqual:@"networkPin 6 off"] && [item.title isEqual:MVWord(@"Stop Keeping")], [@[kept ?: @"no button", sentOf(sent), item.title] componentsJoinedByString:@" | "]);
+  MVCheck(@"keep: in a window of its own a request is kept and let go alone, whatever is chosen in the list", [kept isEqual:MVWordFor(@"Pinned", @"request")] && [sentOf(sent) isEqual:@"networkPin 6 off"] && [item.title isEqual:MVWord(@"Unpin")], [@[kept ?: @"no button", sentOf(sent), item.title] componentsJoinedByString:@" | "]);
   [(NSWindow *)[own valueForKey:@"window"] close];
   MVPump(0.02);
   [list selectKey:nil];

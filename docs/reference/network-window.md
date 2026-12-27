@@ -32,14 +32,14 @@ While no capture runs, the phone has no network through this Mac, so set its pro
 
 ## Find a request
 
-- **All** and **Failed** over the list, and **Mocked**, **Paused** and **Kept** while there are any. ⌘ with a click adds one to another.
+- **All** and **Failed** over the list, and **Mocked**, **Paused** and **Pinned** while there are any. ⌘ with a click adds one to another.
 - **Method**, **Status**, **Type** and **Host** narrow the list by what it holds.
 - The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `failed` and `#12` work too.
 - **Group** puts requests under their **Host** or their **Endpoint**, with calls, failures and times for each. Sorted by **Duration**, the slowest endpoint is on top.
 - **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **On a Timer** has what the app asks for again and again by itself, and **On Its Own** what came long after any action.
 - **Hide This Host**, in a row's menu, takes a noisy host out of the list.
 
-The list holds the latest 200 requests, and the counts and the search cover all of them. **Keep** (Space) holds a request in the list past those 200 and past **Clear List**.
+The list holds the latest 200 requests, and the counts and the search cover all of them. **Pin** (Space) holds a request in the list past those 200 and past **Clear List**.
 
 The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
 
@@ -75,8 +75,8 @@ Each row says **Added**, **Removed** or **Changed**, by address, status, query, 
 ## Send again, or send a new one
 
 - **Repeat** (⌘↩) sends the request again as it was. It opens on **Changes** beside the first.
-- **Edit and Repeat** (⌥⌘↩) lets you change it first.
-- **New Request** (⌥⌘C) writes one from scratch. It goes only to an address the app has called in this capture.
+- **Edit and Repeat…** (⌥⌘↩) lets you change it first.
+- **New Request…** (⌥⌘C) writes one from scratch. It goes only to an address the app has called in this capture.
 
 A request whose body was not kept whole is not repeated as it was: half of it would go. `•••` is never sent: to edit a hidden value, turn on **Show Real Values** in the editor.
 
@@ -84,7 +84,7 @@ All three are sent from your Mac, not from the app. A new request goes without t
 
 ## Rules: mock, change, fail
 
-**Mock This Answer** (⇧⌘M) opens a rule filled with the request and its answer. Change what you like and choose **Save** (⌘↩).
+**Mock This Answer…** (⇧⌘M) opens a rule filled with the request and its answer. Change what you like and choose **Save** (⌘↩).
 
 **Rules** (⌥⌘L) lists every rule with its switch and how many requests it took. The first that matches is used. In a rule, **When a request is** says which requests it takes, and **Then** what happens:
 
@@ -125,17 +125,17 @@ Copy as cURL, fetch or URLSession is under **More** in a request's card. Hidden 
 
 They work while the Network window is in front.
 
-| action                                    | keys         |
-| ----------------------------------------- | ------------ |
-| Repeat, Edit and Repeat, Mock This Answer | ⌘↩, ⌥⌘↩, ⇧⌘M |
-| New Request                               | ⌥⌘C          |
-| Compare with Earlier, or two chosen       | ⇧⌘D          |
-| Open in Window                            | ⌥⌘O          |
-| Copy the addresses, Copy as cURL          | ⌘C, ⌥⇧⌘C     |
-| Find in Body, Find Next, Find Previous    | ⇧⌘F, ⌘G, ⇧⌘G |
-| next tab, previous tab of the card        | ⇧⌘], ⇧⌘[     |
-| Keep, Save as HAR…                        | Space, ⇧⌘S   |
-| Clear List, Show Rules                    | ⌘K, ⌥⌘L      |
+| action                                      | keys         |
+| ------------------------------------------- | ------------ |
+| Repeat, Edit and Repeat…, Mock This Answer… | ⌘↩, ⌥⌘↩, ⇧⌘M |
+| New Request…                                | ⌥⌘C          |
+| Compare with Earlier, or two chosen         | ⇧⌘D          |
+| Open in Window                              | ⌥⌘O          |
+| Copy the addresses, Copy as cURL            | ⌘C, ⌥⇧⌘C     |
+| Find in Body, Find Next, Find Previous      | ⇧⌘F, ⌘G, ⇧⌘G |
+| next tab, previous tab of the card          | ⇧⌘], ⇧⌘[     |
+| Pin, Save as HAR…                           | Space, ⇧⌘S   |
+| Clear List, Show Rules                      | ⌘K, ⌥⌘L      |
 
 In a draft or a paused request ⌘↩ sends what you wrote, and in a rule it saves.
 
