@@ -108,3 +108,21 @@ describe('a list longer than the box that holds it', () => {
     expect(list?.rect).toEqual(panel);
   });
 });
+
+describe('a web page in a web view that ends before the screen does', () => {
+  // over a tab bar, as iOS gives it: what is scrolled below the web view's end keeps its place, visible
+  const page = tree([
+    { c: 'WebView', b: [0, 91, 402, 790] },
+    { p: 1, c: 'StaticText', d: 'Free delivery', b: [40, 700, 200, 720] },
+    { p: 1, c: 'StaticText', d: 'Mostly past its end', b: [40, 770, 200, 830] },
+    { p: 1, c: 'StaticText', d: 'Next card', b: [40, 810, 200, 830] },
+    { p: 1, c: 'Button', d: 'A bar slid out', b: [0, 800, 402, 870] },
+    { p: 1, c: 'StaticText', d: 'Scrolled away', b: [40, 60, 200, 80] },
+    { c: 'Button', d: 'Home', b: [0, 795, 200, 860] },
+  ]);
+
+  it('shows what stands in the web view alone', () => {
+    const { list } = buildScreen(page, { port: plainScreen });
+    expect(list.map((e) => e.label)).toEqual(['Free delivery', 'Home']);
+  });
+});
