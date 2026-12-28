@@ -394,10 +394,21 @@ static NSString *stateWords(NSDictionary *device) {
   // a wider Inspector gives way sooner by what it took
   MVInspectorSlot *slot = ((MVRoomView *)_room).slot;
   if (!_placeShown) [slot fitWindow:wide least:kInspectorFrom + slot.width - MVInspectorWidth];
-  // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays
-  if (!_sidebarGaveWay || wide >= kSidebarFrom) MVGiveWay(_sidebarItem, wide < kSidebarFrom, &_sidebarGaveWay);
-  // a pass after the sidebar went or came: the bar laid out again in the same one held the window past a frame
-  if ([self barsToSwitch].count) MVInPasses(@[^{ [self standSidebarSwitch]; }]);
+  // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays. Its switch
+  // comes in the same pass: a pass later, the bar had put Capture into its overflow menu and left it there
+  if (wide < kSidebarFrom) {
+    if (!_sidebarGaveWay) MVGiveWay(_sidebarItem, YES, &_sidebarGaveWay);
+    [self standSidebarSwitch];
+  } else if (_sidebarGaveWay || self.barsToSwitch.count) MVInPasses(@[^{
+    [self sidebarComesBack];
+  }]);
+}
+
+/// A pass after the window grew wide enough for it: laid out in the one that grows, the column held it past a frame.
+- (void)sidebarComesBack {
+  if (_window.frame.size.width < kSidebarFrom) return;
+  MVGiveWay(_sidebarItem, NO, &_sidebarGaveWay);
+  [self standSidebarSwitch];
 }
 
 /// The bars whose switch for the sidebar does not stand as the window's width has it, each once: with no device the

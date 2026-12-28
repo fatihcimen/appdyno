@@ -186,19 +186,21 @@ static void checkPlaces(void) {
   MVCheck(@"hub: wide enough for its sidebar, the bar has no switch for it", !switchWide, nil);
   // narrow, a place has the system's own way back to the sidebar on the bar, and a sidebar brought back stays
   [window setContentSize:NSMakeSize(520, 700)];
-  BOOL atOnce = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
-  MVPump(0.2);
   BOOL offered = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
+  MVPump(0.2);
   BOOL gone = hub.sidebarClosed;
   [window.firstResponder tryToPerform:@selector(toggleSidebar:) with:nil];
   MVPump(0.4);
   [window setContentSize:NSMakeSize(560, 700)];
   MVPump(0.2);
-  MVCheck(@"hub: narrow, the sidebar gives way, the bar has its switch a pass after, and one brought back stays as the window moves", gone && !atOnce && offered && !hub.sidebarClosed, [NSString stringWithFormat:@"gave way %d, switch %d then %d, back %d", gone, atOnce, offered, !hub.sidebarClosed]);
+  MVCheck(@"hub: narrow, the sidebar gives way, the bar has its switch at once, and one brought back stays as the window moves", gone && offered && !hub.sidebarClosed, [NSString stringWithFormat:@"gave way %d, switch %d, back %d", gone, offered, !hub.sidebarClosed]);
   [window.firstResponder tryToPerform:@selector(toggleSidebar:) with:nil];
   MVPump(0.4);
   [window setContentSize:NSMakeSize(1240, 820)];
+  BOOL stays = hub.sidebarClosed && [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
   MVPump(0.3);
+  BOOL left = !hub.sidebarClosed && ![[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
+  MVCheck(@"hub: a pass after the window is wide again the sidebar is back, and its switch gone from the bar", stays && left, [NSString stringWithFormat:@"stays %d, then left %d", stays, left]);
   [window setContentSize:NSMakeSize(800, 700)];
   MVPump(0.2);
   MVCheck(@"hub: under 860 wide the sidebar gives way too", hub.sidebarClosed, nil);
