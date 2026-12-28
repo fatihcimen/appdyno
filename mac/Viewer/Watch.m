@@ -5,11 +5,12 @@
 #import <AppKit/AppKit.h>
 
 enum {
-  /// About 1 sample to 2 tap units on a phone: a letter of a line of text still has a shape.
+  /// Of a screen's short side, so that one on its side is read as finely as upright: about 1 sample to 2 tap units on a
+  /// phone, and a letter of a line of text still has a shape.
   MVWatchWidth = 360,
   MVStripFrames = 8,
-  /// Each frame of a strip is one of this many samples of it, across and down.
-  MVStripEvery = 2,
+  /// How wide each frame of a strip is, or nearly: one in so many samples of it, across and down.
+  MVStripWidth = 180,
 };
 
 @implementation MVWatch {
@@ -36,7 +37,8 @@ enum {
 - (BOOL)fill:(CVImageBufferRef)image turns:(int)turns {
   size_t width = CVPixelBufferGetWidth(image), height = CVPixelBufferGetHeight(image);
   BOOL odd = turns % 2;
-  int w = MVWatchWidth, h = (int)(MVWatchWidth * (odd ? width : height) / (odd ? height : width)) & ~1;
+  size_t across = odd ? height : width, down = odd ? width : height, narrow = MIN(across, down);
+  int w = (int)(MVWatchWidth * across / narrow) & ~1, h = (int)(MVWatchWidth * down / narrow) & ~1;
   if (!_gray) {
     _w = w;
     _h = h;
@@ -94,7 +96,7 @@ enum {
 
 /// A file for this user alone, which the caller takes away: gray, as this is for what moved and not for how it looks.
 - (nullable NSString *)writeStrip {
-  int w = _w / MVStripEvery, h = _h / MVStripEvery, gap = 4;
+  int every = (_w + MVStripWidth / 2) / MVStripWidth, w = _w / every, h = _h / every, gap = 4;
   int total = _kept * w + (_kept - 1) * gap;
   NSMutableData *pixels = [NSMutableData dataWithLength:total * h];
   memset(pixels.mutableBytes, 255, pixels.length);
@@ -102,7 +104,7 @@ enum {
     const uint8_t *from = _frames[i].bytes;
     uint8_t *to = (uint8_t *)pixels.mutableBytes + i * (w + gap);
     for (int y = 0; y < h; y++, to += total)
-      for (int x = 0; x < w; x++) to[x] = from[y * MVStripEvery * _w + x * MVStripEvery];
+      for (int x = 0; x < w; x++) to[x] = from[y * every * _w + x * every];
   }
   CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)pixels);
   CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();

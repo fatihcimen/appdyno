@@ -177,7 +177,7 @@ export function checksFor({
       w: element.rect.width,
       h: element.rect.height,
     };
-    const { screen: size } = must(s.device.hello, "the agent's hello");
+    const size = await s.standing();
     const moved = movedIn(m, size, box, !a.expect);
     const said = motionText(m, size);
     if (moved !== a.expect) throw new ToolError(said, 'CHECK_FAILED');

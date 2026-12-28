@@ -8,6 +8,8 @@ enum {
   MVReach = 64,
   MVMaxSteps = 256,
   MVNoShift = INT16_MAX,
+  /// Nothing changed there because nothing is there: a gap in a line is not a line that stands.
+  MVBlank = INT16_MIN,
   MVStill = 0,
 };
 /// Long enough for a slow text to move a whole sample: frame to frame it would read as stops and starts.
@@ -19,6 +21,9 @@ static const double MVFound = 0.35;
 static const int MVFlat = 24;
 /** The least a step's shift must differ by to be a jump, in samples: about 7 points on a phone. */
 static const double MVJump = 6;
+/// Of the tiles that say a region's shift at most steps, one in this many must at a step it is judged by: the last letters
+/// of a line that leaves are too few to say which way it went.
+static const int MVFewVoices = 3;
 /// Of its steps, the share a tile must have moved or changed in to count.
 static const double MVOften = 0.2;
 /// Of the tiles, the share changing at once that is a video or a game; and of the steps, how often.
@@ -52,7 +57,7 @@ static int compareInts(const void *a, const void *b) {
   NSMutableData *_last;
   double _firstMs, _lastMs;
   double _dt[MVMaxSteps], _at[MVMaxSteps];
-  /// By step and tile: a shift along x, along y, or MVNoShift where it changed and could not be followed.
+  /// By step and tile: a shift along x, along y, MVStill, MVBlank, or MVNoShift where it changed and could not be followed.
   int16_t *_dx, *_dy;
 }
 
@@ -94,7 +99,10 @@ static int compareInts(const void *a, const void *b) {
       int t = r * _cols + c, x0 = c * MVTile, y0 = r * MVTile;
       const uint8_t *tile = before + y0 * _w + x0;
       long still = difference(tile, after + y0 * _w + x0, _w);
-      if (still < MVChanged * MVTile * MVTile) continue;
+      if (still < MVChanged * MVTile * MVTile) {
+        dx[t] = dy[t] = flat(tile, _w) ? MVBlank : MVStill;
+        continue;
+      }
       changed++;
       dx[t] = dy[t] = MVNoShift;
       if (flat(tile, _w)) continue;
@@ -133,6 +141,7 @@ static int compareInts(const void *a, const void *b) {
   for (int k = 0; k < _steps; k++)
     for (int t = 0; t < tiles; t++) {
       int16_t x = _dx[k * tiles + t], y = _dy[k * tiles + t];
+      if (x == MVBlank) continue;
       if (x == MVNoShift) lost[t]++;
       else if (x) along[t]++;
       else if (y) across[t]++;
@@ -195,38 +204,52 @@ static int compareInts(const void *a, const void *b) {
 }
 
 /// The middle of a region's shifts at each step is its movement; the middle of those is what it does when nothing is wrong.
+/// A step no tile, or too few, could be followed in says nothing, of its speed or of what broke it.
 - (void)follow:(const int *)members count:(int)count axis:(int)axis into:(NSMutableDictionary *)region {
   const int16_t *field = axis == 1 ? _dx : _dy;
-  int series[MVMaxSteps], moving[MVMaxSteps], *shifts = malloc(count * sizeof(int)), used = 0;
-  BOOL heard[MVMaxSteps];
+  int series[MVMaxSteps], moving[MVMaxSteps], voices[MVMaxSteps], sorted[MVMaxSteps], used = 0;
+  int *shifts = malloc(count * sizeof(int));
+  BOOL stood[MVMaxSteps];
   for (int k = 0; k < _steps; k++) {
-    int n = 0;
+    int n = 0, still = 0, lost = 0;
     for (int i = 0; i < count; i++) {
       int16_t s = field[k * _cols * _rows + members[i]];
-      if (s != MVNoShift && s) shifts[n++] = s;
+      if (s == MVNoShift) lost++;
+      else if (s == MVStill) still++;
+      else if (s != MVBlank) shifts[n++] = s;
     }
     if (n) qsort(shifts, n, sizeof(int), compareInts);
     series[k] = n ? shifts[n / 2] : 0;
-    heard[k] = n > 0;
-    // samples a second: a step is as long as the frames made it
-    if (n) moving[used++] = (int)(series[k] * 1000 / _dt[k]);
+    voices[k] = n;
+    stood[k] = !n && still > lost;
+    if (n) sorted[used++] = n;
   }
   free(shifts);
   if (!used) return;
+  qsort(sorted, used, sizeof(int), compareInts);
+  int enough = MAX(1, sorted[used / 2] / MVFewVoices);
+  int last = 0;
+  used = 0;
+  for (int k = 0; k < _steps; k++) {
+    if (voices[k] < enough) continue;
+    // samples a second: a step is as long as the frames made it
+    moving[used++] = (int)(series[k] * 1000 / _dt[k]);
+    last = k;
+  }
   qsort(moving, used, sizeof(int), compareInts);
   double usual = moving[used / 2];
   double total = 0, time = 0, size = axis == 1 ? _w : _h;
   NSMutableArray *events = [NSMutableArray array];
   NSString *lastKind = nil;
-  int last = 0;
-  for (int k = 0; k < _steps; k++) last = heard[k] ? k : last;
   for (int k = 0; k < _steps; k++) {
+    BOOL heard = voices[k] >= enough;
+    if (!heard && !stood[k]) continue;
     total += series[k];
     time += _dt[k];
     double s = series[k], expected = usual * _dt[k] / 1000;
-    BOOL back = heard[k] && s * usual < 0;
-    BOOL jump = heard[k] && !back && fabs(s - expected) >= MAX(MVJump, fabs(expected));
-    BOOL stop = !heard[k] && k > 0 && k < last;
+    BOOL back = heard && s * usual < 0;
+    BOOL jump = heard && !back && fabs(s - expected) >= MAX(MVJump, fabs(expected));
+    BOOL stop = stood[k] && k > 0 && k < last;
     NSString *what = back ? @"back" : jump ? @"jump"
                                   : stop   ? @"stop"
                                            : nil;

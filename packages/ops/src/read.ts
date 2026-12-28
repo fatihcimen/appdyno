@@ -369,7 +369,7 @@ export function readOps(
         if (watchMs) {
           const m = await watchScreen(ctx, s, watchMs, strip === true);
           const shown = takeStrip(m);
-          const text = motionText(m, must(s.device.hello, "the agent's hello").screen);
+          const text = motionText(m, await s.standing());
           const at = shown
             ? `\nframes at ${shown.at.map((t) => (t / 1_000).toFixed(1)).join(', ')} s`
             : '';

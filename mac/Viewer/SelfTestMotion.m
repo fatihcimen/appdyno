@@ -57,8 +57,76 @@ static void checkNoClock(void) {
   MVCheck(@"watch: frames with no time of the device's go by this Mac's clock", ms >= 200, [NSString stringWithFormat:@"%.0f ms", ms]);
 }
 
+/// A line of `length` samples with a gap after it, in letters `cell` samples wide, `shift` along: drawn between samples.
+static void line(uint8_t *frame, double shift, int length, int gap, int cell) {
+  memset(frame, 255, W * H);
+  int whole = (int)floor(shift);
+  double part = shift - whole;
+  for (int y = BandY; y < BandY + 12; y++)
+    for (int x = 0; x < W; x++) {
+      int at[2] = {(x + whole) % (length + gap), (x + whole + 1) % (length + gap)};
+      double seen[2];
+      for (int i = 0; i < 2; i++) seen[i] = at[i] < length ? mark(at[i] * 7 / cell, y * 7 / cell) : 255;
+      frame[y * W + x] = (uint8_t)(seen[0] * (1 - part) + seen[1] * part);
+    }
+}
+
+typedef double (^Run)(double seconds);
+
+/// Sixty frames a second, every other tenth of a second `late` ms behind, as a stream's are.
+static NSDictionary *lined(Run run, int length, int gap, int cell, double late) {
+  MVMotion *motion = [[MVMotion alloc] initWithWidth:W height:H];
+  uint8_t *frame = malloc(W * H);
+  for (int i = 0; i < 180; i++) {
+    double ms = i * 1000 / 60.0 + (i / 6 % 2 ? late : 0);
+    line(frame, run(ms / 1000), length, gap, cell);
+    [motion addGray:frame atMs:ms];
+  }
+  free(frame);
+  return only(motion.summary);
+}
+
+/// What could not be followed, or was not there, did not stand still: only what is seen standing is said to have stopped.
+static void checkStops(void) {
+  NSDictionary *held = lined(^double(double s) { return s < 1 ? s * 120 : s < 1.6 ? 120
+                                                                                  : 120 + (s - 1.6) * 120; }, 1500, 0, 5, 0);
+  NSDictionary *stop = [held[@"events"] firstObject];
+  MVCheck(@"motion: a line that stands a while is said to have stopped, and when", [held[@"events"] count] == 1 && hasEvent(held, @"stop") && fabs([stop[@"at"] doubleValue] - 1100) < 150, [NSString stringWithFormat:@"%@", held]);
+
+  // thin letters half a sample off match nothing: of 40 samples a second, a step of 112 ms is lost and one of 105 is not
+  NSDictionary *thin = lined(^double(double s) { return s * 40; }, 1500, 0, 1, 12);
+  MVCheck(@"motion: a line too thin to be followed at each step did not stop", thin && [thin[@"events"] count] == 0, [NSString stringWithFormat:@"%@", thin]);
+  MVCheck(@"motion: and its speed is of the steps it was followed in", fabs([thin[@"speed"] doubleValue] * W - 40) < 5, [NSString stringWithFormat:@"%.1f", [thin[@"speed"] doubleValue] * W]);
+
+  NSDictionary *gone = lined(^double(double s) { return s * 240; }, 260, 380, 5, 0);
+  MVCheck(@"motion: a gap that passes between two ends of a line is no event", gone && [gone[@"events"] count] == 0, [NSString stringWithFormat:@"%@", gone]);
+}
+
+/// A screen on its side is read as finely as upright: its short side has the samples an upright one's has.
+static void checkOnItsSide(void) {
+  const int across = 2400, down = 1080;
+  MVWatch *watch = [[MVWatch alloc] initWithId:@"side" ms:1000 strip:NO];
+  for (int i = 0; i < 12; i++) {
+    CVPixelBufferRef image = NULL;
+    CVPixelBufferCreate(NULL, across, down, kCVPixelFormatType_32BGRA, NULL, &image);
+    CVPixelBufferLockBaseAddress(image, 0);
+    uint8_t *to = CVPixelBufferGetBaseAddress(image);
+    size_t row = CVPixelBufferGetBytesPerRow(image);
+    for (int y = 0; y < down; y++)
+      for (int x = 0; x < across; x++) memset(to + y * row + x * 4, y >= 360 && y < 432 ? mark(x / 3 + i * 7 + 1000, y / 3) : 255, 4);
+    CVPixelBufferUnlockBaseAddress(image, 0);
+    CVBufferSetAttachment(image, MVCapturedAt, (__bridge CFNumberRef) @(1000 + i * 110.0), kCVAttachmentMode_ShouldNotPropagate);
+    [watch addImage:image turns:0];
+    CVPixelBufferRelease(image);
+  }
+  NSDictionary *band = only(watch.finish[@"summary"]);
+  MVCheck(@"watch: a screen on its side is read as finely as upright", band && [band[@"h"] doubleValue] * down <= 80 && fabs([band[@"y"] doubleValue] * down - 360) <= 8, [NSString stringWithFormat:@"%@", band]);
+}
+
 void MVTestMotion(void) {
   checkNoClock();
+  checkStops();
+  checkOnItsSide();
   NSDictionary *smooth = only(watched(^int(double s) { return (int)(s * 120); }, W));
   double speed = [smooth[@"speed"] doubleValue] * W;
   MVCheck(@"motion: a smooth band is one region, moving left at its speed", smooth && [smooth[@"sign"] intValue] < 0 && [smooth[@"axis"] isEqual:@"x"] && fabs(speed - 120) < 12, [NSString stringWithFormat:@"%@", smooth]);
