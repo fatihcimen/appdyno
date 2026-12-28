@@ -52,27 +52,29 @@ describe.skipIf(!serial)('start info', () => {
 
   it('a known 500 ms in Application.onCreate shows in its phase within 10 %', async (ctx) => {
     if (sdk < 35) return ctx.skip();
-    const onCreate = async () => {
-      const seen: number[] = [];
-      for (let i = 0; i < 3; i++) {
-        const phase = (await started(launcher)).data.startPhases?.oncreate_to_first_frame;
-        assert(phase !== undefined, 'oncreate_to_first_frame');
-        seen.push(phase);
-      }
-      const median = seen.sort((a, b) => a - b)[1];
-      assert(median !== undefined);
-      return median;
+    const phaseOf = async (ms: number) => {
+      await costs(ms);
+      // taken off however the read ends: the starts of the cases after it would carry it
+      const r = await started(launcher).finally(() => costs());
+      const phase = r.data.startPhases?.oncreate_to_first_frame;
+      assert(phase !== undefined, 'oncreate_to_first_frame');
+      return phase;
     };
-    await costs();
-    const plain = await onCreate();
-    await costs(COST_MS);
-    // taken off however the reads end: the starts of the cases after it would carry it
-    const slow = await onCreate().finally(() => costs());
-    console.log('oncreate_to_first_frame', plain, slow);
+    // the start's other work runs beside a sleep, so against a start with none 500 ms showed as 468 on a Xiaomi: both
+    // sides sleep past that work, and one by twice the known cost. By turns, as a phone's starts change while it warms
+    const once: number[] = [];
+    const twice: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      once.push(await phaseOf(COST_MS));
+      twice.push(await phaseOf(2 * COST_MS));
+    }
+    const mean = (seen: number[]) => seen.reduce((a, x) => a + x, 0) / seen.length;
+    const more = mean(twice) - mean(once);
+    console.log('oncreate_to_first_frame', once, twice, more);
     // an emulator's own start work runs alongside a sleep, which shows only in part there (docs/reference/perf-evidence.md)
-    if (serial.startsWith('emulator-')) expect(slow).toBeGreaterThan(plain + COST_MS * 0.3);
-    else expect(Math.abs(slow - plain - COST_MS)).toBeLessThan(COST_MS * 0.1);
-  }, 180_000);
+    if (serial.startsWith('emulator-')) expect(more).toBeGreaterThan(COST_MS * 0.3);
+    else expect(Math.abs(more - COST_MS)).toBeLessThan(COST_MS * 0.1);
+  }, 240_000);
 
   it('a launcher start and a service start give different reasons', async (ctx) => {
     if (sdk < 35) return ctx.skip();
