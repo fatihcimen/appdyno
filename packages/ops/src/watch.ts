@@ -31,7 +31,7 @@ const REGIONS_SAID = 6;
 /** Under this many frames a second, a speed and a jump are guesses. */
 const FEW_FRAMES = 15;
 const EVENTS_SAID = 3;
-/** A tile's share of a frame's width, `MVTile` of `MVWatchWidth`: a region's edges are no nearer than that to the screen's. */
+/** A tile's share of a frame's short side, `MVTile` of `MVWatchWidth`: a region's edges are no nearer than that to the screen's. */
 const EDGE = 0.07;
 
 const cannot = (why: string, fix?: string) =>
@@ -66,17 +66,23 @@ export function answerWatches(serial: string, session: Pick<MirrorSession, 'watc
   };
 }
 
-/** The stream a window has: there is one to a device. */
-async function byWindow(serial: string, ms: number, strip: boolean) {
+/** The stream a window has: there is one to a device. None where the window closes before it answers. */
+export async function byWindow(serial: string, ms: number, strip: boolean) {
   const id = `${process.pid}-${Date.now()}`;
   rmSync(answered(serial), { force: true });
   writeState(asked(serial), { id, ms, strip });
   const end = Date.now() + ms + ANSWER_SLACK_MS;
   while (Date.now() < end) {
+    // looked at before its answer is: a window may answer and close between the two
+    const stands = streamingMirror(serial);
     const a = readState(answered(serial), Answer);
     if (a?.id === id) {
       rmSync(answered(serial), { force: true });
       return a as MotionWatch;
+    }
+    if (!stands) {
+      rmSync(asked(serial), { force: true });
+      return undefined;
     }
     await pause(POLL_MS);
   }
@@ -130,9 +136,9 @@ async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip
 export async function watchScreen(ctx: ServerContext, s: Session, ms: number, strip: boolean) {
   const serial = s.device.serial;
   // a window paused while it measures shows no frames: a stream of its own reads them
-  const watched = await (streamingMirror(serial)
-    ? byWindow(serial, ms, strip)
-    : byOwnStream(ctx, serial, ms, strip));
+  const watched =
+    (streamingMirror(serial) && (await byWindow(serial, ms, strip))) ??
+    (await byOwnStream(ctx, serial, ms, strip));
   if (watched.why) throw cannot(watched.why);
   return watched;
 }

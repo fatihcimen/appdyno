@@ -3,6 +3,7 @@ import {
   deviceStateFile,
   must,
   NEEDS,
+  startOf,
   writeState,
   type MirrorState,
   type MotionRegion,
@@ -10,8 +11,10 @@ import {
 } from '@appdyno/core';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { describe, expect, it, vi } from 'vitest';
+import { removeMirrorFile, writeMirrorFile } from '../src/mirror-state.js';
 import {
   answerWatches,
+  byWindow,
   motionText,
   movedIn,
   noPicture,
@@ -131,6 +134,43 @@ describe('a window that shares its stream', () => {
     writeFileSync(file, '{"id":');
     answerWatches('phone', { watch: watching })();
     expect(watching).not.toHaveBeenCalled();
+  });
+});
+
+describe('a window that closes as it is asked', () => {
+  const serial = 'closing';
+  const file = {
+    pid: process.pid,
+    started: startOf(process.pid),
+    session: 'w',
+    serial,
+    status: { state: 'live', since: 0, inputDropped: 0, inputFailed: 0 },
+  } as const;
+
+  it('gives no answer as soon as its file is gone, and is not waited for', async () => {
+    writeMirrorFile(file);
+    const began = Date.now();
+    setTimeout(() => removeMirrorFile(serial), 150);
+    await expect(byWindow(serial, 1_000, false)).resolves.toBeUndefined();
+    expect(Date.now() - began).toBeLessThan(1_000);
+  });
+
+  it('is heard where it answered before it closed', async () => {
+    writeMirrorFile(file);
+    const looks = setInterval(
+      answerWatches(serial, {
+        watch: () => {
+          removeMirrorFile(serial);
+          return Promise.resolve({ why: 'its last word' });
+        },
+      }),
+      10,
+    );
+    try {
+      await expect(byWindow(serial, 1_000, false)).resolves.toMatchObject({ why: 'its last word' });
+    } finally {
+      clearInterval(looks);
+    }
   });
 });
 
