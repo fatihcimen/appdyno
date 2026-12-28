@@ -39,6 +39,16 @@ const JANK_PERCENT = 10;
 const SECONDS_A_SWIPE = 1.5;
 const COAST_SECONDS = 2;
 
+/** The most swipes a round takes for its frames, where the ones asked for drew too few. */
+const MOST_SWIPES = 20;
+
+/**
+ * The swipes of the rounds after one that drew too few frames for a share, as a list whose every frame is slow draws a
+ * few to a swipe: enough for the frames a share takes and half as many again, as rounds of one list differ.
+ */
+const swipesFor = (swipes: number, frames: number) =>
+  Math.min(MOST_SWIPES, Math.ceil((swipes * MIN_FRAMES * 1.5) / frames));
+
 const OBJECTS = [
   ['activities', 'Activities'],
   ['appContexts', 'AppContexts'],
@@ -283,8 +293,10 @@ export function perfScrollOp(ctx: ServerContext) {
       // aimed once: a point on a row would be on another by the second round
       const swipeAll = await scroller(s, direction, 0, swipes, at);
       const swipeBack = await scroller(s, direction === 'up' ? 'down' : 'up', 0, swipes, at);
-      const roundSeconds = Math.ceil(swipes * SECONDS_A_SWIPE) + COAST_SECONDS;
-      const framesOfRound = () => measure(s, 'framesDuring', row)(pkg, roundSeconds, swipeAll);
+      const secondsOf = (n: number) => Math.ceil(n * SECONDS_A_SWIPE) + COAST_SECONDS;
+      let each = swipes;
+      const framesOfRound = () =>
+        measure(s, 'framesDuring', row)(pkg, secondsOf(each), () => swipeAll(each));
       /**
        * A round that moved the list, read from the screen: past its end a phone draws frames of nothing, which read as
        * smooth, or refuses a round that has none.
@@ -298,10 +310,12 @@ export function perfScrollOp(ctx: ServerContext) {
         return f && moved(was.list, (await s.read()).list) ? f : undefined;
       };
       let ended = false;
-      for (let r = 0; r < repeats; r++) {
+      // a round short of frames is no sample: one of more swipes is taken for it, for as long as there are more to take
+      let wanted = repeats;
+      for (let r = 0; r < wanted; r++) {
         // a cancel ends the rounds between two at the latest, whatever a swipe takes of one
         throwIfCancelled('the scroll');
-        reportProgress(`scroll round ${r + 1} of ${repeats}`);
+        reportProgress(`scroll round ${r + 1} of ${wanted}`);
         const m0 = await readMemory(pkg);
         // new rows are the cost a person feels, so a list goes on for as long as it moves, and one at its end, the first
         // round's too, comes back for each round after; a screen it moves neither way, as a popup over the list, would
@@ -309,7 +323,7 @@ export function perfScrollOp(ctx: ServerContext) {
         let f = ended ? undefined : await roundThatMoved();
         if (!f) {
           ended = true;
-          await swipeBack();
+          await swipeBack(each);
           // at rest first, or the round would count the list's coasting
           await pause(COAST_SECONDS * 1_000);
           f = await roundThatMoved();
@@ -318,9 +332,17 @@ export function perfScrollOp(ctx: ServerContext) {
         if (!f) break;
         const m1 = await readMemory(pkg);
         all.push(m0, f, m1);
-        rounds.push(roundOf(f.value, m0.value, m1.value, ended));
+        const round = roundOf(f.value, m0.value, m1.value, ended);
+        rounds.push(round);
         limits = f.value.limits;
-        drewOnSurface = Math.max(drewOnSurface, f.value.surface?.frames ?? 0);
+        const onSurface = f.value.surface?.frames ?? 0;
+        drewOnSurface = Math.max(drewOnSurface, onSurface);
+        // an app that draws on its own surface draws no more in the View toolkit for more swipes
+        const more = round.frames > onSurface ? swipesFor(each, round.frames) : each;
+        if (round.frames < MIN_FRAMES && more > each) {
+          each = more;
+          wanted++;
+        }
         if (f.value.histogram) histograms.push(f.value.histogram);
         // the worst of no frames is none, and not a good round
         if (f.value.totalFrames > 0 && f.value.stalls) stalls.push(f.value.stalls.worstMs);
@@ -340,7 +362,9 @@ export function perfScrollOp(ctx: ServerContext) {
           'one scroll more under the profiler, to name what the app spent its time on',
         );
       const busiest = profiles
-        ? await measure(s, 'cpuProfile', false)(pkg, roundSeconds * 1_000, swipeAll).then(
+        ? await measure(s, 'cpuProfile', false)(pkg, secondsOf(swipes) * 1_000, () =>
+            swipeAll(),
+          ).then(
             (p) => {
               const { top, afterKernel } = appTopOf(p.value);
               if (!top)

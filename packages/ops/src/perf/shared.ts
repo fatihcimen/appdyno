@@ -242,9 +242,9 @@ export function perfTools(ctx: ServerContext) {
     const { from, to } = box
       ? swipeLine(size, { direction, ...strokeCentre(box, at, true), distance: box.height * 0.4 })
       : swipeLine(size, { direction, distance: size.h * 0.4 });
-    const swipeAll = async () => {
+    const swipeAll = async (times = swipes) => {
       await pause(waitMs);
-      for (let i = 0; i < swipes; i++) await s.device.swipe(from, to, 300, { settle: false });
+      for (let i = 0; i < times; i++) await s.device.swipe(from, to, 300, { settle: false });
     };
     // where it swiped, for a refusal of swipes that moved nothing
     return Object.assign(swipeAll, { from });

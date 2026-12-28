@@ -476,7 +476,7 @@ Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#
 | bellek artışı | ikinci turun sonundan sonuncununkine %30'un üstü (ilk tur görselleri ve önbellekleri yükler)  | bu projenin varsayılanı |
 
 `measure_performance scroll` bir tur okur, kendisine bir `scenario` verildiğinde ise kapının bir değişikliğe karar vermek için her
-yanda istediği kadar, 5; `repeats` başka sayılar ister, 5'ten azı da bir değişikliği `few-samples` bırakır. `x` ve `y` ya da bir `selector`, `swipe_screen`'in aldığı gibi listeyi adlandırır ve kaydırmalar onun ortasından geçer. Takılma eşiğinin üstünde, hiçbir turun saymadığı
+yanda istediği kadar, 5; `repeats` başka sayılar ister, 5'ten azı da bir değişikliği `few-samples` bırakır. 60 karenin altında kalan bir tur gösterilir ama sayılmaz: kareleri 85 ms süren bir liste kaydırma başına 12 kadar kare çizer, bu yüzden onun yerine en çok 20 olmak üzere daha çok kaydırmayla bir tur daha alınır. `x` ve `y` ya da bir `selector`, `swipe_screen`'in aldığı gibi listeyi adlandırır ve kaydırmalar onun ortasından geçer. Takılma eşiğinin üstünde, hiçbir turun saymadığı
 bir kez daha CPU profil oluşturucusu altında kaydırır ve uygulamanın o kaydırmadaki en üst fonksiyonunu, çekirdek adresi olmayan ilkini, adlandırır, çünkü bir emulator çekirdeğin adlarını gizler: API 34 bir emulator'da fixture'ın ağır listesi bir turda %94,4 takılmalı okundu ve 25 s'de örneklerin %84'üyle `dev.appdyno.fixture.HeavyListActivity.heavyFrame` adlandırıldı.
 
 Bir emulator'ın sayıları host'un yüküne ve GPU kipine bağlıdır: görelidirler ve yalnızca

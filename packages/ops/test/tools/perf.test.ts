@@ -444,6 +444,43 @@ describe('perf tools', () => {
     expect(r.text).not.toContain('no threshold exceeded');
   });
 
+  it('scroll: a round of a heavy list that drew too few frames is taken again, with the swipes it takes', async () => {
+    const heavy = (toASwipe: number) => {
+      const dev = new FakeDevice();
+      const counted = dev.measure.framesDuring.bind(dev.measure);
+      const swipes = () => dev.calls.filter((c) => c.name === 'act').length;
+      Object.defineProperty(dev, 'measure', {
+        value: {
+          ...dev.measure,
+          framesDuring: async (...a: Parameters<typeof counted>) => {
+            const before = swipes();
+            const f = await counted(...a);
+            const totalFrames = (swipes() - before) * toASwipe;
+            return { ...f, value: { ...f.value, totalFrames } };
+          },
+        },
+      });
+      return dev;
+    };
+    // 85 ms a frame, as the fixture's heavy list on an emulator: 5 swipes drew 50 to 65
+    const t = await connect({}, heavy(10));
+    const r = await t.call('measure_performance', { metric: 'scroll', scenario: 'heavy-list' });
+    expect(r.structuredContent?.rounds).toMatchObject([
+      { frames: 50 },
+      ...Array.from({ length: MIN_SAMPLES }, () => ({ frames: 90 })),
+    ]);
+    const [key] = await runKeys(MEASUREMENTS, { scenario: 'heavy-list' });
+    const [run] = await latestRuns(MEASUREMENTS, must(key, 'its key'), 1);
+    const kept = run?.find((x) => x.kind === 'frames.jank_percent');
+    expect(kept?.samples).toHaveLength(MIN_SAMPLES);
+
+    // no more are taken where more swipes are not to be had, as of a list that draws next to nothing
+    const still = await connect({}, heavy(1));
+    const few = await still.call('measure_performance', { metric: 'scroll', repeats: 2 });
+    const rounds = few.structuredContent?.rounds as { frames: number }[];
+    expect(rounds.map((x) => x.frames)).toEqual([5, 20, 20]);
+  });
+
   it('scroll: goes on into new rows for as long as the list moves', async () => {
     const dev = new FakeDevice();
     const t = await connect({}, dev);
