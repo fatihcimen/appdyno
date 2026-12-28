@@ -10,6 +10,7 @@ import {
   type ViewerControl,
   type WindowControl,
 } from '@appdyno/core';
+import { sizeNow } from '@appdyno/ops';
 import { frontApp, type WindowSession } from './controls.js';
 import { settledScreens } from './screen-settled.js';
 import type { windowSends } from './window-sends.js';
@@ -179,7 +180,7 @@ export function windowViews(
     }
     const file = await shot().catch(() => undefined);
     // the screen in the units of the read's places: what marks a widget where no view says how big the screen is
-    const size = (await device.screenNow?.().catch(() => undefined)) ?? device.hello?.screen;
+    const size = await sizeNow(device);
     tell({
       ok: true,
       views,

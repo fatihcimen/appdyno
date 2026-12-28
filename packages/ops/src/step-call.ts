@@ -20,6 +20,7 @@ import { LONG_PRESS_MS, Step, keyPress, showSelector } from './step-schemas.js';
 import type { scrollingFor } from './scroll.js';
 import { typingAsIs } from './conditions-change.js';
 import { selectorOf, type checksFor } from './checks.js';
+import { shownSize } from './shown-size.js';
 import type { aim, Aim, Aimed } from './targets.js';
 import { dragPath, swipeLine, swipeMs } from './gesture-paths.js';
 
@@ -249,7 +250,7 @@ export async function stepOnDevice(
   switch (st.action) {
     case 'tap': {
       const t = await target(s, st, patient);
-      const screen = s.device.hello?.screen;
+      const screen = shownSize(s.device.hello?.screen, s.fresh?.window);
       if (screen) noteTouch(s.device.serial, t.point.x / screen.w, t.point.y / screen.h);
       const back = await closes(s, t.point);
       return {

@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { callSignal, stateDir, type SettingName } from '@appdyno/core';
+import { callSignal, stateDir, type Device, type SettingName } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import type { AuditIssue } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -15,7 +15,10 @@ type Told = Record<string, unknown>;
 /** The pane's sweep over a fake `call`: what it was asked, and what the window was told. */
 type Answered = { answer: Answer; data?: Record<string, unknown> };
 
-function sweepOn(answer: (op: string) => Answered | Promise<Answered>) {
+function sweepOn(
+  answer: (op: string) => Answered | Promise<Answered>,
+  device: Pick<Device, 'screenNow'> = {},
+) {
   const told: Told[] = [];
   const calls: { name: string; op: string; args: Record<string, unknown>; theirs?: true }[] = [];
   const held: boolean[] = [];
@@ -35,6 +38,7 @@ function sweepOn(answer: (op: string) => Answered | Promise<Answered>) {
     {
       platformScreen: { sizeUnit: 'dp' } as never,
       hello: { screen: { w: 1000, h: 2000, density: 420 } } as never,
+      ...device,
     },
     () => ({ tell: (m: Told) => void told.push(m) }),
     call as never,
@@ -142,6 +146,15 @@ describe("the Accessibility pane's check with settings", () => {
     expect(issues.map((f) => f.verdict)).toEqual([undefined, undefined, undefined]);
     // a turned screen's frames stand nowhere on the screen as it is again
     expect(issues[2]?.rect).toBeUndefined();
+  });
+
+  it('places a finding by the screen as it stands, which was turned since the hello', async () => {
+    const t = sweepOn(
+      () => ({ answer: { ok: true, text: '1 failed' }, data: { issues: [FOUND] } }),
+      { screenNow: () => Promise.resolve({ w: 2000, h: 1000, density: 420, rotation: 1 }) },
+    );
+    const done = await t.ended({ name: 'auditSweep', settings: ['text'], standard: 'wcag21-aa' });
+    expect(done).toMatchObject({ issues: [{ rect: { x: 0.05, y: 0.5, w: 0.15, h: 0.1 } }] });
   });
 
   it('says what a sweep could not put back with each answer after it, until set_device restore puts it back', async () => {

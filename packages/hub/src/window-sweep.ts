@@ -6,7 +6,7 @@ import {
   type Device,
   type WindowControl,
 } from '@appdyno/core';
-import { shownSize } from '@appdyno/ops';
+import { sizeNow } from '@appdyno/ops';
 import type { A11yFinding, A11yScan } from '@appdyno/protocol';
 import type { WindowSession } from './controls.js';
 import { findingShown, namesOf, REWRITE } from './inspect-audit.js';
@@ -45,7 +45,7 @@ type Checked = {
  * consent.
  */
 export function windowSweep(
-  device: Pick<Device, 'platformScreen' | 'hello'>,
+  device: Pick<Device, 'platformScreen' | 'hello' | 'screenNow'>,
   session: () => Pick<WindowSession, 'tell'>,
   call: Call,
   o: {
@@ -109,7 +109,7 @@ export function windowSweep(
       const found = issues.filter((f) => f.variant);
       const { unit } = sizeUnitOf(device);
       // the screen as it is again: a turned one's frames are of another shape, and stand nowhere on it
-      const size = shownSize(device.hello?.screen, undefined);
+      const size = await sizeNow(device);
       left = [...new Set([...left, ...(back?.notRestored ?? [])])];
       ended({
         // stopped before a setting was checked, it has nothing to answer but that
