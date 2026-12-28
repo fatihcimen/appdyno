@@ -57,7 +57,8 @@ final class SourceTable: NSTableView {
     table.setAccessibilityLabel(MVWord("Sidebar"))
     table.headerView = nil
     table.style = .sourceList
-    table.backgroundColor = .clear
+    // next to clear, and no more: over a row chosen on a clear ground AppKit lays its own selection in the light look
+    table.backgroundColor = NSColor(white: 0, alpha: 0.001)
     table.intercellSpacing = .zero
     table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
     table.allowsEmptySelection = true

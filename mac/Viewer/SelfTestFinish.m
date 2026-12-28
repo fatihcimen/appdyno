@@ -4,6 +4,7 @@
 #import "Choices.h"
 #import "List.h"
 #import "Network.h"
+#import "NetworkSources.h"
 #import "Place.h"
 #import "Window.h"
 #import "WindowParts.h"
@@ -245,6 +246,41 @@ static void checkRowActs(void) {
   [window close];
 }
 
+/// The row chosen in either sidebar is drawn by its row alone, in light and dark, with the keyboard there and without: in
+/// the light look AppKit laid a selection of its own over it, white words on the Mac's lighter blue.
+static void checkChosen(void) {
+  NSMutableArray<NSString *> *over = [NSMutableArray array];
+  NSUInteger seen = 0;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    MVList *list = [[MVList alloc] initWithFrame:NSMakeRect(0, 0, 240, 120)];
+    [list useSidebarStyle];
+    MVRow *help = [MVRow new];
+    help.key = help.title = @"Help";
+    list.rows = @[help];
+    MVOffscreenWindow *window = windowOf(list);
+    MVNetworkPane *pane = [MVNetworkPane new];
+    [pane openWindow:YES];
+    [pane.home setContentSize:NSMakeSize(1280, 700)];
+    [pane show:MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/ok", 200, 5)])];
+    for (NSTableView *table in @[(NSTableView *)list.documentView, ((MVNetworkSources *)[pane valueForKey:@"_sources"]).tableView]) {
+      table.window.appearance = [NSAppearance appearanceNamed:look];
+      [table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+      NSTableRowView *row = [table rowViewAtRow:0 makeIfNecessary:YES];
+      for (NSNumber *keyed in @[@NO, @YES]) {
+        row.emphasized = keyed.boolValue;
+        row.needsLayout = YES;
+        MVPump(0.05);
+        seen += row.selected;
+        for (NSView *view in row.subviews)
+          if ([view isKindOfClass:NSVisualEffectView.class]) [over addObject:[NSString stringWithFormat:@"%@, %@%@", table.identifier ?: @"hub", look, keyed.boolValue ? @", keyed" : @""]];
+      }
+    }
+    [pane leaveHome];
+    [window orderOut:nil];
+  }
+  MVCheck(@"lists: the row chosen in a sidebar is drawn by its row alone, in light and dark", seen == 8 && !over.count, [NSString stringWithFormat:@"%lu seen; the system's own over %@", (unsigned long)seen, [over componentsJoinedByString:@"; "]]);
+}
+
 /// What a pane says with nothing to list stands in the middle of its room, a little over it, whatever else the pane holds.
 static void checkMiddle(void) {
   MVNetworkSide *side = [[MVNetworkSide alloc] initWithFrame:NSMakeRect(0, 0, 288, 700)];
@@ -261,6 +297,7 @@ static void checkMiddle(void) {
 
 void MVCheckFinish(void) {
   checkMiddle();
+  checkChosen();
   checkRowActs();
   checkPointer();
   checkPlate();

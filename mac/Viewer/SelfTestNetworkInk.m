@@ -28,8 +28,10 @@ static double light(NSColor *color) {
 }
 
 /// How far the strongest of what is drawn in a part of a picture stands from its commonest colour, what is see-through
-/// in it over the ground of the window: words from what they stand on.
-static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
+/// in it over the ground of the window: words from what they stand on. Read off the picture as numbers, in one space for
+/// every Mac: a colour asked of a picture is told as of another space, and read by the display it was made on.
+static double strongest(NSBitmapImageRep *drawn, NSRect box, NSWindow *window) {
+  NSBitmapImageRep *rep = [drawn bitmapImageRepByConvertingToColorSpace:NSColorSpace.sRGBColorSpace renderingIntent:NSColorRenderingIntentDefault];
   __block NSColor *page = nil;
   [window.effectiveAppearance performAsCurrentDrawingAppearance:^{
     page = [window.backgroundColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
@@ -38,8 +40,10 @@ static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
   NSMutableDictionary<NSString *, NSNumber *> *lights = [NSMutableDictionary dictionary];
   for (NSInteger y = (NSInteger)NSMinY(box); y < (NSInteger)NSMaxY(box); y++)
     for (NSInteger x = (NSInteger)NSMinX(box); x < (NSInteger)NSMaxX(box); x++) {
-      NSColor *color = [[rep colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-      if (!color) continue;
+      NSUInteger is[5] = {0};
+      [rep getPixel:is atX:x y:y];
+      double clear = rep.hasAlpha ? is[3] / 255.0 : 1, by = rep.bitmapFormat & NSBitmapFormatAlphaNonpremultiplied ? 255 : 255 * MAX(clear, 1 / 255.0);
+      NSColor *color = [NSColor colorWithSRGBRed:MIN(is[0] / by, 1) green:MIN(is[1] / by, 1) blue:MIN(is[2] / by, 1) alpha:clear];
       if (color.alphaComponent < 1) color = [page blendedColorWithFraction:color.alphaComponent ofColor:[color colorWithAlphaComponent:1]];
       NSString *key = hue(color);
       [seen addObject:key];
@@ -59,21 +63,15 @@ static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
 }
 
 /// How far what a view draws in a part of itself stands from its ground, in its window as it is drawn whole.
-/// `exact` has the picture's colours as drawn: told as of the generic space, white on an accent reads a fifth less.
-static double readsAs(NSView *view, NSRect part, BOOL exact) {
+static double readsIn(NSView *view, NSRect part) {
   NSView *root = view.window.contentView.superview;
   [view.window displayIfNeeded];
   NSBitmapImageRep *rep = MVTwoPixels(root.bounds.size);
   [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
-  if (exact) rep = [rep bitmapImageRepByConvertingToColorSpace:NSColorSpace.genericRGBColorSpace renderingIntent:NSColorRenderingIntentDefault];
   NSRect box = [view convertRect:part toView:root];
   double scale = rep.pixelsWide / NSWidth(root.bounds);
   if (!root.isFlipped) box.origin.y = NSHeight(root.bounds) - NSMaxY(box);
   return strongest(rep, NSMakeRect(NSMinX(box) * scale, NSMinY(box) * scale, NSWidth(box) * scale, NSHeight(box) * scale), view.window);
-}
-
-static double readsIn(NSView *view, NSRect part) {
-  return readsAs(view, part, NO);
 }
 
 static double reads(NSView *view) {
@@ -427,7 +425,7 @@ static void checkSources(void) {
       MVPump(0.05);
       for (NSInteger row = 0; row < table.numberOfRows; row++) {
         NSView *cell = [table viewAtColumn:0 row:row makeIfNecessary:YES];
-        double most = readsAs(cell, NSMakeRect(24, 0, NSWidth(cell.bounds) / 2, NSHeight(cell.bounds)), YES), count = row == 2 ? most : readsAs(cell, NSMakeRect(NSWidth(cell.bounds) - 8, 0, 8, NSHeight(cell.bounds)), YES);
+        double most = readsIn(cell, NSMakeRect(24, 0, NSWidth(cell.bounds) / 2, NSHeight(cell.bounds))), count = row == 2 ? most : readsIn(cell, NSMakeRect(NSWidth(cell.bounds) - 8, 0, 8, NSHeight(cell.bounds)));
         right &= most >= 4.5 && count >= 4.5;
         [said addObject:[NSString stringWithFormat:@"%.1f %.1f", most, count]];
       }

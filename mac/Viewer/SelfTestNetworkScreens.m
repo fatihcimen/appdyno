@@ -16,6 +16,8 @@
 
 NSBitmapImageRep *MVTwoPixels(NSSize size) {
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)ceil(size.width * 2) pixelsHigh:(NSInteger)ceil(size.height * 2) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  // in a space of its own: a device's is the main screen's, and what was read of a picture went by the Mac's display
+  rep = [rep bitmapImageRepByRetaggingWithColorSpace:NSColorSpace.sRGBColorSpace];
   rep.size = size;
   return rep;
 }
