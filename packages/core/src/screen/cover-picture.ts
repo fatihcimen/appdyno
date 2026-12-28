@@ -9,12 +9,18 @@ const INK = 24;
 const RING = 3;
 
 /**
+ * How wide a part of a box is judged by itself, in the picture's pixels: a phone's width there. Of a row as wide as a
+ * tablet or an opened foldable a short word is less than a pixel in 200, and six rows on the screen were left out.
+ */
+const PART = 360;
+
+/**
  * Whether the box `r`, in tap units of a picture `scale` pixels to one, shows nothing of its own: one colour alone, a
- * pixel in 200 apart at most, and the band around it the same colour, a pixel in 10 apart at most. An element named
- * there draws none of its words where a person would see them, and what it lies under hides it. Words drawn there, an
- * image, a gradient, a scrim that dims it, or a swatch of one colour on another, are something shown: it is kept.
- * What `over` covers, the words of what is drawn over it (`looksOf`) or all that draws (`drawnBy`), is none of its own,
- * and is not looked at: `free` is the share of the box beside it. `view`: the box of the view it may lie under.
+ * pixel in 200 apart at most in each `PART` of it, and the band around it the same colour, a pixel in 10 apart at most.
+ * An element named there draws none of its words where a person would see them, and what it lies under hides it. Words
+ * drawn there, an image, a gradient, a scrim that dims it, or a swatch of one colour on another, are something shown: it
+ * is kept. What `over` covers, the words of what is drawn over it (`looksOf`) or all that draws (`drawnBy`), is none of
+ * its own, and is not looked at: `free` is the share of the box beside it. `view`: the box of the view it may lie under.
  */
 export function lookIn(img: Image, r: Rect, scale: number, over: Rect[] = [], view?: Rect) {
   const px = (b: Rect) => ({
@@ -47,16 +53,19 @@ export function lookIn(img: Image, r: Rect, scale: number, over: Rect[] = [], vi
         return true;
     return false;
   };
-  let inside = 0;
+  const parts = Math.max(1, Math.round((x1 - x0) / PART));
+  const inside = new Array<number>(parts).fill(0);
   let seen = 0;
   for (let y = y0; y < y1; y++)
     for (let x = x0; x < x1; x++) {
       if (masked(x, y)) continue;
       seen++;
-      if (apart(x, y)) inside++;
+      if (!apart(x, y)) continue;
+      const part = Math.floor(((x - x0) * parts) / (x1 - x0));
+      inside[part] = (inside[part] ?? 0) + 1;
     }
   const free = seen / ((x1 - x0) * (y1 - y0));
-  if (inside * 200 > seen) return { empty: false, free };
+  if (Math.max(...inside) * 200 * parts > seen) return { empty: false, free };
   // the band within the view alone: beside it, as the status bar above a page, is no part of what it hides
   const v = view && px(view);
   let ring = 0;

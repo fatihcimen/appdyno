@@ -16,15 +16,17 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 
-/** The height of the Android screen in dp. Of a size and a density set over the device's own, `wm` says the set one last. */
+/**
+ * The height in dp of the Android screen, held upright here: its longer side, as a foldable's inner display is wider than
+ * high as `wm` has it. Of a size and a density set over the device's own, `wm` says the set one last.
+ */
 function androidHeight() {
   const last = (of: string) =>
-    Number(
-      /(\d+)\s*$/.exec(
-        execFileSync('adb', ['-s', ANDROID, 'shell', `wm ${of}`], { encoding: 'utf8' }),
-      )?.[1],
-    );
-  return (last('size') * 160) / last('density');
+    execFileSync('adb', ['-s', ANDROID, 'shell', `wm ${of}`], { encoding: 'utf8' })
+      .replace(/^[\s\S]*: /, '')
+      .split('x')
+      .map(Number);
+  return (Math.max(...last('size')) * 160) / Math.max(...last('density'));
 }
 
 const rows = (word: string, from: number, to: number) =>

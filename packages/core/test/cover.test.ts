@@ -342,6 +342,22 @@ describe('a picture of what may be covered', () => {
     expect(blankIn(swatch, { x: 40, y: 40, width: 20, height: 20 }, 1)).toBe(false);
   });
 
+  it('sees a short word at one end of a row as wide as an opened foldable, or a tablet, as it does on a phone', () => {
+    // "Item 1" on a Galaxy Z Fold's inner display: 167 pixels of 46,620 in the picture, 1 in 279
+    const row = { x: 21, y: 62, width: 779, height: 62 };
+    expect(blankIn(picture(800, 200, [[24, 86, 42, 4]]), row, 1)).toBe(false);
+    expect(blankIn(picture(800, 200, [[740, 86, 42, 4]]), row, 1)).toBe(false);
+    // specks are none, wherever they lie: no more to a phone's width than a phone's row may have
+    const specks: [number, number, number, number][] = [
+      [100, 80, 10, 8],
+      [600, 90, 10, 8],
+    ];
+    expect(blankIn(picture(800, 200, specks), row, 1)).toBe(true);
+    expect(blankIn(picture(360, 200, [[24, 86, 14, 7]]), { ...row, x: 0, width: 360 }, 1)).toBe(
+      true,
+    );
+  });
+
   it("leaves out the words of what is drawn over it, as a panel's button over a row it hides", () => {
     // the panel's "Comments" over the row's top, and over the band above it
     const img = picture(100, 100, [[5, 48, 30, 10]]);
