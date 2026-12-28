@@ -30,7 +30,11 @@ function androidHeight() {
 const rows = (word: string, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, k) => `${word} ${String(from + k)}`);
 
-const listed = (text: string, ...words: string[]) => words.filter((w) => text.includes(`"${w}"`));
+/** The words among a screen's; a phone in Turkish writes a button's in its own capitals, `SETTİNGS`. */
+const listed = (text: string, ...words: string[]) => {
+  const said = text.replaceAll('İ', 'I');
+  return words.filter((w) => said.includes(`"${w}"`));
+};
 
 /** A screen of the fixture opened by its link, then read twice, each read's time said: the second asks no picture. */
 const opener = (call: Call) => async (key: string) => {
