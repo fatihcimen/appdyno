@@ -260,6 +260,8 @@ NSColor *MVMarkAmber(void);
 @property(nonatomic, readonly) BOOL choosingByKey;
 - (void)scrollToEnd;
 - (void)selectKey:(nullable NSString *)key;
+/// The same, the list left where it stands: a row under the fold is come to by the call above, a pass later.
+- (void)selectKey:(nullable NSString *)key scrolls:(BOOL)scrolls;
 /// Rows of one line each, set in columns, under headings that stay in sight as the list scrolls: for a list of many of
 /// one kind. The row chosen wears the house's own mark of it, a heading clicked is `onToggle`'s, rows read again change
 /// only where they differ, and a list scrolled to its end follows what comes.

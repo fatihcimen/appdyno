@@ -295,8 +295,15 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   if (_left && !hereAnotherWay(_left, _devices)) [needs insertObject:goneRow(_left) atIndex:0];
   if (needs.count) [rows addObject:[MVRow headerNamed:MVWord(@"Needs You")]];
   [rows addObjectsFromArray:needs];
-  // once the list is heard: one that waits for a person above is no phone missing here, nor is one a search leaves out
-  if (!phones.count && !needs.count && !words.length && _devices) [phones addObject:noneRow(@"phone")];
+  // once the list is heard: one that waits for a person above is no phone missing here, nor is one a search leaves out;
+  // as every row moves up with it, it goes a pass after the letter that begins the search
+  if (!phones.count && !needs.count && _devices && !(words.length && _searches)) {
+    [phones addObject:noneRow(@"phone")];
+    if (words.length) MVInPasses(@[^{
+      [self listDevices];
+    }]);
+  }
+  _searches = words.length > 0;
   if (phones.count) [rows addObject:[MVRow headerNamed:MVWord(@"Phones")]];
   [rows addObjectsFromArray:phones];
   for (NSDictionary *kind in [self kindsListed]) [self listKind:kind[@"kind"] about:kind into:rows words:words];
@@ -348,20 +355,23 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   _placeKey = place == _connectPlace ? MVPhoneKey : listed == NSNotFound ? nil
                                                                          : [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)listed];
   ((MVRoomView *)_room).place = _placeShown;
-  // its page comes in the pass after the room makes way for it: the Inspector shut and the page laid out in one held Help's
-  // first pass at 100 M cycles, past a hitch on a core at 1.7 GHz
+  // its page comes in the pass after the room makes way for it: with the Inspector shut in one, Help's held it past a hitch
   NSView *page = _placeShown;
   MVInPasses(@[^{
-    if (self->_placeShown != page) return;
-    // one left a moment ago may still stand, hidden
-    page.hidden = NO;
-    if (page.superview != self->_room) [self->_room addSubview:page];
-    // a backdrop fades as a device's would; a person who asked for less motion has a cut
-    page.wantsLayer = YES;
-    MVFade(page.layer, 0, 1, kPlaceSeconds);
-  }]);
+                 if (self->_placeShown != page) return;
+                 // one left a moment ago may still stand, hidden
+                 page.hidden = NO;
+                 if (page.superview != self->_room) [self->_room addSubview:page];
+                 // a backdrop fades as a device's would; a person who asked for less motion has a cut
+                 page.wantsLayer = YES;
+                 MVFade(page.layer, 0, 1, kPlaceSeconds);
+               },
+               ^{
+                 // a row under the fold is scrolled to last: those that come with it held the first pass past a hitch
+                 [self markChosen];
+               }]);
   // a page no row names keeps the device's row chosen, as the device stays behind it
-  [self markChosen];
+  [self markChosenScrolling:NO];
   // a place says its own name, large, at the head of its page
   [_bare setName:@"" about:nil];
   ((MVRoomView *)_room).backdrop.ground = MVGroundPage;

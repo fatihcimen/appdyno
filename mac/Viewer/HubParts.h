@@ -126,6 +126,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVOffscreenWindow *_window;
   MVList *_list;
   NSSearchField *_search;
+  /// The rows were last listed for words in it.
+  BOOL _searches;
   NSDictionary *_shown;
   NSArray<NSDictionary *> *_devices;
   NSArray *_kinds;
@@ -209,6 +211,7 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (nullable NSDictionary *)deviceKeyed:(nullable NSString *)key;
 /// The row of what the room shows is the one chosen; none, where no row is its.
 - (void)markChosen;
+- (void)markChosenScrolling:(BOOL)scrolls;
 /// A simulator or an emulator is listed, running or not: a phone is the Connect guide's to wait for.
 - (BOOL)hasVirtual;
 /// The hub's window, or one of the app's by its identifier, as a device's Network window is `appdynoNetwork:<serial>`;

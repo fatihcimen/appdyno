@@ -154,6 +154,10 @@ static NSString *identityOf(MVRow *row) {
 }
 
 - (void)selectKey:(nullable NSString *)key {
+  [self selectKey:key scrolls:YES];
+}
+
+- (void)selectKey:(nullable NSString *)key scrolls:(BOOL)scrolls {
   if (!key) {
     _chosenKey = nil;
     return [_table deselectAll:nil];
@@ -163,6 +167,7 @@ static NSString *identityOf(MVRow *row) {
   }];
   if (at == NSNotFound) return;
   [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
+  if (!scrolls) return;
   // one chosen by a message may stand under the fold; one chosen before is left where a person scrolled
   if (![key isEqual:_chosenKey]) [_table scrollRowToVisible:(NSInteger)at];
   _chosenKey = key;

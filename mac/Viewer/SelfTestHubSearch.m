@@ -152,10 +152,30 @@ static void checkWhyStays(void) {
   MVCheck(@"search: a kind that could not be listed still says why, as what is looked for may be among it", [titles containsObject:MVWord(@"Emulators")] && ![titles containsObject:MVWord(@"Simulators")] && MVHubRowTitled(hub, MVSentence(@"Android devices could not be listed")), [titles componentsJoinedByString:@"|"]);
 }
 
+/// That no phone is there leaves a pass after the letter that begins a search, and is back with the search cleared: with it
+/// every row under it moves up, which the letter waited for.
+static void checkFirstLetter(void) {
+  MVHub *hub = searched();
+  NSString *none = MVWord(@"No phone yet");
+  NSSearchField *search = [hub valueForKey:@"_search"];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSString *words in @[@"d", @"du", @""]) {
+    search.stringValue = words;
+    [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
+    BOOL narrowed = ![listed(hub) containsString:@"shown"], stands = [hub.rowTitles containsObject:none];
+    MVPump(0.3);
+    [said addObject:[NSString stringWithFormat:@"%d%d%d", narrowed, stands, [hub.rowTitles containsObject:none]]];
+  }
+  NSString *drawn = drawnApart(hub);
+  if (drawn) [gApart addObject:[@"after the first letter: " stringByAppendingString:drawn]];
+  MVCheck(@"search: the first letter narrows the devices at once, and that there is no phone leaves a pass after it", [said isEqual:@[@"110", @"100", @"011"]], [said componentsJoinedByString:@" "]);
+}
+
 void MVCheckHubSearch(void) {
   gApart = [NSMutableArray array];
   checkWords();
   checkNothingFits();
   checkWhyStays();
+  checkFirstLetter();
   MVCheck(@"search: the sidebar draws the rows a search leaves, each in its place, after every search typed and cleared", !gApart.count, [gApart componentsJoinedByString:@"; "]);
 }

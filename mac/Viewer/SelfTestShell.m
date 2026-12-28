@@ -1,5 +1,6 @@
 // The hub's shell, with no device: what a person's real clicks do in its Inspector and capsule, and the places of its sidebar.
 #import "Outline.h"
+#import "Passes.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -185,6 +186,7 @@ static void checkPlaces(void) {
   MVCheck(@"hub: wide enough for its sidebar, the bar has no switch for it", !switchWide, nil);
   // narrow, a place has the system's own way back to the sidebar on the bar, and a sidebar brought back stays
   [window setContentSize:NSMakeSize(520, 700)];
+  BOOL atOnce = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
   MVPump(0.2);
   BOOL offered = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
   BOOL gone = hub.sidebarClosed;
@@ -192,7 +194,7 @@ static void checkPlaces(void) {
   MVPump(0.4);
   [window setContentSize:NSMakeSize(560, 700)];
   MVPump(0.2);
-  MVCheck(@"hub: narrow, the sidebar gives way, the bar has its switch, and one brought back stays as the window moves", gone && offered && !hub.sidebarClosed, [NSString stringWithFormat:@"gave way %d, switch %d, back %d", gone, offered, !hub.sidebarClosed]);
+  MVCheck(@"hub: narrow, the sidebar gives way, the bar has its switch a pass after, and one brought back stays as the window moves", gone && !atOnce && offered && !hub.sidebarClosed, [NSString stringWithFormat:@"gave way %d, switch %d then %d, back %d", gone, atOnce, offered, !hub.sidebarClosed]);
   [window.firstResponder tryToPerform:@selector(toggleSidebar:) with:nil];
   MVPump(0.4);
   [window setContentSize:NSMakeSize(1240, 820)];
@@ -203,6 +205,31 @@ static void checkPlaces(void) {
   [window setContentSize:NSMakeSize(1240, 820)];
   MVPump(0.2);
   MVCheck(@"hub: wide again, both come back", !inspector.collapsed && !hub.sidebarClosed, nil);
+}
+
+/// Help's row stands under the fold of a long list, and a menu goes there: the list comes to it in a pass after the page's.
+/// Its rows made in the pass that makes way for the page held that one half as long again, past a hitch.
+static void checkPlaceUnderFold(void) {
+  MVHub *hub = MVOpenHub(NO);
+  NSMutableArray<NSDictionary *> *devices = [NSMutableArray array];
+  for (int i = 0; i < 30; i++) {
+    NSString *serial = [NSString stringWithFormat:@"fold-%d", i];
+    [devices addObject:@{@"id": serial, @"serial": serial, @"kind": @"phone", @"state": @"running", @"name": serial}];
+  }
+  [hub.room.window setContentSize:NSMakeSize(1240, 700)];
+  [hub show:@{@"devices": devices}];
+  MVPump(0.4);
+  MVList *list = [hub valueForKey:@"_list"];
+  NSTableView *table = list.documentView;
+  CGFloat was = NSMinY(table.visibleRect);
+  [hub goTo:@"Help"];
+  CGFloat went = NSMinY(table.visibleRect);
+  BOOL marked = [list.selected.title isEqual:MVWord(@"Help")];
+  MVPumpUntil(3, ^BOOL {
+    return !MVPassesDue();
+  });
+  BOOL seen = table.selectedRow >= 0 && NSContainsRect(table.visibleRect, [table rectOfRow:table.selectedRow]);
+  MVCheck(@"hub: a place under the list's fold is marked at once, and the list comes to its row a pass after its page", marked && went == was && NSMinY(table.visibleRect) > was && seen && [list.selected.title isEqual:MVWord(@"Help")], [NSString stringWithFormat:@"list at %.0f, %.0f as it is chosen, then %.0f, on %@", was, went, NSMinY(table.visibleRect), list.selected.title]);
 }
 
 /// A phone off its cable that runs by Wi-Fi is one phone, and needs nothing of a person; gone every way, it does.
@@ -409,5 +436,6 @@ void MVCheckShell(void) {
   checkTabs();
   MVCheckSegments();
   checkPlaces();
+  checkPlaceUnderFold();
   checkGoneAnotherWay();
 }

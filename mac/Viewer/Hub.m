@@ -3,6 +3,7 @@
 #import "Defaults.h"
 #import "HarWindow.h"
 #import "HubParts.h"
+#import "Passes.h"
 #import "Settings.h"
 #import "Window.h"
 #import "Words.h"
@@ -203,8 +204,12 @@ static NSString *stateWords(NSDictionary *device) {
 }
 
 - (void)markChosen {
+  [self markChosenScrolling:YES];
+}
+
+- (void)markChosenScrolling:(BOOL)scrolls {
   NSString *key = _placeKey ?: _shown[@"id"];
-  [_list selectKey:[[_list.rows valueForKey:@"key"] containsObject:key ?: @""] ? key : nil];
+  [_list selectKey:[[_list.rows valueForKey:@"key"] containsObject:key ?: @""] ? key : nil scrolls:scrolls];
 }
 
 - (void)chose:(nullable MVRow *)row {
@@ -391,21 +396,30 @@ static NSString *stateWords(NSDictionary *device) {
   if (!_placeShown) [slot fitWindow:wide least:kInspectorFrom + slot.width - MVInspectorWidth];
   // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays
   if (!_sidebarGaveWay || wide >= kSidebarFrom) MVGiveWay(_sidebarItem, wide < kSidebarFrom, &_sidebarGaveWay);
-  [self standSidebarSwitch];
+  // a pass after the sidebar went or came: the bar laid out again in the same one held the window past a frame
+  if ([self barsToSwitch].count) MVInPasses(@[^{ [self standSidebarSwitch]; }]);
+}
+
+/// The bars whose switch for the sidebar does not stand as the window's width has it, each once: with no device the
+/// window's own is the room's bare one.
+- (NSSet<NSToolbar *> *)barsToSwitch {
+  BOOL narrow = _window.frame.size.width < kSidebarFrom;
+  NSToolbar *bare = ((MVRoomView *)_room).bare;
+  // the window is sized as it is made, before its bar is
+  if (!bare) return [NSSet set];
+  return [[NSSet setWithObjects:bare, _window.toolbar, nil] objectsPassingTest:^BOOL(NSToolbar *bar, __unused BOOL *stop) {
+    return [[bar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier] != narrow;
+  }];
 }
 
 /// The system's switch for the sidebar stands at the bar's start only where the window is too narrow for the sidebar to
 /// stand by itself: over a sidebar on a wide window it laid the bar out again at each step of a resize.
 - (void)standSidebarSwitch {
-  BOOL narrow = _window.frame.size.width < kSidebarFrom;
-  NSToolbar *bare = ((MVRoomView *)_room).bare;
-  // the window is sized as it is made, before its bar is
-  if (!bare) return;
-  for (NSToolbar *bar in @[bare, _window.toolbar ?: bare]) {
+  for (NSToolbar *bar in self.barsToSwitch) {
     // wherever a person moved it
     NSUInteger at = [[bar.items valueForKey:@"itemIdentifier"] indexOfObject:NSToolbarToggleSidebarItemIdentifier];
-    if (at != NSNotFound && !narrow) [bar removeItemAtIndex:(NSInteger)at];
-    if (at == NSNotFound && narrow) [bar insertItemWithItemIdentifier:NSToolbarToggleSidebarItemIdentifier atIndex:0];
+    if (at != NSNotFound) [bar removeItemAtIndex:(NSInteger)at];
+    else [bar insertItemWithItemIdentifier:NSToolbarToggleSidebarItemIdentifier atIndex:0];
   }
 }
 
