@@ -370,20 +370,27 @@ extension Device {
 
     private typealias OfProcess = @convention(c) (AnyObject, Selector, Int32) -> AnyObject?
     private static let selOfProcess = NSSelectorFromString("monitoredApplicationWithProcessIdentifier:")
+    private static let selProcess = NSSelectorFromString("processIdentifier")
 
     /// The apps that run, in front or not, as iOS lists them; none where this XCTest cannot tell.
     static func running() -> [XCUIApplication] {
         guard let client = ask(XCUIDevice.shared, "accessibilityInterface"),
+              let elements = attribute(runningApplications, of: ask(client, "systemApplication"),
+                                       asking: client) as? [AnyObject]
+        else { return [] }
+        return elements.compactMap(app(of:))
+    }
+
+    /// The app whose process has an accessibility element; nil where this XCTest cannot tell.
+    static func app(of element: AnyObject) -> XCUIApplication? {
+        guard let client = ask(XCUIDevice.shared, "accessibilityInterface"),
               let tracker = ask(client, "applicationProcessTracker"),
               let method = class_getInstanceMethod(object_getClass(tracker), selOfProcess),
-              let elements = attribute(runningApplications, of: ask(client, "systemApplication"),
-                                       asking: client) as? [NSObject]
-        else { return [] }
-        let app = unsafeBitCast(method_getImplementation(method), to: OfProcess.self)
-        return elements.compactMap { element in
-            (element.value(forKey: "processIdentifier") as? Int32)
-                .flatMap { app(tracker, selOfProcess, $0) as? XCUIApplication }
-        }
+              element.responds(to: selProcess),
+              let pid = (element as? NSObject)?.value(forKey: "processIdentifier") as? Int32
+        else { return nil }
+        return unsafeBitCast(method_getImplementation(method), to: OfProcess.self)(tracker, selOfProcess, pid)
+            as? XCUIApplication
     }
 
     /// Whether this XCTest has what a private snapshot asks with.

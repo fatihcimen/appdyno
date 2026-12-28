@@ -162,3 +162,39 @@ enum LogShim {
         selfChecked = true
     }
 }
+
+/// A query of the home screen app goes on into each process that draws a part of its screen, by a request to that
+/// process. On iOS 27.3 its Siri app draws three, empty ones, over every screen, and answered each look for a system
+/// alert that it has no window: 70 to 100 ms a look on an iPhone Duo, 22 s of a runner's first read. They are left out.
+@MainActor enum RemoteShim {
+    private typealias Pointer = UnsafeMutableRawPointer?
+    private typealias Resolve = @convention(c) (AnyObject, Selector, AnyObject, AnyObject?, AnyObject?, Pointer,
+                                                Pointer) -> Bool
+    private typealias Asking = @convention(block) (AnyObject, AnyObject, AnyObject?, AnyObject?, Pointer, Pointer)
+        -> Bool
+    private static let sel = NSSelectorFromString("_resolveRemoteElements:inSnapshot:query:runtimeIssues:error:")
+
+    /// Patched only where the method has the expected type; otherwise XCTest asks them all, as before.
+    static func install() {
+        guard let query = NSClassFromString("XCUIElementQuery"),
+              let method = class_getInstanceMethod(query, sel),
+              let types = method_getTypeEncoding(method).map({ String(cString: $0) }),
+              types.filter({ !$0.isNumber }) == "B@:@@@^@^@"
+        else {
+            NSLog("appdyno runner: a query of the home screen asks Siri too")
+            return
+        }
+        let own = unsafeBitCast(method_getImplementation(method), to: Resolve.self)
+        // a query is asked on the main thread alone, by the runner
+        let block: Asking = { query, parts, snapshot, asked, issues, error in
+            let kept = (parts as? NSSet)?.filter { !isSiri($0 as AnyObject) }
+            return own(query, sel, kept.map { NSSet(array: $0) } ?? parts, snapshot, asked, issues, error)
+        }
+        method_setImplementation(method, imp_implementationWithBlock(block))
+    }
+
+    private static func isSiri(_ part: AnyObject) -> Bool {
+        KeyedSnapshot.ask(part, "accessibilityElement").flatMap(KeyedSnapshot.app(of:)).flatMap(Device.bundleId)
+            == siriApp
+    }
+}

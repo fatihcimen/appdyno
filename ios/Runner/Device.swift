@@ -115,5 +115,5 @@ import XCTest
             .flatMap { at in running[at].id.map { (running[at].app, $0) } }
     }
 
-    private static func bundleId(_ app: XCUIApplication) -> String? { KeyedSnapshot.ask(app, "bundleID") as? String }
+    static func bundleId(_ app: XCUIApplication) -> String? { KeyedSnapshot.ask(app, "bundleID") as? String }
 }

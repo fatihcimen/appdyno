@@ -24,6 +24,7 @@ final class RunnerTests: XCTestCase {
         }
         LogShim.install()
         if env["APPDYNO_IDLE_WAITS"] != "1" { IdleShim.install() }
+        RemoteShim.install()
         let device = Device()
         if let target = env["APPDYNO_TARGET"], !target.isEmpty { device.setTarget(target) }
         let pump = MainPump()
