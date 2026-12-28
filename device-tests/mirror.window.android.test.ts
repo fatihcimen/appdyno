@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +12,7 @@ import { Adb, AndroidDevice, FOCUS_READ } from '../packages/driver-android/src/i
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { windowControls, windowLook } from '../packages/hub/src/controls.js';
 import { windowMeasures } from '../packages/hub/src/measures.js';
+import { ownPicture } from './android-display.js';
 import { expectSamePicture, shownByWindow } from './window-picture.js';
 import { agentMayGo } from './one-agent.js';
 import { untilWithin } from './until.js';
@@ -120,10 +120,7 @@ describe.runIf(onPhone && process.env.APPDYNO_MIRROR_WINDOW === '1')(
       const png = decodePng(readFileSync(file));
       assert(png);
       expect(png.width).toBeGreaterThan(100);
-      const own = execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], {
-        maxBuffer: 1 << 26,
-      });
-      expectSamePicture(await shownByWindow(session), own);
+      expectSamePicture(await shownByWindow(session), ownPicture(serial));
     }, 60_000);
 
     it('a click is a tap on what is under it', async () => {

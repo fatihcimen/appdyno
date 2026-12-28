@@ -3,10 +3,12 @@ package dev.appdyno.fixture
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -47,6 +49,7 @@ class CoveredActivity : Activity() {
         setBackgroundColor(Color.WHITE)
         addView(rows("Place", 6), FrameLayout.LayoutParams(MATCH, MATCH))
         val catcher = FrameLayout(context).apply { isClickable = true }
+        catcher.aboveBar()
         catcher.addView(
             TextView(context).apply {
                 text = "Tap anywhere to start"
@@ -90,6 +93,14 @@ class CoveredActivity : Activity() {
             button("Enter an address") { }
         }
         addView(asks, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    /** A host whose child stands at its foot above the system's bar, whose buttons would lie over a short one and take its touches. */
+    private fun FrameLayout.aboveBar() = setOnApplyWindowInsetsListener { view, insets ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.setPadding(0, 0, 0, insets.getInsets(WindowInsets.Type.systemBars()).bottom)
+        }
+        insets
     }
 
     private val dp get() = resources.displayMetrics.density
@@ -190,6 +201,7 @@ class CoveredActivity : Activity() {
         setBackgroundColor(Color.WHITE)
         addView(rows("Item", 6), FrameLayout.LayoutParams(MATCH, MATCH))
         val host = FrameLayout(context)
+        host.aboveBar()
         host.addView(
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL

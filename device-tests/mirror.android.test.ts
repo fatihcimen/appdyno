@@ -1,8 +1,9 @@
-import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { ownPicture } from './android-display.js';
 import { agentMayGo } from './one-agent.js';
 import {
   decodePng,
@@ -387,10 +388,7 @@ describe.runIf(serial && process.env.APPDYNO_MIRROR_WINDOW === '1')('the one rea
     try {
       await until('picture', () => session.status.state === 'live');
       await sleep(3_000);
-      const own = execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], {
-        maxBuffer: 1 << 26,
-      });
-      expectSamePicture(await shownByWindow(session), own);
+      expectSamePicture(await shownByWindow(session), ownPicture(serial));
     } finally {
       await session.stop('the test ended');
       device.close();
@@ -542,7 +540,7 @@ describe.runIf(emulator)('an emulator picture by gRPC', () => {
     const { w, h } = pictureOf(session);
     const file = deviceStateFile('mirror', serial).replace(/\.json$/, `-${process.pid}.rgba`);
     const pixels = readFileSync(file).subarray(0, w * h * 4);
-    const png = decodePng(await adb.execBuffer(serial, 'screencap -p'));
+    const png = decodePng(ownPicture(serial));
     assert(png);
     expect([png.width, png.height]).toEqual([w, h]);
     // a still screen: every row of the file's frame is the same row of the device's own screenshot

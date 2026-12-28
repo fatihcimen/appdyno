@@ -153,6 +153,8 @@ describe.skipIf(!serial)("Android against Play's definitions", () => {
   it('a touch on a stuck main thread is a user-perceived ANR, and counts', async () => {
     await d.shell(`am force-stop ${APP}`);
     await t.call('launch_app');
+    // a phone left on its side has the button below its screen; back as the agent is stopped
+    await d.setOrientation(0);
     const before = await t.call('measure_performance', {
       metric: 'snapshot',
       also: ['exits'],

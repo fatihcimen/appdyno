@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach } from 'vitest';
+import { ownPicture } from './android-display.js';
 import { stateDir } from './workspace.js';
 
 /**
@@ -47,11 +48,7 @@ function keep(named: string) {
     copyFileSync(join(stateDir(), `ios-${udid}.log`), `${named}.runner.log`);
   } else if (serial) {
     const adb = sdk ? join(sdk, 'platform-tools/adb') : 'adb';
-    const png = execFileSync(adb, ['-s', serial, 'exec-out', 'screencap', '-p'], {
-      timeout: 30_000,
-      maxBuffer: 1 << 26,
-    });
-    writeFileSync(`${named}.png`, png);
+    writeFileSync(`${named}.png`, ownPicture(serial, adb));
     // what the system said as it failed: an activity opened, a permission asked or not, a process that died
     const said = execFileSync(adb, ['-s', serial, 'logcat', '-d', '-t', '5000'], {
       timeout: 30_000,

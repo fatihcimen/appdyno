@@ -418,6 +418,8 @@ describe.skipIf(!serial)('android perf accuracy', () => {
     const start = Date.now();
     await d.shell(`am force-stop ${APP}`);
     await d.shell(`am start -W -n ${APP}/.MainActivity`);
+    // a phone left on its side has the button below its screen; back as the agent is stopped
+    await d.setOrientation(0);
     await pause(1_000);
     const s = await d.read(APP);
     const crash = s.list.find((e) => /^crash$/i.test(e.label));

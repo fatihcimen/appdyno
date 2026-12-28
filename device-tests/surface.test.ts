@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { assert, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, sleep } from './workspace.js';
+import { refreshMs } from './android-display.js';
 import { opsOn, type Call } from './helpers.js';
 
 /** A snapshot's frames: another metric answers a count under the same name. */
@@ -15,17 +15,6 @@ const framesIn = (data: { frames?: unknown }) =>
  */
 const APP = 'dev.appdyno.fixture';
 const SERIAL = process.env.APPDYNO_ANDROID_SERIAL ?? '';
-
-/** The display's own refresh, as a phone may run at 90 or 120 Hz. */
-const refreshOf = () => {
-  const said = execFileSync('adb', ['-s', SERIAL, 'shell', 'dumpsys display'], {
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  });
-  const hz = Number(/renderFrameRate ([\d.]+)/.exec(said)?.[1]);
-  assert(hz > 0, 'the display refresh');
-  return 1000 / hz;
-};
 
 /** A draw every `ms` lands on the two whole refreshes either side of it, by its share: those of `bar` ms or more. */
 const shareFrom = (ms: number, refresh: number, bar: number) => {
@@ -60,7 +49,7 @@ describe.skipIf(!SERIAL)('frames of a surface', () => {
     const { data, text } = await surface(30);
     const s = data.surface;
     assert(s);
-    expect(s.refreshMs).toBeCloseTo(refreshOf(), 0);
+    expect(s.refreshMs).toBeCloseTo(refreshMs(SERIAL), 0);
     expect(s.fps).toBeGreaterThan(28);
     expect(s.fps).toBeLessThan(35);
     expect(s.slow34Percent).toBeLessThan(25);
@@ -76,7 +65,7 @@ describe.skipIf(!SERIAL)('frames of a surface', () => {
     assert(s);
     expect(s.fps).toBeGreaterThan(22.5);
     expect(s.fps).toBeLessThan(27.5);
-    expect(Math.abs(s.slow50Percent - shareFrom(40, refreshOf(), 50))).toBeLessThan(15);
+    expect(Math.abs(s.slow50Percent - shareFrom(40, refreshMs(SERIAL), 50))).toBeLessThan(15);
     expect(text).toContain('would count');
   });
 

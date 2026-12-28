@@ -112,8 +112,13 @@ describe.skipIf(!ANDROID)('what a view drawn over it covers, on Android', () => 
     o = opsOn(androidProvider(new Adb()), ANDROID, APP);
     await o.call('manage_app', { action: 'stop' });
     ok(await o.call('launch_app'));
+    // a phone left on its side shows too few of the rows
+    ok(await o.call('set_device', { name: 'orientation', value: 'portrait' }));
   });
-  afterAll(() => o.ctx.close());
+  afterAll(async () => {
+    await o.ctx.end();
+    o.ctx.close();
+  });
   coveredOf(() => o.call);
 
   // no tree says that the bar is on top; an iPhone gives a card's link the box of its words alone, clear of the bar

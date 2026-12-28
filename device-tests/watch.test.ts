@@ -20,6 +20,8 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const WATCH_MS = 3_000;
+/** A line is said to be cut once it has run as far as from there to the screen's edge: across a wide screen, over 3 s. */
+const CUT_MS = 5_000;
 
 function watchOf(get: () => Call, ctx: () => ServerContext, serial: string) {
   const call: Call = (n, a) => get()(n, a);
@@ -29,10 +31,10 @@ function watchOf(get: () => Call, ctx: () => ServerContext, serial: string) {
     ok(await call('open_link', { url: `appdyno-fixture://open/${screen}`, read: 'none' }));
     await pause(1_000);
   };
-  const watched = async (screen: string) => {
+  const watched = async (screen: string, watchMs = WATCH_MS) => {
     await open(screen);
     const at = Date.now();
-    const { text } = ok(await call('take_screenshot', { watchMs: WATCH_MS }));
+    const { text } = ok(await call('take_screenshot', { watchMs }));
     console.log(`WATCH ${screen} in ${Date.now() - at} ms: ${text.replace(/\n/g, ' | ')}`);
     return text;
   };
@@ -50,7 +52,7 @@ function watchOf(get: () => Call, ctx: () => ServerContext, serial: string) {
   });
 
   it('says where one is cut', async () => {
-    expect(await watched('marquee_cut')).toMatch(/cut at x \d+/);
+    expect(await watched('marquee_cut', CUT_MS)).toMatch(/cut at x \d+/);
   });
 
   it('gives a film strip of timed frames on request', async () => {

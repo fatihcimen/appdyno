@@ -43,6 +43,15 @@ const fixtureInFront = async () => {
   await adb(`am start -W -n ${APP}/.MainActivity`);
 };
 
+/** What a journey with a stall in it takes, from its video's start to the stall's end, with room for a busy device. */
+const JOURNEY_S = 25;
+
+/** The status bar's clock draws a frame as its minute turns, over a stall too: one that would, waits the minute out. */
+const clearOfTheMinute = async () => {
+  const left = 60 - Number((await adb('date +%S')).stdout);
+  if (left < JOURNEY_S) await pause((left + 1) * 1_000);
+};
+
 /** No agent stays behind on a device that is someone's. */
 const leave = async (t: ReturnType<typeof opsOn>) => {
   await (await t.ctx.session()).device.stopAgent();
@@ -72,6 +81,7 @@ describe.skipIf(!serial)('a timeline of a journey', () => {
   };
 
   it('puts a slow frame where the video stood still, to within a display refresh', async () => {
+    await clearOfTheMinute();
     const { dir, file, page } = await journey('stall', [
       'open_link appdyno-fixture://open/list_stall',
       'swipe up',
