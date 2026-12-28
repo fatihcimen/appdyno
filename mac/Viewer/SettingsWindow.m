@@ -44,7 +44,7 @@ NSTextField *MVSettingsNote(NSString *english) {
 }
 
 NSButton *MVSettingsBox(NSString *english, NSString *identifier, id target, SEL action) {
-  NSButton *box = [NSButton checkboxWithTitle:MVWord(english) target:target action:action];
+  NSButton *box = MVCheckbox(MVWord(english), target, action);
   box.identifier = identifier;
   box.tag = kBoxTag;
   // the least a pointer is sure to land on, its row as tall
@@ -53,7 +53,13 @@ NSButton *MVSettingsBox(NSString *english, NSString *identifier, id target, SEL 
 }
 
 NSButton *MVSettingsButton(NSString *english, NSString *identifier, id target, SEL action) {
-  NSButton *button = [NSButton buttonWithTitle:MVWord(english) target:target action:action];
+  // what buttonWithTitle: sets, but its frame: the page's rules lay it out, and it is not laid out alone first
+  NSButton *button = [NSButton new];
+  button.bezelStyle = NSBezelStylePush;
+  button.lineBreakMode = NSLineBreakByTruncatingTail;
+  button.title = MVWord(english);
+  button.target = target;
+  button.action = action;
   button.identifier = identifier;
   return button;
 }

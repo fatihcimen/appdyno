@@ -5,6 +5,7 @@
 #import "SelfTest.h"
 #import "SettingsParts.h"
 #import "Window.h"
+#import "Words.h"
 
 /// Opening Settings, its window made and its first pane laid out, and a pane switched to the first time and again: the
 /// slowest of three runs at -O2 and a fifth more, to the next whole millisecond. In three runs Settings opened in 66.5 to
@@ -146,7 +147,26 @@ static void checkFigmaAhead(MVSettings *settings) {
   MVJudgeTime(@"speed: Figma's first click a moment after Settings opens comes with its pane made", click < kAheadClickMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", click, kAheadClickMs]);
 }
 
+/// What `button` draws in its own size, on a ground of one colour.
+static NSData *drawnAlone(NSButton *button) {
+  button.frame = (NSRect){NSZeroPoint, button.intrinsicContentSize};
+  NSBitmapImageRep *picture = [button bitmapImageRepForCachingDisplayInRect:button.bounds];
+  [button cacheDisplayInRect:button.bounds toBitmapImageRep:picture];
+  return [NSData dataWithBytes:picture.bitmapData length:(NSUInteger)(picture.bytesPerRow * picture.pixelsHigh)];
+}
+
+/// A box and a button of Settings come without a size of their own, which the page's rules give them: AppKit's makers
+/// lay each out once or twice first, a fifth of what Settings took to open. They look as those do.
+static void checkMadeUnsized(void) {
+  NSButton *box = MVSettingsBox(@"Use other apps", @"box", nil, NULL), *button = MVSettingsButton(@"Check Now", @"button", nil, NULL);
+  NSSize boxed = box.frame.size, pushed = button.frame.size;
+  NSButton *theirBox = [NSButton checkboxWithTitle:MVWord(@"Use other apps") target:nil action:nil], *theirs = [NSButton buttonWithTitle:MVWord(@"Check Now") target:nil action:nil];
+  BOOL alike = [drawnAlone(box) isEqual:drawnAlone(theirBox)] && [drawnAlone(button) isEqual:drawnAlone(theirs)];
+  MVCheck(@"settings: a box and a button are laid out by their page alone, and look as the system's own", NSEqualSizes(boxed, NSZeroSize) && NSEqualSizes(pushed, NSZeroSize) && alike, [NSString stringWithFormat:@"made %@ and %@, alike %d", NSStringFromSize(boxed), NSStringFromSize(pushed), alike]);
+}
+
 void MVCheckSettingsSpeed(void) {
+  checkMadeUnsized();
   MVSettings *settings = MVSettings.shared;
   [settings.window close];
   [settings setValue:nil forKey:@"window"];
