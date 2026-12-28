@@ -158,7 +158,7 @@ static NSData *drawnAlone(NSButton *button) {
 /// A box and a button of Settings come without a size of their own, which the page's rules give them: AppKit's makers
 /// lay each out once or twice first, a fifth of what Settings took to open. They look as those do.
 static void checkMadeUnsized(void) {
-  NSButton *box = MVSettingsBox(@"Use other apps", @"box", nil, NULL), *button = MVSettingsButton(@"Check Now", @"button", nil, NULL);
+  NSButton *box = MVSettingsBox(@"Use other apps", @"box", NSApp, @selector(unhide:)), *button = MVSettingsButton(@"Check Now", @"button", NSApp, @selector(unhide:));
   NSSize boxed = box.frame.size, pushed = button.frame.size;
   NSButton *theirBox = [NSButton checkboxWithTitle:MVWord(@"Use other apps") target:nil action:nil], *theirs = [NSButton buttonWithTitle:MVWord(@"Check Now") target:nil action:nil];
   BOOL alike = [drawnAlone(box) isEqual:drawnAlone(theirBox)] && [drawnAlone(button) isEqual:drawnAlone(theirs)];
