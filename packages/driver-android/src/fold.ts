@@ -8,6 +8,9 @@ const READ_AGAIN_MS = 200;
 const SETTLED_MS = 2_000;
 const SETTLE_AGAIN_MS = 300;
 const STATE = /DeviceState\{identifier=(\d+), name='([^']+)'/g;
+/** A phone put to sleep by its closing, as a Galaxy Z Fold is by its owner's setting: nothing is in front till it wakes. */
+const WENT_DARK =
+  'its screen went dark as it closed, and the app is no longer in front: a launch shows it again';
 /** The system's own word of an activity it made anew for a new configuration, in its events log. */
 const RELAUNCH = 'wm_relaunch_resume_activity:I wm_relaunch_activity:I';
 
@@ -137,7 +140,14 @@ export class AndroidFold {
     return lines.findLast((l) => l.split(/[,\]]/).includes(activity)) ?? '';
   }
 
-  /** What the answer adds: the display apps now see, and whether the activity in front was made anew for it. */
+  private async awake() {
+    return (await this.sh("dumpsys power | grep -m1 'mWakefulness=' || true")).includes('=Awake');
+  }
+
+  /**
+   * What the answer adds: the display apps now see, whether the activity in front was made anew for it, and a screen that
+   * went dark by it.
+   */
   async set(value: string): Promise<string | undefined> {
     if (value.startsWith('default')) {
       await this.reset();
@@ -155,6 +165,7 @@ export class AndroidFold {
       await this.sh('dumpsys activity activities | grep -m1 topResumedActivity'),
     )?.[1];
     const before = front && (await this.relaunched(front));
+    const lit = await this.awake();
     await this.sh(`cmd device_state state ${state.id}`);
     const end = Date.now() + COMMITTED_MS;
     let now = (await this.sh('cmd device_state print-state')).trim();
@@ -172,6 +183,7 @@ export class AndroidFold {
     // the log's line of a relaunch has its time to the millisecond: another than before is this change's
     const became =
       front && `${front} was ${(await this.relaunched(front)) !== before ? 'recreated' : 'kept'}`;
-    return [display, became].filter(Boolean).join('; ');
+    const dark = lit && !(await this.awake()) && WENT_DARK;
+    return [display, became, dark].filter(Boolean).join('; ');
   }
 }

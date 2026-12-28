@@ -150,7 +150,7 @@ Changing the whole phone's language asks the person first, and the phone restart
 
 ### A foldable Android device
 
-On Android, `fold` takes every pose the device lists: `open`, `closed`, `half_opened`, `rear_display` and `dual`. A read gives the pose and that list. The answer to a change has the display size apps then see, and whether the activity was recreated. It needs API 31, and has not been run on a real foldable yet, only on an emulator.
+On Android, `fold` takes every pose the device lists: `open`, `closed`, `half_opened`, `rear_display` and `dual`. A read gives the pose and that list. The answer to a change has the display size apps then see, and whether the activity was recreated. Where closing puts the phone's screen to sleep, as it may on a Galaxy Z Fold, the answer says so, and `launch_app` shows the app again. It needs API 31.
 
 ### An iPhone Duo simulator
 

@@ -150,7 +150,7 @@ Bütün telefonun dilini değiştirmek önce kişiye sorar ve telefon yeniden ba
 
 ### Katlanabilir bir Android cihaz
 
-Android'de `fold`, cihazın listelediği her duruşu alır: `open`, `closed`, `half_opened`, `rear_display` ve `dual`. Bir okuma duruşu ve o listeyi verir. Bir değişikliğin yanıtında uygulamaların o zaman gördüğü ekran boyutu ve activity'nin yeniden oluşturulup oluşturulmadığı vardır. API 31 ister ve henüz gerçek bir katlanan telefonda değil, yalnızca bir emulator'da çalıştırıldı.
+Android'de `fold`, cihazın listelediği her duruşu alır: `open`, `closed`, `half_opened`, `rear_display` ve `dual`. Bir okuma duruşu ve o listeyi verir. Bir değişikliğin yanıtında uygulamaların o zaman gördüğü ekran boyutu ve activity'nin yeniden oluşturulup oluşturulmadığı vardır. Kapanınca telefonun ekranı uykuya geçiyorsa, bir Galaxy Z Fold'da olabildiği gibi, yanıt bunu söyler; `launch_app` uygulamayı yeniden gösterir. API 31 ister.
 
 ### Bir iPhone Duo simulator'ı
 

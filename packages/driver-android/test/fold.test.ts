@@ -13,9 +13,10 @@ const state = (key: string, id: number, name: string) =>
 
 /**
  * A foldable whose request is `override`, if any, and what it was asked. With `lag`, its displays take a state that many
- * reads of `dumpsys display` after it is the device's, as Android 17's do half a second after.
+ * reads of `dumpsys display` after it is the device's, as Android 17's do half a second after. With `sleeps`, its screen
+ * goes dark as it closes, as a Galaxy Z Fold's does by its owner's setting.
  */
-const foldable = (states = STATES, lag?: number) => {
+const foldable = (states = STATES, lag?: number, sleeps = false) => {
   const asked: string[] = [];
   let override: [number, string] | undefined;
   const relaunches: number[] = [];
@@ -31,6 +32,8 @@ const foldable = (states = STATES, lag?: number) => {
     if (c === 'cmd device_state print-states') return Promise.resolve(states);
     if (c === 'cmd device_state print-state') return Promise.resolve(`${override?.[0] ?? 3}\n`);
     if (c === 'cmd device_state state reset') override = undefined;
+    if (c.startsWith('dumpsys power'))
+      return Promise.resolve(`  mWakefulness=${sleeps && shown === 1 ? 'Dozing' : 'Awake'}\n`);
     const id = /state (\d+)$/.exec(c)?.[1];
     if (id) {
       if (lag === undefined) take(Number(id));
@@ -131,6 +134,17 @@ describe('a fold', () => {
     expect(await fold.set('open')).toBe(
       'display 2076x2152 at 390 dpi; dev.appdyno.fixture/.MainActivity was kept',
     );
+  });
+
+  it('says a screen that went dark as the phone closed, and of no other change', async () => {
+    const { fold } = foldable(STATES, undefined, true);
+    expect(await fold.set('closed')).toBe(
+      'display 1080x2424 at 390 dpi; dev.appdyno.fixture/.MainActivity was recreated; its screen went dark as it closed, and the app is no longer in front: a launch shows it again',
+    );
+    // dark before, so not by this change
+    expect(await fold.set('closed')).not.toContain('dark');
+    expect(await fold.set('open')).not.toContain('dark');
+    expect(await foldable().fold.set('closed')).not.toContain('dark');
   });
 
   it('is asked for by its id, read back, and put back by a reset', async () => {

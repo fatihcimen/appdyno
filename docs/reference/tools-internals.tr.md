@@ -342,7 +342,7 @@ Masaüstü ve kitap duruşları cihaz durumu değildir: menteşesi yatay ya da d
 
 İstek, menteşe ne yaparsa yapsın ve bu araca ne olursa olsun sıfırlanana kadar geçerlidir, bu yüzden bir koşuldur: `restore` onu sıfırlar ve `default (now open)` bir istek değildir.
 
-API 31'den itibaren emulator'da da telefonda da aynıdır. Gerçek katlanabilir bir cihazda çalıştırılmadı. Katlanmış bir emulator'da canlı pencere konuğun kendi görüntüsünü alır; bu daha küçüktür ve gecikir, çünkü emulator kapak ekranını iç ekranın çerçevesine gererek çizer.
+API 31'den itibaren emulator'da da telefonda da aynıdır. Bir telefon kapanırken ekranını uykuya geçirebilir, bunu sahibi ayarlar: ekrana önce ve sonra sorulur, yanıt karardığını söyler; uygulama yeniden başlatılana dek onun hiçbir şeyi önde değildir. Katlanmış bir emulator'da canlı pencere konuğun kendi görüntüsünü alır; bu daha küçüktür ve gecikir, çünkü emulator kapak ekranını iç ekranın çerçevesine gererek çizer.
 
 İki yerleşik ekranı olan bir iOS simulator'ında, yani Xcode 27.1 ve sonrasıyla iPhone Duo'da, `fold` `closed`, `half` ve `open` alır. `devicectl device info displays`'in hangi ekranı etkin dediğinden okunur, simulator'ın menteşe kaydırıcısının gönderdiği menteşe olayıyla ayarlanır; bu özel API'dir. Ekran menteşeyi en çok 2,5 s sonra izler; izlemezse reddedilir, simulator'ı yeniden başlatmak bunu giderir.
 

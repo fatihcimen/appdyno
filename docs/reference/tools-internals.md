@@ -342,7 +342,7 @@ Tabletop and book are not device states: they are half opened with the hinge lyi
 
 The request holds until it is reset, whatever the hinge does and whatever becomes of this tool, so it is a condition: `restore` resets it, and `default (now open)` is no request.
 
-It is the same on an emulator and a phone, from API 31. It has not been run on a real foldable. A live window on a folded emulator takes the guest's own picture, which is smaller and lags, as the emulator draws the cover stretched into the inner display's frame.
+It is the same on an emulator and a phone, from API 31. A phone may put its screen to sleep as it closes, which its owner sets: the screen is asked before and after, and the answer says that it went dark, where nothing of the app is in front until it is launched again. A live window on a folded emulator takes the guest's own picture, which is smaller and lags, as the emulator draws the cover stretched into the inner display's frame.
 
 On an iOS simulator with two built-in displays, the iPhone Duo with Xcode 27.1 or later, `fold` takes `closed`, `half` and `open`. It is read by which display `devicectl device info displays` says is active, and set by the hinge event the simulator's hinge slider sends, which is private API. The display follows the hinge up to 2.5 s later; one that does not follow is refused, and booting the simulator again clears it.
 
