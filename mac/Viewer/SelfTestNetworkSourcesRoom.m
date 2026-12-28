@@ -227,14 +227,17 @@ static void checkTurns(void) {
   MVCheck(@"sources: the hub's menu bar has the key once", twice == 1, [NSString stringWithFormat:@"%lu", (unsigned long)twice]);
   // the button is the window's own, no part of what a person made of the toolbar
   [pane.home.toolbar removeItemAtIndex:(NSInteger)[items(pane) indexOfObject:@"networkClear"]];
-  MVPump(0.05);
+  // kept at the main queue's next turn, which a busy machine takes its time to come to
+  MVPumpUntil(2, ^BOOL {
+    return [MVDefaults() arrayForKey:@"toolbar.network"] != nil;
+  });
   NSArray *set = [MVDefaults() arrayForKey:@"toolbar.network"];
   size(pane, 1000);
   size(pane, 1280);
   MVPump(0.05);
   BOOL own = set.count && ![set containsObject:@"networkSidebar"] && [[MVDefaults() arrayForKey:@"toolbar.network"] isEqual:set] && [items(pane).firstObject isEqual:@"networkSidebar"];
   [MVDefaults() removeObjectForKey:@"toolbar.network"];
-  MVCheck(@"sources: its button is no part of the toolbar a person made, and comes to that one too", own, set.description);
+  MVCheck(@"sources: its button is no part of the toolbar a person made, and comes to that one too", own, [NSString stringWithFormat:@"kept %@, stands %@", set, items(pane)]);
   [pane leaveHome];
 }
 

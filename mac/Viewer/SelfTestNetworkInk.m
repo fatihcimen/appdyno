@@ -2,11 +2,11 @@
 // heading too, one hue for what failed, one for what waits, one for a rule's doing and one for a method that writes, a
 // JSON body's parts told apart in its text and its tree, Stop with no gradient, and the words of its bar read in a
 // window behind others, where AppKit fades its own.
-#import "NetworkCard.h"
 #import "NetworkColumns.h"
 #import "NetworkSources.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -63,7 +63,7 @@ static double strongest(NSBitmapImageRep *rep, NSRect box, NSWindow *window) {
 static double readsAs(NSView *view, NSRect part, BOOL exact) {
   NSView *root = view.window.contentView.superview;
   [view.window displayIfNeeded];
-  NSBitmapImageRep *rep = [root bitmapImageRepForCachingDisplayInRect:root.bounds];
+  NSBitmapImageRep *rep = MVTwoPixels(root.bounds.size);
   [root cacheDisplayInRect:root.bounds toBitmapImageRep:rep];
   if (exact) rep = [rep bitmapImageRepByConvertingToColorSpace:NSColorSpace.genericRGBColorSpace renderingIntent:NSColorRenderingIntentDefault];
   NSRect box = [view convertRect:part toView:root];
