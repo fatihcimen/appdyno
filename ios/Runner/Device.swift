@@ -99,9 +99,21 @@ import XCTest
               let listed = IssueTrap.answer({ KeyedSnapshot.ask(client, "activeForegroundApplications") }),
               let apps = listed as? [XCUIApplication]
         else { return nil }
-        for app in apps {
-            if let id = KeyedSnapshot.ask(app, "bundleID") as? String, id != Device.springboardId { return (app, id) }
+        let ids = apps.map(Device.bundleId)
+        switch appInFront(ids, home: Device.springboardId) {
+        case .home: return nil
+        case let .listed(at): return ids[at].map { (apps[at], $0) }
+        case .untold: return inFrontOfRunning()
         }
-        return nil
     }
+
+    /// The app in front by XCTest's state of each that runs: 11 to 22 ms on an iPhone Duo.
+    private func inFrontOfRunning() -> (XCUIApplication, String)? {
+        let running = KeyedSnapshot.running().map { (app: $0, id: Device.bundleId($0)) }
+        return appInFront(ofRunning: running.map { ($0.id, $0.app.state == .runningForeground) },
+                          home: Device.springboardId)
+            .flatMap { at in running[at].id.map { (running[at].app, $0) } }
+    }
+
+    private static func bundleId(_ app: XCUIApplication) -> String? { KeyedSnapshot.ask(app, "bundleID") as? String }
 }

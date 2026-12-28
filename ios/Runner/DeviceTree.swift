@@ -332,31 +332,58 @@ extension Device {
                      attributes: attributes, parameters: parameters)
     }()
 
-    /// XCTest's name for an element's selected text, which a snapshot does not carry.
-    private static let selectedTextRange: AnyObject? = {
+    /// XCTest's own name for an attribute no snapshot carries; nil where it has none.
+    private static func named(_ symbol: String) -> AnyObject? {
         // RTLD_DEFAULT
-        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "XC_kAXXCAttributeSelectedTextRange"),
-              let name = symbol.load(as: UnsafeRawPointer?.self)
+        guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), symbol),
+              let name = found.load(as: UnsafeRawPointer?.self)
         else { return nil }
         return Unmanaged<AnyObject>.fromOpaque(name).takeUnretainedValue()
-    }()
+    }
+
+    private static let selectedTextRange = named("XC_kAXXCAttributeSelectedTextRange")
+    private static let runningApplications = named("XC_kAXXCAttributeRunningApplications")
 
     private typealias Attributes = @convention(c) (AnyObject, Selector, AnyObject, NSArray,
                                                    AutoreleasingUnsafeMutablePointer<NSError?>?) -> AnyObject?
     private static let selAttributes = NSSelectorFromString("attributesForElement:attributes:error:")
 
-    /// The selection of a text element in UTF-16 offsets, the cursor where it is empty, by private XCTest API (it reads
-    /// "{2, 0}"); nil where this XCTest cannot tell.
-    static func selection(of snap: XCUIElementSnapshot) -> Range<Int>? {
-        guard let name = selectedTextRange, let client = ask(XCUIDevice.shared, "accessibilityInterface"),
-              let element = ask(snap as AnyObject, "accessibilityElement"),
-              let method = class_getInstanceMethod(object_getClass(client), selAttributes)
+    /// An attribute of an accessibility element, by private XCTest API; nil where this XCTest cannot tell.
+    private static func attribute(_ name: AnyObject?, of element: AnyObject?, asking client: AnyObject) -> Any? {
+        guard let name, let element, let method = class_getInstanceMethod(object_getClass(client), selAttributes)
         else { return nil }
         var error: NSError?
         let got = unsafeBitCast(method_getImplementation(method), to: Attributes.self)(
             client, selAttributes, element, [name] as NSArray, &error)
-        guard let said = (got as? NSDictionary)?[name] as? String else { return nil }
+        return (got as? NSDictionary)?[name]
+    }
+
+    /// The selection of a text element in UTF-16 offsets, the cursor where it is empty (it reads "{2, 0}"); nil where
+    /// this XCTest cannot tell.
+    static func selection(of snap: XCUIElementSnapshot) -> Range<Int>? {
+        guard let client = ask(XCUIDevice.shared, "accessibilityInterface"),
+              let said = attribute(selectedTextRange, of: ask(snap as AnyObject, "accessibilityElement"),
+                                   asking: client) as? String
+        else { return nil }
         return Range(NSRangeFromString(said))
+    }
+
+    private typealias OfProcess = @convention(c) (AnyObject, Selector, Int32) -> AnyObject?
+    private static let selOfProcess = NSSelectorFromString("monitoredApplicationWithProcessIdentifier:")
+
+    /// The apps that run, in front or not, as iOS lists them; none where this XCTest cannot tell.
+    static func running() -> [XCUIApplication] {
+        guard let client = ask(XCUIDevice.shared, "accessibilityInterface"),
+              let tracker = ask(client, "applicationProcessTracker"),
+              let method = class_getInstanceMethod(object_getClass(tracker), selOfProcess),
+              let elements = attribute(runningApplications, of: ask(client, "systemApplication"),
+                                       asking: client) as? [NSObject]
+        else { return [] }
+        let app = unsafeBitCast(method_getImplementation(method), to: OfProcess.self)
+        return elements.compactMap { element in
+            (element.value(forKey: "processIdentifier") as? Int32)
+                .flatMap { app(tracker, selOfProcess, $0) as? XCUIApplication }
+        }
     }
 
     /// Whether this XCTest has what a private snapshot asks with.

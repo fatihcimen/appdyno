@@ -67,4 +67,12 @@ describe.skipIf(!udid)('appdyno mcp over stdio (iPhone)', () => {
     const shot = await call('take_screenshot');
     expect(shot.content.map((c) => c.type)).toEqual(['text', 'image']);
   }, 300_000);
+
+  it('reads the home screen, which iOS 27.3 has its Siri app over', async () => {
+    expect((await call('press_key', { key: 'home', read: 'none' })).error).toBe(false);
+    // the name alone: what stands on a person's home screen goes into no log
+    const front = async () =>
+      /foreground: (\S+)/.exec((await call('read_screen')).text)?.[1] ?? 'no app';
+    await expect.poll(front, { timeout: 5_000 }).toBe('com.apple.springboard');
+  }, 60_000);
 });
