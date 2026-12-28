@@ -3,6 +3,7 @@ import { request } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { caName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { captures, pairedNow } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -118,7 +119,8 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
     const on = p.card() as Card & { profile: string; ca: string };
     expect(on.address).toBe('127.0.0.1');
     expect(on.profile).toMatch(/^appdyno – /);
-    expect(on.ca).toBe(on.profile);
+    // the same, but for a Mac whose name is longer than a certificate has room for
+    expect(on.ca).toBe(caName(on.profile.replace('appdyno – ', '')));
     expect(on.url).toMatch(
       new RegExp(`^http://127\\.0\\.0\\.1:${String(on.port)}/appdyno-ca\\.crt\\?k=[\\w-]{22}$`),
     );

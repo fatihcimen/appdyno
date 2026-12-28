@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PROFILE_TYPE, thisOwner, type DeviceProvider } from '@appdyno/core';
+import { must, PROFILE_TYPE, thisOwner, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
@@ -118,8 +118,9 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
         `^appdyno's proxy takes the iPhone at 127\\.0\\.0\\.1 on ${at}, as the Mac app paired it, where its Wi-Fi proxy is set\\. HTTPS is read whole where the app trusts the CA appdyno keeps for it, appdyno – .+, which its QR installs; else`,
       ),
     );
-    // as short as the start on an Android device says it
-    expect(started.text.length).toBeLessThan(420);
+    // as short as the start on an Android device says it, beside the CA's name, which is as long as this Mac's
+    const [named] = must(/appdyno – .+(?=, which its QR)/.exec(started.text), "the CA's name");
+    expect(started.text.length - named.length).toBeLessThan(391);
     expect(set).not.toHaveBeenCalled();
     await call('capture_network', {
       action: 'mock',
