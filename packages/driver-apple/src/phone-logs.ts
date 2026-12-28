@@ -29,6 +29,12 @@ const KEPT_AFTER = 0.9;
 const FIRST_WAIT_MS = 1_000;
 /** How long a follow may take to begin: an app started stopped for it stands on its first picture until then. */
 const BEGIN_MS = 10_000;
+/**
+ * A follow that failed only after this long kept a launch waiting, and for `REST_MS` no launch asks the log again: an
+ * iPhone Duo whose log service had stopped answering held each start of an app 8 to 22 s. A read still asks.
+ */
+const SLOW_MS = 2_000;
+const REST_MS = 60_000;
 
 /** As a simulator's compact log names a level. */
 const LETTER: Record<PhoneLogLine['level'], string> = {
@@ -101,6 +107,8 @@ export class PhoneLogs {
   private readonly apps = new Map<string, AppLog>();
   /** Where each app is on the phone, as last read: a reinstall moves it. */
   private readonly where = new Map<string, { url: string; developer: boolean }>();
+  /** Until when a launch leaves the log alone. */
+  private restsUntil = 0;
 
   constructor(
     private readonly ctl: Devicectl,
@@ -114,7 +122,8 @@ export class PhoneLogs {
    * launch as it was.
    */
   async launch(bundle: string) {
-    const stream = await this.load().catch(() => undefined);
+    const rests = this.now() < this.restsUntil;
+    const stream = rests ? undefined : await this.load().catch(() => undefined);
     const now = stream && (await this.running(stream, bundle).catch(() => undefined));
     if (stream && now?.pids.length === 0 && now.developer) {
       const started = await this.ctl.launch(bundle, undefined, undefined, true).catch(() => ({}));
@@ -309,6 +318,7 @@ export class PhoneLogs {
       followed.stop = await Promise.race([begun, late]).finally(() => clearTimeout(timer));
     } catch (e) {
       followed.ended = { at, why: (e as Error).message };
+      if (this.now() - at > SLOW_MS) this.restsUntil = this.now() + REST_MS;
       throw e;
     }
     // another follow took its place while it began, or all were let go: nothing would end this one

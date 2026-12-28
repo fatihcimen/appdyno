@@ -157,6 +157,38 @@ describe("reading an iPhone's app log", () => {
     }
   });
 
+  it('has no start wait again for a log service that kept one waiting, for a minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const { logs, order, at } = phone({ hangs: true });
+      const first = logs.launch(APP);
+      await vi.advanceTimersByTimeAsync(0);
+      at(10_000);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await first;
+      order.length = 0;
+      at(69_000);
+      await logs.launch(APP);
+      expect(order).toEqual(['launch']);
+      order.length = 0;
+      at(71_000);
+      const later = logs.launch(APP);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await later;
+      expect(order).toEqual(['launch', 'follow 100']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks again at the next start where the log service refused at once', async () => {
+    const p = phone({ refuse: 'the phone closed the connection' });
+    await p.logs.launch(APP);
+    p.setPids([]);
+    await p.logs.launch(APP);
+    expect(p.order).toEqual(['launch stopped', 'resume 100', 'launch stopped', 'resume 100']);
+  });
+
   it('waits a second at a first read, and says from when the log is kept', async () => {
     const p = phone({ pids: [7] });
     const began = Date.now();
