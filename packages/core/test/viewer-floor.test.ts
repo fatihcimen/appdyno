@@ -20,6 +20,8 @@ const sources = viewerFiles();
 const SYMBOLS =
   '/System/Library/PrivateFrameworks/SFSymbols.framework/Versions/A/Resources/CoreGlyphs.bundle/Contents/Resources/name_availability.plist';
 const COMPILE_MS = 300_000;
+/** How many compilers share its files. */
+const AT_ONCE = 4;
 /** Names the window's own code uses for something else, which a newer symbol happens to have too. */
 const NOT_SYMBOLS = new Set(['accessibility', 'siri', 'voiceover', 'numbers', 'left', 'right']);
 
@@ -27,20 +29,27 @@ describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
   it(
     'calls nothing newer without a guard: it would end the process there',
     async () => {
-      const { stderr } = await promisify(execFile)(
-        'xcrun',
-        [
-          'clang',
-          '-fobjc-arc',
-          '-fsyntax-only',
-          `-mmacosx-version-min=${floor}`,
-          '-Wunguarded-availability',
-          '-Wunguarded-availability-new',
-          // its Swift is always compiled for the floor, where a newer call with no guard is an error
-          ...sources.filter((f) => f.endsWith('.m')),
-        ],
-        { cwd: viewer, maxBuffer: 64 * 1024 * 1024 },
+      // its Swift is always compiled for the floor, where a newer call with no guard is an error
+      const files = sources.filter((f) => f.endsWith('.m'));
+      // side by side: one compiler over all of them took 105 s by itself, and past its limit beside the self test
+      const said = await Promise.all(
+        Array.from({ length: AT_ONCE }, (_, at) =>
+          promisify(execFile)(
+            'xcrun',
+            [
+              'clang',
+              '-fobjc-arc',
+              '-fsyntax-only',
+              `-mmacosx-version-min=${floor}`,
+              '-Wunguarded-availability',
+              '-Wunguarded-availability-new',
+              ...files.filter((_file, i) => i % AT_ONCE === at),
+            ],
+            { cwd: viewer, maxBuffer: 64 * 1024 * 1024 },
+          ),
+        ),
       );
+      const stderr = said.map((one) => one.stderr).join('\n');
       expect(stderr.split('\n').filter((line) => line.includes('is only available'))).toEqual([]);
     },
     COMPILE_MS,
