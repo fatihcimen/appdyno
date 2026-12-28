@@ -117,8 +117,10 @@
   if (self.grouping == MVNetworkGroupingHost || ![self.tableView tableColumnWithIdentifier:@"host"].hidden) return NO;
   NSString *first = nil;
   for (MVRow *row in self.rows) {
+    // of the host found already, as most are: its address is not read again
+    if (!row.host || [row.host isEqual:first]) continue;
     NSString *host = MVNetworkLeadHost(row);
-    if (first && host && ![host isEqual:first]) return YES;
+    if (first && host) return YES;
     first = first ?: host;
   }
   return NO;

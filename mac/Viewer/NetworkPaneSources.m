@@ -44,6 +44,7 @@ static NSDictionary<NSString *, NSArray<NSNumber *> *> *hostsOf(NSArray<MVRow *>
   _sources.onSize = ^{
     [weak fitSources];
   };
+  MVTakeTextSizes(self);
   _aside = [MVBarAct actNamed:kSwitch symbol:@"sidebar.leading" words:MVWord(@"Hide Sidebar") target:self action:@selector(toggleSidebar:)];
   _aside.brief = YES;
   NSView *room = [NSView new];
@@ -106,6 +107,13 @@ static NSDictionary<NSString *, NSArray<NSNumber *> *> *hostsOf(NSArray<MVRow *>
   // the list has more room now, or less
   [self keepRoom];
   _sources.turning = NO;
+  [self fitBar];
+}
+
+/// The toolbar for a text size chosen, before the sidebar takes it: its button out of there and the sidebar out of the
+/// window, all in one pass, held that one longer than the list's own did.
+- (void)takeTextSize {
+  [self standSwitch:self.roomForSources];
   [self fitBar];
 }
 

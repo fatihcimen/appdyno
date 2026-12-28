@@ -75,6 +75,12 @@ private let takenWide = 3.0
     NSRect(x: 0, y: 0, width: takenWide, height: bounds.height).fill()
   }
 
+  /// AppKit lays each row out as it makes it, to put its cells in the keyboard's order: not in the list yet it has
+  /// nothing to lay out, and in a window of constraints each cell was given its own, a third of what the rows took.
+  override open func layoutSubtreeIfNeeded() {
+    if superview != nil { super.layoutSubtreeIfNeeded() }
+  }
+
   override open var isSelected: Bool {
     didSet { for cell in subviews { cell.needsDisplay = true } }
   }

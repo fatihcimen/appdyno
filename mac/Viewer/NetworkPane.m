@@ -88,10 +88,13 @@ static NSArray<NSString *> *namesOf(id said) {
       // before its rows are laid out anew: after, they were laid out twice in the pass
       [weak keepLine];
       [weak fitBar];
-      // in a pass of its own: another width in this one laid the rows out twice too
+      // in passes of their own, the sidebar's button and the sidebar: another width in this one laid the rows out twice too
       MVInPasses(@[^{
-        [weak fitSources];
-      }]);
+                     [weak takeTextSize];
+                   },
+                   ^{
+                     [weak fitSources];
+                   }]);
     };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];

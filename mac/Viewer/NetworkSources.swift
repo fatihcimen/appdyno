@@ -151,7 +151,13 @@ final class SourceTable: NSTableView {
 extension MVNetworkSources: MVTakesTextSize {
   public func take() {
     onSize?()
+    // it went, and its rows with it
+    if isHidden { return }
+    // at once: AppKit moves rows that get lower a frame at a time, and draws them all in each
+    NSAnimationContext.beginGrouping()
+    NSAnimationContext.current.duration = 0
     table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: 0..<table.numberOfRows))
+    NSAnimationContext.endGrouping()
     table.enumerateAvailableRowViews { row, _ in
       for cell in row.subviews { cell.needsDisplay = true; cell.needsLayout = true }
     }

@@ -17,6 +17,14 @@ static BOOL last(NSView<MVTakesTextSize> *view) {
   return [view respondsToSelector:@selector(takesTextSizeLast)] && view.takesTextSizeLast;
 }
 
+/// How many views hold it: of two at one corner, the one that holds the other comes first. Told from every view alone,
+/// as two of other windows between them are told neither from the one nor the other.
+static NSUInteger depth(NSView *view) {
+  NSUInteger deep = 0;
+  for (NSView *over = view.superview; over; over = over.superview) deep++;
+  return deep;
+}
+
 /// Those of `views` as they stand in their window, from its top down and each row from its left, and those that ask to be
 /// last after them: a table of weak objects hands them on by where each is in memory, and a list that took the size
 /// before the bar over it and the card beside it laid them out in its own pass too, half as long again.
@@ -25,7 +33,8 @@ static NSArray<NSView<MVTakesTextSize> *> *inTurn(NSHashTable<NSView<MVTakesText
     if (last(a) != last(b)) return last(a) ? NSOrderedDescending : NSOrderedAscending;
     NSRect one = [a convertRect:a.bounds toView:nil], two = [b convertRect:b.bounds toView:nil];
     if (NSMaxY(one) != NSMaxY(two)) return NSMaxY(one) > NSMaxY(two) ? NSOrderedAscending : NSOrderedDescending;
-    return [@(NSMinX(one)) compare:@(NSMinX(two))];
+    if (NSMinX(one) != NSMinX(two)) return NSMinX(one) < NSMinX(two) ? NSOrderedAscending : NSOrderedDescending;
+    return [@(depth(a)) compare:@(depth(b))];
   }];
 }
 
@@ -38,6 +47,8 @@ static void takeNext(void) {
     if (![gKept containsObject:view] || !MVSeen(view)) continue;
     [gKept removeObject:view];
     [view takeTextSize];
+    // gone as it took it, for want of room, it takes the rest once it is seen again
+    if (view.isHiddenOrHasHiddenAncestor) [gKept addObject:view];
     break;
   }
   ask();

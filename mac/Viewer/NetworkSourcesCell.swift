@@ -71,7 +71,15 @@ final class SourceCell: NSTableCellView, MVFitsWords {
   private var font: NSFont { isHead ? MVPaneFont(11, .semibold) : MVPaneFont(13, .regular) }
   private var figures: NSFont { MVPaneDigits(isHead ? 11 : 12, .regular) }
   private var count: String { source.kind == .heading ? "" : MVCount(source.count) }
-  private var countWide: CGFloat { wide(count, figures) }
+  /// How wide the count is, measured once for its words and its font: each row asks five times as it is drawn.
+  private var measured: (of: NSAttributedString, wide: CGFloat)?
+  private var countWide: CGFloat {
+    let figures = NSAttributedString(string: count, attributes: [.font: figures])
+    if let measured, measured.of == figures { return measured.wide }
+    let wide = count.isEmpty ? 0 : ceil(figures.size().width)
+    measured = (figures, wide)
+    return wide
+  }
 
   private func wide(_ words: String, _ font: NSFont) -> CGFloat {
     words.isEmpty ? 0 : ceil((words as NSString).size(withAttributes: [.font: font]).width)

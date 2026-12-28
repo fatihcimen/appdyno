@@ -1,6 +1,7 @@
 // The sidebar of the Network window, left of its list where the window has the room: a row for all the requests, for those
 // that failed, were mocked, are paused or pinned, and for each host, with an iPhone's own services under a heading of
 // theirs. A row chosen narrows the list as the scope bar's chips and menus do, and shows what they chose.
+#import "Choices.h"
 #import "NetworkPane.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -30,7 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly, nullable) NSString *chosen;
 @end
 
-@interface MVNetworkPane (Sources)
+@interface MVNetworkPane (Sources) <MVTakesTextSize>
 /// Made with the pane: the sidebar and, right of it, the room for the rest, which is returned.
 - (NSView *)makeSources;
 /// It stands where there is a list, the window has the room, and a person did not put it away.
