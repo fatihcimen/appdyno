@@ -24,4 +24,13 @@ void MVNetworkChooseTab(MVNetworkDetailView *card, NSString *tab);
 /// as `set` leaves it, its toolbar with it.
 NSArray<NSString *> *MVNetworkCutIn(void (^set)(MVNetworkPane *fresh));
 
+/// A picture of so many points with two pixels each way in every one, on any screen: with one, a thin digit has too few
+/// of its colour to be told from an edge.
+NSBitmapImageRep *MVTwoPixels(NSSize size);
+
+@class MVPhonePage;
+/// The code on the page is as many pixels as its window's screen has where it stands; and that on each kind of screen.
+BOOL MVSharpCode(MVPhonePage *page);
+void MVCheckNetworkScreens(NSDictionary *phone);
+
 NS_ASSUME_NONNULL_END

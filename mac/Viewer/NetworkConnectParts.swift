@@ -9,15 +9,16 @@ private let plateInset = 18.0, plateRound = 18.0, markSize = 40.0
 enum PhoneCode {
   nonisolated static let context = CIContext(options: nil)
 
-  /// Each module a whole number of pixels, so that it stays sharp, in as many of `points` as that fills.
-  nonisolated static func image(_ text: String, points: Double) -> (code: CGImage, side: Double)? {
+  /// Each module a whole number of the screen's pixels, `scale` a point, so that it is sharp, in as many of `points` as
+  /// that fills.
+  nonisolated static func image(_ text: String, points: Double, scale: Double) -> (code: CGImage, side: Double)? {
     guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
     filter.setValue(Data(text.utf8), forKey: "inputMessage")
     filter.setValue("M", forKey: "inputCorrectionLevel")
     guard let code = filter.outputImage, code.extent.width >= 1 else { return nil }
-    let scale = max(1, (points * 2 / code.extent.width).rounded(.down))
-    let sized = code.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-    return context.createCGImage(sized, from: sized.extent).map { ($0, sized.extent.width / 2) }
+    let pixels = max(1, (points * scale / code.extent.width).rounded(.down))
+    let sized = code.transformed(by: CGAffineTransform(scaleX: pixels, y: pixels))
+    return context.createCGImage(sized, from: sized.extent).map { ($0, sized.extent.width / scale) }
   }
 }
 

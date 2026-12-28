@@ -34,9 +34,9 @@ private final class PhoneRoom: NSView {
   /// The last request heard of, in which capture, and which that was as the phone was paired: those are not its own.
   /// A capture's first is number 0.
   @nonobjc private final var latest = (since: 0.0, id: -1), before = (since: 0.0, id: -1)
-  /// It stands; and the code drawn last, how many were begun, and what the last took.
+  /// It stands; and the code drawn last, for how many pixels a point, how many were begun, and what the last took.
   private final var isShown = false
-  private final var drawn = "", begun: UInt = 0, took = 0.0
+  private final var drawn = "", drawnAt = 0.0, begun: UInt = 0, took = 0.0
   private final var stepLines: [String] = []
   private final var tick: Timer?
   private final let title = MVContentText("", .hero)
@@ -315,23 +315,31 @@ private final class PhoneRoom: NSView {
   // MARK: - The code
 
   /// Made once for each code, off the main thread.
+  /// The code, for the screen the page is on: one drawn for another stands till this one is.
   private final func draw(_ url: String) {
-    if url == drawn { return }
-    drawn = url
+    let scale = window?.backingScaleFactor ?? 2
+    if url == drawn && scale == drawnAt { return }
+    if url != drawn { plate.code.image = nil }
+    (drawn, drawnAt) = (url, scale)
     begun += 1
-    plate.code.image = nil
     let points = PhonePlate.inside
     Task.detached(priority: .userInitiated) { [weak self] in
-      let began = CFAbsoluteTimeGetCurrent(), made = PhoneCode.image(url, points: points)
+      let began = CFAbsoluteTimeGetCurrent(), made = PhoneCode.image(url, points: points, scale: scale)
       let took = (CFAbsoluteTimeGetCurrent() - began) * 1000
-      await self?.drew(made?.code, side: made?.side ?? 0, of: url, in: took)
+      await self?.drew(made?.code, side: made?.side ?? 0, of: url, at: scale, in: took)
     }
   }
 
-  private final func drew(_ code: CGImage?, side: Double, of url: String, in ms: Double) {
-    guard url == drawn else { return }
+  private final func drew(_ code: CGImage?, side: Double, of url: String, at scale: Double, in ms: Double) {
+    guard url == drawn, scale == drawnAt else { return }
     took = ms
-    plate.code.image = code.map { NSImage(cgImage: $0, size: NSSize(width: side, height: side)) }
+    plate.code.image = code.map {
+      // a bitmap, which says its own pixels: an image of a CGImage says the main screen's
+      let made = NSImage(size: NSSize(width: side, height: side)), rep = NSBitmapImageRep(cgImage: $0)
+      rep.size = made.size
+      made.addRepresentation(rep)
+      return made
+    }
   }
 
   /// The time left ticks while a person sees the page and a code is good.
@@ -347,8 +355,14 @@ private final class PhoneRoom: NSView {
     if url == nil || !MVSeen(self) { say() } else { sayLeft() }
   }
 
+  override open func viewDidChangeBackingProperties() {
+    super.viewDidChangeBackingProperties()
+    if let url, window != nil { draw(url) }
+  }
+
   override open func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    if let url, window != nil { draw(url) }
     keepTime()
   }
 

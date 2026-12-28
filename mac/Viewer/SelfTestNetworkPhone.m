@@ -4,6 +4,7 @@
 #import "Choices.h"
 #import "NetworkSources.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "Words.h"
 
 static NSString *const kUrl = @"http://192.0.2.20:51234/appdyno-ca.crt?k=AAAAAAAAAAAAAAAAAAAAAA";
@@ -134,8 +135,7 @@ static void checkCode(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSString *said = page.said;
   BOOL names = [said containsString:@"192.0.2.20"] && [said containsString:@"51234"] && [said containsString:@"Configure Proxy › Manual, then Save"] && [said containsString:@"VPN & Device Management › appdyno – Example Mac › Install"] && [said containsString:@"turn on appdyno – Example Mac"];
   MVCheck(@"phone: it says the server, the port, and each step in the words of the iPhone's own Settings", names, said);
-  CGImageRef pixels = [page.picture CGImageForProposedRect:NULL context:nil hints:nil];
-  MVCheck(@"phone: its code is made off the main thread, each of its pixels one of the screen's", page.picture && page.made == 1 && page.picture.size.width > 150 && fabs(CGImageGetWidth(pixels) - 2 * page.picture.size.width) < 0.5, [NSString stringWithFormat:@"%@ of %zu pixels, %.1f ms", NSStringFromSize(page.picture.size), CGImageGetWidth(pixels), page.qrMs]);
+  MVCheck(@"phone: its code is made off the main thread, each of its pixels one of the screen's", page.made == 1 && MVSharpCode(page), [NSString stringWithFormat:@"%@, %.1f ms", NSStringFromSize(page.picture.size), page.qrMs]);
   MVCheck(@"phone: it waits for the phone, and says how long the code is good for", [said containsString:@"Waiting for the iPhone"] && ([said containsString:@"10:00"] || [said containsString:@"9:5"]), said);
   // the same code told again, as each read of the pane tells it: drawn once
   [pane show:onWith(kUrl, nil)];
@@ -387,6 +387,7 @@ void MVCheckNetworkPhone(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   checkNamed();
   checkOff(pane, sent);
   checkCode(pane, sent);
+  MVCheckNetworkScreens(onWith(kUrl, nil)[@"phone"]);
   checkPaired(pane);
   checkFoot(pane, sent);
   [pane show:onWith(nil, @"192.0.2.30")];
