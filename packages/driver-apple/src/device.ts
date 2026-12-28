@@ -56,6 +56,7 @@ import { openSettingsLink, SETTINGS_APP } from './settings-pages.js';
 import { assertBundle, runsBy } from './simctl.js';
 import { pageToCome } from './simpage.js';
 import { launchSettling } from './simsettle.js';
+import { ownScreen } from './shown-screen.js';
 
 /** How long a field has to report the focus before the keys go to whatever has the keyboard. */
 const KEYS_AFTER_MS = 2_000;
@@ -147,9 +148,12 @@ export abstract class IosDevice extends RpcDevice implements Device {
 
   async tree(opts: { maxDepth?: number; maxNodes?: number } = {}): Promise<Tree> {
     const t = (await this.call('tree.get', opts, TIMEOUTS.read)).result;
+    // of a foldable's two displays the home screen app says the cover's frame, whichever it is on
+    if (t.windows[0]?.pkg !== HOME_SCREEN_APP) this.appRead = t;
     await this.keepDump(t);
     return t;
   }
+  private appRead: Tree | undefined;
 
   /** Diagnostics: a read kept on this machine, where its flag file asks for it. */
   protected keepDump(t: Tree) {
@@ -310,9 +314,8 @@ export abstract class IosDevice extends RpcDevice implements Device {
   protected underView: { app: string | undefined } | undefined;
 
   /**
-   * The screen as it stands now, which a touch's place is in: the hello has its size as it stood at the connection, and
-   * a device turned on its side since has it wide. One lying flat reads as upright, as the runner says it; an iPhone
-   * driven with nothing installed says no turn, and its touches go in the hello's screen.
+   * The screen as it stands now, which a touch's place is in: a device turned since the hello has it wide. One lying
+   * flat reads as upright, as the runner says it; an iPhone with nothing installed says no turn, and has it as it was.
    */
   protected async touchScreen() {
     const rotation = await this.call('orientation.get', {}, TIMEOUTS.read).then(
@@ -322,10 +325,9 @@ export abstract class IosDevice extends RpcDevice implements Device {
         throw e;
       },
     );
-    const { w, h } = must(this.helloInfo, 'the hello').screen;
-    if (rotation === undefined) return { w, h };
-    const [short, long] = [Math.min(w, h), Math.max(w, h)];
-    return rotation % 2 ? { w: long, h: short } : { w: short, h: long };
+    const { w, h } = ownScreen(must(this.helloInfo, 'the hello'), this.appRead);
+    const across = rotation === undefined ? w > h : rotation % 2 === 1;
+    return across === w > h ? { w, h } : { w: h, h: w };
   }
 
   /** A drag that belongs to the system: the app under it is told nothing. */
@@ -342,7 +344,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
       {
         tree: () => this.tree(),
         screenshot: () => this.screenshot({ format: 'png' }),
-        screen: () => must(this.helloInfo, 'the hello').screen,
+        screen: (read) => ownScreen(must(this.helloInfo, 'the hello'), read),
         setting: (name) => this.settings.get(name),
         virtual: this.virtual,
         platform: async () => (await this.call('audit', opts, TIMEOUTS.audit)).result,

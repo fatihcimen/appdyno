@@ -303,11 +303,13 @@ describe("the system's own drags on an iPhone", () => {
     const device = new IosPhoneDevice('00001234-0123456789ABCDEF', { profile: '/p' });
     const paths: { x: number; y: number }[][] = [];
     Object.assign(device, {
-      helloInfo: { screen: { w: 390, h: 844, density: 3, rotation: 0 } },
+      helloInfo: { model: 'iPhone', screen: { w: 390, h: 844, density: 3, rotation: 0 } },
       call: (method: string) =>
         method === 'orientation.get' && rotation instanceof DeviceError
           ? Promise.reject(rotation)
-          : Promise.resolve({ result: method === 'orientation.get' ? { rotation } : {} }),
+          : Promise.resolve({
+              result: method === 'orientation.get' ? { rotation } : { windows: [] },
+            }),
       target: () => Promise.resolve(),
       // a view's drag reads the screen around it: the flag of a kept read is this host's own
       keepDump: () => Promise.resolve(),

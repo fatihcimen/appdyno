@@ -16,8 +16,8 @@ import { iosScreen } from './platform-screen.js';
 export type AuditReads = {
   tree(): Promise<Tree>;
   screenshot(): Promise<{ data: Buffer }>;
-  /** The screen in points, as the hello gives it upright. */
-  screen(): { w: number; h: number };
+  /** The screen in points, upright, by what `tree` gave of it. */
+  screen(read: Tree): { w: number; h: number };
   setting(name: 'text_size' | 'color_filter'): Promise<string>;
   /** A simulator: its screenshot shows a colour filter, which an iPhone's does not. */
   virtual: boolean;
@@ -53,7 +53,7 @@ export async function auditWithContrast(
   const pic = pictureOf((await device.screenshot()).data);
   if (!pic) return r;
   const els = elementsOf(tree);
-  const { w, h } = device.screen();
+  const { w, h } = device.screen(tree);
   // the picture's pixels to a point, whichever way the screen is turned
   const px = Math.max(pic.img.width, pic.img.height) / Math.max(w, h);
   // a simulator's screenshot shows its colour filter, and one not read leaves its colours unknown
