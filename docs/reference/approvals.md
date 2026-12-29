@@ -16,7 +16,7 @@ Which calls wait for a person's yes, how the question reaches them, and which fl
 | `debug_app` `evaluate`, and `break` with `when`, on an iPhone                                     | it runs code in the app, once for each debugger                                      | `--allow-data-loss all`        |
 | the same on a simulator                                                                           | its app is a program of this Mac, and the code reads and changes files here          | `--allow-build`                |
 | `manage_app` `build_and_run`, a flow's `prepare` step                                             | it runs a project's own scripts on this Mac                                          | `--allow-build`                |
-| a link by a scheme the selected app does not take                                                 | it may open anything                                                                 | `--allow-urls`                 |
+| a link that installs an app or runs a shortcut                                                    | it acts by itself, with no screen to look at first                                   | `--allow-urls`                 |
 | `capture_network` `send`, but GET, HEAD and OPTIONS                                               | a server may act on it twice                                                         | `--allow-urls`                 |
 | `capture_network` `start` `via: proxy` on an iPhone                                               | all of the phone's traffic goes through this Mac, HTTPS too, until the capture stops | none: it asks for each capture |
 | `set_device` `certificate`                                                                        | whoever holds its key can read what apps send                                        | none: it asks each time        |
@@ -69,4 +69,10 @@ A command asks on its terminal, and takes `--yes` for the answer.
 
 ## Links that ask
 
-`open_link` opens three kinds of link with nothing asked: a web link, a link to Settings, and one the selected app says it opens. Any other asks, as `itms-services:`, `shortcuts:`, or `sms:` and `mailto:` with no app selected.
+`open_link` opens a deep link with nothing asked, whatever app has its scheme, and with no app selected too: a web link, a link to Settings, your app's or another's. `sms:` and `mailto:` open a message that nobody has sent yet.
+
+What asks is a link that acts by itself: `itms-services:` installs an app, `shortcuts:` and `workflow:` run a shortcut, and `tel:` and `facetime:` place a call. The first three ask nothing where they are the selected app's own.
+
+## The client's own question
+
+A client may ask before it runs any tool, whatever the tool does. That question is the client's, not appdyno's: `appdyno install --always-allow` [turns it off](../guides/clients.md#stop-the-client-asking-before-each-tool) where the client has a setting for it.

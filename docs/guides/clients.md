@@ -33,9 +33,26 @@ restart a client for it to see the change
 
 Restart the client: most read their list only when they start. Then ask it to list the devices.
 
-`npx -y appdyno install --remove` takes the entry out. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
+`npx -y appdyno install --remove` takes the entry out, and the rule below with it. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
 
 You need Node 22 or newer. With no Node, use [the Mac app](mac-app.md), which carries its own and adds the clients with a click.
+
+### Stop the client asking before each tool
+
+Many clients ask you before they run a tool. `appdyno install` asks once whether to stop that, and writes the client's own setting on a `y`. To say it ahead, or for a client you added before:
+
+```sh
+npx -y appdyno install --always-allow
+```
+
+| the client                       | what it writes                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| Claude Code                      | `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json`            |
+| Codex, and ChatGPT's desktop app | `default_tools_approval_mode = "approve"` in appdyno's entry                  |
+| Gemini CLI                       | `"trust": true` in appdyno's entry                                            |
+| any other                        | nothing: if it asks before a tool, allow the tools in the client's own window |
+
+`--yes` alone never writes it. appdyno's own questions stay: it still asks before it loses data, installs an app from a link or places a call, and [each has a flag of its own](../reference/approvals.md).
 
 ## Check that it works
 
@@ -85,7 +102,7 @@ Flags go at the end of `args`, as `"--device", "emulator-5554"` or `"--allow-app
 
 `--scope user` makes it available in every project. Without it the server is added to the current folder only.
 
-A permission saved for a tool by a name from before 1.3.0, such as `mcp__appdyno__screen`, no longer matches a tool: allow the whole server instead, as `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json`, or of a project's `.claude/settings.json`: see [Upgrading from 1.2](upgrade-1.3.md#saved-permissions).
+A permission saved for a tool by a name from before 1.3.0, such as `mcp__appdyno__screen`, no longer matches a tool: allow the whole server instead, with `appdyno install --always-allow`, or by hand as `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json` or of a project's `.claude/settings.json`: see [Upgrading from 1.2](upgrade-1.3.md#saved-permissions).
 
 ### Claude Desktop
 

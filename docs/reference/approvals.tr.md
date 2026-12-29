@@ -16,7 +16,7 @@ Hangi çağrılar bir kişinin evet demesini bekler, soru ona nasıl ulaşır ve
 | bir iPhone'da `debug_app` `evaluate` ve `when` ile `break`                                                    | uygulamanın içinde kod çalıştırır; her hata ayıklayıcı için bir kez sorar       | `--allow-data-loss all`      |
 | aynısı bir simulator'da                                                                                       | uygulaması bu Mac'in bir programıdır, kod buradaki dosyaları okur ve değiştirir | `--allow-build`              |
 | `manage_app` `build_and_run`, bir flow'un `prepare` adımı                                                     | bir projenin kendi betiklerini bu Mac'te çalıştırır                             | `--allow-build`              |
-| seçili uygulamanın almadığı şemada bir bağlantı                                                               | herhangi bir şeyi açabilir                                                      | `--allow-urls`               |
+| uygulama kuran ya da kısayol çalıştıran bir bağlantı                                                          | önce bakılacak bir ekran göstermeden kendisi iş yapar                           | `--allow-urls`               |
 | GET, HEAD ve OPTIONS dışında `capture_network` `send`                                                         | bir sunucu işi iki kez yapabilir                                                | `--allow-urls`               |
 | bir iPhone'da `capture_network` `start` `via: proxy`                                                          | yakalama durana kadar telefonun bütün trafiği, HTTPS de, bu Mac'ten geçer       | yok: her yakalama için sorar |
 | `set_device` `certificate`                                                                                    | anahtarını tutan herkes uygulamaların gönderdiğini okuyabilir                   | yok: her seferinde sorar     |
@@ -69,4 +69,10 @@ Bir komut kendi terminalinde sorar ve yanıt olarak `--yes` alır.
 
 ## Soran bağlantılar
 
-`open_link` üç tür bağlantıyı sormadan açar: bir web bağlantısı, Ayarlar'a giden bir bağlantı ve seçili uygulamanın açtığını söylediği bir bağlantı. Başkası sorar: `itms-services:`, `shortcuts:` ya da seçili uygulama yokken `sms:` ve `mailto:`.
+`open_link` bir deep link'i, şeması hangi uygulamanın olursa olsun ve hiçbir uygulama seçili değilken de sormadan açar: bir web bağlantısını, Ayarlar'a giden bir bağlantıyı, sizin uygulamanızınkini ya da bir başkasınınkini. `sms:` ve `mailto:` henüz kimsenin göndermediği bir ileti açar.
+
+Soran, kendisi iş yapan bağlantıdır: `itms-services:` bir uygulama kurar, `shortcuts:` ve `workflow:` bir kısayol çalıştırır, `tel:` ve `facetime:` arama yapar. İlk üçü, seçili uygulamanın kendi şemasıysa sormaz.
+
+## İstemcinin kendi sorusu
+
+Bir istemci, araç ne yaparsa yapsın, onu çalıştırmadan önce sorabilir. Bu soru appdyno'nun değil istemcinindir: istemcinin bunun için bir ayarı varsa `appdyno install --always-allow` onu [kapatır](../guides/clients.tr.md#i̇stemci-her-araçtan-önce-sormasın).

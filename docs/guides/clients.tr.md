@@ -33,9 +33,26 @@ restart a client for it to see the change
 
 İstemciyi yeniden başlatın: çoğu listesini yalnızca açılırken okur. Sonra ondan cihazları listelemesini isteyin.
 
-`npx -y appdyno install --remove` girdiyi çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
+`npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki kuralı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
 
 Node 22 ya da üstü gerekir. Node yoksa kendi Node'unu taşıyan ve istemcileri tek tıklamayla ekleyen [Mac uygulamasını](mac-app.tr.md) kullanın.
+
+### İstemci her araçtan önce sormasın
+
+Birçok istemci bir aracı çalıştırmadan önce size sorar. `appdyno install` bunu kapatmak isteyip istemediğinizi bir kez sorar, `y` derseniz istemcinin kendi ayarını yazar. Bunu baştan söylemek için ya da daha önce eklediğiniz bir istemci için:
+
+```sh
+npx -y appdyno install --always-allow
+```
+
+| istemci                                  | ne yazar                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Claude Code                              | `~/.claude/settings.json` dosyasının `permissions.allow` alanına `mcp__appdyno`          |
+| Codex ve ChatGPT'nin masaüstü uygulaması | appdyno'nun girdisine `default_tools_approval_mode = "approve"`                          |
+| Gemini CLI                               | appdyno'nun girdisine `"trust": true`                                                    |
+| başka her istemci                        | hiçbir şey: bir araçtan önce soruyorsa araçlara istemcinin kendi penceresinde izin verin |
+
+`--yes` tek başına bunu hiç yazmaz. appdyno'nun kendi soruları kalır: veri kaybettirmeden, bir bağlantıyla uygulama kurmadan ya da arama yapmadan önce yine sorar ve [her birinin kendi bayrağı vardır](../reference/approvals.tr.md).
 
 ## Çalıştığını doğrulayın
 
@@ -85,7 +102,7 @@ Seçenekler `args`'ın sonuna yazılır, `"--device", "emulator-5554"` ya da `"-
 
 `--scope user` sunucuyu bütün projelerde kullanılabilir kılar. Bu seçenek olmadan sunucu yalnızca bulunduğunuz klasöre eklenir.
 
-Bir araç için 1.3.0'dan önceki bir adla kaydedilmiş bir izin, örneğin `mcp__appdyno__screen`, artık hiçbir araçla eşleşmez: bunun yerine bütün sunucuya izin verin, `~/.claude/settings.json` dosyasının ya da bir projenin `.claude/settings.json` dosyasının `permissions.allow` alanında `mcp__appdyno` olarak: bkz. [1.2'den geçiş](upgrade-1.3.tr.md#kaydedilmiş-izinler).
+Bir araç için 1.3.0'dan önceki bir adla kaydedilmiş bir izin, örneğin `mcp__appdyno__screen`, artık hiçbir araçla eşleşmez: bunun yerine `appdyno install --always-allow` ile bütün sunucuya izin verin ya da elle `mcp__appdyno` yazın, `~/.claude/settings.json` dosyasının ya da bir projenin `.claude/settings.json` dosyasının `permissions.allow` alanına: bkz. [1.2'den geçiş](upgrade-1.3.tr.md#kaydedilmiş-izinler).
 
 ### Claude Desktop
 
