@@ -94,7 +94,7 @@ export const allowSaid = ({ client, file, did, why }: Outcome) =>
 
 const YES = /^y(es)?$/i;
 
-/** "Claude Code", "Claude Code and Codex", "A, B and C". */
+/** "A", "A and B", "A, B and C". */
 const inWords = (names: string[]) => new Intl.ListFormat('en-GB').format(names);
 
 /**
