@@ -116,7 +116,9 @@ paylaşır. Koordinatlar point'tir (`screen.density` ölçektir). Runner,
 ikinci bir penceredir (tür 3, `com.apple.springboard`). Geri tuşu yoktur. iOS bir teste erişilebilirlik olayı göndermez,
 bu yüzden durulma kararını yalnızca okumalara göre verir. Ekranın boyutu ana ekran uygulamasının çerçevesinden gelir:
 başlatma ekranı olmayan bir runner'a daha büyük bir ekranda `UIScreen` 320 x 480 der, bu da onun
-altındaki her şeyi görünmez olarak işaretliyordu.
+altındaki her şeyi görünmez olarak işaretliyordu. Açık tutulan bir iPhone Duo'da bu çerçeve yine kapağınkidir; bu
+yüzden orada boyut gösterilen pencereden alınır. iOS o telefonun ana ekranındaki bazı simgeleri kendi sayfalarının
+uzayında bildirir ve onlara ne okuma ne de XCTest dokunabilir: bunlar okumaya alınmaz, `launch_app` ise onları açar.
 
 #### Simulator'lar: doğrudan girdi ve okumalar
 

@@ -83,25 +83,47 @@ extension Device {
     static var ownsPasteboard: Bool { UIPasteboard.general.changeCount == pasteboardMark }
     static func markPasteboard() { pasteboardMark = UIPasteboard.general.changeCount }
 
-    /// Taps the field there, and says so: not one that has the focus already, as each event costs about 350 ms.
-    private func tapUnfocused(_ x: Double, _ y: Double, in app: XCUIApplication, job: Job) throws -> Bool {
-        guard focusedField(app).map({ drawn($0.snap) })?.contains(CGPoint(x: x, y: y)) != true else { return false }
-        _ = animationsOver(x, y)
-        try job.stillWaited(before: "the field was tapped")
-        try tapField(x, y)
-        return true
+    /// A tap that was to give a field the focus: where, and the field that had it, if another did and what is there is
+    /// a field too.
+    private struct FieldTap {
+        let x: Double, y: Double
+        let other: XCUIElementSnapshot?
     }
 
-    /// The field with the focus once one has it, looked for up to `seconds`.
-    private func awaitFocus(_ app: XCUIApplication, within seconds: Double,
+    /// Taps the field there, and says how: not one that has the focus already, as each event costs about 350 ms.
+    private func tapUnfocused(_ x: Double, _ y: Double, in app: XCUIApplication, job: Job) throws -> FieldTap? {
+        let had = focusedField(app)?.snap
+        guard had.map(drawn)?.contains(CGPoint(x: x, y: y)) != true else { return nil }
+        let field = had != nil && recent.last?.nodes.contains {
+            $0.flags & Flag.editable != 0 && Double($0.left) <= x && x <= Double($0.right)
+                && Double($0.top) <= y && y <= Double($0.bottom)
+        } == true
+        let at = settledPoint(x, y).at
+        try job.stillWaited(before: "the field was tapped")
+        try tapField(at.x, at.y)
+        return FieldTap(x: at.x, y: at.y, other: field ? had : nil)
+    }
+
+    /// Whether the focus is still where it was before another field was tapped: text sent now would go in there.
+    private func stayed(_ snap: XCUIElementSnapshot, after tap: FieldTap?) -> Bool {
+        guard let tap, let other = tap.other else { return false }
+        return snap.elementType == other.elementType && snap.identifier == other.identifier
+            && snap.label == other.label && snap.placeholderValue == other.placeholderValue
+            && !drawn(snap).contains(CGPoint(x: tap.x, y: tap.y))
+    }
+
+    /// The field with the focus once one has it, looked for up to `seconds`; not the one that had it before `tap`,
+    /// which is given up after a second as nothing: a focus moves within one.
+    private func awaitFocus(_ app: XCUIApplication, within seconds: Double, tap: FieldTap?,
                             job: Job) -> (field: XCUIElement, snap: XCUIElementSnapshot)? {
-        let end = Date().addingTimeInterval(seconds)
-        var found = focusedField(app)
-        while found == nil, Date() < end, !job.over {
+        let start = Date()
+        while true {
+            let found = focusedField(app)
+            let still = found.map { stayed($0.snap, after: tap) } ?? false
+            if let found, !still { return found }
+            if Date().timeIntervalSince(start) >= (still ? min(1, seconds) : seconds) || job.over { return nil }
             Thread.sleep(forTimeInterval: 0.08)
-            found = focusedField(app)
         }
-        return found
     }
 
     /// Taps a text field there once more where the tap before gave nothing the focus and brought no keyboard, and says
@@ -111,7 +133,9 @@ extension Device {
     private func tapFieldAgain(_ x: Double, _ y: Double, in app: XCUIApplication, job: Job) throws -> Bool {
         let types: [XCUIElement.ElementType] = [.textField, .secureTextField, .searchField, .textView]
         let there = firstIn(app) { types.contains($0.elementType) && self.drawn($0).contains(CGPoint(x: x, y: y)) }
-        guard case .some(.some) = there, !app.keyboards.firstMatch.exists else { return false }
+        // a keyboard is up for the field that still has the focus, where one does
+        guard case .some(.some) = there, focusedField(app) != nil || !app.keyboards.firstMatch.exists
+        else { return false }
         NSLog("appdyno runner: the tap gave no field the focus: the field is tapped again")
         try job.stillWaited(before: "the field was tapped again")
         try tapField(x, y)
@@ -122,12 +146,18 @@ extension Device {
         let text = request.text
         let start = Date()
         let app = front().0
-        let tapped = try request.at.map { try tapUnfocused($0.x, $0.y, in: app, job: job) } ?? false
+        let tap = try request.at.flatMap { try tapUnfocused($0.x, $0.y, in: app, job: job) }
+        let tapped = tap != nil
         let timeout = Double(request.focusTimeoutMs) / 1000
-        var found = awaitFocus(app, within: timeout, job: job)
-        if found == nil, tapped, let at = request.at, try tapFieldAgain(at.x, at.y, in: app, job: job) {
-            found = awaitFocus(app, within: timeout, job: job)
+        var found = awaitFocus(app, within: timeout, tap: tap, job: job)
+        if found == nil, let tap, let asked = request.at {
+            // it may have moved as it was tapped, before any animation was there to wait for
+            let at = tap.other == nil ? CGPoint(x: tap.x, y: tap.y) : placeNow(asked.x, asked.y)
+            if try tapFieldAgain(at.x, at.y, in: app, job: job) {
+                found = awaitFocus(app, within: timeout, tap: tap, job: job)
+            }
         }
+        if found == nil, let left = focusedField(app)?.snap, stayed(left, after: tap) { throw Device.otherField }
         let focusMs = Int(Date().timeIntervalSince(start) * 1000)
         // a caller told TIMEOUT or CANCELLED may ask again: its text must not land after that
         try job.stillWaited(before: "the text was typed")
@@ -200,6 +230,10 @@ extension Device {
         var end: Date
         var over: Bool { job.over || Date() >= end }
     }
+
+    static let otherField = AgentError(
+        "NO_FOCUS", "the tap left the keyboard focus in another field", hint: "read the screen, then type again"
+    )
 
     static let lostFocus = AgentError(
         "NO_FOCUS", "the field let go of the keyboard focus, and a tap did not give it back",

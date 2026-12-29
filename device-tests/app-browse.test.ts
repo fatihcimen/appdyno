@@ -9,6 +9,7 @@ import {
   Simctl,
   simulatorProvider,
   type DeviceProvider,
+  pause,
 } from './workspace.js';
 import { ok, opsOn, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
 
@@ -85,19 +86,21 @@ const KINDS: Kind[] = [
 const prefOf = (text: string, key: string) =>
   new RegExp(`^ {2}${key.replace('.', '\\.')} \\((\\w+)\\): (.*)$`, 'm').exec(text)?.slice(1);
 
+/** The launches the fixture's file says now; none before its first one is in it. */
+const launchesSaid = async (call: Call) =>
+  prefOf(
+    (await call('transfer_files', { action: 'prefs', key: 'launches' })).text,
+    'launches',
+  )?.[1];
+
 /**
  * The launches the fixture counted, once two reads two seconds apart agree: a phone's file is the daemon's to write, a
  * few seconds after the app wrote it, and an app just installed has no count in it till then.
  */
 async function launches(call: Call) {
-  const read = async () =>
-    prefOf(
-      ok(await call('transfer_files', { action: 'prefs', key: 'launches' })).text,
-      'launches',
-    )?.[1];
-  for (let was = await read(), i = 0; i < 10; i++) {
+  for (let was = await launchesSaid(call), i = 0; i < 10; i++) {
     await new Promise((r) => setTimeout(r, 2_000));
-    const now = await read();
+    const now = await launchesSaid(call);
     if (now !== undefined && now === was) return Number(now);
     was = now;
   }
@@ -125,7 +128,10 @@ for (const kind of KINDS)
       const ops = opsOn(kind.provider(), kind.serial, APP);
       call = ops.call;
       end = () => ops.ctx.end();
+      // its own launch in the file first: on an iPhone Duo two reads two seconds apart agreed on the count before it
+      const was = await launchesSaid(call);
       await kind.open(call);
+      for (let i = 0; i < 30 && (await launchesSaid(call)) === was; i++) await pause(1_000);
     }, 120_000);
     afterAll(async () => {
       await end();

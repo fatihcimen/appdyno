@@ -363,3 +363,24 @@ public func scrollIndicators(_ nodes: [Node]) -> [Int] {
         return vertical || horizontal
     }
 }
+
+/// Where a touch goes on a screen that moved between the read its point was taken from (`was`) and `now`: as far as the
+/// element whose middle the point is went, told by its type, id and names and by nothing it holds. Nil where it did not
+/// move, or nothing tells: no such element, or more than one like it in either read.
+public func followed(_ x: Double, _ y: Double, was: [Node], now: [Node]) -> (x: Double, y: Double)? {
+    func middle(_ node: Node) -> (x: Double, y: Double) {
+        (Double(node.left + node.right) / 2, Double(node.top + node.bottom) / 2)
+    }
+    func like(_ node: Node, _ nodes: [Node]) -> [Node] {
+        nodes.filter { shown($0) && $0.type == node.type && $0.id == node.id && $0.label == node.label
+            && $0.hint == node.hint }
+    }
+    for node in was where shown(node) && [node.id, node.label, node.hint].contains(where: { $0?.isEmpty == false }) {
+        let from = middle(node)
+        guard abs(from.x - x) <= 1, abs(from.y - y) <= 1, like(node, was).count == 1,
+              let there = like(node, now).first, like(node, now).count == 1 else { continue }
+        let to = middle(there)
+        return to == from ? nil : (x + to.x - from.x, y + to.y - from.y)
+    }
+    return nil
+}

@@ -116,7 +116,9 @@ Mac's loopback. Coordinates are points (`screen.density` is the scale). It reads
 second window (type 3, `com.apple.springboard`). There is no back key. iOS sends no accessibility events to
 a test, so the settle decides from reads alone. The screen's size comes from the home screen app's frame:
 a runner without a launch screen is told 320 x 480 by `UIScreen` on a bigger screen, which marked everything
-below it as not visible.
+below it as not visible. On an iPhone Duo held open that frame is still the cover's, so the size is taken from the
+window shown there. Of its home screen, iOS tells some icons in their own page's space, where neither a read nor
+XCTest can touch them: those are left out of the read, and `launch_app` opens them.
 
 #### Simulators: direct input and reads
 

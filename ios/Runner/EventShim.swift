@@ -9,6 +9,7 @@ import XCTest
 /// selector is there at run time (APPDYNO_FAST_TAP=0 turns it off); otherwise the public coordinate tap.
 @MainActor enum EventShim {
     private typealias InitRecord = @convention(c) (AnyObject, Selector, NSString, Int) -> AnyObject
+    private typealias InitRecordOn = @convention(c) (AnyObject, Selector, NSString, UInt, Int) -> AnyObject
     private typealias InitPath = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
     private typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
     private typealias MoveTo = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
@@ -21,6 +22,7 @@ import XCTest
     private static let recordClass: AnyClass? = NSClassFromString("XCSynthesizedEventRecord")
     private static let pathClass: AnyClass? = NSClassFromString("XCPointerEventPath")
     private static let selInitRecord = NSSelectorFromString("initWithName:interfaceOrientation:")
+    private static let selInitRecordOn = NSSelectorFromString("initWithName:displayID:interfaceOrientation:")
     private static let selInitPath = NSSelectorFromString("initForTouchAtPoint:offset:")
     private static let selLift = NSSelectorFromString("liftUpAtOffset:")
     private static let selMove = NSSelectorFromString("moveToPoint:atOffset:")
@@ -29,6 +31,28 @@ import XCTest
     private static let selSynthesize = NSSelectorFromString("synthesizeEvent:completion:")
     private static let selInitText = NSSelectorFromString("initForTextInput")
     private static let selTypeText = NSSelectorFromString("typeText:atOffset:typingSpeed:shouldRedact:")
+
+    /// The display the app in front stood on in the last read, where it is not the first: every event is sent to it.
+    static var inner: InnerDisplay?
+
+    /// Whether this XCTest takes an event for a display.
+    static let takesDisplay: Bool = {
+        guard let record = recordClass, let method = class_getInstanceMethod(record, selInitRecordOn),
+              let types = method_getTypeEncoding(method) else { return false }
+        return String(cString: types) == "@40@0:8@16Q24q32"
+    }()
+
+    /// An event's record. Its points go upright on the inner display (`place`), and so does its turn.
+    private static func newRecord(_ type: AnyClass, _ name: NSString, _ orientation: Int) -> AnyObject {
+        let raw = type.alloc() as AnyObject
+        guard let inner else { return imp(raw, selInitRecord, InitRecord.self)(raw, selInitRecord, name, orientation) }
+        return imp(raw, selInitRecordOn, InitRecordOn.self)(raw, selInitRecordOn, name, inner.id, 1)
+    }
+
+    private static func place(_ x: Double, _ y: Double) -> CGPoint {
+        let p = CGPoint(x: x, y: y)
+        return inner?.point(p) ?? p
+    }
 
     /// Keys typed through the synthesizer reach whatever has the keyboard, with no element reporting focus.
     static let textAvailable: Bool = {
@@ -92,11 +116,9 @@ import XCTest
     /// Taps at `p` (screen points); false when the synthesizer refused it, TIMEOUT when it did not answer.
     static func tap(_ p: CGPoint, orientation: Int) throws -> Bool {
         guard available, let recordType = recordClass, let pathType = pathClass else { return false }
-        let rawRecord = recordType.alloc() as AnyObject
-        let initRecord = imp(rawRecord, selInitRecord, InitRecord.self)
-        let record = initRecord(rawRecord, selInitRecord, "tap" as NSString, orientation)
+        let record = newRecord(recordType, "tap", orientation)
         let rawPath = pathType.alloc() as AnyObject
-        let path = imp(rawPath, selInitPath, InitPath.self)(rawPath, selInitPath, p, 0)
+        let path = imp(rawPath, selInitPath, InitPath.self)(rawPath, selInitPath, place(p.x, p.y), 0)
         lift(path, at: 0.05)
         imp(record, selAdd, AddPath.self)(record, selAdd, path)
         return try synthesize(record, within: 5, "a tap")
@@ -105,16 +127,14 @@ import XCTest
     /// One path per touch, all in one record; false or TIMEOUT as for a tap.
     static func gesture(_ touches: [FingerTouch], orientation: Int) throws -> Bool {
         guard gestureAvailable, let recordType = recordClass, let pathType = pathClass else { return false }
-        let rawRecord = recordType.alloc() as AnyObject
-        let initRecord = imp(rawRecord, selInitRecord, InitRecord.self)
-        let record = initRecord(rawRecord, selInitRecord, "gesture" as NSString, orientation)
+        let record = newRecord(recordType, "gesture", orientation)
         for touch in touches {
             guard let down = touch.path.first else { return false }
             let rawPath = pathType.alloc() as AnyObject
             let initPath = imp(rawPath, selInitPath, InitPath.self)
-            let path = initPath(rawPath, selInitPath, CGPoint(x: down.x, y: down.y), down.t)
+            let path = initPath(rawPath, selInitPath, place(down.x, down.y), down.t)
             for sample in touch.path.dropFirst() {
-                imp(path, selMove, MoveTo.self)(path, selMove, CGPoint(x: sample.x, y: sample.y), sample.t)
+                imp(path, selMove, MoveTo.self)(path, selMove, place(sample.x, sample.y), sample.t)
             }
             lift(path, at: touch.liftAt)
             imp(record, selAdd, AddPath.self)(record, selAdd, path)
@@ -126,9 +146,7 @@ import XCTest
     /// TIMEOUT as for a tap.
     static func type(_ text: String, orientation: Int, perSecond: UInt64 = 60) throws -> Bool {
         guard textAvailable, let recordType = recordClass, let pathType = pathClass else { return false }
-        let rawRecord = recordType.alloc() as AnyObject
-        let initRecord = imp(rawRecord, selInitRecord, InitRecord.self)
-        let record = initRecord(rawRecord, selInitRecord, "type" as NSString, orientation)
+        let record = newRecord(recordType, "type", orientation)
         let rawPath = pathType.alloc() as AnyObject
         let path = imp(rawPath, selInitText, InitText.self)(rawPath, selInitText)
         imp(path, selTypeText, TypeText.self)(path, selTypeText, text as NSString, 0, perSecond, true)

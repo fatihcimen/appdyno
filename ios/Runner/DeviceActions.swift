@@ -9,7 +9,10 @@ extension Device {
 
     /// A point on screen, in the app a touch there goes to.
     func point(_ x: Double, _ y: Double) -> XCUICoordinate {
-        app(at: x, y).coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        let app = app(at: x, y)
+        // the app's own element has the inner display's frame turned: its window is the one a point is in there
+        return (EventShim.inner == nil ? app : app.windows.firstMatch)
+            .coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
 
     /// UIKit takes no touches while a view animates (a sheet sliding in, a button fading in), and the tree
@@ -17,6 +20,26 @@ extension Device {
     /// the app under it to report its animations over. Milliseconds waited (nil: the app cannot say).
     func animationsOver(_ x: Double, _ y: Double) -> Int? {
         IdleShim.waitForAnimations(of: app(at: x, y), within: Device.animationWaitS)
+    }
+
+    /// How long the app's animations held a touch before the screen counts as moved since its point was read: with none
+    /// the look itself takes 5 to 7 ms.
+    private static let movedMs = 40
+
+    /// `animationsOver`, and the point after it: gone along with its element (`followed`) where the wait was one, by a
+    /// read made for it. On an iPhone Duo held open a form goes up 0.4 s after its field took a text, and a tap on the
+    /// next field fell between two.
+    func settledPoint(_ x: Double, _ y: Double) -> (waitedMs: Int?, at: CGPoint) {
+        let waited = animationsOver(x, y)
+        return (waited, waited.map { $0 > Device.movedMs } == true ? placeNow(x, y) : CGPoint(x: x, y: y))
+    }
+
+    /// Where a point of the last read the host had is now, by a read made for it.
+    func placeNow(_ x: Double, _ y: Double) -> CGPoint {
+        guard let was = recent.last?.nodes, let now = try? capture(),
+              let to = followed(x, y, was: was, now: now.nodes) else { return CGPoint(x: x, y: y) }
+        NSLog("appdyno runner: what is touched moved by %.0f,%.0f since it was read", to.x - x, to.y - y)
+        return CGPoint(x: to.x, y: to.y)
     }
 
     /// Does the action; what its answer adds: for a touch the milliseconds it first waited for the app's animations,
@@ -33,23 +56,23 @@ extension Device {
     private func touch(_ action: Action, job: Job) throws -> Int? {
         let touch = "the touch"
         switch action {
-        case let .tap(x, y):
-            let waited = animationsOver(x, y)
+        case let .tap(atX, atY):
+            let (waited, to) = settledPoint(atX, atY)
             try job.stillWaited(before: touch)
             // the synthesizer's tap missed on a turned screen, where XCUI's own coordinate knows the way, as it does
             // on a device lying flat whose turn nothing tells: a phone with a wide app, an iPad
             let upright = touchOrientation() == 1
-            if try !upright || !EventShim.tap(CGPoint(x: x, y: y), orientation: 1) { point(x, y).tap() }
+            if try !upright || !EventShim.tap(to, orientation: 1) { point(to.x, to.y).tap() }
             return waited
-        case let .doubleTap(x, y):
-            let waited = animationsOver(x, y)
+        case let .doubleTap(atX, atY):
+            let (waited, to) = settledPoint(atX, atY)
             try job.stillWaited(before: touch)
-            try send(doubleTapTouches(x: x, y: y)) { point(x, y).doubleTap() }
+            try send(doubleTapTouches(x: to.x, y: to.y)) { point(to.x, to.y).doubleTap() }
             return waited
-        case let .longPress(x, y, ms):
-            let waited = animationsOver(x, y)
+        case let .longPress(atX, atY, ms):
+            let (waited, to) = settledPoint(atX, atY)
             try job.stillWaited(before: touch)
-            try press(x, y, ms: ms)
+            try press(to.x, to.y, ms: ms)
             return waited
         case let .swipe(fromX, fromY, toX, toY, ms):
             let waited = animationsOver(fromX, fromY)
@@ -120,7 +143,7 @@ extension Device {
     /// Touches sent once, with a time limit where the screen stands upright: XCUI's own (`byXCUI`) held a call for as
     /// long as the app was busy, and the host then ended the runner though the touch had landed.
     private func send(_ touches: [FingerTouch], byXCUI: () -> Void) throws {
-        let upright = standsUpright(device: XCUIDevice.shared.orientation.rawValue,
+        let upright = EventShim.inner != nil || standsUpright(device: XCUIDevice.shared.orientation.rawValue,
                                     app: appFrame.map { (w: Double($0.width), h: Double($0.height)) },
                                     pad: UIDevice.current.userInterfaceIdiom == .pad)
         try touchOnce(upright: upright, synthesized: { try EventShim.gesture(touches, orientation: 1) }, byXCUI: byXCUI)

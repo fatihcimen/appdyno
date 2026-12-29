@@ -97,8 +97,10 @@ extension Device {
         let depth: Int
     }
 
-    /// All that `root` holds, level by level, and whether `maxDepth` or the job's end left some of it out.
-    private func levels(_ root: XCUIElementSnapshot, maxDepth: Int, job: Job?) -> (all: [Pending], cut: Bool) {
+    /// All that `root` holds, level by level, and whether `maxDepth` or the job's end left some of it out. Of the home
+    /// screen app's windows those of the `inner` display alone, where one is given: the cover has its own.
+    private func levels(_ root: XCUIElementSnapshot, maxDepth: Int, inner: InnerDisplay?,
+                        job: Job?) -> (all: [Pending], cut: Bool) {
         var queue = [Pending(snap: root, parent: -1, depth: 0)]
         var head = 0, cut = false
         while head < queue.count {
@@ -106,7 +108,11 @@ extension Device {
             head += 1
             if job?.over == true { return (queue, true) }
             if pending.depth + 1 >= maxDepth { cut = cut || !pending.snap.children.isEmpty; continue }
-            for c in pending.snap.children { queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1)) }
+            for c in pending.snap.children {
+                if pending.snap.elementType == .application, let inner, let display = Device.said(c, "displayID"),
+                   display != Int(inner.id) { continue }
+                queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1))
+            }
         }
         return (queue, cut)
     }
@@ -120,8 +126,9 @@ extension Device {
         var busy = false
         var screen = CGRect.zero
         var elsewhere = ToldElsewhere()
-        func add(_ root: XCUIElementSnapshot, window: Int, frame: (XCUIElementSnapshot) -> CGRect = { $0.frame }) {
-            let (all, cut) = levels(root, maxDepth: maxDepth, job: job)
+        func add(_ root: XCUIElementSnapshot, window: Int, inner: InnerDisplay?,
+                 frame: (XCUIElementSnapshot) -> CGRect) {
+            let (all, cut) = levels(root, maxDepth: maxDepth, inner: inner, job: job)
             let room = maxNodes - nodes.count
             truncated = truncated || cut || all.count > room
             let frames = elsewhere.drawn(all.map { frame($0.snap) }, parents: all.map(\.parent),
@@ -131,10 +138,12 @@ extension Device {
                 : Array(all.indices)
             // where each one taken stands among the read's
             var places: [Int: Int] = [:]
+            let misplaced = Device.misplaced(all, inner: inner)
             for index in taken {
                 let snap = all[index].snap
-                let node = Device.node(snap, frame: frames[index], parent: places[all[index].parent] ?? -1,
+                var node = Device.node(snap, frame: frames[index], parent: places[all[index].parent] ?? -1,
                                        window: window, screen: screen)
+                if misplaced.contains(index) { node.flags &= ~Flag.visible }
                 if snap.elementType == .activityIndicator, node.flags & Flag.visible != 0 { busy = true }
                 places[index] = nodes.count
                 nodes.append(node)
@@ -144,44 +153,66 @@ extension Device {
         // the app's frame, not UIScreen's: a runner without a launch screen is told 320 x 480 on a bigger one. The home
         // screen app read in place of an app it shows something over: asking that app how it stands held a read 15 s
         // once it had gone behind the home screen
-        let overAnApp = id == Device.springboardId && Device.overAnApp(snap)
-        let frame = overAnApp ? springboardFrames(snap, root: snap.frame, last: appFrame) : { $0.frame }
+        let home = id == Device.springboardId, inner = Device.innerDisplay(of: app, read: snap)
+        let frame = appFrames(snap, home: home, inner: inner)
         screen = frame(snap)
         windows.append(["type": 1, "pkg": id, "layer": 0, "b": box(screen), "active": true, "focused": true])
-        add(snap, window: 0, frame: frame)
+        add(snap, window: 0, inner: home ? inner : nil, frame: frame)
         // `exists` answers at once; a snapshot of a missing element waits for it to appear
         let overQuery = springboard.descendants(matching: .any).matching(Device.overTheApp).firstMatch
         // a read for another's look leaves the alert a touch goes to, the app's shape and what is told elsewhere as the
         // last had them
-        if pkg == nil { (alertFrame, appFrame, self.elsewhere) = (nil, screen, elsewhere) }
+        if pkg == nil { (alertFrame, appFrame, self.elsewhere, EventShim.inner) = (nil, screen, elsewhere, inner) }
         // by its id: the home screen app as the target is another object, and its alert was read a second time
         if pkg == nil, id != Device.springboardId, overQuery.exists, let over = try? overQuery.snapshot() {
             // a system alert (permission, notification prompt) or sheet alone; Control Center or the power-off screen
             // as all the home screen app shows, as their power and emergency controls lie outside what the query finds
             let alert = Device.aloneOverTheApp.contains(over.elementType)
             if let shown = alert ? over : try? KeyedSnapshot.of(springboard) ?? springboard.snapshot() {
-                let frame = springboardFrames(shown, root: screen, last: screen)
+                let frame = springboardFrames(shown, root: screen, last: screen, inner: inner)
                 alertFrame = frame(shown)
                 windows.append(["type": 3, "pkg": Device.springboardId, "layer": 1, "b": box(frame(shown)),
                                 "active": false, "focused": false])
-                add(shown, window: 1, frame: frame)
+                add(shown, window: 1, inner: inner, frame: frame)
             }
         }
-        // a scroll view's bars are no control: shown only while it scrolls, they would name the screen's
-        // nameless controls differently than the app's own elements do
+        Device.hideBars(&nodes, on: screen)
+        return Capture(windows: windows, nodes: nodes, truncated: truncated, busy: busy, lookMs: lookMs)
+    }
+
+    /// Where each element of the app in front, `read`, is drawn; `home`: it is the home screen app.
+    private func appFrames(_ read: XCUIElementSnapshot, home: Bool, inner: InnerDisplay?)
+        -> (XCUIElementSnapshot) -> CGRect {
+        let told = home && (inner != nil || Device.overAnApp(read))
+            ? springboardFrames(read, root: read.frame, last: appFrame, inner: inner) : { $0.frame }
+        let screen = home ? inner.map { CGRect(origin: .zero, size: $0.size) } ?? told(read)
+            : standing(read.frame, window: read.children.first?.frame)
+        return { $0.elementType == .application ? screen : told($0) }
+    }
+
+    /// A scroll view's bars are no control: shown only while it scrolls, they would name the screen's nameless controls
+    /// differently than the app's own elements do.
+    private static func hideBars(_ nodes: inout [Node], on screen: CGRect) {
         for index in scrollIndicators(nodes) { nodes[index].flags &= ~Flag.visible }
         for index in containerBars(nodes, screenW: Int(screen.width), screenH: Int(screen.height)) {
             nodes[index].flags &= ~Flag.visible
         }
-        return Capture(windows: windows, nodes: nodes, truncated: truncated, busy: busy, lookMs: lookMs)
+    }
+
+    /// Those of the home screen that have no place on the `inner` display: a touch there would open another.
+    private static func misplaced(_ all: [Pending], inner: InnerDisplay?) -> Set<Int> {
+        inner?.misplaced(all.map(\.snap.frame), parents: all.map(\.parent),
+                         isIcon: all.map { $0.snap.elementType == .icon }) ?? []
     }
 
     /// Where each element of the home screen app's `read` is on a device turned to landscape: its windows stand
     /// upright under an app in landscape, on an iPhone and an iPad alike, and a frame of theirs had an alert's buttons
     /// where they are not, or off the screen (`turnsHomeScreen`, by the `root` of the read they are in and the app's
     /// shape in the `last` read). The home screen app's own root stands as XCTest last saw it, upright or turned.
-    private func springboardFrames(_ read: XCUIElementSnapshot, root: CGRect, last: CGRect?)
+    /// On a foldable's inner display the app's own turn there says it.
+    private func springboardFrames(_ read: XCUIElementSnapshot, root: CGRect, last: CGRect?, inner: InnerDisplay?)
         -> (XCUIElementSnapshot) -> CGRect {
+        if let inner { return { inner.drawn($0.frame) } }
         let device = XCUIDevice.shared.orientation.rawValue
         // the window of what is over the app: the home screen app has others, some of them sized in pixels
         guard device == 3 || device == 4,

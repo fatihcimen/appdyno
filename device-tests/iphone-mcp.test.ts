@@ -63,6 +63,14 @@ describe.skipIf(!udid)('appdyno mcp over stdio (iPhone)', () => {
       replace: true,
     });
     expect(typed.text).toMatch(/^typed/);
+    // the next field at once: on an iPhone Duo held open the form moves 0.4 s after a text went in, a tap fell between
+    // two fields, and the text went into the one before
+    const next = await call('type_text', {
+      ref: ref(tapped.text, 'Phone'),
+      text: '555',
+      replace: true,
+    });
+    expect(next.text).toContain('"Phone" ="555"');
     expect((await call('read_screen')).text).toContain('Ada');
     const shot = await call('take_screenshot');
     expect(shot.content.map((c) => c.type)).toEqual(['text', 'image']);

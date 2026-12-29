@@ -25,6 +25,19 @@ extension Device {
         return Reply(result: shotWire(w: w, h: h, png: request.png, bytes: data.count), binary: data)
     }
 
+    /// The display `app` stands on, by its first window's word, where that is not the phone's first one.
+    static func innerDisplay(of app: XCUIApplication, read: XCUIElementSnapshot) -> InnerDisplay? {
+        let window = read.children.first
+        guard EventShim.takesDisplay, let window, let id = said(window, "displayID"), id > 1 else { return nil }
+        return InnerDisplay(id: UInt(id), turn: said(app, "interfaceOrientation") ?? 0, size: window.frame.size)
+    }
+
+    /// A number one of XCTest's objects has under a name that is not in its public interface; nil without it.
+    static func said(_ object: Any?, _ name: String) -> Int? {
+        guard let object = object as? NSObject, object.responds(to: NSSelectorFromString(name)) else { return nil }
+        return object.value(forKey: name) as? Int
+    }
+
     func foreground() -> [String: Any] {
         let (_, id) = front()
         return ["pkg": id]
@@ -39,9 +52,10 @@ extension Device {
     static func keysOrientation() -> Int { interfaceOrientation() ?? 1 }
 
     /// The turn a touch goes with (`touchTurn`): a phone lying flat, by the app's shape in the last read; nil where
-    /// none tells.
+    /// none tells. Upright on the inner display of a foldable, where `EventShim` turns the points.
     func touchOrientation() -> Int? {
-        touchTurn(device: XCUIDevice.shared.orientation.rawValue,
+        if EventShim.inner != nil { return 1 }
+        return touchTurn(device: XCUIDevice.shared.orientation.rawValue,
                   app: appFrame.map { (w: Double($0.width), h: Double($0.height)) },
                   pad: UIDevice.current.userInterfaceIdiom == .pad)
     }

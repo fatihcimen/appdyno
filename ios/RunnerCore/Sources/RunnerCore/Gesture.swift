@@ -24,6 +24,81 @@ public func touchTurn(device: Int, app: (w: Double, h: Double)?, pad: Bool) -> I
     return 1
 }
 
+/// Another display than the phone's first, with the app in front on it: the inner one of an iPhone Duo held open. A
+/// touch that names no display goes to the first, dark while the phone is open. The inner one lies turned in a phone
+/// held upright, so the app's own turn counts there (`turn`, UIInterfaceOrientation), not the device's.
+public struct InnerDisplay: Equatable, Sendable {
+    public let id: UInt
+    private let turn: Int
+    /// The app's, as it stands.
+    public let size: CGSize
+
+    /// Nil for the first display, and where the app's turn is not known.
+    public init?(id: UInt, turn: Int, size: CGSize) {
+        guard id > 1, (1 ... 4).contains(turn) else { return nil }
+        (self.id, self.turn) = (id, turn)
+        // the home screen app's window stands upright whatever its turn
+        self.size = turn > 2 && size.height > size.width ? CGSize(width: size.height, height: size.width) : size
+    }
+
+    /// Where a point of the app is on the display upright, as an event for that display takes it.
+    public func point(_ p: CGPoint) -> CGPoint {
+        switch turn {
+        case 2: return CGPoint(x: size.width - p.x, y: size.height - p.y)
+        case 3: return CGPoint(x: size.height - p.y, y: p.x)
+        case 4: return CGPoint(x: p.y, y: size.width - p.x)
+        default: return p
+        }
+    }
+
+    /// Where a frame told on the display upright, as all of the home screen app's are, is drawn in the app's space.
+    public func drawn(_ told: CGRect) -> CGRect {
+        let turned = CGSize(width: told.height, height: told.width)
+        switch turn {
+        case 2: return told.offsetBy(dx: size.width - told.maxX - told.minX, dy: size.height - told.maxY - told.minY)
+        case 3: return CGRect(origin: CGPoint(x: told.minY, y: size.height - told.maxX), size: turned)
+        case 4: return CGRect(origin: CGPoint(x: size.width - told.maxY, y: told.minX), size: turned)
+        default: return told
+        }
+    }
+
+    /// Whether a home screen icon's or widget's frame was told on the display. On an iPhone Duo held open half of them
+    /// came in their page's own space, 441 points off, and XCTest had no hit point for those either. With its name
+    /// under it an icon is drawn taller than wide, but for a wide widget: one told as it is drawn is not on the
+    /// display.
+    public func placesIcon(_ told: CGRect) -> Bool {
+        let turned = told.width - told.height
+        guard turn > 2, abs(turned) >= 0.5 else { return true }
+        let wide = max(told.width, told.height) > 1.5 * min(told.width, told.height)
+        return wide ? turned < 0 : turned > 4
+    }
+
+    /// The elements of a home screen read (`frames` as told, each after its parent) that were not told on the display:
+    /// an icon `placesIcon` has no place for with all it holds, and what a widget holds in the widget's own space.
+    public func misplaced(_ frames: [CGRect], parents: [Int], isIcon: [Bool]) -> Set<Int> {
+        var out: Set<Int> = []
+        // the icon each stands in
+        var icons: [Int: Int] = [:]
+        for (index, frame) in frames.enumerated() {
+            if let icon = icons[parents[index]] {
+                icons[index] = icon
+                if out.contains(icon) || !frames[icon].insetBy(dx: -1, dy: -1).contains(frame) { out.insert(index) }
+            } else if isIcon[index], !frame.isEmpty {
+                icons[index] = index
+                if !placesIcon(frame) { out.insert(index) }
+            }
+        }
+        return out
+    }
+}
+
+/// The frame an app has: its own element's (`root`), but its first window's where that is the same turned, as on an
+/// iPhone Duo's inner display, where the element says the display's.
+public func standing(_ root: CGRect, window: CGRect?) -> CGRect {
+    guard let window, window.width == root.height, window.height == root.width else { return root }
+    return window
+}
+
 /// Whether a touch's screen stands upright: by `touchTurn`, and the app's last read (`app`) is not wide, as a game's is
 /// on a phone held upright. On a turned screen the synthesizer's touches went as on an upright one, a swipe down along
 /// the screen, where XCUI asks the app the way.
