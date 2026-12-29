@@ -7,6 +7,25 @@ package dev.appdyno.agent
  */
 internal const val DROPPED = "DROPPED"
 
+/** The first line of what `dumpsys accessibility` says, and the start of its line of the connection the system holds. */
+private const val SAYS = "ACCESSIBILITY MANAGER"
+private const val HOLDS = "Ui Automation["
+
+/**
+ * Whether the system took a new connection away. It `answers` while it says what it is, and `sees` while it has a
+ * window. One whose end reached this process has neither. A system busy as the holder before died can take the new
+ * connection away while it still starts it, and then this process hears of the end first and of the start after it: that
+ * one answers, and every read of the agent said the app in front hung (10 in 160 connects just after a kill, on a busy
+ * emulator). No window is what a display that is off has too, so the system is asked what it holds, in words the same
+ * from Android 9 to 17; where it does not say, the connection is taken for good.
+ */
+internal fun takenAway(answers: Boolean, sees: Boolean, sdk: Int, dump: () -> String): Boolean = when {
+    sees -> false
+    !answers -> true
+    sdk < 28 -> false
+    else -> dump().let { SAYS in it && HOLDS !in it }
+}
+
 /** What a new connection is made again for, within the wait. */
 private fun tryAgain(e: AgentFailure) = e.code == "AGENT_CONFLICT" || e.code == DROPPED
 

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.UiAutomation
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
@@ -186,16 +187,18 @@ class Automation private constructor(private val looper: Looper) {
         // a fresh connection learns the windows over a moment, and the apps turn their accessibility on: a
         // read before then shows part of the screen (seen: 17 nodes, then 46). Until the app's window is
         // known and its events have gone quiet.
+        var windows = ua.windows
         while (SystemClock.uptimeMillis() - start < WINDOWS_WAIT_MS && alive(ua) &&
             (
-                ua.windows.none { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ||
+                windows.none { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ||
                     SystemClock.uptimeMillis() - lastEventAt < OPEN_QUIET_MS
                 )
         ) {
             Thread.sleep(20)
+            windows = ua.windows
         }
-        // kept, a dropped one read no window for as long as it was held, and every read said the app in front hung
-        if (!alive(ua)) {
+        // kept, one taken away read no window for as long as it was held, and every read said the app in front hung
+        if (takenAway(alive(ua), windows.isNotEmpty(), Build.VERSION.SDK_INT) { sh("dumpsys", "accessibility") }) {
             System.err.println("UI automation was taken away as it connected: connecting again")
             throw AgentFailure(DROPPED, "the system took UI automation away as this agent connected")
         }
@@ -221,7 +224,7 @@ class Automation private constructor(private val looper: Looper) {
 
         // a window only moving (a slide): reads tell its place; a sliding window's content has not moved
         AccessibilityEvent.TYPE_WINDOWS_CHANGED ->
-            android.os.Build.VERSION.SDK_INT < 34 ||
+            Build.VERSION.SDK_INT < 34 ||
                 e.windowChanges and (
                     AccessibilityEvent.WINDOWS_CHANGE_ADDED or
                         AccessibilityEvent.WINDOWS_CHANGE_REMOVED or AccessibilityEvent.WINDOWS_CHANGE_ACTIVE
@@ -232,7 +235,7 @@ class Automation private constructor(private val looper: Looper) {
 
     /** Drops the client's node cache (a focus or a screen swap it missed would be read stale). */
     fun clearCache() {
-        if (android.os.Build.VERSION.SDK_INT >= 34) ua.clearCache() else ua.serviceInfo = ua.serviceInfo
+        if (Build.VERSION.SDK_INT >= 34) ua.clearCache() else ua.serviceInfo = ua.serviceInfo
     }
 
     fun inject(event: InputEvent) = deliver(event) {

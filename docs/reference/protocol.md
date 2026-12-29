@@ -554,6 +554,8 @@ once it has answered: the system lets it go with the process, and the next call 
 A connection the system takes away as it is made, as it did 9 ms after registering an agent that had just ended
 another holding UI automation, is made again within the same 4 s: kept, it read no window, and every read said the app
 in front was not answering. One the system keeps taking away is said with `AGENT_UNAVAILABLE` the same way.
+Such a connection can still say that it is there, where its end reached the agent before its start: one that sees no
+window is looked up in `dumpsys accessibility`, about 15 ms on an emulator, as a display that is off shows none either.
 
 An agent of ours that this state folder knows nothing of is replaced once, as a cleared cache leaves one behind, unless
 `/proc/net/unix` shows a host connected to it: that is a host with a state folder of its own, and the start is refused
