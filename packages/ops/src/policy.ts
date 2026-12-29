@@ -160,9 +160,6 @@ export const ACTING_LINK = /^(itms-services|shortcuts(-production)?|workflow):/i
 export const schemeOf = (url: string) =>
   /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();
 
-/** A web link: what every device opens in a browser or in the app that owns its domain. */
-export const WEB_LINK = /^https?:/i;
-
 /** What a person does to allow what this server refuses by its flag: no call changes one. */
 export const byPerson = (how: string) =>
   `the person who runs this server allows it ${how}, and no call can`;
