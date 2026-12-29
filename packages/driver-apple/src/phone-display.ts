@@ -28,8 +28,8 @@ const quietUntil = new Map<string, number>();
 /**
  * Which built-in display a phone's stream shows. A foldable, the iPhone Duo, has two and lights one at a time, and a
  * stream of the other is dark: the display is read as each stream starts, again when a stream goes dark, and while it
- * stays dark, so that opening or closing the phone is a new stream of the display it now shows. Not yet run on a real
- * foldable: what devicectl says of one is taken to be what it says of a Duo simulator.
+ * stays dark, so that opening or closing the phone is a new stream of the display it now shows. Run on an iPhone Duo
+ * (iPhone19,4, iOS 27.3) held closed and held open; one folded while its stream runs, on a simulator's word alone.
  */
 export class PhoneDisplay {
   /** The display the stream running, or the last one, was asked for. */

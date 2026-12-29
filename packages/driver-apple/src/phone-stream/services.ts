@@ -22,6 +22,7 @@ export type ServiceList = {
 
 export const DISPLAY = 'com.apple.coredevice.displayservice';
 const SCREEN_CAPTURE = 'com.apple.coredevice.screencaptureservice';
+const DEVICE_INFO = 'com.apple.coredevice.deviceinfo';
 const APP_SERVICE = 'com.apple.coredevice.appservice';
 export const HID_INDIGO = 'com.apple.coredevice.hid.indigo';
 export const HID_UNIVERSAL = 'com.apple.coredevice.hid.universalhidservice';
@@ -102,16 +103,67 @@ export async function oneCapture<T>(
   }
 }
 
+/** How long the phone may take to list its displays, which takes it 5 to 7 ms: past it, the picture is asked plainly. */
+const DISPLAYS_MS = 2_000;
+
+/** A built-in display of a foldable, as the phone's own list has it; its bounds in pixels, upright. */
+export type ShownDisplay = {
+  displayId?: number;
+  uniqueId?: string;
+  bounds?: [[number, number], [number, number]];
+  pointScale?: number;
+};
+
+/** What a phone says of its screen now. */
+export type ScreenNow = {
+  /**
+   * The display a foldable shows: of a request that names none the picture is of the first, an iPhone Duo's cover, black
+   * while the phone is open. None for a phone with one built-in display, one that shows none, and one that does not say.
+   */
+  display?: ShownDisplay;
+  /**
+   * Off, or its lock screen left on dimmed, whose picture is as bright as a lit one's: an iPhone Duo's was for 17 s after
+   * its side button. False where the phone does not say.
+   */
+  dark: boolean;
+};
+
+const DARK_STATES: unknown[] = ['off', 'inactiveOn'];
+
+export async function screenNow(stack: IpStack, services: ServiceList): Promise<ScreenNow> {
+  const port = services.ports[DEVICE_INFO];
+  if (!port) return { dark: false };
+  const service = RemoteXpc.start(await stack.connect(port));
+  try {
+    const feature = 'com.apple.coredevice.feature.getdisplayinfo';
+    const { displays, backlightState } = await invoke(service, feature, {}, undefined, DISPLAYS_MS);
+    const own = (Array.isArray(displays) ? displays : []).filter(
+      (d) => (d as { type?: { integrated?: unknown } }).type?.integrated,
+    ) as (ShownDisplay & { active?: boolean })[];
+    const display = own.length > 1 ? own.find((d) => d.active === true) : undefined;
+    return { ...(display && { display }), dark: DARK_STATES.includes(backlightState) };
+  } catch {
+    return { dark: false };
+  } finally {
+    service.close();
+  }
+}
+
 /** The screen as the phone's own service has it, with no stream: a PNG, as iOS 27.2 refuses every other form. */
-export async function takeScreenshot(stack: IpStack, services: ServiceList): Promise<Buffer> {
+export async function takeScreenshot(
+  stack: IpStack,
+  services: ServiceList,
+  now = screenNow(stack, services),
+): Promise<Buffer> {
   const port = services.ports[SCREEN_CAPTURE];
   if (!port) throw new Error('the phone lists no screenshot service');
+  const displayUniqueID = (await now).display?.uniqueId;
   const service = RemoteXpc.start(await stack.connect(port));
   try {
     const answer = await invoke(
       service,
       'com.apple.coredevice.feature.capturescreenshot',
-      { requestedFormat: 'png' },
+      { requestedFormat: 'png', ...(displayUniqueID && { displayUniqueID }) },
       'com.apple.coredevice.action.capturescreenshot',
     );
     if (!Buffer.isBuffer(answer.image)) throw new Error('the screenshot came without its image');

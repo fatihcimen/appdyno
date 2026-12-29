@@ -2,18 +2,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { DeviceState, InputEvent, MirrorQuality, Need } from '@appdyno/core';
 import type { IpStack, TcpConnection, UdpSocket } from './ipstack.js';
-import { PhoneHid } from './phone-hid.js';
+import { openInput, PhoneInput } from './phone-input.js';
 import { RemoteXpc } from './remotexpc.js';
 import { RtcpWriter, RtpReceiver, type Picture } from './rtp-hevc.js';
-import {
-  DISPLAY,
-  HID_INDIGO,
-  HID_UNIVERSAL,
-  invoke,
-  readServices,
-  takeScreenshot,
-  type ServiceList,
-} from './services.js';
+import { DISPLAY, invoke, readServices, takeScreenshot, type ServiceList } from './services.js';
 import { imageSize, must } from '@appdyno/core';
 import { turnsOf } from '../mirror-sim.js';
 import { audioOffer, thisMac, videoOffer, type StreamMode } from './stream-offer.js';
@@ -44,7 +36,6 @@ const SUPPORTED_FEATURES = 140n;
 const RATE_CONTROL_MS = 50;
 const LAG_RESOLUTION_MS = 5;
 const TURNS_CHECK_MS = 250;
-export const INPUT_IDLE_MS = 15_000;
 const ALIVE_MS = 1_000;
 const WATCH_MS = 2_000;
 /** On a network: the phone's answers to `WATCH_MS` stop coming, with or without a picture. */
@@ -81,15 +72,11 @@ export class PhoneStream {
   private audio: UdpSocket | undefined;
   private display: RemoteXpc | undefined;
   private services: ServiceList | undefined;
-  private indigo: RemoteXpc | undefined;
-  private universal: RemoteXpc | undefined;
-  private hid: PhoneHid | undefined;
-  private inputs: Promise<void> = Promise.resolve();
   private stack: IpStack | undefined;
   private stopped = false;
   private readonly dark = new DarkWatch();
   private turns = 0;
-  private readonly lastInput = { touch: 0, keys: 0 };
+  private readonly fingers: PhoneInput;
   private closeOrientation: (() => void) | undefined;
   private videoPort = 0;
   private audioPort = 0;
@@ -103,7 +90,9 @@ export class PhoneStream {
     private readonly parts: StreamWire,
     /** The built-in display streamed: a foldable shows one at a time, and a stream of the other is dark. */
     private readonly shown: number,
-  ) {}
+  ) {
+    this.fingers = new PhoneInput(() => this.inputServices(), shown);
+  }
 
   static async open(
     udid: string,
@@ -149,6 +138,7 @@ export class PhoneStream {
     if (before.length)
       await this.parts.invoke(display, `${FEATURE}stopmediastream`, { stopAll: true }, STOP_ACTION);
     rememberOwn(this.udid, []);
+    void this.fingers.ready();
     // the higher mode wants more than a network is sure to carry: a person can still ask for it
     const ladder: StreamMode[] =
       quality === 'standard' || (this.wifi && quality === 'auto') ? [5] : [7, 5];
@@ -222,8 +212,10 @@ export class PhoneStream {
     const config = dict(connection.streamConfig);
     this.videoPort ||= number(dict(connection.sender).port);
     // the lower mode codes a larger picture, with the screen at its top left
-    const screen = mode === 5 ? await this.screenSize().catch(() => undefined) : undefined;
-    const turnsReader = await this.openTurns();
+    const [screen, turnsReader] = await Promise.all([
+      mode === 5 ? this.screenSize().catch(() => undefined) : undefined,
+      this.openTurns(),
+    ]);
     this.sink.live({
       w: screen?.w ?? number(config.CustomWidth),
       h: screen?.h ?? number(config.CustomHeight),
@@ -275,7 +267,6 @@ export class PhoneStream {
       lag.reset();
       const changed = this.dark.tick(receiver.stats.pictures);
       if (changed) this.sink.state(changed);
-      if (changed === 'ok') this.dropInput();
     });
     every(WATCH_MS, () => void this.watchServer());
     this.toPhone(rtcp.alive(receiver.sender, receiver.highestSeq));
@@ -312,7 +303,7 @@ export class PhoneStream {
     const turns = turnsOf(await reader.read());
     if (turns === undefined || turns === this.turns) return;
     this.turns = turns;
-    if (this.hid) this.hid.turns = turns;
+    this.fingers.stands(turns);
     this.sink.turns(turns);
   }
 
@@ -368,44 +359,14 @@ export class PhoneStream {
     this.receiver?.needKey();
   }
 
-  /** A finger sent on a connection from before a dark screen goes nowhere, with no word: the next input opens anew. */
-  private closeInput() {
-    this.indigo?.close();
-    this.universal?.close();
-    this.hid = undefined;
-  }
-
-  private dropInput() {
-    this.inputs = this.inputs.catch(() => undefined).then(() => this.closeInput());
-  }
-
-  /** The services for input are opened on the first input: a window only watched needs none. */
-  private async inputService() {
-    if (this.hid) return this.hid;
-    const ports = this.services?.ports ?? {};
-    const stack = this.stack;
-    const indigo = ports[HID_INDIGO];
-    const universal = ports[HID_UNIVERSAL];
-    if (!stack || !indigo || !universal) throw new Error('the phone lists no input service');
-    this.indigo = this.parts.xpc(await stack.connect(indigo));
-    this.universal = this.parts.xpc(await stack.connect(universal));
-    this.hid = new PhoneHid(this.indigo, this.universal);
-    this.hid.turns = this.turns;
-    return this.hid;
+  private inputServices() {
+    const stack = must(this.stack, 'the tunnel');
+    const connect = async (port: number) => this.parts.xpc(await stack.connect(port));
+    return openInput(connect, this.services?.ports ?? {});
   }
 
   input(e: InputEvent): Promise<void> {
-    this.inputs = this.inputs
-      .catch(() => undefined)
-      .then(async () => {
-        // the phone lets go of an input connection left idle, and says nothing: what is sent on it is lost. A finger
-        // and a key go by different ones, so a press after a minute of touches finds its own gone
-        const way = e.kind === 'touch' ? 'touch' : 'keys';
-        if (Date.now() - this.lastInput[way] > INPUT_IDLE_MS) this.closeInput();
-        this.lastInput[way] = Date.now();
-        await (await this.inputService()).send(e);
-      });
-    return this.inputs;
+    return this.fingers.send(e);
   }
 
   /** Ends it, and whether the phone says so; what it did not answer is a false, and its timeout will end it. */
@@ -431,8 +392,7 @@ export class PhoneStream {
     for (const t of this.timers) clearInterval(t);
     this.timers = [];
     this.closeOrientation?.();
-    this.indigo?.close();
-    this.universal?.close();
+    this.fingers.close();
     this.display?.close();
     this.services?.close();
     this.video?.close();

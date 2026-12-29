@@ -74,10 +74,10 @@ export type BarePhoneLink = {
   front(): Promise<string | undefined>;
   /** A touch, a key or a button, in the order given. */
   input(e: InputEvent): Promise<void>;
-  /** Input opened anew for the next event, as a screen that went dark drops what comes on the old. */
-  freshInput(): void;
   /** The screen, a PNG. */
   picture(): Promise<Buffer>;
+  /** Whether the phone said, beside its last picture, that its screen is off or a lock screen left on dimmed. */
+  dark(): boolean;
   /** The accessibility service's walk of the screen. */
   elements(): Promise<InspectedElement[]>;
   /** What the field being typed in holds, where the walk reaches it and it is not secure. */

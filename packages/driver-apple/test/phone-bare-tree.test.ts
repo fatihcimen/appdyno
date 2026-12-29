@@ -11,11 +11,15 @@ const run = (text: string, y: number): PictureText => ({
   h: 0.02,
   confidence: 1,
 });
-const tree = (words: PictureText[], walk: { caption: string; identifier?: string }[] = []) =>
+const tree = (
+  words: PictureText[],
+  walk: { caption: string; identifier?: string }[] = [],
+  size = SIZE,
+) =>
   bareTree({
     words,
     walk,
-    size: SIZE,
+    size,
     front: 'dev.appdyno.fixture',
     level: 'accurate',
     dark: false,
@@ -85,6 +89,11 @@ describe("an iPhone's screen read by its picture", () => {
       { ...run('Back', 0.064), h: 0.022 },
     ]);
     expect(named(t)).toEqual([['Back', null]]);
+  });
+
+  it('leaves nothing out of the top of a screen on its side, which has no status bar there', () => {
+    const top = { ...run('Details', 0.02), h: 0.02 };
+    expect(named(tree([top], [], { w: 926, h: 428 }))).toEqual([['Details', null]]);
   });
 
   it('folds marks and the dot of an i, and nothing else', () => {

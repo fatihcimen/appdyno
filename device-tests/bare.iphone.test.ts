@@ -1,13 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadPhoneStream } from '../packages/driver-apple/src/mirror-phone.js';
 import { IPHONE, onIphone, type Call } from './helpers.js';
-import {
-  Devicectl,
-  IosBarePhone,
-  iphoneProvider,
-  runnerAtHand,
-  sleep as pause,
-} from './workspace.js';
+import { Devicectl, IosBarePhone, iphoneProvider, runnerAtHand } from './workspace.js';
+import { untilWithin } from './until.js';
 
 /**
  * Our own iPhone on iOS 27 (APPDYNO_IPHONE_UDID, the fixture from APPDYNO_IPHONE_FIXTURE_APP) driven with nothing
@@ -98,7 +93,7 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     await open('turkish');
     const text = 'Iğdır ılık şiş öğütücü çiçek';
     const r = await call('type_text', { text, selector: { text: 'Yazı' } });
-    if (keyboard !== TURKISH) {
+    if (!keyboard?.startsWith(TURKISH)) {
       // a US one, as this iPhone 13 Pro Max's lockdown answers, has no key for "ğ": no key goes
       expect(r.error).toBe(true);
       expect(r.text).toMatch(
@@ -112,6 +107,8 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     expect(r.error).toBe(false);
     expect(r.text).not.toContain('holds other text');
     expect(r.text).not.toContain('not read back');
+    // the keyboard goes, which on an iPhone Duo held open stands over the foot of that line
+    await call('press_key', { key: 'enter' });
     expect((await call('read_screen')).text).toContain(`Yazılan: ${text}`);
   }, 90_000);
 
@@ -125,6 +122,7 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     await open('turkish');
     // plain letters each layout has, but for the "i" key, which a Turkish Q phone types "ı"
     const r = await call('type_text', { text: 'Kapi', selector: { text: 'Yazı' } });
+    await call('press_key', { key: 'enter' });
     const shown = /Yazılan: ([^"]*)"/.exec((await call('read_screen')).text)?.[1];
     console.log('typed by', keyboard, '|', r.text.split('\n')[0], '| shown', shown);
     expect(r.error).toBe(false);
@@ -162,8 +160,12 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     const phone = new IosBarePhone(IPHONE);
     try {
       await phone.key('lock', { settle: false });
-      await pause(2_000);
-      expect((await phone.tree({ asItIs: true })).dark).toBe(true);
+      // by the phone's own word, as an iPhone Duo held open shows its lock screen dimmed for 17 s; a read under way as it
+      // dims waits up to 8 s for its walk
+      await untilWithin(12_000)(
+        'a dark screen',
+        async () => (await phone.tree({ asItIs: true })).dark === true,
+      );
     } finally {
       await phone.stopAgent();
     }

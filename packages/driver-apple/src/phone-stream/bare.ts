@@ -4,12 +4,18 @@ import { Audit } from './audit.js';
 import { DtxInt, greeted, type DtxClient } from './dtx.js';
 import type { IpStack } from './ipstack.js';
 import { isDict } from './keyed-archive.js';
-import { PhoneHid } from './phone-hid.js';
+import { openInput, PhoneInput } from './phone-input.js';
 import { RemoteXpc } from './remotexpc.js';
-import { HID_INDIGO, HID_UNIVERSAL, oneCapture, readServices, takeScreenshot } from './services.js';
-import { askShim, checkIn } from './shim.js';
-import { INPUT_IDLE_MS } from './stream.js';
-import type { Tunnel } from './tunnel.js';
+import {
+  oneCapture,
+  readServices,
+  screenNow,
+  takeScreenshot,
+  type ServiceList,
+} from './services.js';
+import { askShim, checkIn, springboardOver } from './shim.js';
+import { Stand } from './stand.js';
+import { ORIENTATION_REQUEST, type Tunnel } from './tunnel.js';
 
 /**
  * An iPhone driven with nothing installed on it: one tunnel held, and on it its input, its picture, its accessibility
@@ -21,17 +27,23 @@ const HUB = 'com.apple.instruments.dtservicehub';
 const SERVICES = 'com.apple.instruments.server.services.';
 const DEVICE_INFO = 1;
 const APP_STATES = 2;
-/** A press within about 0.3 s of the input services opening was lost once; 1 s after, none of a long run was. */
-const INPUT_READY_MS = 1_000;
+/** SpringBoard says how the app stands in a few ms: past this a picture goes without its word. */
+const TURN_MS = 2_000;
 /** What an app that starts running is said to be, by the phone's own notices. */
 const RUNNING = 'Running';
 /**
  * Marked in front with any app, and on the home screen, as each draws over every app: never the app in front. The
  * keyboard's interface; and the hang detection's banner, running for as long as Developer's Hang Detection is on, which
- * read as the app in front on the home screen and on a lock screen just woken. The keyboard's sticker service starts
- * running as a field takes the focus, and is not marked.
+ * read as the app in front on the home screen and on a lock screen just woken; and on an iPhone Duo held open what draws
+ * the Dock's folders, marked all the while, and the home screen's widgets. The keyboard's sticker service starts running
+ * as a field takes the focus, and is not marked.
  */
-const NEVER_FRONT = new Set(['com.apple.InputUI', 'com.apple.HangHUD']);
+const NEVER_FRONT = new Set([
+  'com.apple.InputUI',
+  'com.apple.HangHUD',
+  'com.apple.DocumentManager.DockFolderViewService',
+  'com.apple.chrono.WidgetRenderer-Default',
+]);
 
 type Listed = { pid: number; bundleIdentifier: string };
 
@@ -98,45 +110,6 @@ export class FrontApp {
   }
 }
 
-type Opened = { hid: PhoneHid; close(): void };
-
-/**
- * The input services, opened on the first input and again where the phone may have let them go with no word: a finger
- * sent 20 s after the one before went nowhere (seen; 5 s after went through), and a screen that went dark drops what
- * comes on connections opened before it.
- */
-export class Input {
-  private opened: Promise<Opened> | undefined;
-  /** When each way last sent on the connections open now. */
-  private last: { touch?: number; keys?: number } = {};
-
-  constructor(private readonly open: () => Promise<Opened>) {}
-
-  async send(e: InputEvent) {
-    // a finger and a key go by different connections, each idle on its own
-    const way = e.kind === 'touch' ? 'touch' : 'keys';
-    const since = this.last[way];
-    if (since !== undefined && Date.now() - since > INPUT_IDLE_MS) this.fresh();
-    this.last[way] = Date.now();
-    if (!this.opened) {
-      const opening = (this.opened = this.open());
-      opening.catch(() => {
-        if (this.opened === opening) this.opened = undefined;
-      });
-    }
-    await (await this.opened).hid.send(e);
-  }
-
-  fresh() {
-    void this.opened?.then(
-      (o) => o.close(),
-      () => undefined,
-    );
-    this.opened = undefined;
-    this.last = {};
-  }
-}
-
 /**
  * The keyboard to type by, as lockdown names it: its international values' own where they hold one, else its answer to
  * that key alone. Neither tells the layout in use, which a phone set to automatic takes from the keyboard chosen on it:
@@ -183,6 +156,25 @@ async function lockdownValues(stack: IpStack, port: number | undefined) {
   }
 }
 
+/** Asks SpringBoard how the app in front is drawn; undefined where it does not say, and the next ask is on a new connection. */
+function turnAsker(stack: IpStack, services: ServiceList) {
+  let springboard: ReturnType<typeof springboardOver> | undefined;
+  return async () => {
+    try {
+      springboard ??= springboardOver(stack, services);
+      const answer = await Promise.race([
+        springboard.then((connection) => askShim(connection, ORIENTATION_REQUEST)),
+        new Promise<void>((resolve) => setTimeout(resolve, TURN_MS).unref()),
+      ]);
+      if (!answer) throw new Error('SpringBoard did not answer');
+      return Number(answer.interfaceOrientation);
+    } catch {
+      springboard = undefined;
+      return undefined;
+    }
+  };
+}
+
 export async function openBare(udid: string, tunnel: Tunnel): Promise<BarePhoneLink> {
   const { stack, rsdPort } = tunnel;
   try {
@@ -196,30 +188,41 @@ export async function openBare(udid: string, tunnel: Tunnel): Promise<BarePhoneL
     const live = () => {
       if (ended) throw new Error(`the connection to the phone ended: ${ended}`);
     };
-    const input = new Input(async () => {
-      const port = (name: string) => {
-        const p = services.ports[name];
-        if (!p) throw new Error('the phone lists no input service');
-        return p;
-      };
-      const indigo = RemoteXpc.start(await stack.connect(port(HID_INDIGO)));
-      const universal = RemoteXpc.start(await stack.connect(port(HID_UNIVERSAL)));
-      await new Promise((r) => setTimeout(r, INPUT_READY_MS));
-      return {
-        hid: new PhoneHid(indigo, universal),
-        close: () => {
-          indigo.close();
-          universal.close();
-        },
-      };
-    });
+    const input = new PhoneInput(() =>
+      openInput(async (port) => RemoteXpc.start(await stack.connect(port)), services.ports),
+    );
+    void input.ready();
+    const stand = new Stand(facts.screen, () => input.stands(stand.turns, stand.display));
+    const orientation = turnAsker(stack, services);
+    let dark = false;
+    const look = async (now = screenNow(stack, services)) => {
+      const [screen, turn] = await Promise.all([now, orientation()]);
+      dark = screen.dark;
+      stand.now(screen.display, turn);
+    };
+    await look();
     return {
       ...facts,
+      get screen() {
+        return stand.screen;
+      },
       ended: () => ended,
+      dark: () => dark,
       front: () => (live(), front.bundle()),
-      input: (e: InputEvent) => (live(), input.send(e)),
-      freshInput: () => input.fresh(),
-      picture: () => (live(), oneCapture(udid, () => takeScreenshot(stack, services))),
+      input: async (e: InputEvent) => {
+        live();
+        // each is waited for by its sender, who keeps its pace from the first on
+        await input.ready();
+        await input.send(e);
+      },
+      picture: () => {
+        live();
+        return oneCapture(udid, async () => {
+          const now = screenNow(stack, services);
+          const [picture] = await Promise.all([takeScreenshot(stack, services, now), look(now)]);
+          return picture;
+        });
+      },
       elements: async (): Promise<InspectedElement[]> => {
         live();
         const audit = await Audit.open(stack, services);

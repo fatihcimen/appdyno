@@ -50,8 +50,10 @@ export function bareTree(o: {
     elapsedMs: o.elapsedMs,
     hash: '',
   };
-  // the status bar is the system's, over every app, and its icons scan as stray letters
-  const below = o.words.filter((w) => w.y + w.h > STATUS_BAR);
+  // the status bar is the system's, over every app, and its icons scan as stray letters; a screen on its side has none
+  // at its top
+  const bar = o.size.w > o.size.h ? 0 : STATUS_BAR;
+  const below = o.words.filter((w) => w.y + w.h > bar);
   const seen = withPictureText(screen, below, o.size);
   const runs = seen.nodes.slice(1);
   const named = new Set<WireNode>();

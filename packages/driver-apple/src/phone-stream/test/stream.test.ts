@@ -28,6 +28,8 @@ function phone(answers: Partial<Record<string, () => DecodedDict>> = {}) {
   /** The display each video stream was asked for. */
   const displays: number[] = [];
   const closed: string[] = [];
+  /** The ports of the services connected to. */
+  const reached: number[] = [];
   const closes = (name: string) => () => void closed.push(name);
   const sent = { video: 0, audio: 0 };
   let ended: ((why: string) => void) | undefined;
@@ -84,9 +86,12 @@ function phone(answers: Partial<Record<string, () => DecodedDict>> = {}) {
         close: closes('orientation'),
       }),
     thisMac: () => ({ model: 'Mac17,1', avc: '1', build: '26A' }),
-    xpc: () => ({ close: closes('xpc') }),
+    xpc: ({ port }: { port: number }) => {
+      reached.push(port);
+      return { close: closes('xpc'), answered: () => Promise.resolve() };
+    },
   } as unknown as StreamWire;
-  return { wire, asked, displays, closed, sent, end: (why: string) => ended?.(why) };
+  return { wire, asked, displays, closed, reached, sent, end: (why: string) => ended?.(why) };
 }
 
 function sink() {
@@ -140,6 +145,18 @@ describe('a stream starting', () => {
     expect(p.displays).toEqual([3, 1]);
   });
 
+  it('opens the input ahead of the first finger, as the phone takes seconds to start it', async () => {
+    const p = phone();
+    const stream = await PhoneStream.open(
+      udid,
+      { quality: 'auto', wifi: false },
+      sink().out,
+      p.wire,
+    );
+    await vi.waitFor(() => expect(p.reached).toEqual([2, 3, 4]));
+    await stream.stop();
+  });
+
   it('asks standard for the lower mode alone, with the screen at the top left of its picture', async () => {
     const p = phone();
     const s = sink();
@@ -151,6 +168,23 @@ describe('a stream starting', () => {
     );
     expect(s.live).toEqual([{ w: 1179, h: 2556, mode: 'mode 5', crop: true }]);
     await stream.stop();
+  });
+
+  it("says how the phone stands without waiting for its screen's size", async () => {
+    const p = phone();
+    const picture = await p.wire.takeScreenshot({} as never, {} as never);
+    const waiting: ((p: typeof picture) => void)[] = [];
+    p.wire.takeScreenshot = () => new Promise((resolve) => waiting.push(resolve));
+    p.wire.orientationReader = () =>
+      Promise.resolve({ read: () => Promise.resolve(4), close: vi.fn() });
+    const s = sink();
+    const turned = new Promise((resolve) => (s.out.turns = resolve));
+    const opening = PhoneStream.open(udid, { quality: 'standard', wifi: false }, s.out, p.wire);
+    // the picture shows meanwhile: on an iPhone Duo's inner display it lay on its side for a second
+    await expect(turned).resolves.toBe(3);
+    expect(s.live).toEqual([]);
+    for (const taken of waiting) taken(picture);
+    await (await opening).stop();
   });
 
   it('refuses a phone another app is streaming from, and touches nothing of it', async () => {

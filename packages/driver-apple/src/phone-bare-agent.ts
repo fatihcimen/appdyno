@@ -73,12 +73,14 @@ const lastRead = new WeakMap<BarePhoneLink, { picture: Buffer; tree: Tree }>();
 export async function readScreen(link: BarePhoneLink, shot?: Buffer): Promise<Tree> {
   const start = Date.now();
   const picture = shot ?? (await link.picture());
+  const dark = link.dark();
   const kept = lastRead.get(link);
-  if (kept && pngChange(kept.picture, picture) === 0)
+  if (kept && !dark && pngChange(kept.picture, picture) === 0)
     return { ...kept.tree, elapsedMs: Date.now() - start };
+  // a dimmed lock screen is read no further: its words are a person's, and its walk answers nothing for 5 s
   const [{ words, level }, walk, front] = await Promise.all([
-    readPicture(picture),
-    link.elements().catch(() => undefined),
+    dark ? { words: [], level: 'accurate' as const } : readPicture(picture),
+    dark ? undefined : link.elements().catch(() => undefined),
     link.front(),
   ]);
   const tree = bareTree({
@@ -87,7 +89,7 @@ export async function readScreen(link: BarePhoneLink, shot?: Buffer): Promise<Tr
     size: link.screen,
     front,
     level,
-    dark: !words.length && isDark(picture),
+    dark: dark || (!words.length && isDark(picture)),
     elapsedMs: Date.now() - start,
   });
   if (level === 'accurate' && walk) lastRead.set(link, { picture, tree });
@@ -104,9 +106,10 @@ async function finger(link: BarePhoneLink, points: Point[]) {
     link.input({ kind: 'touch', p, x: x / w, y: y / h });
   const [first, ...rest] = points;
   if (!first) return;
+  await touch(0, first.x, first.y);
+  // from here, as the first finger may wait for the phone to take one: late moves sent in one go are a fling
   const start = Date.now();
   const until = (t: number) => sleep(Math.max(0, start + t - Date.now()));
-  await touch(0, first.x, first.y);
   let last = first;
   for (const next of rest) {
     const still = next.x === last.x && next.y === last.y;

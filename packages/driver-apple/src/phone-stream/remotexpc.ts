@@ -63,6 +63,8 @@ export class RemoteXpc {
   }[] = [];
   private readonly unacked = new Map<number, number>();
   private ended: Error | undefined;
+  private heard = false;
+  private listeners: ((ended?: Error) => void)[] = [];
 
   private constructor(private readonly connection: TcpConnection) {
     connection.onData((d) => this.feed(d));
@@ -93,6 +95,8 @@ export class RemoteXpc {
   }
 
   private feed(d: Buffer) {
+    this.heard = true;
+    for (const listener of this.listeners.splice(0)) listener();
     this.inbound = this.inbound.length ? Buffer.concat([this.inbound, d]) : d;
     while (this.inbound.length >= 9) {
       const n = this.inbound.readUIntBE(0, 3);
@@ -146,6 +150,7 @@ export class RemoteXpc {
 
   private end(why: Error) {
     this.ended ??= why;
+    for (const listener of this.listeners.splice(0)) listener(why);
     for (const w of this.waiting.splice(0)) {
       clearTimeout(w.timer);
       w.reject(why);
@@ -175,6 +180,28 @@ export class RemoteXpc {
       };
       this.waiting.push(waiter);
     });
+  }
+
+  /** The service's first word: the phone may start it only as its connection comes, and what is sent waits until then. */
+  answered(timeoutMs: number): Promise<void> {
+    if (this.heard) return Promise.resolve();
+    if (this.ended) return Promise.reject(this.ended);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new NoReply(`the service did not start in ${timeoutMs} ms`)),
+        timeoutMs,
+      );
+      this.listeners.push((ended) => {
+        clearTimeout(timer);
+        if (ended) reject(ended);
+        else resolve();
+      });
+    });
+  }
+
+  /** Whether the connection is no more, by whichever side. */
+  get over() {
+    return this.ended !== undefined;
   }
 
   close() {

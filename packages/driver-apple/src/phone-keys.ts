@@ -71,7 +71,9 @@ const turkishQ = measured(TURKISH_Q);
  * By the keyboard lockdown names, whose layout the phone may not type by: an iPhone 13 Pro Max named US QWERTY and typed
  * by Turkish Q, so what a field holds after is read back.
  */
-const TABLES: Record<string, { name: string; strokeOf: (c: string) => Stroke | undefined }> = {
+const TABLES: Partial<
+  Record<string, { name: string; strokeOf: (c: string) => Stroke | undefined }>
+> = {
   'tr_TR@sw=Turkish-Q;hw=Automatic': { name: 'Turkish Q', strokeOf: (c) => turkishQ.get(c) },
   // shortcut: the US table is a simulator's, not measured on a phone; measure it on one with a US keyboard
   'en_US@sw=QWERTY;hw=Automatic': {
@@ -83,11 +85,21 @@ const TABLES: Record<string, { name: string; strokeOf: (c: string) => Stroke | u
   },
 };
 
+/**
+ * The table for a keyboard as lockdown names it, by its two layouts, on screen and of its keys: an iPhone Duo on iOS
+ * 27.3 says more after them (`tr_TR@sw=Turkish-Q;hw=Automatic;ml=2`), which moves no letter.
+ */
+function tableOf(keyboard: string) {
+  const [language = '', said = ''] = keyboard.split('@');
+  const layouts = said.split(';').filter((part) => /^[sh]w=/.test(part));
+  return TABLES[`${language}@${layouts.join(';')}`];
+}
+
 export const RUNNER_HINT = 'the signed runner does it: build it with `appdyno ios build`';
 
 /** The layout keys go by for a phone whose lockdown names `keyboard`, where a table here has it. */
 export const layoutOf = (keyboard: string | undefined) =>
-  keyboard === undefined ? undefined : TABLES[keyboard]?.name;
+  keyboard === undefined ? undefined : tableOf(keyboard)?.name;
 
 /**
  * The strokes that type `text` on a phone whose keyboard lockdown names `keyboard`. Refused, with nothing sent, for a
@@ -100,7 +112,7 @@ export function strokesFor(text: string, keyboard: string | undefined): Stroke[]
       "this phone's lockdown values name no keyboard, and with nothing installed nothing else tells its layout: no key is pressed, as the letters could come out of the wrong keys",
       RUNNER_HINT,
     );
-  const table = TABLES[keyboard];
+  const table = tableOf(keyboard);
   if (!table)
     throw new DeviceError(
       'UNSUPPORTED',

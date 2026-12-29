@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DeviceError } from '@appdyno/protocol';
-import { strokesFor } from '../src/phone-keys.js';
+import { layoutOf, strokesFor } from '../src/phone-keys.js';
 
 const TURKISH = 'tr_TR@sw=Turkish-Q;hw=Automatic';
 
@@ -19,6 +19,14 @@ describe('typing on a phone by its keyboard layout', () => {
       { usage: 0x0c, shift: true },
       { usage: 0x34, shift: true },
     ]);
+  });
+
+  it('knows a keyboard whatever else the phone says of it', () => {
+    // as an iPhone Duo on iOS 27.3 named its own
+    const said = 'tr_TR@sw=Turkish-Q;hw=Automatic;ml=2';
+    expect(strokesFor('ıiğ', said)).toEqual(strokesFor('ıiğ', TURKISH));
+    expect(layoutOf(said)).toBe(layoutOf(TURKISH));
+    expect(() => strokesFor('a', 'tr_TR@sw=Turkish-F;hw=Automatic;ml=2')).toThrow('Turkish-F');
   });
 
   it('types what the phone typed back, each text measured on it', () => {

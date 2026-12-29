@@ -35,7 +35,7 @@ function devices() {
             sent.push(e);
             return Promise.resolve();
           },
-          freshInput: () => undefined,
+          dark: () => false,
           picture: () => Promise.reject(new Error('no picture in this test')),
           elements: () => Promise.resolve([]),
           typedValue: () => Promise.resolve(undefined),

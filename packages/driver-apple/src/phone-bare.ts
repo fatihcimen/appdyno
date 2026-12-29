@@ -248,7 +248,6 @@ export class IosBarePhone extends IosPhoneDevice {
         LOCKED_HINT,
       );
     if (!read.dark) return read;
-    this.link?.freshInput();
     await this.key('home', { settle: false });
     await sleep(WAKE_MS);
     if ((await this.foreground()) === HOME_SCREEN_APP) await this.key('home', { settle: false });

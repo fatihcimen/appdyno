@@ -55,6 +55,12 @@ describe.runIf(udid)('mirror on an iPhone', () => {
 
   const status = () => session.status;
   const read = () => device.read(FIXTURE);
+  /** Whether the app's window is wide, as on an iPhone Duo held open: a picture of the phone is too then. */
+  const isWide = async () => {
+    const { window } = await read();
+    assert(window, 'a window');
+    return window.w > window.h;
+  };
   /** The length of the picture from low to high, whichever way the phone is. */
   const flick = async () => {
     session.send({ kind: 'touch', p: 0, x: 0.5, y: 0.8 });
@@ -151,7 +157,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
     expect(status().picture).toMatchObject({ codec: 'hevc' });
     const { picture } = status();
     assert(picture, 'a picture');
-    expect(picture.h).toBeGreaterThan(picture.w);
+    expect(picture.w > picture.h).toBe(await isWide());
     await until('frames', () => Number(status().stats?.arrived ?? 0) > 0);
     // both told by the first image, which comes after the first frame's arrival
     await until('the mode', () => status().stats?.mode === 'mode 7');
@@ -242,7 +248,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
       pasteboard('copy', 'a person copied this');
       await focus('name_input');
       session.send({ kind: 'text', s: 'çay 12' });
-      await until('the words', async () => (await field('name_input'))?.label === 'çay 12');
+      await until('the words', async () => (await field('name_input'))?.value === 'çay 12');
       expect(pasteboard('paste')).toContain('a person copied this');
     }, 120_000);
 
@@ -264,7 +270,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
         await new Promise((r) => setTimeout(r, 80));
         session.send({ kind: 'touch', p: 2, x: 0.5, y: 0.54 });
         await new Promise((r) => setTimeout(r, 1_000));
-        return (await field('name_input'))?.label === 'çay 12';
+        return (await field('name_input'))?.value === 'çay 12';
       });
       await until('what it held', () => pasteboard('paste').startsWith('a person copied this'));
     }, 120_000);
@@ -388,14 +394,14 @@ describe.runIf(udid)('mirror on an iPhone', () => {
         measures,
         DEFAULT_POLICY,
       );
-      controls.onWindow({ op: 'control', name: 'screenshot' });
+      controls.onWindow({ op: 'control', name: 'screenshot', copy: true });
       await until('its file', () => readdirSync(desktop).some((f) => f.endsWith('.png')));
       const file = readdirSync(desktop).find((f) => f.endsWith('.png'));
       assert(file, 'its file');
       await until('a whole picture', () => statSync(join(desktop, file)).size > 1_000);
       expect(readFileSync(join(desktop, file))[0]).toBe(0x89);
       // a viewer with no person at it copies to a board of its own, as a test in the viewer's holds
-      expect(tell).toHaveBeenCalledWith(expect.objectContaining({ op: 'copied' }));
+      await until('the word to copy it', () => tell.mock.calls.some(([m]) => m.op === 'copied'));
     } finally {
       tell.mockRestore();
       process.env.HOME = realHome;
@@ -407,7 +413,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
     for (const format of ['png', 'jpeg'] as const) {
       const { meta, data } = await device.screenshot({ format });
       expect(meta.format).toBe(format);
-      expect(meta.h).toBeGreaterThan(meta.w);
+      expect(meta.w > meta.h).toBe(await isWide());
       expect(data.length).toBe(meta.bytes);
       expect(data[0]).toBe(format === 'png' ? 0x89 : 0xff);
     }

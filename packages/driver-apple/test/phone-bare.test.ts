@@ -24,12 +24,12 @@ function fakeLink(over: Partial<BarePhoneLink> = {}) {
     osVersion: '27.2',
     model: 'iPhone14,3',
     ended: () => ended,
+    dark: () => false,
     front: () => Promise.resolve('dev.appdyno.fixture'),
     input: (e) => {
       sent.push(e);
       return Promise.resolve();
     },
-    freshInput: () => undefined,
     picture: () => Promise.reject(new Error('no picture in this test')),
     elements: () => Promise.resolve([]),
     typedValue: () => Promise.resolve(undefined),
@@ -76,6 +76,26 @@ describe('an iPhone driven with nothing installed', () => {
     ]);
     phone.close();
   });
+
+  it(
+    'swipes at its own pace where the phone was slow to take the finger, as one sent in one go is a fling',
+    fakeTimed(async () => {
+      const at: number[] = [];
+      const { phone } = fakeLink({
+        input: async (e) => {
+          // the input services open with the first finger
+          if (e.kind === 'touch' && e.p === 0) await new Promise((r) => setTimeout(r, 1_000));
+          at.push(Date.now());
+        },
+      });
+      await phone.swipe({ x: 214, y: 800 }, { x: 214, y: 200 }, 300, { settle: false });
+      const took = must(at.at(-1), 'the lift') - must(at[0], 'the finger down');
+      // a wait of nothing is still a turn of the clock
+      expect(took).toBeGreaterThanOrEqual(300);
+      expect(took).toBeLessThan(320);
+      phone.close();
+    }),
+  );
 
   it('types by the keys of the layout the phone names, and refuses another before any key goes', async () => {
     const { phone, sent } = fakeLink();
@@ -193,6 +213,37 @@ describe('an iPhone driven with nothing installed', () => {
       expect(unwalked.counts()).toEqual([2, 2]);
       unwalked.phone.close();
     });
+  });
+
+  describe('a lock screen an iPhone leaves on, dimmed', () => {
+    const lit = encodePng({ width: 4, height: 4, channels: 3, data: new Uint8Array(48).fill(200) });
+
+    it(
+      "is a dark screen by the phone's own word: its picture is not read, nor its walk, and a read wakes it",
+      fakeTimed(async () => {
+        vi.mocked(readPicture).mockReset().mockResolvedValue({ words: [], level: 'accurate' });
+        let dimmed = true;
+        const walked = vi.fn(() => Promise.resolve([]));
+        const { phone, sent } = fakeLink({
+          dark: () => dimmed,
+          picture: () => Promise.resolve(lit),
+          elements: walked,
+          input: (e) => {
+            sent.push(e);
+            dimmed = false;
+            return Promise.resolve();
+          },
+        });
+        vi.spyOn(phone.ctl, 'lockState').mockResolvedValue({ passcodeRequired: false });
+        expect(await phone.tree({ asItIs: true })).toMatchObject({ dark: true });
+        // the walk does not answer there for 5 s
+        expect(walked).not.toHaveBeenCalled();
+        expect(readPicture).not.toHaveBeenCalled();
+        expect((await phone.tree()).dark).toBeUndefined();
+        expect(sent).toEqual([{ kind: 'button', name: 'home' }]);
+        phone.close();
+      }),
+    );
   });
 
   describe('a lit lock screen', () => {

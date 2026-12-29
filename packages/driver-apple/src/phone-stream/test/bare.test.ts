@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FrontApp, Input, namedKeyboard } from '../bare.js';
+import { describe, expect, it } from 'vitest';
+import { FrontApp, namedKeyboard } from '../bare.js';
 import type { DtxClient, DtxMessage } from '../dtx.js';
-import type { PhoneHid } from '../phone-hid.js';
 
 const notice = (pid: number, state: string): DtxMessage => ({
   id: 1,
@@ -93,6 +92,37 @@ describe("the app in front, by the phone's own list", () => {
     expect(await front.bundle()).toBe('dev.appdyno.fixture');
   });
 
+  // as an iPhone Duo held open listed it on iOS 27.3, on its home screen and in any app
+  it('is not the Dock of an iPhone Duo held open, which is marked over every app', async () => {
+    const dock: Listed = {
+      pid: 109,
+      bundleIdentifier: 'com.apple.DocumentManager.DockFolderViewService',
+      isApplication: true,
+      foregroundRunning: true,
+    };
+    const { front, push, now } = fakeHub([...HOME, dock]);
+    expect(await front.bundle()).toBeUndefined();
+    now([...KEYBOARD_UP, dock]);
+    push(notice(109, 'Running'));
+    expect(await front.bundle()).toBe('dev.appdyno.fixture');
+  });
+
+  // as that phone listed it: on its home screen, and for a second in the app launched from there
+  it('is not what draws the widgets of the home screen, which is marked as they show', async () => {
+    const widgets: Listed = {
+      pid: 111,
+      bundleIdentifier: 'com.apple.chrono.WidgetRenderer-Default',
+      isApplication: true,
+      foregroundRunning: true,
+    };
+    const { front, push, now } = fakeHub([...HOME, widgets]);
+    push(notice(111, 'Running'));
+    expect(await front.bundle()).toBeUndefined();
+    now([...KEYBOARD_UP, widgets]);
+    push(notice(111, 'Running'));
+    expect(await front.bundle()).toBe('dev.appdyno.fixture');
+  });
+
   it('asks the list again only once a notice says an app changed', async () => {
     const { front, push, asked } = fakeHub(KEYBOARD_UP);
     await front.bundle();
@@ -117,44 +147,6 @@ describe("the app in front, by the phone's own list", () => {
     push(notice(106, 'Running'));
     push(notice(105, 'Running'));
     expect(await front.bundle()).toBe('dev.appdyno.fixture');
-  });
-});
-
-describe('input to a phone with nothing installed', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('is opened again after a quiet the phone drops a connection in, each way on its own', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    let opened = 0;
-    const closed: number[] = [];
-    const input = new Input(() => {
-      const n = ++opened;
-      return Promise.resolve({
-        hid: { send: () => Promise.resolve() } as unknown as PhoneHid,
-        close: () => closed.push(n),
-      });
-    });
-    const touch = { kind: 'touch', p: 0, x: 0.5, y: 0.5 } as const;
-    const key = { kind: 'key', page: 7, usage: 4, state: 1 } as const;
-    await input.send(touch);
-    await input.send(key);
-    expect(opened).toBe(1);
-    vi.advanceTimersByTime(10_000);
-    await input.send(touch);
-    expect(opened).toBe(1);
-    // a finger 20 s after the one before went nowhere on the phone; the keys' connection opens again with it
-    vi.advanceTimersByTime(20_000);
-    await input.send(touch);
-    expect(opened).toBe(2);
-    expect(closed).toEqual([1]);
-    await input.send(key);
-    expect(opened).toBe(2);
-    // a screen gone dark
-    input.fresh();
-    await input.send(key);
-    expect(opened).toBe(3);
   });
 });
 
