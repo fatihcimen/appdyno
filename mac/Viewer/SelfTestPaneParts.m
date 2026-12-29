@@ -85,9 +85,15 @@ static void checkEmptyStates(void) {
     for (size_t i = 0; i < sizeof empties / sizeof empties[0]; i++) {
       [window showPane:empties[i].pane];
       MVPump(0.1);
-      [window.nsWindow layoutIfNeeded];
-      NSView *pane = [window.inspector madePane:empties[i].pane];
-      MVEmptyState *none = (MVEmptyState *)MVFindNamed(pane, @(empties[i].name));
+      NSInteger shown = empties[i].pane;
+      NSString *named = @(empties[i].name);
+      // a pane new to its window has no room before a pass or two, which a slow Mac takes longer over
+      MVPumpUntil(3, ^BOOL {
+        [window.nsWindow layoutIfNeeded];
+        return NSWidth(MVFindNamed([window.inspector madePane:shown], named).bounds) > 0;
+      });
+      NSView *pane = [window.inspector madePane:shown];
+      MVEmptyState *none = (MVEmptyState *)MVFindNamed(pane, named);
       NSRect at = [none convertRect:none.bounds toView:pane];
       NSMutableArray<NSString *> *cut = [NSMutableArray array];
       if (none) MVWordsCut(none, none, cut);

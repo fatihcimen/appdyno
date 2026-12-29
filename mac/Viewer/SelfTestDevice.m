@@ -84,7 +84,9 @@ static void checkInPasses(void) {
     CFRunLoopSourceSignal((__bridge CFRunLoopSourceRef)held);
   };
   MVInPasses(@[step, step, step]);
-  MVPump(0.3);
+  MVPumpUntil(3, ^BOOL {
+    return ran.count == 3;
+  });
   CFRunLoopRemoveSource(CFRunLoopGetMain(), busy, kCFRunLoopCommonModes);
   CFRunLoopRemoveObserver(CFRunLoopGetMain(), woke, kCFRunLoopCommonModes);
   CFRelease(woke);
