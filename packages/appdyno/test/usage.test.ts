@@ -10,7 +10,9 @@ describe('usage', () => {
     expect(line('mcp')).toBe(
       'mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]',
     );
-    expect(line('install')).toBe('install [--yes] [--dry-run] [--remove] [--check [--serial S]]');
+    expect(line('install')).toBe(
+      'install [--yes] [--dry-run] [--remove] [--always-allow] [--check [--serial S]]',
+    );
     expect(line('ios build')).toBe('ios build [--no-fetch]');
     expect(line('test')).toBe(
       'test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]',

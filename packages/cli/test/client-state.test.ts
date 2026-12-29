@@ -5,7 +5,8 @@ import { must, type ClientCall } from '@appdyno/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clientRows, entryCommand } from '../src/client-state.js';
 import { BROWSER_CLIENTS, CLIENTS, clientNamed, SERVER, type Client } from '../src/clients.js';
-import { apply, outcomeFor } from '../src/install.js';
+import { apply } from '../src/client-file.js';
+import { outcomeFor } from '../src/install.js';
 
 const homes: string[] = [];
 

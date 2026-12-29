@@ -48,21 +48,21 @@ Veri kaybettiren bir komut önce terminalde sorar, `--yes` soruyu yanıtlar. Ter
 
 Kurulum:
 
-| komut                      | ne yapar                                                                                                                                                             |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install`                  | appdyno'yu bu Mac'teki MCP istemcilerine ekler. `--dry-run` yalnızca gösterir, `--remove` çıkarır, `--check` [dener](../guides/clients.tr.md#çalıştığını-doğrulayın) |
-| `update`                   | doğruladıktan sonra son sürüme geçer. `--check` yalnızca bakar: bkz. [Güncellemek](../guides/updating.tr.md)                                                         |
-| `doctor`                   | bu Mac'te ya da bir cihazda neyin eksik olduğunu ve nasıl düzeltileceğini söyler. Gereken bir şey eksikse 1 ile çıkar                                                |
-| `devices`, `version`       | bağlı cihazlar ve bunun hangi sürüm olduğu                                                                                                                           |
-| `path`                     | Mac uygulamasından: `appdyno`'yu her kabuğun PATH'ine koyar, `--remove` ile çıkarır                                                                                  |
-| `ios build`                | iOS runner'larını ilk kullanımda değil şimdi hazırlar, kablodaki her iPhone için imzalar                                                                             |
-| `ios team`                 | iPhone runner'ını imzalayan Apple ekibini gösterir ya da saklar: bkz. [iPhone](../guides/iphone.tr.md#bir-ekiple-imzalamak)                                          |
-| `tools install`            | sabitlenmiş Perfetto trace processor'ı indirir                                                                                                                       |
-| `tools install adb`        | Google'ın platform-tools paketini indirir. `--accept-license` Google'ın koşullarını kabul eder                                                                       |
-| `tools install bundletool` | `.aab` ya da `.apks` kuran, Google'ın bundletool'unu indirir                                                                                                         |
-| `passcode`                 | bir cihazın parolasını kaydeder, unutur ya da parolası kayıtlı cihazları listeler: bkz. [Cihaz ayarları](device-settings.tr.md#kaydedilmiş-cihaz-parolası)           |
-| `figma`                    | bir ekran, bağlantısı verilen bir frame'le karşılaştırılabilsin diye Figma token'ı kaydeder: bkz. [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla)    |
-| `push setup`               | `apns` ya da `fcm` kimlik bilgilerini saklar: bkz. [Push](push-and-links.tr.md#apple-ve-google-üzerinden-bir-telefona-ve-bir-simulatora-push)                        |
+| komut                      | ne yapar                                                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install`                  | appdyno'yu bu Mac'teki MCP istemcilerine ekler. `--dry-run` yalnızca gösterir, `--remove` çıkarır, `--always-allow` araçlarını sormadan çalıştırmalarını sağlar, `--check` [dener](../guides/clients.tr.md#çalıştığını-doğrulayın) |
+| `update`                   | doğruladıktan sonra son sürüme geçer. `--check` yalnızca bakar: bkz. [Güncellemek](../guides/updating.tr.md)                                                                                                                       |
+| `doctor`                   | bu Mac'te ya da bir cihazda neyin eksik olduğunu ve nasıl düzeltileceğini söyler. Gereken bir şey eksikse 1 ile çıkar                                                                                                              |
+| `devices`, `version`       | bağlı cihazlar ve bunun hangi sürüm olduğu                                                                                                                                                                                         |
+| `path`                     | Mac uygulamasından: `appdyno`'yu her kabuğun PATH'ine koyar, `--remove` ile çıkarır                                                                                                                                                |
+| `ios build`                | iOS runner'larını ilk kullanımda değil şimdi hazırlar, kablodaki her iPhone için imzalar                                                                                                                                           |
+| `ios team`                 | iPhone runner'ını imzalayan Apple ekibini gösterir ya da saklar: bkz. [iPhone](../guides/iphone.tr.md#bir-ekiple-imzalamak)                                                                                                        |
+| `tools install`            | sabitlenmiş Perfetto trace processor'ı indirir                                                                                                                                                                                     |
+| `tools install adb`        | Google'ın platform-tools paketini indirir. `--accept-license` Google'ın koşullarını kabul eder                                                                                                                                     |
+| `tools install bundletool` | `.aab` ya da `.apks` kuran, Google'ın bundletool'unu indirir                                                                                                                                                                       |
+| `passcode`                 | bir cihazın parolasını kaydeder, unutur ya da parolası kayıtlı cihazları listeler: bkz. [Cihaz ayarları](device-settings.tr.md#kaydedilmiş-cihaz-parolası)                                                                         |
+| `figma`                    | bir ekran, bağlantısı verilen bir frame'le karşılaştırılabilsin diye Figma token'ı kaydeder: bkz. [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla)                                                                  |
+| `push setup`               | `apns` ya da `fcm` kimlik bilgilerini saklar: bkz. [Push](push-and-links.tr.md#apple-ve-google-üzerinden-bir-telefona-ve-bir-simulatora-push)                                                                                      |
 
 Cihazlar ve pencereler:
 
@@ -102,7 +102,7 @@ Test ve ölçüm:
 
 ```text
 appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
-appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
+appdyno install [--yes] [--dry-run] [--remove] [--always-allow] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
 appdyno devices [--cloud words]
@@ -233,7 +233,7 @@ Nasıl davranır:
 - `--pool-max`, `--locked` ya da `--allow-devices` altında hiçbir şey yapmaz.
 - `--no-other-apps`'in Mac uygulamasında bir anahtarı da var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Siz kapatana kadar açıktır ve bu Mac'teki her sunucu için geçerlidir. `--allow-apps` ile başlatılan bir sunucuda onun yerine o liste geçerlidir.
 - `--no-home`, x ve y ile verilen bir dokunuşun nereye gittiğini görmez. `--allow-apps` görür ve uygulamadan çıkaracak olanı reddeder.
-- `--allow-urls` olmadan bir web bağlantısı, Ayarlar'a giden bir bağlantı ve seçili uygulamanın bağlantısı sorulmadan açılır. Başkası kişiye sorulur.
+- `--allow-urls` olmadan her deep link sorulmadan açılır; yalnızca uygulama kuran, kısayol çalıştıran ya da arama yapan bir bağlantı sorulur: bkz. [Soran bağlantılar](approvals.tr.md#soran-bağlantılar).
 
 ### İzin listesi yazmak
 

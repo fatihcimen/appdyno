@@ -183,6 +183,43 @@ const notJson = (e: unknown, json: string, text: string) =>
       cut ? ` in line ${text.slice(0, json.indexOf(quoted) + 10).split('\n').length}` : '',
   );
 
+/** The places of a list's items, in text already known to be JSON, and of the bracket that ends it. */
+function itemsOf(t: string, open: number) {
+  const items: Omit<Member, 'name' | 'value'>[] = [];
+  let i = spaceAfter(t, open + 1);
+  while (t[i] !== ']') {
+    const end = valueEnd(t, i);
+    const after = spaceAfter(t, end);
+    const comma = t[after] === ',' ? after : undefined;
+    items.push({ start: i, end, ...(comma !== undefined && { comma }) });
+    i = comma === undefined ? after : spaceAfter(t, comma + 1);
+  }
+  return { items, close: i };
+}
+
+/** The text with one item of a list gone, and what a person wrote beside it still there. */
+function cutItem(
+  text: string,
+  open: number,
+  { items, close }: ReturnType<typeof itemsOf>,
+  i: number,
+) {
+  const it = items[i];
+  if (!it) throw new Error(`no item ${i} to cut`);
+  const previous = items[i - 1];
+  if (items[i + 1] && it.comma !== undefined)
+    return splice(text, it.start, spaceAfter(text, it.comma + 1), '');
+  const cut = splice(text, spaceBefore(text, it.start), (it.comma ?? it.end - 1) + 1, '');
+  if (!previous)
+    return text.slice(open + 1, it.start).trim() === '' && text.slice(it.end, close).trim() === ''
+      ? splice(text, open + 1, close, '')
+      : cut;
+  // the last one, with no comma of its own, leaves the one before it trailing
+  return it.comma === undefined && previous.comma !== undefined
+    ? splice(cut, previous.comma, previous.comma + 1, '')
+    : cut;
+}
+
 export function jsonEdit(strict: boolean) {
   /** The file as JSON, or the reason it is not; an empty file is an empty object. */
   function parsed(file: string) {
@@ -215,8 +252,74 @@ export function jsonEdit(strict: boolean) {
     return i < 0 ? text : remove(cut(text, list.value, inner, i), key, name);
   }
 
+  function write(file: string, key: string, name: string, entry: unknown): string {
+    const { text, plain, root, open } = parsed(file);
+    listIn(root, key);
+    const top = membersOf(plain, open);
+    const first = top.members[0];
+    const unit =
+      (first && plain.slice(open + 1, first.start).includes('\n')
+        ? lineIndent(plain, first.start)
+        : '') || '  ';
+    const line = `${JSON.stringify(name)}: ${oneLine(entry)}`;
+    const list = top.members.findLast((m) => m.name === key);
+    if (!list)
+      return insert(
+        text,
+        plain,
+        open,
+        top,
+        unit,
+        (indent) => `${JSON.stringify(key)}: {\n${indent}${unit}${line}\n${indent}}`,
+      );
+    const inner = membersOf(plain, list.value);
+    const have = inner.members.findLast((m) => m.name === name);
+    return have
+      ? splice(text, have.value, have.end, oneLine(entry))
+      : insert(text, plain, list.value, inner, unit, () => line);
+  }
+
+  /** Where the list `key`.`name` opens, and what it holds; none where the file has no such list. */
+  function listAt({ plain, root, open }: ReturnType<typeof parsed>, key: string, name: string) {
+    const list = listIn(root, key)?.[name];
+    if (list === undefined) return undefined;
+    if (!Array.isArray(list)) throw new Error(`"${key}.${name}" is not a list`);
+    const outer = membersOf(plain, open).members.findLast((m) => m.name === key);
+    const at = outer && membersOf(plain, outer.value).members.findLast((m) => m.name === name);
+    return at && { from: at.value, holds: list as unknown[] };
+  }
+
+  /** A list of a file, one item at a time: a person's own items, and the comments among them, stay as they are. */
+  const list = {
+    /** With `item` at its front, where taking it out again is the inverse. */
+    add(file: string, key: string, name: string, item: string): string {
+      const at = parsed(file);
+      const found = listAt(at, key, name);
+      if (!found) return write(file, key, name, [item]);
+      const { text, plain } = at;
+      const word = JSON.stringify(item);
+      const first = itemsOf(plain, found.from).items[0];
+      if (!first) return splice(text, found.from + 1, found.from + 1, word);
+      const lines = plain.slice(found.from + 1, first.start).includes('\n');
+      const gap = lines ? `,\n${lineIndent(plain, first.start)}` : ', ';
+      return splice(text, first.start, first.start, word + gap);
+    },
+
+    /** Without any of `items`, however often each stands there. */
+    remove(file: string, key: string, name: string, items: string[]): string {
+      const at = parsed(file);
+      const found = listAt(at, key, name);
+      const i = found?.holds.findIndex((x) => typeof x === 'string' && items.includes(x)) ?? -1;
+      if (!found || i < 0) return file;
+      const cut = cutItem(at.text, found.from, itemsOf(at.plain, found.from), i);
+      return list.remove(cut, key, name, items);
+    },
+  };
+
   return {
     remove,
+    write,
+    list,
 
     read: (file: string, key: string, name: string) => listIn(parsed(file).root, key)?.[name],
 
@@ -225,33 +328,6 @@ export function jsonEdit(strict: boolean) {
       const { root } = parsed(file);
       const { [name]: _entry, ...rest } = listIn(root, key) ?? {};
       return { ...root, [key]: rest };
-    },
-
-    write(file: string, key: string, name: string, entry: unknown) {
-      const { text, plain, root, open } = parsed(file);
-      listIn(root, key);
-      const top = membersOf(plain, open);
-      const first = top.members[0];
-      const unit =
-        (first && plain.slice(open + 1, first.start).includes('\n')
-          ? lineIndent(plain, first.start)
-          : '') || '  ';
-      const line = `${JSON.stringify(name)}: ${oneLine(entry)}`;
-      const list = top.members.findLast((m) => m.name === key);
-      if (!list)
-        return insert(
-          text,
-          plain,
-          open,
-          top,
-          unit,
-          (indent) => `${JSON.stringify(key)}: {\n${indent}${unit}${line}\n${indent}}`,
-        );
-      const inner = membersOf(plain, list.value);
-      const have = inner.members.findLast((m) => m.name === name);
-      return have
-        ? splice(text, have.value, have.end, oneLine(entry))
-        : insert(text, plain, list.value, inner, unit, () => line);
     },
   };
 }

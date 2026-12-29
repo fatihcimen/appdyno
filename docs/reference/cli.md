@@ -48,21 +48,21 @@ Code 3 comes only from the commands that judge or time: `perf compare`, `perf bu
 
 Setting up:
 
-| command                    | what it does                                                                                                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out, `--check` [tries it](../guides/clients.md#check-that-it-works) |
-| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                                    |
-| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                                  |
-| `devices`, `version`       | the connected devices, and which version this is                                                                                                                |
-| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                                         |
-| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                                  |
-| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                                              |
-| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                                     |
-| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                                      |
-| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                                             |
-| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)                    |
-| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design)                |
-| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                     |
+| command                    | what it does                                                                                                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install`                  | adds appdyno to the MCP clients on this Mac. `--dry-run` only shows it, `--remove` takes it out, `--always-allow` has them run its tools without asking, `--check` [tries it](../guides/clients.md#check-that-it-works) |
+| `update`                   | moves to the latest release, after verifying it. `--check` only looks: see [Updating](../guides/updating.md)                                                                                                            |
+| `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                                                                                          |
+| `devices`, `version`       | the connected devices, and which version this is                                                                                                                                                                        |
+| `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                                                                                                 |
+| `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                                                                                          |
+| `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                                                                                                      |
+| `tools install`            | fetches the pinned Perfetto trace processor                                                                                                                                                                             |
+| `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                                                                                              |
+| `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                                                                                                     |
+| `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)                                                                            |
+| `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design)                                                                        |
+| `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                                                                             |
 
 Devices and windows:
 
@@ -102,7 +102,7 @@ This is what `appdyno <command> --help` prints. `[]` may be left out, and `...` 
 
 ```text
 appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
-appdyno install [--yes] [--dry-run] [--remove] [--check [--serial S]]
+appdyno install [--yes] [--dry-run] [--remove] [--always-allow] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
 appdyno devices [--cloud words]
@@ -233,7 +233,7 @@ How it behaves:
 - `--pool-max` makes nothing under `--locked` or `--allow-devices`.
 - `--no-other-apps` is also a switch in the Mac app: **Settings › General › Use other apps**. It is on until you turn it off, and holds every server on this Mac. A server started with `--allow-apps` goes by that list instead.
 - `--no-home` does not see where a touch by x and y goes. `--allow-apps` does, and refuses one that would leave the app.
-- With no `--allow-urls`, a web link, a link to Settings and a link of the selected app open without asking. Any other asks the person.
+- With no `--allow-urls`, every deep link opens without asking but one that installs an app, runs a shortcut or places a call: see [Links that ask](approvals.md#links-that-ask).
 
 ### Writing an allow list
 

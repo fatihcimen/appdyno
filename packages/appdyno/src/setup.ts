@@ -59,6 +59,7 @@ export async function installCommand(
       yes: values.yes || values.moved,
       remove: values.remove,
       dryRun: values['dry-run'],
+      alwaysAllow: values['always-allow'],
       moved: values.moved,
       server,
       ask: terminal && ((question) => terminal.question(question)),

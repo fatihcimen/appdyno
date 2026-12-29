@@ -1,25 +1,18 @@
-import {
-  accessSync,
-  constants,
-  existsSync,
-  lstatSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { writeWhole } from '@appdyno/core';
+import { allowSaid, allowTools } from './always-allow.js';
+import {
+  apply,
+  changedLines,
+  changes,
+  EDIT,
+  textOf,
+  writable,
+  type Outcome,
+} from './client-file.js';
 import { CLIENTS, SERVER, STDIO, type Client, type Stdio } from './clients.js';
-import { jsonEdit } from './jsonc.js';
 import { forTheDock } from './person-path.js';
-import { tomlEdit } from './toml.js';
-
-const EDIT = { json: jsonEdit(true), jsonc: jsonEdit(false), toml: tomlEdit };
-
-/** A changed line is shown this far: a settings file on one line holds much else. */
-const MAX_SHOWN = 200;
 
 export type InstallOptions = {
   /** Given, never looked up here, so that nothing but the caller can point this at a real home. */
@@ -32,21 +25,12 @@ export type InstallOptions = {
   server?: Stdio | undefined;
   /** Only repoints the entries of an app that has moved: nothing is added, and nothing else in them changes. */
   moved?: boolean | undefined;
+  /** Has each client run this server's tools with nothing asked, where its documentation names a setting for it. */
+  alwaysAllow?: boolean | undefined;
   /** Asks the person at the terminal; none when there is none. */
   ask?: ((question: string) => Promise<string>) | undefined;
   out: (line: string) => void;
   err: (line: string) => void;
-};
-
-export type Outcome = {
-  client: Client;
-  file: string;
-  did: 'added' | 'replaced' | 'removed' | 'right' | 'absent' | 'refused';
-  before: string;
-  after: string;
-  /** This server's entry as it stands, whatever it holds, for putting back. */
-  had?: unknown;
-  why?: string;
 };
 
 /** Where this client keeps its servers on this Mac, or nothing when it is not here. */
@@ -84,17 +68,6 @@ function repointed(have: unknown, command: string) {
   return { ...entry, command: words ? [command, ...words.slice(1)] : command };
 }
 
-/** Refuses a byte that is not UTF-8, which would come back changed in the file and in its backup, and keeps a BOM. */
-const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-
-/** A client's file, or nothing where it has none yet. A link with nothing at its end is a person's: a file would replace it. */
-function textOf(file: string) {
-  if (existsSync(file)) return UTF8.decode(readFileSync(file));
-  if (lstatSync(file, { throwIfNoEntry: false }))
-    throw new Error('it is a link that leads nowhere');
-  return '';
-}
-
 type Asked = Pick<InstallOptions, 'remove' | 'server' | 'moved'> & {
   /** Its PATH, for a client opened from the Dock, which is given each command whole. */
   env?: InstallOptions['env'];
@@ -114,8 +87,7 @@ export function outcomeFor(client: Client, file: string, o: Asked): Outcome {
     const others = (text: string) => edit.others(text, key, SERVER);
     /** An edit works on text: what it made is read back, and is the entry asked for and nothing else, or is not written. */
     const proved = (after: string, entry: unknown) => {
-      // a rename asks the folder: a file closed to writing would be replaced all the same
-      if (existsSync(file)) accessSync(file, constants.W_OK);
+      writable(file);
       if (
         !isDeepStrictEqual(edit.read(after, key, SERVER), entry) ||
         !isDeepStrictEqual(others(after), others(before))
@@ -146,47 +118,6 @@ export function outcomeFor(client: Client, file: string, o: Asked): Outcome {
   } catch (e) {
     return { ...base, did: 'refused', why: (e as Error).message };
   }
-}
-
-export const changes = ({ did }: Outcome) =>
-  did === 'added' || did === 'replaced' || did === 'removed';
-
-/** Backed up first, then replaced whole: through a link to the real file, in its own mode. */
-export function apply({ file, before, after }: Outcome) {
-  if (!existsSync(file)) {
-    writeWhole(file, after, { durable: true });
-    return undefined;
-  }
-  const real = realpathSync(file);
-  const { mode } = statSync(real);
-  const name = `${real}.${SERVER}-backup-${new Date().toISOString().replace(/\W/g, '')}`;
-  let backup = name;
-  // never over an earlier one: that may be the only copy of the file as it was
-  for (let n = 2; existsSync(backup); n++) backup = `${name}-${n}`;
-  writeFileSync(backup, before, { flag: 'wx', mode: mode & 0o777 });
-  writeWhole(real, after, { mode: mode & 0o777, durable: true });
-  return backup;
-}
-
-/** The lines that differ: no two edits here touch far apart, so one run covers them. */
-export function changedLines(before: string, after: string) {
-  const a = before.split('\n');
-  const b = after.split('\n');
-  let head = 0;
-  while (head < a.length && a[head] === b[head]) head++;
-  let tail = 0;
-  while (
-    tail < a.length - head &&
-    tail < b.length - head &&
-    a[a.length - 1 - tail] === b[b.length - 1 - tail]
-  )
-    tail++;
-  const shown = (sign: string, lines: string[]) =>
-    lines.map((l) => `${sign} ${l.length > MAX_SHOWN ? `${l.slice(0, MAX_SHOWN)}...` : l}`);
-  return [
-    ...shown('-', a.slice(head, a.length - tail)),
-    ...shown('+', b.slice(head, b.length - tail)),
-  ];
 }
 
 const said = ({ client, file, did, why }: Outcome) =>
@@ -224,19 +155,42 @@ export async function install(o: InstallOptions): Promise<number> {
     );
     return 1;
   }
-  // set inside `tell`, where the compiler does not follow it
+  // set inside `tell` and `make`, where the compiler does not follow them
   let refused = false as boolean;
-  const tell = (p: Outcome) => {
+  let wrote = false as boolean;
+  const tell = (p: Outcome, words = said) => {
     refused ||= p.did === 'refused';
-    (p.did === 'refused' ? o.err : o.out)(said(p));
+    (p.did === 'refused' ? o.err : o.out)(words(p));
   };
-  found.filter((p) => !changes(p)).forEach(tell);
+  /** Makes the change, or on a dry run shows it; true where the file is, or would be, as asked. */
+  const make = (p: Outcome, words = said) => {
+    if (!changes(p)) {
+      tell(p, words);
+      return p.did === 'right';
+    }
+    if (o.dryRun) {
+      o.out(`would be ${words(p)}`);
+      for (const l of changedLines(p.before, p.after)) o.out(l);
+      return true;
+    }
+    try {
+      const backup = apply(p);
+      wrote = true;
+      o.out(`${words(p)}${backup ? ` (backup: ${backup})` : ''}`);
+      return true;
+    } catch (e) {
+      tell({ ...p, did: 'refused', why: (e as Error).message }, words);
+      return false;
+    }
+  };
+  const allow = (settled: Outcome[]) =>
+    o.moved ? undefined : allowTools(o, settled, (plan) => make(plan, allowSaid));
+  found.filter((p) => !changes(p)).forEach((p) => tell(p));
+  const right = found.filter((p) => p.did === 'right');
   const open = found.filter(changes);
   if (o.dryRun) {
-    for (const p of open) {
-      o.out(`would be ${said(p)}`);
-      for (const l of changedLines(p.before, p.after)) o.out(l);
-    }
+    open.forEach((p) => make(p));
+    await allow([...right, ...open]);
     return refused ? 1 : 0;
   }
   let chosen = open;
@@ -255,22 +209,12 @@ export async function install(o: InstallOptions): Promise<number> {
     }
     chosen = asked;
   }
-  let wrote = false;
-  for (const { client, file } of chosen) {
+  const settled = chosen.flatMap(({ client, file }) => {
     // a client may have written its file while the question was open
     const now = outcomeFor(client, file, o);
-    if (!changes(now)) {
-      tell(now);
-      continue;
-    }
-    try {
-      const backup = apply(now);
-      wrote = true;
-      o.out(`${said(now)}${backup ? ` (backup: ${backup})` : ''}`);
-    } catch (e) {
-      tell({ ...now, did: 'refused', why: (e as Error).message });
-    }
-  }
+    return make(now) ? [now] : [];
+  });
+  await allow([...right, ...settled]);
   if (wrote) o.out('restart a client for it to see the change');
   return refused ? 1 : 0;
 }

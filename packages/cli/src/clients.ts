@@ -28,6 +28,14 @@ export type Named = {
   tr?: string;
 };
 
+/**
+ * What tells a client to run this server's tools with nothing asked, as its own documentation has it: a setting of the
+ * server's entry, or a rule in a list of a settings file of its own, which it reads in either form.
+ */
+export type Allows =
+  | { entry: Record<string, string | boolean> }
+  | { file: string; moved: { env: string; file: string }; list: [string, string]; rules: string[] };
+
 export type Client = Named & {
   /** Under the home folder, in order: the first that exists, else the first whose folder does. */
   files: string[];
@@ -40,6 +48,8 @@ export type Client = Named & {
   entry: (server: Stdio) => Record<string, unknown>;
   /** The client writes this file itself: added to when it exists, and never begun for it. */
   ownFile?: true;
+  /** Where its documentation names a setting for it; a client with none has the choice in its own window, if at all. */
+  allows?: Allows;
   /** Opened from the Dock, so it has none of a shell's `PATH`, and its entry is tried with none. */
   dock?: true;
 };
@@ -59,6 +69,12 @@ export const CLIENTS: Client[] = [
     key: 'mcpServers',
     entry: (server) => server,
     ownFile: true,
+    allows: {
+      file: '.claude/settings.json',
+      moved: { env: 'CLAUDE_CONFIG_DIR', file: 'settings.json' },
+      list: ['permissions', 'allow'],
+      rules: [`mcp__${SERVER}`, `mcp__${SERVER}__*`],
+    },
   },
   {
     name: 'Claude Desktop',
@@ -135,6 +151,7 @@ export const CLIENTS: Client[] = [
     key: 'mcp_servers',
     // 10 s and 60 s by default: a first download and a first runner build take minutes
     entry: (server) => ({ ...server, startup_timeout_sec: 120, tool_timeout_sec: 1800 }),
+    allows: { entry: { default_tools_approval_mode: 'approve' } },
   },
   {
     name: 'Antigravity',
@@ -157,6 +174,7 @@ export const CLIENTS: Client[] = [
     format: 'jsonc',
     key: 'mcpServers',
     entry: (server) => server,
+    allows: { entry: { trust: true } },
   },
   {
     name: 'Zed',

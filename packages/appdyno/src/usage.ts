@@ -58,11 +58,12 @@ export const COMMANDS = {
       yes: { type: 'boolean', short: 'y' },
       'dry-run': on,
       remove: on,
+      'always-allow': on,
       check: on,
       serial: under('check', 'S'),
       moved: unsaidOn,
     },
-    what: 'add this server to the MCP clients on this Mac, or take it out; --check changes nothing: it starts what each client runs, and with --serial has that device read through it',
+    what: 'add this server to the MCP clients on this Mac, or take it out; --always-allow has each run its tools with nothing asked; --check changes nothing: it starts what each client runs, and with --serial has that device read through it',
   },
   update: {
     flags: { check: on },
