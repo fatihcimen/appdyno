@@ -57,7 +57,7 @@ static void checkInPasses(void) {
 @end
 
 /// AppKit lays a window out at the screen's next refresh where it did so in this one already: steps came and went before
-/// it, and what they all changed was laid out and drawn in one pass, 93 to 107 ms of a long file's list in 5 of 24.
+/// it, and what they all changed was laid out and drawn in one pass, 82 to 107 ms of a long file's list in 4 of about 22.
 static void checkLaidOut(void) {
   MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 300, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   window.releasedWhenClosed = NO;

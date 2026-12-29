@@ -14,7 +14,7 @@ BOOL MVPassesDue(void) {
 
 /// Whether what stood changed in the app's windows is only now laid out and drawn. AppKit does it at the screen's next
 /// refresh where it did so in this one already: the steps of a long file's list then came and went before it, and what all
-/// three changed was one pass of 93 to 107 ms.
+/// three changed was one pass of 82 to 107 ms.
 static BOOL drewNow(void) {
   double from = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
   for (NSWindow *window in NSApp.windows)
