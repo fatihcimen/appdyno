@@ -1,11 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { createServer as createTlsServer, type Server } from 'node:tls';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadProbe, probed } from '../packages/driver-android/src/net-probe.js';
-import { sessionCa } from '../packages/ops/src/proxy/tls.js';
+import { caIn, sessionCa } from '../packages/ops/src/proxy/tls.js';
 import { APP, out, probeSession, serial, server } from './net-probe-android.js';
 import { screenNow, screenSays, talkServer } from './net-servers.js';
 import { sleep } from './workspace.js';
@@ -27,22 +26,6 @@ async function tlsServer(pair: { key: Buffer; cert: string }) {
   s.on('tlsClientError', () => undefined);
   await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
   return { port: (s.address() as AddressInfo).port, close: () => s.close() };
-}
-
-/** A certificate for `127.0.0.1` signed by the CA in `capture`'s folder, by `openssl` as the proxy signs its own. */
-function loopbackLeaf(capture: string) {
-  const ca = (f: string) => join(capture, 'ca', f);
-  const ext = ca('loopback.cnf');
-  writeFileSync(
-    ext,
-    '[leaf]\nbasicConstraints = critical, CA:FALSE\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = serverAuth\nsubjectAltName = IP:127.0.0.1\n',
-  );
-  // prettier-ignore
-  execFileSync('/usr/bin/openssl', ['x509', '-req', '-sha256', '-in', ca('leaf.csr'), '-CA', ca('ca.pem'), '-CAkey', ca('ca.key'), '-set_serial', '0x51', '-days', '1', '-extfile', ext, '-extensions', 'leaf', '-out', ca('loopback.pem')]);
-  return {
-    key: readFileSync(ca('leaf.key')),
-    cert: `${readFileSync(ca('loopback.pem'), 'utf8')}${readFileSync(ca('ca.pem'), 'utf8')}`,
-  };
 }
 
 describe.skipIf(!serial)("the Android probe and the app's own trust", () => {
@@ -85,9 +68,11 @@ describe.skipIf(!serial)("the Android probe and the app's own trust", () => {
       readdirSync(join(s.dir, 'state/network')).find((f) => !f.endsWith('.json')) ?? '',
     );
     // a CA made as the capture's is, which the app was never told of
-    await sessionCa(join(s.dir, 'foreign'));
-    const foreign = await tlsServer(loopbackLeaf(join(s.dir, 'foreign')));
-    const ours = await tlsServer(loopbackLeaf(capture));
+    const stranger = await sessionCa(join(s.dir, 'foreign'));
+    const foreign = await tlsServer(await stranger.pem('127.0.0.1'));
+    // the capture's own, by its files
+    const own = await caIn(join(capture, 'ca'), 'read as it is', '7', true);
+    const ours = await tlsServer(await own.pem('127.0.0.1'));
     const ports = [foreign.port, ours.port];
     try {
       // the device's own loopback, which the probe sends to no proxy: the app's trust meets each certificate itself

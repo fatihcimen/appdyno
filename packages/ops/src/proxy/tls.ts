@@ -22,8 +22,9 @@ const SESSION_DAYS = '7';
 const KEPT_DAYS = '90';
 /** A CA's files in its folder, all of them there for a kept one to be read again. */
 const FILES = ['ca.key', 'ca.pem', 'leaf.key', 'leaf.csr'];
-const WEEK_MS = 7 * 86_400_000;
-/** A host's certificate starts this long before it is made: a phone whose clock trails this Mac's refuses one that starts after its now (a REDMI's trailed by 100-200 ms). */
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+/** A certificate, a CA's as a host's, starts this long before it is made: a device whose clock trails this Mac's refuses one that starts after its now (a REDMI's trailed by 100-200 ms, an emulator's, up for days, by 2.6 s). */
 export const EARLIER_MS = 3_600_000;
 /** RSA: LibreSSL writes an EC key's curve out whole, which clients refuse, and every client takes RSA. */
 const KEY = ['-newkey', 'rsa:2048', '-nodes'];
@@ -37,25 +38,21 @@ const literal = (value: string) => value.replace(/[\\$#"'`]/g, '\\$&');
 
 const CA_CONFIG = (name: string) => `[req]
 distinguished_name = dn
-x509_extensions = ca
 prompt = no
 utf8 = yes
 string_mask = utf8only
 [dn]
 CN = ${literal(name)}
-[ca]
+[root]
 basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
 subjectKeyIdentifier = hash
 `;
 
-/**
- * `openssl ca`, the one command of LibreSSL's that sets when a certificate starts, with a database of its own in `db`
- * for each host, so that two hosts are signed at once.
- */
-const LEAF_CONFIG = (host: string, db: string) => `[ca]
-default_ca = leaves
-[leaves]
+/** `openssl ca`'s own, with a database in `db`. */
+const SIGN_CONFIG = (db: string) => `[ca]
+default_ca = own
+[own]
 database = ${db}/index
 serial = ${db}/serial
 new_certs_dir = ${db}
@@ -64,7 +61,9 @@ policy = any
 unique_subject = no
 [any]
 commonName = supplied
-[leaf]
+`;
+
+const LEAF_CONFIG = (host: string) => `[leaf]
 basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
@@ -74,6 +73,25 @@ authorityKeyIdentifier = keyid
 
 /** A time as `openssl ca` takes it: 20261118163435Z. */
 const stamp = (ms: number) => `${new Date(ms).toISOString().replace(/[-:T]|\.\d+Z$/g, '')}Z`;
+
+/**
+ * A certificate that lasts `ms` from now, by `openssl ca`, the one command of LibreSSL's that sets when one starts:
+ * `config` has the extensions `how` names. Its database is its own, so that two are signed at once, and goes with the
+ * copy openssl keeps of what it signs once the certificate is out.
+ */
+async function issue(home: string, config: string, ms: number, how: string[]) {
+  const db = mkdtempSync(join(home, 'sign-'));
+  try {
+    writeFileSync(join(db, 'cnf'), `${SIGN_CONFIG(db)}${config}`);
+    writeFileSync(join(db, 'index'), '');
+    writeFileSync(join(db, 'serial'), `${randomBytes(8).toString('hex')}\n`);
+    const now = Date.now();
+    // prettier-ignore
+    await openssl(['ca', '-batch', '-notext', '-config', join(db, 'cnf'), '-startdate', stamp(now - EARLIER_MS), '-enddate', stamp(now + ms), ...how]);
+  } finally {
+    rmSync(db, { recursive: true, force: true });
+  }
+}
 
 /** A host's certificate with its CA's after it, and its key, as a TLS server takes them. */
 export type Leaf = { key: Buffer; cert: string };
@@ -119,12 +137,16 @@ export function keptCa(home: string, mac: string) {
   return caIn(home, caName(mac, next), KEPT_DAYS);
 }
 
-/** A CA, by its files in a folder, `at` naming each: its key and certificate, and the one key and request of its hosts'. */
-async function makeCa(at: (f: string) => string, name: string, days: string) {
+/** A CA, by its files in its folder `home`, `at` naming each: its key and certificate, and the one key and request of its hosts'. */
+async function makeCa(home: string, at: (f: string) => string, name: string, days: string) {
   const ssl = (...args: string[]) => openssl(args);
-  writeFileSync(at('ca.cnf'), CA_CONFIG(name), { mode: 0o600 });
+  const config = CA_CONFIG(name);
+  writeFileSync(at('ca.cnf'), config, { mode: 0o600 });
   // prettier-ignore
-  await ssl('req', '-x509', '-new', SHA, ...KEY, '-keyout', at('ca.key'), '-out', at('ca.pem'), '-days', days, '-config', at('ca.cnf'));
+  await ssl('req', '-new', SHA, ...KEY, '-keyout', at('ca.key'), '-out', at('ca.csr'), '-config', at('ca.cnf'));
+  // prettier-ignore
+  await issue(home, config, Number(days) * DAY_MS, ['-selfsign', '-in', at('ca.csr'), '-keyfile', at('ca.key'), '-extensions', 'root', '-out', at('ca.pem')]);
+  rmSync(at('ca.csr'));
   // one key and one request for every host: a host's certificate is then one signature
   // prettier-ignore
   await ssl('req', '-new', ...KEY, '-keyout', at('leaf.key'), '-subj', '/CN=appdyno host', '-out', at('leaf.csr'));
@@ -140,9 +162,7 @@ export async function caIn(
 ): Promise<SessionCa> {
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const at = (f: string) => join(home, f);
-  // Node issues no certificate of its own
-  const ssl = (...args: string[]) => openssl(args);
-  if (!made) await makeCa(at, name, days);
+  if (!made) await makeCa(home, at, name, days);
   const key = readFileSync(at('leaf.key'));
   const pem = readFileSync(at('ca.pem'), 'utf8');
   const leaves = new Map<string, { pem: Promise<Leaf>; context: Promise<SecureContext> }>();
@@ -151,18 +171,8 @@ export async function caIn(
     if (!isIP(host) && !/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/.test(host))
       throw new Error(`not a host: ${host}`);
     const file = createHash('sha1').update(host).digest('hex').slice(0, 16);
-    // its database, and the copy openssl keeps of what it signs, go once the certificate is out
-    const db = mkdtempSync(join(home, 'sign-'));
-    try {
-      writeFileSync(join(db, 'leaf.cnf'), LEAF_CONFIG(host, db));
-      writeFileSync(join(db, 'index'), '');
-      writeFileSync(join(db, 'serial'), `${randomBytes(8).toString('hex')}\n`);
-      const now = Date.now();
-      // prettier-ignore
-      await ssl('ca', '-batch', '-notext', '-config', join(db, 'leaf.cnf'), '-in', at('leaf.csr'), '-cert', at('ca.pem'), '-keyfile', at('ca.key'), '-startdate', stamp(now - EARLIER_MS), '-enddate', stamp(now + WEEK_MS), '-extensions', 'leaf', '-out', at(`${file}.pem`));
-    } finally {
-      rmSync(db, { recursive: true, force: true });
-    }
+    // prettier-ignore
+    await issue(home, LEAF_CONFIG(host), WEEK_MS, ['-in', at('leaf.csr'), '-cert', at('ca.pem'), '-keyfile', at('ca.key'), '-extensions', 'leaf', '-out', at(`${file}.pem`)]);
     chmodSync(at(`${file}.pem`), 0o600);
     return { key, cert: `${readFileSync(at(`${file}.pem`), 'utf8')}${pem}` };
   };

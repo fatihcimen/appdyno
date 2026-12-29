@@ -60,8 +60,9 @@ describe("a capture's CA", () => {
     expect(root.ca).toBe(true);
     expect(root.subject).toBe(`CN=${ca.name}`);
     expect(ca.sha256).toBe(root.fingerprint256);
-    // a week, and no more
+    // a week, and no more; an hour back, as its hosts' are: a device whose clock trails this Mac's refuses the CA too
     expect(Date.parse(root.validTo) - Date.now()).toBeLessThan(7.1 * 86_400_000);
+    expect(Date.now() - Date.parse(root.validFrom)).toBeGreaterThan(EARLIER_MS - 2_000);
     // asked for at once, made once
     const [a, b] = [ca.leaf('api.example.test'), ca.leaf('API.example.test')];
     expect(a).toBe(b);
