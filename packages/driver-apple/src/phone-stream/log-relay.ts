@@ -34,6 +34,12 @@ const ANSWER_MS = 8_000;
  * os_log's debug flag, default lines, errors and faults, and no other single flag brings info lines without debug ones.
  */
 const FLAGS = { all: 60, usual: 28 };
+/**
+ * Log lines alone, of the kinds a relay can send. All of them, 65,535, brought not one line more and had the app send its
+ * signposts too, 2,000 a second under an accessibility walk: a walk of 0.7 s took 4.3 on an iPhone Duo and one of 1.0 s
+ * 5.9 on an iPhone 13 Pro Max, and still did a minute after the follow ended, until the app was started anew.
+ */
+const LINES = 4;
 
 const text = (b: Buffer) => b.toString('utf8').replace(/\0+$/, '');
 
@@ -115,7 +121,7 @@ export class LogRelayReader {
 }
 
 /**
- * One process's lines from now on, on a connection of its own, which is the caller's to close. A quiet process keeps
+ * One process's lines from now on, on a connection of its own, which is the caller's to reset. A quiet process keeps
  * the connection: the phone probes it, and the stack answers. `all`: its info and debug lines too, which a process writes
  * only while they are followed: Apple's frameworks wrote 20,000 in 11 s of a shop's app, which took 14 s for a search of 2.
  */
@@ -145,7 +151,7 @@ export async function followLog(
       connection.write(
         lockdownFrame({
           Request: 'StartActivity',
-          MessageFilter: 65_535,
+          MessageFilter: LINES,
           Pid: pid,
           StreamFlags: all ? FLAGS.all : FLAGS.usual,
         }),
@@ -153,7 +159,7 @@ export async function followLog(
     });
     return connection;
   } catch (e) {
-    connection.close();
+    connection.reset();
     throw e;
   }
 }

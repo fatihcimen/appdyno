@@ -291,6 +291,17 @@ describe('UDP and the tunnel', () => {
     await expect(stack.connect(1)).rejects.toThrow();
   });
 
+  it('a tunnel closed here resets what is open in it, as no one is left to answer the phone', async () => {
+    const { c, stack, tcp, sent, stream, ours, theirs } = await connected();
+    const why: string[] = [];
+    c.onClose((w) => why.push(w));
+    sent.length = 0;
+    stack.close();
+    expect(tcp()).toEqual([expect.objectContaining({ flags: RST | ACK, seq: ours, ack: theirs })]);
+    expect(why).toEqual(['closed']);
+    expect(stream.destroy).toHaveBeenCalled();
+  });
+
   it('ends the one connection on what its reader cannot read, and tells the phone', async () => {
     const { c, port, stack, segment, tcp, theirs, sent } = await connected();
     const why: string[] = [];

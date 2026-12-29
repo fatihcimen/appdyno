@@ -126,7 +126,7 @@ async function live(
   };
 }
 
-/** One process's log, on a tunnel of its own: what comes after a stop, in a closed port's linger, is not handed on. */
+/** One process's log, on a tunnel of its own. */
 async function log(
   udid: string,
   pid: number,
@@ -136,15 +136,12 @@ async function log(
 ): Promise<() => void> {
   const { stack, rsdPort } = await tunnelTo(udid);
   let stopped = false;
-  const kept = (l: PhoneLogLine) => {
-    if (!stopped) onLine(l);
-  };
   try {
     const services = await readServices(stack, rsdPort);
-    const connection = await followLog(stack, services, pid, kept, all);
+    const connection = await followLog(stack, services, pid, onLine, all);
     const stop = () => {
       stopped = true;
-      connection.close();
+      connection.reset();
       stack.close();
     };
     connection.onClose((why) => {

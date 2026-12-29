@@ -234,6 +234,16 @@ export class TcpConnection {
     this.end(why, CLOSE_LINGER_MS);
   }
 
+  /**
+   * Ends it with no goodbye, which a service that only writes does not read: an iPhone's log relay went on for 20 s to
+   * a connection that was closed, and for 1.5 s to one that was reset.
+   */
+  reset(why = 'closed') {
+    if (this.closed) return;
+    if (this.established) this.segment(RST | ACK, this.seq, Buffer.alloc(0), false);
+    this.end(why);
+  }
+
   end(why: string, lingerMs = 0) {
     if (this.closed) return;
     this.closed = true;

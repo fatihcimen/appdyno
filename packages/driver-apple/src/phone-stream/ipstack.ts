@@ -209,7 +209,9 @@ export class IpStack {
     for (const e of this.ends.splice(0)) e(why);
   }
 
+  /** What is still open in it is reset: the phone would write to it, and wait, long after no one answers. */
   close() {
+    for (const c of [...this.tcp.values()]) c.reset();
     this.onEnd('closed');
     this.stream.destroy();
   }

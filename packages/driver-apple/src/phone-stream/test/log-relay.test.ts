@@ -104,9 +104,9 @@ describe('following a process', () => {
     let data: ((d: Buffer) => void) | undefined;
     const closes: ((why: string) => void)[] = [];
     const asked: Record<string, unknown>[] = [];
-    const close = vi.fn();
+    const reset = vi.fn();
     const connection = {
-      close,
+      reset,
       onData: (l: (d: Buffer) => void) => void (data = l),
       onClose: (l: (why: string) => void) => void closes.push(l),
       write: (b: Buffer) => {
@@ -123,7 +123,7 @@ describe('following a process', () => {
     };
     const stack = { connect: () => Promise.resolve(connection) } as unknown as IpStack;
     const services: ServiceList = { ports: { [LOG_RELAY]: 1 }, properties: {}, close: vi.fn() };
-    return { stack, services, asked, close, connection: connection as unknown as TcpConnection };
+    return { stack, services, asked, reset, connection: connection as unknown as TcpConnection };
   }
 
   it('asks for the one process, and hands on its lines once the relay took the request', async () => {
@@ -133,6 +133,8 @@ describe('following a process', () => {
     expect(c).toBe(r.connection);
     // 28 has no debug flag: iOS gave default lines, errors and faults by it, and the app was not slowed
     expect(r.asked.at(-1)).toMatchObject({ Request: 'StartActivity', Pid: PID, StreamFlags: 28 });
+    // log lines alone: with signposts in it a follow left the app sending them long after it ended
+    expect(r.asked.at(-1)).toMatchObject({ MessageFilter: 4 });
     await Promise.resolve();
     expect(lines).toEqual(['appdyno-fixture log i0-raw-2']);
   });
@@ -140,15 +142,15 @@ describe('following a process', () => {
   it('asks for every level only where all lines are wanted', async () => {
     const r = relay(ACCEPTED);
     await followLog(r.stack, r.services, PID, vi.fn(), true);
-    expect(r.asked.at(-1)).toMatchObject({ Pid: PID, StreamFlags: 60 });
+    expect(r.asked.at(-1)).toMatchObject({ Pid: PID, StreamFlags: 60, MessageFilter: 4 });
   });
 
-  it('fails with why the connection ended, and closes it', async () => {
+  it('fails with why the connection ended, and leaves the relay writing to no one', async () => {
     const r = relay('close');
     await expect(followLog(r.stack, r.services, PID, vi.fn())).rejects.toThrow(
       'the phone closed the connection',
     );
-    expect(r.close).toHaveBeenCalled();
+    expect(r.reset).toHaveBeenCalled();
   });
 
   it('says so of a phone that lists no relay', async () => {
