@@ -54,8 +54,8 @@ export type ConnectOptions = {
   allowDevices?: RegExp;
   /**
    * Links `open_link` opens with nothing asked, as `--allow-urls` gives a server, and the only ones it opens then. With
-   * none, a web link and a scheme the selected app says it opens: any other is refused `PERMISSION_REQUIRED`, as a
-   * program has no person to ask.
+   * none, every deep link but one that installs an app, runs a shortcut or places a call: that is refused
+   * `PERMISSION_REQUIRED`, as a program has no person to ask.
    */
   allowUrls?: RegExp;
   /** Drives a device another process holds, beside it, and holds it against none. `APPDYNO_SHARE=1` says so too. */

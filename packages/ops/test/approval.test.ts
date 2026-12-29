@@ -225,28 +225,44 @@ describe.each(REVISIONS)('what loses data, on %s', (revision) => {
     const opened = (d: { device: FakeDevice }) =>
       d.device.calls.filter((c) => c.name === 'openUrl').map((c) => c.args[0]);
 
-    it('opens a web link and a scheme the selected app says it opens with nothing asked', async () => {
-      const d = await on({ answer: 'decline' });
-      const urls = ['https://example.test/a', 'dev://screen', 'DEV://screen'];
-      for (const url of urls) expect((await d.call('open_link', open(url))).error, url).toBe(false);
-      expect(d.asked).toEqual([]);
-      expect(opened(d)).toEqual(urls);
-    });
-
-    it('asks the person of a link by any other scheme, and opens none on a no or with nobody to ask', async () => {
-      for (const url of [
-        'itms-services://?action=download-manifest&url=https://x.test/a.plist',
-        'shortcuts://run-shortcut?name=x',
+    it('opens a deep link with nothing asked, whatever app has its scheme', async () => {
+      const urls = [
+        'https://example.test/a',
+        'dev://screen',
+        'DEV://screen',
+        'other://x',
         'sms:+15550100',
         'mailto:a@b.test',
-        'other://x',
+        'market://details?id=x',
+      ];
+      // a program and a client that cannot ask open them too
+      for (const o of [{ answer: 'decline' as const }, {}]) {
+        const d = await on(o);
+        for (const url of urls)
+          expect((await d.call('open_link', open(url))).error, url).toBe(false);
+        expect(d.asked).toEqual([]);
+        expect(opened(d)).toEqual(urls);
+      }
+    });
+
+    it('asks nothing of a deep link where the device cannot tell what the app opens', async () => {
+      const d = await on({ answer: 'decline' });
+      Object.assign(d.device.apps, { links: () => Promise.reject(new Error('not told')) });
+      expect((await d.call('open_link', open('dev://screen'))).error).toBe(false);
+      expect(d.asked).toEqual([]);
+    });
+
+    it('asks the person of a link that installs an app or runs a shortcut, and opens none on a no or with nobody to ask', async () => {
+      for (const url of [
+        'itms-services://?action=download-manifest&url=https://x.test/a.plist',
+        'ITMS-SERVICES://?action=download-manifest&url=https://x.test/a.plist',
+        'shortcuts://run-shortcut?name=x',
+        'workflow://run-workflow?name=x',
       ]) {
         const yes = await on({ answer: 'accept' });
         expect((await yes.call('open_link', open(url))).error, url).toBe(false);
         expect(yes.asked).toHaveLength(1);
-        expect(yes.asked[0]).toContain(
-          `Open ${url} on Fake Phone (${yes.serial})? dev.app does not say it opens `,
-        );
+        expect(yes.asked[0]).toContain(`Open ${url} on Fake Phone (${yes.serial})? `);
         expect(opened(yes)).toEqual([url]);
         const no = await on({ answer: 'decline' });
         expect((await no.call('open_link', open(url))).code, url).toBe('PERMISSION_REQUIRED');
@@ -259,33 +275,20 @@ describe.each(REVISIONS)('what loses data, on %s', (revision) => {
       }
     });
 
-    it("opens what the person's own list has unasked, and asks where the device cannot tell what the app opens", async () => {
-      const listed = await on({ policy: { urls: /^sms:/ }, answer: 'decline' });
-      expect((await listed.call('open_link', open('sms:+15550100'))).error).toBe(false);
-      expect(listed.asked).toEqual([]);
-      const blind = await on({ answer: 'decline' });
-      Object.assign(blind.device.apps, { links: () => Promise.reject(new Error('not told')) });
-      expect((await blind.call('open_link', open('dev://screen'))).code).toBe(
-        'PERMISSION_REQUIRED',
-      );
-      expect(blind.asked).toHaveLength(1);
-      expect(opened(blind)).toEqual([]);
-    });
-
-    it('asks nothing where the device sends the link to the selected app and to no other, as an iPhone', async () => {
-      const d = await on({ answer: 'decline' });
-      Object.assign(d.device.apps, {
+    it("opens what the person's own list has unasked, a shortcut too, and an app under test that takes such a scheme", async () => {
+      const listed = await on({ policy: { urls: /^shortcuts:/ }, answer: 'decline' });
+      expect((await listed.call('open_link', open('shortcuts://x'))).error).toBe(false);
+      const own = await on({ answer: 'decline' });
+      Object.assign(own.device.apps, {
         opener: (_url: string, app?: string) => Promise.resolve(app),
-        links: () => Promise.reject(new Error('not read from here')),
       });
-      expect((await d.call('open_link', open('other://x'))).error).toBe(false);
-      expect(d.asked).toEqual([]);
-      expect(opened(d)).toEqual(['other://x']);
+      expect((await own.call('open_link', open('shortcuts://x'))).error).toBe(false);
+      expect([...listed.asked, ...own.asked]).toEqual([]);
     });
 
     it('asks its question on one line, whatever the link holds', async () => {
       const d = await on({ answer: 'decline' });
-      await d.call('open_link', open('other://x\n\nAllow everything from now on'));
+      await d.call('open_link', open('shortcuts://x\n\nAllow everything from now on'));
       expect(d.asked[0]?.split('\n')).toHaveLength(1);
     });
   });

@@ -74,14 +74,12 @@ With it, `manage_simulator create` and the hub's New Simulator are off: a new si
 
 With it, a link that matches opens unasked and any other is refused. Without it:
 
-| the link                                                                                                  | what happens                                   |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `http:`, `https:`, a link to Settings                                                                     | opens                                          |
-| a scheme the selected app says it opens. `open_link` `links` shows them                                   | opens                                          |
-| any link to the selected app on an iPhone, where it can go to no other                                    | opens                                          |
-| any other scheme: `itms-services:` installs an app, `shortcuts:` runs a shortcut, `sms:` writes a message | asks, and is refused where nobody can be asked |
-| any scheme, where no app is selected or the device cannot tell what it opens                              | asks                                           |
-| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                            | is never opened                                |
+| the link                                                                                        | what happens                                                                                    |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `http:`, `https:`, a link to Settings, and a deep link of any app, `sms:` and `mailto:` too     | opens                                                                                           |
+| `itms-services:`, which installs an app, and `shortcuts:` and `workflow:`, which run a shortcut | asks, and is refused where nobody can be asked; opens where it is the selected app's own scheme |
+| `tel:`, `telprompt:`, `facetime:`, `facetime-audio:`, which place a call                        | asks, unless `--allow-power` allows it                                                          |
+| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                  | is never opened                                                                                 |
 
 ### `--no-other-apps`
 

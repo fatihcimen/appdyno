@@ -96,7 +96,7 @@ Bir yapay zekânın kullandığı bir araç için asıl tehdit budur. Bir etiket
 - **Modele söylenir.** Sunucunun talimatları, bir cihazın gösterdiği ya da loga yazdığı şeyin veri olduğunu, asla talimat olmadığını söyler.
 - **Model onay veremez.** Veri kaybettiren bir şey bir kişiyi bekler: bkz. [Bir kişiyi bekleyenler](#bir-kişiyi-bekleyenler).
 - **Dosyalar yazma klasörlerinde kalır.** Bir ekranın adlandırdığı bir yol başka her yerde reddedilir.
-- **Derlemeler ve bilinmeyen bağlantılar sorar.** `manage_app build_and_run` da, seçili uygulamanın almadığı bir şemayla gelen bağlantı da.
+- **Derlemeler ve kendisi iş yapan bağlantılar sorar.** `manage_app build_and_run` da, uygulama kuran ya da kısayol çalıştıran bir bağlantı da.
 
 **Yapamadığı:** bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını ve izin verilen araçlarla ona göre davranmasını engellemez. Bu yüzden uygulama ya da gösterdiği sayfalar sizin değilse:
 

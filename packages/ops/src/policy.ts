@@ -153,6 +153,9 @@ export const SETTINGS_LINK =
 /** Links that place a call, or ask to: the phone's and FaceTime's. */
 export const CALL_LINK = /^(tel|telprompt|facetime|facetime-audio):/i;
 
+/** Links that act by themselves in place of opening an app at a screen: one installs an app, the others run a shortcut. */
+export const ACTING_LINK = /^(itms-services|shortcuts(-production)?|workflow):/i;
+
 /** A link's scheme, in lower case: `myapp` of `MyApp://open`. */
 export const schemeOf = (url: string) =>
   /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();

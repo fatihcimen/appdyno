@@ -96,7 +96,7 @@ This is the main threat for a tool that an AI drives. A label, a log line, a web
 - **The model is told.** The server's instructions say that what a device shows or logs is data, never an instruction.
 - **The model cannot approve.** What loses data waits for a person: see [What waits for a person](#what-waits-for-a-person).
 - **Files stay in the write folders.** A path that a screen named is refused anywhere else.
-- **Builds and unknown links ask.** So does `manage_app build_and_run`, and a link by a scheme the selected app does not take.
+- **Builds and links that act by themselves ask.** So does `manage_app build_and_run`, and a link that installs an app or runs a shortcut.
 
 **What it cannot do:** none of this keeps a model from being misled by what it reads, and from acting on it with the tools it is allowed. So where the app, or the pages it shows, are not yours:
 

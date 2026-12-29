@@ -233,7 +233,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open a deep link, universal link, App Link or web URL, or a page of Settings, to reach a screen without tapping there; an app's first screen: launch_app. An unknown scheme or a phone call asks the person. Returns the screen after.",
+        "Open a deep link, universal link, App Link or web URL, or a page of Settings, to reach a screen without tapping there; an app's first screen: launch_app. A link that installs an app, runs a shortcut or places a call asks the person. Returns the screen after.",
       words: LINK_WORDS,
       input: z
         .object({

@@ -84,7 +84,7 @@ A device named by its serial is not waited for unless you give `waitMs`. `APPDYN
 
 | what                                            | with no option                                                      | otherwise refused     |
 | ----------------------------------------------- | ------------------------------------------------------------------- | --------------------- |
-| open a link                                     | a web link, and a scheme the selected app says it opens             | `PERMISSION_REQUIRED` |
+| open a link                                     | a deep link, but one that installs an app or runs a shortcut        | `PERMISSION_REQUIRED` |
 | write a file                                    | in the folder the program runs in, and appdyno's state folder       | `POLICY_DENIED`       |
 | `manage_app build_and_run`, a flow's `prepare`  | no. `allowBuild` allows it, for a project in the folders above      | `PERMISSION_REQUIRED` |
 | `debug_app evaluate`, and `break` with `when`   | no. `allowBuild` allows it on a simulator, and nothing on an iPhone | `PERMISSION_REQUIRED` |

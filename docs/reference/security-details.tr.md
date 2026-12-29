@@ -74,14 +74,12 @@ O varken `manage_simulator create` ve hub'ın Yeni Simulator'ı kapalıdır: yen
 
 O varken uyan bir bağlantı sorulmadan açılır, başkası reddedilir. O yokken:
 
-| bağlantı                                                                                                         | ne olur                                 |
-| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `http:`, `https:`, Ayarlar'a giden bir bağlantı                                                                  | açılır                                  |
-| seçili uygulamanın açtığını söylediği bir şema. `open_link` `links` onları gösterir                              | açılır                                  |
-| bir iPhone'da seçili uygulamaya giden her bağlantı, çünkü orada başkasına gidemez                                | açılır                                  |
-| başka her şema: `itms-services:` bir uygulama kurar, `shortcuts:` bir kısayol çalıştırır, `sms:` bir ileti yazar | sorar, sorulacak kimse yoksa reddedilir |
-| hiçbir uygulama seçili değilken ya da cihaz onun neyi açtığını söyleyemezken her şema                            | sorar                                   |
-| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                                   | hiçbir zaman açılmaz                    |
+| bağlantı                                                                                                        | ne olur                                                                            |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `http:`, `https:`, Ayarlar'a giden bir bağlantı ve herhangi bir uygulamanın deep link'i, `sms:` ve `mailto:` de | açılır                                                                             |
+| bir uygulama kuran `itms-services:` ile bir kısayol çalıştıran `shortcuts:` ve `workflow:`                      | sorar, sorulacak kimse yoksa reddedilir; seçili uygulamanın kendi şemasıysa açılır |
+| arama yapan `tel:`, `telprompt:`, `facetime:`, `facetime-audio:`                                                | sorar, `--allow-power` izin vermediyse                                             |
+| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                                  | hiçbir zaman açılmaz                                                               |
 
 ### `--no-other-apps`
 

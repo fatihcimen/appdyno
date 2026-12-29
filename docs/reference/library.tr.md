@@ -84,7 +84,7 @@ Seri numarasıyla adlandırılan bir cihaz, `waitMs` vermezseniz beklenmez. `APP
 
 | ne                                                       | seçenek verilmezse                                                           | yoksa ret             |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------- |
-| bir bağlantı açmak                                       | bir web bağlantısı ve seçili uygulamanın açtığını söylediği bir şema         | `PERMISSION_REQUIRED` |
+| bir bağlantı açmak                                       | uygulama kuran ya da kısayol çalıştıran dışında her deep link                | `PERMISSION_REQUIRED` |
 | dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne                   | `POLICY_DENIED`       |
 | `manage_app build_and_run`, bir flow'un `prepare` komutu | hayır. Yukarıdaki klasörlerdeki bir proje için `allowBuild` izin verir       | `PERMISSION_REQUIRED` |
 | `debug_app evaluate` ve `when` ile `break`               | hayır. Bir simulator'da `allowBuild` izin verir, bir iPhone'da hiçbir şey    | `PERMISSION_REQUIRED` |

@@ -43,7 +43,7 @@ export class FakeDevice extends DeviceActions implements Device {
   // a device that names no app a call's link opens in, as an iPhone, for the guard every input passes
   apps = notGiven('apps', {
     opener: () => Promise.resolve(undefined),
-    // the fake app's own scheme: a link by another asks the person
+    // the fake app's own scheme
     links: () => Promise.resolve([{ url: 'app://', kind: 'scheme' }]),
   }) as AppManager;
   recorder = notGiven('recorder') as ScreenRecorder;

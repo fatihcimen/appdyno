@@ -1,6 +1,6 @@
 import { must } from '@appdyno/core';
 import { approveLink } from './approval.js';
-import { CALL_LINK, schemeOf, SETTINGS_LINK, WEB_LINK, type Policy } from './policy.js';
+import { ACTING_LINK, schemeOf, type Policy } from './policy.js';
 import type { Session } from './session.js';
 
 /** The app the device says the link opens in, held to `app`; none where it cannot tell. */
@@ -22,9 +22,9 @@ const linksOf = async (s: Session, app: string) => {
 };
 
 /**
- * A link that is no web page opens unasked where the person's own list has it, where an allowed app is what the device
- * says opens it, and where the selected app says it opens that scheme or the device sends the link to that app alone. Any other asks the person: the scheme decides
- * what takes it, and what no app here declared is the system's or another app's to act on.
+ * A deep link opens unasked, whatever app has its scheme: it brings an app to a screen, as a tap on it would. One that
+ * acts by itself (`ACTING_LINK`) asks the person, but where their own list has it, where an allowed app is what the
+ * device says opens it, and where it is the selected app's own scheme. A link that places a call is `approvePower`'s.
  */
 export async function askOfScheme(
   policy: Policy,
@@ -33,7 +33,7 @@ export async function askOfScheme(
   app: string | undefined,
 ) {
   const listed = policy.urls !== undefined || policy.apps.length > 0;
-  if (listed || WEB_LINK.test(href) || SETTINGS_LINK.test(href) || CALL_LINK.test(href)) return;
+  if (listed || !ACTING_LINK.test(href)) return;
   const scheme = must(schemeOf(href), 'its scheme');
   if (!app) return approveLink(s, href, scheme, app);
   // a device that sends a link to the app it names and to no other, as an iPhone, has said what takes it

@@ -53,7 +53,7 @@ export const ASKED = {
   ],
   link: (href: string, scheme: string, app = 'No selected app') => [
     `Open ${onLine(href)}`,
-    `${app} does not say it opens ${scheme}: links, so another app or the system takes it, and may install, send or run what it names`,
+    `${app} does not say it opens ${scheme}: links, so the system takes it, and may install or run what it names`,
   ],
   language: (target: string, language: string) => [
     `Let appdyno put ${target} in ${language}`,
@@ -158,16 +158,15 @@ export async function approvePrepare(policy: Policy, s: Session, what: string, c
 }
 
 /**
- * A link by a scheme the selected app does not say it opens: whatever app or part of the system has that scheme takes
- * it, as `itms-services:` installs an app, `shortcuts:` runs a shortcut and `sms:` or `mailto:` writes a message. Asked
- * of the person each time; `--allow-urls` is how one allows links ahead.
+ * A link that acts by itself and is not the selected app's own: `itms-services:` installs an app, `shortcuts:` runs a
+ * shortcut. Asked of the person each time; `--allow-urls` is how one allows links ahead.
  */
 export const approveLink = (s: Session, href: string, scheme: string, app: string | undefined) =>
   askPerson(
     s,
     `the link ${onLine(href)}`,
     ASKED.link(href, scheme, app),
-    `open_link opens a web link and a scheme the selected app says it opens (open_link links: lists them) with nothing asked; ${byPerson('by --allow-urls with a pattern the link matches (APPDYNO_ALLOW_URLS)')}`,
+    `open_link opens any other deep link with nothing asked; ${byPerson('by --allow-urls with a pattern the link matches (APPDYNO_ALLOW_URLS)')}`,
   );
 
 /** As SECURITY.md has it: no tool does any of this, so a person does it, and a touch that would is asked of them. */
