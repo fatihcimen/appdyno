@@ -64,6 +64,7 @@ function phone(
   } as unknown as PhoneStreamModule;
   const ctl = {
     udid: 'U',
+    ending: undefined as Devicectl['ending'],
     app: vi.fn(() => Promise.resolve({ url: URL, builtByDeveloper: options.developer ?? true })),
     launch: vi.fn((_b: string, _url?: string, _env?: unknown, stopped = false) => {
       order.push(stopped ? 'launch stopped' : 'launch');
@@ -413,6 +414,56 @@ describe("reading an iPhone's app log", () => {
     ]);
     expect(r.source).toBe('os_trace_relay pid 8');
     expect((await read(p.logs, { pid: '7' })).lines).toHaveLength(2);
+  });
+
+  it('lets go of an app before it is ended, and follows its next process', async () => {
+    const p = phone({ pids: [7] });
+    await p.logs.launch(APP);
+    p.last().line({ message: 'old' });
+    p.ctl.ending?.('dev.other');
+    expect(p.last().stop).not.toHaveBeenCalled();
+    p.at(1_000);
+    p.ctl.ending?.(APP);
+    expect(p.last().stop).toHaveBeenCalledTimes(1);
+    p.setPids([8]);
+    p.at(2_000);
+    await read(p.logs);
+    expect(p.follows.map((f) => f.pid)).toEqual([7, 8]);
+    p.last().line({ message: 'new' });
+    expect((await read(p.logs)).lines.map((l) => l.slice(24))).toEqual([
+      'Df (App) old',
+      `-- process 7 is gone, and process 8 is followed from ${clock(T0 + 2000)}: lines between were not seen`,
+      'Df (App) new',
+    ]);
+  });
+
+  it('follows an app again that was to be ended and still runs, and says what span was not seen', async () => {
+    const p = phone({ pids: [7] });
+    await p.logs.launch(APP);
+    p.at(1_000);
+    p.ctl.ending?.(APP);
+    expect(p.last().stop).toHaveBeenCalledTimes(1);
+    p.at(2_000);
+    await read(p.logs);
+    p.last().line({ message: 'on' });
+    expect((await read(p.logs)).lines.map((l) => l.slice(24))).toEqual([
+      `-- the log was not followed from ${clock(T0 + 1000)} (the app was to be ended) to ${clock(T0 + 2000)}: lines between were not seen`,
+      'Df (App) on',
+    ]);
+  });
+
+  it('lets go of a follow that begins after its app was to be ended', async () => {
+    const p = phone({ pids: [7] });
+    const slow = p.slow();
+    slow.hold();
+    const launched = p.logs.launch(APP);
+    await vi.waitFor(() => {
+      expect(p.follows).toHaveLength(1);
+    });
+    p.ctl.ending?.(APP);
+    slow.begin();
+    await launched;
+    expect(p.last().stop).toHaveBeenCalledTimes(1);
   });
 
   it('says an app is not running, with or without the lines of its process that ended', async () => {

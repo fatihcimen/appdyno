@@ -214,6 +214,7 @@ describe("an app's end in the background", () => {
         if (args.includes('--kill')) alive = false;
         return Promise.resolve({});
       },
+      ending: (app: string) => void asked.push(['let go of', app]),
     });
     const life = new PhoneLifecycle(
       ctl,
@@ -223,6 +224,7 @@ describe("an app's end in the background", () => {
     await life.endInBackground(APP);
     expect(asked).toEqual([
       ['device', 'process', 'sendMemoryWarning', '--device', PHONE, '--pid', '77'],
+      ['let go of', APP],
       ['device', 'process', 'terminate', '--device', PHONE, '--pid', '77', '--kill'],
     ]);
   });

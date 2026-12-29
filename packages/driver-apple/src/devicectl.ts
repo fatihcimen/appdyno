@@ -111,6 +111,13 @@ function failed(e: unknown, args: string[], timeoutMs: number) {
 
 /** Xcode's device tool for one phone; JSON results. */
 export class Devicectl {
+  /**
+   * Told right before this tool ends an app, or puts another build in its place: what follows its log lets go of it.
+   * iOS 27's log service now and then stayed stuck after an app ended under a follow, a core busy until the phone was
+   * started anew: with five follows at once within 50 ends, and in none of 298 with the follows let go first.
+   */
+  ending?: (bundle: string) => void;
+
   constructor(readonly udid: string) {
     assertPhoneUdid(udid);
   }
@@ -287,6 +294,7 @@ export class Devicectl {
    */
   async terminate(bundle: string) {
     const pids = await this.pids(bundle);
+    if (pids.length > 0) this.ending?.(bundle);
     let why: unknown;
     const kept = (e: unknown) => void (why = e);
     for (const pid of pids)

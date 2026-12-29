@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Devicectl } from '../src/devicectl.js';
+import { PhoneApps } from '../src/phone-manage.js';
 
 const PHONE = '00008110-0011223344556677';
 const APP = 'dev.appdyno.fixture';
@@ -48,6 +49,36 @@ describe("an iPhone app's stop", () => {
     const idle = phone([[]]);
     expect(await told(idle.ctl.terminate(APP))).toBeUndefined();
     expect(idle.asked).toEqual([]);
+  });
+
+  it('has its log let go before the app is told to stop: a followed app that ended left the phone its log service stuck', async () => {
+    const order: string[] = [];
+    const runs = phone([[77], []], () => Promise.resolve(order.push('told to stop')));
+    runs.ctl.ending = (app) => void order.push(`let go of ${app}`);
+    await told(runs.ctl.terminate(APP));
+    expect(order).toEqual([`let go of ${APP}`, 'told to stop']);
+  });
+
+  it('has its log let go before each other way it is ended, too', async () => {
+    vi.useRealTimers();
+    const order: string[] = [];
+    const ctl = Object.assign(new Devicectl(PHONE), {
+      pid: () => Promise.resolve(77),
+      json: (args: string[]) => {
+        order.push(args.slice(1, 3).join(' '));
+        return Promise.resolve({});
+      },
+      ending: (app: string) => void order.push(`let go of ${app}`),
+    });
+    const apps = new PhoneApps(ctl);
+    await apps.launchWith(APP, {});
+    await apps.uninstall(APP);
+    expect(order).toEqual([
+      `let go of ${APP}`,
+      'process launch',
+      `let go of ${APP}`,
+      'uninstall app',
+    ]);
   });
 
   it('is done where the tool failed and the app is gone all the same', async () => {

@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { hostCan } from '@appdyno/core';
+import type { Devicectl } from '../src/devicectl.js';
 import { ipaId } from '../src/ipa.js';
 import { installingApp } from '../src/manage.js';
+import { PhoneApps } from '../src/phone-manage.js';
 
 const plist = (platform: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -35,6 +37,21 @@ describe('what an iOS device installs', () => {
     await installingApp(app, 'iPhoneSimulator', (a) => Promise.resolve(given.push(a)));
     expect(given).toEqual([app]);
   });
+
+  // macOS's plutil reads an app's Info.plist
+  it.runIf(hostCan('iOS'))(
+    'has the log of the app it replaces let go first, on an iPhone',
+    async () => {
+      const { app } = appFor('iPhoneOS');
+      const order: string[] = [];
+      const ctl = {
+        install: () => Promise.resolve(order.push('install')),
+        ending: (id: string) => order.push(`let go of ${id}`),
+      } as unknown as Devicectl;
+      await new PhoneApps(ctl).install(app);
+      expect(order).toEqual(['let go of dev.thing', 'install']);
+    },
+  );
 
   // macOS's plutil reads an app's Info.plist
   it.runIf(hostCan('iOS'))('takes the app inside an .ipa, and leaves no copy of it', async () => {

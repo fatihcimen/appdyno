@@ -114,6 +114,7 @@ export class PhoneApnsTarget implements ApnsTarget {
     const entry: { child?: ChildProcess; lines: string[] } = { lines };
     this.followed.set(app, entry);
     let child: ChildProcess;
+    this.ctl.ending?.(app);
     try {
       child = await this.follow(this.ctl.udid, app);
     } catch (e) {

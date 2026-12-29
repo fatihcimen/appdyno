@@ -26,7 +26,9 @@ export class PhoneLifecycle {
 
   endInBackground(app: string) {
     return endInBackground(this.device, app, async () => {
-      await this.ctl.kill(await this.ctl.pid(app));
+      const pid = await this.ctl.pid(app);
+      this.ctl.ending?.(app);
+      await this.ctl.kill(pid);
     });
   }
 

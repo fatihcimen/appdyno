@@ -82,6 +82,8 @@ type Followed = {
   all: boolean;
   stop?: () => void;
   ended?: { at: number; why: string };
+  /** Let go here, as its process was to be ended. */
+  left?: boolean;
   /** What the first line after it must be preceded by: the span before it that was not seen. */
   mark?: string;
 };
@@ -97,7 +99,7 @@ type AppLog = {
 
 /** The span a new follow leaves unseen before it, or what it follows of the same process from now on. */
 const gap = (was: Followed, pid: number, at: number, all: boolean) =>
-  was.ended
+  was.ended && !(was.left && was.pid !== pid)
     ? `the log was not followed from ${clock(was.ended.at)} (${was.ended.why}) to ${clock(at)}: lines between were not seen`
     : was.pid === pid
       ? `the log is followed again, ${all ? 'with' : 'without'} info and debug lines, from ${clock(at)}`
@@ -114,7 +116,11 @@ export class PhoneLogs {
     private readonly ctl: Devicectl,
     private readonly load: () => Promise<PhoneStreamModule | undefined> = loadPhoneStream,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    ctl.ending = (bundle) => {
+      this.leave(bundle);
+    };
+  }
 
   /**
    * Starts the app, or brings it forward as it is. A development build that is not running starts stopped and runs
@@ -208,6 +214,15 @@ export class PhoneLogs {
   /** What is kept of the app now, starting nothing: where a token it printed in this session is. */
   kept(bundle: string): string[] {
     return this.apps.get(bundle)?.kept.map((k) => k.text) ?? [];
+  }
+
+  /** Lets go of an app's follow as the app is to be ended, and keeps its lines: the next launch or read follows it anew. */
+  private leave(bundle: string) {
+    const followed = this.apps.get(bundle)?.followed;
+    if (!followed || followed.ended) return;
+    followed.ended = { at: this.now(), why: 'the app was to be ended' };
+    followed.left = true;
+    followed.stop?.();
   }
 
   /** Lets go of every follow, and of what was kept. */
@@ -321,8 +336,8 @@ export class PhoneLogs {
       if (this.now() - at > SLOW_MS) this.restsUntil = this.now() + REST_MS;
       throw e;
     }
-    // another follow took its place while it began, or all were let go: nothing would end this one
-    if (log.followed !== followed) followed.stop();
+    // another follow took its place while it began, or it was let go meanwhile: nothing would end this one
+    if (log.followed !== followed || followed.left) followed.stop();
     else this.flush(log, followed, at);
     return true;
   }

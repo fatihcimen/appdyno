@@ -71,6 +71,7 @@ export class PhoneApps implements AppManager {
       async (app) => {
         // an installed app's signing is not read on an iPhone: only the build's, here
         const read = await readBuild(app).catch(() => undefined);
+        if (read) this.ctl.ending?.(read[0]);
         await this.ctl.install(app);
         if (read) this.builds.set(...read);
       },
@@ -86,6 +87,7 @@ export class PhoneApps implements AppManager {
   }
 
   async uninstall(app: string) {
+    this.ctl.ending?.(app);
     await this.ctl.json(
       ['device', 'uninstall', 'app', '--device', this.ctl.udid, assertBundle(app)],
       120_000,
@@ -205,6 +207,7 @@ export class PhoneApps implements AppManager {
   }
 
   async launchWith(app: string, opts: LaunchOptions) {
+    this.ctl.ending?.(app);
     await this.ctl.json([
       'device',
       'process',

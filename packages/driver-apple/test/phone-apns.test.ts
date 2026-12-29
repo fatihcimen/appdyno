@@ -51,8 +51,14 @@ describe("an iPhone's app, to APNs", () => {
   it('has its token read once it is relaunched with its console followed, and then from the same console', async () => {
     const child = console_();
     const follow = vi.fn(() => child as never);
-    const target = new PhoneApnsTarget({ udid: 'U' } as Devicectl, new Map(), follow);
+    const ending = vi.fn(() => {
+      expect(follow).not.toHaveBeenCalled();
+    });
+    const ctl = { udid: 'U', ending } as unknown as Devicectl;
+    const target = new PhoneApnsTarget(ctl, new Map(), follow);
     const first = target.lines('dev.app', 'device');
+    // the app's log is let go before it is ended for its console
+    expect(ending).toHaveBeenCalledWith('dev.app');
     child.stdout.write('starting\n');
     child.stderr.write(`device token: ${DEVICE}\n`);
     expect(await first).toEqual({
