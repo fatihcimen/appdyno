@@ -54,6 +54,31 @@ static NSString *astray(MVNetworkPane *pane) {
   return [found componentsJoinedByString:@", "];
 }
 
+/// Whether the search is as wide as the room at that width gives it.
+static BOOL searches(MVNetworkPane *pane, NSInteger width) {
+  double search = NSWidth(pane.filter.frame);
+  return search >= 179.5 && search <= 420.5 && (width < 1600 || search >= 419.5);
+}
+
+/// Under the title: the field of those words, where they stand whole in it.
+static NSTextField *_Nullable fieldOf(NSString *words, NSView *view, NSWindow *home);
+
+static BOOL saidWhole(MVNetworkPane *pane) {
+  NSString *said = pane.home.subtitle;
+  NSTextField *field = fieldOf(said, MVNetworkTop(pane), pane.home);
+  return field && said.length && field.intrinsicContentSize.width <= NSWidth(field.frame) + 1;
+}
+
+/// The system moves a toolbar's items to their places in turns of its own after a size or a title changed: within 1 ms
+/// here, and past 20 ms on a slow machine. What is still wrong after three seconds is wrong.
+static void pumpUntilPlaced(MVNetworkPane *pane, BOOL (^placed)(void)) {
+  MVPump(getenv("NET_SLOW") ? 0.5 : 0.02);
+  MVPumpUntil(3, ^BOOL {
+    [pane.home layoutIfNeeded];
+    return placed();
+  });
+}
+
 static void checkFits(void) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
@@ -69,13 +94,13 @@ static void checkFits(void) {
         [pane show:states()[state]];
         // under a device's name as long as they come
         pane.home.subtitle = [@"iPhone 17 Pro Max · " stringByAppendingString:MVWord(@"In-App Capture")];
-        MVPump(getenv("NET_SLOW") ? 0.5 : 0.02);
-        [pane.home layoutIfNeeded];
+        pumpUntilPlaced(pane, ^BOOL {
+          return !astray(pane).length && searches(pane, width.integerValue);
+        });
         NSString *away = astray(pane);
         if (away.length) [wrong addObject:[NSString stringWithFormat:@"%@ %@: %@", width, state, away]];
-        double search = NSWidth(pane.filter.frame);
-        if ([state isEqual:@"slowed"]) [wide addObject:[NSString stringWithFormat:@"%.0f at %@", search, width]];
-        if (search < 179.5 || search > 420.5 || (width.integerValue >= 1600 && search < 419.5)) grows = NO;
+        if ([state isEqual:@"slowed"]) [wide addObject:[NSString stringWithFormat:@"%.0f at %@", NSWidth(pane.filter.frame), width]];
+        grows = grows && searches(pane, width.integerValue);
       }
     }
     MVCheck([NSString stringWithFormat:@"toolbar: each item stands whole and in its place at 760 pt and wider, whatever the capture does, in %@", turkish.boolValue ? @"Turkish" : @"English"], !wrong.count, [wrong componentsJoinedByString:@" | "]);
@@ -123,12 +148,13 @@ static void checkUnder(void) {
                                                               @"entries": @[]}];
           else if ([state isEqual:@"har"]) [pane show:states()[@"har"]];
           [pane.home setContentSize:NSMakeSize(width.doubleValue, 480)];
-          MVPump(0.02);
-          [pane.home layoutIfNeeded];
+          pumpUntilPlaced(pane, ^BOOL {
+            return saidWhole(pane);
+          });
           NSString *said = pane.home.subtitle;
           NSTextField *field = fieldOf(said, MVNetworkTop(pane), pane.home);
           double room = NSWidth(field.frame), wants = field.intrinsicContentSize.width;
-          if (!field || !said.length || wants > room + 1) [cut addObject:[NSString stringWithFormat:@"%@ “%@” %.0f in %.0f", width, said, wants, room]];
+          if (!saidWhole(pane)) [cut addObject:[NSString stringWithFormat:@"%@ “%@” %.0f in %.0f", width, said, wants, room]];
           if (width.integerValue == 1180 && [state isEqual:@"on"]) whole = whole && [said isEqual:[NSString stringWithFormat:@"%@ · %@", device, MVWord(@"In-App Capture")]];
           if ([device isEqual:@"iPhone 17 Pro"]) [seen addObject:[NSString stringWithFormat:@"%@ %@", width, said]];
         }
