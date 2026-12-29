@@ -18,7 +18,7 @@ enum {
   double _ms, _firstAt;
   BOOL _strip;
   MVMotion *_motion;
-  int _w, _h, _kept;
+  int _w, _h, _turns, _kept;
   NSMutableData *_gray;
   NSMutableData *_frames[MVStripFrames];
   double _keptAt[MVStripFrames];
@@ -39,13 +39,19 @@ enum {
   BOOL odd = turns % 2;
   size_t across = odd ? height : width, down = odd ? width : height, narrow = MIN(across, down);
   int w = (int)(MVWatchWidth * across / narrow) & ~1, h = (int)(MVWatchWidth * down / narrow) & ~1;
+  // the frames before a turn are of a picture on its side: what they say of movement is of no use, nor their time
+  if (_gray && (turns != _turns || w != _w || h != _h)) {
+    _gray = nil;
+    _started = NO;
+    _kept = 0;
+  }
   if (!_gray) {
+    _turns = turns;
     _w = w;
     _h = h;
     _gray = [NSMutableData dataWithLength:w * h];
     _motion = [[MVMotion alloc] initWithWidth:w height:h];
   }
-  if (w != _w || h != _h) return NO;
   OSType format = CVPixelBufferGetPixelFormatType(image);
   if (CVPixelBufferLockBaseAddress(image, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) return NO;
   BOOL planes = CVPixelBufferGetPlaneCount(image) > 0;

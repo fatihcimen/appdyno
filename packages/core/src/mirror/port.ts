@@ -99,6 +99,8 @@ export type Mirror = {
   readonly wifi?: boolean;
   /** A still screen keeps sending frames, so that only a larger one tells that something changed. */
   readonly sendsWhenStill?: boolean;
+  /** How long after its first picture the device's own sign that its screen is shared still moves what is beside it. */
+  readonly signsMs?: number;
   /** In this state the stream stays and only what is said changes, as a new start would undo what a person did. */
   readonly holdsThrough?: DeviceState;
   /** No first picture in this time means this, rather than a failed stream. */

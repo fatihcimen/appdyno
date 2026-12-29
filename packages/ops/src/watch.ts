@@ -107,6 +107,15 @@ export async function untilLive(
   }
 }
 
+/** Until what a stream's own start moves on the screen is over: nothing of it is the app's. */
+export async function untilSettled(
+  session: { readonly status: MirrorState },
+  mirror: Pick<Mirror, 'check' | 'signsMs'>,
+) {
+  await untilLive(session, mirror);
+  await pause(SETTLE_MS + (mirror.signsMs ?? 0));
+}
+
 /** With no window, a stream of its own for this watch alone, on a viewer nothing shows. */
 async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip: boolean) {
   const device = ctx.deviceFor(serial);
@@ -119,8 +128,7 @@ async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip
   });
   try {
     await session.start();
-    await untilLive(session, device.mirror);
-    await pause(SETTLE_MS);
+    await untilSettled(session, device.mirror);
     return await Promise.race([
       session.watch(ms, strip),
       pause(ms + ANSWER_SLACK_MS).then(() => {

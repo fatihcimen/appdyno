@@ -30,11 +30,22 @@ static const double MVOften = 0.2;
 static const double MVBusyTiles = 0.5;
 static const double MVBusySteps = 0.3;
 static const double MVNoisyArea = 0.3;
+/// Of the tiles, the share that may have lost their way at a step for each to be looked for between samples too.
+static const double MVFewLost = 0.15;
 
 static long difference(const uint8_t *a, const uint8_t *b, int stride) {
   long sum = 0;
   for (int y = 0; y < MVTile; y++, a += stride, b += stride)
     for (int x = 0; x < MVTile; x++) sum += abs(a[x] - b[x]);
+  return sum;
+}
+
+/// The same with each sample of `sharp` taken `part` quarters of the way to the one `next` on, as a picture shows what
+/// went less than a sample.
+static long between(const uint8_t *sharp, const uint8_t *b, int next, int part, int stride) {
+  long sum = 0;
+  for (int y = 0; y < MVTile; y++, sharp += stride, b += stride)
+    for (int x = 0; x < MVTile; x++) sum += abs((sharp[x] * (4 - part) + sharp[x + next] * part) / 4 - b[x]);
   return sum;
 }
 
@@ -91,9 +102,28 @@ static int compareInts(const void *a, const void *b) {
   _lastMs = ms;
 }
 
+/// Where a tile that matches no whole sample's shift went: small letters go some samples and a part of one, and their
+/// jump was not said. Either of the two pictures may be the one between two samples.
+- (void)partShiftOf:(const uint8_t *)tile at:(const uint8_t *)place x:(int)x0 y:(int)y0 dx:(int16_t *)dx dy:(int16_t *)dy {
+  long best = (long)(difference(tile, place, _w) * MVFound);
+  for (int axis = 1; axis <= 2; axis++) {
+    int from = axis == 1 ? x0 : y0, size = axis == 1 ? _w : _h, next = axis == 1 ? 1 : _w;
+    if (from + MVTile >= size) continue;
+    for (int s = MAX(-MVReach, -from); s <= MIN(MVReach, size - from - MVTile - 1); s++)
+      for (int part = 1; part <= 3; part++) {
+        const uint8_t *there = place + s * next;
+        long d = MIN(between(tile, there, next, part, _w), between(there, tile, next, part, _w));
+        if (d >= best) continue;
+        best = d;
+        *dx = axis == 1 ? s : MVStill;
+        *dy = axis == 2 ? s : MVStill;
+      }
+  }
+}
+
 - (void)stepFrom:(const uint8_t *)before to:(const uint8_t *)after dt:(double)dt at:(double)at {
   int16_t *dx = _dx + _steps * _cols * _rows, *dy = _dy + _steps * _cols * _rows;
-  int changed = 0;
+  int changed = 0, lost = 0;
   for (int r = 0; r < _rows; r++)
     for (int c = 0; c < _cols; c++) {
       int t = r * _cols + c, x0 = c * MVTile, y0 = r * MVTile;
@@ -127,7 +157,13 @@ static int compareInts(const void *a, const void *b) {
             }
           }
         }
+      if (dx[t] == MVNoShift) lost++;
     }
+  // a video's tiles are lost all over, and looking for each so closely would find none and take long
+  for (int t = 0; lost <= _cols * _rows * MVFewLost && t < _cols * _rows; t++) {
+    int x0 = t % _cols * MVTile, y0 = t / _cols * MVTile, at = y0 * _w + x0;
+    if (dx[t] == MVNoShift && !flat(before + at, _w)) [self partShiftOf:before + at at:after + at x:x0 y:y0 dx:&dx[t] dy:&dy[t]];
+  }
   if (changed > _cols * _rows * MVBusyTiles) _busy++;
   _dt[_steps] = dt;
   _at[_steps] = at;

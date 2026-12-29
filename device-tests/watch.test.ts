@@ -21,7 +21,7 @@ const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const WATCH_MS = 3_000;
 /** A line is said to be cut once it has run as far as from there to the screen's edge: across a wide screen, over 3 s. */
-const CUT_MS = 5_000;
+const CUT_MS = 6_000;
 
 function watchOf(get: () => Call, ctx: () => ServerContext, serial: string) {
   const call: Call = (n, a) => get()(n, a);

@@ -98,15 +98,21 @@ static void checkStops(void) {
   MVCheck(@"motion: a line too thin to be followed at each step did not stop", thin && [thin[@"events"] count] == 0, [NSString stringWithFormat:@"%@", thin]);
   MVCheck(@"motion: and its speed is of the steps it was followed in", fabs([thin[@"speed"] doubleValue] * W - 40) < 5, [NSString stringWithFormat:@"%.1f", [thin[@"speed"] doubleValue] * W]);
 
+  // a small line on a wide screen: an iPhone Duo's, held open, jumped 25.8 samples in one step and 26.5 in another
+  for (double by = 20; by < 21; by += 0.25) {
+    NSDictionary *leapt = lined(^double(double s) { return s * 40 + (s > 1.2 ? by : 0); }, 1500, 0, 1, 0);
+    MVCheck(@"motion: a thin line's jump is said wherever between two samples it ends", hasEvent(leapt, @"jump"), [NSString stringWithFormat:@"by %.2f: %@", by, leapt]);
+  }
+
   NSDictionary *gone = lined(^double(double s) { return s * 240; }, 260, 380, 5, 0);
   MVCheck(@"motion: a gap that passes between two ends of a line is no event", gone && [gone[@"events"] count] == 0, [NSString stringWithFormat:@"%@", gone]);
 }
 
-/// A screen on its side is read as finely as upright: its short side has the samples an upright one's has.
-static void checkOnItsSide(void) {
+/// A band that runs left on a screen on its side; `turned` of its frames come before the word that it stands so.
+static NSDictionary *watchedOnItsSide(int turned) {
   const int across = 2400, down = 1080;
   MVWatch *watch = [[MVWatch alloc] initWithId:@"side" ms:1000 strip:NO];
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < turned + 12; i++) {
     CVPixelBufferRef image = NULL;
     CVPixelBufferCreate(NULL, across, down, kCVPixelFormatType_32BGRA, NULL, &image);
     CVPixelBufferLockBaseAddress(image, 0);
@@ -116,11 +122,20 @@ static void checkOnItsSide(void) {
       for (int x = 0; x < across; x++) memset(to + y * row + x * 4, y >= 360 && y < 432 ? mark(x / 3 + i * 7 + 1000, y / 3) : 255, 4);
     CVPixelBufferUnlockBaseAddress(image, 0);
     CVBufferSetAttachment(image, MVCapturedAt, (__bridge CFNumberRef) @(1000 + i * 110.0), kCVAttachmentMode_ShouldNotPropagate);
-    [watch addImage:image turns:0];
+    [watch addImage:image turns:i < turned ? 1 : 0];
     CVPixelBufferRelease(image);
   }
-  NSDictionary *band = only(watch.finish[@"summary"]);
+  return watch.finish[@"summary"];
+}
+
+/// It is read as finely as upright: its short side has the samples an upright one's has.
+static void checkOnItsSide(void) {
+  const int down = 1080;
+  NSDictionary *band = only(watchedOnItsSide(0));
   MVCheck(@"watch: a screen on its side is read as finely as upright", band && [band[@"h"] doubleValue] * down <= 80 && fabs([band[@"y"] doubleValue] * down - 360) <= 8, [NSString stringWithFormat:@"%@", band]);
+  NSDictionary *late = watchedOnItsSide(4);
+  band = only(late);
+  MVCheck(@"watch: a screen that turns under it is read anew from there", [late[@"frames"] intValue] == 12 && [band[@"axis"] isEqual:@"x"] && fabs([band[@"y"] doubleValue] * down - 360) <= 8, [NSString stringWithFormat:@"%@", late]);
 }
 
 void MVTestMotion(void) {

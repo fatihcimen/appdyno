@@ -85,6 +85,8 @@ async function reshaped(png: Buffer, format: 'png' | 'jpeg', maxPx?: number) {
 
 /** A stream that ended for this need is not tried again for this long, however often it is checked. */
 const RETRY_NEED_MS = 3_000;
+/** iOS draws its sign some 0.7 s after the first picture; on an iPhone Duo held open the clock moves 0.5 s more for it. */
+const SIGNS_MS = 800;
 
 /** How long a paste's text stays on the phone's pasteboard with no touch, and after the touch that allows it. */
 const RESTORE_MS = 60_000;
@@ -135,6 +137,7 @@ export class PhoneMirror implements Mirror {
   /** No runner to be had: keys, which the phone's layout decides, with a word to say so. */
   private keysOnly = false;
   readonly sendsWhenStill = true;
+  readonly signsMs = SIGNS_MS;
   readonly wifi = true;
   /** A start lights the screen: it would turn back on a phone a person has just turned off. */
   readonly holdsThrough = 'asleep' as const;

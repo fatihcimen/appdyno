@@ -20,6 +20,7 @@ import {
   noPicture,
   regionLine,
   untilLive,
+  untilSettled,
 } from '../src/watch.js';
 
 const SCREEN = { w: 400, h: 800 };
@@ -235,6 +236,19 @@ describe("a watch's own stream, asked for", () => {
       const began = Date.now();
       await expect(untilLive(stream([0, asleep]), mirror)).rejects.toThrow('The screen is off');
       expect(Date.now() - began).toBeLessThan(4_000);
+    }),
+  );
+
+  it(
+    "waits out the device's own sign of a shared screen, which moves what is beside it",
+    fakeTimed(async () => {
+      const waited = async (of: Parameters<typeof untilSettled>[1]) => {
+        const began = Date.now();
+        await untilSettled(stream([0, live]), of);
+        return Date.now() - began;
+      };
+      const plain = await waited(mirror);
+      expect(await waited({ ...mirror, signsMs: 900 })).toBe(plain + 900);
     }),
   );
 
