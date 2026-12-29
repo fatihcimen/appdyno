@@ -61,8 +61,10 @@ NSString *MVOpenName(NSArray<NSString *> *kinds) {
   [MVRecentFiles opened:file];
   if ([kind isEqual:@"har"]) {
     [self showPane:MVPaneNetwork];
-    [_inspector.network openWindow:YES];
-    return [_inspector.network openHar:file];
+    MVNetworkPane *network = _inspector.network;
+    return [network openWindowThen:^{
+      [network openHar:file];
+    }];
   }
   // read by the parent, which shows its steps as a recording's, its Replay ready
   if (![MVHarKinds() containsObject:kind]) {

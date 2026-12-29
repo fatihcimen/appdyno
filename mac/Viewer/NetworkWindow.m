@@ -136,6 +136,24 @@ static NSSize opensAt(void) {
   if (_filter.enabled && !behind) [_home makeFirstResponder:_list.tableView];
 }
 
+/// Made, shown, laid out and drawn in one pass, a window held the main thread 81 to 112 ms, the click's own.
+- (void)openWindowThen:(nullable dispatch_block_t)then {
+  if (_home) {
+    [self openWindow:YES];
+    if (then) then();
+    return;
+  }
+  [self home];
+  __weak MVNetworkPane *weak = self;
+  MVInPasses(@[^{
+    MVNetworkPane *pane = weak;
+    // its device may have gone since, and its window with it
+    if (!pane || !pane->_root) return;
+    [pane openWindow:YES];
+    if (then) then();
+  }]);
+}
+
 - (void)windowDidResize:(NSNotification *)note {
   [self fitSources];
   [self keepRoom];

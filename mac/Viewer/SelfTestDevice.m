@@ -3,6 +3,7 @@
 #import "DeviceSaid.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestPasses.h"
 #import "Wait.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -62,38 +63,6 @@ static NSView *_Nullable viewSaying(NSView *view, NSString *words) {
   return nil;
 }
 
-static void nothing(__unused void *info) {
-}
-
-/// The pane's rows are steps handed on, each on a wake of the run loop of its own: one a step leaves more to do, as an
-/// event handed on does, waits for the run loop to sleep, where a timer due at once ran it in the same wake.
-static void checkInPasses(void) {
-  __block int wakes = 0;
-  CFRunLoopObserverRef woke = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopAfterWaiting, YES, 0, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
-    wakes++;
-  });
-  CFRunLoopSourceContext context = {.perform = nothing};
-  // held by each step, which may come after the check has given up on it
-  id held = CFBridgingRelease(CFRunLoopSourceCreate(NULL, 0, &context));
-  CFRunLoopSourceRef busy = (__bridge CFRunLoopSourceRef)held;
-  CFRunLoopAddObserver(CFRunLoopGetMain(), woke, kCFRunLoopCommonModes);
-  CFRunLoopAddSource(CFRunLoopGetMain(), busy, kCFRunLoopCommonModes);
-  NSMutableArray<NSNumber *> *ran = [NSMutableArray array];
-  dispatch_block_t step = ^{
-    [ran addObject:@(wakes)];
-    CFRunLoopSourceSignal((__bridge CFRunLoopSourceRef)held);
-  };
-  MVInPasses(@[step, step, step]);
-  MVPumpUntil(3, ^BOOL {
-    return ran.count == 3;
-  });
-  CFRunLoopRemoveSource(CFRunLoopGetMain(), busy, kCFRunLoopCommonModes);
-  CFRunLoopRemoveObserver(CFRunLoopGetMain(), woke, kCFRunLoopCommonModes);
-  CFRelease(woke);
-  BOOL apart = ran.count == 3 && ran[0].intValue < ran[1].intValue && ran[1].intValue < ran[2].intValue;
-  MVCheck(@"device: its rows come on a wake of the run loop each, though a step leaves more to do", apart, ran.description);
-}
-
 /// How many spinners a person sees turn in a view.
 static NSUInteger spinnersIn(NSView *view) {
   if (view.hidden) return 0;
@@ -104,7 +73,7 @@ static NSUInteger spinnersIn(NSView *view) {
 
 void MVCheckDevice(void) {
   MVWindow *window = [MVWindow new];
-  checkInPasses();
+  MVCheckPasses();
   window.behind = YES;
   [window configure:@{@"title": @"device",
                       @"look": @{@"controls": @[@"home"]}}];

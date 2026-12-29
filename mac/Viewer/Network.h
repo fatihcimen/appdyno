@@ -303,6 +303,8 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// The view the pane stands in, which names its device from the first, and which its window holds once made.
 - (void)makeRoot;
 - (void)openWindow:(BOOL)open;
+/// Opened as a person asks for it, and `then` done in it: one first made is made in this pass and shown in the next.
+- (void)openWindowThen:(nullable dispatch_block_t)then;
 - (void)leaveHome;
 /// The name a window of a HAR file alone goes by, with no device and no Inspector: set before the window is made. It has
 /// nothing of a capture's, and closes with its file; and what is told as it closes.

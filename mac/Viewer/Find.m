@@ -22,8 +22,10 @@ static NSSearchField *_Nullable searchIn(NSView *_Nullable view) {
 
 - (void)find {
   if (self.chosen == MVPaneNetwork) {
-    [self.network openWindow:YES];
-    return [self.network focusFilter];
+    MVNetworkPane *network = self.network;
+    return [network openWindowThen:^{
+      [network focusFilter];
+    }];
   }
   NSSearchField *field = searchIn([self madePane:self.chosen]);
   [field.window makeFirstResponder:field];

@@ -161,12 +161,14 @@ static const NSUInteger kLatest = 6;
 }
 
 - (void)openWindow:(id)sender {
-  [_pane openWindow:YES];
+  [_pane openWindowThen:nil];
 }
 
 - (void)openOn:(NSString *)key {
-  [_pane openWindow:YES];
-  [_pane chooseRequest:key];
+  MVNetworkPane *pane = _pane;
+  [pane openWindowThen:^{
+    [pane chooseRequest:key];
+  }];
 }
 
 - (void)go:(id)sender {
