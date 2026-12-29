@@ -79,6 +79,16 @@ static void pose(MVWindow *room, NSString *state) {
   [room showState];
 }
 
+/// The device's controls the bar leaves out. The narrowest room does not hold every one beside an agent's name or a pair's
+/// words: there Capture goes into the overflow menu, and nothing else.
+static NSArray<NSString *> *leftOut(MVWindow *room, NSString *state, NSRect over, NSDictionary<NSString *, NSValue *> *at) {
+  BOOL tight = NSWidth(over) < 530 && ![state isEqual:@"phone"];
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"more", @"inspector"])
+    if (!at[name] && !(tight && [room.bar.groups[@"capture"] containsObject:name])) [names addObject:name];
+  return names;
+}
+
 /// A measure's line in the capsule: along its foot under what it says, as far as the measure is, at each width it takes.
 static void checkProgress(void) {
   MVStatusLine *line = [MVStatusLine new];
@@ -131,22 +141,21 @@ void MVCheckHubBar(void) {
           MVPump(0.1);
           inspector.collapsed = folded.boolValue;
           MVPump(0.3);
-          [window.contentView.superview layoutSubtreeIfNeeded];
+          // a slow machine is still folding a column by then, with Capture in the menu of the narrower room before it
+          MVPumpUntil(3, ^BOOL {
+            [window.contentView.superview layoutSubtreeIfNeeded];
+            return !leftOut(room, state, roomOf(hub), standing(room.bar, window)).count;
+          });
           NSRect over = roomOf(hub);
           NSDictionary<NSString *, NSValue *> *at = standing(room.bar, window);
           NSString *when = [NSString stringWithFormat:@"%@ %@ %@ %@", turkish.boolValue ? @"tr" : @"en", state, wide, folded.boolValue ? @"folded" : @"shown"];
-          NSMutableArray<NSString *> *line = [NSMutableArray array];
           for (NSString *name in at) {
             NSRect stands = at[name].rectValue;
             BOOL inside = NSMinX(stands) >= NSMinX(over) - 0.5 && NSMaxX(stands) <= NSMaxX(over) + 0.5;
             // the switch folds the Inspector from over it, and brings it back from the bar's end
             if ([name isEqual:@"inspector"] ? !folded.boolValue && inside : !inside) [astray addObject:[NSString stringWithFormat:@"%@: %@ at %.0f, the room %.0f to %.0f", when, name, NSMinX(stands), NSMinX(over), NSMaxX(over)]];
           }
-          // the narrowest room does not hold every control beside an agent's name or a pair's words: there Capture goes into
-          // the overflow menu, and nothing else
-          BOOL tight = NSWidth(over) < 530 && ![state isEqual:@"phone"];
-          for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow", @"more", @"inspector"])
-            if (!at[name] && !(tight && [room.bar.groups[@"capture"] containsObject:name])) [line addObject:name];
+          NSArray<NSString *> *line = leftOut(room, state, over, at);
           if (line.count) [lost addObject:[NSString stringWithFormat:@"%@: %@", when, [line componentsJoinedByString:@" "]]];
           NSRect capsule = at[@"status"].rectValue;
           NSTextField *words = [room.bar.capsule valueForKey:@"_words"];
