@@ -12,7 +12,8 @@ import { readCapture, takesRules, type Capture } from './network-capture.js';
 import { captureDetail } from './network-detail.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import type { HarFile } from './network-har-file.js';
-import { hasAddress, hostOnly, hostsUnread, unreadLine } from './network-kept.js';
+import { hasAddress } from './network-address.js';
+import { connects, hostOnly, hostsUnread, unreadLine } from './network-kept.js';
 import { bodyLines, timingLine } from './network-whole.js';
 import { graphqlParts, heardOperations, operations } from './network-graphql.js';
 import { compactList, endpointKey } from './network-list.js';
@@ -87,7 +88,8 @@ export function fits(e: NetworkEntry, { after, contains, method, status, ids, am
   if (after !== undefined && (e.id ?? Infinity) <= after) return false;
   if (ids && (e.id === undefined || !ids.includes(e.id))) return false;
   if (among && (e.id === undefined || !among.has(e.id))) return false;
-  if (contains && !e.host?.includes(contains) && !hasAddress(e.url ?? '', contains)) return false;
+  if (contains && !e.host?.includes(contains) && !hasAddress(e.url ?? '', contains, connects(e)))
+    return false;
   if (method && (e.method ?? 'GET').toUpperCase() !== method.toUpperCase()) return false;
   if (!status) return true;
   if (status === 'failed') return !!e.error;
