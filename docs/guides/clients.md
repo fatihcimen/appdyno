@@ -403,18 +403,18 @@ Add and Update in AI Clients do this for a client opened from the Dock, from the
 
 ## What this was tried on
 
-On macOS with a temporary home folder, with appdyno 1.6.1 installed from npm, the clients installed from npm beside it and signed in to nothing, and every device shut out by `--allow-devices`, on 2026-12-25:
+On macOS with a temporary home folder, with appdyno 1.7.0 installed from npm, the clients installed from npm beside it and signed in to nothing, and every device shut out by `--allow-devices`, on 2026-12-30:
 
 | tried                                                                             | result                                                                                                      |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `appdyno install` for every client in the list                                    | each file written, and again: all "already right"                                                           |
 | Claude Code 2.1.358, stdio and HTTP, by `claude mcp list`                         | connected both ways; a wrong token refused with 401, and a second client with 409                           |
 | Gemini CLI 0.74.1, opencode 1.19.6, by their own `mcp list`                       | connected, Gemini CLI once its folder was trusted                                                           |
-| Codex CLI 0.180.0, by `codex mcp list` and its app server                         | read its file and listed appdyno; the app server's `mcpServerStatus/list` connected and listed the 28 tools |
+| Codex CLI 0.180.0, by `codex mcp list` and its app server                         | read its file and listed appdyno; the app server's `mcpServerStatus/list` connected and listed the 29 tools |
 | Cline CLI 3.0.77, by `cline config --json`                                        | read its file and listed appdyno; not connected, as it starts no session before a sign-in                   |
-| MCP Inspector 2.20.0's command line, stdio and HTTP with the token in the address | listed the 28 tools both ways, and called `list_devices` over HTTP                                          |
+| MCP Inspector 2.21.0's command line, stdio and HTTP with the token in the address | listed the 29 tools both ways, and called `list_devices` over HTTP                                          |
 
-A new install read its first screen 1.5 s after its server started on an iPhone 17 Pro simulator (iOS 27.2), and the next in 29 ms; 834 ms after on an API 37 emulator, and the next in 32 ms.
+A new install read its first screen 2.2 s after its server started on an iPhone 17 Pro simulator (iOS 27.2), and the next in 109 ms; 696 ms after on an API 37 emulator, and the next in 14 ms.
 
 No model was called in any of these. Claude Code, Gemini CLI and opencode were asked by their own `mcp list`, which says Connected and gives no count of tools. Codex CLI's app server, which its help calls experimental, was asked over its own JSON-RPC by a script, with no account; this was not tried on 2026-11-04, when Codex CLI 0.166.0 read its file and was taken no further. A session of Codex or of Cline needs a sign-in, and none was started.
 
