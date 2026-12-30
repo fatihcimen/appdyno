@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Yeni bir Android emülatörünün ilk açılışı, ekranı modelinin görünümünü aldıktan sonra bitiyor. Emülatör bu görünümü, açılışın bittiği söylendikten 4 ile 6 sn sonra veriyor, Android de öndeki uygulamayı yeniden başlatıyordu: ilk `launch_app` öndeki uygulamanın yanıt vermediğini söyleyebiliyordu.
 - `appdyno install --remove`, istemcideki kayıt zaten silinmişse araçları sormadan çalıştıran kuralı da kaldırıyor. Önceden appdyno'nun orada olmadığını söylüyor ve kuralı bırakıyordu.
 - `type_text`, `replace` ile, yazılanı biçimlendiren bir alanı (telefon numarası gibi) yavaş bir Mac'te de temizliyor. Simülatör silmelerin bir kısmını düşürdüğünde alanın sonuna dokunuyordu; bu düzenleme menüsünü açıyor, ardından yazılan hiçbir şey alana ulaşmıyordu.
 - `contains`, host'u başka harflerle ya da zaten kullandığı portla yazılmış bir isteği de buluyor: `https://API.example.com:443/v1/pay`. `absent` ya da `count` kontrolü artık onu bulamadığı için geçmiyor. Yalnızca adıyla okunan bir host'ta `:443` ile `:443/` artık aynı sonucu veriyor.

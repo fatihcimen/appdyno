@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- A new Android emulator's first start ends once its display has the look of its model. The emulator turned that on 4 to 6 s after the start was said to be over, and Android then started the app in front again: a first `launch_app` could answer that the app in front was not answering.
 - `appdyno install --remove` also takes out the rule that has a client run the tools without asking where the client's entry is gone already. It said that appdyno was not there and left the rule.
 - `type_text` with `replace` clears a field that formats what is typed, as a phone number's, on a slow Mac too. Where the simulator dropped some of the deletes, it tapped the field at its end, which opened the edit menu, and nothing it typed after that reached the field.
 - `contains` finds a request whose host is written in other letters or with the port it has anyway, as `https://API.example.com:443/v1/pay`, and an `absent` or `count` check no longer passes for want of it. Of a host read by its name alone, `:443` and `:443/` now get one verdict.

@@ -41,6 +41,7 @@ import {
   withLean,
 } from './emulator-lean.js';
 import { emulatorFeatures, setEmulatorFeatures } from './emulator-features.js';
+import { overlaid } from './emulator-overlay.js';
 import { listedImages } from './image-list.js';
 import { sizeOf } from './sizes.js';
 import { ON_DISK } from './settings.js';
@@ -166,12 +167,11 @@ function sdkImages(sized = false) {
     }));
 }
 
-/** The hardware profile an AVD was made from, as people name it. */
-function avdModel(avd: string) {
+/** The hardware profile an AVD was made from. */
+function avdProfile(avd: string) {
   try {
     const config = readFileSync(join(avdDir(), `${avd}.avd/config.ini`), 'utf8');
-    const profile = /^hw\.device\.name\s*=\s*(.+)$/m.exec(config)?.[1]?.trim();
-    return profile && profileName(profile);
+    return /^hw\.device\.name\s*=\s*(.+)$/m.exec(config)?.[1]?.trim();
   } catch {
     return undefined;
   }
@@ -319,7 +319,8 @@ export class AndroidEmulators implements VirtualDevices {
     const running = await runningAvds(this.adb);
     for (const [serial, avd] of running) this.lastSerial.set(avd, serial);
     const withModel = (avd: string) => {
-      const model = avdModel(avd);
+      const profile = avdProfile(avd);
+      const model = profile && profileName(profile);
       const made = madeAt(avd);
       return {
         name: avd,
@@ -404,6 +405,7 @@ export class AndroidEmulators implements VirtualDevices {
         const done = await this.adb.exec(serial, 'getprop sys.boot_completed').catch(() => '');
         if (done.trim() === '1') {
           started();
+          await overlaid(this.adb, serial, avdProfile(id));
           return serial;
         }
       }

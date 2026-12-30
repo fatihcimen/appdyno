@@ -46,6 +46,39 @@ describe('an emulator started', () => {
     expect(await emulators.boot('Pixel_34')).toBe('emulator-5642');
   });
 
+  it('is up once the look of its display is on, which a first start gets seconds after its system is up', async () => {
+    const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+    mkdirSync(join(sdk, 'emulator'));
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\nsleep 3\n', { mode: 0o755 });
+    const avds = mkdtempSync(join(tmpdir(), 'appdyno-avd-'));
+    mkdirSync(join(avds, 'Pixel_34.avd'));
+    writeFileSync(join(avds, 'Pixel_34.avd/config.ini'), 'hw.device.name = pixel_7\n');
+    vi.stubEnv('ANDROID_HOME', sdk);
+    vi.stubEnv('ANDROID_AVD_HOME', avds);
+    vi.stubEnv('APPDYNO_EMULATOR_ARGS', '-no-window');
+    const looks = ['[ ]', '[ ]', '[x]'];
+    let count = 20;
+    const adb = {
+      devices: () => Promise.resolve([{ serial: 'emulator-5554', state: 'device' }]),
+      exec: (_: string, command: string) =>
+        Promise.resolve(
+          command.startsWith('getprop')
+            ? '1'
+            : `${String(looks.length > 1 ? looks.shift() : looks[0])} com.android.internal.emulation.pixel_7\n as.${String(count++)}`,
+        ),
+    };
+    const free = { devices: () => Promise.resolve([]) };
+    let asked = 0;
+    const emulators = new AndroidEmulators({
+      ...adb,
+      // its port is free as it is chosen
+      devices: () => (asked++ === 0 ? free : adb).devices(),
+    } as unknown as Adb);
+    expect(await emulators.boot('Pixel_34')).toBe('emulator-5554');
+    expect(looks).toEqual(['[x]']);
+    vi.unstubAllEnvs();
+  });
+
   it("names an AVD's model from the folder ANDROID_AVD_HOME names, where avdmanager and the emulator both keep it", async () => {
     const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
     mkdirSync(join(sdk, 'emulator'));
