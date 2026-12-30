@@ -27,11 +27,12 @@ export function queryOperation(url: string | undefined) {
 function holdsErrors(body: string | undefined) {
   if (!body?.includes('"errors"')) return false;
   const json = jsonOf(body)?.value;
-  const errors =
-    json !== null && typeof json === 'object' && !Array.isArray(json)
-      ? (json as Record<string, unknown>).errors
-      : undefined;
-  return Array.isArray(errors) && errors.length > 0;
+  // operations sent together are answered in one list
+  return (Array.isArray(json) ? (json as unknown[]) : [json]).some((one) => {
+    const errors =
+      one !== null && typeof one === 'object' ? (one as Record<string, unknown>).errors : undefined;
+    return Array.isArray(errors) && errors.length > 0;
+  });
 }
 
 /** What a list says of a GraphQL answer that holds errors. */

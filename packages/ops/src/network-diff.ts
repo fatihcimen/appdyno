@@ -3,6 +3,7 @@ import { exactJsonOf, isExact, type PathKey } from '@appdyno/flows';
 import { cut, isObject, shown, SIDES, VALUE_CHARS, type Clean } from './network-body.js';
 import { bodyOf, hidesUnder, type Side } from './network-has.js';
 import { cleanHeaders } from './network-har.js';
+import { sameAddress } from './network-address.js';
 import { isCut, packingOf } from './network-kept.js';
 
 /** The lines a comparison gives: the rest are counted. */
@@ -30,6 +31,10 @@ type Differs = {
   hid?: boolean;
 };
 
+/** What an object has under a key itself: every object answers to `constructor`. */
+const ownOf = (of: Record<string, unknown>, key: string) =>
+  Object.hasOwn(of, key) ? of[key] : undefined;
+
 /**
  * Each place two JSON values of a part differ, by its path, an element of a list against the one of its index. A key
  * stands in the path as `clean` shows it, as one can be a value itself.
@@ -50,7 +55,7 @@ function differencesBy(clean: Clean) {
       ).flat();
     if (isObject(was) && isObject(now))
       return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((k) =>
-        differences(part, was[k], now[k], `${at}.${clean(k)}`, k, hid),
+        differences(part, ownOf(was, k), ownOf(now, k), `${at}.${clean(k)}`, k, hid),
       );
     return alike(was, now) ? [] : [{ in: part, at, key, was, now, hid }];
   };
@@ -91,7 +96,7 @@ const placeOf = (e: NetworkEntry, url = e.url ?? '') =>
 
 /** Each name of an address's query with its values in their order, and each as the address hidden by `clean` has it. */
 function queryOf({ url = '' }: NetworkEntry, clean: Clean) {
-  const pairs = (of: string) => (URL.canParse(of) ? [...new URL(of).searchParams] : []);
+  const pairs = (of: string) => [...new URLSearchParams(/\?([^#]*)/.exec(of)?.[1])];
   const [raw, shown] = [pairs(url), pairs(clean(url))];
   // where the two no longer go side by side, no value is shown for another's
   const beside = shown.length === raw.length;
@@ -106,7 +111,9 @@ function queryOf({ url = '' }: NetworkEntry, clean: Clean) {
 
 /** Two addresses but for their queries, where they are not one: told apart as they were sent, and shown as hidden. */
 function addressDiffers(was: NetworkEntry, now: NetworkEntry, clean: Clean): Differs[] {
-  if (placeOf(was) === placeOf(now)) return [];
+  const place = ({ url = '' }: NetworkEntry) => url.replace(/[?#].*$/s, '');
+  if ((was.method ?? 'GET') === (now.method ?? 'GET') && sameAddress(place(was), place(now)))
+    return [];
   const of = (e: NetworkEntry) => placeOf(e, clean(e.url ?? ''));
   return [{ in: 'address', at: '', key: undefined, was: of(was), now: of(now) }];
 }
@@ -129,15 +136,24 @@ function queryDiffers(was: NetworkEntry, now: NetworkEntry, clean: Clean): Diffe
   });
 }
 
+/** What came of a request: its status, with why it failed where the two failed of other things. */
+function outcomes(was: NetworkEntry, now: NetworkEntry, clean: Clean): [unknown, unknown] {
+  if (was.error === now.error) return [was.status, now.status];
+  const of = (e: NetworkEntry) => (e.error ? `${e.status ?? 0}, ${clean(e.error)}` : e.status);
+  return [of(was), of(now)];
+}
+
 const sizeOf = (d: NetworkDetail | undefined, side: Side) =>
   side === 'request' ? d?.requestBodySize : d?.responseBodySize;
 
 /**
  * Two bodies that are not both JSON: `unlike`, or `unsure` where they are alike in what was kept of each and more of
- * them was not. `was` and `now` are the text kept, the sizes what each was whole.
+ * them was not. `was` and `now` are the text kept, the sizes what each was whole; `unsaid`: the requests of whose body
+ * a file says nothing, which is not to say that it had none.
  */
 type Bodies = {
   side: Side;
+  unsaid: number[];
   unlike: boolean;
   was: string | undefined;
   now: string | undefined;
@@ -152,13 +168,16 @@ function compared(was: Whole, now: Whole, clean: Clean) {
   const differences = differencesBy(clean);
   const places = [
     ...addressDiffers(was.e, now.e, clean),
-    ...differences('status', was.e.status, now.e.status),
+    ...differences('status', ...outcomes(was.e, now.e, clean)),
     ...queryDiffers(was.e, now.e, clean),
   ];
   const bodies: Bodies[] = [];
   for (const side of SIDES) {
     const [a, b] = [bodyOf(was.d, side), bodyOf(now.d, side)];
     const [ja, jb] = [exactJsonOf(a), exactJsonOf(b)];
+    const unsaid = [was, now]
+      .filter(({ d }) => d?.unsaid?.includes(side) && bodyOf(d, side) === undefined)
+      .map(({ e }) => e.id ?? 0);
     if (ja && jb) {
       places.push(...differences(side, ja.value, jb.value));
       continue;
@@ -167,14 +186,19 @@ function compared(was: Whole, now: Whole, clean: Clean) {
     // a size is what came, which says nothing of a text kept whole, nor of two not compressed alike
     const cut = [a, b].some((t, i) => (t === undefined ? !!sizes[i] : isCut(t, sizes[i])));
     const comparable = packingOf(was.d, side) === packingOf(now.d, side);
-    const unlike = a !== b || (cut && comparable && (sizes[0] ?? 0) !== (sizes[1] ?? 0));
-    if (unlike || cut) bodies.push({ side, unlike, was: a, now: b, sizes });
+    const unlike =
+      unsaid.length === 0 &&
+      (a !== b || (cut && comparable && (sizes[0] ?? 0) !== (sizes[1] ?? 0)));
+    if (unlike || cut || unsaid.length > 0)
+      bodies.push({ side, unsaid, unlike, was: a, now: b, sizes });
   }
   return { places, bodies };
 }
 
 /** A line of two bodies that are not both JSON. */
-function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
+function bodyLine({ side, unsaid, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
+  if (unsaid.length > 0)
+    return `${side} body: that of ${unsaid.join(' and ')} was not kept, so it is not compared`;
   const chars = (text: string | undefined) =>
     text === undefined ? 'none' : `${text.length} characters`;
   if (was !== now) return `${side} body: differs, ${chars(was)} → ${chars(now)}, not both JSON`;
@@ -187,8 +211,13 @@ function bodyLine({ side, unlike, was, now, sizes: [a = 0, b = 0] }: Bodies) {
     : `${side} body: the first ${kept} B were kept of what ${a} B compressed open to, the rest is not compared`;
 }
 
+/** The requests of whose headers a file says nothing. */
+const headless = (...both: Whole[]) =>
+  both.filter(({ d }) => d?.unsaid?.includes('headers')).map(({ e }) => e.id ?? 0);
+
 /** The headers of one side that differ by name in any case, each value as it may be shown, and which always do. */
 function headersDiffer(was: Whole, now: Whole, side: Side, clean: Clean, most: number) {
+  if (headless(was, now).length > 0) return [];
   const of = ({ d }: Whole) => {
     const headers = (side === 'request' ? d?.requestHeaders : d?.responseHeaders) ?? {};
     const raw = Object.values(headers);
@@ -233,14 +262,15 @@ export function diffLines(was: Whole, now: Whole, clean: Clean, bodies = true) {
   const headers = unlike.filter((h) => !h.always);
   const always = unlike.filter((h) => h.always).map((h) => h.at);
   const count = places.length + whole.filter((b) => b.unlike).length + headers.length;
+  const bare = lacking.length > 0 ? [] : headless(was, now);
   const none =
     lacking.length > 0
       ? 'address, status or query'
-      : !bodies
-        ? 'address, status, query or headers'
-        : whole.length > 0
-          ? 'what was kept'
-          : 'address, status, query, headers or bodies';
+      : whole.length > 0 || bare.length > 0
+        ? 'what was kept'
+        : bodies
+          ? 'address, status, query, headers or bodies'
+          : 'address, status, query or headers';
   const at = (x: Differs) => `${x.in === 'query' ? 'request.query' : x.in}${x.at}`;
   const types = (x: Differs) => {
     const both = typesOf(x);
@@ -259,6 +289,9 @@ export function diffLines(was: Whole, now: Whole, clean: Clean, bodies = true) {
       : !bodies
         ? ['the bodies are not compared, as this capture keeps none: start with bodies: true']
         : []),
+    ...(bare.length > 0
+      ? [`the headers of ${bare.join(' and ')} were not kept, so none is compared`]
+      : []),
     ...(was.e.kind || now.e.kind ? ["a socket's or a stream's messages are not compared"] : []),
     ...headers
       .slice(0, MAX_DIFFS)
