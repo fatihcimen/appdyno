@@ -48,16 +48,29 @@ const MAX_HAS = 3;
 export function requestOf(u: URL) {
   const path = u.pathname
     .split('/')
-    .map((part) => (safeDecode(part).includes(HIDDEN) ? '*' : part))
+    .map((part) => (wasHidden(part) ? '*' : part))
     .join('/');
   return `${u.host}${path}`;
 }
 
-const safeDecode = (part: string) => {
+/**
+ * The words of a rule that name that request: `requestOf`'s, or its host and a pattern of its path where that holds a
+ * `*` of its own, which a rule's first word would take for any run.
+ */
+export function wordsOf(u: URL): { request: string; regex?: string } {
+  if (!u.pathname.includes('*')) return { request: requestOf(u) };
+  const parts = u.pathname
+    .split('/')
+    .map((part) => (wasHidden(part) ? '.*' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  return { request: u.host, regex: parts.join('/') };
+}
+
+/** Whether a part of a path was hidden where the file was saved, as the address has it, percent-encoded. */
+const wasHidden = (part: string) => {
   try {
-    return decodeURIComponent(part);
+    return decodeURIComponent(part).includes(HIDDEN);
   } catch {
-    return part;
+    return part.includes(HIDDEN);
   }
 };
 
@@ -192,7 +205,8 @@ const lentOf = (all: Seen[], clean: (text: string) => string) =>
 /**
  * The answers of a HAR's requests a replay gives, in the order their rules go: one for each request it tells apart, by
  * its method, its address, the pairs of its query `queryKeys` keeps where several answers share the address, the
- * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
+ * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. One
+ * whose address has a port comes before one with none, and one with no hidden part before one with; and then a
  * request that names its operation comes before one that does not, one with more of its query before one with less,
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
  * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `astray` those
@@ -216,7 +230,8 @@ export function answersOf(
   const seen = new Map<string, Seen>();
   for (const [at, { startedDateTime, time, request, response }] of entries.entries()) {
     const r = {
-      method: request?.method ?? 'GET',
+      // a rule takes a method in any letters: two of them are one request
+      method: (request?.method ?? 'GET').toUpperCase(),
       url: request?.url ?? '',
       status: response?.status ?? 0,
     };
@@ -278,15 +293,27 @@ export function answersOf(
   // answer against all the others
   const shared = new Map<string, number>();
   const placed = all.map((s) => {
-    const place = `${s.method} ${requestOf(new URL(s.url))}`;
+    const u = new URL(s.url);
+    const place = `${s.method} ${requestOf(u)}`;
     shared.set(place, (shared.get(place) ?? 0) + 1);
-    return { s, place };
+    return {
+      s,
+      place,
+      port: Number(!!u.port),
+      hidden: u.pathname.split('/').filter(wasHidden).length,
+    };
   });
   const asked = (s: Seen) => (s.after ? 0 : (s.has?.length ?? 0));
   const answers = placed
-    .map(({ s, place }) => ({ s, query: (shared.get(place) ?? 0) > 1 ? s.query : undefined }))
+    .map(({ place, ...of }) => ({
+      ...of,
+      query: (shared.get(place) ?? 0) > 1 ? of.s.query : undefined,
+    }))
     .sort(
       (a, b) =>
+        // a rule with no port takes a host at any, and one with a hidden part any value of it
+        b.port - a.port ||
+        a.hidden - b.hidden ||
         Number(!!b.s.op) - Number(!!a.s.op) ||
         (b.query?.length ?? 0) - (a.query?.length ?? 0) ||
         asked(b.s) - asked(a.s),

@@ -14,7 +14,7 @@ import {
   answersOf,
   firstOf,
   inTurnSaid,
-  requestOf,
+  wordsOf,
   type Answered,
   type HarEntry,
 } from './network-har-keys.js';
@@ -92,7 +92,7 @@ function ruleOf(
     line: 0,
     flags: [],
     args: defined({
-      request: requestOf(new URL(r.url)),
+      ...wordsOf(new URL(r.url)),
       // GET too: a rule with no method takes every one, so a POST would get what a GET was answered
       method: r.method,
       query: r.query,

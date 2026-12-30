@@ -454,3 +454,51 @@ describe('rules from a HAR as a read lists its requests', () => {
     expect(notes).toEqual(['1 request has an address that cannot be read and has no rule']);
   });
 });
+
+describe('a rule of a HAR by the address its request had', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const at = (url: string, answer: string) => asked({ url }, answer);
+  const page = (path: string): Ask => ['GET', `https://api.test/${path}`];
+
+  it('takes a method whatever its letters, two of them for one request answered in turn', async () => {
+    const small = asked({ method: 'get' }, 'no', { status: 401 });
+    const { give } = await madeOf([small, asked({}, 'yes')], 'fail');
+    expect([give(['GET', PAY]), give(['GET', PAY])]).toEqual(['401 no', '200 yes']);
+  });
+
+  it("takes an IPv6 host, its port with it, and another host's request not", async () => {
+    const { give } = await madeOf([at('http://[::1]:8080/x', 'six'), at('http://[::2]/x', 'two')]);
+    expect(give(['GET', 'http://[::1]:8080/x'])).toBe('200 six');
+    expect(give(['GET', 'http://[::1]:8081/x'])).toBeUndefined();
+    expect(give(['GET', 'http://[::2]/x'])).toBe('200 two');
+  });
+
+  it('reads a star of its path as a star, and a hidden part beside it as any', async () => {
+    const hidden = encodeURIComponent('•••');
+    const { give } = await madeOf(
+      [at('https://api.test/a*', 'star'), at(`https://api.test/${hidden}/b*.c`, 'part')],
+      'fail',
+    );
+    expect(give(page('a*'))).toBe('200 star');
+    expect(give(page('ab'))).toBeUndefined();
+    expect(give(page('42/b*.c'))).toBe('200 part');
+    expect(give(page('42/bc.c'))).toBeUndefined();
+  });
+
+  it('comes before one with no port, and one of a whole path before one with a hidden part', async () => {
+    const hidden = encodeURIComponent('•••');
+    const { give } = await madeOf(
+      [
+        at('https://api.test/users/me', 'main'),
+        at('https://api.test:8443/users/me', 'admin'),
+        at(`https://api.test/carts/${hidden}`, 'any'),
+        at('https://api.test/carts/last', 'last'),
+      ],
+      'fail',
+    );
+    expect(give(['GET', 'https://api.test:8443/users/me'])).toBe('200 admin');
+    expect(give(page('users/me'))).toBe('200 main');
+    expect(give(page('carts/last'))).toBe('200 last');
+    expect(give(page('carts/42'))).toBe('200 any');
+  });
+});
