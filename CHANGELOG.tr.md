@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Ağ penceresinde **Aramayı Temizle** yalnızca yazılanı siliyor. Listenin daraltıldığı **Başarısız** ya da bir host gibi seçimleri de siliyordu.
 - ⌘F, Ağ penceresi öndeyken de aramaya gidiyor: cihazınkinde ve tek başına açılan bir HAR dosyasınınkinde. **Bul** orada soluktu ve yalnızca cihazın penceresinden çalışıyordu.
 - iOS simülatöründe ilk dokunuş uygulamaya ulaşıyor. Yavaş bir Mac'te iOS onu parmak ekrandayken iptal edebiliyor, `tap` da dokunduğunu söylüyordu: artık ondan önce, runner'ın her başlayışında bir kez, ekranın dışına zararsız bir dokunuş gidiyor ve yaklaşık 0,25 sn sürüyor.
 - `check`, iki adresten hangisi nasıl yazılmış olursa olsun isteği adresinden buluyor: uluslararası bir ana makine adı, bir harfin kendisi ya da baytları (`ö` ya da `%C3%B6`), ana makineden önce bir ad, sonunda bir nokta, hiç yol olmaması ya da `/`. `absent: true` ile, istek orada olduğu hâlde geçebiliyordu.

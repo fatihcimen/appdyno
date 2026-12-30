@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- **Clear Search** in the Network window takes away the words alone. It also took away what the list was narrowed to, as **Failed** or a host.
 - ⌘F goes to the search with the Network window in front, a device's or that of a HAR file opened alone. **Find** was dimmed there and worked from the device's window only.
 - The first tap on an iOS simulator reaches the app. On a slow Mac iOS could cancel it while the finger was down, and `tap` answered that it had tapped: a harmless touch outside the screen goes before it now, once for each start of the runner, in about 0.25 s.
 - A `check` finds a request by its address whichever way each of the two is written: an international host, a letter or its bytes (`ö` or `%C3%B6`), a name before the host, a dot after it, no path or `/`. With `absent: true` it could pass though the request was there.

@@ -252,6 +252,13 @@ void MVCheckNetworkFind(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [MVFindControl(pane, @"networkFailed") performClick:nil];
   MVPump(0.5);
   MVCheck(@"find: what failed in a file is known without asking, and counted of the whole", [keys(pane) isEqual:@"7 8"] && !asked(sent).count && [pane.note isEqual:MVFormat(@"%@ of %@ match", @[@"2", @"4"])], pane.note);
+  // words none of those has: Clear Search takes the words away, and what the list was narrowed to stays
+  filter.words = @"nowhere";
+  MVPump(0.5);
+  told(pane, @"nowhere", @[@{}], 0);
+  [clear performClick:nil];
+  MVPump(0.5);
+  MVCheck(@"find: Clear Search leaves the list narrowed to what failed, as it was", !filter.words.length && filter.failedOnly && [keys(pane) isEqual:@"7 8"], [NSString stringWithFormat:@"%@ | failed only %d", keys(pane), filter.failedOnly]);
   [MVFindControl(pane, @"networkFailed") performClick:nil];
   // a search under way as the file closes is its own, and the capture's list is not waiting for it
   filter.words = @"trace-09";

@@ -184,8 +184,10 @@ static NSString *partNamed(NSString *part) {
   return _none.room;
 }
 
+/// Clear Search takes the words away and leaves the scope a person set; Show All, where there are no words, takes that.
 - (void)unfilter:(id)sender {
-  [_filter clear];
+  if (_filter.words.length) _filter.words = @"";
+  else [_filter clear];
   [_filter focus];
 }
 
