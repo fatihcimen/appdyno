@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  answersOf,
-  bodyKeys,
-  onceOnly,
-  queryKeys,
-  requestOf,
-  type HarEntry,
-} from '../src/network-har-keys.js';
+import { answersOf, requestOf, type HarEntry } from '../src/network-har-keys.js';
+import { bodyKeys, onceOnly, queryKeys } from '../src/network-har-tells.js';
 import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
 const plain = (t: string) => t;

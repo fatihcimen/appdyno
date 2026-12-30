@@ -2,7 +2,7 @@ import { isText, type NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { namedHidden } from '../src/hidden-values.js';
 import { diffLines } from '../src/network-diff.js';
-import { bodyKeys, queryKeys } from '../src/network-har-keys.js';
+import { bodyKeys, queryKeys } from '../src/network-har-tells.js';
 import { cleanHeaders, detailOf, harOf } from '../src/network-har.js';
 import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 
