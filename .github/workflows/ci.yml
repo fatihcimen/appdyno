@@ -87,6 +87,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: pnpm install --frozen-lockfile
+      # compiles the viewer and its test build, which the tests after it find built. Beside those, on three cores, each
+      # took up to 5 minutes, the most a test waits for one, and a run failed of it
+      - run: pnpm vitest run packages/core/test/viewer-adb.test.ts
       # lint and types are linux-unit's, on both Nodes. Here the tests, but the viewer's self test, which has a runner of
       # its own, below
       - run: pnpm test --exclude packages/core/test/viewer-self-test.test.ts

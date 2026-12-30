@@ -323,7 +323,11 @@ describe("what GitHub's jobs and this Mac's step hold between them", () => {
     for (const s of HOSTED_STEPS.filter((x) => x !== 'unit'))
       expect(text('linux-unit')).toContain(`      - run: pnpm ${s}\n`);
     const self = 'packages/core/test/viewer-self-test.test.ts';
-    expect(text('check')).toContain(`      - run: pnpm test --exclude ${self}\n`);
+    const all = `      - run: pnpm test --exclude ${self}\n`;
+    expect(text('check')).toContain(all);
+    // the viewer and its test build, compiled with no other test beside them
+    const compiles = '      - run: pnpm vitest run packages/core/test/viewer-adb.test.ts\n';
+    expect(text('check').split(compiles)[1]).toContain(all);
     expect(text('viewer-self-test')).toContain(`      - run: pnpm vitest run ${self}\n`);
     expect(text('linux-unit')).toContain('      - run: pnpm test\n');
   });
