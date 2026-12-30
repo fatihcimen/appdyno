@@ -38,6 +38,11 @@ exit 0`,
   node: `[ -n "$FAKE_DOCTOR_CUT" ] && kill -TERM $$
 echo "warn simulator $4 direct input: $FAKE_INPUT"
 echo "warn simulator $4 direct read: no-foreground; the runner does this instead"`,
+  // the Mac's load over a minute, one of $FAKE_LOADS at each look and the last from there on, and its cores
+  sysctl: `n=$(grep -c '^sysctl ' "$FAKE/log")
+echo "{ $(echo "\${FAKE_LOADS:-2.10}" | tr ' ' '\n' | head -n "$n" | tail -n 1) 9.00 9.00 }"
+echo 3`,
+  sleep: '',
   // the suites, or the library's example in the project the script made for it
   pnpm: `echo "helpers: direct=$APPDYNO_SIM_DIRECT why=$APPDYNO_SIM_NO_DIRECT" >>"$FAKE/log"
 report=report.json
@@ -199,6 +204,23 @@ describe('the simulator smoke', () => {
     expect(titles).toHaveLength(CASES.reduce((a, b) => a + b));
     const sources = SUITES.map((file) => readFileSync(join(root, file), 'utf8'));
     expect(titles.filter((title) => !sources.some((text) => text.includes(title)))).toEqual([]);
+  });
+
+  it('waits for the first start of its simulator to be over where that loads the Mac, before it asks or runs a thing', () => {
+    const r = run({ env: { FAKE_LOADS: '448.21 90.40 90.00' } });
+    expect(r.status).toBe(0);
+    const at = r.log.flatMap((line, i) => (line === 'sleep 5' ? [i] : []));
+    expect(at).toHaveLength(2);
+    expect(r.log.findIndex((l) => l.startsWith('xcrun simctl install'))).toBeLessThan(at[0] ?? 0);
+    expect(r.log.findIndex((l) => l.startsWith('node '))).toBeGreaterThan(at[1] ?? Infinity);
+    expect(r.summary).toMatch(/, install \d+ s, settle \d+ s, suites \d+ s/);
+  });
+
+  it('waits 5 minutes at most, and not at all on a Mac that is not loaded', () => {
+    const loaded = run({ env: { FAKE_LOADS: '448.21' } });
+    expect(loaded.status).toBe(0);
+    expect(loaded.log.filter((line) => line === 'sleep 5')).toHaveLength(60);
+    expect(run().log).not.toContain('sleep 5');
   });
 
   it('asks once whether the helpers answer, and leaves the suites to them where they do', () => {

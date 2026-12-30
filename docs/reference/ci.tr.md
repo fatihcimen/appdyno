@@ -156,7 +156,7 @@ Tarama, viewer'ı ya da hub'ı başlatan her suite'ten önce, `device-suites.mjs
 
 `ci.yml`'in `sim-smoke` job'ı `node scripts/sim-smoke.mjs` komutunu GitHub'ın barındırdığı macOS runner'ında, imajının seçtiği Xcode ile çalıştırır: bir pull request'te, `main`'e ya da bir `ci-trial/**` dalına yapılan push'ta, Actions sekmesinden elle ve bir sürümün kapısında.
 
-Script kendi simulator'ını oluşturur, o Xcode'un SDK'sının iOS runtime'ında adı yalın olan en yeni iPhone'u, penceresiz başlatır, runner'ı ve fixture'ı derler, durumlarını çalıştırır ve ne olursa olsun simulator'ı siler.
+Script kendi simulator'ını oluşturur, o Xcode'un SDK'sının iOS runtime'ında adı yalın olan en yeni iPhone'u, penceresiz başlatır, runner'ı ve fixture'ı derler, durumlarını çalıştırır ve ne olursa olsun simulator'ı siler. Durumlardan önce yükün çekirdek başına 30'un altına inmesini en çok 5 dakika bekler: yeni bir simulator'ın ilk açılışı GitHub'ın Mac'ini bunun çok üstünde tutar.
 
 Durumlar 20 tanedir, script'te adlarıyla yazılıdır ve dört suite'ten gelir: `ios.test.ts` içinden okumalar, dokunuşlar, yazma, bir uyarı ve durmadan hareket eden bir ekranda durulma, `keys.test.ts` içinden ok tuşları, kısayollar ve odağı bırakan bir alana yeniden yazılan metin, `views.simulator.test.ts` içinden SwiftUI, UIKit, bir web görünümü ve gizli bir alan, `flows-ci.test.ts` içinden de derlenmiş komut satırıyla yeniden oynatılan flow'lar.
 

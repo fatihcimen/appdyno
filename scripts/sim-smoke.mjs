@@ -166,6 +166,25 @@ function noHelpers(udid) {
   return `no direct ${String(which)} on this host (${String(why).slice(0, 160)})`;
 }
 
+/** The load over a minute, for each core, a Mac may have as the cases begin, and how often it is looked at, 5 s apart. */
+const CALM = 30;
+const LOOKS = 60;
+
+/**
+ * Waits till the first start of the simulator just made is over, where that loads the Mac: on GitHub's, of 3 cores and
+ * 7 GB, iOS worked on after it had booted, with the load at 155 to 448 as the cases began, and twice the simulated
+ * system then stood still for 33 and 96 s in the middle of a case. Three runs that waited began at 50 to 115, and
+ * their cases took a quarter less time.
+ */
+function settled() {
+  for (let look = 0; ; look++) {
+    const [loads = '', cores = ''] = said('sysctl', '-n', 'vm.loadavg', 'hw.ncpu').split('\n');
+    const load = Number(/[\d.]+/.exec(loads)?.[0]);
+    if (look === LOOKS || !(load > CALM * Number(cores))) return load;
+    said('sleep', '5');
+  }
+}
+
 /**
  * The example copied into a project of its own, as one that installed appdyno and vitest has them: appdyno is this
  * repository's build, laid out as npm installs the package, and vitest the repository's own.
@@ -235,6 +254,12 @@ function main() {
     ]) ||
     // a suite that drives the fixture and installs none need not come after one that does
     step('install', 'xcrun', ['simctl', 'install', udid, FIXTURE_APP]);
+  if (ready === 0) {
+    const from = Date.now();
+    const load = settled();
+    seconds.settle = Math.round((Date.now() - from) / 1000);
+    console.log(`ok   settle (${String(seconds.settle)}s), load ${String(load)}`);
+  }
   // a helper that does not answer is not asked again by each case, which would wait for it and then prove nothing of it
   const why = ready === 0 ? noHelpers(udid) : undefined;
   const helpers = why ? { APPDYNO_SIM_DIRECT: 'off', APPDYNO_SIM_NO_DIRECT: why } : {};

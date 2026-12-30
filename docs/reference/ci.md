@@ -156,7 +156,7 @@ Before each suite that starts the viewer or the hub, as `device-suites.mjs windo
 
 The `sim-smoke` job of `ci.yml` runs `node scripts/sim-smoke.mjs` on GitHub's hosted macOS runner, with the Xcode its image selects: on a pull request, on a push to `main` or to a `ci-trial/**` branch, by hand from the Actions tab, and in a release's gate.
 
-The script makes a simulator of its own, the newest iPhone with a plain name on the iOS runtime of that Xcode's SDK, boots it with no window, builds the runner and the fixture, runs its cases and deletes the simulator, whatever happened.
+The script makes a simulator of its own, the newest iPhone with a plain name on the iOS runtime of that Xcode's SDK, boots it with no window, builds the runner and the fixture, runs its cases and deletes the simulator, whatever happened. Before the cases it waits, 5 minutes at most, for a load under 30 a core: a new simulator's first start holds GitHub's Mac far over that.
 
 The cases are 20, named in the script, from four suites: of `ios.test.ts` the reads, taps, typing, an alert and a settle on a screen that keeps moving, of `keys.test.ts` the arrows, the shortcuts and text typed again into a field that let go of the focus, of `views.simulator.test.ts` SwiftUI, UIKit, a web view and a secure field, and of `flows-ci.test.ts` flows replayed by the built command line.
 
