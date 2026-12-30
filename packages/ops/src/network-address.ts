@@ -11,6 +11,8 @@ const OWN_PORT: Record<string, string> = {
 const TUNNEL = '443';
 
 const PAST_ASCII = /[^\x21-\x7e]/;
+/** What an address may have written in two ways. */
+const BY_BYTES = /%|[^\x21-\x7e]/;
 
 /**
  * An address, or words that may be the start of one, by its parts. `whole`: its host does not go on past what is given
@@ -22,16 +24,18 @@ type Address = {
   name: string;
   port: string | undefined;
   whole: boolean;
-  /** From its path on, spelled one way; a whole address that has none is one of `/`. */
-  rest: string;
+  /** From its path on, as `spelled` has it once asked: a list looks at the hosts of thousands, and at few of their paths. */
+  rest: () => string;
 };
 
 /** A part of an address in one spelling: what may stand as itself or by its bytes by those, in capitals. */
 const spelled = (text: string) =>
-  text
-    .replace(/%[0-9a-f]{2}/gi, (byte) => byte.toUpperCase())
-    // half of a pair of code units alone has no bytes to spell it by
-    .replace(/[^\x21-\x7e]+/g, (some) => encodeURIComponent(some.replace(/\p{Cs}/gu, '\ufffd')));
+  BY_BYTES.test(text)
+    ? text
+        .replace(/%[0-9a-f]{2}/gi, (byte) => byte.toUpperCase())
+        // half of a pair of code units alone has no bytes to spell it by
+        .replace(/[^\x21-\x7e]+/g, (some) => encodeURIComponent(some.replace(/\p{Cs}/gu, '\ufffd')))
+    : text;
 
 /** `all`: the text is an address, and no words that may be the start of one. */
 function addressOf(text: string, all = false): Address {
@@ -49,7 +53,7 @@ function addressOf(text: string, all = false): Address {
     name: (whole && PAST_ASCII.test(small) && domainToASCII(small)) || small,
     port,
     whole,
-    rest: spelled(path ? `/${rest}` : rest),
+    rest: () => spelled(path ? `/${rest}` : rest),
   };
 }
 
@@ -63,12 +67,26 @@ function named(name: string, asked: Address) {
 /** Whether a host's port is the one words name, or may go on to be; words that name none mean the scheme's own. */
 function atPort(port: string, own: string | undefined, asked: Address) {
   if (asked.port === undefined) return !asked.whole || port === (OWN_PORT[asked.scheme] ?? own);
-  return asked.rest === '' ? port.startsWith(asked.port) : port === asked.port;
+  return asked.rest() === '' ? port.startsWith(asked.port) : port === asked.port;
 }
 
 /** Words that begin with the name of a host: one of several labels, or one with its port. */
 const NAMES_HOST =
   /^(?:[^\s/?#@]*@)?(?:[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\.?(?::\d*)?|(?:[\p{L}\p{N}-]+|\[[\da-f:.]+\]):\d*)(?:[/?#]|$)/iu;
+
+/** Words as they are looked for: read once, as a list of thousands is asked for the same ones. */
+const askedFor = (contains: string) => {
+  if (asked?.contains !== contains)
+    asked = {
+      contains,
+      at: addressOf(contains),
+      host: /^[a-z][a-z0-9+.-]*:\/\//i.test(contains) || NAMES_HOST.test(contains),
+      spelled: BY_BYTES.test(contains) ? spelled(contains) : undefined,
+    };
+  return asked;
+};
+let asked:
+  { contains: string; at: Address; host: boolean; spelled: string | undefined } | undefined;
 
 /**
  * Whether a request's address has `contains`: as it is written, or as the same address written otherwise, as with its
@@ -78,22 +96,19 @@ const NAMES_HOST =
 export function hasAddress(written: string, contains: string, tunnel = false) {
   const url = tunnel ? written.replace(/(?<![:/])[/?#].*$/s, '') : written;
   if (url.includes(contains)) return true;
-  const asked = addressOf(contains);
-  if (asked.scheme || NAMES_HOST.test(contains)) {
+  const { at: of, host, spelled: words } = askedFor(contains);
+  if (host) {
     const { scheme, user, name, port, rest } = addressOf(url, true);
     const own = OWN_PORT[scheme];
     const same =
-      (!asked.scheme || asked.scheme === scheme) &&
-      (asked.user === undefined || asked.user === user) &&
-      named(name, asked) &&
-      atPort(port ?? own ?? '', own, asked) &&
-      (tunnel ? asked.rest === '' : rest.startsWith(asked.rest));
+      (!of.scheme || of.scheme === scheme) &&
+      (of.user === undefined || of.user === user) &&
+      named(name, of) &&
+      atPort(port ?? own ?? '', own, of) &&
+      (tunnel ? of.rest() === '' : rest().startsWith(of.rest()));
     if (same) return true;
   }
-  return (
-    (PAST_ASCII.test(contains) || contains.includes('%')) &&
-    spelled(url).includes(spelled(contains))
-  );
+  return words !== undefined && spelled(url).includes(words);
 }
 
 /** Whether two addresses are one written in two ways. */
@@ -106,7 +121,7 @@ export function sameAddress(a: string, b: string) {
     x.user === y.user &&
     x.name === y.name &&
     port(x) === port(y) &&
-    x.rest === y.rest
+    x.rest() === y.rest()
   );
 }
 
