@@ -141,6 +141,24 @@ export function firstOf(said: string[]) {
   return [...said.slice(0, MAX_NAMED), ...(more > 0 ? [`${more} more`] : [])].join('; ');
 }
 
+/** What a body no value of its own tells apart is asked by: what it does hold, where it holds what may be asked. */
+const ownOf = ({ keys }: Seen) => (keys.length > 0 ? keys.slice(0, MAX_HAS) : undefined);
+
+/**
+ * Bodies that nothing tells from the others, all answered alike, each asked by what it holds. One that holds all that
+ * another is asked by is that one's too, as its rule takes both: how often either was asked is then not held to.
+ */
+function eachByItsOwn(untold: Seen[], holds: (s: Seen, key: string) => boolean) {
+  const each: Seen[] = [];
+  for (const s of untold.toSorted((a, b) => a.keys.length - b.keys.length)) {
+    const own = ownOf(s);
+    const by = each.find((o) => (o.own ?? []).every((key) => holds(s, key)));
+    if (by) by.gone.push(...s.gone, s);
+    else each.push({ ...s, has: own, own, after: 'rest', gone: [...s.gone] });
+  }
+  return each;
+}
+
 /**
  * Within the answers to one request, its address, query and operation alike, what tells each from the others: values
  * of its own body, as `has=` reads a body, each the one that the most of the others still alike do not hold, the
@@ -150,8 +168,9 @@ export function firstOf(said: string[]) {
  * last, as a request for a new id is answered as that address last was.
  *
  * With `exact`, where a request no rule takes fails, a body that was never recorded is such a request: each is asked by
- * what tells it, and the one that nothing tells apart by what it does hold, after the others. Bodies that made no
- * difference to the answer are asked by none, as one alone at its address is.
+ * what tells it, and the one that nothing tells apart by what it does hold, after the others, as is each of several
+ * such that were answered alike. Bodies that made no difference to the answer are asked by none, as one alone at its
+ * address is.
  */
 function toldApart(same: Seen[], exact: boolean): Seen[] {
   if (same.length === 1) return same;
@@ -161,16 +180,16 @@ function toldApart(same: Seen[], exact: boolean): Seen[] {
     ...others.filter((s) => s !== one).flatMap((s) => [...s.gone, s]),
   ];
   const newest = latest(same);
-  if (exact && same.every((s) => alike(s, newest)))
-    return [{ ...newest, gone: goneTo(newest, same) }];
+  const alwaysAs = (one: Seen) => (s: Seen) => [...s.gone, s].every((a) => alike(a, one));
+  if (exact && same.every(alwaysAs(newest))) return [{ ...newest, gone: goneTo(newest, same) }];
   // each body is read once, and each key made a match once, however many of the others it is held to
-  const read = new Map(same.map((o) => [o, jsonOf(o.sent)]));
+  const read = new Map(same.map((o) => [o.sent, jsonOf(o.sent)]));
   const told = same.map((s) => {
     const asked = s.keys.map(bodyMatch);
     let alike = same.filter((o) => o !== s);
     const has: string[] = [];
     while (alike.length > 0 && has.length < MAX_HAS) {
-      const left = asked.map((m) => alike.filter((o) => bodyHolds(o.sent, read.get(o), m)));
+      const left = asked.map((m) => alike.filter((o) => bodyHolds(o.sent, read.get(o.sent), m)));
       const best = left.reduce((b, rest, i) => (rest.length < (left[b]?.length ?? 0) ? i : b), 0);
       const key = s.keys[best];
       if (key === undefined || left[best]?.length === alike.length) break;
@@ -182,7 +201,11 @@ function toldApart(same: Seen[], exact: boolean): Seen[] {
   const untold = told.filter((s) => s.has === undefined);
   if (exact && untold.length === 0) return told;
   const rest = latest(untold.length > 0 ? untold : told);
-  const own = rest.has ?? (rest.keys.length > 0 ? rest.keys.slice(0, MAX_HAS) : undefined);
+  if (exact && untold.every(alwaysAs(rest))) {
+    const holds = (s: Seen, key: string) => bodyHolds(s.sent, read.get(s.sent), bodyMatch(key));
+    return [...told.filter((s) => s.has !== undefined), ...eachByItsOwn(untold, holds)];
+  }
+  const own = rest.has ?? ownOf(rest);
   return [
     ...told.filter((s) => s !== rest && s.has !== undefined),
     {

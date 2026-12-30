@@ -631,4 +631,25 @@ describe('a rule of a HAR by the body its request had', () => {
         /^no rule can tell these apart, .*: POST api/,
       );
   });
+
+  it('gives each of several bodies answered alike its answer, though others hold their values', async () => {
+    const both = '{"q":"tea","page":1}';
+    const alike = ['{"page":1}', '{"q":"tea"}', '{"page":1,"q":"tea"}'].map((b) => post(b, 'one'));
+    const { give } = await madeOf([post('{"q":"tea","page":1,"id":7}', 'both'), ...alike], 'fail');
+    expect(give(pay('{"page":1}'))).toBe('200 one');
+    expect(give(pay('{"q":"tea"}'))).toBe('200 one');
+    expect(give(pay(both))).toBe('200 one');
+    expect(give(pay('{"q":"tea","page":1,"id":7}'))).toBe('200 both');
+    expect(give(pay('{"q":"milk"}'))).toBeUndefined();
+  });
+
+  it('gives one answered otherwise before its turns, where the others were answered as it was last', async () => {
+    const [tea, one] = ['{"q":"tea"}', '{"q":"tea","id":1}'];
+    const { give } = await madeOf([post(tea, 'no'), post(one, 'yes'), post(tea, 'yes')], 'fail');
+    expect([give(pay(tea)), give(pay(one)), give(pay(tea))]).toEqual([
+      '200 no',
+      '200 yes',
+      '200 yes',
+    ]);
+  });
 });
