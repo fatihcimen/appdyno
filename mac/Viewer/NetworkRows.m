@@ -2,7 +2,7 @@
 // it took; and one still under way as that. A colour says one thing: red that it failed, amber that it waits or was
 // slowed, purple that a rule did it, and blue a method that writes. What its status does not say a mark does, by a
 // shape of its own: a slash is one that never arrived, a diamond a rule's doing. A plain 404 or 500 has none, as its
-// status stands in a chip. And the kind of what came back, in the short name its column gives it.
+// status stands in a chip, and a status whose answer then broke off has a cross in its own. And the kind of what came back, in the short name its column gives it.
 #import "Network.h"
 #import "Place.h"
 #import "Window.h"
@@ -120,6 +120,19 @@ BOOL MVNetworkByRule(NSDictionary *e) {
   return !MVNetworkPaused(e) && [@[@"mocked", @"failed", @"unmatched", @"delayed", @"changed", @"sent"] containsObject:e[@"how"] ?: @""];
 }
 
+/// Whether the app itself let go of a request: by the transport's number, or in the words the proxy has for it.
+static BOOL letGo(NSDictionary *e) {
+  if ([e[@"code"] isKindOfClass:NSNumber.class] && [e[@"code"] integerValue] == NSURLErrorCancelled) return YES;
+  NSString *error = [e[@"error"] description].lowercaseString;
+  return [error hasPrefix:@"cancelled"] || [error hasPrefix:@"the app closed the connection before the end"];
+}
+
+BOOL MVNetworkBroke(NSDictionary *e) {
+  // a connection of a proxy's names no request, and has no status of one
+  if ([e[@"status"] integerValue] <= 0 || [e[@"inFlight"] boolValue] || MVNetworkPaused(e) || [e[@"method"] isEqual:@"CONNECT"]) return NO;
+  return [e[@"how"] isEqual:@"failed"] || (MVNetworkEndOf(e) == MVNetworkEndCut && !letGo(e));
+}
+
 NSColor *MVNetworkStatusHue(NSDictionary *e) {
   if (MVNetworkPaused(e)) return MVOrange();
   if ([e[@"inFlight"] boolValue]) return nil;
@@ -128,7 +141,7 @@ NSColor *MVNetworkStatusHue(NSDictionary *e) {
   // a rule gave it: the figure is the rule's, and says nothing of the server
   if ([@[@"mocked", @"failed", @"unmatched"] containsObject:how]) return MVAgent();
   NSInteger status = [e[@"status"] integerValue];
-  return status >= 400 || (status <= 0 && [e[@"error"] length]) ? MVMarkRed() : nil;
+  return status >= 400 || MVNetworkBroke(e) || (status <= 0 && [e[@"error"] length]) ? MVMarkRed() : nil;
 }
 
 NSColor *MVNetworkMethodInk(NSString *_Nullable method) {
@@ -242,6 +255,7 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   // a reason is said with the figures below
   if (row.aside && !row.bad) [says addObject:[row.aside stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
   if (row.bad) [says addObject:MVWord(@"failed")];
+  if (MVNetworkBroke(e)) [says addObject:MVWord(@"cut off")];
   if (row.detail.length) [says addObject:[row.detail stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
   row.says = [says componentsJoinedByString:@", "];
   return row;

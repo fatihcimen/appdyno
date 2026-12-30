@@ -37,9 +37,91 @@ static void checkHosts(void) {
   MVCheck(@"rows: a request's host, with the port its address names, is read as its row is made", [said isEqual:@"a.test:8443|b.test|"], said);
 }
 
+/// One request of each way an answer that began can end, and what its status then says: a cross after the figure where the
+/// connection broke, and none where all of it came, where the app itself let go, or where a rule gave it whole.
+static void checkBroken(MVNetworkPane *pane) {
+  NSDictionary * (^ended)(NSInteger, NSInteger, NSDictionary *) = ^(NSInteger at, NSInteger status, NSDictionary *more) {
+    NSMutableDictionary *all = [MVNetworkRequest(at, @"GET", [NSString stringWithFormat:@"https://a.test/%ld", (long)at], status, 30012) mutableCopy];
+    [all addEntriesFromDictionary:more];
+    return all;
+  };
+  NSString *lost = @"The network connection was lost.";
+  NSArray<NSArray *> *ways = @[
+    @[ended(1, 200, @{}), @"200 plain"],
+    @[ended(2, 200, @{@"error": lost,
+                      @"code": @-1005}),
+      @"200, cut off red x"],
+    @[ended(3, 503, @{@"error": lost,
+                      @"code": @-1005}),
+      @"503, cut off red x"],
+    // a rule changed or slowed it, and its connection broke all the same
+    @[ended(4, 200, @{@"how": @"changed",
+                      @"error": lost,
+                      @"code": @-1005}),
+      @"200, cut off red x"],
+    // a rule cut it half way; one failed before an answer has no status; and one a rule answered came whole
+    @[ended(5, 200, @{@"how": @"failed",
+                      @"error": lost,
+                      @"code": @-1005}),
+      @"200, cut off purple x"],
+    @[ended(6, 0, @{@"how": @"failed", @"error": lost}), @"Failed purple"],
+    @[ended(7, 200, @{@"how": @"mocked"}), @"200 purple"],
+    @[ended(8, 0, @{@"error": lost,
+                    @"code": @-1005}),
+      @"Failed red"],
+    // the app let go of it: by the transport's number, or as the proxy tells it
+    @[ended(9, 200, @{@"error": @"cancelled",
+                      @"code": @-999}),
+      @"200 plain"],
+    @[ended(10, 200, @{@"error": @"the app closed the connection before the end"}), @"200 plain"],
+    // a socket and a stream that ended as they should, a socket that did not, and a request whose status came first
+    @[ended(11, 101, @{@"kind": @"ws"}), @"101 plain"],
+    @[ended(12, 200, @{@"kind": @"sse"}), @"200 plain"],
+    @[ended(13, 101, @{@"kind": @"ws", @"error": @"closed with 1011"}), @"101, cut off red x"],
+    @[ended(14, 200, @{@"inFlight": @YES}), @"200 plain"],
+  ];
+  NSMutableArray<NSDictionary *> *requests = [NSMutableArray array];
+  for (NSArray *way in ways) [requests addObject:way[0]];
+  [pane show:MVNetworkProbing(requests)];
+  [pane.home layoutIfNeeded];
+  NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
+  MVNetworkCell * (^status)(NSUInteger) = ^(NSUInteger at) {
+    return (MVNetworkCell *)[table viewAtColumn:[table columnWithIdentifier:@"status"] row:(NSInteger)at makeIfNecessary:YES];
+  };
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  [ways enumerateObjectsUsingBlock:^(NSArray *way, NSUInteger at, __unused BOOL *stop) {
+    MVNetworkCell *cell = status(at);
+    NSString *ink = !cell.chip ? @"plain" : [hue(cell.ink) isEqual:hue(MVMarkRed())] ? @"red"
+                                        : [hue(cell.ink) isEqual:hue(MVAgent())]     ? @"purple"
+                                                                                     : hue(cell.ink);
+    NSString *said = [NSString stringWithFormat:@"%@ %@%@", cell.accessibilityValue, ink, cell.broken ? @" x" : @""];
+    if (![said isEqual:way[1]]) [wrong addObject:[NSString stringWithFormat:@"%lu %@", (unsigned long)at + 1, said]];
+  }];
+  MVCheck(@"rows: a status whose answer then broke off has a chip and a cross after it, heard as cut off, a rule's doing too; one that came whole, that the app let go of or that ended as a stream does has none", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  MVRow *broke = pane.rows[1], *changed = pane.rows[3], *cut = pane.rows[4], *left = pane.rows[8];
+  MVCheck(@"rows: a screen reader hears of the whole row that it was cut off, before its figures", [broke.says isEqual:@"GET /2, failed, cut off, 200, 30.0 s, Failed: The network connection was lost."] && [changed.says hasPrefix:@"GET /4, Connection lost, cut off, 200, "] && [cut.says isEqual:@"GET /5, cut off, 200, Failed by a rule"] && ![left.says containsString:@"cut off"] && ![pane.rows[0].says containsString:@"cut off"], [@[broke.says, changed.says, cut.says, left.says] componentsJoinedByString:@" | "]);
+  // the least its column may be, in either language, holds the figure and its cross
+  NSTableColumn *column = [table tableColumnWithIdentifier:@"status"];
+  double was = column.width;
+  NSMutableArray<NSString *> *tight = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    [pane show:MVNetworkProbing(requests)];
+    column.width = column.minWidth;
+    [pane.home layoutIfNeeded];
+    MVNetworkCell *cell = status(1);
+    if (cell.cut || cell.needs <= status(0).needs) [tight addObject:[NSString stringWithFormat:@"%@ needs %.0f, plain %.0f, of %.0f", turkish, cell.needs, status(0).needs, NSWidth(cell.bounds)]];
+    if (turkish.boolValue && ![cell.accessibilityValue isEqual:@"200, yarıda kesildi"]) [tight addObject:cell.accessibilityValue];
+  }
+  MVTestTurkish(NO);
+  column.width = was;
+  MVCheck(@"rows: the cross has its own room beside the figure in the narrowest column a status may have, in English and Turkish", !tight.count, [tight componentsJoinedByString:@" | "]);
+}
+
 void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   checkHosts();
   checkHidden();
+  checkBroken(pane);
   MVNetworkTable *list = [pane valueForKey:@"_list"];
   NSArray<NSDictionary *> *all = @[
     MVNetworkRequest(1, @"GET", @"https://api.test:8443/v1/items", 200, 23),

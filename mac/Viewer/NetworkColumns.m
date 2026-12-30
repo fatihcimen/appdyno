@@ -378,6 +378,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
                                                                       : MVQuietColor();
   [cell showWords:text ink:ink font:status ? statusFont(hue != nil) : cellFont(key) mark:mark && MVNetworkMarked(row) ? MVSymbol(row.symbol, row.tint ?: MVQuietColor(), 11 * MVPaneTextScale(), NSFontWeightSemibold) : nil];
   cell.chip = hue && text.length;
+  cell.broken = status && MVNetworkBroke(e);
   cell.theirs = theirs;
   if (path) {
     cell.aside = row.aside;

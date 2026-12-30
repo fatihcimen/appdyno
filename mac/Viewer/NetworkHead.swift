@@ -33,7 +33,9 @@ struct Ended {
     let isFlying = (entry["inFlight"] as? NSNumber)?.boolValue ?? false, isPaused = MVNetworkPaused(entry)
     let status = (entry["status"] as? NSNumber)?.intValue ?? 0, error = entry["error"] as? String ?? ""
     let done = isFlying || isPaused ? "" : MVNetworkFigures(["how": how, "to": entry["to"] ?? ""])
-    mark = row.symbol
+    let isBroken = MVNetworkBroke(entry)
+    // a connection that broke says so by its mark, whatever a rule did before: that is told beside it
+    mark = isBroken && how != "failed" ? "wifi.slash" : row.symbol
     name = row.title
     host = row.method == nil ? "" : row.host ?? ""
     hue = MVNetworkStatusHue(entry)
@@ -41,15 +43,15 @@ struct Ended {
     if isFlying || isPaused {
       words = MVNetworkFigures(entry)
     } else if let code = row.code {
-      words = "\(code) \(Self.meaning(status))"
+      words = "\(code) \(Self.meaning(status))" + (isBroken ? " · " + MVWord("Cut off") : "")
       if !done.isEmpty { facts.append((done, how == "lost" ? MVOrange() : row.tint)) }
     } else {
       words = done.isEmpty ? MVWord(error.isEmpty ? "No answer" : "Failed") : done
     }
     let short = isPaused ? nil : MVNetworkAside(["how": how, "error": error, "code": entry["code"] ?? 0])
     if let short, short != error { facts.append((short, MVMarkRed())) }
-    let isBroken = (entry["graphqlErrors"] as? NSNumber)?.boolValue ?? false
-    if isBroken { facts.append((MVWord("GraphQL errors"), MVMarkRed())) }
+    let isRefused = (entry["graphqlErrors"] as? NSNumber)?.boolValue ?? false
+    if isRefused { facts.append((MVWord("GraphQL errors"), MVMarkRed())) }
     let took = (entry["ms"] as? NSNumber)?.doubleValue ?? 0, bytes = (entry["bytes"] as? NSNumber)?.doubleValue ?? 0
     if took > 0, !isFlying { facts.append((MVNetworkTook(took), nil)) }
     if bytes > 0 { facts.append((MVNetworkSize(bytes), nil)) }

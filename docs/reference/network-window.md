@@ -45,7 +45,7 @@ The list holds the latest 200 requests, and the counts and the search cover all 
 
 The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
 
-Colours: red failed, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none.
+Colours: red failed, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none. A cross after the status says that the answer began and was then cut off: a `200` with one is no good answer.
 
 ## Read a request
 

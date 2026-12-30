@@ -48,7 +48,19 @@ static void checkEnds(void) {
     @[asked(2, @"POST", @{@"status": @404}), @"*404 Not Found | 212 ms · 1.4 KB · @"],
     @[asked(3, @"GET", @{@"error": lost,
                          @"code": @-1005}),
-      @"200 OK | Connection lost · 212 ms · 1.4 KB · @ | The network connection was lost."],
+      @"*200 OK · Cut off | Connection lost · 212 ms · 1.4 KB · @ | The network connection was lost."],
+    // by a rule's doing, beside a rule's, by the app's own, and a socket that closed as it should
+    @[asked(10, @"GET", @{@"error": lost, @"how": @"failed"}), @"*200 OK · Cut off | Failed by a rule · 212 ms · 1.4 KB · @ | The network connection was lost."],
+    @[asked(11, @"GET", @{@"error": lost,
+                          @"code": @-1005,
+                          @"how": @"changed"}),
+      @"*200 OK · Cut off | Changed by a rule · Connection lost · 212 ms · 1.4 KB · @ | The network connection was lost."],
+    @[asked(12, @"GET", @{@"error": @"cancelled",
+                          @"code": @-999}),
+      @"200 OK | Cancelled · 212 ms · 1.4 KB · @ | cancelled"],
+    @[asked(13, @"GET", @{@"status": @101,
+                          @"kind": @"ws"}),
+      @"101 Switching Protocols | 212 ms · 1.4 KB · @"],
     @[asked(4, @"GET", @{@"status": @0,
                          @"bytes": @0,
                          @"error": @"socket hang up"}),
@@ -73,7 +85,7 @@ static void checkEnds(void) {
     NSString *said = saidOf(head, one[0]);
     if (![said isEqual:[one[1] stringByReplacingOccurrencesOfString:@"@" withString:when]]) [wrong addObject:said];
   }
-  MVCheck(@"head: a failure, a pause and a mock stand in a chip, what went well plain, each with its words, how long it took, how large it was and when, and why it failed whole", !wrong.count, [wrong componentsJoinedByString:@" / "]);
+  MVCheck(@"head: a failure, a pause and a mock stand in a chip, a good status that then broke too and says so, what went well plain, each with its words, how long it took, how large it was and when, and why it failed whole", !wrong.count, [wrong componentsJoinedByString:@" / "]);
 }
 
 /// What a card is called by: its method and its path, the loudest words on it, on two lines at most and cut in the

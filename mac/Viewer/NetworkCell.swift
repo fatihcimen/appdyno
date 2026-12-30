@@ -9,6 +9,9 @@ private let queryLeast = 24.0
 /// A chip: how high, how round, and how much of its hue its ground is.
 private let chipHigh = 16.0, chipRound = 4.0, chipAlpha = 0.1
 
+/// The cross after a status whose answer broke off: how large, and what it takes there.
+private let brokenMark = 8.0, brokenWide = 13.0
+
 /// The mark of a request pinned: how large, and what it takes at the end of its path.
 private let keptMark = 10.0, keptWide = 18.0
 
@@ -98,6 +101,9 @@ private let takenWide = 3.0
   var chip = false {
     didSet { if chip != oldValue { needsDisplay = true } }
   }
+  var broken = false {
+    didSet { if broken != oldValue { (measured, needsDisplay) = (nil, true) } }
+  }
   var kept = false {
     didSet { if kept != oldValue { needsDisplay = true } }
   }
@@ -152,7 +158,7 @@ private let takenWide = 3.0
   @nonobjc private var measured: CGFloat?
   var needs: CGFloat {
     if let measured { return measured }
-    let needs = words.isEmpty ? 0 : wide(line)
+    let needs = words.isEmpty ? 0 : wide(line) + (broken ? brokenWide * MVPaneTextScale() : 0)
     measured = needs
     return needs
   }
@@ -187,6 +193,7 @@ private let takenWide = 3.0
     let high = ceil(font.ascender - font.descender + font.leading)
     let room = bounds.width - before - after - (kept ? drawKept(over) : 0)
     if chip { drawChip(over) }
+    if broken { drawBroken(over) }
     var box = NSRect(x: before, y: floor((bounds.height - high) / 2), width: room, height: high)
     if let aside, !aside.isEmpty {
       // the words give way first, cut as their column cuts them, until the aside has had its part of the cell
@@ -210,6 +217,12 @@ private let takenWide = 3.0
       drawMark(mark, middle: bounds.width - wide / 2)
     }
     return wide
+  }
+
+  /// The cross, at the end of what the words and it need.
+  private final func drawBroken(_ over: NSColor?) {
+    let size = brokenMark * MVPaneTextScale()
+    if let mark = MVSymbol("xmark", over ?? ink, size, .bold) { drawMark(mark, middle: before + needs - size / 2) }
   }
 
   private final func drawChip(_ over: NSColor?) {
@@ -248,7 +261,7 @@ private let takenWide = 3.0
   override open func isAccessibilityElement() -> Bool { true }
   override open func accessibilityRole() -> NSAccessibility.Role? { .staticText }
   override open func accessibilityValue() -> Any? {
-    let heard = (host ?? heardHost ?? "") + words
+    let heard = (host ?? heardHost ?? "") + words + (broken ? ", " + MVWord("cut off") : "")
     if let aside, !aside.isEmpty { return "\(heard), \(aside)" }
     return heard + (query ?? "")
   }

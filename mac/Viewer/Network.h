@@ -33,6 +33,9 @@ NSUInteger MVNetworkPlaceOf(NSArray<NSDictionary *> *entries, NSString *_Nullabl
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
 BOOL MVNetworkFailed(NSDictionary *entry);
+/// Whether its answer began, so that it has a status, and then broke off: on its way or by a rule that cuts it, and not as
+/// the app let go of it. A stream that ended is none.
+BOOL MVNetworkBroke(NSDictionary *entry);
 /// Whether a rule answered, failed, changed or sent it elsewhere, as its purple mark says; and whether one holds it now.
 BOOL MVNetworkByRule(NSDictionary *_Nullable entry);
 BOOL MVNetworkPaused(NSDictionary *_Nullable entry);
@@ -80,6 +83,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @property(nonatomic, copy, nullable) NSString *heardHost;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
+/// A cross after its words, heard as cut off: a status whose answer began and broke.
+@property(nonatomic) BOOL broken;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.
 @property(nonatomic) BOOL chip;
 /// The mark of a request a person keeps, at the end of its path.

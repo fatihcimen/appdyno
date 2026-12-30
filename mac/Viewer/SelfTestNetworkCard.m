@@ -50,7 +50,7 @@ static void checkEnds(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
                         arrived);
   NSString *cutKind = ((MVBodyView *)MVNetworkPageOf(card, @"networkResponse")).kind, *cutHead = card.head;
   MVLook(window, @"request-cut-off");
-  MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came and why it ended", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:[@"200 OK | Connection lost · " stringByAppendingString:MVNetworkTook(30012)]] && [cutHead hasSuffix:@" | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
+  MVCheck(@"card: an answer cut off shows in Response what arrived and says it was cut off, its head the status that came, that it was cut off and why", [cut isEqual:arrived] && [cutKind hasPrefix:[MVWord(@"Cut off") stringByAppendingString:@" · "]] && [cutHead hasPrefix:[@"200 OK · Cut off | Connection lost · " stringByAppendingString:MVNetworkTook(30012)]] && [cutHead hasSuffix:@" | The network connection was lost."], [NSString stringWithFormat:@"%@ | %@ | %@", cut, cutKind, cutHead]);
   NSString *headers = ended(@{@"id": @7,
                               @"method": @"GET",
                               @"url": @"https://a.test/x",

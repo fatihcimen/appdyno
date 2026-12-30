@@ -173,6 +173,7 @@ static void checkStatuses(MVNetworkPane *pane) {
   };
   NSDictionary<NSNumber *, NSColor *> *chips = @{@1: MVMarkRed(),
                                                  @2: MVMarkRed(),
+                                                 @3: MVMarkRed(),
                                                  @4: MVMarkRed(),
                                                  @5: MVAgent(),
                                                  @7: MVOrange()};
@@ -182,7 +183,7 @@ static void checkStatuses(MVNetworkPane *pane) {
     NSColor *want = chips[@(row)];
     if (status.chip != (want != nil) || !same(status.ink, want ?: MVInkColor())) [wrong addObject:[NSString stringWithFormat:@"%ld %@ chip %d in %@", (long)row + 1, status.words, status.chip, hue(status.ink)]];
   }
-  MVCheck(@"ink: only what failed, what a rule answered and what waits for a person has its status on a ground of its hue; a good status whose answer was cut off stands plain", !wrong.count, [wrong componentsJoinedByString:@", "]);
+  MVCheck(@"ink: only what failed, what a rule answered and what waits for a person has its status on a ground of its hue, a good status whose answer was cut off among what failed", !wrong.count, [wrong componentsJoinedByString:@", "]);
   NSArray<MVRow *> *rows = pane.rows;
   BOOL red = same(rows[1].tint, MVMarkRed()) && same(rows[2].tint, MVMarkRed()) && same(rows[3].tint, MVMarkRed()) && same(rows[4].tint, MVMarkRed()) && same(rows[8].tint, MVMarkRed());
   // a status that failed has a chip for its shape; what a status does not say has a mark, each kind one of its own

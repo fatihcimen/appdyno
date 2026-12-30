@@ -8,6 +8,7 @@
 
 - The Network window's list, narrowed to one host in the sidebar or by **Host**, no longer says that host again in each row: the path has the column's room. The address under the pointer, **Copy Address**, the search and VoiceOver keep the host.
 - In Turkish, the Network window speaks of a response rule where it spoke of a fake: **Yanıt Kuralı Oluştur…** (⇧⌘M) in place of **Bu Yanıtı Sahtele…**, **Yanıt Kuralı…** on a request's card, and **Yanıt kuralı** in the sidebar, over the list and in the search. English is as it was.
+- A request that had its status and then lost its connection no longer looks like a good one in the Network window: its `200` is red with a cross after it, its card says **200 OK · Cut off**, and VoiceOver says that it was cut off. One the app itself cancelled, and a stream that ended, are shown as before.
 
 ### Fixed
 

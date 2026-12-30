@@ -126,6 +126,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"%@ bytes", "%@ bayt"},
     {"Failed: %@", "Başarısız: %@"},
     {"failed", "başarısız"},
+    {"cut off", "yarıda kesildi"},
     {"in flight", "yolda"},
     {"mocked", "yanıt kuralı"},
     {"delayed", "gecikmeli"},
