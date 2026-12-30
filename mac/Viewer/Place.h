@@ -199,6 +199,8 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, readonly) NSArray<NSDictionary *> *notes;
 @property(nonatomic, copy, nullable) void (^onNotes)(NSArray<NSDictionary *> *notes);
 @property(nonatomic, copy, nullable) void (^onDoctor)(NSArray<NSDictionary *> *checks);
+/// The prompts were asked for, by a client just added: they are in Help.
+@property(nonatomic, copy, nullable) void (^onPrompts)(void);
 @end
 
 /// Help: what appdyno is, what to ask of an AI client, what every word means, and what to do when something fails.

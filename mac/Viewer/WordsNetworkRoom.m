@@ -45,6 +45,7 @@ const MVWordRow MVWordTableNetworkRoom[] = {
     {"Waiting for the next request", "Sonraki istek bekleniyor"},
     {"Use the app on the device.", "Uygulamayı cihazda kullanın."},
     {"Not seeing a request?", "Bir isteği göremiyor musunuz?"},
+    {"Stop this capture to choose another way: %@.", "Başka bir yol için yakalamayı durdurun: %@."},
     // no capture to be had, one that did not start, and one that ended
     {"No requests to show on this device", "Bu cihazda gösterilecek istek yok"},
     {"What this device needs", "Bu cihazda gerekenler"},

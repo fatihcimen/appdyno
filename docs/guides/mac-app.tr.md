@@ -15,7 +15,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Homebrew kullanmıyorsanız `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, açın ve Appdyno'yu Applications klasörüne sürükleyin.
 
 1. Appdyno'yu açın. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır.
-2. Kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. Önce yazılacak satırlar görünür, ikinci tıklama onları yazar. O istemciyi yeniden başlatın.
+2. Kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. Önce yazılacak satırlar görünür, ikinci tıklama onları yazar. O istemciyi yeniden başlatın, sonra ondan bir şey isteyin: eklediğiniz istemcinin altındaki Yardım'ı Aç, kopyalayabileceğiniz istemlere götürür.
 3. Android Studio kurulu değilse, Android için menü çubuğundan Android için adb'yi Edinin'i seçin. Google'ın koşullarını kabul ettiğinizde Google'ın platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular.
 4. Kenar çubuğundan bir cihaz seçin. Ekranı açılır; üzerinde tıklayabilir, yazabilir, kaydırabilirsiniz.
 

@@ -1,4 +1,5 @@
-// Help opened from a pane of a device's Inspector: what the pane left open is for leads it.
+// Help opened from a pane of a device's Inspector: what the pane left open is for leads it. And from AI Clients, by a
+// client just added, whose next step it is.
 #import "HubHelpParts.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -8,6 +9,54 @@
 static void wordsUnder(NSView *view, NSMutableArray<NSString *> *into) {
   if ([view isKindOfClass:NSTextField.class]) [into addObject:((NSTextField *)view).stringValue];
   for (NSView *sub in view.subviews) wordsUnder(sub, into);
+}
+
+/// The words of AI Clients as it stands.
+static NSString *clientsSaid(MVHub *hub) {
+  NSMutableArray<NSString *> *read = [NSMutableArray array];
+  if (hub.placeShown) wordsUnder(hub.placeShown, read);
+  return [read componentsJoinedByString:@"\n"];
+}
+
+/// A client just added was told to restart and no more: what to do then stands under it, with the way to the prompts, till
+/// it has called. One that called had the words to restart it still, as if it had not.
+static void checkOfAdded(MVHub *hub) {
+  NSDictionary * (^told)(NSString *, NSDictionary *) = ^(NSString *state, NSDictionary *more) {
+    NSMutableDictionary *all = [@{@"rows": @[@{@"name": @"Newcomer",
+                                               @"state": state,
+                                               @"file": @"/x/new",
+                                               @"undo": @YES},
+                                             @{@"name": @"Regular", @"state": @"connected", @"file": @"/x/regular", @"lastSaid": @"1 hour ago"}],
+                                  @"browser": @[],
+                                  @"server": @{}} mutableCopy];
+    [all addEntriesFromDictionary:more];
+    return all;
+  };
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    // the sidebar's rows keep the language the hub was made in
+    MVTestTurkish(NO);
+    [hub goTo:@"AI Clients"];
+    MVTestTurkish(turkish.boolValue);
+    MVPump(0.3);
+    [hub showClients:told(@"open", @{})];
+    if (MVFindControl(hub.placeShown, @"prompts:Newcomer")) [wrong addObject:@"offered before it was added"];
+    [hub showClients:told(@"added", @{@"done": @{@"client": @"Newcomer", @"did": @"added"}})];
+    NSString *words = clientsSaid(hub);
+    if (![words containsString:MVWord(@"Added. Restart it to see the change.")] || ![words containsString:MVWord(@"Then ask it for something: Help has prompts to copy.")]) [wrong addObject:words];
+    [hub pokeClick:@"prompts:Newcomer"];
+    MVPump(0.3);
+    if (![hub.placeShown isKindOfClass:MVHelpPane.class] || !MVFindControl(hub.placeShown, @"copyPrompt:0")) [wrong addObject:[NSString stringWithFormat:@"led to %@", hub.placeShown.class]];
+  }
+  MVTestTurkish(NO);
+  MVCheckRowClick(@"help: a client just added says what comes after its restart, and leads to the prompts here, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  [hub goTo:@"AI Clients"];
+  MVPump(0.3);
+  // one updated while it was in use has not restarted yet, whatever it called before
+  [hub showClients:told(@"added", @{@"done": @{@"client": @"Regular", @"did": @"replaced"}})];
+  [hub showClients:told(@"connected", @{})];
+  NSString *words = clientsSaid(hub);
+  MVCheck(@"clients: one that has called since it was added is told no more to restart, and one updated is", ![words containsString:MVWord(@"Added. Restart it to see the change.")] && !MVFindControl(hub.placeShown, @"prompts:Newcomer") && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
 }
 
 /// Help began with what appdyno is, whatever a person had open as they asked for it: the pane they left leads it, with
@@ -55,4 +104,5 @@ void MVCheckHelpOfOpen(MVHub *hub) {
           return [pair.firstObject isEqual:MVWord(MVPaneTitle(pane))];
         }] == NSNotFound) [unsaid addObject:MVPaneTitle(pane)];
   MVCheck(@"help: says what each of the Inspector's panes is for", !unsaid.count, [unsaid componentsJoinedByString:@", "]);
+  checkOfAdded(hub);
 }

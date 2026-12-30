@@ -86,6 +86,36 @@ static void checkWaiting(MVNetworkPane *pane) {
   MVCheck(@"room: a list cleared waits for the next request, and doubts nothing", [wordsOf(pane, @"networkRoomTitle") isEqual:MVWord(@"Waiting for the next request")] && ![wordsOf(pane, @"networkRoomWords") containsString:MVWord(@"Not seeing a request?")], wordsOf(pane, @"networkRoomTitle"));
 }
 
+/// A Flutter app captured in the app lists nothing for good, and the room named what that way does not see and no more:
+/// the way beside it that lists those requests stood only in the menu a capture that runs has put away.
+static void checkAnotherWay(MVNetworkPane *pane) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  NSArray *cases = @[@[@[@"probe", @"dart", @"bytes"], @"probe", @"Dart VM"], @[@[@"dart", @"probe", @"trace"], @"dart", @"In-App Capture, Trace"], @[@[@"probe", @"bytes", @"packets"], @"probe", @""]];
+  for (NSNumber *turkish in @[@NO, @YES])
+    for (NSArray *one in cases) {
+      MVTestTurkish(turkish.boolValue);
+      [pane show:off(one[0])];
+      NSMutableDictionary *m = [MVNetworkProbing(@[]) mutableCopy];
+      m[@"capturing"] = one[1];
+      double now = floor(MVNow().timeIntervalSince1970) * 1000;
+      NSMutableArray<NSString *> *names = [NSMutableArray array];
+      for (NSString *name in [one[2] componentsSeparatedByString:@", "])
+        if (name.length) [names addObject:MVWord(name)];
+      NSString *lead = [MVWord(@"Stop this capture to choose another way: %@.") componentsSeparatedByString:@"%@"].firstObject;
+      m[@"since"] = @(now - 2000);
+      [pane show:m];
+      NSString *first = wordsOf(pane, @"networkRoomWords");
+      m[@"since"] = @(now - 11000);
+      [pane show:m];
+      NSString *late = wordsOf(pane, @"networkRoomWords");
+      BOOL says = names.count ? [late containsString:MVFormat(@"Stop this capture to choose another way: %@.", @[[names componentsJoinedByString:@", "]])] : ![late containsString:lead];
+      if (!says || [first containsString:lead] || ![late containsString:MVWord(@"Not seeing a request?")]) [wrong addObject:[NSString stringWithFormat:@"%@: %@", one[1], late]];
+    }
+  MVTestTurkish(NO);
+  [pane show:off(@[@"probe"])];
+  MVCheck(@"room: after ten seconds of none it names the other ways that list requests, where there are any", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+}
+
 static void checkRefused(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane show:off(@[@"probe"])];
   [sent removeAllObjects];
@@ -221,6 +251,7 @@ void MVCheckNetworkRoom(void) {
   MVPump(0.05);
   checkFresh(pane);
   checkWaiting(pane);
+  checkAnotherWay(pane);
   checkRefused(pane, sent);
   checkNone(pane);
   checkEnded(pane, sent);

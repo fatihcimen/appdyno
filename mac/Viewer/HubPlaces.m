@@ -89,6 +89,9 @@ static const double kRowClickSeconds = 3;
   _clients.onDoctor = ^(NSArray *checks) {
     [weak.helpPane showDoctor:checks];
   };
+  _clients.onPrompts = ^{
+    [weak openHelp:nil];
+  };
   return _clients;
 }
 

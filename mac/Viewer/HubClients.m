@@ -123,6 +123,7 @@ static NSString *readOf(NSDictionary *told) {
 - (void)show:(NSDictionary *)message {
   if (message[@"serverFailed"]) _failure = MVFormat(@"The server could not start: %@", @[message[@"serverFailed"]]);
   if (message[@"rows"]) {
+    [self endTold:message[@"rows"]];
     _rows = message[@"rows"];
     _browserNames = message[@"browser"] ?: @[];
     if (message[@"server"]) [self showServer:message[@"server"]];
@@ -140,6 +141,14 @@ static NSString *readOf(NSDictionary *told) {
   [self drawRows];
 }
 
+/// A client added here waits to be restarted till it calls, or till its entry is gone: then what it was told is over.
+- (void)endTold:(NSArray<NSDictionary *> *)rows {
+  NSPredicate *waits = [NSPredicate predicateWithFormat:@"state == 'added'"];
+  NSArray *still = [[rows filteredArrayUsingPredicate:waits] valueForKey:@"name"];
+  for (NSString *name in [[_rows filteredArrayUsingPredicate:waits] valueForKey:@"name"])
+    if (![still containsObject:name] && [_told[name][@"prompts"] boolValue]) [_told removeObjectForKey:name];
+}
+
 - (void)opened:(NSDictionary *)preview {
   _preview = preview;
   _fresh = preview[@"client"];
@@ -150,7 +159,10 @@ static NSString *readOf(NSDictionary *told) {
   _preview = nil;
   _fresh = done[@"client"];
   if ([_trying containsObject:done[@"client"]]) [_passed addObject:done[@"client"]];
-  _told[done[@"client"]] = @{@"line": changeLine(done), @"backup": done[@"backup"] ?: NSNull.null, @"ok": @YES};
+  NSMutableDictionary *told = [@{@"line": changeLine(done), @"backup": done[@"backup"] ?: NSNull.null, @"ok": @YES} mutableCopy];
+  // the first time a client is here, a restart is not all there is to know
+  if ([done[@"did"] isEqual:@"added"]) [told addEntriesFromDictionary:@{@"next": @"Then ask it for something: Help has prompts to copy.", @"prompts": @YES}];
+  _told[done[@"client"]] = told;
   MVAnnounce(changeLine(done));
 }
 
@@ -303,7 +315,10 @@ static NSString *readOf(NSDictionary *told) {
   if (row[@"undo"] && [row[@"undo"] boolValue] && told[@"line"]) [first addView:[self button:@"Undo" do:@"undo" for:row[@"name"]] inGravity:NSStackViewGravityTrailing];
   NSArray<NSDictionary *> *steps = told[@"steps"];
   [parts addObject:steps.count ? MVClientSteps(steps, act) : first];
-  if ([told[@"next"] length]) [parts addObject:line(told[@"next"], MVStyleSub)];
+  if ([told[@"next"] length]) {
+    NSTextField *next = line(told[@"next"], MVStyleSub);
+    [parts addObject:told[@"prompts"] ? MVPlaceRow(next, @[MVSaidOf([self button:@"Open Help" do:@"prompts" for:row[@"name"]], shownName(row))]) : next];
+  }
   if ([told[@"tail"] length]) [parts addObject:MVCard(MVCodeText(told[@"tail"]), 8)];
   if ([told[@"backup"] isKindOfClass:NSString.class]) [parts addObject:line([NSString stringWithFormat:@"Backup: %@", [told[@"backup"] stringByAbbreviatingWithTildeInPath]], MVStyleSub)];
   if (ok && ![told[@"going"] boolValue] && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([NSString stringWithFormat:@"%@ %@", MVWord(@"To check:"), MVSaid(row[@"check"])])];
@@ -318,6 +333,7 @@ static NSString *readOf(NSDictionary *told) {
     return [self drawRows];
   }
   if ([what isEqual:@"show"]) return [self showFileOf:name];
+  if ([what isEqual:@"prompts"]) return self.onPrompts ? self.onPrompts() : (void)0;
   if ([what isEqual:@"add"] || [what isEqual:@"remove"]) return MVAskClients(@"preview", @{@"client": name, @"remove": @([what isEqual:@"remove"])});
   if ([what isEqual:@"apply"]) return MVAskClients(@"change", @{@"client": name, @"remove": _preview[@"remove"] ?: @NO});
   if ([what isEqual:@"undo"]) return MVAskClients(@"undo", @{@"client": name});

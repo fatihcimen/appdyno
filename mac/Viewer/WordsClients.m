@@ -41,6 +41,7 @@ const MVWordRow MVWordTableClients[] = {
     {"Added. Restart it to see the change.", "Eklendi. Değişikliği görmesi için yeniden başlatın."},
     {"Updated. Restart it to see the change.", "Güncellendi. Değişikliği görmesi için yeniden başlatın."},
     {"Removed. Restart it to see the change.", "Kaldırıldı. Değişikliği görmesi için yeniden başlatın."},
+    {"Then ask it for something: Help has prompts to copy.", "Sonra ondan bir şey isteyin: Yardım'da kopyalayabileceğiniz istemler var."},
     {"Undone.", "Geri alındı."},
     {"Not undone: its settings file cannot be edited.", "Geri alınamadı: ayar dosyası düzenlenemiyor."},
     {"Backup: %@", "Yedek: %@"},

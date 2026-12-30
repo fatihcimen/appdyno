@@ -95,6 +95,16 @@ static NSString *customSpeed(NSString *value) {
   return [parts componentsJoinedByString:@", "];
 }
 
+/// The ways beside the one a capture goes by that list requests too, by name; nil where there is none.
+static NSString *_Nullable others(NSArray<NSString *> *ways, NSString *capturing) {
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  for (NSString *via in ways) {
+    NSInteger at = wayAt(via);
+    if (at >= 0 && kWays[at].lists && ![via isEqual:capturing]) [names addObject:MVNetworkWayName(via)];
+  }
+  return names.count ? [names componentsJoinedByString:@", "] : nil;
+}
+
 /// The time gone since a capture began, as a clock counts it.
 static NSString *elapsed(NSDate *since) {
   long s = MAX(0, (long)[MVNow() timeIntervalSinceDate:since]);
@@ -251,6 +261,9 @@ NSString *MVNetworkWayName(NSString *via) {
   // apart from what to do
   if (doubts) [lines addObject:@""];
   if (doubts) [lines addObject:[NSString stringWithFormat:@"%@ %@", MVWord(@"Not seeing a request?"), MVWord(way.misses)]];
+  // the menu of ways is away while a capture runs: what to do about it is said, where another way lists requests
+  NSString *beside = doubts ? others(_ways, _capturing) : nil;
+  if (beside) [lines addObject:MVFormat(@"Stop this capture to choose another way: %@.", @[beside])];
   // what the app made that this way cannot see, so that an empty list is not read as an app that asked for nothing
   if (_unseen.length && _capturing) [lines addObject:_unseen];
   // what lists no requests says what would, while it counts too; with a way that lists them it is one more thing to know
