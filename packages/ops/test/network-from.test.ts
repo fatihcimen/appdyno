@@ -588,3 +588,47 @@ describe('an answer as a rule of a HAR gives it again', () => {
     expect((await madeOf(again, 'fail')).rules).toHaveLength(1);
   });
 });
+
+describe('a rule of a HAR by the body its request had', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const post = (text: string, answer: string) =>
+    asked({ method: 'POST', postData: { mimeType: JSON_TYPE, text } }, answer);
+  const pay = (body: string): Ask => ['POST', PAY, body];
+
+  it('tells two ids of 19 digits apart, each by its own', async () => {
+    const [a, b] = ['{"id":1234567890123456789}', '{"id":1234567890123456790}'];
+    const { give } = await madeOf([post(a, 'first'), post(b, 'second')], 'fail');
+    expect([give(pay(b)), give(pay(a))]).toEqual(['200 second', '200 first']);
+    expect(give(pay('{"id":1234567890123456788}'))).toBeUndefined();
+    // nor are two answers one that differ in such an id
+    const { rules } = await madeOf([asked({}, a), asked({}, b)], 'fail');
+    expect(rules).toHaveLength(2);
+  });
+
+  it('reads the fields of a form the file gives alone, those that are sent as they are written', async () => {
+    const form = (answer: string, fields: object, mimeType = 'application/x-www-form-urlencoded') =>
+      asked(
+        {
+          method: 'POST',
+          postData: {
+            mimeType,
+            params: Object.entries(fields).map(([name, value]) => ({ name, value: String(value) })),
+          },
+        },
+        answer,
+      );
+    const said = { q: 'tea', note: 'one cup' };
+    const { give } = await madeOf([form('a', said), form('b', { ...said, q: 'milk' })], 'fail');
+    expect(give(pay('q=milk&note=one+cup'))).toBe('200 b');
+    expect(give(pay('q=tea&note=one%20cup'))).toBe('200 a');
+    // what is written in more than one way, or sent in parts, is asked for by no rule, and said
+    const parts = 'multipart/form-data';
+    for (const two of [
+      [form('a', { q: 'one cup' }), form('b', { q: 'two cups' })],
+      [form('a', { q: 'tea' }, parts), form('b', { q: 'milk' }, parts)],
+    ])
+      expect((await madeOf(two)).notes.at(-1)).toMatch(
+        /^no rule can tell these apart, .*: POST api/,
+      );
+  });
+});

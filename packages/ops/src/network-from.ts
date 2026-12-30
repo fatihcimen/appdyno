@@ -205,7 +205,7 @@ export async function rulesFromHar(
   const entries = await requestsOf(file);
   // words copied from an answer hold `•••` where the file may have the value: they are looked for as it was shown
   const shown = asked.contains?.includes('•••');
-  const { answers, binary, silent, astray, part, bare, inOrder, inTurn, lent } = answersOf(
+  const { answers, binary, silent, astray, part, bare, inOrder, blind, inTurn, lent } = answersOf(
     entries,
     clean,
     (r) =>
@@ -254,6 +254,11 @@ export async function rulesFromHar(
       ...(inOrder.length > 0
         ? [
             `answered in the file's order, ${unmatched === 'fail' ? 'each once' : 'the last from there on'}: ${inTurnSaid(inOrder)}`,
+          ]
+        : []),
+      ...(blind.length > 0
+        ? [
+            `no rule can tell these apart, though their bodies or queries differ, so they are answered in that order whichever comes: ${firstOf(blind.map((b) => b.request))}`,
           ]
         : []),
       ...(inTurn.length > 0

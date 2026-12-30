@@ -1,3 +1,4 @@
+import { bodyHas, bodyMatch } from '@appdyno/flows';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HarEntry } from '../src/network-har.js';
 import { answersOf, requestOf } from '../src/network-har-keys.js';
@@ -146,6 +147,13 @@ describe('what tells one recorded request from another', () => {
     const u = new URL('https://a.test/x?_=1765530000000&page=2&ts=5&sig=abc&q=tea%20cup');
     expect(queryKeys(u, plain)).toBe('page=2&q=tea%20cup');
     expect(queryKeys(new URL('https://a.test/x?cb=1'), plain)).toBeUndefined();
+  });
+
+  it('is a whole number by its digits, as a rule reads them, and a pair of a query once', () => {
+    const body = '{"id":1234567890123456789,"n":1.0,"k":1e3,"z":-0,"f":1.50}';
+    expect(bodyKeys(body, plain)).toEqual(['id=1234567890123456789', 'n=1', 'k=1000', 'z=0']);
+    for (const has of bodyKeys(body, plain)) expect(bodyHas(body, bodyMatch(has)), has).toBe(true);
+    expect(queryKeys(new URL('https://a.test/x?id=1&page=2&id=1'), plain)).toBe('id=1&page=2');
   });
 
   it("keeps no pair of a query the address's redaction hides, however short its value", () => {

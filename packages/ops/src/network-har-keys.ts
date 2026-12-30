@@ -1,8 +1,9 @@
-import { bodyHolds, bodyMatch, jsonOf } from '@appdyno/flows';
+import { bodyHolds, bodyMatch, exactJsonOf, jsonOf } from '@appdyno/flows';
 import { bodyOperation } from './network-graphql.js';
 import type { HarEntry } from './network-har.js';
 import { givenIn } from './network-har-given.js';
-import { bodyKeys, HIDDEN, onceOnly, queryKeys } from './network-har-tells.js';
+import { restOf, sentIn } from './network-har-sent.js';
+import { HIDDEN, onceOnly, queryKeys } from './network-har-tells.js';
 import { turnsOf, type Turn } from './network-har-turns.js';
 
 /** An answer as it was given: what a rule that gives it again is made of. */
@@ -73,6 +74,7 @@ export type Seen = Answered & {
   began: number | undefined;
   ended: number | undefined;
   sent: string | undefined;
+  request: HarEntry['request'];
   /** Where it leads, of a redirect, but for what is new in each. */
   to: string | undefined;
   /** The answers that gave way to this one, as one rule gives one. */
@@ -85,7 +87,7 @@ export type Seen = Answered & {
 
 /** An answer's body without what is new in each, as `onceOnly` knows it: two alike but for a time are one answer. */
 const steady = (body: string | undefined) => {
-  const json = jsonOf(body);
+  const json = exactJsonOf(body);
   return json
     ? JSON.stringify(json.value, (name, v: unknown) =>
         name !== '' && (typeof v === 'string' || typeof v === 'number') && onceOnly(name, `${v}`)
@@ -96,6 +98,9 @@ const steady = (body: string | undefined) => {
 };
 const alike = (a: Seen, b: Seen) =>
   a.status === b.status && a.to === b.to && steady(a.body) === steady(b.body);
+
+/** The pairs of a query in one order, as a request that has them in another is the same one. */
+const inOneOrder = (query: string | undefined) => query?.split('&').sort().join('&');
 
 /** A request that was answered in more than one way, which nothing in it tells apart: each answer, in their order. */
 export type InTurn = { request: string; answers: { at: number; status: number }[] };
@@ -190,6 +195,12 @@ function toldApart(same: Seen[], exact: boolean): Seen[] {
   ];
 }
 
+/** Whether a request answered in turn was more than one, which differ in nothing a rule may ask (`restOf`). */
+const differs = ({ gone, request }: Seen, clean: (text: string) => string) => {
+  const rest = restOf(request, clean);
+  return gone.some((g) => restOf(g.request, clean) !== rest);
+};
+
 /** The requests whose last answer any other body at their address is given, as a message names them. */
 const lentOf = (all: Seen[], clean: (text: string) => string) =>
   all
@@ -206,9 +217,10 @@ const lentOf = (all: Seen[], clean: (text: string) => string) =>
  * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `astray` those
  * whose address does not parse, `part` has those whose answer the file holds only a part of, `bare` those whose answer
  * it says had a body and holds none of, `inOrder` those answered in turn, whose answers rules give in that order
- * (`turnsOf`), `inTurn` those whose other answers no rule gives, and `lent` those whose answer a body never recorded
- * gets, which with `exact` are none. Where they are more than `most`, and not `exact`, the requests with the most
- * answers in turn are given their last alone, until they fit.
+ * (`turnsOf`), `blind` those of them that were several requests no rule can tell apart, `inTurn` those whose other
+ * answers no rule gives, and `lent` those whose answer a body never recorded gets, which with `exact` are none. Where
+ * they are more than `most`, and not `exact`, the requests with the most answers in turn are given their last alone,
+ * until they fit.
  */
 export function answersOf(
   entries: HarEntry[],
@@ -244,11 +256,10 @@ export function answersOf(
     const u = new URL(r.url);
     const lacks = given.part ? part : given.bare ? bare : undefined;
     lacks?.add(clean(`${r.method} ${requestOf(u)}`));
-    const sent = r.method === 'GET' ? undefined : request?.postData?.text;
+    const { text: sent, keys } = sentIn(r.method === 'GET' ? undefined : request, clean);
     const op = bodyOperation(sent);
-    const keys = bodyKeys(sent, clean);
     const query = queryKeys(u, clean);
-    const key = JSON.stringify([r.method, requestOf(u), query, op, keys]);
+    const key = JSON.stringify([r.method, requestOf(u), inOneOrder(query), op, keys.toSorted()]);
     const was = seen.get(key);
     // asked twice, it is answered as it was last, in the place it was first; those it took the place of are one list,
     // added to and not copied, as a request a session asks a thousand times would copy it a thousand times
@@ -258,11 +269,12 @@ export function answersOf(
     const ended = began === undefined ? undefined : began + (time ?? 0);
     const { text: body, header, to } = given;
     const answer = { ...r, type: response?.content?.mimeType, body, header, op, query };
-    seen.set(key, { ...answer, keys, at, began, ended, sent, to, gone });
+    seen.set(key, { ...answer, keys, at, began, ended, sent, request, to, gone });
   }
   const groups = new Map<string, Seen[]>();
   for (const s of seen.values()) {
-    const group = JSON.stringify([s.method, requestOf(new URL(s.url)), s.query, s.op]);
+    const place = requestOf(new URL(s.url));
+    const group = JSON.stringify([s.method, place, inOneOrder(s.query), s.op]);
     const same = groups.get(group);
     if (same) same.push(s);
     else groups.set(group, [s]);
@@ -324,6 +336,10 @@ export function answersOf(
     bare: [...bare],
     inOrder: inTurnOf(
       all.filter((s) => turns.has(s)),
+      clean,
+    ),
+    blind: inTurnOf(
+      all.filter((s) => turns.has(s) && differs(s, clean)),
       clean,
     ),
     inTurn: inTurnOf(

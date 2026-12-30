@@ -1,4 +1,4 @@
-import { jsonOf } from '@appdyno/flows';
+import { exactJsonOf, isExact } from '@appdyno/flows';
 import { hidesUnder } from './network-has.js';
 
 /** A hidden value, as an answer or a HAR writes one: a live request carries the real one, which this never matches. */
@@ -46,6 +46,14 @@ const keeps = (name: string, value: string, clean: (text: string) => string) =>
   clean(`${name}=${value}`) === `${name}=${value}` &&
   !onceOnly(name, value);
 
+/** A whole number's digits, those of one a double does not hold as they were written; none of any other value. */
+function wholeOf(value: unknown): string | undefined {
+  if (!isExact(value)) return Number.isInteger(value) ? String(value) : undefined;
+  const digits = JSON.stringify(value);
+  const n = Number(digits);
+  return /^-?\d+$/.test(digits) && !Number.isSafeInteger(n) ? digits : wholeOf(n);
+}
+
 /**
  * Each value of a JSON body by its path, as `has=` names one: a text, a whole number or a truth. None that is under a
  * key that hides all it holds, whose own name says nothing of it.
@@ -58,16 +66,14 @@ function leavesOf(
 ): [path: string, name: string, value: string][] {
   if (Array.isArray(value))
     return value.flatMap((v, i) => leavesOf(v, `${path}[${i}]`, name, clean));
-  if (value !== null && typeof value === 'object')
+  if (value !== null && typeof value === 'object' && !isExact(value))
     return Object.entries(value).flatMap(([k, v]) =>
       KEY.test(k) && !hidesUnder(k, v, clean)
         ? leavesOf(v, path ? `${path}.${k}` : k, k, clean)
         : [],
     );
   const text =
-    typeof value === 'string' || typeof value === 'boolean' || Number.isInteger(value)
-      ? String(value)
-      : undefined;
+    typeof value === 'string' || typeof value === 'boolean' ? String(value) : wholeOf(value);
   return text === undefined || !path ? [] : [[path, name, text]];
 }
 
@@ -80,7 +86,7 @@ const FORM = /^[\w.$-]+=[^&\s]*(&[\w.$-]+=[^&\s]*)*$/;
  */
 export function bodyKeys(body: string | undefined, clean: (text: string) => string) {
   if (!body) return [];
-  const json = jsonOf(body);
+  const json = exactJsonOf(body);
   const leaves = json
     ? leavesOf(json.value, '', '', clean)
     : FORM.test(body.trim())
@@ -95,14 +101,15 @@ export function bodyKeys(body: string | undefined, clean: (text: string) => stri
   return leaves.filter(([, name, v]) => keeps(name, v, clean)).map(([path, , v]) => `${path}=${v}`);
 }
 
-/** The pairs of a query that tell one request from another on a replay, as `query=` takes them; none where none do. */
+/**
+ * The pairs of a query that tell one request from another on a replay, as `query=` takes them, each once, as a rule
+ * asks whether a request has it and not how often; none where none do.
+ */
 export function queryKeys(u: URL, clean: (text: string) => string) {
   // a pair as an address holds it, after its `?`: the redaction hides some there, a `code` of any length among them
   const inAddress = (text: string) => clean(`?${text}`).slice(1);
-  return (
-    [...u.searchParams]
-      .filter(([k, v]) => keeps(k, v, inAddress))
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-      .join('&') || undefined
-  );
+  const pairs = [...u.searchParams]
+    .filter(([k, v]) => keeps(k, v, inAddress))
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+  return [...new Set(pairs)].join('&') || undefined;
 }

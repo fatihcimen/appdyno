@@ -24,8 +24,9 @@ export function turnsOf(
   exact: boolean,
 ) {
   const known = (s: Seen) => {
-    const like = JSON.stringify(s.keys);
-    return s.gone.every((g) => JSON.stringify(g.keys) === like);
+    // a body that has its values in another order is the same one
+    const like = JSON.stringify(s.keys.toSorted());
+    return s.gone.every((g) => JSON.stringify(g.keys.toSorted()) === like);
   };
   const given = group
     .filter(known)

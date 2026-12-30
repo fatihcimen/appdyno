@@ -105,6 +105,40 @@ describe('a request a recording answered in turn', () => {
   });
 });
 
+describe('a request a recording answered in turn that was more than one', () => {
+  it('is answered in that order, and said to differ in what no rule asks', async () => {
+    const { ask, notes } = await replayed([
+      entry(401, { body: { lat: 41.5 } }),
+      entry(201, { body: { lat: 40.5 } }),
+    ]);
+    expect(times(3, ask)).toEqual([401, 201, 201]);
+    expect(notes.at(-1)).toBe(
+      'no rule can tell these apart, though their bodies or queries differ, so they are answered in that order whichever comes: POST api.test/pay',
+    );
+    const once = [1, 2].map((n) => entry(400 + n, { body: { lat: 41.5, nonce: `n-${n}` } }));
+    expect((await replayed(once)).notes).toHaveLength(2);
+  });
+
+  it('is one where it has the same values in another order, and more where its query has a pair twice', async () => {
+    const at = (query: string) => ({ url: `${PAY}?${query}`, method: 'GET' });
+    const same = [entry(401, at('a=1&b=2&_=17')), entry(200, at('b=2&_=18&a=1'))];
+    const { ask, notes } = await replayed(same, 'fail');
+    expect([ask(at('a=1&b=2')), ask(at('b=2&a=1')), ask(at('a=1&b=2'))]).toEqual([
+      401,
+      200,
+      undefined,
+    ]);
+    expect(notes).toHaveLength(2);
+    const [one, two] = [{ body: { a: 1, b: 2 } }, { body: { b: 2, a: 1 } }];
+    const bodies = await replayed([entry(401, one), entry(200, two)], 'fail');
+    expect([bodies.ask(two), bodies.ask(one), bodies.ask(two)]).toEqual([401, 200, undefined]);
+    const twice = await replayed([entry(200, at('id=1')), entry(201, at('id=1&id=1'))], 'fail');
+    expect(twice.notes.at(-1)).toMatch(
+      /^no rule can tell these apart, .*: GET api\.test\/pay\?id=1$/,
+    );
+  });
+});
+
 describe('a recording with more answers than a capture has rules', () => {
   const ticker = Array.from({ length: 60 }, (_, i) => ({
     request: { method: 'GET', url: 'https://api.test/ticker' },

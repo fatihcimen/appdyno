@@ -247,7 +247,7 @@ Yalnızca saati ya da istek kimliği farklı olan yanıtlar aynı sayılır ve i
 
 ### Bir yeniden oynatma ne zaman reddeder
 
-Farklı gövdelerin farklı yanıtlar aldığı ve bu gövdeleri hiçbir değerin ayırmadığı bir kayıt yeniden oynatılmaz. Dosya ilk adımından önce başarısız olur, bu istekler adıyla yazılır ve sunucuya hiçbir şey gitmez. Böyle bir kayıt dosyaya da yazılmaz. Dosyanın başındaki bir `mock` satırı böyle bir isteği de yanıtlar.
+Farklı gövdelerin ya da sorguların farklı yanıtlar aldığı ve bunları hiçbir değerin ayırmadığı bir kayıt yeniden oynatılmaz. Kesirli bir sayı, bir `null`, 100 karakterden uzun ya da birkaç satıra yayılan bir metin ve ne JSON ne de form olan bir gövde hiçbir şeyi ayırt etmez. Dosya ilk adımından önce başarısız olur, bu istekler adıyla yazılır ve sunucuya hiçbir şey gitmez. Böyle bir kayıt dosyaya da yazılmaz. Dosyanın başındaki bir `mock` satırı böyle bir isteği de yanıtlar.
 
 Bir dosyanın kendi `mock` satırları kaydın kurallarından önce gelir; böylece flow'un kendi kuralı kaydedilene üstün gelir. İki bayrak da `--measure` ile birlikte kullanılmaz. Bir yeniden oynatmanın sayfasından yeniden çalıştırılan bir dosya da kendi kaydında çalışır.
 

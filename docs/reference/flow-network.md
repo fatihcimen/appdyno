@@ -247,7 +247,7 @@ Answers that differ only in a time or in an id of the request count as one, and 
 
 ### When a replay refuses
 
-A replay refuses a recording in which different bodies got different answers and no value tells those bodies apart. The file fails before its first step, with each such request named, and nothing goes to the server. A recording like that is not written either. A `mock` line first in the file answers such a request too.
+A replay refuses a recording in which different bodies, or queries, got different answers and no value tells them apart. A number with a fraction, a `null`, a text over 100 characters or on several lines, and a body that is neither JSON nor a form tell nothing apart. The file fails before its first step, with each such request named, and nothing goes to the server. A recording like that is not written either. A `mock` line first in the file answers such a request too.
 
 A file's own `mock` lines go before the recording's rules, so a flow's own rule wins over what was recorded. Neither flag goes with `--measure`. A file run again from a replay's page runs on its recording too.
 

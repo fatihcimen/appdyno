@@ -178,6 +178,34 @@ describe("a test run's network, recorded and replayed", () => {
     expect(at.probe.started).toEqual([]);
   });
 
+  /** A GraphQL query with no name, longer than what a rule asks for a value of. */
+  const query = (field: string) =>
+    JSON.stringify({ query: `{ ${field} { ${'id name price '.repeat(9)} } }` });
+  it.each<[string, string, string]>([
+    ['numbers with a fraction', '{"lat":41.5}', '{"lat":40.5}'],
+    ['a value and none', '{"coupon":null}', '{"coupon":[]}'],
+    ['GraphQL that names no operation', query('cart'), query('user')],
+    ['XML', '<a>cart</a>', '<a>user</a>'],
+  ])('refuses one whose bodies differ in what no rule asks: %s', async (_, a, b) => {
+    at.flowFile(OTHER);
+    const entries = [a, b, a].map((text, i) => ({
+      request: { method: 'POST', url: 'https://api.test/pay', postData: { text } },
+      response: { status: 401 - i, content: { size: 0 } },
+    }));
+    writeFileSync(har(), JSON.stringify({ log: { entries } }));
+    const { r } = await testRun('replay');
+    expect(r.record.cases[0]?.attempts.at(-1)?.failure).toMatchObject({
+      code: 'UNSUPPORTED',
+      message:
+        'flows/a.har: a replay cannot tell which answer is due: POST api.test/pay (request 0: 401; request 1: 400; last, request 2: 399)',
+    });
+    // one body, asked again, is answered in turn
+    writeFileSync(har(), JSON.stringify({ log: { entries: [entries[0], entries[2]] } }));
+    const again = await testRun('replay');
+    const failure = again.r.record.cases[0]?.attempts.at(-1)?.failure;
+    expect(failure?.message).toMatch(/^line 2, step 1: not asked for, as the recording has it: /);
+  });
+
   it('refuses to replay a recording past what a replay reads, before the first step, by none of what it holds', async () => {
     at.flowFile(OTHER);
     const answer = {

@@ -9,6 +9,7 @@ import { requestsFrom } from '../network-check.js';
 import { captureDetail } from '../network-detail.js';
 import { requestsOf } from '../network-from.js';
 import { harOf, type HarEntry } from '../network-har.js';
+import { sentIn } from '../network-har-sent.js';
 import { isCut } from '../network-kept.js';
 import { answersOf, inTurnSaid, requestOf, type Answered } from '../network-har-keys.js';
 import { MAX_RULES } from '../network-rules.js';
@@ -57,8 +58,8 @@ function firstRules(file: string) {
 
 /** Whether a file's own first rules answer a recorded request. */
 function ownTakes(own: RuleBook, entry: HarEntry | undefined) {
-  const { method = 'GET', url = '', postData } = entry?.request ?? {};
-  const asked = { method, header: () => undefined, body: postData?.text };
+  const { method = 'GET', url = '' } = entry?.request ?? {};
+  const asked = { method, header: () => undefined, body: sentIn(entry?.request, (t) => t).text };
   return URL.canParse(url) && own.take({ ...asked, url: new URL(url) }) !== undefined;
 }
 
@@ -68,12 +69,15 @@ function ownTakes(own: RuleBook, entry: HarEntry | undefined) {
  * answer those requests.
  */
 function undue(file: string, entries: HarEntry[], clean: (text: string) => string) {
-  if (answersOf(entries, clean, () => true).inTurn.length === 0) return undefined;
+  const untold = (some: HarEntry[]) => {
+    const { inTurn, blind } = answersOf(some, clean, () => true);
+    return [...inTurn, ...blind];
+  };
+  if (untold(entries).length === 0) return undefined;
   const own = firstRules(file);
-  const left = entries.filter((e) => !ownTakes(own, e));
-  const { inTurn } = answersOf(left, clean, () => true);
-  return inTurn.length > 0
-    ? `a replay cannot tell which answer is due: ${inTurnSaid(inTurn)}`
+  const left = untold(entries.filter((e) => !ownTakes(own, e)));
+  return left.length > 0
+    ? `a replay cannot tell which answer is due: ${inTurnSaid(left)}`
     : undefined;
 }
 
