@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- Bir yakalama, adı bir kimlik bilgisininki olan XML öğesinin metnini de gizliyor: `<password>` ya da `<wsse:Password>` gibi. JSON'da böyle bir alanı zaten gizliyordu; XML'deki görünüyor, kaydedilen HAR'da da duruyordu.
 - İki istek farklı yanıt almışsa ve yalnızca hiçbir kuralın soramadığı bir şeyle, örneğin kesirli bir sayıyla ayrılıyorsa, kayıt yeniden oynatılmıyor ve dosyaya da yazılmıyor. Eskiden her birine sırası gelen yanıt veriliyordu; bu diğerinin yanıtı olabiliyor, hiçbir şey de bunu söylemiyordu. Önceden çalışan bir kayıt bu yüzden reddedilebilir: dosyanın başındaki bir `mock` satırı böyle bir isteği yanıtlar.
 - `mock from=` ve yeniden oynatma her yanıtı HAR'da nasılsa öyle veriyor: base64 yazılmış bir metni gövdesiyle, bir yönlendirmeyi adresiyle; yolda kopan bir yanıt da artık bütünmüş gibi verilmiyor. Dosyanın iki kez yazdığı istek bir kez sayılıyor, `get` ile `GET` aynı istek oluyor, bir host'un her portu kendi yanıtını alıyor, okunamayan bir adres de artık dosyayı kuralsız bırakmıyor.
 - Yeniden oynatma, bütün değerleri başka gövdelerde de geçen bir gövdeyi de yanıtlıyor. Önce başarısız olup sonra çalışan bir istek de bu yanıtları o sırayla alıyor.

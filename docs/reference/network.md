@@ -82,7 +82,7 @@ An id the capture does not have is refused with `NOT_FOUND`.
 
 Every answer, every HAR it saves and the Mac app's Network pane hide:
 
-- by name: `Authorization`, `Cookie` and `Set-Cookie`, and a header or field whose name ends in a word for a credential, as `access_token`, `X-Api-Key` or `client_secret`, or has one in brackets, as `user[password]`. In a JSON body all that such a field holds is hidden, an object or a list too, and in JSON that a text of the body holds. In a form sent in parts (`multipart/form-data`) it is the whole value of such a field, and JSON that a query or a form's field holds percent-encoded is read as the server reads it; a value encoded more than four times, or past the first 2 MB of them in one body, is hidden whole
+- by name: `Authorization`, `Cookie` and `Set-Cookie`, and a header or field whose name ends in a word for a credential, as `access_token`, `X-Api-Key` or `client_secret`, or has one in brackets, as `user[password]`, and the text of an element of XML with such a name. In a JSON body all that such a field holds is hidden, an object or a list too, and in JSON that a text of the body holds. In a form sent in parts (`multipart/form-data`) it is the whole value of such a field, and JSON that a query or a form's field holds percent-encoded is read as the server reads it; a value encoded more than four times, or past the first 2 MB of them in one body, is hidden whole
 - by value, whatever its name: a `Bearer` token, a JWT, a payment card's number and an e-mail address
 
 An order's number, a timestamp and a phone number stay. The rules by value hold for a network capture alone: `read_logs` and `read_screen` still show an e-mail address.

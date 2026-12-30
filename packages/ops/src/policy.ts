@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
 import { must, SETTINGS_APP } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
-import { bracketsHidden, encodedHidden, partsHidden } from './hidden-form.js';
+import { bracketsHidden, elementsHidden, encodedHidden, partsHidden } from './hidden-form.js';
 import { CREDENTIAL, credentialKey, MIXED, NO_CREDENTIAL, stringsHidden } from './hidden-json.js';
 import { shapesHidden, type Hidden, type Named } from './hidden-values.js';
 import { ToolError } from './tool.js';
@@ -317,11 +317,12 @@ export const redactLog = (policy: Policy, s: string) => hidden(LOG_SECRETS, reda
 
 /**
  * As `redactLog`, and hides all that a credential's key holds in a body that is JSON or a form sent in parts
- * (`partsHidden`) and under a name in brackets (`bracketsHidden`), what the project's own list names and what is a
- * secret by its shape, a card's number and an e-mail address, and each of them in a value that is percent-encoded
- * (`encodedHidden`) and in a string of JSON by the text it holds (`stringsHidden`): for a captured request's address,
- * headers and bodies alone, which hold what a person sent to a server. A log, a screen, a web page's text and an app's
- * data keep `redactLog`'s rules: an agent that typed an address in a form must read it back there.
+ * (`partsHidden`), under a name in brackets (`bracketsHidden`) and in an element of XML (`elementsHidden`), what the
+ * project's own list names and what is a secret by its shape, a card's number and an e-mail address, and each of them in
+ * a value that is percent-encoded (`encodedHidden`) and in a string of JSON by the text it holds (`stringsHidden`): for
+ * a captured request's address, headers and bodies alone, which hold what a person sent to a server. A log, a screen, a
+ * web page's text and an app's data keep `redactLog`'s rules: an agent that typed an address in a form must read it back
+ * there.
  */
 export const redactNetwork = (policy: Policy, s: string) => {
   const { named = [] } = policy;
@@ -331,7 +332,9 @@ export const redactNetwork = (policy: Policy, s: string) => {
       all.replace(/\n[^\r\n]+/g, '\n•••'),
     );
     return stringsHidden(partsHidden(told, key), clean, (rest) =>
-      shapesHidden(hidden(named, hidden(LOG_SECRETS, bracketsHidden(rest, key)))),
+      shapesHidden(
+        hidden(named, hidden(LOG_SECRETS, elementsHidden(bracketsHidden(rest, key), key))),
+      ),
     );
   };
   return clean(encodedHidden(s, clean));

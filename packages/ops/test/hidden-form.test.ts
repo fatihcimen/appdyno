@@ -140,6 +140,71 @@ describe('a field named in brackets', () => {
 });
 
 /** A HAR may give a form by its fields alone, each value as it was typed. */
+describe('an element of XML', () => {
+  it.each([
+    ['its own name', '<a><password>S3CR3T</password></a>', '<a><password>•••</password></a>'],
+    [
+      'a name with a prefix, and attributes',
+      '<wsse:Password Type="Text">S3CR3T &amp; more</wsse:Password><n>1</n>',
+      '<wsse:Password Type="Text">•••</wsse:Password><n>1</n>',
+    ],
+    [
+      'the end of a longer name',
+      '<AccessToken>\n  S3CR3T\n</AccessToken><refresh_token>S3CR3T</refresh_token>',
+      '<AccessToken>•••</AccessToken><refresh_token>•••</refresh_token>',
+    ],
+    ['a text kept whole', '<pwd><![CDATA[S3<CR>3T]]></pwd><n>1</n>', '<pwd>•••</pwd><n>1</n>'],
+    [
+      'XML that a text of it holds',
+      '<in>&lt;a&gt;&lt;password&gt;S3CR3T&lt;/password&gt;&lt;/a&gt;</in>',
+      '<in>&lt;a&gt;&lt;password&gt;•••&lt;/password&gt;&lt;/a&gt;</in>',
+    ],
+    [
+      'a body that was cut',
+      '<a><user>ada</user><password>S3CR',
+      '<a><user>ada</user><password>•••',
+    ],
+  ])('has its text hidden under a credential’s name: %s', (_, body, shown) => {
+    expect(clean(body)).toBe(shown);
+    expect(clean(JSON.stringify({ x: body, n: 1 }))).toBe(JSON.stringify({ x: shown, n: 1 }));
+  });
+
+  it('is hidden by a name the project lists, whole and in any case', () => {
+    const listed = (s: string) =>
+      redactNetwork({ ...DEFAULT_POLICY, named: namedHidden(['pin_code']) }, s);
+    expect(listed('<Pin_Code>S3CR3T</Pin_Code><my_pin_code>12345</my_pin_code>')).toBe(
+      '<Pin_Code>•••</Pin_Code><my_pin_code>12345</my_pin_code>',
+    );
+  });
+
+  it('is left where it is no credential’s, has none or holds elements', () => {
+    for (const body of [
+      '<compass>north</compass><passport>U123</passport><code>E_NOT_FOUND</code>',
+      '<password></password><token/><token>\n  <type>bearer</type>\n</token>',
+      '<hasPassword>true</hasPassword><otp>6</otp>',
+      'if (a <password && b> c) return d < e;',
+    ])
+      expect(clean(body), body).toBe(body);
+  });
+
+  it('is found in 4 MB in a moment, whatever that is made of', () => {
+    for (const part of [
+      '<a>',
+      '<token ',
+      '<token>x',
+      '&lt;token&gt;',
+      '&lt;token a=',
+      '<token><![CDATA[',
+      '<',
+      '&lt;',
+    ]) {
+      const started = Date.now();
+      clean(part.repeat(4e6 / part.length));
+      expect(Date.now() - started, part).toBeLessThan(2_000);
+    }
+  });
+});
+
 describe('the fields of a form', () => {
   const typed = [
     'my pass phrase',

@@ -121,8 +121,8 @@ export function credentialsHidden(text: string, key: RegExp): string {
 /** A string of JSON, its last one open where the body was cut, and what a cut left of an escape. */
 const STRING = /"[^"\\]*(?:\\[^][^"\\]*)*(?:"|\\?$)/g;
 const CUT_ESCAPE = /(?<!\\)((?:\\\\)*)\\(?:u[\da-f]{0,3})?$/i;
-/** What a string is read by itself for: an escape, what a value comes after, of which none is past it, a mark of `HELD`. */
-const NOT_PLAIN = /[\\:=\ue200]/;
+/** What a string is read by itself for: an escape, what a value comes after, an element, a mark of `HELD`. */
+const NOT_PLAIN = /[\\:=<\ue200]/;
 /** What stands for such a string while the rest of its body is read: its place among them. */
 const HELD = /"\ue200(\d+)\ue201"/g;
 /** A key whose value is a credential's by its shape alone, before that value, and such a value. */

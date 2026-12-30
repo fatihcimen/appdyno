@@ -94,6 +94,20 @@ export const bracketsHidden = (text: string, key: RegExp) =>
       : field;
   });
 
+/**
+ * An element of XML to the end of its text, where it holds one: its name, with the prefix before it in the first group
+ * alone, and the text, to the next element or whole where it is kept so (`CDATA`), or to the end of a body that was cut.
+ * Also of XML that a text of it holds, with `&lt;` for `<`.
+ */
+const ELEMENT =
+  /((?:<|&lt;)(?:[\w.-]{1,64}:)?([\w.-]{1,64})(?:\s+[\w:.-]+\s*=(?:(?!&[lg]t;)[^<>])*|\s*)(?:>|&gt;))((?:(?!&lt;)[^<])+|<!\[CDATA\[[^]*?(?:\]\]>|$))/g;
+
+/** A text with what each element of XML holds hidden where its name is a credential's. */
+export const elementsHidden = (text: string, key: RegExp) =>
+  text.replace(ELEMENT, (as, tag: string, name: string, value: string) =>
+    heldBy(name, value.trim(), key) ? `${tag}•••` : as,
+  );
+
 /** A quote that is percent-encoded, once or, as in an address in another, more often: a value of JSON has one. */
 const QUOTE = /%(?:25)*22/g;
 /**
