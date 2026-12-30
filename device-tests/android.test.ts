@@ -965,13 +965,13 @@ describe.skipIf(!serial)('android agent on a device', () => {
     await home();
     const { pid } = helloOf(d);
     assert(pid !== undefined);
-    const pending = d.longPress({ x: 10, y: 10 }, 3_000, { settle: false });
+    // heard from the start: the connection can close before adb says the kill is done
+    const failed = d.longPress({ x: 10, y: 10 }, 3_000, { settle: false }).catch((e: unknown) => e);
     await new Promise((r) => setTimeout(r, 300));
     // not through the device's queue: it waits for the long press
     agentMayGo();
     await new Adb().exec(serial, `kill ${pid}`);
-    const e = await pending.catch((x: unknown) => x);
-    expect((e as DeviceError).code).toBe('AGENT_UNAVAILABLE');
+    expect(await failed).toMatchObject({ code: 'AGENT_UNAVAILABLE' });
     const s = await d.read(APP);
     expect(s.list.length).toBeGreaterThan(0);
     expect(d.lastStartWasCold).toBe(true);
