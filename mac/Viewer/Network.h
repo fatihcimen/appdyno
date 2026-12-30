@@ -76,6 +76,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @property(nonatomic) NSUInteger lead;
 /// Where it went, in quiet ink right before its path, in a list that shows it nowhere else: cut with the path.
 @property(nonatomic, copy, nullable) NSString *host;
+/// Where it went, for a screen reader alone, in a list narrowed to that one host: a person sees it over the list.
+@property(nonatomic, copy, nullable) NSString *heardHost;
 /// Words its server sent where the window's own stand, which the column may cut as it cuts an address.
 @property(nonatomic) BOOL theirs;
 /// Its words on a small ground of their own hue, for a status that is more than a figure; an outline on a row chosen.
@@ -105,6 +107,9 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 /// Each host's requests and each endpoint's, as the parent counted the whole capture's: a group's row says those where
 /// set, and what is listed of it where not, as a list a person narrowed has it.
 @property(nonatomic, copy, nullable) NSDictionary *counts;
+/// Narrowed to one host, which the sidebar or the bar over the list says, taken with the next rows: none of its own says
+/// it again, neither in a column nor before its path.
+@property(nonatomic) BOOL oneHost;
 /// Every row as the table stands, the groups' among them.
 @property(nonatomic, readonly) NSArray<MVRow *> *shown;
 @property(nonatomic, copy, nullable) void (^onSelect)(MVRow *_Nullable row);

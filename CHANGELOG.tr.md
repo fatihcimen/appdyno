@@ -4,6 +4,10 @@
 
 ## Yayımlanmamış
 
+### Değişenler
+
+- Ağ penceresinde liste kenar çubuğundan ya da **Host** menüsünden tek bir host'a daraltılınca o host artık her satırda yinelenmiyor; sütununun yeri yola kalıyor. İmlecin altındaki adres, **Adresi Kopyala**, arama ve VoiceOver host'u söylemeyi sürdürüyor.
+
 ### Düzeltilenler
 
 - `check`, `absent: true` ile, JSON'unun önünde `)]}'` gibi bir koruma bulunan yanıtta kalıyor, çünkü o yanıttaki hiçbir değer okunamıyor. Değer orada olduğu hâlde geçiyordu.

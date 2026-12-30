@@ -1,7 +1,10 @@
 // The Network window's sidebar: its rows and what each counts, what choosing one narrows the list by and what narrowed
 // elsewhere chooses, an iPhone's own services by themselves, a host hidden and shown, its rows by the keyboard and to a
-// screen reader, and that a capture told again moves neither the choice nor the place it is scrolled to.
+// screen reader, that a capture told again moves neither the choice nor the place it is scrolled to, and that a list
+// narrowed to one host gives that host's room to the path.
+#import "NetworkColumns.h"
 #import "NetworkSources.h"
+#import "NetworkWidths.h"
 #import "Place.h"
 #import "Poke.h"
 #import "SelfTest.h"
@@ -339,9 +342,91 @@ static void checkLive(void) {
   [pane leaveHome];
 }
 
+/// The path of a request as the list has it: its cell, whose words are drawn, and whether the list has a column of hosts.
+static MVNetworkCell *pathCell(MVNetworkPane *pane, NSString *request) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  [pane.home layoutIfNeeded];
+  [pane.home displayIfNeeded];
+  NSUInteger at = [[list.shown valueForKey:@"key"] indexOfObject:request];
+  if (at == NSNotFound) return nil;
+  // as the table holds it: one made as it is asked for would be right by itself
+  return [list.tableView viewAtColumn:[list.tableView columnWithIdentifier:@"path"] row:(NSInteger)at makeIfNecessary:NO];
+}
+
+/// How a request's address stands: the path's room, whether a column says the host, what is drawn and what is heard.
+static NSString *addressOf(MVNetworkPane *pane, NSString *request) {
+  MVNetworkCell *cell = pathCell(pane, request);
+  NSTableView *table = ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
+  BOOL alone = cell.needs <= ceil([cell.words sizeWithAttributes:@{NSFontAttributeName: cell.font}].width);
+  return [NSString stringWithFormat:@"%.0f %@ %@%@, heard %@, under the pointer %@", [table tableColumnWithIdentifier:@"path"].width, [table tableColumnWithIdentifier:@"host"].hidden ? @"no column" : @"a column", alone ? @"" : @"host", cell.words, cell.accessibilityValue, cell.toolTip];
+}
+
+/// A list narrowed to one host says that host beside it or over it: its column would say it once more in each row, and
+/// the path has its room. What is heard, copied, found and sorted by keeps the whole address.
+static void checkAddress(void) {
+  MVNetworkPane *pane = opened();
+  // none has a mark, whose column would come and go with it
+  NSArray<NSDictionary *> *plain = @[MVNetworkRequest(3, @"POST", @"https://pay.test/pay", 201, 5), MVNetworkRequest(4, @"GET", @"https://api.test/b", 404, 5), MVNetworkRequest(5, @"GET", @"https://cdn.test/c.png", 503, 5)];
+  [pane show:MVNetworkProbing(plain)];
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  MVNetworkWidths *widths = [list valueForKey:@"_widths"];
+  NSTableView *table = list.tableView;
+  NSMenuItem * (^hostItem)(void) = ^NSMenuItem * {
+    [widths.menu.delegate menuNeedsUpdate:widths.menu];
+    return [widths.menu itemWithTitle:MVWord(@"Host")];
+  };
+  // laid out first, as the columns take the list's width then
+  NSString *wide = addressOf(pane, @"5");
+  double all = [table tableColumnWithIdentifier:@"path"].width, host = [table tableColumnWithIdentifier:@"host"].width + table.intercellSpacing.width;
+  NSString *stands = [NSString stringWithFormat:@"%.0f a column /c.png, heard /c.png, under the pointer https://cdn.test/c.png", all];
+  NSDictionary *was = widths.chosen;
+  press(pane, @"cdn.test");
+  NSString *one = addressOf(pane, @"5"), *given = [NSString stringWithFormat:@"%.0f no column /c.png, heard cdn.test/c.png, under the pointer https://cdn.test/c.png", all + host];
+  BOOL inert = hostItem() && !hostItem().action, kept = [widths.chosen isEqual:was];
+  MVCheck(@"sources: a host's row chosen, its column goes and the path has its room, the whole address heard and under the pointer", [wide isEqual:stands] && [one isEqual:given], [@[wide, one, given] componentsJoinedByString:@" ; "]);
+  MVCheck(@"sources: and the menu of the columns leaves the host's alone meanwhile, a person's own columns as they were", inert && kept, [NSString stringWithFormat:@"inert %d, kept %d", inert, kept]);
+
+  [pane act:@"networkCopyUrl" on:@"5"];
+  NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
+  pane.filter.words = @"cdn.test";
+  NSString *found = keys(pane);
+  pane.filter.words = @"";
+  MVCheck(@"sources: and that host is copied with its request's address and found by the search yet", [copied isEqual:@"https://cdn.test/c.png"] && [found isEqual:@"5"], [NSString stringWithFormat:@"%@, %@", copied, found]);
+
+  // from one host to another the rows are others; told again, as a capture that runs is, they are the same
+  press(pane, @"pay.test");
+  NSString *next = pathCell(pane, @"3").accessibilityValue;
+  [pane show:MVNetworkProbing(plain)];
+  NSString *again = pathCell(pane, @"3").accessibilityValue;
+  press(pane, @"All Requests");
+  NSString *back = addressOf(pane, @"5");
+  press(pane, @"cdn.test");
+  press(pane, @"Failed");
+  NSString *failed = addressOf(pane, @"5");
+  press(pane, @"All Requests");
+  MVCheck(@"sources: the column is back as the list is of every host again, by All Requests as by another row", [next isEqual:@"pay.test/pay"] && [again isEqual:next] && [back isEqual:stands] && [failed isEqual:stands] && hostItem().action, [@[next ?: @"", again ?: @"", back, failed] componentsJoinedByString:@" ; "]);
+
+  // no sidebar in a window this narrow: the bar's own menu chooses the same, and its button says which
+  [pane.home setContentSize:NSMakeSize(1040, 700)];
+  NSString *bare = addressOf(pane, @"5");
+  NSMenu *hosts = ((MVScopeMenu *)MVFindControl(pane, @"networkHostOf")).list;
+  [hosts.delegate menuNeedsUpdate:hosts];
+  NSInteger at = [hosts indexOfItemWithRepresentedObject:@"cdn.test"];
+  if (at >= 0) [hosts performActionForItemAtIndex:at];
+  NSString *menu = addressOf(pane, @"5");
+  // and in a narrow list, whose paths are led by their hosts, the path stands alone but is heard with it
+  [pane.home setContentSize:NSMakeSize(760, 700)];
+  NSString *narrow = addressOf(pane, @"5");
+  [pane.filter clear];
+  NSString *led = addressOf(pane, @"5");
+  MVCheck(@"sources: a host chosen in the bar's menu gives its room as well, and in a narrow list the path stands alone till then", [bare containsString:@" a column /c.png, heard /c.png,"] && [menu containsString:@" no column /c.png, heard cdn.test/c.png,"] && [narrow containsString:@" no column /c.png, heard cdn.test/c.png,"] && [led containsString:@" no column host/c.png, heard cdn.test/c.png,"], [@[bare, menu, narrow, led] componentsJoinedByString:@" ; "]);
+  [pane leaveHome];
+}
+
 void MVCheckNetworkSources(void) {
   checkRows();
   checkChooses();
+  checkAddress();
   checkServices();
   checkHides();
   checkKeys();

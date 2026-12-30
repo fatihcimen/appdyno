@@ -61,11 +61,16 @@ static double roomFor(NSString *key) {
   return room < 0 ? kAskedRoom : room;
 }
 
-/// Whether a column stands in a list with that room.
-- (BOOL)shows:(NSString *)key in:(double)room {
+/// Whether a list with that room has a column, by a person's choice.
+- (BOOL)has:(NSString *)key in:(double)room {
   NSString *how = _shown[key] ?: firstHow(key);
   if ([key isEqual:@"host"] && _grouped) return NO;
   return [how isEqual:kAlways] || ([how isEqual:kInWide] && room >= roomFor(key));
+}
+
+/// Whether it stands in the list with that room now.
+- (BOOL)shows:(NSString *)key in:(double)room {
+  return !([key isEqual:@"host"] && _oneHost) && [self has:key in:room];
 }
 
 - (BOOL)shows:(NSString *)key {
@@ -180,6 +185,13 @@ static double roomFor(NSString *key) {
   [self fill];
 }
 
+- (void)setOneHost:(BOOL)oneHost {
+  if (oneHost == _oneHost) return;
+  _oneHost = oneHost;
+  [self show];
+  [self fill];
+}
+
 /// By the text size the columns stand at, which the list takes in a pass of its own: another part that took the one
 /// chosen first may move the list before.
 - (double)roomAt:(double)wide {
@@ -224,10 +236,11 @@ static double roomFor(NSString *key) {
 }
 
 - (double)least {
-  // with the room of a mark, whether one stands in the list now: a window's least is not to move as one comes
+  // with the room of a mark, whether one stands in the list now, and of a host's column while the list is of one: a
+  // window's least is not to move as one comes
   double wide = self.leadOut + [self leadIn:YES];
   for (NSTableColumn *column in _table.tableColumns)
-    if ([self shows:column.identifier in:0]) wide += ([column.identifier isEqual:kMark] ? 0 : column.minWidth) + _table.intercellSpacing.width;
+    if ([self has:column.identifier in:0]) wide += ([column.identifier isEqual:kMark] ? 0 : column.minWidth) + _table.intercellSpacing.width;
   return wide;
 }
 
@@ -319,8 +332,8 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
     item.target = self;
     item.identifier = key;
     item.state = [self shows:key] ? NSControlStateValueOn : NSControlStateValueOff;
-    // the rows of the hosts say it
-    if ([key isEqual:@"host"] && _grouped) item.action = NULL;
+    // the rows of the hosts say it, or what the list is narrowed by
+    if ([key isEqual:@"host"] && (_grouped || _oneHost)) item.action = NULL;
   }
   [menu addItem:NSMenuItem.separatorItem];
   [menu addItemWithTitle:MVWord(@"Restore Default Columns") action:@selector(restore:) keyEquivalent:@""].target = self;

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The Network window's list, narrowed to one host in the sidebar or by **Host**, no longer says that host again in each row: the path has the column's room. The address under the pointer, **Copy Address**, the search and VoiceOver keep the host.
+
 ### Fixed
 
 - `check` with `absent: true` fails on an answer that has a guard before its JSON, as `)]}'`, since no value of it can be told. It passed though the value was there.

@@ -65,8 +65,9 @@ static const CGFloat MVNetworkFigureEnd = 4, MVNetworkEdge = 14, MVNetworkMarkWi
 @interface MVNetworkTable (Hosts)
 /// Whether its rows went to more than one host with nothing in it to say which: no column, and no row over those of one.
 @property(nonatomic, readonly) BOOL needsHosts;
-/// Its paths set right as a column comes or goes, in the rows it holds.
+/// Its paths set right as a column comes or goes, in the rows it holds; and the host of one, drawn before it or only heard.
 - (void)leadPaths;
+- (void)lead:(MVNetworkCell *)cell of:(MVRow *)row;
 @end
 @interface MVNetworkTable (Turned)
 /// A press on a group's row closes it over its requests or opens it, and one with Option every group.

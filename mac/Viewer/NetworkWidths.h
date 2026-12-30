@@ -7,6 +7,9 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVNetworkWidths : NSObject <NSMenuDelegate>
 /// Each host's requests stand under a row of their own: its column would say it again.
 @property(nonatomic) BOOL grouped;
+/// The list is narrowed to one host, which the sidebar or the bar over the list says: its column has nothing to add, and
+/// the path has its room.
+@property(nonatomic) BOOL oneHost;
 /// The list has a mark in it: with none, the column of them leaves its room to the path.
 @property(nonatomic) BOOL marked;
 /// A column was shown or hidden, as the list is wide or as a person chose.

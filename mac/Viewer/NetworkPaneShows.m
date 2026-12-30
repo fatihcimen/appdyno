@@ -151,6 +151,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   // row counts the whole capture's of it, as the parent counted them, until a person narrows the list
   _list.counts = narrowed ? nil : _counts;
   _list.narrowed = narrowed;
+  _list.oneHost = narrow.chosen[@"host"] != nil;
   _list.groups.acts = _acts;
   return left;
 }

@@ -165,6 +165,7 @@ static const double kHostHigh = 26;
 
 /// Sorted as the table is, those chosen still chosen, the last chosen last, and where the list was scrolled to kept.
 - (void)take:(NSArray<MVRow *> *)rows {
+  _widths.oneHost = self.oneHost;
   NSMutableArray<NSString *> *chosen = [self.selectedKeys mutableCopy];
   NSString *last = self.selected.key ?: self.head.key;
   if (last) [chosen removeObject:last];
@@ -332,7 +333,7 @@ static const double kHostHigh = 26;
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
   if ([key isEqual:@"timeline"]) [_timeline fill:(MVNetworkSpanCell *)cell row:row];
   else MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
-  if ([key isEqual:@"path"]) cell.host = self.hosts ? MVNetworkLeadHost(row) : nil;
+  if ([key isEqual:@"path"]) [self lead:cell of:row];
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {

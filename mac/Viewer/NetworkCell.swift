@@ -113,6 +113,7 @@ private let takenWide = 3.0
   var host: String? {
     didSet { if host != oldValue { (measured, needsDisplay) = (nil, true) } }
   }
+  var heardHost: String?
   private let alignment: NSTextAlignment
   private let lineCut: NSLineBreakMode
   private let marked: Bool
@@ -247,7 +248,8 @@ private let takenWide = 3.0
   override open func isAccessibilityElement() -> Bool { true }
   override open func accessibilityRole() -> NSAccessibility.Role? { .staticText }
   override open func accessibilityValue() -> Any? {
-    if let aside, !aside.isEmpty { return "\(line), \(aside)" }
-    return line + (query ?? "")
+    let heard = (host ?? heardHost ?? "") + words
+    if let aside, !aside.isEmpty { return "\(heard), \(aside)" }
+    return heard + (query ?? "")
   }
 }

@@ -114,7 +114,7 @@
 @implementation MVNetworkTable (Hosts)
 
 - (BOOL)needsHosts {
-  if (self.grouping == MVNetworkGroupingHost || ![self.tableView tableColumnWithIdentifier:@"host"].hidden) return NO;
+  if (self.oneHost || self.grouping == MVNetworkGroupingHost || ![self.tableView tableColumnWithIdentifier:@"host"].hidden) return NO;
   NSString *first = nil;
   for (MVRow *row in self.rows) {
     // of the host found already, as most are: its address is not read again
@@ -124,6 +124,11 @@
     first = first ?: host;
   }
   return NO;
+}
+
+- (void)lead:(MVNetworkCell *)cell of:(MVRow *)row {
+  cell.host = self.hosts ? MVNetworkLeadHost(row) : nil;
+  cell.heardHost = self.oneHost ? MVNetworkLeadHost(row) : nil;
 }
 
 - (void)leadPaths {
