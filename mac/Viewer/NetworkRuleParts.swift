@@ -47,6 +47,15 @@ final class RuleNote: NSStackView {
     }
   }
 
+  /// A sentence of the window's own language, made of what a person typed: on four lines at most, whole under the
+  /// pointer.
+  func tell(_ sentence: String, _ ink: NSColor = MVInkColor()) {
+    show("", ink)
+    (words.stringValue, words.toolTip, isHidden) = (sentence, sentence, sentence.isEmpty)
+    words.maximumNumberOfLines = 4
+    words.cell?.truncatesLastVisibleLine = true
+  }
+
   private func show(_ says: String, _ ink: NSColor) {
     words.stringValue = MVWord(says)
     words.textColor = ink

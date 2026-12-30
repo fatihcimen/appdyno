@@ -48,7 +48,8 @@ final class RuleEditor: NSStackView {
   private let movedNote = MVPaneNote(
     "This rule was changed elsewhere. What you typed is kept: save it again, or leave it.")
   private lazy var moved = NSStackView(views: [movedNote])
-  private let why = RuleNote(under: false)
+  /// What the rule does as it now stands, and what keeps it from being saved.
+  private let effect = RuleNote(under: false), why = RuleNote(under: false)
   private let more = MVSymbolButton(
     named: "networkRuleMore", symbol: "ellipsis.circle", size: 15, label: "More", target: NSNull(),
     action: #selector(openMore(_:)))
@@ -94,8 +95,9 @@ final class RuleEditor: NSStackView {
     movedNote.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     moved.distribution = .fill
     // what stands over and under the fields begins and ends where they do
-    for row in [head, moved, why, foot] { (row.edgeInsets.left, row.edgeInsets.right) = (pageEdge, pageEdge) }
-    let column = ruleColumn([head, moved, page, well, why, foot], 10)
+    effect.identifier = .init("networkRuleEffect")
+    for row in [head, moved, effect, why, foot] { (row.edgeInsets.left, row.edgeInsets.right) = (pageEdge, pageEdge) }
+    let column = ruleColumn([head, moved, page, well, effect, why, foot], 10)
     MVPinEdges(column, self)
     well.setContentHuggingPriority(.init(1), for: .vertical)
   }
@@ -140,6 +142,7 @@ final class RuleEditor: NSStackView {
   /// The rules were told again: the one open is followed by its name, and one that is gone is kept as a new one.
   func follow(_ rules: [RuleTold]) {
     self.rules = rules
+    if isOpen { sayEffect() }
     guard isOpen, let id, !isWaiting, !rules.contains(where: { $0.id == id }) else { return }
     self.id = nil
     isMoved = true
@@ -182,6 +185,8 @@ final class RuleEditor: NSStackView {
   private func edited() {
     (wrong, line) = (nil, isAsText ? line : nil)
     enable()
+    // a text is a rule once the parent has read it, a moment later
+    if !isAsText { sayEffect() }
     ask(after: tryAfter)
   }
 
@@ -351,7 +356,25 @@ extension RuleEditor {
     enable()
   }
 
+  /// What it does, in one line: nothing yet while it is no rule or one that is off, and unsaid where it is a text with
+  /// a word this window does not know.
+  private func sayEffect() {
+    let isText = isTyped || !isInFields, form = isText ? read : fields.form
+    if wrong != nil || (isText ? text.string.trimmed.isEmpty : !fields.form.problems.isEmpty) {
+      let field = "No effect yet: a field above is empty or wrong"
+      effect.tell(MVWord(isText ? "No effect yet: the text is not a rule" : field), MVQuietColor())
+      return
+    }
+    let isOff = rules.contains { $0.id == id && $0.id != nil && $0.isOff }, says = form?.effect ?? ""
+    if isOff, !says.isEmpty {
+      effect.tell(MVFormat("Off now: %@", [says]), MVQuietColor())
+    } else {
+      effect.tell(says)
+    }
+  }
+
   private func sayTakes() {
+    sayEffect()
     let taken = takes?.intersection(listed)
     var notes: [String] = []
     if let hiddenBy, let above = rules.first(where: { $0.id == hiddenBy }) {

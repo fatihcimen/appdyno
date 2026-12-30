@@ -97,7 +97,7 @@ Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yeniden gönderilmez
 - **Duraklat**: yoldayken düzenlemek için
 - **Yalnızca Bekle**
 
-Hepsi önce bekleyebilir ve yalnızca ilk birkaç sefer için geçerli olabilir. Kural açıkken, listede alacağı her isteğin başında mor bir çubuk durur.
+Hepsi önce bekleyebilir ve yalnızca ilk birkaç sefer için geçerli olabilir. Kural açıkken, listede alacağı her isteğin başında mor bir çubuk durur; **Kaydet**'in üstündeki satır da kuralın o hâliyle ne yapacağını söyler.
 
 Kuralların altındaki **Senaryo**, projenizin `appdyno-network` klasöründeki bir dosyanın kurallarını koyar. Ağın hızı araç çubuğunda bir menüdür: Kayıplı ve Kesintili istek kaybettirir; imleç üzerindeyken her ad ne yaptığını söyler.
 

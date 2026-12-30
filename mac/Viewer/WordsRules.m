@@ -19,6 +19,10 @@ const MVWordRow MVWordTableRules[] = {
     {"%@ waits %@", "%1$@ %2$@ bekler"},
     {"only once", "yalnızca bir kez"},
     {"the first %@ times", "ilk %@ kez"},
+    // what the open one does, over its buttons
+    {"No effect yet: a field above is empty or wrong", "Henüz bir etkisi yok: yukarıda boş ya da yanlış bir alan var"},
+    {"No effect yet: the text is not a rule", "Henüz bir etkisi yok: metin bir kural değil"},
+    {"Off now: %@", "Şu an kapalı: %@"},
     // its form: when a request is this
     {"When a request is", "İstek şöyleyse"},
     {"Hosts of the capture", "Yakalamadaki host'lar"},

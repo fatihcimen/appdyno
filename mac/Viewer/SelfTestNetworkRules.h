@@ -29,5 +29,7 @@ void MVCheckNetworkRuleForms(NSString *_Nullable fixtures);
 void MVCheckNetworkRuleTakes(void);
 /// SelfTestNetworkRuleDelete.m's: a rule asked about before it goes.
 void MVCheckNetworkRuleDeletes(void);
+/// SelfTestNetworkRuleEffect.m's: what the open rule will do, said in a line over its buttons.
+void MVCheckNetworkRuleEffect(void);
 
 NS_ASSUME_NONNULL_END

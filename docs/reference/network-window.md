@@ -97,7 +97,7 @@ All three are sent from your Mac, not from the app. A new request goes without t
 - **Pause**, to edit it on its way
 - **Only Wait**
 
-Any of them can wait first, and can hold for the first few times only. While a rule is open, a purple bar marks each listed request it would take.
+Any of them can wait first, and can hold for the first few times only. While a rule is open, a purple bar marks each listed request it would take, and a line over **Save** says what the rule will do as it now stands.
 
 **Scenario**, under the rules, sets the rules of a file in your project's `appdyno-network` folder. The network's speed is a menu in the toolbar: Lossy and Flaky lose requests, and each name says what it does under the pointer.
 

@@ -202,8 +202,11 @@ extension RuleForm {
   ]
 
   /// The request it takes, as its method and its path say it: by its host where it names no path.
-  var takes: String {
-    let place = path ?? (host == "*" && !byPattern ? MVWord("Every request") : host)
+  var takes: String { asked(of: path ?? hosts) }
+
+  private var hosts: String { host.trimmed == "*" && !byPattern ? MVWord("Every request") : host.trimmed }
+
+  private func asked(of place: String) -> String {
     let asks = conditions.map { one in
       switch RuleConditionKind(rawValue: one.kind) {
       case .query: "\(one.name)=\(one.value)"
@@ -218,7 +221,12 @@ extension RuleForm {
   }
 
   /// The whole of it in the window's language, the rule's own words as they are.
-  var sentence: String {
+  var sentence: String { sentence(of: takes) }
+
+  /// The same of a rule by itself, with no line under it that says its host: the whole of the address it takes.
+  var effect: String { sentence(of: asked(of: path.map { host.trimmed + $0 } ?? hosts)) }
+
+  private func sentence(of takes: String) -> String {
     var says = [MVFormat(deed.words, [takes] + deed.with)]
     if does != .wait, let wait = delayMs.flatMap(Double.init), wait > 0 {
       says.append(MVFormat("after %@", [MVNetworkTook(wait)]))
