@@ -1,7 +1,10 @@
 import type { Answered, Seen } from './network-har-keys.js';
 
 /** An answer among those a request got in turn, as a rule that runs out gives it. */
-export type Turn = Pick<Answered, 'status' | 'type' | 'body' | 'has' | 'turn' | 'times' | 'tried'>;
+export type Turn = Pick<
+  Answered,
+  'status' | 'type' | 'body' | 'header' | 'has' | 'turn' | 'times' | 'tried'
+>;
 
 /** Whether a request was sent again after `a` had failed: begun once `a` had ended, where the file says when. */
 const triedAgain = (a: Seen, b: Seen) =>
@@ -17,7 +20,7 @@ const triedAgain = (a: Seen, b: Seen) =>
 export function turnsOf(
   group: Seen[],
   address: number,
-  alike: (a: Answered, b: Answered) => boolean,
+  alike: (a: Seen, b: Seen) => boolean,
   exact: boolean,
 ) {
   const known = (s: Seen) => {
@@ -49,14 +52,23 @@ export function turnsOf(
     for (const { owner, answer } of given.filter((g) => held.has(g.owner))) {
       if (last?.owner === owner && alike(last.answer, answer)) {
         last.run.times = (last.run.times ?? 0) + 1;
-        Object.assign(last.run, { status: answer.status, type: answer.type, body: answer.body });
+        const { type, body, header } = answer;
+        Object.assign(last.run, { type, body, header });
         last = { ...last, answer };
         continue;
       }
       const runs = turns.get(owner) ?? [];
-      const { status, type, body, at } = answer;
+      const { status, type, body, header, at } = answer;
       const run: Turn = {
-        ...{ status, type, body, has: owner.own ?? owner.has, turn: runs.length + 1, times: 1 },
+        ...{
+          status,
+          type,
+          body,
+          header,
+          has: owner.own ?? owner.has,
+          turn: runs.length + 1,
+          times: 1,
+        },
         tried: { address, order, place: place++, at },
       };
       turns.set(owner, [...runs, run]);

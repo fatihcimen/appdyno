@@ -381,6 +381,20 @@ describe('rules from a HAR whose answers it does not hold whole', () => {
     const whole = await rulesFromHar(policy, file, { contains: 'whole' }, (t) => t);
     expect(whole.notes).toHaveLength(1);
   });
+
+  it('say so of one that broke on its way, as far as it came', async () => {
+    const reset = { _error: 'connection reset' };
+    const { give, notes } = await madeOf([
+      asked({ url: 'https://api.test/some' }, '{"items":[1,', {}, reset),
+      asked({ url: 'https://api.test/none' }, '', {}, reset),
+      asked({ url: 'https://api.test/no-body' }, '', { status: 204 }, reset),
+    ]);
+    expect(give(['GET', 'https://api.test/some'])).toBe('200 {"items":[1,');
+    expect(notes).toEqual([
+      'the file holds only a part of what these were answered, given as it is: GET api.test/some',
+      'the file does not hold what these were answered, given with no body: GET api.test/none',
+    ]);
+  });
 });
 
 type Ask = [method: string, url: string, body?: string];
@@ -500,5 +514,77 @@ describe('a rule of a HAR by the address its request had', () => {
     expect(give(page('users/me'))).toBe('200 main');
     expect(give(page('carts/last'))).toBe('200 last');
     expect(give(page('carts/42'))).toBe('200 any');
+  });
+});
+
+describe('an answer as a rule of a HAR gives it again', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const base64 = (mimeType: string, bytes: Buffer) => ({
+    content: { size: bytes.length, mimeType, encoding: 'base64', text: bytes.toString('base64') },
+  });
+
+  it('is its text where the file has that in base64, and none where the bytes are no text', async () => {
+    const { give, notes } = await madeOf([
+      asked({}, '', base64(JSON_TYPE, Buffer.from('{"a":"ö"}'))),
+      asked({ url: 'https://api.test/logo' }, '', base64(JSON_TYPE, Buffer.from([0x89, 0x50]))),
+      asked({ url: 'https://api.test/plain' }, '', {
+        content: { size: 2, mimeType: JSON_TYPE, encoding: '', text: '{}' },
+      }),
+    ]);
+    expect(give(['GET', PAY])).toBe('200 {"a":"ö"}');
+    expect(give(['GET', 'https://api.test/logo'])).toBe('200');
+    expect(give(['GET', 'https://api.test/plain'])).toBe('200 {}');
+    expect(notes).toEqual(['1 bodies are no text: those rules answer with none']);
+  });
+
+  it('names the charset its file is written in, whatever the one it came in', async () => {
+    const typed = async (mimeType: string) => {
+      const { rules } = await madeOf([
+        asked({}, '', { content: { size: 6, mimeType, text: 'Ödeme' } }),
+      ]);
+      return rules[0]?.headers?.['Content-Type'];
+    };
+    expect(await typed('text/html; charset=windows-1254')).toBe('text/html; charset=utf-8');
+    expect(await typed('text/xml;charset="iso-8859-9"; a=b')).toBe('text/xml;charset=utf-8; a=b');
+    expect(await typed('text/html; charset=UTF-8')).toBe('text/html; charset=UTF-8');
+    expect(await typed('text/html')).toBe('text/html');
+  });
+
+  it('says where a redirect leads, and which part of a file it is', async () => {
+    const headers = (name: string, value: string) => ({ headers: [{ name, value }] });
+    const { rules } = await madeOf([
+      asked({}, '', { status: 302, ...headers('location', '/v2/pay?token=s3cr3t-9f8e7d') }),
+      asked({ url: 'https://api.test/film' }, 'abc', {
+        status: 206,
+        ...headers('Content-Range', 'bytes 0-2/10'),
+      }),
+      asked({ url: 'https://api.test/moved' }, '', {
+        status: 301,
+        redirectURL: 'https://api.test/new',
+      }),
+      asked({ url: 'https://api.test/made' }, 'x', { status: 201, ...headers('Location', '/1') }),
+    ]);
+    expect(rules.map((r) => ({ ...r.headers, 'Content-Type': undefined }))).toEqual([
+      { Location: '/v2/pay?token=•••' },
+      { 'Content-Range': 'bytes 0-2/10' },
+      { Location: 'https://api.test/new' },
+      {},
+    ]);
+  });
+
+  it('is one of two in turn where a request was sent on to two places', async () => {
+    const to = (path: string) => ({
+      status: 302,
+      headers: [{ name: 'Location', value: `https://api.test/${path}` }],
+    });
+    const { rules, notes } = await madeOf([asked({}, '', to('a')), asked({}, '', to('b'))], 'fail');
+    expect(rules.map((r) => [r.headers?.Location, r.times])).toEqual([
+      ['https://api.test/a', 1],
+      ['https://api.test/b', 1],
+    ]);
+    expect(notes).toHaveLength(1);
+    // a word that is new each time is no other place
+    const again = [asked({}, '', to('a?nonce=x1')), asked({}, '', to('a?nonce=y2'))];
+    expect((await madeOf(again, 'fail')).rules).toHaveLength(1);
   });
 });

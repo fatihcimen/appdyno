@@ -10,14 +10,9 @@ import { fits, type Filter } from './network-answer.js';
 import { isCut, keptOf } from './network-kept.js';
 import { HAR_DIR } from './network-save.js';
 import { bodyOperation } from './network-graphql.js';
-import {
-  answersOf,
-  firstOf,
-  inTurnSaid,
-  wordsOf,
-  type Answered,
-  type HarEntry,
-} from './network-har-keys.js';
+import { answersOf, firstOf, inTurnSaid, wordsOf, type Answered } from './network-har-keys.js';
+import type { HarEntry } from './network-har.js';
+import { headersGiven } from './network-har-given.js';
 import { eachEntry } from './network-har-walk.js';
 import { fileInside, MAX_RULES, placed, ruleStep } from './network-rules.js';
 import type { Policy } from './policy.js';
@@ -72,10 +67,13 @@ function bodyFile(policy: Policy, file: string, body: string, overwrite: boolean
   return same ? inside(policy, file) : writeInside(policy, file, body, overwrite);
 }
 
+/** The charset a type names, where it is another than a rule's file is written in. */
+const CHARSET = /(;\s*charset\s*=\s*)(?!"?utf-8\b)("[^"]*"|[^;\s]*)/i;
+
 /**
  * The line of a rule that answers a request as it was answered: by its method, host and path, the pairs of its query
  * and what its body held that tell it apart where it has them, and the GraphQL operation it named; the answer's status
- * and type, and its body in a file of that name, which the rule reads at each request.
+ * and type, the headers `headersGiven` keeps, and its body in a file of that name, which the rule reads at each request.
  */
 function ruleOf(
   policy: Policy,
@@ -99,7 +97,8 @@ function ruleOf(
       op: r.op,
       has: r.has,
       status: r.status,
-      type: r.type,
+      type: body ? r.type?.replace(CHARSET, '$1utf-8') : r.type,
+      header: r.header,
       body: body && `@${body}`,
       times: r.times,
       turn: r.turn,
@@ -141,6 +140,7 @@ export function ruleFromRequest(
       url: e.url,
       status: e.status,
       type: typeOf(d?.responseHeaders),
+      header: headersGiven(e.status, d?.responseHeaders ?? {}, clean),
       body: cleaned,
       op: e.method === 'GET' ? undefined : bodyOperation(d?.requestBody),
     },
@@ -155,6 +155,7 @@ export function ruleFromRequest(
         : body === undefined && size > 0
           ? ['its body is no text and was not kept: the rule answers with none']
           : []),
+      ...(e.error ? ['it broke on its way: the rule answers with as much as came'] : []),
       ...(cleaned !== body
         ? ['what names a credential in the body is hidden in the file (•••)']
         : []),
@@ -247,7 +248,7 @@ export async function rulesFromHar(
       ...(bare.length > 0
         ? [`the file does not hold what these were answered, given with no body: ${firstOf(bare)}`]
         : []),
-      ...(answers.some((r) => r.body?.includes('•••'))
+      ...(answers.some((r) => [r.body, ...(r.header ?? [])].some((t) => t?.includes('•••')))
         ? ['what was hidden when it was saved (•••) is answered as it is written']
         : []),
       ...(inOrder.length > 0

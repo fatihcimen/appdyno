@@ -1,19 +1,9 @@
 import { bodyHolds, bodyMatch, jsonOf } from '@appdyno/flows';
 import { bodyOperation } from './network-graphql.js';
+import type { HarEntry } from './network-har.js';
+import { givenIn } from './network-har-given.js';
 import { bodyKeys, HIDDEN, onceOnly, queryKeys } from './network-har-tells.js';
 import { turnsOf, type Turn } from './network-har-turns.js';
-import { isCut } from './network-kept.js';
-
-/** What a HAR file holds of each request and its answer, as far as a rule is made of it. */
-export type HarEntry = {
-  startedDateTime?: string;
-  time?: number;
-  request?: { method?: string; url?: string; postData?: { text?: string } };
-  response?: {
-    status?: number;
-    content?: { mimeType?: string; text?: string; encoding?: string; size?: number };
-  };
-};
 
 /** An answer as it was given: what a rule that gives it again is made of. */
 export type Answered = {
@@ -22,6 +12,8 @@ export type Answered = {
   status: number;
   type?: string | undefined;
   body?: string | undefined;
+  /** Its headers a rule gives beside its type (`headersGiven`), as `header=` takes each. */
+  header?: string[] | undefined;
   /** The GraphQL operation its request named in its body: what tells it from another at the same address. */
   op?: string | undefined;
   /** The pairs of its query that tell it from another request to its address, as `query=` takes them. */
@@ -81,6 +73,8 @@ export type Seen = Answered & {
   began: number | undefined;
   ended: number | undefined;
   sent: string | undefined;
+  /** Where it leads, of a redirect, but for what is new in each. */
+  to: string | undefined;
   /** The answers that gave way to this one, as one rule gives one. */
   gone: Seen[];
   /** What its own body held, where the rule of its last answer asks for less, so that no other body takes its turn. */
@@ -100,8 +94,8 @@ const steady = (body: string | undefined) => {
       )
     : (body ?? '');
 };
-const alike = (a: Answered, b: Answered) =>
-  a.status === b.status && steady(a.body) === steady(b.body);
+const alike = (a: Seen, b: Seen) =>
+  a.status === b.status && a.to === b.to && steady(a.body) === steady(b.body);
 
 /** A request that was answered in more than one way, which nothing in it tells apart: each answer, in their order. */
 export type InTurn = { request: string; answers: { at: number; status: number }[] };
@@ -228,7 +222,8 @@ export function answersOf(
   let astray = 0;
   const [part, bare] = [new Set<string>(), new Set<string>()];
   const seen = new Map<string, Seen>();
-  for (const [at, { startedDateTime, time, request, response }] of entries.entries()) {
+  for (const [at, entry] of entries.entries()) {
+    const { startedDateTime, time, request, response } = entry;
     const r = {
       // a rule takes a method in any letters: two of them are one request
       method: (request?.method ?? 'GET').toUpperCase(),
@@ -244,15 +239,11 @@ export function answersOf(
       silent++;
       continue;
     }
-    const content = response?.content;
-    const text = content?.encoding === undefined ? content?.text : undefined;
-    if (content?.encoding !== undefined && content.text) binary++;
+    const given = givenIn(entry, clean);
+    if (given.wordless) binary++;
     const u = new URL(r.url);
-    const lacks = content?.text ? (isCut(content.text, content.size) ? part : undefined) : bare;
-    // a size below 0 is one the file does not know, and these two have no body
-    const some =
-      (content?.size ?? 0) > 0 || ((content?.size ?? 0) < 0 && ![204, 304].includes(r.status));
-    if (lacks && some) lacks.add(clean(`${r.method} ${requestOf(u)}`));
+    const lacks = given.part ? part : given.bare ? bare : undefined;
+    lacks?.add(clean(`${r.method} ${requestOf(u)}`));
     const sent = r.method === 'GET' ? undefined : request?.postData?.text;
     const op = bodyOperation(sent);
     const keys = bodyKeys(sent, clean);
@@ -265,8 +256,9 @@ export function answersOf(
     if (was) gone.push({ ...was, gone: [] });
     const began = startedDateTime ? Date.parse(startedDateTime) : undefined;
     const ended = began === undefined ? undefined : began + (time ?? 0);
-    const answer = { ...r, type: content?.mimeType, body: text, op, query };
-    seen.set(key, { ...answer, keys, at, began, ended, sent, gone });
+    const { text: body, header, to } = given;
+    const answer = { ...r, type: response?.content?.mimeType, body, header, op, query };
+    seen.set(key, { ...answer, keys, at, began, ended, sent, to, gone });
   }
   const groups = new Map<string, Seen[]>();
   for (const s of seen.values()) {
@@ -319,8 +311,8 @@ export function answersOf(
         asked(b.s) - asked(a.s),
     )
     .flatMap(({ s, query }): Answered[] => {
-      const { method, url, status, type, body, op, has } = s;
-      const answer = { method, url, status, type, body, op, query, has };
+      const { method, url, status, type, body, header, op, has } = s;
+      const answer = { method, url, status, type, body, header, op, query, has };
       return (turns.get(s) ?? [{}]).map((turn) => ({ ...answer, ...turn }));
     });
   return {

@@ -8,15 +8,9 @@ import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { captureDetail } from '../network-detail.js';
 import { requestsOf } from '../network-from.js';
-import { harOf } from '../network-har.js';
+import { harOf, type HarEntry } from '../network-har.js';
 import { isCut } from '../network-kept.js';
-import {
-  answersOf,
-  inTurnSaid,
-  requestOf,
-  type Answered,
-  type HarEntry,
-} from '../network-har-keys.js';
+import { answersOf, inTurnSaid, requestOf, type Answered } from '../network-har-keys.js';
 import { MAX_RULES } from '../network-rules.js';
 import { RuleBook } from '../proxy/rules.js';
 import type { Session } from '../session.js';

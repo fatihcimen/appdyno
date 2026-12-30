@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { answersOf, requestOf, type HarEntry } from '../src/network-har-keys.js';
+import type { HarEntry } from '../src/network-har.js';
+import { answersOf, requestOf } from '../src/network-har-keys.js';
 import { bodyKeys, onceOnly, queryKeys } from '../src/network-har-tells.js';
 import { DEFAULT_POLICY, redactNetwork } from '../src/policy.js';
 

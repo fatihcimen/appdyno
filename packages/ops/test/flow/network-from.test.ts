@@ -79,6 +79,26 @@ describe('a rule made of an answer', () => {
     );
   });
 
+  it('says where a captured redirect leads, and of an answer that broke that it is as much as came', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    at.probe.entries = [
+      { ...GET, status: 302 },
+      { ...GET, error: 'connection reset' },
+    ];
+    const Location = '/v2/items?token=abc123';
+    at.probe.details = {
+      0: { requestHeaders: {}, responseHeaders: { Location } },
+      1: { ...ANSWER, responseBody: '{"items":[1', responseBodySize: 11 },
+    };
+    const led = await call('capture_network', { action: 'mock', from: '0' });
+    expect(led.data.added).toEqual([
+      '"api.test/v1/items" method=GET status=302 header="Location: /v2/items?token=•••"',
+    ]);
+    const broke = await call('capture_network', { action: 'mock', from: '1' });
+    expect(broke.text).toContain('it broke on its way: the rule answers with as much as came');
+  });
+
   it('makes a rule of each answer of a HAR, two of a request asked twice, a query told apart', async () => {
     const call = callerOf(context());
     const name = har([
