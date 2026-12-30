@@ -15,6 +15,7 @@
 
 ### Düzeltilenler
 
+- Bir uygulama durdurulunca, yardımcısı cevap vermeyen bir simulator'da da, örneğin GitHub'ın CI Mac'lerinde, önde ana ekran görünür. `device_info` orada kısa bir süre `foreground: unknown` diyebiliyordu.
 - `check`, `absent: true` ile, JSON'unun önünde `)]}'` gibi bir koruma bulunan yanıtta kalıyor, çünkü o yanıttaki hiçbir değer okunamıyor. Değer orada olduğu hâlde geçiyordu.
 - Bir yakalama, adı bir kimlik bilgisininki olan XML öğesinin metnini de gizliyor: `<password>` ya da `<wsse:Password>` gibi. JSON'da böyle bir alanı zaten gizliyordu; XML'deki görünüyor, kaydedilen HAR'da da duruyordu.
 - İki istek farklı yanıt almışsa ve yalnızca hiçbir kuralın soramadığı bir şeyle, örneğin kesirli bir sayıyla ayrılıyorsa, kayıt yeniden oynatılmıyor ve dosyaya da yazılmıyor. Eskiden her birine sırası gelen yanıt veriliyordu; bu diğerinin yanıtı olabiliyor, hiçbir şey de bunu söylemiyordu. Önceden çalışan bir kayıt bu yüzden reddedilebilir: dosyanın başındaki bir `mock` satırı böyle bir isteği yanıtlar.

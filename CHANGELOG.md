@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Once an app was stopped, the home screen is in front on a simulator whose helper does not answer too, as on a hosted CI Mac. `device_info` could say `foreground: unknown` for a moment there.
 - `check` with `absent: true` fails on an answer that has a guard before its JSON, as `)]}'`, since no value of it can be told. It passed though the value was there.
 - A capture hides the text of an XML element whose name is a credential's, as `<password>` or `<wsse:Password>`, as it hides such a field of JSON. It was shown, and stood in the saved HAR.
 - A replay refuses a recording, and none is written, where two requests got different answers and differ only in what no rule can ask, as a number with a fraction. Each got the answer whose turn it was, which could be the other's, and nothing said so. A recording that ran before may be refused for this: a `mock` line first in the file answers such a request.

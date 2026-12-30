@@ -37,6 +37,7 @@ import { SimulatorLifecycle } from './sim-lifecycle.js';
 import { type Capture, nodesBusy } from './simsettle.js';
 import { HelperActs } from './sim-act.js';
 import { afterHelper, HelperReads } from './sim-read.js';
+import { frontByRunner } from './sim-front.js';
 import { helperSeesFront, looksOf, openerOf, ownScheme, untilOpened } from './sim-open.js';
 import { setSimClipboard } from './sim-clipboard.js';
 import { IosRunnerLauncher } from './runner.js';
@@ -277,12 +278,10 @@ export class IosSimulatorDevice extends IosDevice {
     // the system's alert over an app makes the home screen the primary one: only the runner can tell, of the app it
     // was given. With no target, as in a window, it has nothing to tell, and says the home screen whatever is up
     const front = await this.direct.front().catch(() => undefined);
-    if (!this.runnerUp || !this.targetApp) return front;
-    if (front === this.targetApp) return front;
-    const runner = await super.foreground();
-    if (runner !== this.targetApp) return runner;
-    // the runner names its app a moment after it stopped: one is under an alert only while its process runs
-    return (await this.simctl.running(this.serial, runner).catch(() => true)) ? runner : front;
+    const app = this.targetApp;
+    if (!this.runnerUp || !app || front === app) return front;
+    const runs = () => this.simctl.running(this.serial, app);
+    return frontByRunner(app, front, () => super.foreground(), runs);
   }
 
   /** A touch the app in front never reports is one `act` would take for lost and do again by the runner. */

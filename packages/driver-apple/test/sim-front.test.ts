@@ -159,6 +159,39 @@ describe('an app just stopped on a simulator', () => {
   it('is in front under an alert while its process runs', async () => {
     expect(await behind(FIXTURE_UP).foreground()).toBe('dev.appdyno.fixture');
   });
+
+  describe('with no helper that answers', () => {
+    /** The runner up and naming the fixture this many times more, then the home screen. */
+    const alone = (times: number) => {
+      const device = behind('');
+      const pkg = () => (times-- > 0 ? 'dev.appdyno.fixture' : 'com.apple.springboard');
+      const call = vi.fn(() => Promise.resolve({ result: { pkg: pkg() } }));
+      const direct = { front: () => Promise.resolve(undefined), close: vi.fn() };
+      Object.assign(device, { direct, rpc: { closed: false, call } });
+      return { device, call };
+    };
+
+    it('leaves the home screen in front, once the runner names it no more', async () => {
+      const { device, call } = alone(2);
+      expect(await device.foreground()).toBe('com.apple.springboard');
+      expect(call).toHaveBeenCalledTimes(3);
+    });
+
+    it('is not waited for longer than 5 s, and nothing is then said to be in front', async () => {
+      vi.useFakeTimers();
+      try {
+        const front = alone(Infinity).device.foreground();
+        const early = vi.fn();
+        void front.then(early);
+        await vi.advanceTimersByTimeAsync(4_900);
+        expect(early).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(200);
+        expect(await front).toBeUndefined();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
 
 describe('an app just opened on a simulator', () => {
