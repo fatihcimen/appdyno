@@ -6,6 +6,11 @@
 
 ### Fixed
 
+- A replay refuses a recording, and none is written, where two requests got different answers and differ only in what no rule can ask, as a number with a fraction. Each got the answer whose turn it was, which could be the other's, and nothing said so. A recording that ran before may be refused for this: a `mock` line first in the file answers such a request.
+- `mock from=` and a replay give each answer as the HAR has it: a base64 text with its body, a redirect with its address, and one that broke on its way is no longer given as a whole one. A request the file writes twice counts once, `get` and `GET` are one request, each port of a host has its own answer, and an address that cannot be read no longer leaves the file without rules.
+- A replay answers a recorded body whose values all stand in other bodies too, and a request that failed and then worked gets those answers in that order.
+- A `mock` for an IPv6 host takes its requests. It never did.
+- A capture hides more of what is secret: an e-mail address with letters as `ç` or `ğ`, a card's number typed with spaces in a form, an address, a password or a signature that JSON wrote with escapes, and each cookie of a `Set-Cookie` header that has several lines. Hiding one no longer takes the fields after it away, which left some bodies unreadable as JSON.
 - **Clear Search** in the Network window takes away the words alone. It also took away what the list was narrowed to, as **Failed** or a host.
 - ⌘F goes to the search with the Network window in front, a device's or that of a HAR file opened alone. **Find** was dimmed there and worked from the device's window only.
 - The first tap on an iOS simulator reaches the app. On a slow Mac iOS could cancel it while the finger was down, and `tap` answered that it had tapped: a harmless touch outside the screen goes before it now, once for each start of the runner, in about 0.25 s.

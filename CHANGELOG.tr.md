@@ -6,6 +6,11 @@
 
 ### Düzeltilenler
 
+- İki istek farklı yanıt almışsa ve yalnızca hiçbir kuralın soramadığı bir şeyle, örneğin kesirli bir sayıyla ayrılıyorsa, kayıt yeniden oynatılmıyor ve dosyaya da yazılmıyor. Eskiden her birine sırası gelen yanıt veriliyordu; bu diğerinin yanıtı olabiliyor, hiçbir şey de bunu söylemiyordu. Önceden çalışan bir kayıt bu yüzden reddedilebilir: dosyanın başındaki bir `mock` satırı böyle bir isteği yanıtlar.
+- `mock from=` ve yeniden oynatma her yanıtı HAR'da nasılsa öyle veriyor: base64 yazılmış bir metni gövdesiyle, bir yönlendirmeyi adresiyle; yolda kopan bir yanıt da artık bütünmüş gibi verilmiyor. Dosyanın iki kez yazdığı istek bir kez sayılıyor, `get` ile `GET` aynı istek oluyor, bir host'un her portu kendi yanıtını alıyor, okunamayan bir adres de artık dosyayı kuralsız bırakmıyor.
+- Yeniden oynatma, bütün değerleri başka gövdelerde de geçen bir gövdeyi de yanıtlıyor. Önce başarısız olup sonra çalışan bir istek de bu yanıtları o sırayla alıyor.
+- IPv6 adresli bir host için yazılan `mock` artık isteklerini alıyor. Hiç almıyordu.
+- Bir yakalama gizli olanların daha fazlasını gizliyor: `ç` ya da `ğ` gibi harfler taşıyan bir e-posta adresini, bir forma boşluklarla yazılmış kart numarasını, JSON'un kaçışlarla yazdığı bir adresi, parolayı ya da imzayı ve birkaç satırlı bir `Set-Cookie` başlığındaki çerezlerin her birini. Birini gizlemek artık ardından gelen alanları silmiyor; bu, bazı gövdeleri JSON olarak okunamaz bırakıyordu.
 - Ağ penceresinde **Aramayı Temizle** yalnızca yazılanı siliyor. Listenin daraltıldığı **Başarısız** ya da bir host gibi seçimleri de siliyordu.
 - ⌘F, Ağ penceresi öndeyken de aramaya gidiyor: cihazınkinde ve tek başına açılan bir HAR dosyasınınkinde. **Bul** orada soluktu ve yalnızca cihazın penceresinden çalışıyordu.
 - iOS simülatöründe ilk dokunuş uygulamaya ulaşıyor. Yavaş bir Mac'te iOS onu parmak ekrandayken iptal edebiliyor, `tap` da dokunduğunu söylüyordu: artık ondan önce, runner'ın her başlayışında bir kez, ekranın dışına zararsız bir dokunuş gidiyor ve yaklaşık 0,25 sn sürüyor.
