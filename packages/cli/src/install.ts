@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { allowSaid, allowTools } from './always-allow.js';
+import { allowSaid, allowTools, ruleLeft } from './always-allow.js';
 import {
   apply,
   changedLines,
@@ -185,34 +185,37 @@ export async function install(o: InstallOptions): Promise<number> {
   };
   const allow = (settled: Outcome[]) =>
     o.moved ? undefined : allowTools(o, settled, (plan) => make(plan, allowSaid));
-  found.filter((p) => !changes(p)).forEach((p) => tell(p));
+  // a client whose entry is gone and whose rule is not is asked about too, by the file that has the rule
+  const rules = new Map(found.map((p) => [p.client, ruleLeft(p, o)]));
   const right = found.filter((p) => p.did === 'right');
-  const open = found.filter(changes);
+  const open = found.filter((p) => changes(p) || rules.get(p.client));
+  found.filter((p) => !open.includes(p)).forEach((p) => tell(p));
   if (o.dryRun) {
-    open.forEach((p) => make(p));
+    open.filter(changes).forEach((p) => make(p));
     await allow([...right, ...open]);
     return refused ? 1 : 0;
   }
+  const asked = (p: Outcome) => `${p.client.name}: ${(rules.get(p.client) ?? p).file}`;
   let chosen = open;
   if (!o.yes && open.length > 0) {
     if (!o.ask) {
-      for (const p of open) o.err(`${p.client.name}: ${p.file}`);
+      for (const p of open) o.err(asked(p));
       o.err('this is no terminal to ask at: --yes takes all of these');
       return 2;
     }
-    open.forEach((p, i) => o.out(`${i + 1}. ${p.client.name}: ${p.file}`));
+    open.forEach((p, i) => o.out(`${i + 1}. ${asked(p)}`));
     const answer = await o.ask(`${o.remove ? 'remove from' : 'add to'} which? (numbers, or all) `);
-    const asked = picked(answer, open);
-    if (!asked) {
+    const those = picked(answer, open);
+    if (!those) {
       o.err(`no such choice: ${answer}`);
       return 2;
     }
-    chosen = asked;
+    chosen = those;
   }
   const settled = chosen.flatMap(({ client, file }) => {
     // a client may have written its file while the question was open
     const now = outcomeFor(client, file, o);
-    return make(now) ? [now] : [];
+    return (now.did === 'absent' && rules.get(client)) || make(now) ? [now] : [];
   });
   await allow([...right, ...settled]);
   if (wrote) o.out('restart a client for it to see the change');

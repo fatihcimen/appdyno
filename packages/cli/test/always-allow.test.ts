@@ -212,6 +212,46 @@ describe('install, and the tools a client asks about each time', () => {
     },
   );
 
+  describe('takes out a rule left where the entry is gone already', () => {
+    const LEFT = `{"permissions":{"allow":["${RULE}","Bash(ls:*)"]}}`;
+    const left = () => homeOf({ [OWN]: '{}\n', [RULES]: LEFT });
+
+    it('asked for as an entry is, by the file it is in', async () => {
+      const { home, read } = left();
+      const no = await run(home, { remove: true });
+      expect(no.code).toBe(2);
+      expect(no.err).toContain(`${listed.name}: ${join(home, RULES)}`);
+      expect(read(RULES)).toBe(LEFT);
+      const ask = answers('all');
+      const { code, out } = await run(home, { remove: true, ask });
+      expect(code).toBe(0);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(out).toContain(`1. ${listed.name}: ${join(home, RULES)}`);
+      expect(out).toContain(`${listed.name}: its rule for ${SERVER}'s tools removed`);
+      expect(out).toContain('restart a client');
+      expect(allowed(read(RULES))).toEqual(['Bash(ls:*)']);
+    });
+
+    it('by --yes, and shown and left on a dry run', async () => {
+      const { home, read } = left();
+      const dry = await run(home, { remove: true, dryRun: true });
+      expect(dry.out).toContain(`would be ${listed.name}: its rule for ${SERVER}'s tools removed`);
+      expect(read(RULES)).toBe(LEFT);
+      expect((await run(home, { remove: true, yes: true })).code).toBe(0);
+      expect(allowed(read(RULES))).toEqual(['Bash(ls:*)']);
+    });
+
+    it('and says nothing of settings that hold none, or that cannot be read', async () => {
+      for (const text of ['{}', '{"permissions":{"allow":["Bash(ls:*)"]}}', '{"permissions":']) {
+        const { home, read } = homeOf({ [OWN]: '{}\n', [RULES]: text });
+        const { code, out, err } = await run(home, { remove: true, yes: true });
+        expect([code, err]).toEqual([0, '']);
+        expect(out).toBe(`${listed.name}: not in ${join(home, OWN)}`);
+        expect(read(RULES)).toBe(text);
+      }
+    });
+  });
+
   it('follows the variable that moves the settings, and writes them as private as they were', async () => {
     const moved = mkdtempSync(join(tmpdir(), 'appdyno-moved-'));
     const rules = join(moved, 'settings.json');

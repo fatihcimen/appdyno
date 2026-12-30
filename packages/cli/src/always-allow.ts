@@ -82,6 +82,12 @@ function planned({ client, file, after }: Outcome, o: Asked): Outcome | undefine
   }
 }
 
+/** The rule a client's settings still hold where its entry is gone already; none where they hold none, or say nothing. */
+export function ruleLeft(p: Outcome, o: Asked): Outcome | undefined {
+  const plan = o.remove && p.did === 'absent' ? planned(p, o) : undefined;
+  return plan?.did === 'removed' ? plan : undefined;
+}
+
 export const allowSaid = ({ client, file, did, why }: Outcome) =>
   ({
     added: `${client.name}: runs ${SERVER}'s tools without asking, by ${file}`,
