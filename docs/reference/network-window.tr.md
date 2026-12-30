@@ -1,4 +1,4 @@
-# Ağ penceresi: uygulamanın isteklerini elle okuyun, karşılaştırın, sahteleyin
+# Ağ penceresi: uygulamanın isteklerini elle okuyun, karşılaştırın, kurallarla yanıtlayın
 
 [English](network-window.md)
 
@@ -32,7 +32,7 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. Kenar çubuğu, altınd
 
 ## Bir isteği bulmak
 
-- Kenar çubuğunda **Tüm İstekler** ve **Başarısız**, varsa **Sahte yanıt**, **Duraklatıldı** ve **Sabitlenen**, bir de sayısıyla her host durur. Kırmızı nokta, isteği başarısız olan bir host'u gösterir.
+- Kenar çubuğunda **Tüm İstekler** ve **Başarısız**, varsa **Yanıt kuralı**, **Duraklatıldı** ve **Sabitlenen**, bir de sayısıyla her host durur. Kırmızı nokta, isteği başarısız olan bir host'u gösterir.
 - Bir iPhone'un kendiliğinden çağırdıkları **iOS Servisleri** altında katlıdır. Oradaki göz hepsini gizler.
 - **Filtrele** listeyi **Yöntem**, **Durum**, **Tür** ve **Host**'a göre daraltır.
 - 1.060 puntodan dar bir pencerede ya da kenar çubuğu ⌃⌘S ile kaldırılınca aynı seçimler listenin üstünde durur. Orada ⌘ ile tıklamak birini ötekine ekler.
@@ -84,9 +84,9 @@ Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yeniden gönderilmez
 
 Üçü de uygulamadan değil, Mac'inizden gönderilir. Yeni bir istek uygulamanın oturumu ve çerezleri olmadan gider. GET, HEAD ya da OPTIONS dışındaki bir yöntem önce sorar.
 
-## Kurallar: sahtele, değiştir, başarısız kıl
+## Kurallar: yanıtla, değiştir, başarısız kıl
 
-**Bu Yanıtı Sahtele…** (⇧⌘M), isteğin ve yanıtının değerleriyle dolu bir kural açar. İstediğinizi değiştirip **Kaydet**'e (⌘↩) basın.
+**Yanıt Kuralı Oluştur…** (⇧⌘M), isteğin ve yanıtının değerleriyle dolu bir kural açar. İstediğinizi değiştirip **Kaydet**'e (⌘↩) basın.
 
 **Kurallar** (⌥⌘L) her kuralı anahtarı ve kaç istek aldığıyla listeler. İlk uyan kullanılır. Kuralda **İstek şöyleyse** hangi istekleri alacağını, **O zaman** ne olacağını söyler:
 
@@ -127,17 +127,17 @@ cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **Kopyala**'n
 
 Ağ penceresi öndeyken çalışırlar.
 
-| işlem                                                          | tuşlar       |
-| -------------------------------------------------------------- | ------------ |
-| Yeniden Gönder, Düzenle ve Yeniden Gönder…, Bu Yanıtı Sahtele… | ⌘↩, ⌥⌘↩, ⇧⌘M |
-| Yeni İstek…                                                    | ⌥⌘C          |
-| Öncekiyle Karşılaştır ya da seçili ikisi                       | ⇧⌘D          |
-| Pencerede Aç                                                   | ⌥⌘O          |
-| adresleri kopyala, cURL Olarak Kopyala                         | ⌘C, ⌥⇧⌘C     |
-| Gövdede Bul, Sonrakini Bul, Öncekini Bul                       | ⇧⌘F, ⌘G, ⇧⌘G |
-| kartın sonraki, önceki sekmesi                                 | ⇧⌘], ⇧⌘[     |
-| Sabitle, HAR Olarak Kaydet…                                    | Boşluk, ⇧⌘S  |
-| Listeyi Temizle, Kuralları Göster                              | ⌘K, ⌥⌘L      |
+| işlem                                                             | tuşlar       |
+| ----------------------------------------------------------------- | ------------ |
+| Yeniden Gönder, Düzenle ve Yeniden Gönder…, Yanıt Kuralı Oluştur… | ⌘↩, ⌥⌘↩, ⇧⌘M |
+| Yeni İstek…                                                       | ⌥⌘C          |
+| Öncekiyle Karşılaştır ya da seçili ikisi                          | ⇧⌘D          |
+| Pencerede Aç                                                      | ⌥⌘O          |
+| adresleri kopyala, cURL Olarak Kopyala                            | ⌘C, ⌥⇧⌘C     |
+| Gövdede Bul, Sonrakini Bul, Öncekini Bul                          | ⇧⌘F, ⌘G, ⇧⌘G |
+| kartın sonraki, önceki sekmesi                                    | ⇧⌘], ⇧⌘[     |
+| Sabitle, HAR Olarak Kaydet…                                       | Boşluk, ⇧⌘S  |
+| Listeyi Temizle, Kuralları Göster                                 | ⌘K, ⌥⌘L      |
 
 ⌘↩, taslakta ya da duraklatılmış istekte yazdığınızı gönderir, kuralda kaydeder.
 

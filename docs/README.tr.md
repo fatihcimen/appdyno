@@ -72,7 +72,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [appdyno/device](reference/library-device.tr.md)             | arada bir araç olmadan, koddan okunan ve dokunulan bir ekran            |
 | [Pencere ve hub](reference/mirror.tr.md)                     | başlatmak, kısayollar, iki cihaz, Wi-Fi                                 |
 | [Denetçi](reference/inspector.tr.md)                         | cihazın yanında performans, loglar, veri, erişilebilirlik ve ayarlar    |
-| [Ağ penceresi](reference/network-window.tr.md)               | istekler tek tek: bulmak, karşılaştırmak, yeniden göndermek, sahtelemek |
+| [Ağ penceresi](reference/network-window.tr.md)               | istekler tek tek: bulmak, karşılaştırmak, yeniden göndermek, kurallar   |
 | [Performans](reference/perf.tr.md)                           | her ölçümün neyi okuduğu, kapının nasıl karar verdiği, appdyno'nun hızı |
 
 ## Örnekler

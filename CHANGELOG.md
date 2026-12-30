@@ -7,6 +7,7 @@
 ### Changed
 
 - The Network window's list, narrowed to one host in the sidebar or by **Host**, no longer says that host again in each row: the path has the column's room. The address under the pointer, **Copy Address**, the search and VoiceOver keep the host.
+- In Turkish, the Network window speaks of a response rule where it spoke of a fake: **Yanıt Kuralı Oluştur…** (⇧⌘M) in place of **Bu Yanıtı Sahtele…**, **Yanıt Kuralı…** on a request's card, and **Yanıt kuralı** in the sidebar, over the list and in the search. English is as it was.
 
 ### Fixed
 

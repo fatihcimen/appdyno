@@ -16,7 +16,7 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"%@ item", "%@ öğe"},
     {"%@ items", "%@ öğe"},
     // its head
-    {"Mock…", "Sahtele…"},
+    {"Mock…", "Yanıt Kuralı…"},
     {"No answer", "Yanıt yok"},
     {"Pinned (request)", "Sabitlendi"},
     // its tabs, and how its time was spent

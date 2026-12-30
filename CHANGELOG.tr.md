@@ -7,6 +7,7 @@
 ### Değişenler
 
 - Ağ penceresinde liste kenar çubuğundan ya da **Host** menüsünden tek bir host'a daraltılınca o host artık her satırda yinelenmiyor; sütununun yeri yola kalıyor. İmlecin altındaki adres, **Adresi Kopyala**, arama ve VoiceOver host'u söylemeyi sürdürüyor.
+- Türkçede Ağ penceresi artık sahtelemekten değil, yanıt kuralından söz ediyor: **Bu Yanıtı Sahtele…** yerine **Yanıt Kuralı Oluştur…** (⇧⌘M), isteğin kartında **Yanıt Kuralı…**, kenar çubuğunda, listenin üstünde ve aramada **Yanıt kuralı**. İngilizcesi aynı kaldı.
 
 ### Düzeltilenler
 
