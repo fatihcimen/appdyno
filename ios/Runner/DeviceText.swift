@@ -388,7 +388,8 @@ extension Device {
             NSLog("appdyno runner: the field was cleared in %d ms", ms)
         } else {
             let left = currentText(input)?.count ?? 0
-            NSLog("appdyno runner: a delete took nothing after %d ms, %d characters left", ms, left)
+            let why = input.over ? "the text's time ran out" : "a delete took nothing"
+            NSLog("appdyno runner: %@ after %d ms, %d characters left", why, ms, left)
         }
         return true
     }

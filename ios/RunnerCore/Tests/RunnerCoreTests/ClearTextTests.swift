@@ -115,14 +115,36 @@ final class ClearTextTests: XCTestCase {
         XCTAssertLessThan(field.now, 1)
     }
 
-    func testWhatAFormattingFieldDroppedOfTwoBurstsGoesAKeyAtATimeAfterATapAtItsEnd() {
-        // a hosted Mac's phone field, rewriting itself for 0.1 s after each key: of each burst it took one
+    func testWhatAFormattingFieldDroppedOfTwoBurstsGoesAKeyAtATimeWithNoTap() {
+        // a hosted Mac's phone field, rewriting itself for 0.1 s after each key: of each burst it took one. What is
+        // left is the text's beginning, so its caret is after it: a tap there brought up the edit menu, and on a hosted
+        // Mac no key reached the field for the rest of its time
         let field = FormattingField(rewriteS: 0.1, holding: "5999999900")
         XCTAssertTrue(clear(field))
         XCTAssertEqual(field.read(), "")
-        XCTAssertEqual(taps, 1)
+        XCTAssertEqual(taps, 0)
         XCTAssertEqual(bursts.map(\.count), [12, 11])
         XCTAssertEqual(field.sent.dropFirst(2), Array(repeating: FormattingField.delete, count: 8)[...])
+    }
+
+    func testACaretInsideATextThatRepeatsItselfIsPutAfterItOnceTheDeletesTakeNothingMore() {
+        // what is left reads as the text's beginning, and is its end
+        let field = CaretField("9999999999", caret: 4)
+        XCTAssertTrue(clear(field))
+        XCTAssertEqual(field.text, "")
+        XCTAssertEqual(bursts.map(\.count), [10, 6, 6])
+        XCTAssertEqual(field.taps, 1)
+        XCTAssertLessThan(field.now, 1.5)
+    }
+
+    func testACaretInsideAFieldThatDropsKeysIsPutAfterItsTextToo() {
+        // of each burst the field takes two deletes, and its caret comes to stand at its start with text after it
+        let field = CaretField("9999999999", caret: 5)
+        let sent = { (keys: String) in field.type(String(keys.prefix(2))) }
+        XCTAssertTrue(clear(sent, read: { field.text }, clock: { field.now }, pause: { field.now += $0 },
+                            toEnd: field.toEnd))
+        XCTAssertEqual(field.text, "")
+        XCTAssertEqual(field.taps, 1)
     }
 
     func testATapAtTheEndThatLostTheFocusSendsNoDeleteAfterIt() {
