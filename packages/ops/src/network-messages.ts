@@ -134,9 +134,9 @@ function eventsIn(d: NetworkDetail) {
 }
 
 /**
- * The texts a check looks in for `has`: what was said, of a socket both ways, and the one body. A stream's own answer
- * is read by its events alone; one that had none, as an error answered in JSON where a stream was asked for, by its
- * body, and so is one of a file, with the events that body holds.
+ * The texts a check looks in for `has`: what was said, of a socket or a stream both ways, and the one body. A stream's
+ * own answer is read by its events alone; one that had none, as an error answered in JSON where a stream was asked for,
+ * by its body, and so is one of a file, with the events that body holds.
  */
 export const textsOf = (
   e: NetworkEntry,
@@ -146,7 +146,7 @@ export const textsOf = (
   const body = side === 'request' ? d?.requestBody : d?.responseBody;
   const read = e.kind && side === 'response' && d?.messages?.length;
   return [
-    ...saidIn(d, e.kind === 'ws' ? undefined : side === 'request' ? 'out' : 'in'),
+    ...saidIn(d, e.kind ? undefined : side === 'request' ? 'out' : 'in'),
     ...(read || body === undefined ? [] : [body]),
     ...(d && !read && side === 'response' ? eventsIn(d) : []),
   ];

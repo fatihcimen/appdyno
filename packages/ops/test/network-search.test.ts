@@ -188,6 +188,38 @@ describe('a search of many requests', () => {
   });
 });
 
+/** Its events all come in, and a check with no word before `has` asks of what was sent. */
+describe('a stream or a socket still open', () => {
+  const open = (kind: 'sse' | 'ws', dir: 'in' | 'out') => {
+    const said = { at: '2026-11-18T10:00:00.100Z', dir, bytes: 9, text: 'sold out' } as const;
+    return capture(
+      'emulator-5988',
+      [post(0, '/live', { kind, inFlight: true, status: 0, messages: { in: 1, out: 1 } })],
+      {
+        0: {
+          requestHeaders: {},
+          responseHeaders: {},
+          messages: [{ ...said, type: kind === 'sse' ? 'event' : 'text' }],
+        },
+      },
+    );
+  };
+
+  it.each([
+    ['an event', 'sse', 'in'],
+    ['a message that came', 'ws', 'in'],
+    ['a message that was sent', 'ws', 'out'],
+  ] as const)('is found by %s, whichever body was asked of', async (_, kind, dir) => {
+    for (const has of ['sold out', 'request: sold out', 'response: sold out']) {
+      const { call } = open(kind, dir);
+      const asked = { action: 'check', contains: '/live', has, timeoutMs: 0 };
+      expect(textOf(await call(asked)), has).toMatch(/^found: 0 POST/);
+      const none = call({ ...asked, absent: true });
+      await expect(none, has).rejects.toThrow(/came, where none may/);
+    }
+  });
+});
+
 describe('a request whose body is protobuf', () => {
   const at = '2026-11-18T10:00:00.100Z';
   const entries = [post(0, '/pkg.Shop/GetCart'), post(1, '/v1/plain')];
