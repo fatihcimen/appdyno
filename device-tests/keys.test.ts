@@ -276,9 +276,9 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
     ok(await o.call('type_text', { selector: field, text: 'Ayşe' }));
     ok(await o.call('check_element', { selector: field, check: 'text', equals: 'Ayşe' }));
   });
-  it("keeps the virtual screen of a runner's first touch, which presses once", async () => {
-    // XCTest takes a touch's screen away about 100 ms after its lift: on a hosted Mac it went before the lift was
-    // handled, and the system cancelled the touch, each time the first of a runner
+  it("sends a harmless touch before a runner's first, and none before its next", async () => {
+    // XCTest makes each touch on a virtual screen of its own: on a hosted Mac a runner's first touch came before the
+    // system had taken its screen in, and was cancelled. A touch no window has goes first and takes that on itself
     vi.stubEnv('APPDYNO_SIM_DIRECT', 'off');
     const first = opsOn(simulatorProvider(), SIMULATOR, APP);
     try {
@@ -291,10 +291,10 @@ describe.skipIf(!SIMULATOR)('keys on a simulator', () => {
         ok(await first.call('tap_screen', { selector: { id: 'press_button' } }));
       const pressed = { selector: { id: 'pressed' }, check: 'text', equals: 'Pressed 2' };
       ok(await first.call('check_element', pressed));
-      const [one = 0, two = 0] = await touchScreens(SIMULATOR, from);
-      console.log(`the first touch's screen ${String(one)} ms, the next one's ${String(two)} ms`);
-      expect(one).toBeGreaterThan(550);
-      expect(two).toBeLessThan(550);
+      const screens = await touchScreens(SIMULATOR, from);
+      console.log(`the touches' screens: ${screens.join(', ')} ms`);
+      // the harmless one's, and those of the two taps, each of which pressed once
+      expect(screens).toHaveLength(3);
     } finally {
       vi.stubEnv('APPDYNO_SIM_DIRECT', undefined);
       await endSession(first.ctx);
