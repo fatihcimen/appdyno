@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- The first tap on an iOS simulator reaches the app. On a slow Mac iOS could cancel it while the finger was down, and `tap` answered that it had tapped: a harmless touch outside the screen goes before it now, once for each start of the runner, in about 0.25 s.
 - A `check` finds a request by its address whichever way each of the two is written: an international host, a letter or its bytes (`ö` or `%C3%B6`), a name before the host, a dot after it, no path or `/`. With `absent: true` it could pass though the request was there.
 - A `check` of a HAR looks in all the file has, and fails where the file does not say: an event of a stream, a text in base64 in a charset of its own, a letter JSON wrote by an escape, a header given twice, a body with no size, a socket whose messages were left out. With `absent: true` it could pass on each.
 - `has: header:` with a text that names no header fails `absent: true` where a header is hidden, as the text may stand in it.

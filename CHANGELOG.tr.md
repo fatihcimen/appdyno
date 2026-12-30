@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- iOS simülatöründe ilk dokunuş uygulamaya ulaşıyor. Yavaş bir Mac'te iOS onu parmak ekrandayken iptal edebiliyor, `tap` da dokunduğunu söylüyordu: artık ondan önce, runner'ın her başlayışında bir kez, ekranın dışına zararsız bir dokunuş gidiyor ve yaklaşık 0,25 sn sürüyor.
 - `check`, iki adresten hangisi nasıl yazılmış olursa olsun isteği adresinden buluyor: uluslararası bir ana makine adı, bir harfin kendisi ya da baytları (`ö` ya da `%C3%B6`), ana makineden önce bir ad, sonunda bir nokta, hiç yol olmaması ya da `/`. `absent: true` ile, istek orada olduğu hâlde geçebiliyordu.
 - Bir HAR'ın `check` denetimi dosyadaki her şeye bakıyor, dosyanın söylemediği yerde de kalıyor: bir akışın olayı, kendi karakter kümesiyle base64 yazılmış bir metin, JSON'un kaçışla yazdığı bir harf, iki kez verilmiş bir başlık, boyutu yazılmamış bir gövde, iletileri dışarıda bırakılmış bir soket. `absent: true` ile bunların her birinde geçebiliyordu.
 - Hiçbir başlığın adını vermeyen bir metinle `has: header:`, gizli bir başlık varsa `absent: true` denetiminde kalıyor, çünkü metin o başlıkta olabilir.

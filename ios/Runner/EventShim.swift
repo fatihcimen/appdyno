@@ -98,24 +98,41 @@ import XCTest
         unsafeBitCast(class_getMethodImplementation(object_getClass(obj), sel), to: T.self)
     }
 
+    private static func lift(_ path: AnyObject, at seconds: Double) {
+        imp(path, selLift, Lift.self)(path, selLift, seconds)
+    }
+
     #if targetEnvironment(simulator)
-        /// Whether no touch went out yet: this runner's first is lifted twice (`touchLifts`).
-        private static var first = true
-    #else
-        private static let first = false
+        /// Whether a touch went out yet (`wake`).
+        private static var awake = false
     #endif
 
-    private static func lift(_ path: AnyObject, at seconds: Double) {
-        let lift = imp(path, selLift, Lift.self)
-        for at in touchLifts(at: seconds, first: first) { lift(path, selLift, at) }
+    /**
+     * Sends a harmless touch before a runner's first on a simulator, in about 0.25 s. XCTest makes each touch on a
+     * virtual screen of its own, which the system is still taking in as the finger goes down: 1 to 3 ms passed
+     * between the two on a Mac. On a hosted one a runner's first came before the screen was in, twice. The system
+     * then made the screen a second time, the finger was lifted on that one alone, and the touch was cancelled as the
+     * first went. This one takes that place. It is far off the screen, so that no app has it: a scrolled list, a
+     * keyboard and an alert stay as they are. A runner that could not send it goes on: the touch it was for says why.
+     */
+    private static func wake() {
         #if targetEnvironment(simulator)
-            first = false
+            guard !awake, let recordType = recordClass, let pathType = pathClass else { return }
+            awake = true
+            let record = newRecord(recordType, "wake", 1)
+            let rawPath = pathType.alloc() as AnyObject
+            let off = CGPoint(x: -200, y: -200)
+            let path = imp(rawPath, selInitPath, InitPath.self)(rawPath, selInitPath, off, 0)
+            lift(path, at: 0.03)
+            imp(record, selAdd, AddPath.self)(record, selAdd, path)
+            _ = try? synthesize(record, within: 2, "a runner's first touch")
         #endif
     }
 
     /// Taps at `p` (screen points); false when the synthesizer refused it, TIMEOUT when it did not answer.
     static func tap(_ p: CGPoint, orientation: Int) throws -> Bool {
         guard available, let recordType = recordClass, let pathType = pathClass else { return false }
+        wake()
         let record = newRecord(recordType, "tap", orientation)
         let rawPath = pathType.alloc() as AnyObject
         let path = imp(rawPath, selInitPath, InitPath.self)(rawPath, selInitPath, place(p.x, p.y), 0)
@@ -127,6 +144,7 @@ import XCTest
     /// One path per touch, all in one record; false or TIMEOUT as for a tap.
     static func gesture(_ touches: [FingerTouch], orientation: Int) throws -> Bool {
         guard gestureAvailable, let recordType = recordClass, let pathType = pathClass else { return false }
+        wake()
         let record = newRecord(recordType, "gesture", orientation)
         for touch in touches {
             guard let down = touch.path.first else { return false }

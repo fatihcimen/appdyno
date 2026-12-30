@@ -283,13 +283,6 @@ final class GestureTimelineTests: XCTestCase {
         XCTAssertEqual(t[2], 0.101, accuracy: 0.0001)
     }
 
-    /// A second lift moves nothing, and keeps the virtual screen the touch is made on until the first was handled.
-    func testARunnersFirstTouchOnASimulatorIsLiftedTwice() {
-        XCTAssertEqual(touchLifts(at: 0.05, first: true), [0.05, 0.5])
-        XCTAssertEqual(touchLifts(at: 1, first: true), [1, 1.45])
-        XCTAssertEqual(touchLifts(at: 0.05, first: false), [0.05])
-    }
-
     func testOneFingerWithNoTurnKnownGoesAsADragFromItsFirstPointToItsLastHeldThereForItsRest() throws {
         let tall = (w: 820.0, h: 1_180.0)
         let flat = { (fingers: [[GesturePoint]]) in oneFingerDrag(fingers, app: tall) }
