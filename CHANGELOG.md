@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## 1.7.0 - 2026-12-28
+## 1.7.0 - 2026-12-30
 
 appdyno 1.7.0 makes the Network window a place to work in. It searches headers and bodies while a capture runs, says what changed since the last attempt and what each request came after, takes a rule by its fields, pins the requests that matter, and opens a HAR file with no device. Your agent connects your phone to the proxy when you ask it to, once you say yes. A debugger, `debug_app`, stops an app at a line and reads its variables with no Xcode open. Flows run on real phones in the cloud, with your own account, and tests written in another tool's YAML become flows. What **Lighter** turns off can be chosen one thing at a time, and an AI client reads a list of tools a fifth shorter.
 
