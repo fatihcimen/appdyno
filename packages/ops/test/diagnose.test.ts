@@ -205,6 +205,8 @@ describe('logs', () => {
         'GET https://app.example/cb?code=•••&state=ok 200',
       'GET https://cdn.example/f.png?Expires=1&sig=SECRETSIG&x=1':
         'GET https://cdn.example/f.png?Expires=1&sig=•••&x=1',
+      '<a href="https://cdn.example/f?e=1&amp;sig=SECRETSIG">':
+        '<a href="https://cdn.example/f?e=1&amp;sig=•••">',
       'signature=SECRETSIG99 ok': 'signature=••• ok',
       'connecting to https://bob:hunter2@db.example/x':
         'connecting to https://bob:•••@db.example/x',

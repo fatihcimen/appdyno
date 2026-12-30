@@ -169,3 +169,102 @@ describe('a body that is JSON, under a credential’s key', () => {
     }
   });
 });
+
+describe('a string of a body that is JSON', () => {
+  const said = (text: string) => (JSON.parse(clean(text)) as { t: string }).t;
+  /** A text as each of those who write JSON has it: as it is, past ASCII and in HTML by number, and with `\\/`. */
+  const written = (t: string) => {
+    const plain = JSON.stringify({ t, n: 1 });
+    const byNumber = (c: string) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`;
+    return [
+      plain,
+      plain.replace(/[^ -~]/g, byNumber),
+      plain.replace(/[&<>+=@]/g, byNumber),
+      plain.replaceAll('/', '\\/'),
+    ];
+  };
+
+  it.each([
+    ['an address after a line’s end', 'Contact:\nada@site.test', 'Contact:\n•••'],
+    ['one after a letter past ASCII', 'çada@site.test', '•••'],
+    ['a card after a line’s end', 'Card:\n4111 1111 1111 1111', 'Card:\n•••'],
+    [
+      'a signature in a link',
+      'https://a.test/f?e=1&sig=Zm9v/Ym+Fy&x=1',
+      'https://a.test/f?e=1&sig=•••&x=1',
+    ],
+    ['a link’s password', 'https://ada:hunter2@db.test/x', 'https://ada:•••@db.test/x'],
+    [
+      'a link in quotes',
+      '<a href="https://a.test/?token=abc">x</a>',
+      '<a href="https://a.test/?token=•••">x</a>',
+    ],
+    ['a password in quotes', 'password: "a b" ok', 'password: "•••" ok'],
+    ['a header', 'Cookie: sid=abc', 'Cookie: •••'],
+  ])('is read as the text it is, however it is written: %s', (_, t, shown) => {
+    for (const text of written(t)) {
+      expect(said(text), text).toBe(shown);
+      for (const deep of written(text))
+        expect(JSON.parse(said(deep)), deep).toEqual({ t: shown, n: 1 });
+    }
+  });
+
+  it.each([
+    [
+      'a link with no path',
+      '{"u":"https://a.test","n":1,"m":"ada@site.test"}',
+      '{"u":"https://a.test","n":1,"m":"•••"}',
+    ],
+    [
+      'a link with a port',
+      '{"u":"https://a.test:8443","m":"x@y"}',
+      '{"u":"https://a.test:8443","m":"x@y"}',
+    ],
+    [
+      'a label',
+      '{"label":"Password:","n":1,"hint":"8 letters"}',
+      '{"label":"Password:","n":1,"hint":"8 letters"}',
+    ],
+    ['a quote with no end', `{"t":"password: 'abc","n":1}`, `{"t":"password: '•••'","n":1}`],
+  ])('has what comes after it left as it was: %s', (_, body, shown) => {
+    expect(clean(body)).toBe(shown);
+  });
+
+  it('has a code or a signature with an escaped / hidden, and one that is none left', () => {
+    expect(clean('{"code":"4\\/0AeanS0SECRETVALUE99","n":1}')).toBe('{"code":"•••","n":1}');
+    expect(clean('{"sig" : "Zm9v\\/YmFyYmF6cXV4MTIz"}')).toBe('{"sig" : "•••"}');
+    const ordinary = '{"code":"ERR_\\/HTTP2","zipcode":"4\\/0AeanS0SECRETVALUE99"}';
+    expect(clean(ordinary)).toBe(ordinary);
+  });
+
+  it('is read so where the body was cut in it, and stays cut', () => {
+    expect(clean('{"n":1,"t":"tea\\nada@site.test and')).toBe('{"n":1,"t":"tea\\n••• and');
+    expect(clean('{"n":1,"u":"https:\\/\\/a.test?a=1\\u0026sig=abc\\u00')).toBe(
+      '{"n":1,"u":"https://a.test?a=1&sig=•••',
+    );
+  });
+
+  it('stays as it was written where it holds nothing to hide', () => {
+    const text =
+      '{"a":"\\u00e7\\/ \\"b\\"\\n", "c" : "\\ud83d", "d":"\ue2000\ue201", "e":"\\ue2000\\ue201"}';
+    expect(clean(text)).toBe(text);
+    expect(clean(`${text.slice(0, -1)}, "f":"\\nada@site.test"}`)).toBe(
+      `${text.slice(0, -1)}, "f":"\\n•••"}`,
+    );
+  });
+
+  it('is read in a body of 4 MB in a moment: one long, many lines, escapes alone', () => {
+    const bodies = [
+      JSON.stringify({ t: 'line\n'.repeat(8e5) }),
+      JSON.stringify(Array.from({ length: 1e5 }, (_, i) => `line ${i}\nand what is said after`)),
+      `{"t":"${'\\"'.repeat(2e6)}\\\n`,
+      `{"t":"${'\\'.repeat(4e6)}"}`,
+      `{"t":"${'\\"'.repeat(2e6)}`,
+    ];
+    for (const body of bodies) {
+      const started = Date.now();
+      clean(body);
+      expect(Date.now() - started).toBeLessThan(2_000);
+    }
+  });
+});

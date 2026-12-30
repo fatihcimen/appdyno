@@ -117,3 +117,50 @@ export function credentialsHidden(text: string, key: RegExp): string {
   }
   return (shown + text.slice(done)).replace(CODE_IN_STRING, '$1•••');
 }
+
+/** A string of JSON, its last one open where the body was cut, and what a cut left of an escape. */
+const STRING = /"[^"\\]*(?:\\[^][^"\\]*)*(?:"|\\?$)/g;
+const CUT_ESCAPE = /(?<!\\)((?:\\\\)*)\\(?:u[\da-f]{0,3})?$/i;
+/** What a string is read by itself for: an escape, what a value comes after, of which none is past it, a mark of `HELD`. */
+const NOT_PLAIN = /[\\:=\ue200]/;
+/** What stands for such a string while the rest of its body is read: its place among them. */
+const HELD = /"\ue200(\d+)\ue201"/g;
+/** A key whose value is a credential's by its shape alone, before that value, and such a value. */
+const CODE_KEY = /(?<![\w-])(?:[Cc]ode|CODE|[Ss]ig|SIG)"\s*:\s*$/;
+const CODE = new RegExp(`^${MIXED}$`);
+
+/** The text a string of JSON holds, nothing where it holds none that can be read. */
+function textOf(as: string) {
+  try {
+    return JSON.parse(as) as string;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A body with what `clean` hides hidden, in one that is JSON of each string by the text it holds: the `n` of `\nada@…`
+ * is no letter of an address, nor is the quote after `"Password:"` the start of a value. So what is hidden in a string
+ * leaves it one, and the body JSON; a string with nothing to hide stays as it was written. `rest` hides what `clean`
+ * does in all else.
+ */
+export function stringsHidden(
+  text: string,
+  clean: (text: string) => string,
+  rest: (text: string) => string,
+) {
+  if (!READS_AS_JSON.test(text) || !NOT_PLAIN.test(text)) return rest(text);
+  const held: string[] = [];
+  const shown = text.replace(STRING, (as, at: number) => {
+    if (!NOT_PLAIN.test(as)) return as;
+    const whole = textOf(as);
+    const read = whole ?? textOf(`${as.replace(CUT_ESCAPE, '$1')}"`);
+    if (read === undefined) return as;
+    const coded = CODE.test(read) && CODE_KEY.test(text.slice(Math.max(0, at - 40), at));
+    const left = coded ? '•••' : clean(read);
+    if (left === read) held.push(as);
+    else held.push(JSON.stringify(left).slice(0, whole === undefined ? -1 : undefined));
+    return `"\ue200${held.length - 1}\ue201"`;
+  });
+  return rest(shown).replace(HELD, (as, at: string) => held[Number(at)] ?? as);
+}

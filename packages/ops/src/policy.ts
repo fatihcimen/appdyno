@@ -3,7 +3,7 @@ import { delimiter, resolve } from 'node:path';
 import { must, SETTINGS_APP } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { bracketsHidden, encodedHidden, partsHidden } from './hidden-form.js';
-import { CREDENTIAL, credentialKey, MIXED, NO_CREDENTIAL } from './hidden-json.js';
+import { CREDENTIAL, credentialKey, MIXED, NO_CREDENTIAL, stringsHidden } from './hidden-json.js';
 import { shapesHidden, type Hidden, type Named } from './hidden-values.js';
 import { ToolError } from './tool.js';
 
@@ -298,7 +298,7 @@ const LOG_SECRETS: Hidden = [
   [/\bAIza[\w-]{35}(?![\w-])/g, '•••'],
   // Figma's personal access token, by its prefix
   [/(?<![\w-])figd_[\w-]+/g, '•••'],
-  [/([?&](?:code|sig)=)[^\s&#"']+/gi, '$1•••'],
+  [/((?:[?&]|&amp;)(?:code|sig)=)[^\s&#"']+/gi, '$1•••'],
   [/(:\/\/[^\s/:@]+:)[^\s/@]+@/g, '$1•••@'],
 ];
 
@@ -316,16 +316,17 @@ export const redactLog = (policy: Policy, s: string) => hidden(LOG_SECRETS, reda
  * As `redactLog`, and hides all that a credential's key holds in a body that is JSON or a form sent in parts
  * (`partsHidden`) and under a name in brackets (`bracketsHidden`), what the project's own list names and what is a
  * secret by its shape, a card's number and an e-mail address, and each of them in a value that is percent-encoded
- * (`encodedHidden`): for a captured request's address, headers and bodies alone, which hold what a person sent to a
- * server. A log, a screen, a web page's text and an app's data keep `redactLog`'s rules: an agent that typed an address
- * in a form must read it back there.
+ * (`encodedHidden`) and in a string of JSON by the text it holds (`stringsHidden`): for a captured request's address,
+ * headers and bodies alone, which hold what a person sent to a server. A log, a screen, a web page's text and an app's
+ * data keep `redactLog`'s rules: an agent that typed an address in a form must read it back there.
  */
 export const redactNetwork = (policy: Policy, s: string) => {
   const { named = [] } = policy;
-  const clean = (text: string) => {
-    const key = named.key ?? KEY;
-    const held = bracketsHidden(partsHidden(redact(policy, text), key), key);
-    return shapesHidden(hidden(named, hidden(LOG_SECRETS, held)));
+  const key = named.key ?? KEY;
+  const clean = (text: string): string => {
+    return stringsHidden(partsHidden(redact(policy, text), key), clean, (rest) =>
+      shapesHidden(hidden(named, hidden(LOG_SECRETS, bracketsHidden(rest, key)))),
+    );
   };
   return clean(encodedHidden(s, clean));
 };
