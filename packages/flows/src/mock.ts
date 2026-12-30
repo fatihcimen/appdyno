@@ -39,7 +39,10 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
     throw wrong('a rule is a request, host, host/path or *, then what it does');
   const request = String(a.request);
   const slash = request.indexOf('/');
-  const host = (slash < 0 ? request : request.slice(0, slash)).toLowerCase();
+  const host = (slash < 0 ? request : request.slice(0, slash))
+    .toLowerCase()
+    // an IPv6 host is asked by its address alone, as a request's is told without its brackets
+    .replace(/^\[(.*)\]/, '$1');
   const path = slash < 0 ? undefined : request.slice(slash);
   if (!host) throw wrong(`a request is host, host/path or *: ${request}`);
   if (a.regex !== undefined) {

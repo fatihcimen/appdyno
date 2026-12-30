@@ -15,6 +15,16 @@ describe('a mock step', () => {
     }
   });
 
+  it('takes a request to an IPv6 host by its address, which one is told by without its brackets', () => {
+    const hosts = (word: string) => {
+      const { host } = rule(`${word} status=200`);
+      return ['::1', '::1:8080', '::2', '2001:db8::1'].filter((told) => takes(host, told));
+    };
+    expect(hosts('[::1]:8080/x')).toEqual(['::1:8080']);
+    expect(hosts('[::1]/x')).toEqual(['::1']);
+    expect(hosts('[2001:DB8::1]')).toEqual(['2001:db8::1']);
+  });
+
   it('becomes what the probe reads: an answer, a failure, another host, a wait', () => {
     expect(rule('a.test/x body="{\\"ok\\":true}"')).toMatchObject({
       status: 200,
