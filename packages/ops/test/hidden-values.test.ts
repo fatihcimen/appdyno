@@ -127,6 +127,19 @@ describe('an e-mail address', () => {
 
 const named = namedHidden(['X-User', 'device_id', 'a.b', 'not a name', 'x*', '']);
 
+describe('a header of cookies over several lines', () => {
+  const headers = (value: string) => cleanHeaders(clean, { 'Set-Cookie': value })[0]?.value;
+
+  it('has each of them hidden, as a file holds several of one name', () => {
+    expect(headers('lang=tr; Path=/\nsid=SECRET; HttpOnly\r\n_u=SECRET')).toBe('•••\n•••\r\n•••');
+  });
+
+  it('is told from the lines of a body', () => {
+    const body = 'Cookie: a=1\nHost: app.test\nand more = less';
+    expect(clean(body)).toBe('Cookie: •••\nHost: app.test\nand more = less');
+  });
+});
+
 describe("a project's list of names", () => {
   const listed = (s: string) => redactNetwork({ ...DEFAULT_POLICY, named }, s);
 

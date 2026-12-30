@@ -305,6 +305,9 @@ const LOG_SECRETS: Hidden = [
 /** A credential's key in a body that is JSON, where the project's list names no more of them. */
 const KEY = credentialKey();
 
+/** A header of cookies that has more than one line, as a file holds several of one name: each is a cookie's own. */
+const COOKIES = /^(?:set-)?cookie:[^\r\n]*(?:\r?\n[^\s=:]+=[^\r\n]*)+/i;
+
 /** A text with each rule's matches hidden, one rule after another. */
 const hidden = (rules: Hidden, s: string) =>
   rules.reduce((acc, [re, to]) => acc.replace(re, to), s);
@@ -324,7 +327,10 @@ export const redactNetwork = (policy: Policy, s: string) => {
   const { named = [] } = policy;
   const key = named.key ?? KEY;
   const clean = (text: string): string => {
-    return stringsHidden(partsHidden(redact(policy, text), key), clean, (rest) =>
+    const told = redact(policy, text).replace(COOKIES, (all) =>
+      all.replace(/\n[^\r\n]+/g, '\n•••'),
+    );
+    return stringsHidden(partsHidden(told, key), clean, (rest) =>
       shapesHidden(hidden(named, hidden(LOG_SECRETS, bracketsHidden(rest, key)))),
     );
   };
