@@ -6,6 +6,12 @@
 
 ### Düzeltilenler
 
+- `check`, iki adresten hangisi nasıl yazılmış olursa olsun isteği adresinden buluyor: uluslararası bir ana makine adı, bir harfin kendisi ya da baytları (`ö` ya da `%C3%B6`), ana makineden önce bir ad, sonunda bir nokta, hiç yol olmaması ya da `/`. `absent: true` ile, istek orada olduğu hâlde geçebiliyordu.
+- Bir HAR'ın `check` denetimi dosyadaki her şeye bakıyor, dosyanın söylemediği yerde de kalıyor: bir akışın olayı, kendi karakter kümesiyle base64 yazılmış bir metin, JSON'un kaçışla yazdığı bir harf, iki kez verilmiş bir başlık, boyutu yazılmamış bir gövde, iletileri dışarıda bırakılmış bir soket. `absent: true` ile bunların her birinde geçebiliyordu.
+- Hiçbir başlığın adını vermeyen bir metinle `has: header:`, gizli bir başlık varsa `absent: true` denetiminde kalıyor, çünkü metin o başlıkta olabilir.
+- `check`, aranan değerin komşusunu onun yerine koymuyor: 19 haneli bir kimliğin yanındakini, 443 numaralı kapı istenirken `http` isteğini ya da yanıt sorulurken uygulamanın protobuf ile gönderdiğini.
+- `diff`, bir HAR'da isteğin gövdesi ya da başlıkları yoksa bunu söylüyor, başka nedenlerle başarısız olmuş iki isteği de ayırıyor. Eskiden aralarında fark olmadığını söylüyordu. Adı `constructor` olan bir anahtar da onu durduruyordu.
+- Yeniden kaydedilen bir HAR, dosyası `opcode` vermeyen bir soketin iletilerini koruyor; dosyanın `null` ile verdiği bir bölüm de artık okumayı durdurmuyor. Birden çok GraphQL işlemine birlikte verilen yanıt, hataları için işaretleniyor.
 - Yeni bir Android emülatörünün ilk açılışı, ekranı modelinin görünümünü aldıktan sonra bitiyor. Emülatör bu görünümü, açılışın bittiği söylendikten 4 ile 6 sn sonra veriyor, Android de öndeki uygulamayı yeniden başlatıyordu: ilk `launch_app` öndeki uygulamanın yanıt vermediğini söyleyebiliyordu.
 - `appdyno install --remove`, istemcideki kayıt zaten silinmişse araçları sormadan çalıştıran kuralı da kaldırıyor. Önceden appdyno'nun orada olmadığını söylüyor ve kuralı bırakıyordu.
 - `type_text`, `replace` ile, yazılanı biçimlendiren bir alanı (telefon numarası gibi) yavaş bir Mac'te de temizliyor. Simülatör silmelerin bir kısmını düşürdüğünde alanın sonuna dokunuyordu; bu düzenleme menüsünü açıyor, ardından yazılan hiçbir şey alana ulaşmıyordu.

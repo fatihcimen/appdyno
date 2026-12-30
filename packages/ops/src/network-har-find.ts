@@ -59,8 +59,9 @@ export function heldIn(
   return held;
 }
 
-/** Whether the file says one of the request's bodies had something in it and holds none of it. */
+/** Whether one of the request's bodies had something in it, or may have had by a file that does not say, and holds none. */
 const bare = (d: NetworkDetail) =>
+  !!d.unsaid?.some((part) => part !== 'headers') ||
   (!!d.requestBodySize && d.requestBody === undefined && !d.requestImage) ||
   (!!d.responseBodySize && d.responseBody === undefined && !d.responseImage);
 

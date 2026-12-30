@@ -91,10 +91,20 @@ function listFinder() {
   };
 }
 
+/** A request's parts without those a file says there are none of by a null: some programs write that, and some nothing. */
+function parsed(bytes: Buffer) {
+  const e = JSON.parse(bytes.toString('utf8')) as HarEntry;
+  const { request, response } = e;
+  for (const part of [e, request, response, request?.postData, response?.content])
+    for (const [key, value] of Object.entries(part ?? {}))
+      if (value === null) Reflect.deleteProperty(part ?? {}, key);
+  return e;
+}
+
 /** One request of a HAR by its bytes: what does not parse there is a file that is no HAR, and is called so. */
 function entryOf(bytes: Buffer) {
   try {
-    return JSON.parse(bytes.toString('utf8')) as HarEntry;
+    return parsed(bytes);
   } catch (e) {
     throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
@@ -137,7 +147,7 @@ export async function entryAt(file: string, [from, to]: Lies, stamp: string | un
     await held.read(bytes, 0, bytes.length, from);
     // after the bytes were read: one written over as they were has another by now
     if (stampOf(await held.stat({ bigint: true })) !== stamp) return undefined;
-    return JSON.parse(bytes.toString('utf8')) as HarEntry;
+    return parsed(bytes);
   } catch {
     return undefined;
   } finally {
@@ -151,9 +161,10 @@ const wholeWord = ({
   request,
   response,
   _webSocketMessages: said,
+  _messageCount: count,
   _error: why,
   _how: how,
-}: HarEntry) => hash('sha1', JSON.stringify([time, request, response, said, why, how]));
+}: HarEntry) => hash('sha1', JSON.stringify([time, request, response, said, count, why, how]));
 
 /**
  * Tells a request written again from another of its number: a proxy's whole-session export lists one once for each group

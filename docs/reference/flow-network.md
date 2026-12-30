@@ -162,7 +162,7 @@ A miss names the request that came nearest and what of it differed: `nearest: PU
 Both also fail where a request that counts may be among what was not seen:
 
 - a request that fits by its address and method, and is still under way at the end
-- one that `has=` could not be looked for in whole: a body past 4 MB, one that is no text or was not kept, or a header that is hidden, as `Authorization`
+- one that `has=` could not be looked for in whole: a body past 4 MB, one that is no text or was not kept, or a header that is hidden, as `Authorization`, by its name or by a text that names no header
 - a capture that may lack a request, as where the app runs as a process the probe is not in
 
 A recording writes a `check` with `absent` as `none`, and its `count` as `count=`.

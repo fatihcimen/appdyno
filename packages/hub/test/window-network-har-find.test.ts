@@ -126,9 +126,13 @@ describe('a search in a HAR file open in the Network pane', () => {
     const file = join(state, 'bare.har');
     const request = { method: 'GET', url: 'https://api.test/a' };
     const answered = (content: object) => ({ request, response: { status: 200, content } });
-    writeFileSync(file, harOf([answered({ size: 900 }), answered({ size: 2, text: '{}' })]));
+    writeFileSync(
+      file,
+      harOf([answered({ size: 900 }), answered({}), answered({ size: 2, text: '{}' })]),
+    );
     const p = await opened(file);
-    expect(await p.find('anything')).toMatchObject({ inside: [{}], bare: 1 });
+    // of the second it does not say either that there was none
+    expect(await p.find('anything')).toMatchObject({ inside: [{}], bare: 2 });
     await p.network.end();
   });
 

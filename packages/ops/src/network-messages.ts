@@ -5,6 +5,7 @@ import {
   type NetworkMessage,
 } from '@appdyno/core';
 import { WINDOW } from './context-options.js';
+import { EventReader } from './proxy/sse.js';
 
 /** A socket's messages a read with `id` gives where it is not told, and the most it gives. */
 export const MESSAGES_SHOWN = 10;
@@ -115,13 +116,27 @@ export function messagesTold(
   };
 }
 
-/** The texts of a socket's or a stream's messages, or the rows a protobuf body was read as. */
-export const saidIn = (d: NetworkDetail | undefined) =>
-  (d?.messages ?? []).flatMap((m) => (m.text === undefined ? [] : [m.text]));
+/** The texts of a socket's or a stream's messages, or the rows a protobuf body was read as; `dir`: those of one way. */
+export const saidIn = (d: NetworkDetail | undefined, dir?: 'in' | 'out') =>
+  (d?.messages ?? []).flatMap((m) =>
+    m.text === undefined || (dir && m.dir !== dir) ? [] : [m.text],
+  );
+
+/** The events of an answer that is a stream, as a file has one whose capture wrote its body alone. */
+function eventsIn(d: NetworkDetail) {
+  const type = Object.entries(d.responseHeaders).find(([name]) =>
+    /^content-type$/i.test(name),
+  )?.[1];
+  if (!d.responseBody || !/^text\/event-stream/i.test(type ?? '')) return [];
+  const said: string[] = [];
+  new EventReader((e) => said.push(e.data)).push(Buffer.from(`${d.responseBody}\n\n`));
+  return said;
+}
 
 /**
- * The texts a check looks in for `has`: what was said, and the one body. A stream's own answer is read by its events
- * alone; one that had none, as an error answered in JSON where a stream was asked for, by its body.
+ * The texts a check looks in for `has`: what was said, of a socket both ways, and the one body. A stream's own answer
+ * is read by its events alone; one that had none, as an error answered in JSON where a stream was asked for, by its
+ * body, and so is one of a file, with the events that body holds.
  */
 export const textsOf = (
   e: NetworkEntry,
@@ -130,7 +145,11 @@ export const textsOf = (
 ) => {
   const body = side === 'request' ? d?.requestBody : d?.responseBody;
   const read = e.kind && side === 'response' && d?.messages?.length;
-  return [...saidIn(d), ...(read || body === undefined ? [] : [body])];
+  return [
+    ...saidIn(d, e.kind === 'ws' ? undefined : side === 'request' ? 'out' : 'in'),
+    ...(read || body === undefined ? [] : [body]),
+    ...(d && !read && side === 'response' ? eventsIn(d) : []),
+  ];
 };
 
 /**
@@ -153,6 +172,8 @@ export type HarSocket = {
 const TEXT = 1;
 const BINARY = 2;
 const sent = (m: HarMessage) => m.type === 'send';
+/** Whether a message is a text: one of no opcode is, as nothing says that it is bytes. */
+const isTextIn = ({ opcode = TEXT }: HarMessage) => opcode === TEXT;
 /** A count as a file has it, which any program may have written. */
 const countIn = (n: unknown) => (typeof n === 'number' ? n : 0);
 
@@ -187,8 +208,8 @@ export const messagesAgain = (
       type: m.type,
       time: m.time,
       opcode: m.opcode,
-      data: m.opcode === TEXT ? clean(m.data ?? '') : '',
-      ...((m._size !== undefined || m.opcode !== TEXT) && { _size: sizeIn(m) }),
+      data: isTextIn(m) ? clean(m.data ?? '') : '',
+      ...((m._size !== undefined || !isTextIn(m)) && { _size: sizeIn(m) }),
     })),
   }),
   ...(count && { _messageCount: { in: countIn(count.in), out: countIn(count.out) } }),

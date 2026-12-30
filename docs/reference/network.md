@@ -51,7 +51,7 @@ A request that has not ended stands after the list, as `in flight`. A GraphQL op
 | `response: error.code=sold_out` | the answer's body alone. `request:` is the request's   |
 | `header: X-Trace-Id=abc`        | the headers alone                                      |
 
-It needs a capture started with `bodies`. Each line says where the words were, as `[in its response headers]`. A value that answers hide is not found in a header.
+It needs a capture started with `bodies`. Each line says where the words were, as `[in its response headers]`. A header given several values has each of them. A value that answers hide is not found in a header.
 
 ### WebSockets and event streams
 

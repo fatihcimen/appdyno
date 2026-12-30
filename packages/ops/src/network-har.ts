@@ -85,15 +85,25 @@ export async function harEntries(file: string, since?: number): Promise<NetworkE
   return out;
 }
 
-/** Headers as a capture keeps them, by name: one a file gives twice, with both values. */
+/** Headers as a capture keeps them: one a file gives twice, in whichever letters, once with both values. */
 const headersOf = (list: HarHeader[] | undefined) => {
-  const out: Record<string, string> = {};
+  const out = new Map<string, [name: string, value: string]>();
   for (const { name, value = '' } of list ?? []) {
-    const was = name === undefined ? undefined : out[name];
-    if (name) out[name] = was === undefined ? value : `${was}, ${value}`;
+    if (!name) continue;
+    const was = out.get(name.toLowerCase());
+    out.set(name.toLowerCase(), was ? [was[0], `${was[1]}, ${value}`] : [name, value]);
   }
-  return out;
+  return Object.fromEntries(out.values());
 };
+
+/** What reads a body in the charset its type names; UTF-8 where it names none, or one there is not. */
+function decoderOf(type = '') {
+  try {
+    return new TextDecoder(/;\s*charset\s*=\s*"?([^\s";]+)/i.exec(type)?.[1]);
+  } catch {
+    return new TextDecoder();
+  }
+}
 
 /** A body of a HAR as a capture keeps one: its text to `cap`, a picture whole within 4 MB, else nothing but its size. */
 function bodyOf(
@@ -101,7 +111,7 @@ function bodyOf(
   encoding: string | undefined,
   type: string | undefined,
   cap: number,
-) {
+): { text?: string; image?: string; size?: number } {
   if (!text) return {};
   const coded = encoding === 'base64';
   // what none of is kept is not decoded: a search reads every body of a file
@@ -109,8 +119,13 @@ function bodyOf(
   if (coded && !isImage(type) && !isText(type)) return {};
   const bytes = coded ? Buffer.from(text, 'base64') : Buffer.from(text);
   if (isImage(type)) return bytes.length <= LONG_CAP ? { image: text } : {};
-  if (bytes.length <= cap) return { text: new TextDecoder().decode(bytes) };
-  return { text: new TextDecoder().decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
+  // a file has a text it did not code as it reads, whatever charset it came in
+  const decoder = coded ? decoderOf(type) : new TextDecoder();
+  if (bytes.length > cap)
+    return { text: decoder.decode(bytes.subarray(0, cap)).replace(/�+$/, '') };
+  const whole = decoder.decode(bytes);
+  // its size is that of its bytes, which in another charset are more or fewer than what is written here
+  return { text: whole, ...(decoder.encoding !== 'utf-8' && { size: Buffer.byteLength(whole) }) };
 }
 
 /** What a form's body would read as the start of its next field, within a value. */
@@ -138,13 +153,16 @@ function unsaidIn({ request, response }: HarEntry): NonNullable<NetworkDetail['u
   // one that got no answer had none, nor do these hold a body
   const answers = status >= 200 && status !== 204 && status !== 304 && !/^HEAD$/i.test(method);
   const sent = text === undefined && params.length === 0 && (request?.bodySize ?? -1) < 0;
-  const got = response?.content?.text === undefined && (response?.content?.size ?? -1) < 0;
-  // no request and answer have no header between them
+  const { text: answer, size = -1 } = response?.content ?? {};
+  // one of no bytes that came as some is one the file left out
+  const got = answer === undefined && (size < 0 || (size === 0 && (response?.bodySize ?? -1) > 0));
+  // no request and answer have no header between them, and a file with no list of an answer's has left them out
   const headers = [...(request?.headers ?? []), ...(response?.headers ?? [])];
+  const unlisted = headers.length === 0 || (status > 0 && response?.headers === undefined);
   return [
     ...(sends && sent ? (['request'] as const) : []),
     ...(answers && got ? (['response'] as const) : []),
-    ...(headers.length === 0 ? (['headers'] as const) : []),
+    ...(unlisted ? (['headers'] as const) : []),
   ];
 }
 
@@ -155,7 +173,13 @@ export function detailOf(e: HarEntry, cap = LONG_CAP): NetworkDetail {
   const sent = bodyOf(sentIn(posted), undefined, posted?.mimeType, cap);
   const got = bodyOf(content?.text, content?.encoding, content?.mimeType, cap);
   const sentSize = e.request?.bodySize ?? -1;
-  const gotSize = content?.size ?? -1;
+  // bytes a file has and gives no size of are some all the same
+  const coded =
+    content?.encoding === 'base64' ? Buffer.byteLength(content.text ?? '', 'base64') : -1;
+  const gotSize =
+    got.size ??
+    ((content?.size ?? -1) > 0 ? content?.size : undefined) ??
+    Math.max(coded, content?.size ?? -1);
   const messages = messagesIn(e);
   const unsaid = unsaidIn(e);
   return {

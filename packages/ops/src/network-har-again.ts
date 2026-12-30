@@ -50,6 +50,7 @@ function again(e: HarEntry, clean: Clean) {
         ...(sent && {
           postData: {
             mimeType: sent.mimeType,
+            ...(sent._opened === true && { _opened: true }),
             ...(sentText === undefined
               ? { params: (sent.params ?? []).map((p) => fieldHidden(p, clean)) }
               : { text: sentText }),

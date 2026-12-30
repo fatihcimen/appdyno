@@ -51,7 +51,7 @@ Bitmemiş bir istek listeden sonra `in flight` olarak durur. Bir GraphQL işlemi
 | `response: error.code=sold_out` | yalnızca yanıtın gövdesi. `request:` isteğinkidir                                    |
 | `header: X-Trace-Id=abc`        | yalnızca başlıklar                                                                   |
 
-`bodies` ile başlatılmış bir yakalama ister. Her satır sözcüklerin nerede olduğunu söyler: `[in its response headers]`. Yanıtların gizlediği bir değer başlıkta bulunmaz.
+`bodies` ile başlatılmış bir yakalama ister. Her satır sözcüklerin nerede olduğunu söyler: `[in its response headers]`. Birkaç değer verilmiş bir başlık, her birini taşır. Yanıtların gizlediği bir değer başlıkta bulunmaz.
 
 ### WebSocket'ler ve olay akışları
 

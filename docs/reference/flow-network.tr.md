@@ -162,7 +162,7 @@ Bulunamadığında, en yakın isteği ve onun neyinin farklı olduğunu söyler:
 Sayılacak bir istek görülmeyenlerin arasında olabiliyorsa ikisi de başarısız olur:
 
 - adresi ve yöntemiyle uyan, sonunda hâlâ sürmekte olan bir istek
-- `has=` için tamamına bakılamayan bir istek: 4 MB'ı aşan, metin olmayan ya da tutulmamış bir gövde, ya da `Authorization` gibi gizli bir başlık
+- `has=` için tamamına bakılamayan bir istek: 4 MB'ı aşan, metin olmayan ya da tutulmamış bir gövde, ya da adıyla veya hiçbir başlığın adını vermeyen bir metinle aranan, `Authorization` gibi gizli bir başlık
 - uygulamanın probe'un içinde olmadığı bir süreç olarak çalışması gibi, bir isteğin eksik olabileceği bir yakalama
 
 Bir kayıt, `absent` içeren bir `check`'i `none` olarak, `count`'unu da `count=` olarak yazar.

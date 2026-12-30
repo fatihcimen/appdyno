@@ -36,6 +36,12 @@ export const keyed = (key: string | number | undefined, value: unknown) =>
 
 type Clean = (text: string) => string;
 
+/** A JSON text with each letter it wrote by an escape as itself: `\u00f6` or `\/`, as many a server writes them. */
+const unescaped = (text: string) =>
+  text.replace(/\\(?:u([\da-f]{4})|(["\\/]))/gi, (_, code?: string, itself?: string) =>
+    code ? String.fromCharCode(parseInt(code, 16)) : (itself ?? ''),
+  );
+
 /** What each key hides of what it holds, by what cleans it: a list of thousands asks of the same few keys. */
 const hiding = new WeakMap<Clean, Map<string, boolean>>();
 
@@ -89,7 +95,10 @@ const BEFORE: Partial<Record<HeldIn, string>> = {
 };
 export const inPart = (part: HeldIn) => ` [in its ${PART[part]}]`;
 
-/** The headers that hold the words, as they are shown: `Name=value` one by its name and all of its value, or a text. */
+/**
+ * The headers that hold the words, as they are shown: `Name=value` one by its name and all of its value, or one of the
+ * several it was given, or a text.
+ */
 function headersHold(d: NetworkDetail, words: string, clean: Clean): HeldIn | undefined {
   const at = words.indexOf('=');
   const name = at > 0 ? words.slice(0, at).trim().toLowerCase() : undefined;
@@ -98,7 +107,7 @@ function headersHold(d: NetworkDetail, words: string, clean: Clean): HeldIn | un
   const holds = (headers: Record<string, string>) =>
     cleanHeaders(clean, headers).some(
       (h) =>
-        (h.name.toLowerCase() === name && h.value === value) ||
+        (h.name.toLowerCase() === name && [h.value, ...h.value.split(/,\s*/)].includes(value)) ||
         fold(`${h.name}: ${h.value}`).includes(text),
     );
   if (holds(d.responseHeaders)) return 'gotHeaders';
@@ -116,7 +125,9 @@ export function hasOf(has: string, clean: Clean, anywhere: boolean) {
   const rest = word ? has.slice(word[0].length) : has;
   const match = bodyMatch(rest);
   const bodyHolds = (e: NetworkEntry, d: NetworkDetail | undefined, side: Side) =>
-    textsOf(e, d, side).some((t) => bodyHas(t, match));
+    textsOf(e, d, side).some(
+      (t) => bodyHas(t, match) || (!match.path && t.includes('\\') && unescaped(t).includes(rest)),
+    );
   /** By a value's path too, in what is shown of a body: a value it hides is not found there. */
   const byPath = (d: NetworkDetail, side: Side) => {
     const text = match.path && bodyOf(d, side);
@@ -215,9 +226,18 @@ function headersNamed(d: NetworkDetail, words: string, clean: Clean) {
     .filter((h) => h.name.toLowerCase() === name);
 }
 
-/** That a header asked for by its name is one whose value is hidden: said whatever value was asked for, so as to tell none. */
+/** Words that ask for a header by its name: up to its colon or `=`, or a name alone, which is told by its hyphen. */
+const BY_NAME = /^[^\s=:]+\s*[=:]|^[a-z]+(-[a-z\d]+)+$/i;
+
+/**
+ * That a header asked for by its name is one whose value is hidden, or that a text may stand in one that is: said
+ * whatever was asked for, so as to tell none.
+ */
 function hiddenHeader(d: NetworkDetail, words: string, clean: Clean) {
-  const hidden = headersNamed(d, words, clean).find((h) => h.value.includes('•••'));
+  const of = BY_NAME.test(words)
+    ? headersNamed(d, words, clean)
+    : [d.requestHeaders, d.responseHeaders].flatMap((h) => cleanHeaders(clean, h));
+  const hidden = of.find((h) => h.value.includes('•••'));
   return hidden && `its ${hidden.name} header is hidden`;
 }
 

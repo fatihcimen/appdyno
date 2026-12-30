@@ -6,6 +6,12 @@
 
 ### Fixed
 
+- A `check` finds a request by its address whichever way each of the two is written: an international host, a letter or its bytes (`ö` or `%C3%B6`), a name before the host, a dot after it, no path or `/`. With `absent: true` it could pass though the request was there.
+- A `check` of a HAR looks in all the file has, and fails where the file does not say: an event of a stream, a text in base64 in a charset of its own, a letter JSON wrote by an escape, a header given twice, a body with no size, a socket whose messages were left out. With `absent: true` it could pass on each.
+- `has: header:` with a text that names no header fails `absent: true` where a header is hidden, as the text may stand in it.
+- A `check` does not take a neighbour for what was asked for: an id of 19 digits for the next one, `http` for port 443, or what an app sent in protobuf for its answer.
+- `diff` says where a HAR has no body or no headers of a request, and tells apart two requests that failed of different things. It said that they did not differ. A body with a key named `constructor` stopped it.
+- A HAR saved again keeps the messages of a socket whose file gives no `opcode`, and a part a file gives as `null` no longer stops the read. An answer to several GraphQL operations at once is marked for its errors.
 - A new Android emulator's first start ends once its display has the look of its model. The emulator turned that on 4 to 6 s after the start was said to be over, and Android then started the app in front again: a first `launch_app` could answer that the app in front was not answering.
 - `appdyno install --remove` also takes out the rule that has a client run the tools without asking where the client's entry is gone already. It said that appdyno was not there and left the rule.
 - `type_text` with `replace` clears a field that formats what is typed, as a phone number's, on a slow Mac too. Where the simulator dropped some of the deletes, it tapped the field at its end, which opened the edit menu, and nothing it typed after that reached the field.
