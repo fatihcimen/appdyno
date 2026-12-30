@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mockRule } from '@appdyno/flows';
@@ -380,5 +380,77 @@ describe('rules from a HAR whose answers it does not hold whole', () => {
     ]);
     const whole = await rulesFromHar(policy, file, { contains: 'whole' }, (t) => t);
     expect(whole.notes).toHaveLength(1);
+  });
+});
+
+type Ask = [method: string, url: string, body?: string];
+const PAY = 'https://api.test/pay';
+const JSON_TYPE = 'application/json';
+/** A request of a HAR and its answer, whole, but for what `request`, `response` and `more` change. */
+const asked = (request: object, answer: string, response: object = {}, more: object = {}) => ({
+  startedDateTime: '2026-12-01T12:00:00.000Z',
+  time: 10,
+  request: { method: 'GET', url: PAY, ...request },
+  response: {
+    status: 200,
+    content: { size: Buffer.byteLength(answer), mimeType: JSON_TYPE, text: answer },
+    ...response,
+  },
+  ...more,
+});
+/** The rules of a HAR, what is said of them, and what they give each request, one after the other. */
+async function madeOf(har: string | object[], unmatched?: 'fail') {
+  const text = typeof har === 'string' ? har : JSON.stringify({ log: { entries: har } });
+  const one = shop(text);
+  vi.spyOn(process, 'cwd').mockReturnValue(realpathSync(one.dir));
+  const policy = { ...DEFAULT_POLICY, writeDirs: [one.dir] };
+  const clean = (t: string) => redactNetwork(policy, t);
+  const { lines, notes } = await rulesFromHar(policy, one.har, {}, clean, unmatched);
+  const rules = lines.map((l) => mockRule(ruleStep(l)));
+  const book = new RuleBook(rules, new Map());
+  const give = ([method, url, body]: Ask) => {
+    const rule = book.take({ method, url: new URL(url), header: () => undefined, body });
+    const file = rule?.bodyFile;
+    return rule && `${rule.status ?? ''} ${file ? readFileSync(file, 'utf8') : ''}`.trim();
+  };
+  return { rules, notes: notes.slice(1), give };
+}
+
+describe('rules from a HAR as a read lists its requests', () => {
+  afterEach(() => void vi.restoreAllMocks());
+
+  it('count one the file has twice once, and name each by the place a read gives it', async () => {
+    const tries = [
+      asked({}, 'no', { status: 401 }, { _id: 1 }),
+      asked({}, 'yes', { status: 201 }, { _id: 2 }),
+    ];
+    const { give, notes } = await madeOf([...tries, ...tries], 'fail');
+    const [first, second, third] = [give(['GET', PAY]), give(['GET', PAY]), give(['GET', PAY])];
+    expect([first, second, third]).toEqual(['401 no', '201 yes', undefined]);
+    expect(notes).toEqual([
+      "answered in the file's order, each once: GET api.test/pay (request 0: 401; last, request 1: 201)",
+    ]);
+  });
+
+  it('are made of a file that begins with a byte order mark', async () => {
+    const text = JSON.stringify({ log: { entries: [asked({}, 'yes')] } });
+    expect((await madeOf(`\ufeff${text}`)).give(['GET', PAY])).toBe('200 yes');
+  });
+
+  it('are none of a file whose list of requests is not whole', async () => {
+    const text = JSON.stringify({ log: { entries: [asked({}, 'a'), asked({}, 'b')] } });
+    await expect(madeOf(text.slice(0, -20))).rejects.toThrow(
+      /^not all requests of \S+ can be read: the file ends before its list of requests does$/,
+    );
+    await expect(madeOf('{"log":{}}')).rejects.toThrow(/ is no HAR: it has no log\.entries$/);
+  });
+
+  it('are made beside one whose address does not parse, which is said to have none', async () => {
+    const { give, notes } = await madeOf([
+      asked({ url: 'https://api.test:99999/x' }, 'a'),
+      asked({}, 'yes'),
+    ]);
+    expect(give(['GET', PAY])).toBe('200 yes');
+    expect(notes).toEqual(['1 request has an address that cannot be read and has no rule']);
   });
 });

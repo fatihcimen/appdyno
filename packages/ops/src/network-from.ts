@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { mockRule, stepLine } from '@appdyno/flows';
@@ -18,6 +18,7 @@ import {
   type Answered,
   type HarEntry,
 } from './network-har-keys.js';
+import { eachEntry } from './network-har-walk.js';
 import { fileInside, MAX_RULES, placed, ruleStep } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { ToolError } from './tool.js';
@@ -26,14 +27,28 @@ import { inside, writeInside } from './writes.js';
 /** A HAR read whole to make rules of: past this it is a proxy's session, and a part of it is what a run replays. */
 const MAX_HAR_BYTES = 64 * 1024 * 1024;
 
-/** A HAR's text to make rules of, read as the process goes on: one past `MAX_HAR_BYTES` is refused, none of it read. */
-export async function harText(file: string) {
+/**
+ * The requests of a HAR to make rules of, each once and in its order, as `read` lists them, so that both give one the
+ * same place. A file past `MAX_HAR_BYTES` is refused with none of it read, as is one that is no HAR, and one whose list
+ * is not all there.
+ */
+export async function requestsOf(file: string): Promise<HarEntry[]> {
   if ((await stat(file)).size > MAX_HAR_BYTES)
     throw new ToolError(
       `${file} is over ${MAX_HAR_BYTES / 1024 / 1024} MB: save the part to replay`,
       'UNSUPPORTED',
     );
-  return readFile(file, 'utf8');
+  const entries: HarEntry[] = [];
+  const lacks = await eachEntry(file, (e) => {
+    entries.push(e);
+    return false;
+  }).catch((e: unknown) => {
+    const why = /^not a HAR file: (.*)/s.exec((e as Error).message)?.[1];
+    throw why === undefined ? e : new ToolError(`${file} is no HAR: ${why}`, 'INVALID_ARGUMENT');
+  });
+  if (lacks)
+    throw new ToolError(`not all requests of ${file} can be read: ${lacks}`, 'INVALID_ARGUMENT');
+  return entries;
 }
 
 /** Rules made of answers, each as its line, and what is to be known of them. */
@@ -147,8 +162,6 @@ export function ruleFromRequest(
   };
 }
 
-type HarFile = { log?: { entries?: HarEntry[] } };
-
 /** A HAR or a scenario's rules by the name a client gave: by a bare name it is where `save` puts a HAR by a bare name. */
 const harName = (name: string) => {
   const saved = join(HAR_DIR, name);
@@ -188,17 +201,11 @@ export async function rulesFromHar(
   unmatched?: 'pass' | 'fail',
 ): Promise<Made> {
   const file = fileInside(policy, harName(name));
-  const text = await harText(file);
-  let har: HarFile;
-  try {
-    har = JSON.parse(text) as HarFile;
-  } catch (e) {
-    throw new ToolError(`${file} is no HAR: ${(e as Error).message}`, 'INVALID_ARGUMENT');
-  }
+  const entries = await requestsOf(file);
   // words copied from an answer hold `•••` where the file may have the value: they are looked for as it was shown
   const shown = asked.contains?.includes('•••');
-  const { answers, binary, silent, part, bare, inOrder, inTurn, lent } = answersOf(
-    har.log?.entries ?? [],
+  const { answers, binary, silent, astray, part, bare, inOrder, inTurn, lent } = answersOf(
+    entries,
     clean,
     (r) =>
       fits(shown ? { ...r, url: clean(r.url) } : r, {
@@ -261,6 +268,11 @@ export async function rulesFromHar(
       ...(silent > 0
         ? [
             `${silent} request${silent === 1 ? '' : 's'} got no answer and ha${silent === 1 ? 's' : 've'} no rule`,
+          ]
+        : []),
+      ...(astray > 0
+        ? [
+            `${astray} request${astray === 1 ? ' has an address that cannot be read and has' : 's have addresses that cannot be read and have'} no rule`,
           ]
         : []),
     ],

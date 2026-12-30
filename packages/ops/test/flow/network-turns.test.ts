@@ -79,6 +79,14 @@ describe('a replay of a request answered in turn', () => {
     expect(r.passed).toBe(true);
   });
 
+  it('asks for a request the file has twice once, as a read lists it', async () => {
+    const [first, last] = [entry(401, 0), entry(201, 1)].map((e, _id) => ({ ...e, _id }));
+    asks([{}, {}]);
+    const { r, failure } = await replay([first, last, first, last].filter((e) => e !== undefined));
+    expect(failure).toBeUndefined();
+    expect(r.passed).toBe(true);
+  });
+
   it('fails where an answer was never asked for, and names it', async () => {
     asks([{}, {}]);
     const { r, failure, lines } = await replay(THREE);

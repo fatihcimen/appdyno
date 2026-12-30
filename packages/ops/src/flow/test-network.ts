@@ -7,7 +7,7 @@ import { networkAnswers } from '../network-answer.js';
 import { captures, readCapture } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { captureDetail } from '../network-detail.js';
-import { harText } from '../network-from.js';
+import { requestsOf } from '../network-from.js';
 import { harOf } from '../network-har.js';
 import { isCut } from '../network-kept.js';
 import {
@@ -43,15 +43,6 @@ export const served = (e: NetworkEntry) =>
   !e.error &&
   (e.status ?? 0) >= 100 &&
   (e.how === undefined || e.how === 'delayed');
-
-/** The requests of a HAR file; none of one that is no HAR, as the step that makes rules of it says so. */
-function entriesIn(text: string): HarEntry[] {
-  try {
-    return (JSON.parse(text) as { log?: { entries?: HarEntry[] } }).log?.entries ?? [];
-  } catch {
-    return [];
-  }
-}
 
 /**
  * The rules of the `mock` lines a file begins with: each holds from the first request on, and wins over what was
@@ -123,9 +114,8 @@ export async function withNetwork(
         'NOT_FOUND',
         'appdyno test --record-network runs it against its server and writes it',
       );
-    // read as `mock from=` reads it, so that one past what that reads is refused here, before the first step, unread
-    const text = await harText(har);
-    const entries = entriesIn(text);
+    // read as `mock from=` reads it, so that one it cannot make rules of is refused here, before the first step
+    const entries = await requestsOf(har);
     const why = undue(file, entries, clean);
     if (why)
       throw new ToolError(
@@ -134,7 +124,7 @@ export async function withNetwork(
         'a mock line first in the flow gives such a request the answer it is to get',
       );
     // a file that made no request has a recording of none: each request it makes now fails
-    const none = /"entries"\s*:\s*\[\s*\]/.test(text);
+    const none = entries.length === 0;
     const { answers } = answersOf(entries, clean, () => true, true);
     // those the file answers by a rule of its own from the first request on are held to nothing
     const own = firstRules(file);

@@ -300,11 +300,12 @@ const lentOf = (all: Seen[], clean: (text: string) => string) =>
  * GraphQL operation its body named, and then what its body held (`bodyKeys`), the one answered last of each kept. A
  * request that names its operation comes before one that does not, one with more of its query before one with less,
  * and one told apart by its body before the one that is not, as the first rule that takes a request wins. `fits`
- * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `part` has those
- * whose answer the file holds only a part of, `bare` those whose answer it says had a body and holds none of, `inOrder`
- * those answered in turn, whose answers rules give in that order (`turnsOf`), `inTurn` those whose other answers no rule
- * gives, and `lent` those whose answer a body never recorded gets, which with `exact` are none. Where they are more than
- * `most`, and not `exact`, the requests with the most answers in turn are given their last alone, until they fit.
+ * narrows them; `binary` counts the bodies that are no text, `silent` the requests no answer came to, `astray` those
+ * whose address does not parse, `part` has those whose answer the file holds only a part of, `bare` those whose answer
+ * it says had a body and holds none of, `inOrder` those answered in turn, whose answers rules give in that order
+ * (`turnsOf`), `inTurn` those whose other answers no rule gives, and `lent` those whose answer a body never recorded
+ * gets, which with `exact` are none. Where they are more than `most`, and not `exact`, the requests with the most
+ * answers in turn are given their last alone, until they fit.
  */
 export function answersOf(
   entries: HarEntry[],
@@ -315,6 +316,7 @@ export function answersOf(
 ) {
   let binary = 0;
   let silent = 0;
+  let astray = 0;
   const [part, bare] = [new Set<string>(), new Set<string>()];
   const seen = new Map<string, Seen>();
   for (const [at, { startedDateTime, time, request, response }] of entries.entries()) {
@@ -324,6 +326,10 @@ export function answersOf(
       status: response?.status ?? 0,
     };
     if (!/^https?:\/\//i.test(r.url) || !fits(r)) continue;
+    if (!URL.canParse(r.url)) {
+      astray++;
+      continue;
+    }
     if (r.status < 100) {
       silent++;
       continue;
@@ -399,6 +405,7 @@ export function answersOf(
     answers,
     binary,
     silent,
+    astray,
     part: [...part],
     bare: [...bare],
     inOrder: inTurnOf(
