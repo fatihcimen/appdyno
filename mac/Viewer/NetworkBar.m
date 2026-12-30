@@ -174,6 +174,11 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
   [self pickHarOn:self.window];
 }
 
+/// Edit › Find while this window is key: its search. The menu's other controls are a device's, and dimmed here.
+- (void)control:(NSMenuItem *)item {
+  if ([item.representedObject isEqual:@"find"]) [self focusFilter];
+}
+
 /// The window's items stand in the menu bar while it is key, and the menu bar is another window's as it is not.
 - (void)windowDidBecomeKey:(NSNotification *)note {
   MVNetworkMenuJoin(NSApp.mainMenu, self);

@@ -222,6 +222,12 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
   MVPump(0.1);
   NSTextField *filter = [pane.filter valueForKey:@"_field"];
   MVCheck(@"find: the menu has it under \u2318F, and with Network shown it opens the Network window with the keyboard in its filter", may && find >= 0 && [[edit itemAtIndex:find].keyEquivalent isEqual:@"f"] && [edit itemAtIndex:find].keyEquivalentModifierMask == NSEventModifierFlagCommand && pane.home.isVisible && filter.currentEditor != nil && pane.home.firstResponder == filter.currentEditor, NSStringFromClass([pane.home.firstResponder class]));
+  // the same with the Network window itself in front, where the device's window is not in the way of its keys
+  NSMenuItem *finds = [edit itemAtIndex:find];
+  [pane.home makeFirstResponder:[(MVNetworkTable *)[pane valueForKey:@"_list"] tableView]];
+  BOOL taken = [pane.home.firstResponder tryToPerform:finds.action with:finds];
+  MVPump(0.1);
+  MVCheck(@"find: in the Network window \u2318F goes from its list to the same filter, and what is the device's own stays dimmed there", taken && filter.currentEditor && pane.home.firstResponder == filter.currentEditor && [pane validateMenuItem:finds] && ![pane validateMenuItem:MVControlItem(@"screenshot")], [NSString stringWithFormat:@"taken %d, %@", taken, NSStringFromClass([pane.home.firstResponder class])]);
   [pane.home makeFirstResponder:nil];
   [pane show:@{@"op": @"answer",
                @"ok": @NO,

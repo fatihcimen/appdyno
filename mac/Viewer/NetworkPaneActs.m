@@ -62,6 +62,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.title = MVOpenName(MVHarKinds());
     return YES;
   }
+  if (item.action == @selector(control:)) return [item.representedObject isEqual:@"find"] && _filter.enabled;
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _home);
   if (item.action == @selector(toggleSidebar:)) return [self validateSidebar:item];
   NSString *name = item.identifier;

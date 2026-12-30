@@ -69,6 +69,15 @@ static void checkLists(MVApp *app, NSMutableArray<NSDictionary *> *said) {
   for (NSString *deed in live)
     if (![pane whyOff:deed on:@"0"]) [offered addObject:deed];
   MVCheck(@"har window: one chosen is asked for whole by the window's name, and what needs a capture is off", [whole[@"stage"] isEqual:@"har"] && [whole[@"id"] isEqual:@0] && !offered.count && [[pane whyOff:@"networkMockFrom" on:@"0"] isEqual:kHarNoRule] && ![pane whyOff:@"networkCurl" on:@"0"], [NSString stringWithFormat:@"%@ | offered %@", whole, offered]);
+  // Edit › Find as the window in front takes it: up from its list, which has the keyboard
+  NSMenuItem *find = MVControlItem(@"find");
+  [pane.home makeFirstResponder:[(MVNetworkTable *)[pane valueForKey:@"_list"] tableView]];
+  BOOL taken = [pane.home.firstResponder tryToPerform:find.action with:find];
+  MVPump(0.05);
+  NSTextField *field = [pane.filter valueForKey:@"_field"];
+  BOOL there = field.currentEditor && pane.home.firstResponder == field.currentEditor;
+  MVCheck(@"har window: \u2318F goes from its list to its search, and the request chosen stays", taken && there && [pane validateMenuItem:find] && [[[pane valueForKey:@"_list"] selectedKeys] isEqual:@[@"0"]], [NSString stringWithFormat:@"taken %d, %@", taken, NSStringFromClass([pane.home.firstResponder class])]);
+  [pane.home makeFirstResponder:nil];
 }
 
 static void checkRefused(MVApp *app, NSMutableArray<NSDictionary *> *said) {
