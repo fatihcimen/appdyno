@@ -90,7 +90,7 @@ static void checkWaiting(MVNetworkPane *pane) {
 /// the way beside it that lists those requests stood only in the menu a capture that runs has put away.
 static void checkAnotherWay(MVNetworkPane *pane) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  NSArray *cases = @[@[@[@"probe", @"dart", @"bytes"], @"probe", @"Dart VM"], @[@[@"dart", @"probe", @"trace"], @"dart", @"In-App Capture, Trace"], @[@[@"probe", @"bytes", @"packets"], @"probe", @""]];
+  NSArray *cases = @[@[@[@"probe", @"dart", @"bytes"], @"probe", @"Dart VM"], @[@[@"dart", @"probe", @"trace"], @"dart", @"In-App Capture, Trace"], @[@[@"proxy", @"trace"], @"proxy", @"Trace"], @[@[@"probe", @"bytes", @"packets"], @"probe", @""]];
   for (NSNumber *turkish in @[@NO, @YES])
     for (NSArray *one in cases) {
       MVTestTurkish(turkish.boolValue);

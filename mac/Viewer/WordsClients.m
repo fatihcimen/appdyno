@@ -38,6 +38,7 @@ const MVWordRow MVWordTableClients[] = {
     {"Changes this in %@:", "%@ dosyasında şunu değiştirir:"},
     {"Only this entry changes, and a backup stays beside the file.", "Yalnızca bu kayıt değişir, dosyanın yanında bir yedek kalır."},
     {"Only this entry changes.", "Yalnızca bu kayıt değişir."},
+    {"Added.", "Eklendi."},
     {"Added. Restart it to see the change.", "Eklendi. Değişikliği görmesi için yeniden başlatın."},
     {"Updated. Restart it to see the change.", "Güncellendi. Değişikliği görmesi için yeniden başlatın."},
     {"Removed. Restart it to see the change.", "Kaldırıldı. Değişikliği görmesi için yeniden başlatın."},

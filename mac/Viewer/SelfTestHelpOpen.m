@@ -19,12 +19,16 @@ static NSString *clientsSaid(MVHub *hub) {
 }
 
 /// A client just added was told to restart and no more: what to do then stands under it, with the way to the prompts, till
-/// it has called. One that called had the words to restart it still, as if it had not.
+/// it has called. One that called had the words to restart it still, as if it had not. What was done stands all along,
+/// with Undo and its backup; and a call made before it was added says nothing of a restart.
 static void checkOfAdded(MVHub *hub) {
+  NSString *before = @"2026-12-01T09:00:00.000Z", *since = @"2026-12-02T09:00:00.000Z";
+  __block NSString *last = nil;
   NSDictionary * (^told)(NSString *, NSDictionary *) = ^(NSString *state, NSDictionary *more) {
     NSMutableDictionary *all = [@{@"rows": @[@{@"name": @"Newcomer",
                                                @"state": state,
                                                @"file": @"/x/new",
+                                               @"last": last ?: NSNull.null,
                                                @"undo": @YES},
                                              @{@"name": @"Regular", @"state": @"connected", @"file": @"/x/regular", @"lastSaid": @"1 hour ago"}],
                                   @"browser": @[],
@@ -54,9 +58,29 @@ static void checkOfAdded(MVHub *hub) {
   MVPump(0.3);
   // one updated while it was in use has not restarted yet, whatever it called before
   [hub showClients:told(@"added", @{@"done": @{@"client": @"Regular", @"did": @"replaced"}})];
+  NSString *restart = MVWord(@"Added. Restart it to see the change.");
+  BOOL (^stands)(void) = ^{
+    return (BOOL)(MVFindControl(hub.placeShown, @"undo:Newcomer") && [clientsSaid(hub) containsString:@"/x/new.backup"]);
+  };
+  BOOL (^leads)(void) = ^{
+    return (BOOL)([clientsSaid(hub) containsString:restart] && MVFindControl(hub.placeShown, @"prompts:Newcomer"));
+  };
+  NSDictionary *done = @{@"done": @{@"client": @"Newcomer", @"did": @"added", @"backup": @"/x/new.backup"}};
+  [hub showClients:told(@"added", done)];
+  BOOL waited = leads() && stands();
+  last = since;
   [hub showClients:told(@"connected", @{})];
   NSString *words = clientsSaid(hub);
-  MVCheck(@"clients: one that has called since it was added is told no more to restart, and one updated is", ![words containsString:MVWord(@"Added. Restart it to see the change.")] && !MVFindControl(hub.placeShown, @"prompts:Newcomer") && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
+  MVCheck(@"clients: one that has called since it was added is told no more to restart, and one updated is", waited && ![words containsString:restart] && !MVFindControl(hub.placeShown, @"prompts:Newcomer") && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
+  MVCheck(@"clients: and what was added stands, with Undo and its backup", stands() && [words containsString:MVWord(@"Added.")], words);
+  // its entry was taken out by hand, and added here again: the call on record is of the time before
+  last = before;
+  [hub showClients:told(@"connected", done)];
+  [hub showClients:told(@"connected", @{})];
+  BOOL old = leads();
+  last = since;
+  [hub showClients:told(@"connected", @{})];
+  MVCheck(@"clients: a call from before it was added is no restart, and the first one after it is", old && !leads() && stands(), clientsSaid(hub));
 }
 
 /// Help began with what appdyno is, whatever a person had open as they asked for it: the pane they left leads it, with
