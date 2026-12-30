@@ -2,7 +2,9 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## Unreleased
+## 1.7.1 - 2026-12-30
+
+appdyno 1.7.1 makes the checks of a saved capture stricter and the Network window clearer. A check, a replay or a comparison of a HAR now says so where the file cannot tell, and takes no request for another. More of what is secret in a capture is hidden. The first tap on a simulator reaches the app on a slow Mac too. The Network window leaves more room for a path, marks an answer that broke off half way, and says in one line what a rule will do.
 
 ### Changed
 

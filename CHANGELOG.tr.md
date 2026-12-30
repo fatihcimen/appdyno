@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.7.1 - 2026-12-30
+
+appdyno 1.7.1, kayıtlı bir yakalamanın denetimlerini sıkılaştırıyor ve Ağ penceresini daha anlaşılır kılıyor. Bir HAR'ın denetimi, yeniden oynatılması ya da karşılaştırılması artık dosyadan anlaşılamayanı açıkça söylüyor ve bir isteği başkasıyla karıştırmıyor. Yakalamadaki gizli bilgilerin daha fazlası gizleniyor. Bir simulator'a yapılan ilk dokunuş yavaş bir Mac'te de uygulamaya ulaşıyor. Ağ penceresi yola daha çok yer bırakıyor, yarıda kesilen bir yanıtı işaretliyor ve bir kuralın ne yapacağını tek satırda söylüyor.
 
 ### Değişenler
 
@@ -25,16 +27,16 @@
 - Bir yakalama gizli olanların daha fazlasını gizliyor: `ç` ya da `ğ` gibi harfler taşıyan bir e-posta adresini, bir forma boşluklarla yazılmış kart numarasını, JSON'un kaçışlarla yazdığı bir adresi, parolayı ya da imzayı ve birkaç satırlı bir `Set-Cookie` başlığındaki çerezlerin her birini. Birini gizlemek artık ardından gelen alanları silmiyor; bu, bazı gövdeleri JSON olarak okunamaz bırakıyordu.
 - Ağ penceresinde **Aramayı Temizle** yalnızca yazılanı siliyor. Listenin daraltıldığı **Başarısız** ya da bir host gibi seçimleri de siliyordu.
 - ⌘F, Ağ penceresi öndeyken de aramaya gidiyor: cihazınkinde ve tek başına açılan bir HAR dosyasınınkinde. **Bul** orada soluktu ve yalnızca cihazın penceresinden çalışıyordu.
-- iOS simülatöründe ilk dokunuş uygulamaya ulaşıyor. Yavaş bir Mac'te iOS onu parmak ekrandayken iptal edebiliyor, `tap` da dokunduğunu söylüyordu: artık ondan önce, runner'ın her başlayışında bir kez, ekranın dışına zararsız bir dokunuş gidiyor ve yaklaşık 0,25 sn sürüyor.
-- `check`, iki adresten hangisi nasıl yazılmış olursa olsun isteği adresinden buluyor: uluslararası bir ana makine adı, bir harfin kendisi ya da baytları (`ö` ya da `%C3%B6`), ana makineden önce bir ad, sonunda bir nokta, hiç yol olmaması ya da `/`. `absent: true` ile, istek orada olduğu hâlde geçebiliyordu.
+- Bir iOS simulator'ında ilk dokunuş uygulamaya ulaşıyor. Yavaş bir Mac'te iOS onu parmak ekrandayken iptal edebiliyor, `tap` da dokunduğunu söylüyordu: artık ondan önce, runner'ın her başlayışında bir kez, ekranın dışına zararsız bir dokunuş gidiyor ve yaklaşık 0,25 sn sürüyor.
+- `check`, iki adresten hangisi nasıl yazılmış olursa olsun isteği adresinden buluyor: uluslararası bir host adı, bir harfin kendisi ya da baytları (`ö` ya da `%C3%B6`), host'tan önce bir ad, sonunda bir nokta, hiç yol olmaması ya da `/`. `absent: true` ile, istek orada olduğu hâlde geçebiliyordu.
 - Bir HAR'ın `check` denetimi dosyadaki her şeye bakıyor, dosyanın söylemediği yerde de kalıyor: bir akışın olayı, kendi karakter kümesiyle base64 yazılmış bir metin, JSON'un kaçışla yazdığı bir harf, iki kez verilmiş bir başlık, boyutu yazılmamış bir gövde, iletileri dışarıda bırakılmış bir soket. `absent: true` ile bunların her birinde geçebiliyordu.
 - Hiçbir başlığın adını vermeyen bir metinle `has: header:`, gizli bir başlık varsa `absent: true` denetiminde kalıyor, çünkü metin o başlıkta olabilir.
-- `check`, aranan değerin komşusunu onun yerine koymuyor: 19 haneli bir kimliğin yanındakini, 443 numaralı kapı istenirken `http` isteğini ya da yanıt sorulurken uygulamanın protobuf ile gönderdiğini.
+- `check`, aranan değerin komşusunu onun yerine koymuyor: 19 haneli bir kimliğin yanındakini, 443 numaralı port istenirken `http` isteğini ya da yanıt sorulurken uygulamanın protobuf ile gönderdiğini.
 - `diff`, bir HAR'da isteğin gövdesi ya da başlıkları yoksa bunu söylüyor, başka nedenlerle başarısız olmuş iki isteği de ayırıyor. Eskiden aralarında fark olmadığını söylüyordu. Adı `constructor` olan bir anahtar da onu durduruyordu.
 - Yeniden kaydedilen bir HAR, dosyası `opcode` vermeyen bir soketin iletilerini koruyor; dosyanın `null` ile verdiği bir bölüm de artık okumayı durdurmuyor. Birden çok GraphQL işlemine birlikte verilen yanıt, hataları için işaretleniyor.
-- Yeni bir Android emülatörünün ilk açılışı, ekranı modelinin görünümünü aldıktan sonra bitiyor. Emülatör bu görünümü, açılışın bittiği söylendikten 4 ile 6 sn sonra veriyor, Android de öndeki uygulamayı yeniden başlatıyordu: ilk `launch_app` öndeki uygulamanın yanıt vermediğini söyleyebiliyordu.
+- Yeni bir Android emulator'ının ilk açılışı, ekranı modelinin görünümünü aldıktan sonra bitiyor. Emulator bu görünümü, açılışın bittiği söylendikten 4 ile 6 sn sonra veriyor, Android de öndeki uygulamayı yeniden başlatıyordu: ilk `launch_app` öndeki uygulamanın yanıt vermediğini söyleyebiliyordu.
 - `appdyno install --remove`, istemcideki kayıt zaten silinmişse araçları sormadan çalıştıran kuralı da kaldırıyor. Önceden appdyno'nun orada olmadığını söylüyor ve kuralı bırakıyordu.
-- `type_text`, `replace` ile, yazılanı biçimlendiren bir alanı (telefon numarası gibi) yavaş bir Mac'te de temizliyor. Simülatör silmelerin bir kısmını düşürdüğünde alanın sonuna dokunuyordu; bu düzenleme menüsünü açıyor, ardından yazılan hiçbir şey alana ulaşmıyordu.
+- `type_text`, `replace` ile, yazılanı biçimlendiren bir alanı (telefon numarası gibi) yavaş bir Mac'te de temizliyor. Simulator silmelerin bir kısmını düşürdüğünde alanın sonuna dokunuyordu; bu düzenleme menüsünü açıyor, ardından yazılan hiçbir şey alana ulaşmıyordu.
 - `contains`, host'u başka harflerle ya da zaten kullandığı portla yazılmış bir isteği de buluyor: `https://API.example.com:443/v1/pay`. `absent` ya da `count` kontrolü artık onu bulamadığı için geçmiyor. Yalnızca adıyla okunan bir host'ta `:443` ile `:443/` artık aynı sonucu veriyor.
 - Bir HAR dosyasında numarası, saati ve adresi aynı olan iki istekten, iki dosyanın birleştirilmesinde olduğu gibi, yalnızca biri başarısız olduğunu söylüyorsa artık ikisi de okunuyor. İkincisi ilkinin yeniden yazılmış hâli sayılıyordu; başarısız olan arkada kalınca hatası kayboluyor, hiçbirinin başarısız olmadığını soran kontrol de geçiyordu.
 
