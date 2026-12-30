@@ -104,6 +104,28 @@ describe('two requests of a HAR file that share a number, a time and an address'
     expect(await list(head('A'), head('B'))).toHaveLength(2);
   });
 
+  it.each([
+    ['why it failed', { _error: 'net::ERR_CONNECTION_RESET' }],
+    ['what a rule did to it', { _how: 'mocked' }],
+  ])('are two where only one says %s, whichever stands first', async (_, more) => {
+    const answered = { ...seven, response: { ...PAY.response, status: 200 } };
+    const other = { ...answered, ...more };
+    for (const both of [
+      [answered, other],
+      [other, answered],
+    ])
+      expect(await list(...both)).toHaveLength(2);
+    if (!('_error' in more)) return;
+    for (const both of [
+      [answered, other],
+      [other, answered],
+    ]) {
+      const { network } = shop(file(...both));
+      const r = await network({ action: 'check', status: 'failed', absent: true });
+      expect(r).toMatchObject({ error: true, data: { code: 'CHECK_FAILED' } });
+    }
+  });
+
   it('are one where a program wrote it once for each group it falls in', async () => {
     expect(await list(seven, { ...seven, pageref: 'page_2' }, seven)).toHaveLength(1);
   });

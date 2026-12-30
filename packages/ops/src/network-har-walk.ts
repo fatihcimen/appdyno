@@ -145,9 +145,15 @@ export async function entryAt(file: string, [from, to]: Lies, stamp: string | un
   }
 }
 
-/** All a request sent and got, as a short word for it. */
-const wholeWord = ({ time, request, response, _webSocketMessages: said }: HarEntry) =>
-  hash('sha1', JSON.stringify([time, request, response, said]));
+/** All a request sent and got, with why it failed and what a rule did to it, as a short word for it. */
+const wholeWord = ({
+  time,
+  request,
+  response,
+  _webSocketMessages: said,
+  _error: why,
+  _how: how,
+}: HarEntry) => hash('sha1', JSON.stringify([time, request, response, said, why, how]));
 
 /**
  * Tells a request written again from another of its number: a proxy's whole-session export lists one once for each group

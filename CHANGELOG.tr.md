@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+### Düzeltilenler
+
+- Bir HAR dosyasında numarası, saati ve adresi aynı olan iki istekten, iki dosyanın birleştirilmesinde olduğu gibi, yalnızca biri başarısız olduğunu söylüyorsa artık ikisi de okunuyor. İkincisi ilkinin yeniden yazılmış hâli sayılıyordu; başarısız olan arkada kalınca hatası kayboluyor, hiçbirinin başarısız olmadığını soran kontrol de geçiyordu.
+
 ## 1.7.0 - 2026-12-30
 
 appdyno 1.7.0, Ağ penceresini içinde çalışılacak bir yer yapıyor: yakalama sürerken başlıklarda ve gövdelerde arıyor, son denemeden beri neyin değiştiğini ve her isteğin neyden sonra geldiğini söylüyor, kuralı alanlarıyla alıyor, gereken istekleri sabitliyor ve bir HAR dosyasını cihaz olmadan açıyor. Siz isteyince ajanınız, onayınızı aldıktan sonra telefonunuzu proxy'ye bağlıyor ve bir hata ayıklayıcı, `debug_app`, Xcode açmadan uygulamayı bir satırda durdurup değişkenlerini okuyor. Flow'lar kendi hesabınızla buluttaki gerçek telefonlarda çalışıyor, başka bir aracın YAML'ıyla yazılmış testler flow oluyor. **Daha hafif**'in kapattıkları tek tek seçilebiliyor, bir yapay zekâ istemcisi de beşte bir daha kısa bir araç listesi okuyor.
