@@ -28,13 +28,18 @@ const CARD_START: Record<number, RegExp> = {
  */
 const CARD_SOLID = /(?<![\w.+/#-])\d{14,19}(?![\w-])(?!\.\d)/g;
 
+/** A space between two groups of digits: one that keeps them on a line too, and as a form and an address write it. */
+const GAP = '(?:[ +\\u00a0\\u202f]|%20)';
+
 /**
  * A card's number as it is printed and typed: in fours, with three more for one of 19, or as four, six and four or
  * five, by spaces or by hyphens and never both. No other grouping: digits in other groups are a phone number, a date
  * or a list. Not as a part of a longer row of groups either, as an account number's fours are.
  */
-const CARD_GROUPED =
-  /(?<![\w.+/#-])(?<!\d )(?:\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?:\1\d{3})?|\d{4}([ -])\d{6}\2\d{4,5})(?![\w-])(?!\.\d)(?! \d)/g;
+const CARD_GROUPED = new RegExp(
+  `(?<![\\w.+/#-])(?<!\\d${GAP})(?:\\d{4}(${GAP}|-)\\d{4}\\1\\d{4}\\1\\d{4}(?:\\1\\d{3})?|\\d{4}(${GAP}|-)\\d{6}\\2\\d{4,5})(?![\\w-])(?!\\.\\d)(?!${GAP}\\d)`,
+  'g',
+);
 
 /** The check digit a card's number ends with: each second digit from the right doubled, the sum a multiple of 10. */
 function checkDigitHolds(digits: string) {
@@ -48,9 +53,15 @@ function checkDigitHolds(digits: string) {
 
 /** A run of digits hidden where it is a card's number by its length, its first digits and its check digit. */
 const cardHidden = (run: string) => {
-  const digits = run.replace(/[ -]/g, '');
+  const digits = run.replace(/%20|\D/g, '');
   return CARD_START[digits.length]?.test(digits) && checkDigitHolds(digits) ? '•••' : run;
 };
+
+/**
+ * A letter of an e-mail address, of the Latin, the Greek or the Cyrillic alphabet, and a mark written after one. Of no
+ * other: in a script that puts no space between words, all that is said before an address would be taken for its name.
+ */
+const LETTER = 'A-Za-z\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{M}';
 
 /**
  * An e-mail address, its `@` as it is or as a query and a form's body write it, `%40`.
@@ -64,8 +75,10 @@ const cardHidden = (run: string) => {
  * (`icon@2x.png`, `icon@1.5x.png`), nor a version with a file's ending after it (`pkg@1.2.3.tgz`), nor a repository's
  * address, whose host a `:` and a path follow (`git@host.example:team/app.git`).
  */
-const EMAIL =
-  /(?<![\w.+%-]|:\/\/)[\w.+%-]{1,64}(?:@|%40)(?!\d+(?:\.\d+)?x[.~]|\d+\.\d+\.)(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}(?![\w-])(?!:[A-Za-z~/.])/g;
+const EMAIL = new RegExp(
+  `(?<![\\w${LETTER}.+%\\-]|://)[\\w${LETTER}.+%\\-]{1,64}(?:@|%40)(?!\\d+(?:\\.\\d+)?x[.~]|\\d+\\.\\d+\\.)(?:[${LETTER}0-9\\-]{1,63}\\.){1,8}[${LETTER}]{2,24}(?![\\w${LETTER}\\-])(?!:[A-Za-z~/.])`,
+  'gu',
+);
 
 /**
  * A text with what is a secret by its own shape hidden, whatever names it: a payment card's number and an e-mail

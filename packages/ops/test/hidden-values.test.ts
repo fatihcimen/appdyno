@@ -31,6 +31,10 @@ describe("a payment card's number", () => {
       'fifteen 3782 822463 10005 ok': 'fifteen ••• ok',
       'fourteen 3056 930902 5904': 'fourteen •••',
       'long 4000 0000 0000 0000 006': 'long •••',
+      'no-break 4111\u00a01111\u00a01111\u00a01111, 4111\u202f1111\u202f1111\u202f1111':
+        'no-break •••, •••',
+      'number=4111+1111+1111+1111&n=1': 'number=•••&n=1',
+      'number=4111%201111%201111%201111&n=1': 'number=•••&n=1',
     };
     for (const [line, shown] of Object.entries(hidden)) expect(clean(line), line).toBe(shown);
   });
@@ -57,6 +61,7 @@ describe("a payment card's number", () => {
       '1234-5678-9012-3456-7890',
       '4111 1111-1111 1111',
       '4111 1111 1111 1111 22',
+      'a=4111+1111+1111+1111+22&b=22%204111%201111%201111%201111',
       '41 11 11 11 11 11 11 11',
       'isolates/6075841658207027',
     ];
@@ -75,6 +80,19 @@ describe('an e-mail address', () => {
       'signed in as me@123.example.': 'signed in as •••.',
       'row_ayse@example.com tapped': '••• tapped',
       'mailto:bob@example.com from host:8080': 'mailto:••• from host:8080',
+    };
+    for (const [line, shown] of Object.entries(hidden)) expect(clean(line), line).toBe(shown);
+  });
+
+  it('is hidden with letters past a to z, in its name and in its domain', () => {
+    const hidden = {
+      '{"m":"çağrı@site.test","n":1}': '{"m":"•••","n":1}',
+      'to çağrı.demir@site.test, ada@örnek.com.tr': 'to •••, •••',
+      'иван@почта.рф и νίκος%40site.test': '••• и •••',
+      // a letter and its mark, as some keyboards write one
+      'c\u0327ag\u0306@site.test': '•••',
+      // what a script with no spaces says beside it is none of its name
+      '请联系ada@site.test谢谢': '请联系•••谢谢',
     };
     for (const [line, shown] of Object.entries(hidden)) expect(clean(line), line).toBe(shown);
   });
@@ -101,6 +119,7 @@ describe('an e-mail address', () => {
     const started = Date.now();
     expect(clean(long)).toBe(long);
     expect(clean(`${long}@example.com`)).toBe(`${long}@example.com`);
+    expect(clean('ç'.repeat(64 * 1024))).toHaveLength(64 * 1024);
     // from each character in turn it would be thousands of millions of steps
     expect(Date.now() - started).toBeLessThan(2_000);
   });
