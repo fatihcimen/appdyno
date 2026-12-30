@@ -37,6 +37,16 @@ describe('a check that none is there, of a file that has it or cannot tell', () 
     );
   });
 
+  it.each([")]}'\n", ")]}',\n\n", 'while(1);', 'for (;;);'])(
+    'fails where a server wrote %j before its JSON, by which no value of it can be told',
+    async (guard) => {
+      const guarded = entry({}, content(`${guard}{"error":"sold_out"}`));
+      expect(await check([guarded], { absent: true, has: 'response: error=sold_out' })).toMatch(
+        FAILED,
+      );
+    },
+  );
+
   it.each([
     ['http://pay.test:443', 'CONNECT'],
     ['http://pay.test:443/', 'CONNECT'],

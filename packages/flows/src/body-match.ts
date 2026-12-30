@@ -56,8 +56,12 @@ export function jsonOf(body: string | undefined): { value: unknown } | undefined
   }
 }
 
-/** How JSON that has keys begins: a line of a log begins with a bracket too, and a form with neither. */
-const BEGINS_JSON = /^\s*(?:\{\s*(?:"|$)|\[\s*(?:[[{"]|$))/;
+/**
+ * How JSON that has keys begins: a line of a log begins with a bracket too, and a form with neither. Also after what some
+ * servers write before it, so that no page of another site can run it: `)]}'` or a loop with no end.
+ */
+const BEGINS_JSON =
+  /^\s*(?:\)\]\}'?,?\s*|(?:while\s*\(1\)|for\s*\(;;\));\s*)?(?:\{\s*(?:"|$)|\[\s*(?:[[{"]|$))/;
 
 /** Whether a body begins as JSON and does not read as it: it was cut, or is broken, and no value of it can be told. */
 export const isBrokenJson = (body: string | undefined) =>
