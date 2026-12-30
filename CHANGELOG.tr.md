@@ -6,6 +6,7 @@
 
 ### Düzeltilenler
 
+- `contains`, host'u başka harflerle ya da zaten kullandığı portla yazılmış bir isteği de buluyor: `https://API.example.com:443/v1/pay`. `absent` ya da `count` kontrolü artık onu bulamadığı için geçmiyor. Yalnızca adıyla okunan bir host'ta `:443` ile `:443/` artık aynı sonucu veriyor.
 - Bir HAR dosyasında numarası, saati ve adresi aynı olan iki istekten, iki dosyanın birleştirilmesinde olduğu gibi, yalnızca biri başarısız olduğunu söylüyorsa artık ikisi de okunuyor. İkincisi ilkinin yeniden yazılmış hâli sayılıyordu; başarısız olan arkada kalınca hatası kayboluyor, hiçbirinin başarısız olmadığını soran kontrol de geçiyordu.
 
 ## 1.7.0 - 2026-12-30

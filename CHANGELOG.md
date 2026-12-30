@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- `contains` finds a request whose host is written in other letters or with the port it has anyway, as `https://API.example.com:443/v1/pay`, and an `absent` or `count` check no longer passes for want of it. Of a host read by its name alone, `:443` and `:443/` now get one verdict.
 - Two requests of a HAR file that share a number, a time and an address, as in two files put together, are both read where only one says that it failed. The second was taken for the first written again, so that with the failed one behind the other its failure was gone, and a check that none had failed passed.
 
 ## 1.7.0 - 2026-12-30

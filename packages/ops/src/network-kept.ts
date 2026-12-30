@@ -32,19 +32,52 @@ export function hostsUnread(entries: NetworkEntry[], after = -1) {
 }
 
 /**
+ * An address, or words that may be the start of one, by its parts: its host in small letters and with no port that is
+ * its scheme's own, as neither tells two hosts apart. `whole`: the host does not go on past what is given of it.
+ */
+function partsOf(address: string) {
+  const [, scheme = '', name = '', rest = ''] =
+    /^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)(.*)$/is.exec(address) ?? [];
+  const own = /^(http|ws):/i.test(scheme) ? /:80$/ : /:443$/;
+  const host = name.toLowerCase().replace(own, '');
+  const whole = rest !== '' || host.length < name.length;
+  return { scheme: scheme.toLowerCase(), name: name.toLowerCase(), host, rest, whole };
+}
+
+/** Whether a host is one that words name: from its start where they have a scheme, else by its end or a part of it. */
+const namedBy = (host: string, asked: ReturnType<typeof partsOf>) => {
+  if (!asked.scheme) return asked.whole ? host.endsWith(asked.host) : host.includes(asked.host);
+  return asked.whole ? host === asked.host : host.startsWith(asked.host);
+};
+
+/**
+ * Whether a request's address has `contains`: as it is written, or as the same address with its host in other letters
+ * or at the port that is its scheme's own. A path's letters count, and so do those of words that name no host.
+ */
+export function hasAddress(url: string, contains: string) {
+  if (url.includes(contains)) return true;
+  const asked = partsOf(contains);
+  if (!asked.scheme && !/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/.test(asked.name)) return false;
+  const { scheme, host, rest } = partsOf(url);
+  return (
+    (!asked.scheme || asked.scheme === scheme) &&
+    namedBy(host, asked) &&
+    rest.startsWith(asked.rest)
+  );
+}
+
+/**
  * Whether a request to `host`, of which nothing but that name was read, may have `contains` in its address. Its path is
  * not known, so any words may be in it, but for two kinds that name another host: an address from its scheme on, and
  * one that begins with the name of a host the list has `read`.
  */
 export function mayHave(host: string, contains: string | undefined, read: ReadonlySet<string>) {
   if (!contains) return true;
-  const [, scheme, name = '', rest = ''] =
-    /^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)(.*)$/is.exec(contains) ?? [];
-  const asked = name.toLowerCase();
-  if (scheme) return rest ? host === asked.replace(/:443$/, '') : host.startsWith(asked);
-  if (!read.has(asked)) return true;
-  // a host whose name ends as that one's has its address in it too
-  return rest ? host.endsWith(asked) : host.includes(asked);
+  const asked = partsOf(contains);
+  if (!asked.scheme) return !read.has(asked.host) || namedBy(host, asked);
+  // the start of the port it has, which its name does not say
+  const begun = !asked.whole && /^(.*):4{0,2}$/.exec(asked.host)?.[1];
+  return namedBy(host, asked) || begun === host;
 }
 
 /** The hosts that keep a list from telling how many requests to have `contains`, by what `mayHave` says of each. */

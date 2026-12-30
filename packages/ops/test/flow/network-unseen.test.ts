@@ -114,6 +114,9 @@ describe('a check of a capture that did not see all', () => {
     ['its whole address', { contains: 'https://pay.test/v1/other' }],
     ['the start of its address', { contains: 'https://pay', method: 'POST' }],
     ['its host in other letters', { contains: 'https://Pay.test/v1/other' }],
+    ['its host at the port it has', { contains: 'https://pay.test:443', method: 'POST' }],
+    ['its address at that port', { contains: 'https://pay.test:443/' }],
+    ['the start of that port', { contains: 'https://pay.test:44', method: 'POST' }],
     ['the end of its host', { contains: 'ay.test/v1/other' }],
     ['a host that nothing read tells from a path', { contains: 'other.test/v1/other' }],
   ])('tells no count where such a host may have had one: of %s', async (_, asked) => {
@@ -128,6 +131,9 @@ describe('a check of a capture that did not see all', () => {
     ['another host by its whole address', 'https://other.test/v1/pay'],
     ['a host whose name begins as its own', 'https://pay.test.example/v1/pay'],
     ['its host at another port', 'https://pay.test:8443/v1/pay'],
+    ['its host at another port, with no path', 'https://pay.test:8443'],
+    ['a host whose name begins as its own, at its port', 'https://pay.tes:443'],
+    ['a host the capture reads, at the port it has', 'api.test:443/v1/pay'],
     ['a host the capture reads, by its name', 'api.test/v1/pay'],
     ['a host the capture reads, at its port', 'api.test:8443/v1/pay'],
   ])('tells a count of what is none of its own: %s', async (_, contains) => {
@@ -183,6 +189,32 @@ describe('a check of a capture that did not see all', () => {
     expect((await check({ absent: true, contains: 'ads.test/v1', after: 2 })).text).toBe(
       'none: no request ads.test/v1 in 300 ms after id 2\nread by host only, as the app takes no certificate of the capture: pay.test',
     );
+  });
+
+  it.each([
+    'https://api.test:443/v1/cart',
+    'https://API.test/v1/cart',
+    'https://api.test:443',
+    'api.test:443/v1/cart',
+    'Api.Test/v1',
+  ])('finds a request by its host in other letters or at the port it has: %s', async (contains) => {
+    const { check } = await start([CART]);
+    expect((await check({ contains })).text).toMatch(
+      /^found: 0 GET https:\/\/api\.test\/v1\/cart /,
+    );
+    for (const way of ways)
+      expect((await refusal(check({ ...way, contains }))).message).toMatch(/^1 request /);
+  });
+
+  it.each([
+    'https://api.test:443/V1/cart',
+    'https://api.tes:443',
+    'http://api.test:443/v1/cart',
+    'https://api.test:8443/v1/cart',
+    'Cart.json',
+  ])('and takes no other address for it: %s', async (contains) => {
+    const { check } = await start([{ ...CART, url: 'https://api.test/v1/cart.json' }]);
+    expect((await check({ absent: true, contains })).text).toMatch(/^none: /);
   });
 
   it('says of an empty capture that it has none, and never that the app made none', async () => {
