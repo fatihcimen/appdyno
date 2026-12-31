@@ -55,6 +55,7 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableFlow, MVWordCountFlow);
   take(MVWordTableDesign, MVWordCountDesign);
   take(MVWordTableInspector, MVWordCountInspector);
+  take(MVWordTableTests, MVWordCountTests);
 }
 
 /// A table's rows that have a `%@`, or those that have none, by their English.

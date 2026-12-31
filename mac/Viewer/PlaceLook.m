@@ -5,7 +5,7 @@
 #import "Window.h"
 
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledWords = 0.4;
-static const double kButtonHigh = 24, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
+static const double kButtonHigh = 24, kButtonTall = 28, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
 static const double kTileRound = 0.28, kTileLift = 0.14;
 static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 6, kFocusEdge = 2;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
@@ -54,6 +54,15 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
   self.needsDisplay = YES;
 }
 
+- (void)setTall:(BOOL)tall {
+  _tall = tall;
+  [self invalidateIntrinsicContentSize];
+}
+
+- (CGFloat)high {
+  return _tall ? kButtonTall : kButtonHigh;
+}
+
 - (void)setHue:(NSColor *)hue {
   _hue = hue;
   self.needsDisplay = YES;
@@ -75,7 +84,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 }
 
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(ceil([self.title sizeWithAttributes:@{NSFontAttributeName: buttonFont(_quiet)}].width) + 2 * kButtonWide, kButtonHigh);
+  return NSMakeSize(ceil([self.title sizeWithAttributes:@{NSFontAttributeName: buttonFont(_quiet)}].width) + 2 * kButtonWide, self.high);
 }
 
 - (NSColor *)wordsColor {
@@ -101,7 +110,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 }
 
 - (void)drawRect:(NSRect)dirty {
-  NSRect box = NSInsetRect(self.bounds, 0.5, MAX((NSHeight(self.bounds) - kButtonHigh) / 2, 0) + 0.5);
+  NSRect box = NSInsetRect(self.bounds, 0.5, MAX((NSHeight(self.bounds) - self.high) / 2, 0) + 0.5);
   NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:box xRadius:kButtonRound yRadius:kButtonRound];
   [NSGraphicsContext saveGraphicsState];
   [self fill:shape];

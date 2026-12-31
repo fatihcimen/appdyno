@@ -406,6 +406,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckKept(); });
   group(^{ MVCheckPlaces(); });
   group(^{ MVCheckPaths(); });
+  group(^{ MVCheckTestsPage(); });
   group(^{ MVCheckConnect(); });
   group(^{ MVCheckHubDevices(); });
   group(^{ MVCheckHubOpen(); });

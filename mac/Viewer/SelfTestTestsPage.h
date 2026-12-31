@@ -1,0 +1,26 @@
+// What the checks of Tests share: what the page asked of the parent, a press, and what it says.
+#import "Place.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// All the hub said to its parent, since it was last forgotten.
+@interface MVTestsHeard : NSObject
+/// What it asked of the hub's services, and what it sent of its own.
+@property(nonatomic) NSMutableArray<NSDictionary *> *asks, *sent;
+- (nullable NSDictionary *)asked:(NSString *)what;
+@property(nonatomic, readonly) NSArray<NSDictionary *> *goals;
+- (void)forget;
+@end
+MVTestsHeard *MVHearTests(void);
+
+NSDictionary *MVTestsDevice(NSString *id, NSString *name, NSString *state);
+/// A run, a bug, a slower launch, a run on several devices and a measure that could not be judged, newest first.
+NSArray<NSDictionary *> *MVTestsResults(void);
+/// Tests chosen, with all its parts come.
+void MVOpenTests(MVHub *hub);
+void MVPressTests(MVHub *hub, NSString *name);
+NSString *MVTestsWords(MVHub *hub);
+/// No word of the window's own is cut on a page made anew, in either language, narrow and as wide as it reads well.
+void MVCheckTestsFits(NSString *name, NSView * (^make)(void));
+
+NS_ASSUME_NONNULL_END

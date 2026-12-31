@@ -6,14 +6,16 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVClientsPane, MVConnectPane, MVHelpPane, MVToolsPane;
+@class MVClientsPane, MVConnectPane, MVHelpPane, MVRow, MVToolRows, MVToolsPane;
 
 /// A button in a colour of its own in any window. The one a person came for is filled; `begins` gives it the gradient, for
 /// the one act of an empty state, which starts what the rest of the window is for; `quiet` makes it like the rest, and
-/// `hue` gives a quiet one its part's colour. One that cannot be pressed is a plain plate, whichever it is.
+/// `hue` gives a quiet one its part's colour; `tall` is for the one act that leads a page. One that cannot be pressed is a
+/// plain plate, whichever it is.
 @interface MVAccentButton : MVBarButton
 @property(nonatomic) BOOL quiet;
 @property(nonatomic) BOOL begins;
+@property(nonatomic) BOOL tall;
 @property(nonatomic, nullable) NSColor *hue;
 @end
 
@@ -256,7 +258,7 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, copy, nullable) void (^onPlace)(NSString *title);
 @end
 
-/// One row of Tools, with what came of it last.
+/// A row that runs one command, with what came of it last.
 @interface MVToolRow : NSObject
 - (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open;
 @property(nonatomic, readonly) NSView *view;
@@ -271,6 +273,8 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, copy, nullable) dispatch_block_t onSize;
 /// Its button now does what its preview showed.
 @property(nonatomic) BOOL armed;
+/// What its page is for: its button is filled, but while a run of it is under way.
+@property(nonatomic) BOOL main;
 /// What it lacks, in a word: it cannot run, and its button, dimmed, says why under the pointer and to VoiceOver.
 - (void)needs:(nullable NSString *)lack;
 - (void)began:(NSDictionary *)run device:(nullable NSString *)device;
@@ -310,6 +314,9 @@ NS_SWIFT_UI_ACTOR
 @interface MVRunSheet : NSObject
 - (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
 @end
+
+/// What a device is: the name it was given, and beneath it its system and model, as the bar over it says.
+MVRow *MVDeviceRow(NSDictionary *device);
 
 /// The pop-up at a hub place's head of the device it acts on: `MVFillDeviceChoice` lists `devices`, `chosen` checked,
 /// and dims those `may` refuses.

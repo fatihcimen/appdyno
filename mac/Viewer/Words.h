@@ -23,6 +23,10 @@ extern const size_t MVWordCountNetworkCard;
 extern const MVWordRow MVWordTableInspector[];
 extern const size_t MVWordCountInspector;
 
+/// Tests, its pages and what its results say.
+extern const MVWordRow MVWordTableTests[];
+extern const size_t MVWordCountTests;
+
 /// Words in the Mac's language: English comes back as it went in, and so does anything the table does not have, such as a name.
 NSString *MVWord(NSString *english);
 /// A word whose Turkish depends on what it is of, which its row names after it: the body of a `request` is no

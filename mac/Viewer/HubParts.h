@@ -5,6 +5,7 @@
 #import "Peers.h"
 #import "Place.h"
 #import "Recent.h"
+#import "Tests.h"
 #import "Wait.h"
 #import "Window.h"
 
@@ -22,10 +23,8 @@ extern NSString *const MVPlaceKey;
 /// A line about the search itself, which is no device.
 extern NSString *const MVSearchKey;
 
-/// What a device is: the name it was given, and beneath it its system and model, as the bar over it says.
-MVRow *MVDeviceRow(NSDictionary *device);
-/// The same as the sidebar lists it, how it stands said first beneath its name. The bar over a device has its row without
-/// that, as its capsule says how it stands.
+/// A device as `MVDeviceRow` says it, how it stands said first beneath its name, as the sidebar lists it. The bar over a
+/// device has its row without that, as its capsule says how it stands.
 MVRow *MVListedRow(NSDictionary *device);
 NSString *MVDeviceSymbol(NSDictionary *device);
 /// A simulator's name, and the system it holds, which it carries in brackets.
@@ -179,6 +178,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVConnectPane *_connect;
   MVToolsPane *_tools;
   MVGoalsPane *_goals;
+  MVTestsPane *_tests;
+  /// The device Tests has a test recorded on, by its id, until it stands in the room.
+  NSString *_recordWaits;
   MVPathPane *_path;
   /// The device a goal was just asked to open on: its answer stands that device up.
   NSString *_pathOpening;
@@ -248,6 +250,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)sayWhatOpens;
 /// The row of that key chosen, and none in the other list.
 - (void)markKey:(nullable NSString *)key scrolls:(BOOL)scrolls;
+/// The window of the device chosen, once it stands in the room.
+- (nullable MVWindow *)standing;
 /// Whether a row of it opens a window as things stand: Network with a device in the room.
 - (BOOL)opensWindow:(MVRow *)row;
 /// The Network window of the device in the room; NO with none there.
@@ -257,6 +261,13 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (MVNetworkPlace *)networkPane;
 /// Its page told the list again, where it was made.
 - (void)fillNetwork;
+@end
+
+/// Tests' page, and what the hub does for it.
+@interface MVHub (Tests)
+@property(nonatomic, readonly) MVTestsPane *testsPane;
+/// The recording Tests asked for, begun once its device stands.
+- (void)recordWaiting;
 @end
 
 /// The hub's own keys: its sidebar's search, and its first eight devices by number.

@@ -141,26 +141,6 @@ struct PerfResult {
   /// when.
   var says: String {
     let words = detail.map { isOk ? MVWord($0) : MVSentence($0) }
-    return [words, measured.map(Self.ago)].compactMap { $0 }.joined(separator: " · ")
-  }
-
-  private struct Unit {
-    let long: Double
-    let one, many: String
-  }
-
-  private static let units = [
-    Unit(long: 1e3, one: "1 second ago", many: "%@ seconds ago"),
-    Unit(long: 60e3, one: "1 minute ago", many: "%@ minutes ago"),
-    Unit(long: 3600e3, one: "1 hour ago", many: "%@ hours ago"),
-    Unit(long: 86_400e3, one: "1 day ago", many: "%@ days ago")
-  ]
-
-  /// How long ago, as a person says it, of a time in ms since 1970: said as the row draws, so that it moves on.
-  private static func ago(_ at: Double) -> String {
-    let gone = Date().timeIntervalSince1970 * 1000 - at
-    guard let unit = units.last(where: { gone >= $0.long }) ?? units.first else { return "" }
-    let count = max(Int(exactly: (gone / unit.long).rounded()) ?? 1, 1)
-    return count == 1 ? MVWord(unit.one) : MVFormat(unit.many, [String(count)])
+    return [words, measured.map(saidAgo)].compactMap { $0 }.joined(separator: " · ")
   }
 }

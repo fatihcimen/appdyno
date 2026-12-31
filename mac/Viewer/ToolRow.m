@@ -1,6 +1,6 @@
-// One row of Tools: what it does, and once it has run, what came of it in a person's words, with its device, how long it
-// took and its page. What the command said in full stays behind Show Details, as it is full of ids and paths, but for a
-// failure, whose reason is in it.
+// A row that runs one command: what it does, and once it has run, what came of it in a person's words, with its device,
+// how long it took and its page. What the command said in full stays behind Show Details, as it is full of ids and
+// paths, but for a failure, whose reason is in it.
 #import "HubPage.h"
 #import "Place.h"
 #import "Wait.h"
@@ -108,6 +108,11 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   return self;
 }
 
+- (void)setMain:(BOOL)main {
+  _main = main;
+  _button.quiet = !main || self.running;
+}
+
 - (NSString *)said {
   return [_said copy] ?: @"";
 }
@@ -180,6 +185,7 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   MVAnnounce(sentence);
   self.running = nil;
   _button.title = MVWord(_verb);
+  _button.quiet = !_main;
   NSString *took = _began ? durationOf(-_began.timeIntervalSinceNow) : nil;
   NSMutableArray<NSString *> *meta = [NSMutableArray array];
   if (_device) [meta addObject:_device];

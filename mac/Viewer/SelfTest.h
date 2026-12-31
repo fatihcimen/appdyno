@@ -106,6 +106,8 @@ void MVCheckKept(void);
 void MVCheckPlaces(void);
 /// Goals, a goal's steps beside its device, and Help's way to them.
 void MVCheckPaths(void);
+/// Tests: its first page, the pages behind it, and what the hub does for it.
+void MVCheckTestsPage(void);
 /// Every word of the window's own under `view` that shows and is cut, or stands past `pane`'s edges.
 void MVCutWords(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckConnect(void);

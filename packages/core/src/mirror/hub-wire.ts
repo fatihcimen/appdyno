@@ -29,7 +29,7 @@ export type HubAction =
   | SettingsAsk
   | (PoolAsk & {
       action: 'clients';
-      /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */
+      /** What a Clients, Tests or Connect pane asks of the hub's services, with what it gives. */
       do: string;
       client?: string;
       remove?: boolean;
@@ -39,6 +39,8 @@ export type HubAction =
       app?: string;
       device?: string;
       folder?: string;
+      /** What two builds are measured by, for `results`: a launch, a scroll or a flow's file. */
+      by?: string;
       seconds?: string;
       address?: string;
       code?: string;

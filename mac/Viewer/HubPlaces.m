@@ -192,6 +192,7 @@ static const double kRowClickSeconds = 3;
   if (_placeShown && _shown) _shown = _lastDevice;
   _tools.devices = _devices;
   _goals.devices = _devices;
+  _tests.devices = _devices;
   [self fillNetwork];
 }
 
@@ -209,13 +210,14 @@ static const double kRowClickSeconds = 3;
 /// kept behind the page.
 - (void)placeChose:(NSDictionary *)device {
   _lastDevice = device;
-  if (_placeShown == _goals) {
+  if (_placeShown == _goals || _placeShown == _tests) {
     _shown = device;
     BOOL here = [device[@"state"] isEqual:@"running"] && ![device[@"mirrored"] boolValue];
     [self tellChosen:here ? device[@"serial"] ?: device[@"id"] : nil];
   }
   [self.toolsPane fillDevice:device];
   [self.goalsPane fillDevice:device];
+  [_tests fillDevice:device];
   [self.helpPane fillDevice:device app:MVFrontApp()];
   [self.clientsPane fillDevice:device app:MVFrontApp()];
 }
@@ -224,8 +226,15 @@ static const double kRowClickSeconds = 3;
 - (void)showClients:(NSDictionary *)message {
   if (message[@"connect"]) return [self.connectPane show:message[@"connect"]];
   if ([message[@"update"] isKindOfClass:NSString.class]) return [self heardUpdate:message[@"update"]];
-  if (message[@"apps"]) return [self.toolsPane showApps:message];
-  if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [self.toolsPane showPool:message[@"pool"]];
+  if (message[@"apps"]) {
+    [_tests showApps:message];
+    return [self.toolsPane showApps:message];
+  }
+  if ([message[@"pool"] isKindOfClass:NSDictionary.class]) {
+    [_tests showPool:message[@"pool"]];
+    return [self.toolsPane showPool:message[@"pool"]];
+  }
+  if ([message[@"results"] isKindOfClass:NSDictionary.class]) return [_tests showResults:message[@"results"]];
   if (!message[@"run"]) {
     [self welcomeHeard:message];
     // the welcome asks for the clients too: their page is made as it is first wanted
@@ -238,6 +247,7 @@ static const double kRowClickSeconds = 3;
     [self offerTip];
   }
   [self.toolsPane heard:message[@"run"]];
+  [_tests heard:message[@"run"]];
   [self.connectPane heard:message[@"run"]];
   [_clients heardRun:message[@"run"]];
   [self welcomeHeard:message];

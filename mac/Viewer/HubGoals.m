@@ -307,7 +307,10 @@ static BOOL followable(NSDictionary *device) {
   BOOL asked = [serial isEqual:_pathOpening];
   if (asked) _pathOpening = nil;
   if ([message[@"other"] isKindOfClass:NSString.class]) {
-    if (asked) [self.goalsPane heardOther:message[@"other"]];
+    if (asked) {
+      [_tests heardOther:message[@"other"]];
+      [self.goalsPane heardOther:message[@"other"]];
+    }
     return;
   }
   NSDictionary *view = [message[@"view"] isKindOfClass:NSDictionary.class] ? message[@"view"] : nil;

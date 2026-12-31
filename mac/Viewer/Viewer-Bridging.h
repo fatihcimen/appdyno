@@ -40,6 +40,7 @@
 #import "RunPage.h"
 #import "Settings.h"
 #import "SettingsParts.h"
+#import "Tests.h"
 #import "Toast.h"
 #import "ToolRows.h"
 #import "Undo.h"

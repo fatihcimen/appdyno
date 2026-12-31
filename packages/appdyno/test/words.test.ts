@@ -76,6 +76,7 @@ const rows = [
   'WordsFlow.m',
   'WordsDesign.m',
   'WordsInspector.m',
+  'WordsTests.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
@@ -563,6 +564,13 @@ describe('the table of words', () => {
       'PoolPane.swift',
       'PoolTold.swift',
       'RunSheet.swift',
+      'TestsCompared.swift',
+      'TestsFront.swift',
+      'TestsGoals.swift',
+      'TestsParts.swift',
+      'TestsRuns.swift',
+      'TestsSubject.swift',
+      'TestsTold.swift',
     ].flatMap((file) =>
       [...source(file).matchAll(/@"([A-Z][^"]* [^"]*)"/g)]
         .map((m) => must(m[1], 'a sentence'))
