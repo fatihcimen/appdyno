@@ -15,7 +15,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 With no Homebrew, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications.
 
 1. Open Appdyno. macOS asks once whether to open an app from the internet: click Open. The hub opens, and an icon stays in the menu bar with your devices.
-2. In the sidebar, open AI Clients and choose Add beside the client you use. The exact lines show first, and a second click writes them. Restart that client, then ask it for something: Open Help, under the client you added, leads to prompts to copy.
+2. In the sidebar, open AI Clients and choose Add beside the client you use. The lines to be written show first, and a second click writes them. Restart that client, then ask it for something: Open Help, under the client you added, leads to prompts to copy.
 3. For Android with no Android Studio, choose Get adb for Android in the menu bar. It downloads Google's platform-tools, 16 MB, once you accept Google's terms, and checks them against a pinned hash.
 4. Pick a device in the sidebar. Its screen opens, and you can click, type and scroll on it.
 
