@@ -108,7 +108,7 @@ A change that a user would notice adds one line at the top of its section under 
 
 - **Every page is in English and in Turkish**, `X.md` and `X.tr.md`, and a change is made in both. `docs.test.ts` holds the two to the same lines, code, numbers and links.
 - **A number is one you measured yourself.** Say on which device, and under what load.
-- **Some terms stay English in Turkish:** cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown and host, as in `Flow'u Kayda Al`, `Flow'lar` and `Crash'ler`. Common words are Turkish: rapor, ajan, dokunuş, kaydırma.
+- **Some terms stay English in Turkish:** cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown and host, as in `Flow'u Kayda Al`, `Flow'lar` and `Crash'ler`. An app that crashed is `Uygulama çöktü`: the verb is Turkish. Common words are Turkish: rapor, ajan, dokunuş, kaydırma.
 
 [Diagrams](docs/reference/development.md#diagrams) and [the site](docs/reference/development.md#the-site) have a few rules of their own.
 

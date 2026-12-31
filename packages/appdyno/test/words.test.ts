@@ -131,6 +131,9 @@ describe('the table of words', () => {
         .map((r) => r.en),
     ).toEqual([]);
     expect(rows.filter((r) => REPLACED_IN_TURKISH.test(r.tr)).map((r) => r.tr)).toEqual([]);
+    const crashed = rows.filter((r) => /\bcrashed\b/i.test(r.en));
+    expect(crashed.length).toBeGreaterThan(0);
+    expect(crashed.filter((r) => !/çök/i.test(r.tr))).toEqual([]);
   });
 
   it('writes Turkish with all its letters', () => {
@@ -493,6 +496,13 @@ describe('the table of words', () => {
     ];
     expect(said.length).toBeGreaterThanOrEqual(10);
     expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has each thing a click on the device can do while a flow records', () => {
+    const list = /in @\[(@"Tap"[^\]]*)\]/.exec(source('FlowPointer.m'))?.[1] ?? '';
+    const does = [...list.matchAll(/@"([^"]+)"/g)].map((m) => m[1] ?? '');
+    expect(does).toHaveLength(3);
+    expect(does.filter((w) => !known(w))).toEqual([]);
   });
 
   it("has what an iPhone's and a simulator's own audit says, as each has been seen", () => {

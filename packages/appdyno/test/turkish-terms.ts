@@ -5,11 +5,14 @@
 export const REPLACED_IN_TURKISH =
   /\bana makine|\b(soğuk|sıcak|ılık) açılış|çalıştırıcı|derin bağlantı|\bçökme(ler| rapor)|kurulum(,| ve| yok,) temizlik/i;
 
-/** The terms kept in English, as a Turkish word of the Mac app keeps one its English names. */
+/**
+ * The terms kept in English, as a Turkish word of the Mac app keeps one its English names: a crash, the thing, whose verb
+ * is Turkish, as the docs have it.
+ */
 export const KEPT_IN_ENGLISH = [
   'cold launch',
   'warm launch',
-  'crash',
+  'crash(?!ed)',
   'flow',
   'runner',
   'deep link',

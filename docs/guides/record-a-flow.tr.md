@@ -11,7 +11,7 @@ Cihaz [Mac uygulamasında](mac-app.tr.md) ya da `appdyno mirror` ile bir pencere
 1. Uygulamanızı testin başladığı ekrana getirin; en iyisi ilk ekranıdır.
 2. ⌥⇧⌘R'ye basın ya da Diğer Denetimler'den Flow'u Kayda Al'ı seçin. Flow Kaydı paneli açılır ve her adımı yazıldıkça listeler.
 3. Cihazda bir kullanıcı gibi tıklayın, yazın ve kaydırın.
-4. Sona bir doğrulama ekleyin. Panelde **Tıklayınca** seçimini **Var mı Denetle** yapın, sonra işin olduğunu gösteren öğeye tıklayın. Sürdürmek için yeniden **Dokun** yapın.
+4. Sona bir doğrulama ekleyin. Panelde **Tıklayınca** seçimini **Göründüğünü Denetle** yapın, sonra işin olduğunu gösteren öğeye tıklayın. Sürdürmek için yeniden **Dokun** yapın.
 5. Yeniden ⌥⇧⌘R'ye basın. Flow Masaüstüne `<device> <date>.flow` olarak kaydedilir.
 
 Kayıt sürerken panel imlecin altındakini ve oraya tıklayınca yazılacak adımı gösterir. Kimliği ve sözü olmayan bir öğe yeriyle, `!coordinates` işaretiyle yazılır: uygulamada ona bir kimlik verin ve o adımı yeniden kaydedin.

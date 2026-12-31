@@ -307,8 +307,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"restart this Mac: its USB service lists the iPhones on a cable", "bu Mac'i yeniden başlatın: kablodaki iPhone'ları onun USB servisi listeler"},
     {"the Android emulator is not installed", "Android emulator kurulu değil"},
     {"Android Studio's SDK Manager installs it, under SDK Tools", "Android Studio'nun SDK Manager'ı onu SDK Tools altında kurar"},
-    {"Driven with nothing installed", "Hiçbir şey kurulmadan sürülüyor"},
-    {"Driven by Appdyno's helper app", "Appdyno'nun yardımcı uygulamasıyla sürülüyor"},
+    {"Driven with nothing installed", "Hiçbir şey kurulmadan yönetiliyor"},
+    {"Driven by Appdyno's helper app", "Appdyno'nun yardımcı uygulamasıyla yönetiliyor"},
     // the New sheet: a simulator of an iOS runtime downloaded from Apple first, as Xcode downloads one, and each
     // system's size, to download or on this Mac
     {"Downloading from Apple, %@", "Apple'dan indiriliyor, %@"},

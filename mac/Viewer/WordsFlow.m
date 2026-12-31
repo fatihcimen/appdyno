@@ -52,7 +52,7 @@ const MVWordRow MVWordTableFlow[] = {
     {"Check a request", "Bir isteği doğrula"},
     {"Prepare “%@”", "“%@” hazırlığını yap"},
     {"Prepare", "Hazırla"},
-    {"A step that could not be recorded", "Kaydedilemeyen bir adım"},
+    {"A step that could not be recorded", "Kayda alınamayan bir adım"},
     {"Maestro’s “%@” has no step here", "Maestro'nun “%@” komutunun burada adımı yok"},
     {"Run “%@”", "“%@” flow'unu çalıştır"},
     // why to look at a step, or at the whole recording
@@ -116,7 +116,7 @@ const MVWordRow MVWordTableFlow[] = {
     {"This test was changed after the run: its step is gone", "Bu test çalıştırmadan sonra değişti: adımı artık yok"},
     {"Recording: %@ steps", "Kayda alınıyor: %@ adım"},
     {"Recording: one step", "Kayda alınıyor: bir adım"},
-    {"Records what the client does next on this device", "İstemcinin bu cihazda bundan sonra yaptığını kaydeder"},
+    {"Records what the client does next on this device", "İstemcinin bu cihazda bundan sonra yaptığını kayda alır"},
     {"Stops the recording and saves the flow", "Kaydı durdurur ve flow'u kaydeder"},
     {"Saved as %@ in %@", "%2$@ içinde %1$@ olarak kaydedildi"},
     // the line of state of a flow saved
@@ -156,7 +156,8 @@ const MVWordRow MVWordTableFlow[] = {
     {"Opens the flow's file. The step is on line %@.", "Flow dosyasını açar. Adım %@. satırda."},
     {"A click will", "Tıklayınca"},
     {"Copy How to Find It", "Bulma Yolunu Kopyala"},
-    {"Check It Is There", "Var mı Denetle"},
+    {"Tap", "Dokun"},
+    {"Check It Is There", "Göründüğünü Denetle"},
     {"Button", "Düğme"},
     {"Link", "Bağlantı"},
     {"Switch", "Anahtar"},

@@ -3,7 +3,7 @@
 
 const MVWordRow MVWordTableTests[] = {
     {"Tests", "Testler"},
-    {"Record, measure and replay on the device chosen here.", "Burada seçtiğiniz cihazda kaydedin, ölçün ve yeniden oynatın."},
+    {"Record, measure and replay on the device chosen here.", "Seçtiğiniz cihazda kayda alın, ölçün, yeniden oynatın."},
     {"Back to Tests", "Testler'e Dön"},
     // what is still to choose or to start
     {"Choose the device and the app to work on.", "Çalışacağınız cihazı ve uygulamayı seçin."},
@@ -18,7 +18,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Make it happen once. The steps, the log and the last seconds go into one folder.", "Hatayı bir kez yapın. Adımlar, log ve son saniyeler tek klasörde toplanır."},
     {"Start Recording", "Kayda Başla"},
     {"Measure and Test", "Ölç ve Test Et"},
-    {"Record a Test", "Test Kayda Al"},
+    {"Record a Test", "Test Kaydı"},
     {"Use the app as you would. What you do becomes a test that runs again.", "Uygulamayı kullanın. Yaptıklarınız yeniden çalışan bir teste dönüşür."},
     {"Run My Tests", "Testlerimi Çalıştır"},
     {"On this device, or on several at once.", "Bu cihazda veya birkaç cihazda birden."},
@@ -28,9 +28,9 @@ const MVWordRow MVWordTableTests[] = {
     {"1 flow", "1 flow"},
     {"%@ flows", "%@ flow"},
     // run my tests
-    {"Runs on the device chosen here.", "Burada seçtiğiniz cihazda çalışır."},
+    {"Runs on the device chosen here.", "Seçtiğiniz cihazda çalışır."},
     {"Runs on the devices you pick, side by side.", "Seçtiğiniz cihazlarda yan yana çalışır."},
-    {"Runs on", "Nerede"},
+    {"Runs on", "Çalışacağı yer"},
     {"This Device", "Bu Cihaz"},
     {"Several Devices", "Birkaç Cihaz"},
     {"No tests yet", "Henüz test yok"},
@@ -57,7 +57,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Old build", "Eski derleme"},
     {"New build", "Yeni derleme"},
     {"Number of measures: %@ on the old build, %@ on the new one.", "Ölçüm sayısı: eski derlemede %1$@, yenisinde %2$@."},
-    {"Measured %@.", "Ölçüldüğü zaman: %@."},
+    {"Measured %@.", "%@ ölçüldü."},
     {"There are too few measures to decide. Measure the new build again.", "Karar vermek için ölçüm sayısı az. Yeni derlemeyi yeniden ölçün."},
     {"This Mac was busy while it measured. Measure again when it is quiet.", "Ölçüm sırasında bu Mac meşguldü. Mac boştayken yeniden ölçün."},
     {"An agent or another run is using this device. Measure once it is done, or choose another device.", "Bu cihazı bir ajan ya da başka bir çalıştırma kullanıyor. O bitince ölçün ya da başka bir cihaz seçin."},
@@ -78,7 +78,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Passed only on a retry", "Ancak yeniden denemede geçti"},
     {"Bug", "Hata"},
     {"Bug in %@", "%@ uygulamasında hata"},
-    {"The app crashed", "Uygulamada crash oldu"},
+    {"The app crashed", "Uygulama çöktü"},
     {"It happens again", "Yeniden oluşuyor"},
     {"It did not happen again", "Yeniden oluşmadı"},
     {"Steps saved, not replayed yet", "Adımlar kaydedildi, henüz yeniden oynatılmadı"},

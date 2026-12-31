@@ -62,7 +62,7 @@ private let controlWide = 320.0, inset = 4.0
 
   /// In Run's place while there is nothing to run: how a person comes by a first test.
   private func nothing() -> NSView {
-    let record = MVPlacePrimary("Record a Test", "testsRecord", self, #selector(recordPressed))
+    let record = MVPlacePrimary("Record", "testsRecord", self, #selector(recordPressed))
     self.record = record
     return MVCard(MVPlaceRow(MVPlaceColumn([MVParagraph("No tests yet", .strong), missing], 4), [record]), 12)
   }

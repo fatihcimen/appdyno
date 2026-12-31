@@ -75,10 +75,11 @@ function side(at: 1 | 2): string[] {
  * Aygıt Yönetimi, a log a "log", a pane a "panel", a port a "port", a token a "token", and an answer that a rule gives
  * is "kuralla yanıtlanan", as nothing here is "sahte". An ending goes by how "simulator" is said, with an ı. An agent is a
  * client's: what appdyno runs on the device is its "yardımcı". An app is "kurulu", as "yüklü" is loaded too, one part of a
- * run is a "parça", what checks the setup is Bağlantıyı Denetle, and no word doubts itself with its English after it.
+ * run is a "parça", what checks the setup is Bağlantıyı Denetle, and no word doubts itself with its English after it. A
+ * phone is "yönetilen", not "sürülen", a link a "bağlantı", and an app that crashed "çöktü", its report a crash's.
  */
 const SECOND =
-  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]|cihaz ajan|yüklü|\bshard|doktor|\((?:noisy|mirrored|modelled)\)/iu;
+  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]|cihaz ajan|yüklü|\bshard|doktor|\((?:noisy|mirrored|modelled)\)|(?<![\p{L}])sürül|(?<![\p{L}])link\p{L}|crash oldu/iu;
 
 /** A row's English as the app holds it, its C escapes read. */
 const unescaped = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
@@ -189,8 +190,20 @@ describe("the Mac app's words", () => {
       'TalkBack yüklü değil',
       'Shard',
       "Doktor'u çalıştırın",
+      'Hiçbir şey kurulmadan sürülüyor',
+      'Figma linki',
+      'Uygulamada crash oldu',
     ])
       expect(SECOND.test(said), said).toBe(true);
+  });
+
+  it('say of a recording that it is taken, "kayda almak", as "kaydetmek" is to save', () => {
+    const files = ['WordsTests.m', 'WordsPaths.m', 'WordsFlow.m', 'WordsTable.m'];
+    const rows = files.flatMap((f) => [...readFileSync(join(viewer, f), 'utf8').matchAll(ROW)]);
+    const recorded = rows.filter((r) => /\brecord(?:s|ed|ing)?\b(?!er)/i.test(r[1] ?? ''));
+    expect(recorded.length).toBeGreaterThan(20);
+    const saved = recorded.filter((r) => !/\bsave/i.test(r[1] ?? ''));
+    expect(saved.map((r) => r[2]).filter((tr) => /kayde[dt](?!ici)/i.test(tr ?? ''))).toEqual([]);
   });
 
   it('call the app Appdyno in Turkish too, and its command as it is typed', () => {

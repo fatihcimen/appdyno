@@ -108,7 +108,7 @@ Bir kullanıcının fark edeceği bir değişiklik, `CHANGELOG.md` içinde Unrel
 
 - **Her sayfa İngilizce ve Türkçedir**, `X.md` ve `X.tr.md`; bir değişiklik ikisinde de yapılır. `docs.test.ts` ikisini aynı satırlara, koda, sayılara ve bağlantılara bağlı tutar.
 - **Bir sayı, kendi ölçtüğünüz sayıdır.** Hangi cihazda ve hangi yük altında ölçtüğünüzü söyleyin.
-- **Bazı terimler Türkçede İngilizce kalır:** cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown ve host; `Flow'u Kayda Al`, `Flow'lar` ve `Crash'ler` gibi. Yaygın sözcükler Türkçedir: rapor, ajan, dokunuş, kaydırma.
+- **Bazı terimler Türkçede İngilizce kalır:** cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown ve host; `Flow'u Kayda Al`, `Flow'lar` ve `Crash'ler` gibi. Crash olan bir uygulama için `Uygulama çöktü` yazılır: fiil Türkçedir. Yaygın sözcükler Türkçedir: rapor, ajan, dokunuş, kaydırma.
 
 [Diyagramların](docs/reference/development.tr.md#diyagramlar) ve [sitenin](docs/reference/development.tr.md#site) kendine ait birkaç kuralı var.
 
