@@ -58,7 +58,7 @@ final class AgentTile: NSView {
   }
 
   static let side = 28.0
-  private static let round = 0.28, symbolPart = 0.56
+  private static let round = 0.28, symbolPart = 0.56, letterPart = 0.46
   /// An app's icon stands in its picture with a margin, which a tile has none of: 824 of 1,024 points are the icon's.
   private static let margin = (1024.0 / 824 - 1) / 2
 
@@ -74,11 +74,11 @@ final class AgentTile: NSView {
   /// The icon read last, and of which app.
   private var file = "", icon: NSImage?
 
-  override init(frame: NSRect) {
-    super.init(frame: frame)
+  init(side: Double = AgentTile.side) {
+    super.init(frame: .zero)
     identifier = .init("agentTile")
-    widthAnchor.constraint(equalToConstant: Self.side).isActive = true
-    heightAnchor.constraint(equalToConstant: Self.side).isActive = true
+    widthAnchor.constraint(equalToConstant: side).isActive = true
+    heightAnchor.constraint(equalToConstant: side).isActive = true
   }
 
   @available(*, unavailable)
@@ -124,8 +124,8 @@ final class AgentTile: NSView {
   }
 
   private func write(_ letter: String, _ ink: NSColor) {
-    let words = NSAttributedString(
-      string: letter, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .bold), .foregroundColor: ink])
+    let font = NSFont.systemFont(ofSize: bounds.width * Self.letterPart, weight: .bold)
+    let words = NSAttributedString(string: letter, attributes: [.font: font, .foregroundColor: ink])
     words.draw(at: middle(words.size()).origin)
   }
 

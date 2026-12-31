@@ -30,8 +30,7 @@ void MVWelcomeMovie(NSURL *movie) {
   gMovie = movie;
 }
 
-/// The movie, where the parent named it and it is there.
-static NSURL *_Nullable movieURL(void) {
+NSURL *MVWelcomeMovieURL(void) {
   if (gMovie) return gMovie;
   NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
   NSUInteger at = [args indexOfObject:@"--welcome"];
@@ -125,7 +124,7 @@ static NSColor *here(NSColor *color) {
   [self end];
   NSUInteger showing = ++_showing;
   for (CALayer *old in _art.sublayers.copy) [old removeFromSuperlayer];
-  NSURL *movie = movieURL();
+  NSURL *movie = MVWelcomeMovieURL();
   BOOL moves = movie && MVMoves();
   _alone = _low = !movie;
   _placed = NO;

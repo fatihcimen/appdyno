@@ -1,4 +1,5 @@
 // The hub's parts, for the files it is split across.
+#import "Dragon.h"
 #import "HubNetwork.h"
 #import "Lighter.h"
 #import "Paths.h"
@@ -154,6 +155,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   /// The way from a device shut down to the first that runs.
   NSButton *_go;
   MVInk *_mark;
+  /// Over the room's words in the mark's place, while this Mac has no device at all.
+  MVDragon *_dragon;
   NSString *_held;
   NSStackView *_column;
   /// What there is to choose, listed in the empty room, and what its rows said as they were drawn.

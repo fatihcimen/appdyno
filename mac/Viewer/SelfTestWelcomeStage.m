@@ -4,6 +4,7 @@
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "WelcomeStage.h"
 #import <AVFoundation/AVFoundation.h>
 
@@ -192,7 +193,51 @@ static void checkCentred(NSString *_Nullable fixtures) {
   MVCheck(@"welcome: the dragon and its word stand centred as one over its steps, at the room's large size and its small", within(off[@"dragon"]), [NSString stringWithFormat:@"%@; the dragon from %.1f to %.1f", [off[@"dragon"] componentsJoinedByString:@", "], left, right]);
 }
 
+/// The first empty room: the dragon as the welcome leaves it, in the place of a phone's symbol, whose room is kept until
+/// it is read, so that no button moves under a pointer. It makes way for a device, and with no movie the symbol stands.
+static void checkFace(NSString *_Nullable fixtures) {
+  NSString *name = @"room: with no device yet the dragon stands over what to do, whole and still, its place kept until it is read; one to choose, or no movie, has a symbol";
+  NSURL *movie = MVTestWelcomeMovie(fixtures);
+  if (!movie) return MVSkip(name, @"no movie beside the fixtures");
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSURL *shown in @[movie, [movie URLByAppendingPathExtension:@"none"]]) {
+    BOOL there = shown == movie;
+    MVWelcomeMovie(there ? shown : nil);
+    MVHub *hub = MVOpenHub(NO);
+    NSView *page = hub.room.window.contentView, *mark = [hub valueForKey:@"_mark"], *start = [hub valueForKey:@"_start"];
+    void (^stands)(NSArray *) = ^(NSArray *devices) {
+      [hub show:@{@"devices": devices,
+                  @"kinds": MVTestKinds(YES, YES)}];
+      [hub.room.window layoutIfNeeded];
+    };
+    stands(@[]);
+    NSView *dragon = MVViewNamed(page, @"roomDragon");
+    BOOL face = dragon && !dragon.isHiddenOrHasHiddenAncestor;
+    if (face != there || mark.isHiddenOrHasHiddenAncestor != there) [wrong addObject:[NSString stringWithFormat:@"movie %d: dragon %d, symbol hidden %d", there, face, mark.isHiddenOrHasHiddenAncestor]];
+    if (there) {
+      NSRect at = [start convertRect:start.bounds toView:nil];
+      BOOL read = MVPumpUntil(10, ^BOOL {
+        return dragon.layer.contents != nil;
+      });
+      [hub.room.window layoutIfNeeded];
+      CGImageRef image = (__bridge CGImageRef)dragon.layer.contents;
+      double wide = read ? CGImageGetWidth(image) : 0, high = read ? CGImageGetHeight(image) : 0;
+      // cut to the dragon itself, as far across as it stands on the stage, and drawn whole
+      double left = 0, right = 0;
+      dragonAcross(movie, &left, &right);
+      if (!read || fabs(wide / (right - left) - 2) > 0.1 || NSHeight(dragon.frame) != 96 || ![dragon.layer.contentsGravity isEqual:kCAGravityResizeAspect]) [wrong addObject:[NSString stringWithFormat:@"read %d, %.0fx%.0f in %@", read, wide, high, NSStringFromRect(dragon.frame)]];
+      if (!NSEqualRects(at, [start convertRect:start.bounds toView:nil]) || dragon.layer.animationKeys.count) [wrong addObject:@"it moved"];
+    }
+    stands(@[MVHubDevice(@"off", @"simulator", @"stopped")]);
+    if (!dragon.isHiddenOrHasHiddenAncestor || mark.isHiddenOrHasHiddenAncestor) [wrong addObject:@"with a device to choose"];
+    [hub.room.window orderOut:nil];
+  }
+  MVWelcomeMovie(nil);
+  MVCheck(name, !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckWelcomeStage(NSString *fixtures) {
+  checkFace(fixtures);
   checkMovie(fixtures);
   checkCentred(fixtures);
   checkAloneLate(fixtures);

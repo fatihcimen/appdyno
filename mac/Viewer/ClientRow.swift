@@ -4,7 +4,7 @@ import AppKit
 
 /// Where a client's words begin beside its icon, and the line under its row.
 let clientWords = 40.0
-private let iconSide = 28.0, stateMark = 12.0, rowTall = 10.0, showSeconds = 0.2
+private let stateMark = 12.0, rowTall = 10.0, showSeconds = 0.2
 
 /// What a person can do with a client, by the word its control's name begins with.
 enum ClientDeed: String, CaseIterable {
@@ -21,30 +21,6 @@ enum ClientDeed: String, CaseIterable {
 extension Told {
   /// The words told in both languages, in the window's.
   @MainActor var said: String { MVSaid(["en": words("en") ?? "", "tr": words("tr") ?? ""]) }
-}
-
-/// What kind of client one with no app of its own is, on a plain plate of an icon's size.
-private final class KindMark: NSView {
-  private let symbol: String
-
-  init(_ symbol: String) {
-    self.symbol = symbol
-    super.init(frame: .zero)
-    setAccessibilityElement(false)
-  }
-
-  @available(*, unavailable)
-  required init?(coder _: NSCoder) { nil }
-
-  override func draw(_: NSRect) {
-    MVRule(0.08).setFill()
-    // an app's icon leaves this much round its own plate
-    let plate = bounds.insetBy(dx: 2, dy: 2)
-    NSBezierPath(roundedRect: plate, xRadius: plate.width * 0.225, yRadius: plate.width * 0.225).fill()
-    guard let mark = MVSymbol(symbol, MVQuietColor(), 12, .medium) else { return }
-    let at = NSPoint(x: bounds.midX - mark.size.width / 2, y: bounds.midY - mark.size.height / 2)
-    mark.draw(in: NSRect(origin: at, size: mark.size))
-  }
 }
 
 /// A client as the parent tells it.
@@ -92,15 +68,12 @@ private final class KindMark: NSView {
     }
   }
 
-  /// The app's own icon, by which a person knows it; one of a terminal has none.
-  func icon(_ side: Double = iconSide) -> NSView {
-    let image = told.words("app").map { NSImageView(image: NSWorkspace.shared.icon(forFile: $0)) }
-    image?.imageScaling = .scaleProportionallyUpOrDown
-    let view = image ?? KindMark(isBrowser ? "globe" : "terminal")
-    view.widthAnchor.constraint(equalToConstant: side).isActive = true
-    view.heightAnchor.constraint(equalToConstant: side).isActive = true
-    view.setAccessibilityElement(false)
-    return view
+  /// The app's own icon, by which a person knows it, or its name's first letter: as under a device it drives.
+  func icon(_ side: Double = AgentTile.side) -> NSView {
+    let tile = AgentTile(side: side)
+    tile.who = .agent(name: name, app: told.words("app"), isHere: false)
+    tile.setAccessibilityElement(false)
+    return tile
   }
 }
 

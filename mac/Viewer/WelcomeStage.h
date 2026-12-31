@@ -9,6 +9,8 @@ extern const double MVWelcomeWide, MVWelcomeTall;
 extern const double MVWelcomeLow;
 /// Where in the movie its still is taken, for a person who asked for less motion: its last frame, the dragon landed.
 extern const double MVWelcomeStill;
+/// The movie, where the parent named it and it is there.
+NSURL *_Nullable MVWelcomeMovieURL(void);
 
 @interface MVWelcomeStage : NSView
 /// It began with no movie: `MVWelcomeLow` high, where the movie's own height was empty room under the word. One whose

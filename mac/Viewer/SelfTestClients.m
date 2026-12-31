@@ -174,21 +174,6 @@ static void checkChange(MVHub *hub) {
   MVCheck(@"clients: Remove, under ⋯, asks for its change at once", [remove[@"do"] isEqual:@"change"] && [remove[@"client"] isEqual:@"Two"] && [remove[@"remove"] boolValue], remove.description);
 }
 
-/// Each row's icon is the app's own where the parent found it, and a mark of its kind where it has none.
-static void checkIcons(MVHub *hub) {
-  NSUInteger (^icons)(void) = ^NSUInteger {
-    NSUInteger found = 0;
-    for (NSImageView *one in MVKindsIn(hub.placeShown, NSImageView.class)) found += NSWidth(one.bounds) == 28 && !one.hiddenOrHasHiddenAncestor;
-    return found;
-  };
-  [hub.placeShown layoutSubtreeIfNeeded];
-  NSUInteger none = icons();
-  [hub showClients:toldWith(2, @{@"name": @"Three", @"state": @"open", @"file": @"/x/three", @"app": NSBundle.mainBundle.bundlePath}, @{})];
-  [hub.placeShown layoutSubtreeIfNeeded];
-  MVCheck(@"clients: a client with an app on this Mac wears its icon", !none && icons() == 1, [NSString stringWithFormat:@"%lu, then %lu", (unsigned long)none, (unsigned long)icons()]);
-  [hub showClients:MVTestClients()];
-}
-
 /// Ready to copy, beside the client they are pasted into: they stood on Help, under what the app is.
 static void checkPrompts(MVHub *hub) {
   MVClientsPane *pane = (MVClientsPane *)hub.placeShown;
@@ -431,7 +416,6 @@ void MVCheckClients(MVHub *hub) {
   checkOrder(hub);
   checkStates(hub);
   checkOneButton(hub);
-  checkIcons(hub);
   checkPrompts(hub);
   checkChange(hub);
   checkTest(hub);

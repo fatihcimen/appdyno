@@ -95,6 +95,25 @@ static NSTextField *_Nullable labelSaying(NSView *view, NSString *words) {
   return nil;
 }
 
+/// Whom each client's mark shows, down the page: its app's file, or a letter.
+static void marksIn(NSView *view, NSMutableArray<NSString *> *shows) {
+  if (view.hidden) return;
+  if ([view.identifier isEqual:@"agentTile"]) return [shows addObject:NSWidth(view.bounds) == 28 ? [view valueForKey:@"shows"] : @"of another size"];
+  for (NSView *part in view.subviews) marksIn(part, shows);
+}
+
+/// A client is known by the same mark here as under the device it drives: a terminal's symbol was that of three in four.
+static void checkMarks(MVHub *hub) {
+  NSString *app = @"/System/Library/CoreServices/Finder.app";
+  [hub showClients:@{@"rows": @[@{@"name": @"One", @"state": @"connected", @"file": @"/x/one", @"app": app}, @{@"name": @"Two", @"state": @"added", @"file": @"/x/two"}, @{@"name": @"Six", @"state": @"connected"}],
+                     @"browser": @[@"Six"]}];
+  [hub goTo:@"AI Clients"];
+  MVPump(0.2);
+  NSMutableArray<NSString *> *shows = [NSMutableArray array];
+  marksIn(hub.placeShown, shows);
+  MVCheck(@"clients: each has the icon of its app, or its name's first letter where it has none here, as under a device it drives", [shows isEqual:(@[app, @"T", @"S"])], [shows componentsJoinedByString:@", "]);
+}
+
 static void checkSidebar(MVHub *hub) {
   NSSplitViewItem *inspector = ((MVRoomView *)hub.room).slot.item;
   NSDictionary *off = @{@"id": @"s", @"serial": @"s", @"kind": @"simulator", @"state": @"stopped", @"name": @"A Simulator"};
@@ -152,6 +171,7 @@ void MVCheckPlaces(void) {
   MVPump(0.2);
   MVCheckRowClick(@"clients: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
   MVCheckClients(hub);
+  checkMarks(hub);
   checkHelp(hub);
   checkSidebar(hub);
   checkRowClick(hub);

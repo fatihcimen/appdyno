@@ -82,6 +82,11 @@ static NSString *stateWords(NSDictionary *device) {
   // with nothing chosen the room says what to do, and its button is the way to a phone; a list with nothing in it, once
   // whole, is nothing to choose from
   BOOL none = !device && !_devices.count && self.listWhole;
+  // the one page with nothing to show has the app's own face; any other has the symbol of what it speaks of
+  BOOL face = none && _dragon.stands;
+  if (face) [_dragon read];
+  _dragon.hidden = !face;
+  _mark.hidden = face;
   _name.stringValue = device ? MVNamedParts(device[@"name"] ?: @"")[0] : MVWord(none ? @"No Devices Yet" : @"Choose a Device");
   NSString *next = none ? @"Make a simulator or an emulator, or connect a phone." : @"Start a simulator or an emulator in the list, or connect a phone.";
   _about.stringValue = MVWord(!device ? next : elsewhere ? @"In a window of its own"

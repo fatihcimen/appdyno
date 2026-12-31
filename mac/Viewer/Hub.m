@@ -144,10 +144,16 @@ static NSString *const kFoldsKept = @"foldedKinds";
   _go = MVPlaceButton(@"Go to %@", @"roomGo", self, NSSelectorFromString(@"goToRunning:"));
   _go.hidden = YES;
   _mark = [[MVInk alloc] initWithSymbol:@"iphone" color:MVQuietColor() size:32];
-  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _go, _again, [self offersList]]];
+  __weak MVHub *weak = self;
+  _dragon = [[MVDragon alloc] initWithSide:96];
+  _dragon.onNone = ^{
+    MVHub *hub = weak;
+    if (hub) [hub sayRoomOf:hub->_shown];
+  };
+  _column = [NSStackView stackViewWithViews:@[_dragon, _mark, _name, _about, _starts, _start, _phone, _go, _again, [self offersList]]];
   _column.orientation = NSUserInterfaceLayoutOrientationVertical;
   _column.spacing = 6;
-  [_column setCustomSpacing:12 afterView:_mark];
+  for (NSView *head in @[_dragon, _mark]) [_column setCustomSpacing:12 afterView:head];
   [_column setCustomSpacing:16 afterView:_about];
   [_column setCustomSpacing:16 afterView:_starts];
   [_column setCustomSpacing:24 afterView:_phone];
