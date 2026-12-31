@@ -72,14 +72,14 @@ With it, `manage_simulator create` and the hub's New Simulator are off: a new si
 
 ### `--allow-urls`
 
-With it, a link that matches opens unasked and any other is refused. Without it:
+With it, a link that does not match is refused. Without it:
 
-| the link                                                                                        | what happens                                                                                    |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `http:`, `https:`, a link to Settings, and a deep link of any app, `sms:` and `mailto:` too     | opens                                                                                           |
-| `itms-services:`, which installs an app, and `shortcuts:` and `workflow:`, which run a shortcut | asks, and is refused where nobody can be asked; opens where it is the selected app's own scheme |
-| `tel:`, `telprompt:`, `facetime:`, `facetime-audio:`, which place a call                        | asks, unless `--allow-power` allows it                                                          |
-| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                  | is never opened                                                                                 |
+| the link                                                                                        | what happens                                                                                   |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `http:`, `https:`, a link to Settings, and a deep link of any app, `sms:` and `mailto:` too     | opens                                                                                          |
+| `itms-services:`, which installs an app, and `shortcuts:` and `workflow:`, which run a shortcut | opens. With `--ask` it asks first, but where it is the selected app's own scheme               |
+| `tel:`, `telprompt:`, `facetime:`, `facetime-audio:`, which place a call                        | is refused on a phone, unless `--allow-power all` allows it. On a simulator or emulator, opens |
+| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                  | is never opened                                                                                |
 
 ### `--no-other-apps`
 
@@ -141,15 +141,17 @@ This holds a client's tool calls, over stdio and `--http`, and a program's `conn
 
 No tool restarts, resets or erases a device, and none deletes a simulator or an emulator: [`device-reset.test.ts`](../../packages/appdyno/test/device-reset.test.ts) fails if any source gains a way to.
 
-But the device's own buttons can. In testing, an agent restarted a phone by tapping the power button in quick settings, then Restart, then the confirmation. So every input passes one guard first, [`power.ts`](../../packages/ops/src/power.ts), from any tool, `run_steps` or a flow. It reads the screen, and reads it again after any input that may have changed it. [What asks the person first](approvals.md#the-devices-own-controls) lists the controls that ask.
+But the device's own buttons can. In testing, an agent restarted a phone by tapping the power button in quick settings, then Restart, then the confirmation. So on a real phone every input passes one guard first, [`power.ts`](../../packages/ops/src/power.ts), from any tool, `run_steps` or a flow. It reads the screen, and reads it again after any input that may have changed it. An input on one of [these controls](approvals.md#the-devices-own-controls) is refused, with no question.
 
 - **How it knows them:** by the system app that shows them, by their ids in any language, and by their words in English and Turkish. How the touch is aimed makes no difference: by ref, selector or x,y.
-- **Another language asks,** as the resets in Settings would then be known by no word.
-- **All of Control Center asks,** as its power button has no mark of its own. `set_device` changes what it would.
-- **A phone app asks:** a dialer, a call screen, FaceTime, contacts and messages, whose call buttons dial at once, and on Android the device's default dialer, whoever made it. So does a system alert's button whose text is a phone number, or says Call or Ara.
-- **`inspect_app` `ax_press` always asks,** as it presses by words alone, with no place on the screen to judge.
+- **Another language weakens it,** as the resets in an iPhone's Settings are then known by no word. appdyno sets such a language all the same, and says so in the answer on a phone.
+- **All of Control Center is refused,** as its power button has no mark of its own. `set_device` changes what it would.
+- **A phone app is refused:** a dialer, a call screen, FaceTime, and on Android the device's default dialer, whoever made it. In contacts and messages only a button that calls is, by its words in English and Turkish, and in contacts a row that is a number. So is a system alert's button whose text is a phone number, or says Call or Ara.
+- **`inspect_app` `ax_press` is judged by its words,** as it has no place on the screen: one that names such a control is refused.
 - **Where the guard cannot tell, the input is not sent.**
-- Reading such a screen asks nothing, nor do back and home, which leave it.
+- Reading such a screen is never refused, nor are back and home, which leave it.
+
+`--allow-power all` turns the guard off. On a simulator and an emulator it is off by itself, as the harm ends on this Mac. With `--ask` it is on there too, and asks in place of refusing: also for any touch in contacts and messages, for every `ax_press`, and for another language. Over `--http` and with `--locked` it refuses the same.
 
 `--allow-data-loss` does not cover these: a run that may clear an app's data must not also be able to restart the device. In the Mac app's window the input is the person's own, and passes no guard.
 
@@ -157,7 +159,7 @@ But the device's own buttons can. In testing, an agent restarted a phone by tapp
 
 ## A yes in the Mac app
 
-Where a client on this Mac cannot ask, the Mac app shows a sheet with Allow Once and Deny.
+Where the server was started with `--ask` and a client on this Mac cannot ask, the Mac app shows a sheet with Allow Once and Deny.
 
 - The click is written into the state folder's `handoff/`, under the question's one-time id. No tool can write there, by any name or link, so a model cannot write the answer.
 - A yes counts for the call that asked. If that call went back unanswered after 45 s, it counts once for the next call that asks the same on the same device, within 2 minutes of the asking.
@@ -168,13 +170,13 @@ Where a client on this Mac cannot ask, the Mac app shows a sheet with Allow Once
 
 `manage_app build_and_run` runs a project's Gradle or Xcode scripts on this Mac, as your user.
 
-- It asks each time and names the project, whatever the device.
-- It builds only a project inside [the folders a tool writes in](#reading-and-writing-files).
-- `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), or `allowBuild: true` for `connect`, lets it build unasked: still only there, and not at all under `--allow-apps`.
-- `--allow-data-loss` and `--allow-power` do not allow it. They say what may happen to a device, not what may run on this Mac.
+- It builds at once, and the answer says that a build runs the project's own scripts here. With `--ask` it asks each time and names the project, whatever the device.
+- It builds only a project inside [the folders a tool writes in](#reading-and-writing-files), and not at all under `--allow-apps` or `--locked`.
+- `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), or `allowBuild: true` for `connect`, lets it build unasked beside `--ask`, and lets it build over `--http`, where it is refused without.
+- `--allow-data-loss` and `--allow-power` do not stand for it. They say what may happen to a device, not what may run on this Mac.
 - `--allow-build` also allows an expression in a simulator's app ahead: see [The debugger](#the-debugger).
 
-A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` asks, and `appdyno test` runs them with nothing asked. `fresh clear` empties an app's data: `run_flow` asks, and `appdyno test` says so and does it.
+A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` runs them and says so, and asks with `--ask`. So is `fresh clear`, which empties an app's data. `appdyno test` asks nothing either way, and says what it does.
 
 ## The debugger
 
@@ -183,7 +185,8 @@ A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` a
 - **What it reads.** The values of the variables where the app stopped, whatever they are. A value listed in `APPDYNO_SECRETS` is hidden, and so is one that looks like a credential. Any other password, token or name in a variable is shown as it is.
 - **What it runs.** `evaluate`, and `break` with `when`, run your agent's code in the app. LLDB's own commands are not taken there, as one of them opens a shell on this Mac.
 - **On a simulator that code runs on this Mac.** A simulator's app is a process of this Mac, and nothing keeps it to its container: in a test, an expression read and wrote a file outside it. So the limits on [reading and writing files](#reading-and-writing-files) do not hold it.
-- **Who allows it.** A person, once for each debugger. The yes ends with that debugger, and counts for no other app or device. Ahead, it is `--allow-build` on a simulator, as for a project's build, and `--allow-data-loss all` on an iPhone. `--locked` refuses it.
+- **Who allows it.** Nobody is asked, and the answer says that the code runs as the app's own. With `--ask` a person is, once for each debugger: the yes ends with it, and counts for no other app or device. Ahead of that question, it is `--allow-build` on a simulator, as for a project's build, and `--allow-data-loss all` on an iPhone.
+- **What refuses it.** `--locked` everywhere, and `--allow-data-loss virtual` on an iPhone.
 - **What it leaves on the disk.** Which app is debugged, by which process, and the breakpoint it stands at, in the state folder's `debug/`. No value, and no words of the app.
 - **On a command line** a process of its own holds the debugger between commands. It listens on a socket in a temporary folder that only your user can open.
 - **A server that is killed leaves no app stopped.** A small process beside the debugger sees the server go, ends the debugger and lets the app run on.
@@ -222,7 +225,7 @@ The proxy gives the certificate at `/appdyno-ca.crt`, to that device and to this
 
 Connect iPhone in the Mac app listens on one address and one port, only until a person turns it off. No tool call can turn it on.
 
-An agent can connect an iPhone by itself, after your yes for that phone and that capture. Its server then listens on this Mac's address on the phone's network, to that phone's address alone, until the capture stops. Where it cannot set the phone up in Settings, it listens as the Mac app does, with a code of its own.
+An agent can connect an iPhone by itself, for one capture, and with `--ask` only after your yes for that phone and that capture. Its server then listens on this Mac's address on the phone's network, to that phone's address alone, until the capture stops. Where it cannot set the phone up in Settings, it listens as the Mac app does, with a code of its own.
 
 - It takes one iPhone: the first that brings the code in the QR, 128 random bits, good once and for 10 minutes.
 - Without the code the CA is not given, and every connection but the paired phone's is ended unanswered.
@@ -260,7 +263,7 @@ BrowserStack and TestMu lend their own phones, over HTTPS at their addresses, to
 
 `set_device` `certificate` puts a CA on a device. Whoever holds that CA's key can read and change what the apps that trust it send.
 
-- **Asked each time.** The question names the certificate, its issuer, its SHA-256 and the days it is valid. No flag allows it ahead, and `--locked` refuses it. On an iPhone your agent connects, the question for the capture covers its certificate too.
-- **What goes on.** One CA certificate: from [the folders a tool reads in](#reading-and-writing-files), from `certificates/` in the state folder, where the Mac app keeps a copy of one you picked, or the running capture's own. A file with a key, with several certificates, or with none that is a CA's, is refused. The device gets the certificate you were asked about, written out again, not the file the call named.
+- **Said in the answer.** It names the certificate and its SHA-256. `--locked` refuses it, and so does `--http`. With `--ask` it is asked each time, by its name, its issuer, its SHA-256 and the days it is valid, and no flag allows it ahead. On an iPhone your agent connects, the question for the capture covers its certificate too.
+- **What goes on.** One CA certificate: from [the folders a tool reads in](#reading-and-writing-files), from `certificates/` in the state folder, where the Mac app keeps a copy of one you picked, or the running capture's own. A file with a key, with several certificates, or with none that is a CA's, is refused. The device gets the certificate that was read, written out again, not the file the call named.
 - **How it is taken back.** By its SHA-256 alone: at `restore`, at `none`, at the session's end, or at the next session's start after a server died. On a phone, the capture's own goes at the capture's `stop` too. A CA the device trusted before is never touched.
 - **Where it goes.** A simulator, and an emulator whose image has root, as a `google_apis` one has. appdyno uses that root for this alone. A phone gets it in its own Settings, which appdyno drives as your hands would. It types no passcode, asks for none and keeps none. It looks at the screen before each touch, and stops where an alert it did not cause stands there. An emulator with no root gets none: the answer says what a person does there.

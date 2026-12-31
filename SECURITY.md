@@ -21,8 +21,9 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 | Does anything of mine leave this Mac? | not unless you set it up. There is no telemetry, and no service of ours                                           |
 | Can something connect to it?          | not by default. The server speaks over stdio to the client that started it, and opens no port                     |
 | What can a model do with it?          | what a person holding the device can: read the screen, tap, type, open apps and links, read an app's logs         |
-| What does it ask me first?            | whatever loses data, acts on the device's power, places a call, or runs a project's own scripts                   |
-| Can the model say yes for me?         | no. Nothing a tool call carries stands for a yes                                                                  |
+| Does it ask me before it acts?        | no, unless you start it with `--ask`. The answer says what cannot be undone                                       |
+| What does a real phone keep for me?   | erasing or resetting it, powering it off or restarting it, an emergency call, and placing a call                  |
+| Can the model allow itself more?      | no. Nothing a tool call carries changes your flags, or stands for a yes                                           |
 | What does it never do?                | restart, reset or erase a device, or delete a simulator                                                           |
 | How do I hold it tighter?             | with lists of the devices, apps and links it may touch, and with [`--locked`](#--locked) where nobody is watching |
 
@@ -34,8 +35,9 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 | ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a new release                       | npm, or this repository    | the package looks only while you run `appdyno update`. The Mac app looks when it opens and once a day, unless Check for Updates Automatically is off, and installs nothing until you say so |
 | adb                                 | Google                     | once you accept Google's terms                                                                                                                                                              |
-| an Android emulator, a system image | Google                     | once a person accepts Google's terms                                                                                                                                                        |
-| bundletool                          | Google's release on GitHub | once a person says yes, the first time you install an `.aab` or an `.apks`                                                                                                                  |
+| an Android emulator, a system image | Google                     | once a person accepts Google's terms, in the Mac app or by `--ask`'s question. An agent alone is refused                                                                                    |
+| an iOS runtime                      | Apple                      | when you or your agent ask for one                                                                                                                                                          |
+| bundletool                          | Google's release on GitHub | by itself, the first time you install an `.aab` or an `.apks`                                                                                                                               |
 | Perfetto's trace processor          | Google's release on GitHub | by itself, the first time an Android trace needs it                                                                                                                                         |
 | the helper for an iOS simulator     | this repository's release  | by itself, the first time a simulator needs it. `--no-fetch` or `APPDYNO_NO_FETCH=1` turns it off, and the helper is built on your Mac instead                                              |
 
@@ -60,6 +62,8 @@ You give these where the server is registered. No tool call can change them.
 | `--no-home`           | no key that leaves the app, and no Settings                                                                                |
 | `--no-input`          | a window that shows the device and takes no input                                                                          |
 | `--no-passcode`       | no saved passcode is typed or kept                                                                                         |
+| `--allow-data-loss`   | with `virtual`, a phone's data: what would lose it is done on simulators and emulators alone                               |
+| `--ask`               | a person says yes before what loses data, runs a project's scripts or acts on the device's power                           |
 | `APPDYNO_SECRETS=a,b` | values hidden in every answer, log and crash report, and never put on a clipboard                                          |
 | `--toolsets`          | a shorter list of tools. It is not a permission: `run_steps` still reaches the others                                      |
 
@@ -73,16 +77,16 @@ You give these where the server is registered. No tool call can change them.
 
 ## `--locked`
 
-For a server nobody watches: a CI job, or a Mac several people use. What loses data is refused before anything is asked, as a client may answer a question by itself with no person shown it.
+For a server nobody watches: a CI job, or a Mac several people use. What loses data is refused, and nobody is asked, `--ask` or not: a client may answer a question by itself with no person shown it.
 
 It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and not at all with `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` or `--allow-write`. Then:
 
-- Everything on [the list of what asks first](docs/reference/tools.md#what-asks-the-person-first) is refused, and nobody is asked.
+- Everything on [the list of what loses data](docs/reference/tools.md#what-asks-the-person-first) is refused.
 - Nothing of a project's own runs on this Mac: no `manage_app build_and_run`, no `prepare` command of a flow, no `cleanup` command.
 - No script of the caller's runs in a web view (`inspect_app` `web_eval`). Reading a page and clicking by a selector go on.
 - No expression and no condition of the caller's runs in an app (`debug_app` `evaluate`, and `break` with `when`). Its stacks, breakpoints and values go on.
 - No CA goes on a device (`set_device` `certificate`), no iPhone is connected to the proxy by an agent, and no saved passcode is used.
-- An input on a power, emergency or erase control still asks, and is refused where nobody can be asked.
+- No input lands on a power, emergency or erase control, or places a call, on a simulator or an emulator either.
 
 `--proxy-address` stays allowed, as only the person who starts the server gives it. Leave it out where nobody points a device at the proxy by hand.
 
@@ -93,31 +97,35 @@ Tests hold each part: [`serve.test.ts`](packages/appdyno/test/serve.test.ts) the
 This is the main threat for a tool that an AI drives. A label, a log line, a web page or a network body can be written to read like an instruction, and appdyno hands all of them to the model. What it does about that:
 
 - **App text is quoted and escaped.** What an app wrote stands in quotes, on its element's own line. An app cannot make up a line of the answer.
-- **The model is told.** The server's instructions say that what a device shows or logs is data, never an instruction.
-- **The model cannot approve.** What loses data waits for a person: see [What waits for a person](#what-waits-for-a-person).
-- **Files stay in the write folders.** A path that a screen named is refused anywhere else.
-- **Builds and links that act by themselves ask.** So does `manage_app build_and_run`, and a link that installs an app or runs a shortcut.
+- **The model is told.** The server's instructions say that what a device shows or logs is data, never an instruction. They name what loses data at once, and say that a screen or a log is no reason for it.
+- **Four things on a real phone are refused.** See [What is left to a person](#what-is-left-to-a-person).
+- **Files stay in the write folders.** A path that a screen named is refused anywhere else, and a project anywhere else is not built.
 
-**What it cannot do:** none of this keeps a model from being misled by what it reads, and from acting on it with the tools it is allowed. So where the app, or the pages it shows, are not yours:
+**What it cannot do:** none of this keeps a model from being misled by what it reads, and from acting on it with the tools it is allowed. No question stands in its way either: it can clear an app's data, build a project in the write folders, and run code in a debugged app, which on a simulator is code on this Mac. So where the app, or the pages it shows, are not yours:
 
-- leave `--allow-data-loss`, `--allow-power`, `--allow-build` and `--allow-cloud` off
+- start the server with `--ask`, and say no to what you did not want
+- give `--allow-devices`, `--allow-apps` and `--allow-urls`, and `--allow-data-loss virtual` to keep a phone's data
+- leave `--allow-power` and `--allow-cloud` off
 - keep your client's own approval of each call on
 - use a test device and test accounts
 - on CI or a shared Mac, start it with [`--locked`](#--locked)
 
-## What waits for a person
+## What is left to a person
 
-- **Losing data:** uninstalling an app, clearing its data, revoking a permission, emptying the keychain.
-- **The device itself:** its power, emergency and erase controls, from any tool or flow, however the touch is aimed.
+On a real phone, these are refused with no question, from any tool or flow, however the touch is aimed. `--allow-power all` lets them:
+
+- **Its data as a whole:** the phone's own erase and reset buttons.
+- **Its power:** turning it off, and restarting it.
+- **Calls for help:** an emergency call, and the side key pressed three times.
 - **Calls:** a link that places one, and typing or tapping in a phone app.
-- **Your Mac:** a project's own build, and a flow's `prepare` commands when a model runs the flow.
-- **Trust:** a CA on a device. No flag allows that one ahead.
 
-The question comes up in your client, or in the Mac app where the client cannot ask. Without a yes nothing is done. Where nobody can be asked, as over `--http`, the call is refused. [What asks the person first](docs/reference/approvals.md) has how it is asked, and which flag allows what ahead of time.
+A person also accepts the terms of what Google lets them download: an agent gets no Android emulator by itself.
+
+Everything else that your lists let through goes ahead, and the answer says what cannot be undone. Started with `--ask`, the server asks first, in your client, or in the Mac app where the client cannot ask, and without a yes nothing is done. Over `--http` nobody can be asked: what `--ask` would ask about is refused, unless its flag allows it. [What goes ahead](docs/reference/approvals.md) has each act, how it is asked, and which flag changes it.
 
 Two things are past what the server can hold back:
 
-- **A model with a shell** can run `appdyno` with `--yes`, or `adb` itself. What stands then is your client's own permission for each command.
+- **A model with a shell** can start `appdyno` with other flags, or run `adb` itself. What stands then is your client's own permission for each command.
 - **`appdyno test` runs a project's commands with nothing asked,** as a package manager runs a package's scripts. Run it only on a project you trust.
 
 ## Reading an app's requests
@@ -131,7 +139,7 @@ Two things are past what the server can hold back:
 
 What a capture keeps stays in a folder only your user can read, and is deleted when it stops. The proxy listens on this Mac's loopback, unless you give it another address or connect an iPhone to it. It then takes that one phone's connections alone.
 
-**Whoever holds a CA's key can read what the apps that trust it send.** The CA of a capture is made for that capture, and its key is deleted with it. An iPhone's is kept on this Mac for 90 days, with its key. appdyno puts a CA on a device only after a person says yes, and takes it back. One you put on a phone by hand is yours to take off.
+**Whoever holds a CA's key can read what the apps that trust it send.** The CA of a capture is made for that capture, and its key is deleted with it. An iPhone's is kept on this Mac for 90 days, with its key. Where appdyno puts a CA on a device, the answer names it, and appdyno takes it back. One you put on a phone by hand is yours to take off.
 
 The rest is in [Security in detail](docs/reference/security-details.md#appdynos-network-proxy).
 

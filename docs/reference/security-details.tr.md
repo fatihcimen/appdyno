@@ -72,14 +72,14 @@ O varken `manage_simulator create` ve hub'ın Yeni Simulator'ı kapalıdır: yen
 
 ### `--allow-urls`
 
-O varken uyan bir bağlantı sorulmadan açılır, başkası reddedilir. O yokken:
+O varken uymayan bir bağlantı reddedilir. O yokken:
 
-| bağlantı                                                                                                        | ne olur                                                                            |
-| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `http:`, `https:`, Ayarlar'a giden bir bağlantı ve herhangi bir uygulamanın deep link'i, `sms:` ve `mailto:` de | açılır                                                                             |
-| bir uygulama kuran `itms-services:` ile bir kısayol çalıştıran `shortcuts:` ve `workflow:`                      | sorar, sorulacak kimse yoksa reddedilir; seçili uygulamanın kendi şemasıysa açılır |
-| arama yapan `tel:`, `telprompt:`, `facetime:`, `facetime-audio:`                                                | sorar, `--allow-power` izin vermediyse                                             |
-| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                                  | hiçbir zaman açılmaz                                                               |
+| bağlantı                                                                                                        | ne olur                                                                                      |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `http:`, `https:`, Ayarlar'a giden bir bağlantı ve herhangi bir uygulamanın deep link'i, `sms:` ve `mailto:` de | açılır                                                                                       |
+| bir uygulama kuran `itms-services:` ile bir kısayol çalıştıran `shortcuts:` ve `workflow:`                      | açılır. `--ask` ile önce sorar, seçili uygulamanın kendi şeması değilse                      |
+| arama yapan `tel:`, `telprompt:`, `facetime:`, `facetime-audio:`                                                | telefonda `--allow-power all` izin vermedikçe reddedilir. Simulator'da ve emulator'da açılır |
+| `file:`, `content:`, `intent:`, `javascript:`, `data:`, `android-app:`, `jar:`                                  | hiçbir zaman açılmaz                                                                         |
 
 ### `--no-other-apps`
 
@@ -141,15 +141,17 @@ Bu, bir istemcinin stdio ve `--http` üzerinden yaptığı araç çağrıların�
 
 Hiçbir araç bir cihazı yeniden başlatmaz, sıfırlamaz ya da silmez, hiçbiri bir simulator'ı ya da emulator'ı kaldırmaz: herhangi bir kaynak bunun bir yolunu kazanırsa [`device-reset.test.ts`](../../packages/appdyno/test/device-reset.test.ts) başarısız olur.
 
-Ama cihazın kendi düğmeleri bunu yapabilir. Denemelerde bir ajan, hızlı ayarlardaki güç düğmesine, ardından Yeniden başlat'a ve onaya dokunarak bir telefonu yeniden başlattı. Bu yüzden her girdi, hangi araçtan, `run_steps`'ten ya da flow'dan gelirse gelsin, önce tek bir korumadan geçer: [`power.ts`](../../packages/ops/src/power.ts). Koruma ekranı okur ve onu değiştirmiş olabilecek her girdiden sonra yeniden okur. Soran denetimler [Önce kişiye sorulanlar](approvals.tr.md#cihazın-kendi-kontrolleri) sayfasındadır.
+Ama cihazın kendi düğmeleri bunu yapabilir. Denemelerde bir ajan, hızlı ayarlardaki güç düğmesine, ardından Yeniden başlat'a ve onaya dokunarak bir telefonu yeniden başlattı. Bu yüzden gerçek bir telefonda her girdi, hangi araçtan, `run_steps`'ten ya da flow'dan gelirse gelsin, önce tek bir korumadan geçer: [`power.ts`](../../packages/ops/src/power.ts). Koruma ekranı okur ve onu değiştirmiş olabilecek her girdiden sonra yeniden okur. [Bu denetimlerden](approvals.tr.md#cihazın-kendi-kontrolleri) birine inen girdi sorulmadan reddedilir.
 
 - **Onları nasıl tanır:** gösteren sistem uygulamasından, her dilde aynı olan kimliklerinden, İngilizce ve Türkçe sözlerinden. Dokunuşun nasıl hedeflendiği fark etmez: ref, seçici ya da x,y.
-- **Başka bir dil sorar,** çünkü Ayarlar'daki sıfırlamalar o zaman hiçbir sözden tanınmazdı.
-- **Denetim Merkezi'nin tamamı sorar,** çünkü güç düğmesinin kendine ait bir işareti yoktur. Onun değiştireceğini `set_device` değiştirir.
-- **Bir telefon uygulaması sorar:** bir çevirici, bir arama ekranı, FaceTime, arama düğmeleri hemen arayan kişiler ve mesajlar, Android'de de, kim yapmış olursa olsun, cihazın varsayılan çeviricisi. Bir sistem uyarısının, metni bir telefon numarası olan ya da Call veya Ara diyen düğmesi de.
-- **`inspect_app` `ax_press` her zaman sorar,** çünkü ekranda değerlendirilecek bir yeri olmadan, yalnızca sözcüklerle basar.
+- **Başka bir dil onu zayıflatır,** çünkü iPhone Ayarlar'ındaki sıfırlamalar o zaman hiçbir sözden tanınmaz. appdyno böyle bir dili yine de ayarlar ve telefonda yanıtında bunu söyler.
+- **Denetim Merkezi'nin tamamı reddedilir,** çünkü güç düğmesinin kendine ait bir işareti yoktur. Onun değiştireceğini `set_device` değiştirir.
+- **Bir telefon uygulaması reddedilir:** bir çevirici, bir arama ekranı, FaceTime, Android'de de, kim yapmış olursa olsun, cihazın varsayılan çeviricisi. Kişiler ve mesajlarda yalnızca İngilizce ve Türkçe sözlerinden tanınan bir arama düğmesi, kişilerde bir de yalnızca numara olan bir satır reddedilir. Bir sistem uyarısının, metni bir telefon numarası olan ya da Call veya Ara diyen düğmesi de.
+- **`inspect_app` `ax_press` sözcükleriyle değerlendirilir,** çünkü ekranda bir yeri yoktur: sözcükleri böyle bir denetimin adıysa reddedilir.
 - **Koruma karar veremediğinde girdi gönderilmez.**
-- Böyle bir ekranı okumak hiçbir şey sormaz, ondan çıkaran geri ve ana ekran tuşları da.
+- Böyle bir ekranı okumak hiç reddedilmez, ondan çıkaran geri ve ana ekran tuşları da.
+
+`--allow-power all` korumayı kapatır. Simulator'da ve emulator'da kendiliğinden kapalıdır, çünkü zarar bu Mac'in dışına çıkmaz. `--ask` ile orada da açıktır ve reddetmek yerine sorar: kişiler ve mesajlardaki her dokunuş, her `ax_press` ve başka bir dil için de. `--http` üzerinden ve `--locked` ile aynılarını reddeder.
 
 `--allow-data-loss` bunları kapsamaz: bir uygulamanın verisini silebilen bir çalıştırma cihazı da yeniden başlatabilmemelidir. Mac uygulamasının penceresindeki girdi kişinin kendisinindir ve hiçbir korumadan geçmez.
 
@@ -157,7 +159,7 @@ Ama cihazın kendi düğmeleri bunu yapabilir. Denemelerde bir ajan, hızlı aya
 
 ## Mac uygulamasında bir evet
 
-Bu Mac'teki bir istemcinin soramadığı yerde Mac uygulaması, Bir Kez İzin Ver ve Reddet düğmeleri olan bir sayfa gösterir.
+Sunucu `--ask` ile başlatıldıysa ve bu Mac'teki bir istemci soramıyorsa Mac uygulaması, Bir Kez İzin Ver ve Reddet düğmeleri olan bir sayfa gösterir.
 
 - Tıklama, sorunun tek seferlik kimliğiyle durum klasörünün `handoff/` klasörüne yazılır. Oraya hiçbir araç, hiçbir adla ya da bağlantıyla yazamaz, böylece bir model yanıtı yazamaz.
 - Bir evet, soran çağrı için geçerlidir. O çağrı 45 s sonra yanıtsız döndüyse, sorulmasından sonraki 2 dakika içinde aynı cihazda aynı şeyi soran bir sonraki çağrı için bir kez geçerlidir.
@@ -168,13 +170,13 @@ Bu Mac'teki bir istemcinin soramadığı yerde Mac uygulaması, Bir Kez İzin Ve
 
 `manage_app build_and_run` bir projenin Gradle ya da Xcode betiklerini bu Mac'te, sizin kullanıcınız olarak çalıştırır.
 
-- Cihaz ne olursa olsun her seferinde sorar ve projenin adını söyler.
-- Yalnızca [bir aracın yazdığı klasörlerin](#dosya-okumak-ve-yazmak) içindeki bir projeyi derler.
-- `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), `connect` için de `allowBuild: true`, sormadan derlemesine izin verir: yine yalnızca orada, `--allow-apps` altında ise hiç.
-- `--allow-data-loss` ve `--allow-power` buna izin vermez. Onlar bir cihaza ne olabileceğini söyler, bu Mac'te neyin çalışabileceğini değil.
+- Hemen derler ve yanıt, derlemenin burada projenin kendi betiklerini çalıştırdığını söyler. `--ask` ile, cihaz ne olursa olsun, her seferinde sorar ve projenin adını söyler.
+- Yalnızca [bir aracın yazdığı klasörlerin](#dosya-okumak-ve-yazmak) içindeki bir projeyi derler, `--allow-apps` ya da `--locked` altında ise hiçbirini.
+- `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), `connect` için de `allowBuild: true`, `--ask` varken sormadan derlemesine izin verir; onsuz reddedildiği `--http` üzerinden de derletir.
+- `--allow-data-loss` ve `--allow-power` onun yerine geçmez. Onlar bir cihaza ne olabileceğini söyler, bu Mac'te neyin çalışabileceğini değil.
 - `--allow-build`, bir simulator'ın uygulamasındaki bir ifadeye de önceden izin verir: bkz. [Hata ayıklayıcı](#hata-ayıklayıcı).
 
-Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow` sorar, `appdyno test` onları sormadan çalıştırır. `fresh clear` bir uygulamanın verisini boşaltır: `run_flow` sorar, `appdyno test` bunu söyler ve yapar.
+Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow` onları çalıştırır ve bunu söyler, `--ask` ile de sorar. Bir uygulamanın verisini boşaltan `fresh clear` de öyle. `appdyno test` iki durumda da hiçbir şey sormaz ve ne yaptığını söyler.
 
 ## Hata ayıklayıcı
 
@@ -183,7 +185,8 @@ Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow
 - **Ne okur.** Uygulamanın durduğu yerdeki değişkenlerin değerlerini, ne olurlarsa olsunlar. `APPDYNO_SECRETS`'ta listelenen bir değer gizlenir, kimlik bilgisine benzeyen de öyle. Bir değişkendeki başka her parola, token ya da ad olduğu gibi gösterilir.
 - **Ne çalıştırır.** `evaluate` ve `when` ile `break`, ajanınızın kodunu uygulamanın içinde çalıştırır. LLDB'nin kendi komutları orada kabul edilmez, çünkü biri bu Mac'te bir kabuk açar.
 - **Bir simulator'da bu kod bu Mac'te çalışır.** Bir simulator'ın uygulaması bu Mac'in bir sürecidir ve onu container'ında tutan bir şey yoktur: bir testte bir ifade, container'ın dışındaki bir dosyayı okudu ve yazdı. Bu yüzden [dosya okuma ve yazma](#dosya-okumak-ve-yazmak) sınırları onu tutmaz.
-- **Kim izin verir.** Bir kişi, her hata ayıklayıcı için bir kez. Evet o hata ayıklayıcıyla biter, başka bir uygulama ya da cihaz için geçmez. Önceden, bir projenin derlemesinde olduğu gibi, bir simulator'da `--allow-build`, bir iPhone'da `--allow-data-loss all` izin verir. `--locked` reddeder.
+- **Kim izin verir.** Kimseye sorulmaz ve yanıt, kodun uygulamanın kendi kodu gibi çalıştığını söyler. `--ask` ile her hata ayıklayıcı için bir kez bir kişiye sorulur: evet onunla biter, başka bir uygulama ya da cihaz için geçmez. O soruya önceden, bir projenin derlemesinde olduğu gibi, bir simulator'da `--allow-build`, bir iPhone'da `--allow-data-loss all` izin verir.
+- **Ne reddeder.** `--locked` her yerde, `--allow-data-loss virtual` bir iPhone'da.
 - **Diskte ne bırakır.** Hangi uygulamada, hangi sürecin hata ayıkladığını ve uygulamanın durduğu breakpoint'i, durum klasörünün `debug/` klasöründe. Hiçbir değer ve uygulamanın hiçbir sözü orada durmaz.
 - **Komut satırında** hata ayıklayıcıyı komutlar arasında kendi süreci tutar. Yalnızca sizin kullanıcınızın açabildiği geçici bir klasördeki bir soketi dinler.
 - **Öldürülen bir sunucu hiçbir uygulamayı durmuş bırakmaz.** Hata ayıklayıcının yanındaki küçük bir süreç sunucunun gittiğini görür, hata ayıklayıcıyı kapatır ve uygulamayı yeniden çalıştırır.
@@ -222,7 +225,7 @@ Proxy sertifikayı `/appdyno-ca.crt`'de yalnızca o cihaza ve bu Mac'e verir, an
 
 Mac uygulamasındaki iPhone'u Bağla tek bir adreste ve tek bir portta, yalnızca bir kişi onu kapatana kadar dinler. Onu hiçbir araç çağrısı açamaz.
 
-Bir ajan, siz o telefon ve o yakalama için onay verdikten sonra bir iPhone'u kendisi bağlayabilir. Sunucusu o zaman yakalama durana kadar bu Mac'in telefonun ağındaki adresinde, yalnızca o telefonun adresini dinler. Telefonu Ayarlar'da ayarlayamadığı yerde, kendi koduyla Mac uygulaması gibi dinler.
+Bir ajan bir iPhone'u tek bir yakalama için kendisi bağlayabilir; `--ask` ile ancak siz o telefon ve o yakalama için evet dedikten sonra. Sunucusu o zaman yakalama durana kadar bu Mac'in telefonun ağındaki adresinde, yalnızca o telefonun adresini dinler. Telefonu Ayarlar'da ayarlayamadığı yerde, kendi koduyla Mac uygulaması gibi dinler.
 
 - Tek bir iPhone'u kabul eder: QR'daki kodu ilk getireni. Kod 128 rastgele bittir, bir kez ve 10 dakika geçerlidir.
 - Kod olmadan CA verilmez ve eşleşmiş telefonunki dışındaki her bağlantı yanıtsız kapatılır.
@@ -260,7 +263,7 @@ BrowserStack ve TestMu kendi telefonlarını, kendi adreslerinde HTTPS üzerinde
 
 `set_device` `certificate` bir cihaza bir CA koyar. O CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir ve değiştirebilir.
 
-- **Her seferinde sorulur.** Soru sertifikayı, onu vereni, SHA-256'sını ve geçerli olduğu günleri söyler. Hiçbir seçenek buna önceden izin vermez, `--locked` da onu reddeder. Ajanınızın bağladığı bir iPhone'da yakalamanın sorusu onun sertifikasını da kapsar.
-- **Ne konur.** Tek bir CA sertifikası: [bir aracın okuduğu klasörlerden](#dosya-okumak-ve-yazmak), Mac uygulamasının seçtiğiniz birinin kopyasını tuttuğu durum klasöründeki `certificates/` içinden ya da çalışan yakalamanın kendisinden. Bir anahtar, birden çok sertifika ya da hiçbiri bir CA'nın olmayan sertifikalar tutan bir dosya reddedilir. Cihaz, çağrının adlandırdığı dosyayı değil, size sorulan sertifikayı yeniden yazılmış olarak alır.
+- **Yanıtta söylenir.** Yanıt sertifikanın adını ve SHA-256'sını verir. `--locked` onu reddeder, `--http` de. `--ask` ile her seferinde, adıyla, onu verenle, SHA-256'sıyla ve geçerli olduğu günlerle sorulur; hiçbir seçenek buna önceden izin vermez. Ajanınızın bağladığı bir iPhone'da yakalamanın sorusu onun sertifikasını da kapsar.
+- **Ne konur.** Tek bir CA sertifikası: [bir aracın okuduğu klasörlerden](#dosya-okumak-ve-yazmak), Mac uygulamasının seçtiğiniz birinin kopyasını tuttuğu durum klasöründeki `certificates/` içinden ya da çalışan yakalamanın kendisinden. Bir anahtar, birden çok sertifika ya da hiçbiri bir CA'nın olmayan sertifikalar tutan bir dosya reddedilir. Cihaz, çağrının adlandırdığı dosyayı değil, okunan sertifikayı yeniden yazılmış olarak alır.
 - **Nasıl geri alınır.** Yalnızca SHA-256'sıyla: `restore`'da, `none`'da, oturumun sonunda ya da bir sunucu öldükten sonra bir sonraki oturumun başında. Bir telefonda yakalamanın kendi CA'sı, yakalamanın `stop`'unda da kaldırılır. Cihazın önceden güvendiği bir CA'ya asla dokunulmaz.
 - **Nereye konur.** Bir simulator'a ve imajında root olan bir emulator'a, bir `google_apis` imajında olduğu gibi. appdyno o root'u yalnızca bunun için kullanır. Bir telefona, appdyno'nun sizin elleriniz gibi sürdüğü kendi Ayarlar'ında konur. Hiçbir parola yazmaz, istemez ve saklamaz. Her dokunuştan önce ekrana bakar ve kendisinin açmadığı bir uyarı orada duruyorsa durur. Root'u olmayan bir emulator'a konmaz: yanıt orada bir kişinin ne yapacağını söyler.

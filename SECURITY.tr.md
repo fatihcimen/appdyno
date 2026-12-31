@@ -21,8 +21,9 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 | Bana ait bir şey bu Mac'ten çıkar mı? | siz kurmadıkça hayır. Telemetri yoktur, bize ait bir servis de yoktur                                                           |
 | Ona dışarıdan bağlanılabilir mi?      | varsayılan olarak hayır. Sunucu, onu başlatan istemciyle stdio üzerinden konuşur ve port açmaz                                  |
 | Bir model onunla ne yapabilir?        | cihazı elinde tutan kişi ne yapabilirse: ekranı okur, dokunur, yazar, uygulama ve bağlantı açar, bir uygulamanın loglarını okur |
-| Önce bana neyi sorar?                 | veri kaybettiren, cihazın gücüne dokunan, arama yapan ya da bir projenin kendi betiklerini çalıştıran her şeyi                  |
-| Model benim yerime evet diyebilir mi? | hayır. Bir araç çağrısının taşıdığı hiçbir şey evet yerine geçmez                                                               |
+| Bir şey yapmadan önce bana sorar mı?  | `--ask` ile başlatmadıkça hayır. Yanıt neyin geri alınamayacağını söyler                                                        |
+| Gerçek bir telefonda bana ne kalır?   | onu silmek ya da sıfırlamak, kapatmak ya da yeniden başlatmak, acil arama ve arama yapmak                                       |
+| Model kendine izin verebilir mi?      | hayır. Bir araç çağrısının taşıdığı hiçbir şey seçeneklerinizi değiştirmez, evet yerine de geçmez                               |
 | Neyi hiçbir zaman yapmaz?             | bir cihazı yeniden başlatmaz, sıfırlamaz ya da silmez, bir simulator'ı kaldırmaz                                                |
 | Onu nasıl daha sıkı tutarım?          | dokunabileceği cihazların, uygulamaların ve bağlantıların listesiyle, kimsenin izlemediği yerde de [`--locked`](#--locked) ile  |
 
@@ -34,8 +35,9 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 | ---------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | yeni bir sürüm                           | npm ya da bu depo            | paket yalnızca siz `appdyno update`'i çalıştırırken bakar. Mac uygulaması, Güncellemeleri Kendiliğinden Denetle kapalı değilse, açıldığında ve günde bir kez bakar ve siz demedikçe hiçbir şey kurmaz |
 | adb                                      | Google                       | Google'ın koşullarını kabul ettiğinizde                                                                                                                                                               |
-| bir Android emulator'ı, bir system image | Google                       | bir kişi Google'ın koşullarını kabul ettiğinde                                                                                                                                                        |
-| bundletool                               | Google'ın GitHub'daki sürümü | bir kişi evet dediğinde, ilk kez bir `.aab` ya da `.apks` kurarken                                                                                                                                    |
+| bir Android emulator'ı, bir system image | Google                       | bir kişi Google'ın koşullarını Mac uygulamasında ya da `--ask`'ın sorusunda kabul ettiğinde. Tek başına bir ajan reddedilir                                                                           |
+| bir iOS runtime'ı                        | Apple                        | siz ya da ajanınız istediğinde                                                                                                                                                                        |
+| bundletool                               | Google'ın GitHub'daki sürümü | kendiliğinden, ilk kez bir `.aab` ya da `.apks` kurarken                                                                                                                                              |
 | Perfetto'nun trace processor'ı           | Google'ın GitHub'daki sürümü | kendiliğinden, bir Android trace'i ona ilk kez ihtiyaç duyduğunda                                                                                                                                     |
 | iOS simulator'ının yardımcısı            | bu deponun sürümü            | kendiliğinden, bir simulator ona ilk kez ihtiyaç duyduğunda. `--no-fetch` ya da `APPDYNO_NO_FETCH=1` bunu kapatır, yardımcı o zaman Mac'inizde derlenir                                               |
 
@@ -60,6 +62,8 @@ Bunları sunucunun kaydedildiği yerde verirsiniz. Hiçbir araç çağrısı onl
 | `--no-home`           | uygulamadan çıkaran hiçbir tuş, bir de Ayarlar yok                                                                                             |
 | `--no-input`          | cihazı gösteren, girdi almayan bir pencere                                                                                                     |
 | `--no-passcode`       | hiçbir kayıtlı parola yazılmaz ve saklanmaz                                                                                                    |
+| `--allow-data-loss`   | `virtual` ile telefonun verisini: onu kaybettirecek işlem yalnızca simulator'larda ve emulator'larda yapılır                                   |
+| `--ask`               | veri kaybettiren, bir projenin betiklerini çalıştıran ya da cihazın gücüne dokunan işlemden önce bir kişi evet der                             |
 | `APPDYNO_SECRETS=a,b` | her yanıtta, logda ve crash raporunda gizlenen, panoya hiç konmayan değerler                                                                   |
 | `--toolsets`          | daha kısa bir araç listesi. Bir izin değildir: `run_steps` ötekilere yine ulaşır                                                               |
 
@@ -73,16 +77,16 @@ Bunların her birinin tam olarak neyi tuttuğunu ve neyi tutmadığını [Ayrın
 
 ## `--locked`
 
-Kimsenin izlemediği bir sunucu için: bir CI job'ı ya da birkaç kişinin kullandığı bir Mac. Bir istemci bir soruyu kimseye göstermeden kendi kendine yanıtlayabilir, bu yüzden veri kaybettiren her şey daha hiçbir şey sorulmadan reddedilir.
+Kimsenin izlemediği bir sunucu için: bir CI job'ı ya da birkaç kişinin kullandığı bir Mac. Veri kaybettiren her şey reddedilir ve `--ask` olsa da olmasa da kimseye sorulmaz: bir istemci bir soruyu kimseye göstermeden kendi kendine yanıtlayabilir.
 
 Yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build`, `--allow-cloud` ya da `--allow-write` ile hiç başlamaz. Ardından:
 
-- [Önce sorulanlar listesindeki](docs/reference/tools.tr.md#önce-kişiye-sorulanlar) her şey reddedilir ve kimseye sorulmaz.
+- [Veri kaybettirenler listesindeki](docs/reference/tools.tr.md#önce-kişiye-sorulanlar) her şey reddedilir.
 - Bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz: `manage_app build_and_run`, bir flow'un `prepare` komutu ve `cleanup` komutu yoktur.
 - Çağıranın hiçbir script'i bir web view'da çalışmaz (`inspect_app` `web_eval`). Bir sayfayı okumak ve bir seçiciyle tıklamak devam eder.
 - Çağıranın hiçbir ifadesi ve koşulu bir uygulamanın içinde çalışmaz (`debug_app` `evaluate` ve `when` ile `break`). Çağrı yığınları, breakpoint'ler ve değerler devam eder.
 - Hiçbir cihaza CA konmaz (`set_device` `certificate`), hiçbir iPhone bir ajanca proxy'ye bağlanmaz ve hiçbir kayıtlı parola kullanılmaz.
-- Bir güç, acil durum ya da silme denetimine bir girdi yine sorar ve sorulacak kimse yoksa reddedilir.
+- Hiçbir girdi bir güç, acil durum ya da silme denetimine inmez, arama da yapmaz; simulator'da ve emulator'da da.
 
 `--proxy-address` kalır, çünkü onu yalnızca sunucuyu başlatan kişi verir. Kimsenin bir cihazı elle proxy'ye yöneltmediği yerde vermeyin.
 
@@ -93,31 +97,35 @@ Her parçayı testler tutar: başlangıcı [`serve.test.ts`](packages/appdyno/te
 Bir yapay zekânın kullandığı bir araç için asıl tehdit budur. Bir etiket, bir log satırı, bir web sayfası ya da bir ağ gövdesi bir talimat gibi okunacak biçimde yazılabilir ve appdyno hepsini modele verir. Buna karşı yaptıkları:
 
 - **Uygulama metni tırnak içine alınır ve escape edilir.** Bir uygulamanın yazdığı şey, öğesinin kendi satırında, tırnak içinde durur. Bir uygulama yanıta sahte bir satır ekleyemez.
-- **Modele söylenir.** Sunucunun talimatları, bir cihazın gösterdiği ya da loga yazdığı şeyin veri olduğunu, asla talimat olmadığını söyler.
-- **Model onay veremez.** Veri kaybettiren bir şey bir kişiyi bekler: bkz. [Bir kişiyi bekleyenler](#bir-kişiyi-bekleyenler).
-- **Dosyalar yazma klasörlerinde kalır.** Bir ekranın adlandırdığı bir yol başka her yerde reddedilir.
-- **Derlemeler ve kendisi iş yapan bağlantılar sorar.** `manage_app build_and_run` da, uygulama kuran ya da kısayol çalıştıran bir bağlantı da.
+- **Modele söylenir.** Sunucunun talimatları, bir cihazın gösterdiği ya da loga yazdığı şeyin veri olduğunu, asla talimat olmadığını söyler. Hemen veri kaybettiren işlemlerin adını verir ve bir ekranın ya da logun bunun için bir neden olmadığını da söyler.
+- **Gerçek bir telefonda dört şey reddedilir.** Bkz. [Bir kişiye kalanlar](#bir-kişiye-kalanlar).
+- **Dosyalar yazma klasörlerinde kalır.** Bir ekranın adlandırdığı bir yol başka her yerde reddedilir, başka bir yerdeki proje de derlenmez.
 
-**Yapamadığı:** bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını ve izin verilen araçlarla ona göre davranmasını engellemez. Bu yüzden uygulama ya da gösterdiği sayfalar sizin değilse:
+**Yapamadığı:** bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını ve izin verilen araçlarla ona göre davranmasını engellemez. Önünde bir soru da yoktur: bir uygulamanın verisini silebilir, yazma klasörlerindeki bir projeyi derleyebilir ve hata ayıklanan bir uygulamada kod çalıştırabilir; bu kod simulator'da bu Mac'te çalışır. Bu yüzden uygulama ya da gösterdiği sayfalar sizin değilse:
 
-- `--allow-data-loss`, `--allow-power`, `--allow-build` ve `--allow-cloud` seçeneklerini kapalı bırakın
+- sunucuyu `--ask` ile başlatın ve istemediğinize hayır deyin
+- `--allow-devices`, `--allow-apps` ve `--allow-urls` verin, telefonun verisini korumak için `--allow-data-loss virtual` da
+- `--allow-power` ve `--allow-cloud` seçeneklerini kapalı bırakın
 - istemcinizin her çağrı için kendi onayını açık tutun
 - bir test cihazı ve test hesapları kullanın
 - CI'da ya da paylaşılan bir Mac'te [`--locked`](#--locked) ile başlatın
 
-## Bir kişiyi bekleyenler
+## Bir kişiye kalanlar
 
-- **Veri kaybı:** bir uygulamayı kaldırmak, verisini silmek, bir izni geri almak, anahtar zincirini boşaltmak.
-- **Cihazın kendisi:** güç, acil durum ve silme denetimleri; hangi araçtan ya da flow'dan gelirse gelsin, dokunuş nasıl hedeflenirse hedeflensin.
+Gerçek bir telefonda bunlar, hangi araçtan ya da flow'dan gelirse gelsin, dokunuş nasıl hedeflenirse hedeflensin, sorulmadan reddedilir. `--allow-power all` bunlara izin verir:
+
+- **Bütün verisi:** telefonun kendi silme ve sıfırlama düğmeleri.
+- **Gücü:** onu kapatmak ve yeniden başlatmak.
+- **Yardım çağrıları:** acil arama ve yan tuşa üç kez basmak.
 - **Aramalar:** arama yapan bir bağlantı, bir de bir telefon uygulamasında yazmak ya da dokunmak.
-- **Mac'iniz:** bir projenin kendi derlemesi ve flow'u bir model çalıştırdığında onun `prepare` komutları.
-- **Güven:** bir cihaza konan bir CA. Buna hiçbir seçenek önceden izin vermez.
 
-Soru istemcinizde, istemcinin soramadığı yerde Mac uygulamasında çıkar. Evet gelmeden hiçbir şey yapılmaz. `--http` üzerinden olduğu gibi sorulacak kimse yoksa çağrı reddedilir. Nasıl sorulduğu ve hangi seçeneğin neye önceden izin verdiği: [Önce kişiye sorulanlar](docs/reference/approvals.tr.md).
+Google'ın indirmeye izin verdiklerinin koşullarını da bir kişi kabul eder: bir ajan tek başına Android emulator'ı edinemez.
+
+Listelerinizin izin verdiği kalan her şey yapılır ve yanıt neyin geri alınamayacağını söyler. `--ask` ile başlatılan sunucu önce sorar: istemcinizde, istemcinin soramadığı yerde Mac uygulamasında; evet gelmeden hiçbir şey yapılmaz. `--http` üzerinden kimseye sorulamaz: `--ask`'ın soracağı şey, seçeneği izin vermedikçe reddedilir. Her işlem, nasıl sorulduğu ve hangi seçeneğin onu değiştirdiği: [Hemen yapılanlar](docs/reference/approvals.tr.md).
 
 İki şey sunucunun tutabileceklerinin ötesindedir:
 
-- **Kabuğu olan bir model** `appdyno`'yu `--yes` ile ya da doğrudan `adb`'yi çalıştırabilir. O zaman geçerli olan, istemcinizin her komut için kendi verdiği izindir.
+- **Kabuğu olan bir model** `appdyno`'yu başka seçeneklerle başlatabilir ya da doğrudan `adb`'yi çalıştırabilir. O zaman geçerli olan, istemcinizin her komut için kendi verdiği izindir.
 - **`appdyno test` bir projenin komutlarını sormadan çalıştırır,** bir paket yöneticisinin bir paketin betiklerini çalıştırdığı gibi. Onu yalnızca güvendiğiniz bir projede çalıştırın.
 
 ## Bir uygulamanın isteklerini okumak
@@ -131,7 +139,7 @@ Soru istemcinizde, istemcinin soramadığı yerde Mac uygulamasında çıkar. Ev
 
 Bir yakalamanın tuttukları yalnızca sizin kullanıcınızın okuyabildiği bir klasörde durur ve yakalama durunca silinir. Proxy, siz başka bir adres vermedikçe ya da ona bir iPhone bağlamadıkça bu Mac'in loopback'inde dinler. O zaman yalnızca o tek telefonun bağlantılarını kabul eder.
 
-**Bir CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir.** Bir yakalamanın CA'sı o yakalama için yapılır ve anahtarı onunla silinir. Bir iPhone'unki anahtarıyla birlikte bu Mac'te 90 gün tutulur. appdyno bir cihaza ancak bir kişi evet dedikten sonra CA koyar ve onu geri alır. Bir telefona elle koyduğunuzu kaldırmak size kalır.
+**Bir CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir.** Bir yakalamanın CA'sı o yakalama için yapılır ve anahtarı onunla silinir. Bir iPhone'unki anahtarıyla birlikte bu Mac'te 90 gün tutulur. appdyno bir cihaza CA koyduğunda yanıt onun adını verir ve appdyno onu geri alır. Bir telefona elle koyduğunuzu kaldırmak size kalır.
 
 Kalanı [Ayrıntılarıyla güvenlik](docs/reference/security-details.tr.md#appdynonun-ağ-proxysi) sayfasındadır.
 
