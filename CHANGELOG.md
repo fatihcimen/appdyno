@@ -114,6 +114,12 @@
 - **Sentences in the Mac app are a point larger**: what a page, a pane or a sheet explains is 12 points. The smallest size is left to one line of facts, as a time or a size.
 - **A window has one filled button at most**, the act you came for. A pane's own act has a light tint of the accent, and every other is plain, in the sheets too. With Increase Contrast each that is not filled has an outline.
 - **The chosen row looks alike in every list of the Mac app**: the app's accent with white words while the keyboard is in the list, and a neutral ground while it is not. Lists had four looks, one of them in the Mac's own accent.
+- **The card over a device's screen says what is wrong and what to do about it.** A locked device says "Unlock it. The passcode is typed on the device itself.", and one that went away names its cable and its Wi-Fi; neither has a button, as the picture comes back by itself. A locked device's card explained how the stream works, and a phone that had just been live was told which cables only charge.
+- A stream that was given up on has its cause as the title, and "Tried 10 times." under it. The title was "No picture after 10 tries", with the cause in the small text.
+- **A simulator shut down in a window of its own has Start on its card**, and the app's window says it at once as of any device that is shut down. The card named a command to run in Terminal, and so did Help where the helper app was still being built.
+- What appdyno runs on a device is **Appdyno's helper** in the Mac app. It was "the device agent", in an app where an agent is your AI client's.
+- **Test** in AI Clients says in plain words why a tool did not read the screen, with the refusal itself under **Details**. It showed `DEVICE_CLAIMED: …` as it came.
+- The Mac app in Turkish has one word for one thing: an undecided result is "Karar verilemedi", where it shared "Kararsız" with a flaky file, an app is "kurulu" everywhere, and a shard is "parça". Help's terms no longer have their English in brackets.
 
 ### Fixed
 
@@ -150,6 +156,7 @@
 - A click or a key in the window can no longer stay held down on a device that fell far behind: with 64 inputs waiting, the oldest was left out, a finger's or a key's way up among them.
 - A button with less room than its words cuts them. In the Data pane, Save with a file of a long name ran over the button beside it.
 - With the keyboard in the **Apps** list in light, the chosen app's ID and the dot of one that runs could hardly be seen. All that a chosen row says now stands out from its ground.
+- With the Mac app in Turkish, the reason a stream was given up on is in Turkish in the app's window too. It could stand in English there.
 
 ## 1.7.1 - 2026-12-31
 
