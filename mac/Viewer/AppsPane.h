@@ -10,8 +10,8 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path));
 
 /// The device's apps: listed, launched, quit and removed after a sheet; and a package installed by the op an agent calls,
 /// dropped on the pane or the device, or chosen by Install… or from the builds found on this Mac, its progress and what
-/// came of it said below.
-@interface MVAppsPane : NSView <MVAsks>
+/// came of it said in the band over them. Its head counts them, with Refresh to read them again.
+@interface MVAppsPane : NSView <MVAsks, MVHeaded>
 /// The parent's list, and what was just done to one of them.
 - (void)showApps:(NSDictionary *)message;
 /// For a test, as a person: the app's id typed into Filter, and its row clicked where it stands.

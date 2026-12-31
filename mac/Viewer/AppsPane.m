@@ -4,6 +4,7 @@
 #import "EmptyState.h"
 #import "List.h"
 #import "Open.h"
+#import "PaneFrame.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "Present.h"
@@ -16,6 +17,7 @@ static NSString *const kNoApps = @"square.grid.2x2";
 /// How long an app's click is given to come through: a click posted to this process was handled up to 893 ms later on a
 /// slowed Mac.
 static const double kAppClickSeconds = 3;
+static const double kFreshHigh = 20;
 
 /// What `manage_app install` takes, by the name's extension.
 static NSArray<NSString *> *packages(void) {
@@ -80,7 +82,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   NSArray<dispatch_block_t> *_later;
 }
 
-@synthesize onSend = _onSend;
+@synthesize onSend = _onSend, head = _head, column = _column;
 
 - (void)viewDidMoveToWindow {
   [super viewDidMoveToWindow];
@@ -114,49 +116,46 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _fresh = [NSButton checkboxWithTitle:MVWord(@"Fresh install: remove its data first") target:nil action:nil];
     _fresh.identifier = @"appFresh";
     // the least a pointer is sure to land on, its row as tall
-    [_fresh.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-    _answer = [MVAnswerView new];
+    [_fresh.heightAnchor constraintEqualToConstant:kFreshHigh].active = YES;
     // the room under the filter is the list's while it has rows, and what says why there is none's while it has not
     _room = _none.room;
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *stack = MVPaneFill(self, @[_filter, _apps, _room], 8);
-    // what installs stands off the list, whether it has rows or not
-    for (NSView *over in @[_apps, _room]) [stack setCustomSpacing:12 afterView:over];
-    // the first pass shows the filter and the list; Install with the builds, and Fresh with the answer
-    // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
-    // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
-    NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_choose, _builds])], @[MVPaneOwnWidth(_fresh), _answer]])
-      [later addObject:^{
-        for (NSView *view in part) [stack addArrangedSubview:view];
-      }];
-    _later = later;
+    _head = [[MVPaneHead alloc] initSaying:@"" refresh:@"appsAgain" target:self action:@selector(list:)];
+    // the first pass shows the list and its frame; Install, the builds and Fresh come one a pass into the places kept
+    // for them once the pane is first in a window: all in the first, its pull-down's and checkbox's first layouts
+    // SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
+    NSStackView *adds = [NSStackView new], *acts = [NSStackView new], *fresh = [NSStackView new];
+    // as high from the first as the checkbox makes it, so that the list ends where it will
+    [fresh.heightAnchor constraintEqualToConstant:kFreshHigh].active = YES;
+    _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[_filter] shows:@[_apps, _room, fresh] adds:@[adds] acts:@[acts]];
+    _column.hasNarrows = NO;
+    NSButton *choose = _choose, *box = _fresh;
+    NSPopUpButton *builds = _builds;
+    _later = @[^{ [acts addArrangedSubview:choose]; }, ^{ [adds addArrangedSubview:builds]; }, ^{ [fresh addView:box inGravity:NSStackViewGravityLeading]; }];
     [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
-    // where a drop would land is ringed while one is over it, as the system's own drop targets are
     self.wantsLayer = YES;
-    self.layer.cornerRadius = 8;
     [self filterChanged:nil];
   }
   return self;
 }
 
+- (MVAnswerView *)answer {
+  return _head.band;
+}
+
+/// The apps as the device has them now, which the parent tells.
+- (void)list:(nullable id)sender {
+  MVPaneSend(self, @{@"op": @"app", @"action": @"list"});
+}
+
+/// One of a row's buttons, as small as its row's words.
+static MVSymbolButton *rowAct(NSString *name, NSString *symbol, NSString *label, id target, SEL action) {
+  return [MVSymbolButton buttonNamed:name symbol:symbol size:12 label:label target:target action:action];
+}
+
 - (NSView *)acts {
-  _remove = [MVSymbolButton buttonNamed:@"appRemove" symbol:@"trash" size:12 label:@"Remove…" target:self action:@selector(removeApp:)];
-  MVAppActs *acts = [MVAppActs stackViewWithViews:@[
-    [MVSymbolButton buttonNamed:@"appLaunch"
-                         symbol:@"play.fill"
-                           size:12
-                          label:@"Launch"
-                         target:self
-                         action:@selector(launchApp:)],
-    [MVSymbolButton buttonNamed:@"appQuit"
-                         symbol:@"stop.fill"
-                           size:12
-                          label:@"Quit"
-                         target:self
-                         action:@selector(quitApp:)],
-    _remove,
-  ]];
+  _remove = rowAct(@"appRemove", @"trash", @"Remove…", self, @selector(removeApp:));
+  MVAppActs *acts = [MVAppActs stackViewWithViews:@[rowAct(@"appLaunch", @"play.fill", @"Launch", self, @selector(launchApp:)), rowAct(@"appQuit", @"stop.fill", @"Quit", self, @selector(quitApp:)), _remove]];
   acts.spacing = 0;
   return acts;
 }
@@ -207,8 +206,20 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   _remove.toolTip = _remove.accessibilityLabel = _removeItem.title = MVWord(_virtual ? @"Remove" : @"Remove…");
   // `Launched Settings` stands where an install's outcome does, and never over one under way; one that closed as it
   // started is no success
-  if (message[@"note"] && !_answer.waiting) [_answer show:@{@"ok": @YES, @"text": message[@"note"], @"caution": message[@"caution"] ?: @NO}];
+  if (message[@"note"] && !self.answer.waiting) [self.answer show:@{@"ok": @YES, @"text": message[@"note"], @"caution": message[@"caution"] ?: @NO}];
+  _column.hasNarrows = _appList.count > 0;
+  [self sayCount];
   [self filterChanged:nil];
+}
+
+/// How many the device lists, first and strong, and how many of them are the person's own where the rest are the system's.
+- (void)sayCount {
+  NSUInteger own = [_appList indexesOfObjectsPassingTest:^BOOL(NSDictionary *app, __unused NSUInteger at, __unused BOOL *stop) {
+                     return [app[@"own"] boolValue];
+                   }].count;
+  NSString *all = _appList.count == 1 ? MVWord(@"1 app") : MVFormat(@"%@ apps", @[MVCount(_appList.count)]);
+  if (!_appList.count) [_head say:@""];
+  else [_head say:all then:!own || own == _appList.count ? @"" : MVFormat(@", %@ of them yours", @[MVCount(own)])];
 }
 
 - (void)filterChanged:(id)sender {
@@ -335,15 +346,15 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 }
 
 - (void)install:(NSString *)path {
-  if (_answer.waiting) return;
-  [_answer sending:MVFormat(@"Installing %@", @[path.lastPathComponent])];
+  if (self.answer.waiting) return;
+  [self.answer sending:MVFormat(@"Installing %@", @[path.lastPathComponent])];
   [self enableInstall];
   MVPaneSend(self, @{@"op": @"control", @"name": @"appInstall", @"path": path, @"fresh": @(_fresh.state == NSControlStateValueOn)});
 }
 
 /// One install at a time: a second would race the first for what the pane says.
 - (void)enableInstall {
-  _choose.enabled = _builds.enabled = !_answer.waiting;
+  _choose.enabled = _builds.enabled = !self.answer.waiting;
 }
 
 - (void)show:(NSDictionary *)m {
@@ -352,10 +363,10 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _foundWhy = [m[@"buildsWhy"] isKindOfClass:NSString.class] ? m[@"buildsWhy"] : nil;
     return [self fillBuilds];
   }
-  [_answer show:m];
+  [self.answer show:m];
   [self enableInstall];
   // what was installed is listed with the rest
-  if ([m[@"ok"] boolValue]) MVPaneSend(self, @{@"op": @"app", @"action": @"list"});
+  if ([m[@"ok"] boolValue]) [self list:nil];
 }
 
 /// The builds found, asked again each time the menu opens: what it held last stands until the answer comes. A row's keeps
@@ -406,21 +417,28 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   return titles;
 }
 
-- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-  BOOL takes = MVPackageIn(sender.draggingPasteboard) && !_answer.waiting;
+/// Where a drop would land is ringed while one is over it, as the system's own drop targets are, and only then: a round
+/// corner cuts the foot's rule, which runs past the pane to the Inspector's edges.
+- (void)ring:(BOOL)on {
   self.layer.borderColor = MVColorIn(self, MVAccent()).CGColor;
-  self.layer.borderWidth = takes ? 2 : 0;
+  self.layer.borderWidth = on ? 2 : 0;
+  self.layer.cornerRadius = on ? 8 : 0;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+  BOOL takes = MVPackageIn(sender.draggingPasteboard) && !self.answer.waiting;
+  [self ring:takes];
   return takes ? NSDragOperationCopy : NSDragOperationNone;
 }
 
 - (void)draggingExited:(nullable id<NSDraggingInfo>)sender {
-  self.layer.borderWidth = 0;
+  [self ring:NO];
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
-  self.layer.borderWidth = 0;
+  [self ring:NO];
   NSString *path = MVPackageIn(sender.draggingPasteboard);
-  if (!path || _answer.waiting) return NO;
+  if (!path || self.answer.waiting) return NO;
   [self install:path];
   return YES;
 }

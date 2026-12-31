@@ -1,6 +1,7 @@
 // The one column of the Inspector: in every pane the segments, the line of state, what narrows, what it shows and the foot
 // at one height each, whatever the pane has been told; and the title of a state on one line in all of them.
 #import "SelfTestColumn.h"
+#import "AppsPane.h"
 #import "AuditPane.h"
 #import "DataPane.h"
 #import "DesignPane.h"
@@ -16,7 +17,7 @@
 #import "Words.h"
 
 /// The panes that stand in it, by the index `showPane:` takes.
-static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign, MVPaneDevice};
+static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign, MVPaneDevice, MVPaneApps};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
 /// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
@@ -151,6 +152,13 @@ static void tell(MVInspector *inspector, NSInteger pane) {
                                                 @"on": @YES,
                                                 @"changed": @YES,
                                                 @"was": @"off"}]}];
+  if (pane == MVPaneApps)
+    [inspector.apps showApps:@{@"apps": @[@{@"id": @"dev.app",
+                                            @"name": kLongName,
+                                            @"own": @YES},
+                                          @{@"id": @"com.android.settings", @"name": @"Settings"}],
+                               @"note": kRefused,
+                               @"caution": @YES}];
   if (pane == MVPaneDesign) {
     [inspector.design show:@{@"op": @"answer",
                              @"name": @"design",

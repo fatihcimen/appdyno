@@ -35,5 +35,9 @@ const MVWordRow MVWordTableInspector[] = {
     {"The rest were not tried", "Gerisi denenmedi"},
     {"Not tried: stopped", "Denenmedi: durduruldu"},
     {"and %@ more", "ve %@ tane daha"},
+    // the line of state, how many first
+    {"1 app", "1 uygulama"},
+    {"%@ apps", "%@ uygulama"},
+    {", %@ of them yours", ", %@ tanesi sizin"},
 };
 const size_t MVWordCountInspector = sizeof(MVWordTableInspector) / sizeof(MVWordTableInspector[0]);

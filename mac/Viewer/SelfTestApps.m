@@ -145,7 +145,7 @@ static void checkAppMenuHolds(MVAppsPane *pane, NSArray<NSDictionary *> *apps) {
 /// the band under them the other. One that closed as it started is no success, and an install under way keeps the band.
 static void checkAppsAnswer(MVWindow *window, NSArray *apps) {
   MVAppsPane *pane = window.inspector.apps;
-  MVAnswerView *answer = [pane valueForKey:@"_answer"];
+  MVAnswerView *answer = pane.answer;
   [window.inspector showApps:@{@"apps": apps, @"note": @"Launched Settings"}];
   NSString *done = answer.said;
   BOOL calm = !answer.caution;
@@ -181,7 +181,7 @@ void MVCheckAppsRead(MVWindow *window) {
   [window.nsWindow layoutIfNeeded];
   NSView *fresh = MVFindControl(window.inspector.apps, @"appFresh"), *install = MVFindControl(window.inspector.apps, @"appInstall");
   NSRect box = [fresh convertRect:fresh.bounds toView:window.inspector.apps], under = [install convertRect:install.bounds toView:window.inspector.apps];
-  MVCheck(@"apps: Fresh install stands under Install, at the column's edge, as wide as its words", fabs(NSMinX(box) - NSMinX(under)) < 2 && NSWidth(box) < NSWidth(window.inspector.apps.bounds) - 20, [NSString stringWithFormat:@"%@ under %@", NSStringFromRect(box), NSStringFromRect(under)]);
+  MVCheck(@"apps: Fresh install stands over the foot with Install at its end, at the column's edge, as wide as its words", fabs(NSMinX(box)) < 2 && NSMinY(box) > NSMaxY(under) && fabs(NSMaxX(under) - NSWidth(window.inspector.apps.bounds)) < 1 && NSWidth(box) < NSWidth(window.inspector.apps.bounds) - 20, [NSString stringWithFormat:@"%@ over %@", NSStringFromRect(box), NSStringFromRect(under)]);
   checkAppActs(window.inspector.apps);
   checkAppMenuHolds(window.inspector.apps, apps);
   checkAppsAnswer(window, apps);
