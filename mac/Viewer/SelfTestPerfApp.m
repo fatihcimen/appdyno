@@ -18,7 +18,8 @@ static MVTrend *trendOf(MVPerfPane *pane, NSString *field) {
   return nil;
 }
 
-/// The pane named Performance opened on how the picture beside it moved, with what the app takes under it.
+/// The pane named Performance opened on how the picture beside it moved, then on the numbers its cards say below. It
+/// names the app they are of, by its id until its name is known.
 static void checkHeadline(void) {
   NSWindow *window;
   MVPerfPane *pane = paneIn(&window);
@@ -32,18 +33,12 @@ static void checkHeadline(void) {
   NSDictionary *both = @{@"cpuPercent": @10,
                          @"memoryMb": @33,
                          @"fps": @19};
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  for (NSNumber *turkish in @[@NO, @YES]) {
-    MVTestTurkish(turkish.boolValue);
-    [pane showHistory:@{@"results": @[],
-                        @"app": @"Shop",
-                        @"appId": @"dev.shop"}];
-    // the last is another app just come to the front, whose name is still to come
-    [said addObjectsFromArray:@[says(@"dev.shop", both), says(@"dev.shop", @{@"memoryMb": @33}), says(@"dev.shop", @{@"cpuPercent": @10}), says(@"dev.shop", @{}), says(@"dev.other", both)]];
-  }
-  MVTestTurkish(NO);
-  NSArray *want = @[@"Shop: CPU 10%, 33 MB", @"Shop: 33 MB", @"Shop: CPU 10%", @"Shop", @"CPU 10%, 33 MB", @"Shop: işlemci %10, 33 MB", @"Shop: 33 MB", @"Shop: işlemci %10", @"Shop", @"İşlemci %10, 33 MB"];
-  MVCheck(@"performance: its line of state names the app and says what it takes, in English and Turkish, and no other app by its name", [said isEqual:want], [said componentsJoinedByString:@" | "]);
+  [pane showHistory:@{@"results": @[],
+                      @"app": @"Shop",
+                      @"appId": @"dev.shop"}];
+  // the last is another app just come to the front, whose name is still to come
+  NSArray *said = @[says(@"dev.shop", both), says(@"dev.shop", @{}), says(@"dev.other", both)];
+  MVCheck(@"performance: its line of state names the app its numbers are of, and no other app by its name", [said isEqual:@[@"Shop", @"Shop", @"dev.other"]], [said componentsJoinedByString:@" | "]);
 }
 
 /// The first card was the mirror's rate, over two lines on why the app's own was not there.

@@ -133,20 +133,9 @@ private final class PerfPage: NSView {
     ])
   }
 
-  /// The app by its name and what it takes now, which is what a person came to read.
-  private final func line(of sample: [AnyHashable: Any], app: String?) -> String {
-    let said = { (field: String) -> String? in
-      let card = self.cards.first { $0.field == field }
-      return MVReadingOf(sample, field, nil).map { MVReadingWords($0.doubleValue, card?.unit ?? "") }
-    }
-    // its name is known a moment after the app comes to the front: until then the last one's is not put to it
-    let name = shownId == nil || shownId == app ? shownApp : nil, memory = said("memoryMb")
-    let cpu = said("cpuPercent").map { cpu in
-      name.map { MVFormat("%@: CPU %@", [$0, cpu]) } ?? MVFormat("CPU %@", [cpu])
-    }
-    if let cpu { return [cpu, memory].compactMap(\.self).joined(separator: ", ") }
-    return [name, memory].compactMap(\.self).joined(separator: ": ")
-  }
+  /// The app the cards' numbers are of. Its name is known a moment after it comes to the front: until then it is its
+  /// id, and never the last one's name.
+  private final func named(_ app: String?) -> String? { shownId == nil || shownId == app ? shownApp ?? app : app }
 
   func show(_ message: [AnyHashable: Any]) {
     // a reading sent as a measure began is of before it, and the measure has the device to itself
@@ -161,8 +150,7 @@ private final class PerfPage: NSView {
     // app
     let isNone = front == nil && missing("fps", in: Told(sample)) == "Waiting for the app in front"
     let isOthers = isNone || (front != nil && front == notYours)
-    let now = isOthers ? MVWord("No app of yours is in front") : line(of: sample, app: front)
-    sentence.stringValue = now.isEmpty ? MVWord("Not measured") : now
+    sentence.stringValue = isOthers ? MVWord("No app of yours is in front") : named(front) ?? MVWord("Not measured")
     away.isHidden = !isOthers
     for card in cards {
       card.view.isHidden = isOthers

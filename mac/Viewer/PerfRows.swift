@@ -26,7 +26,7 @@ struct PerfMeasure {
     // named whole where it is met apart from its row, as VoiceOver meets it
     button.setAccessibilityLabel(MVControlTitle(name))
     row = NSView()
-    for part in [perfRowWords(name), button] {
+    for part in [perfRowWords(name, measured(name)), button] {
       part.translatesAutoresizingMaskIntoConstraints = false
       row.addSubview(part)
       part.centerYAnchor.constraint(equalTo: row.centerYAnchor).isActive = true
@@ -40,11 +40,14 @@ struct PerfMeasure {
   }
 }
 
-/// A measure's symbol and its name.
-@MainActor private func perfRowWords(_ name: String) -> NSView {
+/// What a measure measures, as Tests names it: its button beside it says that it is measured.
+private func measured(_ name: String) -> String { MVWord(name == "measureScroll" ? "Scrolling" : "Launch Time") }
+
+/// A measure's symbol and its words.
+@MainActor private func perfRowWords(_ name: String, _ words: String) -> NSView {
   let mark = MVInk(symbol: MVControlSymbol(name), color: MVAccent(), size: markSize)
   mark.widthAnchor.constraint(equalToConstant: markWide).isActive = true
-  let row = NSStackView(views: [mark, MVText(MVControlTitle(name), .body)])
+  let row = NSStackView(views: [mark, MVText(words, .body)])
   row.spacing = 8
   row.translatesAutoresizingMaskIntoConstraints = false
   return row
@@ -61,7 +64,7 @@ struct PerfMeasure {
   button.setAccessibilityLabel(MVControlTitle(name))
   button.isBordered = false
   button.answersPointer = true
-  let row = perfRowWords(name)
+  let row = perfRowWords(name, MVControlTitle(name))
   button.addSubview(row)
   // words on a card alone read as words: what ends them says that they go somewhere
   let arrow = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: arrowSize)

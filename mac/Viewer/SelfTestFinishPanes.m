@@ -140,11 +140,14 @@ static void checkMeasureRows(void) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSZeroRect target:NSNull.null];
   NSWindow *window = windowOf(pane, NSMakeSize(288, 900));
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSString *name in @[@"measureLaunch", @"measureScroll"]) {
+  // the row says what is measured, as Tests does, and its button that it is
+  NSDictionary<NSString *, NSString *> *rows = @{@"measureLaunch": @"Launch Time",
+                                                 @"measureScroll": @"Scrolling"};
+  for (NSString *name in rows) {
     NSButton *button = MVFindControl(pane, name);
     NSRect at = placeIn(button, button.superview);
     BOOL ends = fabs(NSWidth(button.superview.bounds) - NSMaxX(at) - 6) < 1.5 && all(MVInk.class, button.superview).count == 1;
-    if (!ends || ![button.title isEqual:MVWord(@"Measure Now")] || ![button.accessibilityLabel isEqual:MVControlTitle(name)]) [wrong addObject:[NSString stringWithFormat:@"%@: “%@” at %@", name, button.title, NSStringFromRect(at)]];
+    if (!ends || ![[all(NSTextField.class, button.superview) valueForKey:@"stringValue"] containsObject:MVWord(rows[name])] || ![button.title isEqual:MVWord(@"Measure Now")] || ![button.accessibilityLabel isEqual:MVControlTitle(name)]) [wrong addObject:[NSString stringWithFormat:@"%@: “%@” at %@", name, button.title, NSStringFromRect(at)]];
   }
   for (NSString *name in @[@"journey"]) {
     MVBarButton *row = (MVBarButton *)MVFindControl(pane, name);

@@ -278,7 +278,7 @@ static void checkReadingsAfterMeasure(void) {
                        @"value": @"5249 ms"}];
   NSString *between = sentence.stringValue;
   [pane show:@{@"sample": @{@"at": @1, @"app": @"dev.app", @"memoryMb": @104, @"cpuPercent": @2, @"absent": @{@"fps": @"dev.app runs without the frame probe"}}}];
-  MVCheck(@"performance: after a measure, the first readings that come say what the app takes in place of waiting for them, though nothing counts its frames", [between isEqual:@"Waiting for the first readings"] && [sentence.stringValue isEqual:@"CPU 2%, 104 MB"] && [[pane shownFor:@"memoryMb"] isEqual:@"104 MB"], [NSString stringWithFormat:@"%@ then %@, memory %@", between, sentence.stringValue, [pane shownFor:@"memoryMb"]]);
+  MVCheck(@"performance: after a measure, the first readings that come stand under their app in place of waiting for them, though nothing counts its frames", [between isEqual:@"Waiting for the first readings"] && [sentence.stringValue isEqual:@"dev.app"] && [[pane shownFor:@"memoryMb"] isEqual:@"104 MB"], [NSString stringWithFormat:@"%@ then %@, memory %@", between, sentence.stringValue, [pane shownFor:@"memoryMb"]]);
 }
 
 /// A measure under way greyed the pane's measures and said nothing of how far it was: only the capsule said.

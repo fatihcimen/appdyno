@@ -146,8 +146,6 @@ const MVWordRow MVWordTableHelp[] = {
     {"409 on the HTTP server", "HTTP sunucusunda 409"},
     {"Another client holds the server. Wait 10 minutes from its last call, or stop the server.", "Sunucuyu başka bir istemci tutuyor. Son çağrısından sonra 10 dakika bekleyin ya da sunucuyu durdurun."},
     // how the app in front runs, over its readings
-    {"%@: CPU %@", "%1$@: işlemci %2$@"},
-    {"CPU %@", "İşlemci %@"},
     // the Device pane's answers, filled by MVFormat
     {"Setting %@", "%@ ayarlanıyor"},
     {"Restored: %@", "Geri yüklendi: %@"},
