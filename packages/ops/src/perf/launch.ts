@@ -124,7 +124,7 @@ async function launchRun(
       `${mode} launch${until ? ` (until ${until})` : ''}: ${samples.map((x) => `${x.totalMs ?? '?'} ms${until ? '' : ` (${x.state ?? '?'})`}`).join(', ')}`,
       `median: ${med === undefined ? `not measured${samples.some((x) => x.state) ? `: the system timed no start as ${mode.toUpperCase()}; a start reads UNKNOWN where another window came to the front, or the system stopped waiting for it` : ''}` : `${med} ms`}${worst === undefined ? '' : `, longest ${worst} ms`}${med === undefined ? '' : of}`,
       ...(longest === undefined ? [] : [playLine(worstKind, longest)]),
-      ...(med !== undefined && !rated ? [unrated()] : []),
+      ...(med !== undefined && !rated ? [UNRATED] : []),
       ...(fullyDrawnMedianMs !== undefined ? [`fully drawn: ${fullyDrawnMedianMs} ms`] : []),
       ...(m.value.compile
         ? [
@@ -199,9 +199,8 @@ async function nextOf(ctx: ServerContext, key: RunKey) {
 /** What a cold or warm start leaves the app on. */
 const RESTARTED = 'the app was started anew: it shows its first screen';
 
-/** Where no store rates a start, what tells a slow one is the app's own runs before. */
-const unrated = () =>
-  `no limit of a slow start is rated on this platform: judge it against a baseline (${nextStep('measure_performance', { metric: 'launch', baseline: true })}, then ${nextStep('compare_performance', {}, 'appdyno perf compare')})`;
+/** Where no store rates a start, what tells a slow one is the app's own runs before: the answer's end says how. */
+const UNRATED = 'no limit of a slow start is rated on this platform: judge it against a baseline';
 
 export function perfLaunchOp(ctx: ServerContext) {
   const tools = perfTools(ctx);
@@ -300,7 +299,9 @@ export function perfLaunchOp(ctx: ServerContext) {
       if (!baseline) {
         const { lines, data } = await launchRun(ctx, tools, s, key, o);
         const next = await nextOf(ctx, key);
-        return reply([...lines, next].join('\n'), { ...data, next });
+        // under a name of its own it is judged, and the gate's word says what it lacks
+        const said = scenario === undefined ? [...lines, next] : lines;
+        return reply(said.join('\n'), { ...data, next });
       }
       const runs: Awaited<ReturnType<typeof launchRun>>[] = [];
       let busy: string | undefined;

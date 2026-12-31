@@ -115,3 +115,23 @@ describe("a baseline and this Mac's load", () => {
     expect(launches()).toBe(3);
   });
 });
+
+describe('a run kept under a scenario', () => {
+  it('says once that it has no baseline, and how it gets one', async () => {
+    const launch: MeasureSource['launch'] = () =>
+      Promise.resolve({
+        value: { mode: 'cold', samples: [{ totalMs: 500, state: 'COLD' }], medianMs: 500 },
+        raw: 'TotalTime',
+        at: new Date().toISOString(),
+      });
+    const { call } = phone({ launch });
+    const kept = await call('measure_performance', { metric: 'launch', scenario: 'home' });
+    expect(kept.text.match(/no baseline|it has none/g)).toHaveLength(1);
+    expect(kept.text).toContain('kept as home; the gate: INCONCLUSIVE: dev.app home: no baseline');
+    // under no name of its own nothing is judged, and the call that measures a baseline is what is said
+    const alone = await call('measure_performance', { metric: 'launch' });
+    expect(alone.text).toMatch(
+      /\nkept as one run of launch-cold, not as a baseline: it has none; /,
+    );
+  });
+});
