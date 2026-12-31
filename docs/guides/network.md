@@ -45,12 +45,12 @@ A HAR file from a browser or a proxy app works the same way.
 
 Ask your agent:
 
-> Capture the network of com.example.app with bodies, go through checkout, and show me what failed.
+> Capture the network of com.example.app, go through checkout, and show me what failed.
 
 It calls `capture_network`:
 
 ```json
-{ "action": "start", "app": "com.example.app", "bodies": true }
+{ "action": "start", "app": "com.example.app" }
 ```
 
 A capture lists only what comes after it starts. It takes the best way for your app, and the answer says which. To take another, give it as `via`:

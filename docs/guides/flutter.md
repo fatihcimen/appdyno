@@ -45,7 +45,7 @@ It reads the app's Dart VM service, with no Flutter tool running. Build with `fl
 On a debug or profile build, `via: dart` lists the requests of `dart:io` with no proxy and no restart. Ask your agent, or call `capture_network`:
 
 ```json
-{ "action": "start", "via": "dart", "app": "com.example.app", "bodies": true }
+{ "action": "start", "via": "dart", "app": "com.example.app" }
 ```
 
 This way takes no mocks and no throttle. [Network debugging](network.md) has the other ways.

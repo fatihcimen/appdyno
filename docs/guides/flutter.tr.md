@@ -45,7 +45,7 @@ Bunu, hiçbir Flutter aracı çalışmadan, uygulamanın Dart VM servisinden oku
 Bir debug ya da profile build'de `via: dart`, `dart:io` isteklerini proxy'siz ve yeniden başlatmadan listeler. Ajanınızdan isteyin ya da `capture_network` aracını çağırın:
 
 ```json
-{ "action": "start", "via": "dart", "app": "com.example.app", "bodies": true }
+{ "action": "start", "via": "dart", "app": "com.example.app" }
 ```
 
 Bu yol mock ve yavaşlatma almaz. Diğer yollar [Ağ hatalarını ayıklamak](network.tr.md) sayfasında.

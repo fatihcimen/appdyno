@@ -143,7 +143,8 @@ const routeFile = (st: FlowStep, at: StepPlace) => {
 /** One step as the op it runs through. */
 export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unknown>] {
   const a = st.args;
-  const kept = at.bodies ? { bodies: true } : {};
+  // said both ways: a start with nothing said keeps them, and a measured run is not to pay for what no step reads
+  const kept = { bodies: at.bodies === true };
   const target = {
     ...(st.selector && { selector: st.selector }),
     ...(a.x !== undefined && { x: a.x, y: a.y }),

@@ -1,12 +1,5 @@
 import { connect } from 'node:net';
-import {
-  callClient,
-  must,
-  nextStep,
-  noteInAnswer,
-  unreadLog,
-  type NetworkAnswer,
-} from '@appdyno/core';
+import { callClient, must, noteInAnswer, unreadLog, type NetworkAnswer } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
@@ -14,6 +7,8 @@ import { WINDOW } from './context-options.js';
 import { endedLines, flightLine, networkAnswers, type Asked } from './network-answer.js';
 import {
   captures,
+  keepsBodies,
+  probeCapture,
   readCapture,
   setKept,
   startOwn,
@@ -31,10 +26,11 @@ import { ownProxyStarted } from './network-own.js';
 import { proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
+import { toKeepBodies } from './network-kept.js';
 import { countOf, judged, judgeOf } from './network-problems.js';
 import { sendAgain } from './network-send.js';
 import { onceItStands } from './network-stands.js';
-import { startedBy, takenAs } from './network-started.js';
+import { asksOnlyBodies, keepsFromHere, startedBy, takenAs } from './network-started.js';
 import { networkSetting } from './network-set.js';
 import { bestWay, probeInto, waysBest } from './network-ways.js';
 import { checkApp } from './policy.js';
@@ -289,6 +285,11 @@ export function networkOps(ctx: ServerContext, shown: Answers) {
           return onceItStands(s, shown, () => setting(s, left, target, set, asked));
         }
         if (action === 'start') {
+          if (now && asksOnlyBodies(now, { way, proxy, strict, bodies, app })) {
+            await probeCapture(s, undefined, 'a start', true);
+            const done = keepsFromHere(now.via);
+            return reply(done, { done });
+          }
           const over = now && (await endOf(s, now));
           const best =
             way === undefined && proxy === undefined ? await bestWay(ctx, s, target) : undefined;
@@ -348,9 +349,10 @@ export function networkOps(ctx: ServerContext, shown: Answers) {
           // what it sees, paths says
           const into = via === 'probe' ? await probeInto(s, ctx.policy, aim) : aim;
           return onceItStands(s, shown, async () => {
-            await startOwn(s, via, into, bodies === true);
+            const keeps = keepsBodies(via, bodies);
+            await startOwn(s, via, into, keeps);
             if (strict !== undefined) await setKept(s, into, { strict });
-            return told(startedBy(via, String(into), { strict, bodies, why: best?.why }));
+            return told(startedBy(via, String(into), { strict, bodies: keeps, why: best?.why }));
           });
         }
         if (action === 'stop') {
@@ -371,7 +373,7 @@ export function networkOps(ctx: ServerContext, shown: Answers) {
         // a Flutter app's list keeps its headers, its bodies kept or not
         if (has !== undefined && !now.bodies && !(now.via === 'dart' && has.startsWith('header:')))
           throw new ToolError(
-            `has looks in headers and bodies, and this capture keeps none: ${nextStep('capture_network', { action: 'start', bodies: true })}`,
+            `has looks in headers and bodies, and this capture keeps none: ${toKeepBodies(now.via)}`,
             'INVALID_ARGUMENT',
           );
         if (action === 'check')

@@ -32,8 +32,8 @@ describe('what a capture says it did not look in', () => {
   };
 
   it('is the bodies, where it was started with none kept', async () => {
-    expect((await start({})).started).toContain(
-      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then appdyno capture-network start --bodies, to read them or to use has, path, shape and diff\nforeground: dev.app\n',
+    expect((await start({ bodies: false })).started).toContain(
+      'capturing by probe: dev.app was restarted with it\nbodies are not kept, for a read by id, has, path, shape or diff: appdyno capture-network start --bodies keeps them from then on\nforeground: dev.app\n',
     );
   });
 
@@ -145,10 +145,10 @@ describe('what a capture says it did not look in', () => {
   });
 
   it('is that bodies: true keeps them, where the capture has them off', async () => {
-    const { read } = await start({});
+    const { read } = await start({ bodies: false });
     at.probe.entries = [CART];
     expect(await read({ id: 0 })).toMatch(
-      /\nits headers and bodies were not kept: appdyno capture-network start --bodies$/,
+      /\nits headers and bodies were not kept: appdyno capture-network start --bodies keeps them from then on$/,
     );
   });
 });

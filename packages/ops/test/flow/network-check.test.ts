@@ -208,10 +208,10 @@ describe('a check of a request', () => {
     expect(network?.readsOnly?.({ action: 'mock' })).toBe(false);
     const call = callerOf(ctx);
     expect((await refusal(call('capture_network', { action: 'check' }))).code).toBe('NOT_FOUND');
-    await call('capture_network', { action: 'start', via: 'probe' });
+    await call('capture_network', { action: 'start', via: 'probe', bodies: false });
     const e = await refusal(call('capture_network', { action: 'check', has: 'a=1' }));
     expect(e.message).toBe(
-      'has looks in headers and bodies, and this capture keeps none: appdyno capture-network start --bodies',
+      'has looks in headers and bodies, and this capture keeps none: appdyno capture-network start --bodies keeps them from then on',
     );
   });
 

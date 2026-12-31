@@ -37,7 +37,7 @@ capturing by probe, as com.example.app is a debug build: it was restarted with i
 
 Bir telefonda `start`, siz `via: proxy` vermedikçe proxy'yi hiç değiştirmez: ne yapılacağını söyleyerek reddedilir. Sizin bir proxy'nizi kullanan bir emulator'da da öyledir.
 
-`bodies: true` başlıkları ve metin gövdelerini saklar, her birini 4 MB'a kadar. Bir yakalamada uzun istek gövdelerine 20 MB, uzun yanıtlara 40 MB yer vardır; dolunca her biri 64 kB'a kadar saklanır. Yalnızca sizin kullanıcınızın okuyabildiği bir klasörde kalır ve `stop` ile silinirler. O olmadan adresi, durumu, süreyi ve boyutu alırsınız. Bir ajan bir resmin türünü ve boyutunu alır, piksellerini asla.
+`probe` ya da `dart` ile yapılan bir yakalama başlıkları ve metin gövdelerini saklar, her birini 4 MB'a kadar; `bodies: false` hiçbirini saklamaz. Her uygulamayı gören proxy ile bir trace onları `bodies: true` ile saklar; `probe` ya da proxy ile sürmekte olan bir yakalama da bunu alır ve o andan sonra saklar. Bir yakalamada uzun istek gövdelerine 20 MB, uzun yanıtlara 40 MB yer vardır; dolunca her biri 64 kB'a kadar saklanır. Yalnızca sizin kullanıcınızın okuyabildiği bir klasörde kalır ve `stop` ile silinirler. Onlar olmadan adresi, durumu, süreyi ve boyutu alırsınız. Bir ajan bir resmin türünü ve boyutunu alır, piksellerini asla.
 
 ### İstekleri okumak
 
@@ -51,7 +51,7 @@ Başka bir şey verilmeyen `read` bir özettir: önce yanıt almayan ya da 4xx v
 | `after`            | bu id'den sonra başlayanlar. Her yanıt son id'yi verir                |
 | `ids`              | yalnızca bunlar                                                       |
 
-`problem`, Mac uygulamasının **Sorunlar**'da saydığı gibi ters giden her şeydir: 4xx, 5xx, hiç gelmeyen yanıt ya da bir GraphQL yanıtındaki hatalar; bu sonuncuyu yalnızca `bodies` ile başlatılmış bir yakalama bilir. Bir kuralın ya da yavaşlatmanın yaptığı sorun sayılmaz. `failed` daha dardır: hiç yanıt gelmemiştir.
+`problem`, Mac uygulamasının **Sorunlar**'da saydığı gibi ters giden her şeydir: 4xx, 5xx, hiç gelmeyen yanıt ya da bir GraphQL yanıtındaki hatalar; bu sonuncuyu yalnızca gövdeleri saklayan bir yakalama bilir. Bir kuralın ya da yavaşlatmanın yaptığı sorun sayılmaz. `failed` daha dardır: hiç yanıt gelmemiştir.
 
 Bitmemiş bir istek listeden sonra `in flight` olarak durur. Bir GraphQL işleminin adıyla kendi satırı vardır: `POST /graphql · GetCart ×3 200 median 84 ms (ids 4 to 19)`.
 
@@ -64,7 +64,7 @@ Bitmemiş bir istek listeden sonra `in flight` olarak durur. Bir GraphQL işlemi
 | `response: error.code=sold_out` | yalnızca yanıtın gövdesi. `request:` isteğinkidir                                    |
 | `header: X-Trace-Id=abc`        | yalnızca başlıklar                                                                   |
 
-`bodies` ile başlatılmış bir yakalama ister. Her satır sözcüklerin nerede olduğunu söyler: `[in its response headers]`. Birkaç değer verilmiş bir başlık, her birini taşır. Yanıtların gizlediği bir değer başlıkta bulunmaz.
+Gövdeleri saklayan bir yakalama ister. Her satır sözcüklerin nerede olduğunu söyler: `[in its response headers]`. Birkaç değer verilmiş bir başlık, her birini taşır. Yanıtların gizlediği bir değer başlıkta bulunmaz.
 
 ### WebSocket'ler ve olay akışları
 
@@ -245,7 +245,7 @@ Kimlik bilgileri, ajan görmeden uygulamanın gönderdiği gibi gider. Bir WebSo
 
 ### Bir isteği yeniden göndermek
 
-`send`, bir isteği `id`'siyle, yakalamanın sakladığı başlıklar, gövde ve kimlik bilgileriyle cihazdan değil bu Mac'ten yeniden gönderir. `edit` onu, tutulan bir istek gibi değiştirir. `bodies` ile başlatılmış bir yakalama ister. Yeni isteğin kendi satırı olur: `sent again from this Mac, not the device: 12 POST https://api.example.com/v1/cart 201 140 ms 52 B [sent again from this Mac, of request 4]`. Kurallar ve throttle ona dokunmaz.
+`send`, bir isteği `id`'siyle, yakalamanın sakladığı başlıklar, gövde ve kimlik bilgileriyle cihazdan değil bu Mac'ten yeniden gönderir. `edit` onu, tutulan bir istek gibi değiştirir. Gövdeleri saklayan bir yakalama ister. Yeni isteğin kendi satırı olur: `sent again from this Mac, not the device: 12 POST https://api.example.com/v1/cart 201 140 ms 52 B [sent again from this Mac, of request 4]`. Kurallar ve throttle ona dokunmaz.
 
 `id` olmadan `send`, yalnızca `edit`'ten yeni bir istek yapar: `["url=https://api.example.com/v2/cart", "X-Debug: 1"]`. Hostu, uygulamanın bu yakalamada çağırdığı ya da `--allow-urls`'in adlandırdığı bir host olmalıdır. Başkası `POLICY_DENIED` ile reddedilir.
 

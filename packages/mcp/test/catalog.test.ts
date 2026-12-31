@@ -512,7 +512,7 @@ it('has every tool in one group, and lists a group at the size it was measured',
     device: [4, 3_804],
     apps: [4, 5_169],
     evidence: [5, 7_231],
-    network: [1, 3_292],
+    network: [1, 3_291],
     perf: [2, 4_302],
   });
   expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_154]);

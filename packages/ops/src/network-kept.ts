@@ -1,6 +1,24 @@
-import { BODY_CAP, packedAs, LONG_CAP, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import {
+  BODY_CAP,
+  LONG_CAP,
+  nextStep,
+  packedAs,
+  type NetworkDetail,
+  type NetworkEntry,
+} from '@appdyno/core';
 import { hostAt, hostSaid, mayHave } from './network-address.js';
 import { NOT_TRUSTED } from './proxy/tunnel.js';
+
+/**
+ * The call that has a capture keep them, as an answer that has none to show says it: the one that runs takes it and goes
+ * on, but for a Flutter app's and a trace, `via`, which begin with them or have none.
+ */
+export const toKeepBodies = (via?: string) => {
+  const start = nextStep('capture_network', { action: 'start', bodies: true });
+  return via === 'dart' || via === 'trace'
+    ? `stop, then ${start}`
+    : `${start} keeps them from then on`;
+};
 
 /** Whether a request is one to a proxy, to connect to a host. */
 export const connects = (e: NetworkEntry) => /^connect$/i.test(e.method ?? '');

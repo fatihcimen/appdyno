@@ -5,7 +5,6 @@ import {
   type NetworkAnswer,
   type NetworkDetail,
   type NetworkEntry,
-  nextStep,
 } from '@appdyno/core';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
@@ -15,7 +14,7 @@ import { captureDetail } from './network-detail.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import type { HarFile } from './network-har-file.js';
 import { hasAddress } from './network-address.js';
-import { connects, hostOnly, hostsUnread, unreadLine } from './network-kept.js';
+import { connects, hostOnly, hostsUnread, toKeepBodies, unreadLine } from './network-kept.js';
 import { bodyLines, timingLine } from './network-whole.js';
 import { graphqlParts, heardOperations, operations } from './network-graphql.js';
 import { howOf, line, shownEntry, since, UNREAD_BODY } from './network-line.js';
@@ -150,7 +149,7 @@ export function detailLines(
         ? 'it has not ended: its headers and bodies are kept when it does'
         : hostOnly(e)
           ? 'it passed unread: its host is all that is known of it'
-          : `its headers and bodies were not kept${keeping ? '' : `: ${nextStep('capture_network', { action: 'start', bodies: true })}`}`,
+          : `its headers and bodies were not kept${keeping ? '' : `: ${toKeepBodies()}`}`,
       ...said,
     ];
   const headers = (h: Record<string, string>) =>

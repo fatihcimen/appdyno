@@ -73,7 +73,9 @@ describe('a rule made of an answer', () => {
     at.probe.details = {};
     const bare = await call('capture_network', { action: 'mock', from: '2' });
     expect(bare.data.added).toEqual(['"api.test/v1/items" method=POST status=200']);
-    expect(bare.text).toContain('its body was not kept (appdyno capture-network start --bodies)');
+    expect(bare.text).toContain(
+      'its body was not kept, so the rule answers with none: appdyno capture-network start --bodies keeps them from then on',
+    );
     expect((await refusal(call('capture_network', { action: 'read', from: '0' }))).message).toBe(
       'from, unmatched and rule go with mock',
     );

@@ -51,6 +51,73 @@ describe('a start with no way named', () => {
   });
 });
 
+describe('what a start keeps', () => {
+  const at = probeSetup();
+  const { context, refusal } = at.helpers;
+  const caller = () => callerOf(context([], { app: 'dev.app' }));
+
+  it('is each request’s headers and bodies, with nothing said, and none where that is asked', async () => {
+    const call = caller();
+    const said = await call('capture_network', { action: 'start', via: 'probe' });
+    expect(said.text).not.toContain('bodies');
+    expect(captures.read(at.device.serial)?.bodies).toBe(true);
+    await call('capture_network', { action: 'stop' });
+    const none = await call('capture_network', { action: 'start', via: 'probe', bodies: false });
+    expect(none.text).toContain('bodies are not kept');
+    expect(captures.read(at.device.serial)?.bodies).toBeUndefined();
+    expect(at.probe.started.map((s) => s.bodies)).toEqual([true, false]);
+  });
+
+  it('is not what every app says, where the way takes the whole device’s requests', async () => {
+    const call = caller();
+    await call('capture_network', { action: 'start', via: 'proxy' });
+    expect(captures.read(at.device.serial)?.bodies).toBeUndefined();
+    // and is once asked for, with no stop between
+    await call('capture_network', { action: 'start', bodies: true });
+    expect(captures.read(at.device.serial)).toMatchObject({ via: 'proxy', bodies: true });
+  });
+
+  it('goes for a capture a rule started too', async () => {
+    const rules = ['a.test/pay status=500'];
+    await caller()('capture_network', { action: 'mock', rules });
+    expect(captures.read(at.device.serial)).toMatchObject({ via: 'probe', bodies: true });
+  });
+
+  it('begins in the capture that runs where bodies are asked for then, and the app goes on', async () => {
+    const call = caller();
+    await call('capture_network', { action: 'start', via: 'probe', bodies: false });
+    const said = await call('capture_network', { action: 'start', bodies: true });
+    expect(said.text).toBe(
+      'the capture by probe goes on, and keeps headers and bodies from here on: what came before has none',
+    );
+    expect(captures.read(at.device.serial)?.bodies).toBe(true);
+    expect(at.probe.started).toHaveLength(1);
+    // one that keeps them, or a start that names another way, is a second capture
+    for (const more of [{}, { bodies: true }])
+      expect((await refusal(call('capture_network', { action: 'start', ...more }))).code).toBe(
+        'DEVICE_CLAIMED',
+      );
+  });
+
+  it('is said where a request has none, with the call that keeps the next one’s', async () => {
+    const call = caller();
+    await call('capture_network', { action: 'start', via: 'probe', bodies: false });
+    at.probe.entries = [
+      {
+        id: 0,
+        at: '2026-12-31T10:00:00.000Z',
+        method: 'GET',
+        url: 'https://a.test/x',
+        status: 500,
+      },
+    ];
+    const said = await call('capture_network', { action: 'read', id: 0 });
+    expect(said.text).toContain(
+      'its headers and bodies were not kept: appdyno capture-network start --bodies keeps them from then on',
+    );
+  });
+});
+
 describe('the best way for the app', () => {
   const at = probeSetup();
   const { context, refusal } = at.helpers;

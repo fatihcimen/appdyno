@@ -91,12 +91,12 @@ export async function startsIn(device: Device, via: NetworkVia, busy: boolean) {
   return !app && via !== 'proxy' ? { no: NO_APP } : { front, app };
 }
 
-/** What the op is asked for a start: bodies only of a way that keeps them. */
+/** What the op is asked for a start: bodies, or none, only of a way that keeps them. */
 export const startOf = (via: NetworkVia, app: string | undefined, bodies: boolean) => ({
   action: 'start',
   via,
   ...(app && { app }),
-  ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
+  ...((via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
 });
 
 /** A capture that runs no more and left nothing, as the pane is told of it: the list it holds stays, with no bodies. */

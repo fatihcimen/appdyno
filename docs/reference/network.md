@@ -37,7 +37,7 @@ capturing by probe, as com.example.app is a debug build: it was restarted with i
 
 On a phone `start` never changes the proxy unless you give `via: proxy`: it is refused, with what to do. The same goes for an emulator that has a proxy of yours.
 
-`bodies: true` keeps headers and text bodies, each to 4 MB. A capture has 20 MB for long request bodies and 40 MB for long responses; past that, each is kept to 64 kB. They stay in a folder only your user can read, and are deleted at `stop`. Without it you get the address, the status, the time and the size. An agent gets a picture's type and size, never its pixels.
+A capture by `probe` or `dart` keeps headers and text bodies, each to 4 MB; `bodies: false` keeps none. The proxy, which sees every app, and a trace keep them with `bodies: true`; one that runs by `probe` or the proxy takes that too, and keeps them from then on. A capture has 20 MB for long request bodies and 40 MB for long responses; past that, each is kept to 64 kB. They stay in a folder only your user can read, and are deleted at `stop`. Without them you get the address, the status, the time and the size. An agent gets a picture's type and size, never its pixels.
 
 ### Reading requests
 
@@ -51,7 +51,7 @@ A `read` with nothing else is a summary: requests with no answer, a 4xx or a 5xx
 | `after`            | what started after this id. Every answer gives the last id |
 | `ids`              | only these                                                 |
 
-`problem` is all that went wrong, as the Mac app's **Problems** counts it: a 4xx, a 5xx, no answer, or errors in a GraphQL answer, which only a capture started with `bodies` can tell. What a rule or the throttle did is no problem. `failed` is narrower: no answer came.
+`problem` is all that went wrong, as the Mac app's **Problems** counts it: a 4xx, a 5xx, no answer, or errors in a GraphQL answer, which only a capture that keeps bodies can tell. What a rule or the throttle did is no problem. `failed` is narrower: no answer came.
 
 A request that has not ended stands after the list, as `in flight`. A GraphQL operation has its own line, by its name: `POST /graphql · GetCart ×3 200 median 84 ms (ids 4 to 19)`.
 
@@ -64,7 +64,7 @@ A request that has not ended stands after the list, as `in flight`. A GraphQL op
 | `response: error.code=sold_out` | the answer's body alone. `request:` is the request's   |
 | `header: X-Trace-Id=abc`        | the headers alone                                      |
 
-It needs a capture started with `bodies`. Each line says where the words were, as `[in its response headers]`. A header given several values has each of them. A value that answers hide is not found in a header.
+It needs a capture that keeps bodies. Each line says where the words were, as `[in its response headers]`. A header given several values has each of them. A value that answers hide is not found in a header.
 
 ### WebSockets and event streams
 
@@ -245,7 +245,7 @@ Credentials go as the app sent them, without the agent seeing them. A WebSocket,
 
 ### Sending a request again
 
-`send` with a request's `id` sends it again from this Mac, not from the device, with the headers, body and credentials the capture kept. `edit` changes it as it does a held one. It needs a capture started with `bodies`. The new request has its own row: `sent again from this Mac, not the device: 12 POST https://api.example.com/v1/cart 201 140 ms 52 B [sent again from this Mac, of request 4]`. The rules and the throttle do not touch it.
+`send` with a request's `id` sends it again from this Mac, not from the device, with the headers, body and credentials the capture kept. `edit` changes it as it does a held one. It needs a capture that keeps bodies. The new request has its own row: `sent again from this Mac, not the device: 12 POST https://api.example.com/v1/cart 201 140 ms 52 B [sent again from this Mac, of request 4]`. The rules and the throttle do not touch it.
 
 With no `id`, `send` makes a new one from `edit` alone: `["url=https://api.example.com/v2/cart", "X-Debug: 1"]`. Its host has to be one the app has called in this capture, or one `--allow-urls` names. Any other is refused with `POLICY_DENIED`.
 

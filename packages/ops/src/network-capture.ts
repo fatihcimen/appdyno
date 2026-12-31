@@ -129,6 +129,14 @@ export async function readCapture(
   return lackingSince(captures, serial, c, again ? noted(answer, again) : answer, again);
 }
 
+/**
+ * Whether a start keeps headers and bodies: as asked, and with nothing said where the way sees one app alone, as what its
+ * server said is the first thing asked of a request that failed. The proxy takes every app's requests, so it keeps none
+ * unasked; a trace is slowed by them.
+ */
+export const keepsBodies = (via: NetworkVia | 'proxy', asked: boolean | undefined) =>
+  asked ?? (via === 'probe' || via === 'dart');
+
 /** A capture by a way of the device's own; the probe restarts `app` with it. */
 export async function startOwn(
   s: Session,
@@ -203,7 +211,7 @@ export const inServer = (via: NetworkVia, network: NetworkSource | undefined) =>
 
 /**
  * The probe's capture, which its rules and its throttle live in: the one that runs, or one started for `app`, which
- * restarts it. `bodies`: it keeps them, from its start or, where it runs without, from here on.
+ * restarts it. `bodies`: it keeps them, from its start or, where it runs without and they are asked for, from here on.
  */
 export async function probeCapture(
   s: Session,
@@ -235,7 +243,10 @@ export async function probeCapture(
     return { capture: now, started: false };
   }
   if (!app) throw new ToolError(`${what} goes into one app: give app`, 'INVALID_ARGUMENT');
-  return { capture: (await startOwn(s, 'probe', app, bodies === true)).capture, started: true };
+  return {
+    capture: (await startOwn(s, 'probe', app, keepsBodies('probe', bodies))).capture,
+    started: true,
+  };
 }
 
 /** What the capture's probe does from now on, as the capture has it. */

@@ -1,4 +1,3 @@
-import { nextStep } from '@appdyno/core';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -8,7 +7,7 @@ import { mockRule, stepLine } from '@appdyno/flows';
 import { mockLine } from './flow/op-call.js';
 import { defined } from './flow/shared.js';
 import { fits, type Filter } from './network-answer.js';
-import { isCut, keptOf } from './network-kept.js';
+import { isCut, keptOf, toKeepBodies } from './network-kept.js';
 import { HAR_DIR } from './network-save.js';
 import { bodyOperation } from './network-graphql.js';
 import { answersOf, firstOf, inTurnSaid, wordsOf, type Answered } from './network-har-keys.js';
@@ -152,9 +151,7 @@ export function ruleFromRequest(
     lines: [line],
     notes: [
       ...(!d
-        ? [
-            `its body was not kept (${nextStep('capture_network', { action: 'start', bodies: true })}): the rule answers with none`,
-          ]
+        ? [`its body was not kept, so the rule answers with none: ${toKeepBodies()}`]
         : body === undefined && size > 0
           ? ['its body is no text and was not kept: the rule answers with none']
           : []),

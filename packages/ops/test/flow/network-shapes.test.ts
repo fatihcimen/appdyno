@@ -249,7 +249,7 @@ describe("a test run's network baseline", () => {
 
   it('reads no body of a capture that keeps none, as one a flow with no mock step finds running', async () => {
     keep(BASE);
-    await callerOf(context())('capture_network', { action: 'start', via: 'probe' });
+    await callerOf(context())('capture_network', { action: 'start', via: 'probe', bodies: false });
     // the request comes while the flow runs
     at.probe.read = ((first) => () => {
       const entries = first ? [] : [{ ...CART, id: 0 }];

@@ -47,7 +47,7 @@ describe('the requests that are problems', () => {
   const { context, refusal, recorded } = at.helpers;
   const started = async (bodies = true) => {
     const call = callerOf(context());
-    await call('capture_network', { action: 'start', via: 'probe', ...(bodies && { bodies }) });
+    await call('capture_network', { action: 'start', via: 'probe', bodies });
     return call;
   };
   const inWindowsWay = () => {

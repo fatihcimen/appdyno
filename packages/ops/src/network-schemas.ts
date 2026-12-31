@@ -83,7 +83,7 @@ export const NETWORK_WORDS = {
     'read: the list, or one whole by id; check: wait for a request, or for none; mock: by rules; release: a held request; send: one again by id, or new by edit url=, for real, from this Mac',
   via: "start: left out, the best way for the app, which paths marks; probe: restarts a debuggable app; proxy: appdyno's own or proxy host:port; dart: Flutter; trace: iPhone, read at stop; packets, bytes: Android, counts and no requests",
   proxy: "start via proxy: your own, host:port; none: appdyno's own",
-  bodies: 'start, mock: keep them; has, path, shape, diff, from need them',
+  bodies: 'start, mock: probe and dart keep them, false none; proxy, trace: true keeps them',
   har: 'read, check: a HAR file, in place of the capture',
   id: "read, release, send: a request's, as read lists it",
   ids: 'read, save: only these',

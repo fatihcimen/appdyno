@@ -45,12 +45,12 @@ Bir tarayıcının ya da bir proxy uygulamasının HAR dosyası da aynı biçimd
 
 Ajanınızdan isteyin:
 
-> com.example.app uygulamasının ağını gövdeleriyle yakala, ödeme adımlarından geç ve neyin başarısız olduğunu göster.
+> com.example.app uygulamasının ağını yakala, ödeme adımlarından geç ve neyin başarısız olduğunu göster.
 
 `capture_network` aracını çağırır:
 
 ```json
-{ "action": "start", "app": "com.example.app", "bodies": true }
+{ "action": "start", "app": "com.example.app" }
 ```
 
 Bir yakalama yalnızca başladıktan sonra gelenleri listeler. Uygulamanız için en iyi yolu seçer ve yanıt hangisi olduğunu söyler. Başka birini seçmek için onu `via` ile verin:
