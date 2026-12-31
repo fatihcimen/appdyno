@@ -138,7 +138,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"The client says another program is using the device", "İstemci, cihazı başka bir programın kullandığını söylüyor"},
     {"Another program drives that device. Stop it, then try again.", "O cihazı başka bir program yönetiyor. Onu durdurun, sonra yeniden deneyin."},
     {"A first call on iOS fails or times out", "iOS'ta ilk çağrı başarısız oluyor ya da zaman aşımına uğruyor"},
-    {"appdyno's helper app is still being built and the client gave up. Run appdyno ios build in Terminal, then try again.", "appdyno'nun yardımcı uygulaması hâlâ derleniyor ve istemci vazgeçti. Terminal'de appdyno ios build çalıştırın, sonra yeniden deneyin."},
+    {"Appdyno's helper app is still being built, and the client did not wait. The build goes on: try again in a few minutes.", "Appdyno'nun yardımcı uygulaması hâlâ derleniyor, istemci beklemedi. Derleme sürüyor: birkaç dakika sonra yeniden deneyin."},
     {"An app cannot find npx or adb", "Uygulama npx'i veya adb'yi bulamıyor"},
     {"An app opened from the Dock has a short PATH. AI Clients tests this, and says what to change.", "Dock'tan açılan uygulamanın PATH'i kısadır. Yapay Zekâ İstemcileri bunu test eder ve neyi değiştireceğinizi söyler."},
     {"401 on the HTTP server", "HTTP sunucusunda 401"},

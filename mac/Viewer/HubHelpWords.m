@@ -93,7 +93,7 @@ NSArray<NSArray<NSString *> *> *MVHelpFailures(void) {
     @[MVWord(@"no connected device this server may drive"), MVWord(@"adb or Xcode does not see one, or the server was started with a list of allowed devices that leaves it out.")],
     @[MVWord(@"more than one device"), MVWord(@"Ask your client to use the device you mean.")],
     @[MVWord(@"The client says another program is using the device"), MVWord(@"Another program drives that device. Stop it, then try again.")],
-    @[MVWord(@"A first call on iOS fails or times out"), MVWord(@"appdyno's helper app is still being built and the client gave up. Run appdyno ios build in Terminal, then try again.")],
+    @[MVWord(@"A first call on iOS fails or times out"), MVWord(@"Appdyno's helper app is still being built, and the client did not wait. The build goes on: try again in a few minutes.")],
     @[MVWord(@"An app cannot find npx or adb"), MVWord(@"An app opened from the Dock has a short PATH. AI Clients tests this, and says what to change.")],
     @[MVWord(@"401 on the HTTP server"), MVWord(@"No token, or the wrong one.")],
     @[MVWord(@"409 on the HTTP server"), MVWord(@"Another client holds the server. Wait 10 minutes from its last call, or stop the server.")],

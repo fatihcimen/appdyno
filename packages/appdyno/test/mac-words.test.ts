@@ -10,13 +10,14 @@ const ROW = /\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\}/g;
 
 /**
  * What a person reads in the Mac app is never what an agent or a terminal is given (WR6): no tool's id, no command
- * line's flag, no process id, and none of the words the glossary in docs/reference/mirror-details.md retired for a person's:
+ * line's flag, no command to type at one, no process id, and none of the words the glossary in docs/reference/mirror-details.md retired for a person's:
  * probe, runner, Let Go, Held, Put Back, Read Again, Check Again, Measure Around, device agent. Every word a window shows is
  * a row here, as `words.test.ts` holds it, so a row is where one comes back.
  */
 const RULES = {
   snake: /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/,
   flag: /(?:^|[\s(`])--[a-z]/,
+  command: /\bappdyno [a-z-]+(?: [a-z]+){0,2} in Terminal\b|\bappdyno manage-/,
   banned:
     /\b(?:probes?|runners?|let(?:s|ting)? go|put(?:s|ting)? back|read(?:ing)? again|check(?:ing)? again|measur(?:e|ing) around|held|pid|device agents?)\b/i,
 };
@@ -25,11 +26,17 @@ type Rule = keyof typeof RULES;
 
 /**
  * A row a rule finds that is a person's word all the same, by its whole English: held as a frame holds the screen, not
- * as a tool holds a device.
+ * as a tool holds a device. A push server is set up in Terminal alone: these name the command, as the app has no page for
+ * it.
  */
 const ALLOWED: Record<Rule, readonly string[]> = {
   snake: [],
   flag: [],
+  command: [
+    "A simulator takes this only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal.",
+    "An iPhone takes a push only from Apple's servers, once APNs is set up with appdyno push setup apns in Terminal. Until then, open the app's link in Links, or send the push to a simulator.",
+    'This build of the app is not debuggable, so no push can be handed to it here. Install a debug build, or set FCM up with appdyno push setup fcm in Terminal.',
+  ],
   banned: ['Frames that held the screen for 700 ms or longer.'],
 };
 
@@ -164,6 +171,9 @@ describe("the Mac app's words", () => {
     expect(RULES.banned.test('Putting back what changed, 3 of 3')).toBe(true);
     expect(RULES.banned.test('Holds the device')).toBe(false);
     expect(RULES.flag.test('Run it, or use --share.')).toBe(true);
+    expect(RULES.command.test('Run appdyno ios build in Terminal, then try again.')).toBe(true);
+    expect(RULES.command.test('Start it with appdyno manage-simulator boot.')).toBe(true);
+    expect(RULES.command.test('Appdyno keeps running after Terminal closes')).toBe(false);
     expect(RULES.snake.test('Boot it with the manage_simulator tool.')).toBe(true);
   });
 
