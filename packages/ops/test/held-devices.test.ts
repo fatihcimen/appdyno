@@ -459,6 +459,21 @@ describe("a tool's device at its first use", () => {
     ]);
   });
 
+  it('starts no app a command line chose on another device', async () => {
+    const remember = join(mkdtempSync(join(tmpdir(), 'appdyno-cli-')), 'cli.json');
+    writeFileSync(remember, JSON.stringify({ serial: 'A', app: 'dev.shop' }));
+    for (const [device, started] of [
+      ['A', ['dev.shop']],
+      ['B', []],
+    ] as const) {
+      const made = devicesOf(['A', 'B'], {}, { device, storage: { remember } });
+      const alongside: string[] = [];
+      made.device(device).launchAlongside = (app) => void alongside.push(app);
+      await made.call('launch_app');
+      expect(alongside, device).toEqual(started);
+    }
+  });
+
   it('is refused as use_device is: by another holder, off the allow list, and as it is on a --locked server', async () => {
     const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
     const pid = must(child.pid, "the child's pid");

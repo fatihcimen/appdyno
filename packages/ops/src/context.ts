@@ -175,7 +175,8 @@ export class ServerContext {
    */
   async sessionToLaunch(app: string | undefined, how: Partial<Record<FreshStart, unknown>> = {}) {
     if (app !== undefined && !APP_ID.test(app)) return this.session();
-    const wanted = app ?? this.options.app ?? this.saved?.app;
+    const saved = this.saved?.serial === this.selected ? this.saved?.app : undefined;
+    const wanted = app ?? this.options.app ?? saved;
     const itself = FRESH_STARTS.some((k) => how[k] !== undefined && how[k] !== false);
     return this.session(
       undefined,
