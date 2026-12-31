@@ -30,6 +30,7 @@ function room(
   const parent = {
     pairing: false,
     sessions,
+    done: new Map<string, Promise<unknown>>(),
     onStatus: undefined as
       ((serial: string, status: { state: string; need?: string }) => void) | undefined,
     rest: vi.fn((_serial: string) => undefined),
@@ -72,7 +73,17 @@ function room(
   const rested = () => parent.rest.mock.calls.map(([serial]) => serial);
   const asked = (serial: string) => parent.onAsk?.(serial);
   const noted = (heard: (e: Error) => void) => (note = heard);
-  return { select, closed, opened, open, pair, shown, said, rested, asked, noted, sessions };
+  /** A mirror that came to its end by itself: it said so, and its session is gone. */
+  const gaveUp = (serial: string, need?: string) => {
+    said(serial, 'stopped', need);
+    sessions.delete(serial);
+  };
+  const listed = (...ready: string[]) => r.listed(ready);
+  const looked = (serial: string) => r.looked(serial);
+  return {
+    ...{ select, closed, opened, open, pair, shown, said, rested, asked, noted, sessions },
+    ...{ gaveUp, listed, looked },
+  };
 }
 
 describe("the hub's room", () => {
@@ -406,5 +417,43 @@ describe("the hub's room, keeping ready the devices it left", () => {
     expect(t.closed()).toEqual([]);
     await t.select('A');
     expect(t.opened()).toEqual(['A']);
+  });
+
+  it('opens anew the device that stands here after its mirror gave up, as it is listed again or looked at again', async () => {
+    const t = room(undefined, undefined, KEEPS);
+    await t.select('A');
+    t.listed('A');
+    t.gaveUp('A');
+    // its cable is pulled, and put back
+    t.listed();
+    t.listed('A');
+    await vi.waitFor(() => expect(t.opened()).toEqual(['A', 'A']));
+    t.gaveUp('A');
+    t.looked('A');
+    await vi.waitFor(() => expect(t.opened()).toEqual(['A', 'A', 'A']));
+    // it stands and streams: a look at it opens nothing
+    t.looked('A');
+    t.listed();
+    t.listed('A');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(t.opened()).toHaveLength(3);
+  });
+
+  it('opens nothing anew of a device left since, one Try Again opened first, or one that waiting cannot help', async () => {
+    const t = room(undefined, undefined, KEEPS);
+    await t.select('A');
+    t.gaveUp('A');
+    await t.select('B');
+    t.looked('A');
+    t.gaveUp('B');
+    // a person's Try Again was quicker
+    t.sessions.add('B');
+    t.looked('B');
+    await new Promise((r) => setTimeout(r, 5));
+    t.sessions.delete('B');
+    t.gaveUp('B', 'no-hardware-decoder');
+    t.looked('B');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(t.opened()).toEqual(['A', 'B']);
   });
 });

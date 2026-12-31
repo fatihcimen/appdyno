@@ -12,6 +12,7 @@ import {
 import type { HubDevice } from './hub-list.js';
 import type { Parent } from './parent.js';
 import { pathOn } from './path-state.js';
+import { RoomReturns } from './room-returns.js';
 import { FOCUS_SIGNAL, liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/ops';
 
 const CLOSE_MS = 30_000;
@@ -47,6 +48,8 @@ export const KEPT: Record<HubDevice['kind'], Kept> = {
 const STAYS_KEPT = new Set<MirrorStatus['state']>(['live', 'connecting', 'reconnecting', 'paused']);
 /** What waits here is no screen gone off and no cable pulled: shut down, it starts anew, and is kept for nothing. */
 const SHUT_DOWN = new Set<Need>(['emulator-off', 'simulator-off']);
+/** What ended a mirror and is this Mac's: the same device opened anew would end the same way. */
+const FOR_GOOD = new Set<Need | undefined>(['no-compiler', 'no-hardware-decoder', 'no-display']);
 
 /**
  * A window of its own for a device: a process of its own, which outlives the hub. `row`: its place in a row of windows,
@@ -109,6 +112,8 @@ export class HubRoom {
     private readonly keeps: Record<HubDevice['kind'], Kept> = KEPT,
   ) {
     parent.onStatus = (serial, status) => {
+      if (status.state === 'live') this.returns.live(serial);
+      if (status.state === 'stopped' && !FOR_GOOD.has(status.need)) this.returns.gaveUp(serial);
       if (STAYS_KEPT.has(status.state)) return;
       if (status.state === 'waiting' && !SHUT_DOWN.has(status.need)) this.rest(serial, 'it waits');
       else void this.letGo(serial, `it went ${status.state}`);
@@ -119,6 +124,38 @@ export class HubRoom {
       if (this.showing.some((s) => pathOn(s)))
         void this.letGo(serial, 'it was wanted while a goal stands');
     };
+  }
+
+  /** Its device is opened anew after its mirror gave up; a pair, which begins and ends as one, is not. */
+  private readonly returns = new RoomReturns(
+    (serial) => !this.paired && this.showing.includes(serial),
+    (serial) => void this.openAnew(serial),
+  );
+
+  /** The devices that are ready, as the sidebar's list is made. */
+  listed(ready: string[]) {
+    this.returns.listed(ready);
+  }
+
+  /** A person looks at a device's window again, or the Mac woke. */
+  looked(serial: string) {
+    this.returns.looked(serial);
+  }
+
+  /** The hub closes: nothing comes back. */
+  closed() {
+    this.returns.end();
+  }
+
+  /** As a stopped window's Try Again opens it, where no one did meanwhile; what fails is tried again later. */
+  private async openAnew(serial: string) {
+    await this.parent.done.get(serial);
+    if (!this.showing.includes(serial) || this.parent.sessions.has(serial)) return;
+    if (this.opening.has(serial)) return;
+    const open = this.parent.open(serial).catch(() => this.returns.gaveUp(serial));
+    this.opening.set(serial, open);
+    await open;
+    if (this.opening.get(serial) === open) this.opening.delete(serial);
   }
 
   private costOf(serial: string) {

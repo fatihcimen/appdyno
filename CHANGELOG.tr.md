@@ -11,6 +11,7 @@
 - Telefon Bağla, başka bir kabloda hazır bir iPhone varken de USB hata ayıklaması kapalı olan Android telefona yol gösteriyor. Yalnızca iPhone'u gösteriyor, listede olmayan telefondan hiç söz etmiyordu.
 - Bir Android telefonun ekranı, penceresine bakıldığı sürece açık kalıyor. Bakmak dokunmak sayılmadığı için ekran telefonun kendi süresiyle, çoğunda bir dakikada kapanıyor, görüntü de pencereye tıklanana kadar duruyordu. Pencere örtülünce ya da küçültülünce telefon kendi süresine uyuyor, pencere yeniden görününce ekran da açılıyor.
 - Mac uygulamasında başkasına geçerken bıraktığınız cihaz, bıraktığınız sürece bağlı kalıyor. Bir telefon 2, bir emulator 10, bir simulator 30 dakika sonra ya da telefonun ekranı kapanır kapanmaz bırakılıyor, penceresinin başlattığı ağ yakalaması da onunla bitiyordu. Artık yalnızca görüntü duruyor; cihazı yeniden seçmek ekranını açıyor ve görüntüyü geri getiriyor.
+- Mac uygulamasında duran bir cihaz, görüntüsü tamamen durduktan sonra kendiliğinden geri geliyor. Yarım dakika kadar süren 10 denemeden sonra, telefon çoktan geri gelmiş olsa bile **Yeniden Dene**'yi bekliyordu. Artık cihaz yeniden listelenince, siz pencereye dönünce ya da Mac uyanınca, bunlar olmazsa birkaç dakikada bir yeniden açılıyor.
 - Mac uygulamasında seçilen telefon, ekranı daha açılırken hemen **Bağlanıyor** diyor; iPhone'un görüntüsü de adı yeniden sorulmadığı için bir saniyeden fazla erken geliyor.
 
 ## 1.7.1 - 2026-12-31

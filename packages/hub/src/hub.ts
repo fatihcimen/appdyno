@@ -184,6 +184,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   const list = new HubList(ctx, {
     showing: () => room.first,
     windowUp: (serial) => room.windowUp(serial),
+    listed: (ready) => room.listed(ready),
     tell: (m) => link.send(m),
   });
   const paths = hubPaths(
@@ -269,11 +270,13 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     }
     if (typeof m.stage === 'string') {
       stageHeard(m, m.stage, stages, quitting);
+      if (m.op === 'sight' && m.on) room.looked(m.stage);
       return;
     }
     if (m.op === 'closed') leaving = true;
     // the Mac sleeps and wakes for every device at once, and the window says it once: each stream ends and comes back
     if (m.op === 'sleep' || m.op === 'wake') for (const stage of stages.values()) stage.message(m);
+    if (m.op === 'wake') for (const serial of stages.keys()) room.looked(serial);
     if (m.op !== 'hub') return;
     Promise.resolve()
       // one table of every action, each of its own: a call by one name takes what that name gives
@@ -325,6 +328,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   await list.refresh().catch((e: unknown) => o.log(e instanceof Error ? e.message : String(e)));
   await closed;
   clearInterval(timer);
+  room.closed();
   await Promise.all([o.services?.end(), parent.stopAll('the hub closed')]);
   await Promise.all(parent.done.values());
   process.off('SIGINT', onStop);

@@ -11,6 +11,7 @@
 - Connect a Phone guides the Android phone on the cable whose USB debugging is off where an iPhone that is ready is on another cable. It showed the iPhone alone, and said nothing of the phone that was missing from the list.
 - An Android phone's screen stays on while a person looks at its window. It went dark by the phone's own timeout, after a minute on many, since looking is no touch, and the picture stopped until the window was clicked. With the window covered or minimized the phone keeps its timeout, and its screen comes back on with the window.
 - A device left for another in the Mac app stays connected for as long as it is left. A phone was let go after 2 minutes, an emulator after 10 and a simulator after 30, or as soon as the phone's screen went off, and a network capture its window had started ended with it. Now only the picture stops, and choosing the device again lights its screen and brings the picture back.
+- A device that stands in the Mac app comes back by itself after its picture stopped for good. After 10 tries, about half a minute, it waited for **Try Again**, however long ago the phone was back. Now it is opened anew as the device is listed again, as you come back to the window or the Mac wakes, and else every few minutes.
 - A phone chosen in the Mac app says **Connecting** at once, while its screen is still being lit, and an iPhone shows its picture over a second sooner, as it is not asked its name again.
 
 ## 1.7.1 - 2026-12-31

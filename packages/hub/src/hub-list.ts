@@ -263,6 +263,8 @@ export class HubList {
       showing(): string | undefined;
       /** A device has a window of its own, which is on its way no more. */
       windowUp(serial: string): void;
+      /** Each time a list is made: the devices that are ready, whether that changed or not. */
+      listed?(ready: string[]): void;
       tell(message: ViewerOrder): void;
     },
   ) {}
@@ -388,6 +390,9 @@ export class HubList {
     for (const d of devices) this.names.set(d.serial ?? d.id, d.name);
     for (const d of devices) this.kinds.set(d.serial ?? d.id, d.kind);
     for (const d of devices) if (d.mirrored) this.hooks.windowUp(d.serial ?? d.id);
+    this.hooks.listed?.(
+      devices.flatMap((d) => (d.serial && d.state === 'running' && !d.need ? [d.serial] : [])),
+    );
     this.started.client ||= clientCalls().length > 0;
     this.started.tried ||= promptTried();
     const started = { ...this.started };

@@ -37,16 +37,16 @@ Uygulama Mac'inizin diline göre Türkçe ya da İngilizce konuşur. Yalnızca b
 
 Pencere neyi beklediğini söyler ve engel kalkınca kendiliğinden sürer.
 
-| gördüğünüz                          | yapacağınız                                                                                    |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| bir ay: ekran kapalı                | açmak için cihaza ya da **Yeniden Dene**'ye tıklayın                                           |
-| bir kilit                           | cihazın kilidini açın. iPhone'un kilit ekranı buradan kaydırarak açılmaz: Ana Ekran'a basın    |
-| "Bağlantısı kesildi"                | kabloyu yeniden takın. Yalnızca şarj eden bir kabloda telefon hiç görünmez, başkasını deneyin  |
-| simulator ya da emulator kapatılmış | başlatın. Çalışınca pencere sürer                                                              |
-| "Yeniden bağlanıyor"                | bekleyin: appdyno cihazdaki yardımcısını yeniden başlatıyor                                    |
-| 8 s'den uzun süren **Bağlanıyor**   | **Yeniden Dene** yeni bir yayın ister                                                          |
-| nedenini söyleyip durdu             | dediğini yapın, sonra **Yeniden Dene**. Cihazı başka bir aracın tutması bu nedenlerden biridir |
-| Android'de siyah görüntü            | uygulama o pencereyi güvenli saymış, hiçbir araç okuyamaz. Durum çubuğu yine de çizilir        |
+| gördüğünüz                          | yapacağınız                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bir ay: ekran kapalı                | açmak için cihaza ya da **Yeniden Dene**'ye tıklayın                                                                                                 |
+| bir kilit                           | cihazın kilidini açın. iPhone'un kilit ekranı buradan kaydırarak açılmaz: Ana Ekran'a basın                                                          |
+| "Bağlantısı kesildi"                | kabloyu yeniden takın. Yalnızca şarj eden bir kabloda telefon hiç görünmez, başkasını deneyin                                                        |
+| simulator ya da emulator kapatılmış | başlatın. Çalışınca pencere sürer                                                                                                                    |
+| "Yeniden bağlanıyor"                | bekleyin: appdyno cihazdaki yardımcısını yeniden başlatıyor                                                                                          |
+| 8 s'den uzun süren **Bağlanıyor**   | **Yeniden Dene** yeni bir yayın ister                                                                                                                |
+| nedenini söyleyip durdu             | dediğini yapın, sonra **Yeniden Dene**. Cihazı başka bir aracın tutması bu nedenlerden biridir. Uygulamanın penceresi kendiliğinden de yeniden dener |
+| Android'de siyah görüntü            | uygulama o pencereyi güvenli saymış, hiçbir araç okuyamaz. Durum çubuğu yine de çizilir                                                              |
 
 `appdyno mirror status` ve bir ajanın `show_mirror status` çağrısı aynısını tek sözcükle söyler: `connecting`, `live`, `waiting`, `reconnecting` ya da `stopped`; yanında neyin eksik olduğu ve çaresi durur.
 
