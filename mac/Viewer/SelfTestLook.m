@@ -26,7 +26,8 @@ void MVCheckLook(void) {
   [window setPicture:CGSizeMake(1206, 2622)];
   window.nsWindow.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
   [window.nsWindow setContentSize:NSMakeSize(1000, 800)];
-  [window setDriving:YES tool:@"tap" client:@"Acme Test Agent"];
+  [window showAgent:@{@"driving": @YES,
+                      @"client": @"Acme Test Agent"}];
   [window showPane:MVPaneLogs];
   MVPump(0.3);
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];

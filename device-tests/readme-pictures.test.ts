@@ -41,8 +41,8 @@ const SHOP = 'dev.appdyno.shop';
 const LOAD = 8;
 /** The load the hub's minute of scrolling begins under: a calm Mac, whose own work is not in the pane's readings. */
 const CALM = 2;
-/** What the hub's capsule says of a client that gives no name. */
-const DRIVING: Record<string, string> = { en: 'AI client driving', tr: 'Yapay zekâ yönetiyor' };
+/** What the strip under a device calls a client that gives no name. */
+const DRIVING: Record<string, string> = { en: 'An AI client', tr: 'Bir yapay zekâ istemcisi' };
 const PUSH = { title: 'Order 42 shipped', body: 'Arriving today', data: 'order=42' };
 const LIVE_MS = 180_000;
 /** A server's first call may first build its runner. */
@@ -214,17 +214,18 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
           // the pane's lines fill as it reads the moving picture, a minute of it
           await quiet(70_000);
           let words: string[] = [];
-          for (let i = 0; i < 5 && !words.includes(DRIVING[language] ?? ''); i++) {
-            // the capsule says so for 2 s after each call comes back, and a swipe on the list takes longer
+          // who, over what it did last, in one part of the picture's words
+          const named = () => words.some((w) => w.startsWith(`${DRIVING[language] ?? ''}\n`));
+          for (let i = 0; i < 5 && !named(); i++) {
             const from = v.sent.length;
             await until('a call come back', () =>
               v.sent.slice(from).some((m) => m.op === 'agent' && m.driving === true),
             );
-            // past the capsule's crossfade from Live, 0.15 s
+            // past the strip's crossfade as it comes, 0.25 s
             await quiet(400);
             words = await picture(v, `hub-${language}`);
           }
-          expect(words).toContain(DRIVING[language]);
+          expect(named()).toBe(true);
         } finally {
           scrolling.abort();
           await scroll;

@@ -20,7 +20,7 @@ appdyno mirror close
 
 ## The window
 
-One capsule in the toolbar says how the device is: "Live · Mirror 60 fps · USB", what it waits for, a measure under way, or that an AI client is driving. A click on it shows the stream's numbers.
+One capsule in the toolbar says how the device is: "Live · Mirror 60 fps · USB", what it waits for, or a measure under way. A click on it shows the stream's numbers.
 
 That rate is how fast the picture reaches your Mac. What your app drew is **App frame rate** in the Performance pane, and the two differ: a still app is drawn once.
 

@@ -2,7 +2,7 @@
 // as wide whatever it says, so that no button moves under the pointer as the agent's calls go by.
 import AppKit
 
-private let high = 44.0, foot = 10.0, widest = 440.0, leastWords = 104.0
+private let high = 48.0, foot = 10.0, widest = 440.0, leastWords = 104.0
 /// How long it stands past an agent's last call: gone between two of its turns, the device changed its size each time.
 private let stays = 600.0
 /// As many characters as the parent keeps of a word for the agent.
@@ -14,7 +14,7 @@ private final class AgentWords: MVBarButton, MVFitsWords {
   private(set) var who = "", what = ""
   /// Which of the two are the window's own words, and not an agent's name or its call: those are never cut.
   private var own = (who: false, what: false)
-  private let fonts = (who: NSFont.systemFont(ofSize: 13, weight: .medium), what: NSFont.systemFont(ofSize: 11))
+  private let fonts = (who: NSFont.systemFont(ofSize: 13, weight: .semibold), what: NSFont.systemFont(ofSize: 12))
 
   func say(_ who: String, _ what: String, own: (who: Bool, what: Bool)) {
     if (who, what) == (self.who, self.what) { return }
@@ -73,13 +73,14 @@ private struct Left {
 
   private final var isTaken = false, isHere = false
   private final var client = ""
+  /// Where its app is on this Mac, for its icon.
+  private final var app: String?
   private final var names: [String: String] = [:]
   @nonobjc private final var last: ActivityCall?
   @nonobjc private final var left: Left?
   /// Runs while the agent is away and not yet forgotten.
   private final var going: Timer?
-  private final let mark = MVInk(symbol: MVToneSymbol(.agent), color: MVToneColor(.agent), size: 16)
-  @nonobjc private final let words = AgentWords()
+  @nonobjc private final let card = AgentCard(), tile = AgentTile(), words = AgentWords()
   private lazy final var drop = MVSymbolButton(
     named: "agentNoteDrop", symbol: "xmark.circle.fill", size: 14, label: "Delete Note", target: self,
     action: #selector(dropNote))
@@ -111,12 +112,16 @@ private struct Left {
     take.toolTip = MVWord("What the agent does here waits until you hand the device back")
     back.toolTip = MVWord("The agent reads the screen again, then goes on")
     drop.paint("xmark.circle.fill", color: MVQuietColor())
-    let row = NSStackView(views: [mark, words, drop, say, take, back])
+    // as far from the ends as from above and below
+    let inset = (high - AgentTile.side) / 2
+    let row = NSStackView(views: [tile, words, drop, say, take, back])
     row.spacing = 8
-    row.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 0, right: 8)
+    row.setCustomSpacing(inset, after: tile)
+    row.edgeInsets = NSEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
     // where the stage is narrower than all of it, the menu still has this one
     row.setVisibilityPriority(.detachOnlyIfNecessary, for: say)
-    MVPinEdges(MVGlass(row, high / 2, true), self)
+    MVPinEdges(row, card)
+    MVPinEdges(card, self)
     show()
   }
 
@@ -125,8 +130,8 @@ private struct Left {
 
   // MARK: - What the parent tells
 
-  func setHere(_ here: Bool, client: String?) {
-    if here { self.client = client ?? "" }
+  func setHere(_ here: Bool, client: String?, app: String?) {
+    if here { (self.client, self.app) = (client ?? "", app) }
     if here == isHere, !here { return }
     isHere = here
     going?.invalidate()
@@ -147,7 +152,7 @@ private struct Left {
     going?.invalidate()
     going = nil
     if isHere { return }
-    (client, last) = ("", nil)
+    (client, app, last) = ("", nil, nil)
     show()
   }
 
@@ -186,8 +191,8 @@ private struct Left {
     let named = client.isEmpty ? MVWord("An AI client") : client
     let (what, isOwn) = saying()
     words.say(isTaken ? MVWord("You have the device") : named, what, own: (isTaken || client.isEmpty, isOwn))
-    let tone = isTaken ? MVTone.yours : .agent
-    mark.paint(MVToneSymbol(tone), color: isTaken || isHere ? MVToneColor(tone) : MVQuietColor())
+    tile.who = isTaken ? .person : .agent(name: named, app: app, isHere: isHere)
+    card.ring = isTaken ? MVAccent() : isHere ? MVAgent() : nil
     drop.isHidden = left?.isRead != false
     (take.isHidden, back.isHidden) = (isTaken, !isTaken)
     let stands = isHere || isTaken || left != nil || going != nil

@@ -20,7 +20,7 @@ appdyno mirror close
 
 ## Pencere
 
-Araç çubuğundaki kapsül cihazın durumunu söyler: "Canlı · Yansıtma 60 fps · USB", neyi beklediği, süren bir ölçüm ya da bir yapay zekâ istemcisinin kullandığı. Üzerine tıklamak yayının sayılarını gösterir.
+Araç çubuğundaki kapsül cihazın durumunu söyler: "Canlı · Yansıtma 60 fps · USB", neyi beklediği ya da süren bir ölçüm. Üzerine tıklamak yayının sayılarını gösterir.
 
 Oradaki hız, görüntünün Mac'inize ulaşma hızıdır. Uygulamanızın çizdiği ise Performans panelindeki **Uygulamanın kare hızı**dır ve ikisi aynı olmaz: duran bir uygulama bir kez çizilir.
 

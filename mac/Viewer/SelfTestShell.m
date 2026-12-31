@@ -104,12 +104,12 @@ static void checkLine(void) {
   line.rate = 60;
   line.link = @"USB";
   MVCheck(@"capsule: live says its rate and how it is joined", [line.stringValue isEqual:@"Live · Mirror 60 fps · USB"], line.stringValue);
-  line.tool = @"tap";
-  MVCheck(@"capsule: an agent with no name is still said, in purple", [line.stringValue isEqual:@"AI client driving"] && line.tone == MVToneAgent, line.stringValue);
-  line.client = @"Some Client";
-  MVCheck(@"capsule: an agent that says its name is named", [line.stringValue isEqual:@"Some Client driving"], line.stringValue);
+  // who drives and who has the device is the strip's to say, at the device's foot, and the ring's
+  line.driven = YES;
+  line.taken = YES;
+  MVCheck(@"capsule: an agent on the device, or a person who took it over, changes no word of it", [line.stringValue isEqual:@"Live · Mirror 60 fps · USB"] && line.tone == MVToneLive, line.stringValue);
   line.measuring = @"Measuring launch 3 of 6";
-  MVCheck(@"capsule: a measure comes before who drives", [line.stringValue containsString:@"3 of 6"] && line.tone == MVToneBusy, line.stringValue);
+  MVCheck(@"capsule: a measure comes before how the device is", [line.stringValue containsString:@"3 of 6"] && line.tone == MVToneBusy, line.stringValue);
   line.measuring = nil;
   line.live = NO;
   line.stuck = YES;

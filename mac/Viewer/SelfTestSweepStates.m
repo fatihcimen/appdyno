@@ -54,10 +54,11 @@ static void sweepOverLive(MVWindow *window) {
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: a person asked for");
   [window askPerson:@{}];
-  [window setDriving:YES tool:@"tap" client:@"Acme Test Agent"];
+  [window showAgent:@{@"driving": @YES,
+                      @"client": @"Acme Test Agent"}];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: an agent driving");
-  [window setDriving:NO tool:@"tap" client:nil];
+  [window showAgent:@{@"driving": @NO}];
   [window setRecording:YES];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: recording");
@@ -108,10 +109,11 @@ static void sweepBeside(NSAppearanceName appearance, NSSize size) {
   [window setStatus:@{@"state": @"live"}];
   [window showPane:MVPaneLogs];
   [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 700), size.height)];
-  [window setDriving:YES tool:@"tap" client:@"Acme Test Agent"];
+  [window showAgent:@{@"driving": @YES,
+                      @"client": @"Acme Test Agent"}];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: an agent driving, beside the Inspector");
-  [window setDriving:NO tool:@"tap" client:nil];
+  [window showAgent:@{@"driving": @NO}];
   [window showFlow:@{@"on": @YES}];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: a flow recorded, beside the Inspector");

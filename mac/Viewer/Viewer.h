@@ -241,7 +241,7 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 
 /// The agents on a window's device: who is, what each did, and a person who takes the device over.
 @interface MVWindow (Agent)
-- (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client;
+- (void)showAgent:(NSDictionary *)message;
 - (void)addActivity:(NSDictionary *)call;
 - (void)showApps:(NSDictionary *)message;
 - (void)showTaken:(NSDictionary *)message;

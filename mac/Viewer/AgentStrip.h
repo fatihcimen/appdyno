@@ -15,8 +15,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) void (^onMove)(void);
 /// Its words were clicked: what the agent did, one call after another.
 @property(nonatomic, copy, nullable) void (^onOpen)(void);
-/// An agent is on the device, by the name its client gave it, or is no longer.
-- (void)setHere:(BOOL)here client:(nullable NSString *)client;
+/// An agent is on the device, by the name its client gave it and with that client's app where it is on this Mac, or is
+/// no longer.
+- (void)setHere:(BOOL)here client:(nullable NSString *)client app:(nullable NSString *)app;
 /// The parent's `activity`, `apps`, `taken` and `notes`.
 - (void)showCalls:(NSDictionary *)message;
 - (void)showApps:(NSDictionary *)message;

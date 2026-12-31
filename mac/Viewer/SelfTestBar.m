@@ -285,8 +285,9 @@ static void checkNarrowBar(void) {
         BOOL stands = onBar(part, window.nsWindow) && (part != title || NSWidth(part.frame) >= MIN(96, part.intrinsicContentSize.width));
         if (!stands) [away addObject:[NSString stringWithFormat:@"%@, %@ at %.0f", name, as, wide]];
       }
-      // a plain live state may stand by its symbol, for the name's sake; what goes on is said in words
-      if ([as isEqual:@"live"] || [as hasSuffix:@"Inspector"]) return;
+      // a plain live state may stand by its symbol, for the name's sake; what goes on is said in words, and who is on the
+      // device by the strip at its foot
+      if ([as hasPrefix:@"live"] || [as hasSuffix:@"Inspector"]) return;
       if (((NSView *)[window.bar.capsule valueForKey:@"_words"]).hidden) [away addObject:[NSString stringWithFormat:@"no words, %@ at %.0f", as, wide]];
     };
     NSArray<NSString *> *state = @[@"status"], *both = @[@"title", @"status"];
@@ -296,11 +297,12 @@ static void checkNarrowBar(void) {
     look(520, @"recording the screen", @[@"status", @"record"]);
     look(380, @"recording the screen", state);
     [window setRecording:NO];
-    [window setDriving:YES tool:@"tap" client:@"Acme Test Agent"];
-    look(380, @"an agent driving", state);
+    [window showAgent:@{@"driving": @YES,
+                        @"client": @"Acme Test Agent"}];
+    look(380, @"live, with an agent driving", state);
     [window openInspector:YES];
-    look(700, @"an agent driving beside the Inspector", both);
-    [window setDriving:NO tool:@"tap" client:nil];
+    look(700, @"live, with an agent driving, beside the Inspector", both);
+    [window showAgent:@{@"driving": @NO}];
     look(701, @"live beside the Inspector", both);
     [window setRecording:YES];
     look(702, @"recording beside the Inspector", both);

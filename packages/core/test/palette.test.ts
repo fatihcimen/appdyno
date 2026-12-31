@@ -84,6 +84,16 @@ describe('the flat grounds a list and its words stand on', () => {
       expect(low).toEqual([]);
     });
 
+    it(`hold them on what floats over the stage too, which stands off a dark one, ${look}`, () => {
+      const floats = one(block, 'floats');
+      const low = ['ink', 'quiet', ...states].filter(
+        (ink) => contrast(one(block, ink), floats) < 4.5,
+      );
+      expect(low).toEqual([]);
+      // white on the light stage is told by its edge and its shadow
+      if (look === 'dark') expect(contrast(floats, one(block, 'ground'))).toBeGreaterThan(1.25);
+    });
+
     it(`hold a chip's word at 4.5:1 on its own hue at a tenth, ${look}`, () => {
       const page = one(block, 'page');
       const low = states.filter(

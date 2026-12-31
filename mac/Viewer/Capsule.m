@@ -43,6 +43,7 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
   return [parts componentsJoinedByString:@" · "];
 }
 
+/// How the device is, and nothing of who is on it: the strip at the device's foot says that, and the ring round its screen.
 - (NSString *)mainWords {
   if (self.failing) return self.failing;
   // a person asked for, above a recording or an agent at work: what holds the device up. What for is the banner's, and
@@ -53,8 +54,6 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
   // of what: a flow is recorded beside a movie of the screen, and with the Inspector closed nothing else says so
   if (self.recording) return @"Recording screen";
   if (self.flow) return @"Recording flow";
-  if (self.taken) return @"You have the device";
-  if (self.tool) return self.client.length ? [NSString stringWithFormat:@"%@ driving", self.client] : @"AI client driving";
   return self.liveWords;
 }
 
@@ -89,9 +88,6 @@ static NSString *shortNote(NSString *note) {
 - (NSString *)briefValue {
   if (self.over || _note || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
   if (self.recording || self.flow) return @"Recording";
-  if (self.taken) return self.stringValue;
-  // the agent's symbol stands before its name
-  if (self.tool) return self.client.length ? self.client : self.stringValue;
   return self.pairing ?: self.input      ?
                      : self.state.length ? self.state
                                          : self.stringValue;
@@ -107,9 +103,7 @@ static NSString *shortNote(NSString *note) {
   if (self.waitsFor) return MVToneYou;
   if (self.recording || self.flow) return MVToneBad;
   if (self.stuck) return MVToneNeedsYou;
-  if (!self.live || self.measuring) return MVToneBusy;
-  if (self.taken) return MVToneYours;
-  return self.tool ? MVToneAgent : MVToneLive;
+  return !self.live || self.measuring ? MVToneBusy : MVToneLive;
 }
 
 @end
@@ -123,8 +117,6 @@ NSString *MVToneSymbol(MVTone tone) {
       return @"arrow.triangle.2.circlepath";
     case MVToneNeedsYou:
       return @"exclamationmark.triangle.fill";
-    case MVToneAgent:
-      return @"sparkles";
     case MVToneBad:
       return @"record.circle";
     case MVToneFailed:
@@ -146,8 +138,6 @@ NSColor *MVToneColor(MVTone tone) {
       return MVInkColor();
     case MVToneNeedsYou:
       return MVOrange();
-    case MVToneAgent:
-      return MVAgent();
     case MVToneBad:
       return MVRed();
     // apart from a recording's red: no hue of the palette stands clear of the ring's red, orange, purple and accent at

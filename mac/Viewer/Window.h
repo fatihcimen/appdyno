@@ -69,7 +69,6 @@ NSPoint MVRowOrigin(NSRect room, NSSize size, NSInteger at, NSInteger of);
 typedef NS_ENUM(NSInteger, MVTone) { MVToneLive,
                                      MVToneBusy,
                                      MVToneNeedsYou,
-                                     MVToneAgent,
                                      MVToneBad,
                                      MVToneFailed,
                                      MVToneYou,
@@ -100,11 +99,8 @@ NSColor *MVToneColor(MVTone tone);
 @property(nonatomic) double rate;
 /// How a phone is joined to this Mac.
 @property(nonatomic, copy, nullable) NSString *link;
-/// While an agent drives; empty when it does not say what with.
-@property(nonatomic, copy, nullable) NSString *tool;
-/// The AI client that drives, where it says.
-@property(nonatomic, copy, nullable) NSString *client;
-/// A person took the device over: what an agent does there waits.
+/// An agent is on the device, which the ring says; and a person took it over, where what an agent does waits.
+@property(nonatomic) BOOL driven;
 @property(nonatomic) BOOL taken;
 /// What a measure is at, and how far, as a part of 1.
 @property(nonatomic, copy, nullable) NSString *measuring;

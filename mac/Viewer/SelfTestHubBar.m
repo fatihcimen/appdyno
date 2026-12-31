@@ -72,7 +72,8 @@ static void checkKeptBefore(void) {
 /// side by side, whose bar has one button more.
 static void pose(MVWindow *room, NSString *state) {
   BOOL phone = [state isEqual:@"phone"], agent = [state isEqual:@"agent"];
-  [room setDriving:agent tool:@"tap" client:agent ? @"Test Client" : nil];
+  [room showAgent:@{@"driving": @(agent),
+                    @"client": @"Test Client"}];
   if (phone) room.line.rate = 60;
   if (phone) room.line.link = @"USB";
   room.line.pairing = [state isEqual:@"pair"] ? @"Here only" : nil;

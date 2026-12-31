@@ -164,7 +164,7 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     }
   }, 60_000);
 
-  it('is named on the device it drives, in the capsule, as a person knows it', async () => {
+  it('is named under the device it drives, as a person knows it', async () => {
     agent = new Client({ name: said, version: '1' });
     await agent.connect(
       new StdioClientTransport({
@@ -187,11 +187,7 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     expect(told).toMatchObject({ client: client.name, tool: 'read_screen' });
     const words = await looked('driving');
     await driving;
-    // the capsule says it is driving where the toolbar has the room, and its name alone where not
-    expect(words.split('|').filter((w) => w.startsWith(client.name) && !w.includes('\n'))).toEqual([
-      expect.stringMatching(new RegExp(`^${client.name}( driving| yönetiyor)?$`)),
-    ]);
-    // and at the device's foot what it did last, as a thing done
+    // at the device's foot, with what it did last, as a thing done
     expect(words).toContain(
       `${client.name}\n${language === 'tr' ? 'Ekran okundu' : 'Read the screen'}`,
     );

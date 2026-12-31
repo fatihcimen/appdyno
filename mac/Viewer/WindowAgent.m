@@ -1,5 +1,5 @@
-// The agents on a window's device: the capsule and the ring say one is at work, and a strip at the device's foot who it is
-// and what it did, with the device taken over there and handed back.
+// The agents on a window's device: the ring says one is at work, and a strip at the device's foot who it is and what it did,
+// with the device taken over there and handed back.
 #import "AgentStrip.h"
 #import "Inspector.h"
 #import "WindowParts.h"
@@ -8,10 +8,9 @@ static const double kComesSeconds = 0.25;
 
 @implementation MVWindow (Agent)
 
-- (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client {
-  _line.tool = driving ? tool : nil;
-  _line.client = driving ? client : nil;
-  [driving ? self.madeStrip : _agent setHere:driving client:client];
+- (void)showAgent:(NSDictionary *)message {
+  _line.driven = [message[@"driving"] boolValue];
+  [_line.driven ? self.madeStrip : _agent setHere:_line.driven client:message[@"client"] app:message[@"app"]];
   [self showState];
 }
 

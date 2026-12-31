@@ -26,7 +26,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
 
 @implementation MVWindow (Controls)
 
-/// How a device is, said once: a colour around it and the capsule over it. The window's title stays for the Window menu and
+/// How a device is: a colour around it, and the capsule over it in words. The window's title stays for the Window menu and
 /// Mission Control, and the bar says it, as the system's own title fades to 2:1 in a window behind others.
 - (void)showState {
   // how a click reaches the device where it does not yet, beside the state: a dimmed picture alone said nothing
@@ -46,7 +46,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
                                                      : _waitingForPerson        ? MVOrange()
                                                      : _recording || _line.flow ? MVRed()
                                                      : _line.taken              ? MVToneColor(MVToneYours)
-                                                     : _line.tool               ? MVAgent()
+                                                     : _line.driven             ? MVAgent()
                                                      : _line.both               ? MVAccent()
                                                                                 : nil;
   [_frame setEdge:edge];

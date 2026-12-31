@@ -65,6 +65,8 @@ NSColor *MVFillTo(void);
 NSColor *MVHeroMark(void);
 /// A solid ground of the palette's, for what lies over a device.
 NSColor *MVSurface(void);
+/// The ground of what floats over the stage, which stands off it in either look.
+NSColor *MVFloatColor(void);
 /// The ground behind a device.
 NSColor *MVGroundColor(void);
 /// The one flat ground a table and what it opens are read on, and the ground of what stands a little off it.

@@ -22,8 +22,6 @@ const MVWordRow MVWordTable[] = {
     {"Disconnected", "Bağlantısı kesildi"},
     {"%@ connected", "%@ bağlandı"},
     {"%@ unplugged", "%@ çıkarıldı"},
-    {"AI client driving", "Yapay zekâ yönetiyor"},
-    {"%@ driving", "%@ yönetiyor"},
     {"Waits for you", "Sizi bekliyor"},
     {"Waits for you: %@", "Sizi bekliyor: %@"},
     {"Measuring launch %@ of %@", "Açılış ölçülüyor: %1$@/%2$@"},

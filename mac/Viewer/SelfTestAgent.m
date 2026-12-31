@@ -77,6 +77,63 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   MVCheck([@"agent: minutes after its last call it goes, and the device has its room again" stringByAppendingString:in], strip.hidden && strip.room == 0 && NSHeight(inStage(window, @"_frame")) == NSHeight(alone), NSStringFromRect(inStage(window, @"_frame")));
 }
 
+/// `color` as it reads in the look of `view`.
+static BOOL isColor(CGColorRef _Nullable is, NSColor *color, NSView *view) {
+  return is && CGColorEqualToColor(is, MVColorIn(view, color).CGColor);
+}
+
+/// The strip has a body of its own over the stage, in each look: a ground, an edge in the ring's colour and a shadow; and
+/// a tile that says who.
+static void checkBody(MVStage *stage, MVWindow *window, NSString *in) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  void (^say)(NSDictionary *) = ^(NSDictionary *agent) {
+    [stage handle:@"agent" message:agent];
+  };
+  NSDictionary *driving = @{@"driving": @YES,
+                            @"tool": @"tap",
+                            @"client": @"Acme Agent"};
+  say(driving);
+  MVAgentStrip *strip = window.agentStrip;
+  NSView *card = MVViewNamed(strip, @"agentCard"), *tile = MVViewNamed(strip, @"agentTile");
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    window.nsWindow.appearance = [NSAppearance appearanceNamed:look];
+    BOOL dark = [look isEqual:NSAppearanceNameDarkAqua];
+    for (NSNumber *strong in @[@NO, @YES])
+      for (NSNumber *taken in @[@NO, @YES]) {
+        MVTestStrongContrast(strong.boolValue);
+        [stage handle:@"taken" message:@{@"on": taken}];
+        card.needsDisplay = YES;
+        MVPump(0.05);
+        CALayer *body = card.layer;
+        NSColor *ring = [taken.boolValue ? MVAccent() : MVAgent() colorWithAlphaComponent:0.55], *ground = [NSColor colorWithSRGBRed:dark ? 0x2F / 255.0 : 1 green:dark ? 0x31 / 255.0 : 1 blue:dark ? 0x39 / 255.0 : 1 alpha:1];
+        BOOL stands = isColor(body.backgroundColor, ground, card) && isColor(body.borderColor, strong.boolValue ? MVCardEdge() : ring, card) && body.borderWidth == 1.5 && body.cornerRadius == 14 && fabs(body.shadowOpacity - (dark ? 0.45 : 0.14)) < 0.001 && body.shadowPath && !body.masksToBounds;
+        if (!stands) [wrong addObject:[NSString stringWithFormat:@"%@%@%@: %@ edge %@ shadow %.2f shape %d cut %d", look, strong.boolValue ? @" strong" : @"", taken.boolValue ? @" taken" : @"", [NSColor colorWithCGColor:body.backgroundColor], [NSColor colorWithCGColor:body.borderColor], body.shadowOpacity, body.shadowPath != nil, body.masksToBounds]];
+        if (![[tile valueForKey:@"shows"] isEqual:taken.boolValue ? @"person" : @"A"]) [wrong addObject:[NSString stringWithFormat:@"tile %@", [tile valueForKey:@"shows"]]];
+      }
+    MVTestStrongContrast(-1);
+  }
+  window.nsWindow.appearance = nil;
+  MVCheck([@"agent: the strip has a ground, an edge in the ring's colour and a shadow in each look, an ink edge for more contrast, and a tile that says who" stringByAppendingString:in], !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  [stage handle:@"taken" message:@{@"on": @NO}];
+  MVPump(0.05);
+  NSSize size = strip.frame.size;
+  MVCheck([@"agent: the strip is 440 wide and 48 high, 10 from the foot" stringByAppendingString:in], size.width == 440 && size.height == 48 && NSMinY(strip.frame) == 10 && NSWidth(tile.frame) == 28 && NSHeight(tile.frame) == 28, NSStringFromRect(strip.frame));
+  NSString *finder = @"/System/Library/CoreServices/Finder.app";
+  NSMutableDictionary *app = [driving mutableCopy];
+  app[@"app"] = finder;
+  say(app);
+  NSString *icon = [tile valueForKey:@"shows"];
+  // away, it is still that agent's; and another that comes with no app has its letter
+  say(@{@"driving": @NO});
+  NSString *away = [tile valueForKey:@"shows"];
+  say(@{@"driving": @YES,
+        @"tool": @"tap",
+        @"client": @"another"});
+  MVCheck([@"agent: a client whose app is on this Mac has its icon, one with none its first letter" stringByAppendingString:in], [icon isEqual:finder] && [away isEqual:finder] && [[tile valueForKey:@"shows"] isEqual:@"A"], [NSString stringWithFormat:@"%@ %@ %@", icon, away, [tile valueForKey:@"shows"]]);
+  say(@{@"driving": @NO});
+  [strip forget];
+}
+
 /// Taken over by the strip, by the menu and its key, and handed back.
 static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *in) {
   NSMenuItem *item = itemNamed(window, @"takeOver");
@@ -93,7 +150,7 @@ static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictio
   MVPump(0.05);
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
   MVCheck([@"agent: a device taken over says so at its foot, with Hand Back alone" stringByAppendingString:in], strip.taken && [strip.title isEqual:MVWord(@"You have the device")] && [strip.line isEqual:MVFormat(@"%@ waits meanwhile", @[@"Acme Agent"])] && seen(strip, @"agentBack") && !seen(strip, @"agentTake") && seen(strip, @"agentTell"), [NSString stringWithFormat:@"%@ | %@", strip.title, strip.line]);
-  MVCheck([@"agent: the capsule, the ring and a screen reader say it too" stringByAppendingString:in], [window.line.stringValue isEqual:@"You have the device"] && window.line.tone == MVToneYours && CGColorEqualToColor(ring.strokeColor, MVColorIn(window.screenView, MVAccent()).CGColor) && [MVLastAnnounced() isEqual:MVWord(@"You have the device")], [NSString stringWithFormat:@"%@ | %@", window.line.stringValue, MVLastAnnounced()]);
+  MVCheck([@"agent: the ring and a screen reader say it too, and the capsule only how the device is" stringByAppendingString:in], [window.line.stringValue isEqual:@"Live"] && window.line.tone == MVToneLive && isColor(ring.strokeColor, MVAccent(), window.screenView) && [MVLastAnnounced() isEqual:MVWord(@"You have the device")], [NSString stringWithFormat:@"%@ | %@", window.line.stringValue, MVLastAnnounced()]);
   MVToolbar *bar = window.bar;
   NSToolbarItem *button = [bar toolbar:bar.toolbar itemForItemIdentifier:@"takeOver" willBeInsertedIntoToolbar:YES];
   [button validate];
@@ -108,7 +165,7 @@ static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictio
   [strip forget];
   MVCheck([@"agent: it stays as long as a person has the device, whoever left" stringByAppendingString:in], !strip.hidden && [strip.line isEqual:MVWord(@"Agents wait meanwhile")], strip.line);
   [stage handle:@"taken" message:@{@"on": @NO}];
-  MVCheck([@"agent: handed back with no agent there, it goes" stringByAppendingString:in], strip.hidden && !strip.taken && ![window.line.stringValue isEqual:@"You have the device"] && [MVLastAnnounced() isEqual:MVWord(@"Handed back")], window.line.stringValue);
+  MVCheck([@"agent: handed back with no agent there, it goes" stringByAppendingString:in], strip.hidden && !strip.taken && [MVLastAnnounced() isEqual:MVWord(@"Handed back")], MVLastAnnounced());
 }
 
 /// A word for the agent: typed at its button or by the menu, taken back while it waits, and read.
@@ -191,6 +248,7 @@ void MVCheckAgent(void) {
     [window.nsWindow setContentSize:NSMakeSize(1000, 800)];
     MVPump(0.1);
     checkComes(stage, window, in);
+    checkBody(stage, window, in);
     checkTaken(stage, window, sent, in);
     checkNote(stage, window, sent, in);
     checkRoom(stage, window, in);

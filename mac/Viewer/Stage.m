@@ -112,7 +112,7 @@
   }
   if ([op isEqual:@"record"]) return [self record:m];
   if ([op isEqual:@"recordStop"]) return [self recordStop];
-  if ([op isEqual:@"agent"]) return [_window setDriving:[m[@"driving"] boolValue] tool:m[@"tool"] ?: @"" client:m[@"client"]];
+  if ([op isEqual:@"agent"]) return [_window showAgent:m];
   if ([op isEqual:@"banner"]) return [_window askPerson:m];
   if ([op isEqual:@"approval"]) return [_window askApproval:m];
   if ([op isEqual:@"activity"]) return [_window addActivity:m];

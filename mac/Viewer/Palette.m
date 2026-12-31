@@ -15,7 +15,7 @@ typedef struct {
   uint32_t good, watch, bad, agent;
   /// What needs a person as a mark: as bright as 3:1 lets it be, where a word's own amber reads as brown.
   uint32_t watchMark;
-  uint32_t ground, surface;
+  uint32_t ground, surface, floats;
   /// What a table and its request are read on, flat, and what stands a little off it: a stripe, a box.
   uint32_t page, group;
   /// The light on the rim of what lies over a device.
@@ -40,6 +40,7 @@ static const MVSide kDark = {
     .agent = 0xC29BFF,
     .ground = 0x1C1D22,
     .surface = 0x2A2C33,
+    .floats = 0x2F3139,
     .page = 0x1E1F24,
     .group = 0x25262B,
     .edge = 0xFFFFFF,
@@ -63,6 +64,7 @@ static const MVSide kLight = {
     .agent = 0x6A32C8,
     .ground = 0xE8EAEF,
     .surface = 0xE4E6EC,
+    .floats = 0xFFFFFF,
     .page = 0xFFFFFF,
     .group = 0xF7F7F7,
     .edge = 0xFFFFFF,
@@ -162,6 +164,7 @@ MVPLAIN(MVFillFrom, fillFrom)
 MVPLAIN(MVFillTo, fillTo)
 MVPLAIN(MVSurface, surface)
 MVPLAIN(MVSurfaceFill, surface)
+MVPLAIN(MVFloatColor, floats)
 MVPLAIN(MVGroundColor, ground)
 MVPLAIN(MVPageColor, page)
 MVPLAIN(MVGroupColor, group)
