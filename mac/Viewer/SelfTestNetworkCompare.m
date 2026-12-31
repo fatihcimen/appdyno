@@ -252,6 +252,6 @@ void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray
   MVTestTurkish(YES);
   NSString *turkish = alone().shown;
   MVTestTurkish(NO);
-  MVCheck(@"compare: in Turkish no word of it is English", [turkish containsString:@"Yanıt Gövdesi · orderId: Yok → \"test-42\""] && [turkish containsString:@"#8 → #9 · 500 → 201 · −2,27 s"] && [turkish containsString:@"1 başlık farklı"] && [turkish containsString:@"Her istekte farklı olan 1 başlık"] && ![turkish containsString:@"Not there"] && ![turkish containsString:@"Headers"] && ![turkish containsString:@"Earlier"] && ![turkish containsString:@"before"], turkish);
+  MVCheck(@"compare: in Turkish no word of it is English", [turkish containsString:@"Yanıt Gövdesi · orderId: Yok → \"test-42\""] && [turkish containsString:@"#8 → #9 · 500 → 201 · −2,27 sn"] && [turkish containsString:@"1 başlık farklı"] && [turkish containsString:@"Her istekte farklı olan 1 başlık"] && ![turkish containsString:@"Not there"] && ![turkish containsString:@"Headers"] && ![turkish containsString:@"Earlier"] && ![turkish containsString:@"before"], turkish);
   [list selectKey:nil];
 }

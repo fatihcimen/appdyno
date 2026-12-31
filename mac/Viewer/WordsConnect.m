@@ -8,7 +8,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Without a Cable", "Kablosuz"},
     {"Pair for Wi-Fi", "Wi-Fi için Eşleştir"},
     {"Forget Pairing", "Eşleştirmeyi Unut"},
-    {"Address and port", "Adres ve bağlantı noktası"},
+    {"Address and port", "Adres ve port"},
     {"Code", "Kod"},
     {"Pair this iPhone once, while it is on this cable: a phone that trusts this Mac asks nothing. After that it shows here by Wi-Fi, on this Mac's network.", "Bu iPhone'u bir kez, kablosu takılıyken eşleştirin: bu Mac'e güvenen bir telefon hiçbir şey sormaz. Sonrasında bu Mac'in ağındayken Wi-Fi üzerinden burada görünür."},
     {"On the phone: Settings, Developer options, Wireless debugging, Pair device with pairing code. Type here what it shows.", "Telefonda: Ayarlar, Geliştirici seçenekleri, Kablosuz hata ayıklama, Cihazı eşleme kodu ile eşle. Gösterilenleri buraya yazın."},

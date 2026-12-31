@@ -108,7 +108,7 @@ static void checkCard(MVNetworkPane *pane) {
   MVTestTurkish(YES);
   NSArray<NSString *> *turkish = @[cardSays(pane, @"3"), cardSays(pane, @"4"), cardSays(pane, @"2")];
   MVTestTurkish(NO);
-  MVCheck(@"came: the same in Turkish", [turkish isEqual:@[@"Place order öğesine dokunuldu, 1,84 s önce · Test Client", @"Dokundunuz, 60 ms önce", @"Yaklaşık 5 s arayla geliyor"]], [turkish componentsJoinedByString:@" | "]);
+  MVCheck(@"came: the same in Turkish", [turkish isEqual:@[@"Place order öğesine dokunuldu, 1,84 sn önce · Test Client", @"Dokundunuz, 60 ms önce", @"Yaklaşık 5 sn arayla geliyor"]], [turkish componentsJoinedByString:@" | "]);
 }
 
 /// A request the list keeps past the latest it is told still knows its act; and a capture begun anew knows none of them.

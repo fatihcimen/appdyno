@@ -23,7 +23,7 @@ static void checkEach(MVNetworkPane *pane) {
     @[@{@"method": @"GET", @"host": @"a.test", @"path": @"/v1/items", @"does": @"answer", @"status": @"503", @"times": @"2"}, @"GET a.test/v1/items answers 503, the first 2 times", @"GET a.test/v1/items 503 ile yanıtlanır, ilk 2 kez"],
     @[@{@"host": @"*", @"does": @"fail", @"fail": @"dns"}, @"Every request fails: No Such Host", @"Her istek başarısız olur: Böyle Bir Host Yok"],
     @[@{@"host": @"*", @"path": @"/v1/pay", @"does": @"send", @"to": @"b.test"}, @"*/v1/pay goes to b.test", @"*/v1/pay şuraya gider: b.test"],
-    @[@{@"host": @"a.test", @"does": @"wait", @"delayMs": @"1500", @"times": @"1"}, @"a.test waits 1.50 s, only once", @"a.test 1,50 s bekler, yalnızca bir kez"],
+    @[@{@"host": @"a.test", @"does": @"wait", @"delayMs": @"1500", @"times": @"1"}, @"a.test waits 1.50 s, only once", @"a.test 1,50 sn bekler, yalnızca bir kez"],
     @[@{@"host": @"a.test",
         @"path": @"/x",
         @"does": @"change",

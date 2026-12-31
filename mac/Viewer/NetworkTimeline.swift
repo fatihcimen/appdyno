@@ -125,7 +125,7 @@ extension [Double] {
   /// The column's name says how long its width is.
   private final func name() {
     guard let column, let table = column.tableView else { return }
-    let long = scale < 1000 ? "\(Int(scale)) ms" : "\(Int(scale / 1000)) s"
+    let long = scale < 1000 ? "\(Int(scale)) ms" : "\(Int(scale / 1000))" + MVWord(" s")
     let title = "\(MVWord("Timeline")) · \(long)"
     if column.title == title { return }
     column.title = title

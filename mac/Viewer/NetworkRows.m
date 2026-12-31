@@ -52,7 +52,7 @@ BOOL MVNetworkInside(NSDictionary *e) {
 static NSString *took(NSDictionary *e) {
   if (!e[@"ms"]) return nil;
   double ms = [e[@"ms"] doubleValue];
-  if ([e[@"inFlight"] boolValue] && ms < 60000) return [MVFigure(ms / 1000, 1) stringByAppendingString:@" s"];
+  if ([e[@"inFlight"] boolValue] && ms < 60000) return [MVFigure(ms / 1000, 1) stringByAppendingString:MVWord(@" s")];
   return MVNetworkTook(ms);
 }
 

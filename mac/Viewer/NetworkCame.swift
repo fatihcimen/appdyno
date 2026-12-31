@@ -44,7 +44,7 @@ func actKey(_ entry: NSDictionary?) -> NSString {
 func cameWords(_ entry: NSDictionary, _ acts: NSDictionary?) -> NSString? {
   if let every = entry["everyMs"] as? NSNumber {
     let seconds = every.doubleValue / 1000
-    let beat = MVFigure(seconds, seconds < 10 && abs(seconds - seconds.rounded()) >= 0.05 ? 1 : 0) + " s"
+    let beat = MVFigure(seconds, seconds < 10 && abs(seconds - seconds.rounded()) >= 0.05 ? 1 : 0) + MVWord(" s")
     return MVFormat("Comes about every %@", [beat]) as NSString
   }
   guard let id = entry["act"] as? NSNumber, let act = Act(acts?[id] as? [AnyHashable: Any]) else { return nil }

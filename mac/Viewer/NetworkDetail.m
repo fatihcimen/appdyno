@@ -9,8 +9,8 @@
 
 NSString *MVNetworkTook(double ms) {
   if (ms < 1000) return [NSString stringWithFormat:@"%.0f ms", ms];
-  if (ms < 10000) return [MVFigure(ms / 1000, 2) stringByAppendingString:@" s"];
-  if (ms < 60000) return [MVFigure(ms / 1000, 1) stringByAppendingString:@" s"];
+  if (ms < 10000) return [MVFigure(ms / 1000, 2) stringByAppendingString:MVWord(@" s")];
+  if (ms < 60000) return [MVFigure(ms / 1000, 1) stringByAppendingString:MVWord(@" s")];
   return [MVFigure(ms / 60000, 1) stringByAppendingString:MVWord(@" min")];
 }
 

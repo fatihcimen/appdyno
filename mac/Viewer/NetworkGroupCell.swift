@@ -59,7 +59,8 @@ private struct GroupLooks {
     counts = Self.wide(MVFormat("%@ requests", ["000"]), small)
     let brief = MVFormat("avg %@", ["000 ms"])
     briefs = Self.wide(brief, small)
-    slowest = Self.wide(GroupWords.past(brief, of: MVFormat("avg %@ · max %@", ["000 ms", "00.00 s"])), small)
+    let longest = MVFormat("avg %@ · max %@", ["000 ms", "00.00" + MVWord(" s")])
+    slowest = Self.wide(GroupWords.past(brief, of: longest), small)
   }
 
   static func wide(_ words: String, _ font: NSFont) -> CGFloat {

@@ -45,10 +45,11 @@ function side(at: 1 | 2): string[] {
 
 /**
  * A second Turkish word for a thing that has one: a device is a "cihaz", but in the name of Apple's own page, VPN ve
- * Aygıt Yönetimi, a log a "log", a pane a "panel", and an answer that a rule gives a "yanıt kuralı", as nothing here is
- * "sahte". An ending goes by how "simulator" is said, with an ı.
+ * Aygıt Yönetimi, a log a "log", a pane a "panel", a port a "port", a token a "token", and an answer that a rule gives
+ * is "kuralla yanıtlanan", as nothing here is "sahte". An ending goes by how "simulator" is said, with an ı.
  */
-const SECOND = /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]/iu;
+const SECOND =
+  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]/iu;
 
 /** A row's English as the app holds it, its C escapes read. */
 const unescaped = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));

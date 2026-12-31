@@ -22,7 +22,7 @@ extension Listed {
   private static func long(_ seconds: Double) -> String {
     switch seconds {
     case ..<10: MVNetworkTook(seconds * 1000)
-    case ..<60: String(format: "%.0f s", seconds)
+    case ..<60: String(format: "%.0f", seconds) + MVWord(" s")
     case ..<5400: String(format: "%.0f", seconds / 60) + MVWord(" min")
     default: MVFormat("%@ h", [String(format: "%.0f", seconds / 3600)])
     }
