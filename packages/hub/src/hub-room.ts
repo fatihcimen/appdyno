@@ -1,7 +1,14 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { isAlive, must, pause, type MirrorStatus, type ViewerHubAsk } from '@appdyno/core';
+import {
+  isAlive,
+  must,
+  pause,
+  type MirrorStatus,
+  type Need,
+  type ViewerHubAsk,
+} from '@appdyno/core';
 import type { HubDevice } from './hub-list.js';
 import type { Parent } from './parent.js';
 import { pathOn } from './path-state.js';
@@ -12,28 +19,34 @@ const OWN_WINDOW_MS = 20_000;
 /** As many windows as a session holds devices stand in a row. */
 const MOST_IN_ROW = 4;
 
-/** How many devices of a kind are kept ready once left, the ones left last, and for how long each. */
-export type Kept = { most: number; ms: number };
+/**
+ * How many devices of a kind are kept ready once left, the ones left last, and for how long each; `rests`: how many of
+ * them stay past that at rest, with no stream and all else of their sessions.
+ */
+export type Kept = { most: number; ms: number; rests: number };
 
 /**
  * A device left in the room is kept ready, so that chosen again it stands at once, live, with nothing to open: its
- * stream goes on, read and not drawn. What that costs decides how many of a kind are kept, and for how long.
+ * stream goes on, read and not drawn. What that costs decides how many of a kind are kept, and for how long. Past that
+ * only its stream ends: a capture or a recording of its window goes on, and chosen again it takes a new stream alone.
  */
 export const KEPT: Record<HubDevice['kind'], Kept> = {
   // a still screen sends nothing, and what changes is read and not drawn; its input helper and its log's two processes
   // wait, about 40 MB a device, measured with three and six kept: one a person no longer comes back to gives them back
-  simulator: { most: 6, ms: 30 * 60_000 },
+  simulator: { most: 6, ms: 30 * 60_000, rests: 8 },
   // the emulator writes each frame into a file and says so, drawn or not
-  emulator: { most: 3, ms: 10 * 60_000 },
-  // its encoder runs, and its screen stays lit while it streams
-  phone: { most: 2, ms: 2 * 60_000 },
+  emulator: { most: 3, ms: 10 * 60_000, rests: 4 },
+  // its encoder runs, on a battery
+  phone: { most: 2, ms: 2 * 60_000, rests: 8 },
 };
 
 /**
- * What a kept device's session may say and stay kept, a stream it comes back from among them: else it is shut down,
- * asleep or gone, and kept for nothing.
+ * What a kept device's session may say and keep its stream, one it comes back from among them. One that waits is asked
+ * each second whether it can stream: out of sight it rests instead.
  */
 const STAYS_KEPT = new Set<MirrorStatus['state']>(['live', 'connecting', 'reconnecting', 'paused']);
+/** What waits here is no screen gone off and no cable pulled: shut down, it starts anew, and is kept for nothing. */
+const SHUT_DOWN = new Set<Need>(['emulator-off', 'simulator-off']);
 
 /**
  * A window of its own for a device: a process of its own, which outlives the hub. `row`: its place in a row of windows,
@@ -81,8 +94,8 @@ export class HubRoom {
   private readonly ending = new Map<string, Promise<unknown>>();
   /** Each device's open under way: one left before it was open ends once it is, as an end before finds nothing to end. */
   private readonly opening = new Map<string, Promise<unknown>>();
-  /** The devices left and kept ready, the one left last at the end, each with its time running out where it has one. */
-  private readonly kept = new Map<string, NodeJS.Timeout | undefined>();
+  /** The devices left and kept, the one left last at the end: ready, each with its time running out, or at rest. */
+  private readonly kept = new Map<string, { timer?: NodeJS.Timeout; rests?: true }>();
   /** What stands was opened side by side, each with the look of its side: none of a pair is kept. */
   private paired = false;
 
@@ -96,7 +109,9 @@ export class HubRoom {
     private readonly keeps: Record<HubDevice['kind'], Kept> = KEPT,
   ) {
     parent.onStatus = (serial, status) => {
-      if (!STAYS_KEPT.has(status.state)) void this.letGo(serial, `it went ${status.state}`);
+      if (STAYS_KEPT.has(status.state)) return;
+      if (status.state === 'waiting' && !SHUT_DOWN.has(status.need)) this.rest(serial, 'it waits');
+      else void this.letGo(serial, `it went ${status.state}`);
     };
     // the window brings a kept device a question comes on forward, as a person would; a goal open where the room
     // stands could not be left for it, and the question goes as a closed window's does
@@ -139,36 +154,61 @@ export class HubRoom {
     else kept();
   }
 
-  /** Left, and kept ready: out of sight it reads only its stream, and past what its kind may keep the oldest ends. */
+  /** Left, and kept ready: out of sight it reads only its stream, and past what its kind may keep the oldest rests. */
   private keep(serial: string) {
     const { most, ms } = this.costOf(serial);
     this.parent.shown(serial, false);
-    clearTimeout(this.kept.get(serial));
-    this.kept.delete(serial);
+    this.forget(serial);
     const timer = Number.isFinite(ms)
-      ? setTimeout(() => void this.letGo(serial, 'it was kept ready long enough'), ms)
+      ? setTimeout(() => this.rest(serial, 'it was kept ready long enough'), ms)
       : undefined;
     timer?.unref();
-    this.kept.set(serial, timer);
-    const kind = this.kindOf(serial);
-    const alike = [...this.kept.keys()].filter((s) => this.kindOf(s) === kind);
-    for (const s of alike.slice(0, Math.max(0, alike.length - most)))
-      void this.letGo(s, 'devices left since are kept ready');
+    this.kept.set(serial, timer ? { timer } : {});
+    for (const s of this.past(serial, most, false))
+      this.rest(s, 'devices left since are kept ready');
   }
 
-  /** A kept device chosen again: its stream is the one it had, where it has one; one still opening opens as it would. */
+  /** Those kept of a device's kind, ready or at rest, past the `most` left last. */
+  private past(serial: string, most: number, resting: boolean) {
+    const kind = this.kindOf(serial);
+    const alike = [...this.kept].flatMap(([s, k]) =>
+      this.kindOf(s) === kind && (k.rests ?? false) === resting ? [s] : [],
+    );
+    return alike.slice(0, Math.max(0, alike.length - most));
+  }
+
+  private forget(serial: string) {
+    clearTimeout(this.kept.get(serial)?.timer);
+    this.kept.delete(serial);
+  }
+
+  /** A kept device's stream ends, and its session stays: past what its kind may rest, the one at rest longest ends. */
+  private rest(serial: string, why: string) {
+    const kept = this.kept.get(serial);
+    if (!kept || kept.rests) return;
+    const { rests } = this.costOf(serial);
+    if (rests === 0) {
+      void this.letGo(serial, why);
+      return;
+    }
+    this.forget(serial);
+    this.kept.set(serial, { rests: true });
+    this.parent.rest(serial);
+    for (const s of this.past(serial, rests, true))
+      void this.letGo(s, 'devices left since are at rest');
+  }
+
+  /** A kept device chosen again: its session is the one it had, where it has one; one still opening opens as it would. */
   private takeBack(serial: string) {
     if (!this.kept.has(serial)) return false;
-    clearTimeout(this.kept.get(serial));
-    this.kept.delete(serial);
+    this.forget(serial);
     return this.parent.sessions.has(serial);
   }
 
-  /** A kept device's stream ends: past its time, past its kind's count, or no longer live. */
+  /** A kept device's session ends: past its kind's count, shut down, or stopped. */
   private letGo(serial: string, why: string) {
     if (!this.kept.has(serial)) return Promise.resolve();
-    clearTimeout(this.kept.get(serial));
-    this.kept.delete(serial);
+    this.forget(serial);
     return this.end(serial, `kept ready, ${why}`);
   }
 

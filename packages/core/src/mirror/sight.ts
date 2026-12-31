@@ -4,6 +4,8 @@ import type { Mirror } from './port.js';
 export class MirrorSight {
   /** `dark`: no one can see the window, and the screen went dark meanwhile. */
   private at: 'seen' | 'unseen' | 'dark' = 'seen';
+  /** Its window shows another device. */
+  private left = false;
 
   constructor(
     private readonly mirror: Mirror,
@@ -15,6 +17,18 @@ export class MirrorSight {
     this.mirror.keepLit?.(on);
     if (on && this.at === 'dark') this.wakeIfDark();
     this.at = on ? 'seen' : 'unseen';
+  }
+
+  /**
+   * Left for another device, a screen goes by its own timeout: shown again it may be dark, and is lit as at a start.
+   * Resolved with whether its window shows it still.
+   */
+  async shown(on: boolean) {
+    this.mirror.inSight?.(on);
+    const back = on && this.left;
+    this.left = !on;
+    if (back) await this.mirror.wake?.().catch(() => undefined);
+    return !this.left;
   }
 
   wentDark() {

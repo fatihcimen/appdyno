@@ -1,5 +1,5 @@
 import { MirrorRecording } from './recording.js';
-import { MirrorRetries } from './retries.js';
+import { MirrorRetries, NO_FIRST_FRAME_MS, WAITING_POLL_MS } from './retries.js';
 import { InputQueue } from './input-queue.js';
 import { NEEDS, NeedError, type Need } from './need.js';
 import type { DeviceState, InputEvent } from './port.js';
@@ -17,9 +17,6 @@ import { ViewerRequests } from './viewer-requests.js';
 import { handleViewerMessage, type ViewerHandlers } from './viewer-handlers.js';
 import { quit, ViewerSlot } from './viewer-slot.js';
 import { MirrorSight } from './sight.js';
-
-const WAITING_POLL_MS = 1_000;
-const NO_FIRST_FRAME_MS = 15_000;
 
 /**
  * One device's mirror: its states, retries, stats and input, written once. What a kind of device does is
@@ -52,7 +49,7 @@ export class MirrorSession {
   private encoded = false;
   private refusedNeed: Need | undefined;
   /** Why the stream is ended by choice, and not by a fault: while any is, nothing connects. */
-  private readonly holds = new Set<'asleep' | 'measuring'>();
+  private readonly holds = new Set<'asleep' | 'measuring' | 'left'>();
   private readonly requests = new ViewerRequests(
     () => this.window.link,
     () => this.o.mirror.sendsWhenStill === true,
@@ -130,9 +127,16 @@ export class MirrorSession {
     this.window.send({ op: 'raise' });
   }
 
-  /** Whether a window shows it: a device kept ready out of sight is asked only for its stream. */
+  /** Whether a window shows it: a device kept ready out of sight is asked only for its stream, one at rest for nothing. */
   shown(on: boolean) {
-    this.o.mirror.inSight?.(on);
+    void this.sight.shown(on).then((still) => still && this.resume('left'));
+  }
+
+  /** Left for long: its stream ends, and the session stays with all that runs beside it, until it is shown again. */
+  async rest() {
+    if (this.current.state === 'stopped') return;
+    if (!this.holds.has('measuring')) this.set({ state: 'paused', left: true });
+    await this.hold('left');
   }
 
   /** A word for the window itself: the mark of an agent, a banner, a line of activity. */
@@ -158,12 +162,12 @@ export class MirrorSession {
     await this.hold('measuring');
   }
 
-  /** The stream again, once the measure ended or failed, or the device woke: asked for once nothing holds it. */
-  resume(why: 'asleep' | 'measuring' = 'measuring') {
+  /** The stream again, once the measure ended or failed, or the Mac woke: asked for once nothing holds it. */
+  resume(why: 'asleep' | 'measuring' | 'left' = 'measuring') {
     if (this.holds.delete(why) && !this.holds.size) void this.connect();
   }
 
-  private async hold(why: 'asleep' | 'measuring') {
+  private async hold(why: 'asleep' | 'measuring' | 'left') {
     if (this.holds.size) return void this.holds.add(why);
     this.holds.add(why);
     this.letGo();

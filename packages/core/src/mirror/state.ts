@@ -8,9 +8,9 @@ export type MirrorState =
   /**
    * A measure from its own window, or one another process keeps for the gate, has the device: the stream is ended on
    * both sides, so it is no mirror to what that measures, the window keeps its last picture under a line that says
-   * why, and a person's input goes nowhere.
+   * why, and a person's input goes nowhere. `left`: at rest, as its window shows another device.
    */
-  | { state: 'paused' }
+  | { state: 'paused'; left?: true }
   | { state: 'stopped'; why: string; need?: Need };
 
 /** A second's numbers, as the viewer reports them. */
@@ -52,6 +52,8 @@ export function wordsOf(s: MirrorState): { title: string; fix: string } | undefi
     case 'connecting':
       return { title: 'Connecting', fix: '' };
     case 'paused':
+      // shown again, it connects: what a window that came up again meanwhile has to say is that
+      if (s.left) return { title: 'Connecting', fix: '' };
       return {
         title: 'Paused while measuring',
         fix: 'The picture comes back when the measure ends.',

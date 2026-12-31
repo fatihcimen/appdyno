@@ -27,6 +27,8 @@ const ACTION_MS = 15_000;
 const WATCH_MS = 1_000;
 /** A screen looked at has its timeout started again this often: the shortest one Settings offers is 15 s. */
 const LIT_MS = 10_000;
+/** A dark screen is on within this of its key, or stays dark, as a phone's whose cover is shut. */
+const LIGHTS_MS = 1_000;
 const PROOF_MS = 3_000;
 const BEHIND =
   'This device cannot keep up. The picture stays at a size that can be read, and runs late.';
@@ -128,6 +130,14 @@ export class AndroidMirror implements Mirror {
   async wake() {
     await this.adb.exec(this.serial, WAKE);
     await this.here();
+    // the key comes back before the screen is on: a check made then says it is off, and is made again a second later
+    const end = Date.now() + LIGHTS_MS;
+    const dark = () =>
+      this.status().then(
+        (s) => !s.on,
+        () => false,
+      );
+    while (Date.now() < end && (await dark())) await pause(100);
   }
 
   /** The screen's timeout started again, as a touch would; where the agent cannot, the screen is left to it. */

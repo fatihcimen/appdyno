@@ -8,6 +8,10 @@ const MAX_ATTEMPTS = 10;
 const BACKOFF_FIRST_MS = 200;
 const BACKOFF_MAX_MS = 5_000;
 const DECODER_FAILURES = 3;
+/** A device that waits for something is asked this often whether it can stream. */
+export const WAITING_POLL_MS = 1_000;
+/** An open that shows no picture within this is tried again. */
+export const NO_FIRST_FRAME_MS = 15_000;
 
 /** How a mirror tries again: an open backs off up to a number of tries, and a viewer that goes on dying is let go. */
 export class MirrorRetries {

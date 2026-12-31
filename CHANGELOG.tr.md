@@ -9,6 +9,7 @@
 - Kenar çubuğu her telefonu bulunur bulunmaz listeliyor. Ne olduğunu geç söyleyen bir telefon ya da yanıt vermeyen bir iPhone aracı, Android telefonlar dahil öteki bütün cihazları bekletiyordu. Adını söyleyemeyen, örneğin kilidi henüz açılmamış bir telefona yeniden soruluyor; uygulama yeniden başlatılana kadar adının yerinde seri numarası kalmıyor.
 - Telefon Bağla, başka bir kabloda hazır bir iPhone varken de USB hata ayıklaması kapalı olan Android telefona yol gösteriyor. Yalnızca iPhone'u gösteriyor, listede olmayan telefondan hiç söz etmiyordu.
 - Bir Android telefonun ekranı, penceresine bakıldığı sürece açık kalıyor. Bakmak dokunmak sayılmadığı için ekran telefonun kendi süresiyle, çoğunda bir dakikada kapanıyor, görüntü de pencereye tıklanana kadar duruyordu. Pencere örtülünce ya da küçültülünce telefon kendi süresine uyuyor, pencere yeniden görününce ekran da açılıyor.
+- Mac uygulamasında başkasına geçerken bıraktığınız cihaz, bıraktığınız sürece bağlı kalıyor. Bir telefon 2, bir emulator 10, bir simulator 30 dakika sonra ya da telefonun ekranı kapanır kapanmaz bırakılıyor, penceresinin başlattığı ağ yakalaması da onunla bitiyordu. Artık yalnızca görüntü duruyor; cihazı yeniden seçmek ekranını açıyor ve görüntüyü geri getiriyor.
 
 ## 1.7.1 - 2026-12-31
 

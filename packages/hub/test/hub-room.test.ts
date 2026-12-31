@@ -11,9 +11,9 @@ import { closePath, openPath } from '../src/path-state.js';
 
 /** A device kept by no count, as every test kept to a room that ended each device left. */
 const NONE_KEPT = {
-  simulator: { most: 0, ms: 0 },
-  emulator: { most: 0, ms: 0 },
-  phone: { most: 0, ms: 0 },
+  simulator: { most: 0, ms: 0, rests: 0 },
+  emulator: { most: 0, ms: 0, rests: 0 },
+  phone: { most: 0, ms: 0, rests: 0 },
 };
 
 /**
@@ -30,7 +30,9 @@ function room(
   const parent = {
     pairing: false,
     sessions,
-    onStatus: undefined as ((serial: string, status: { state: string }) => void) | undefined,
+    onStatus: undefined as
+      ((serial: string, status: { state: string; need?: string }) => void) | undefined,
+    rest: vi.fn((_serial: string) => undefined),
     onAsk: undefined as ((serial: string) => void) | undefined,
     shown: vi.fn((_serial: string, _on: boolean) => undefined),
     open: vi.fn(async (serial: string) => {
@@ -64,10 +66,13 @@ function room(
   /** Each device told out of sight, or shown again, in turn. */
   const shown = () =>
     parent.shown.mock.calls.map(([serial, on]) => `${serial} ${on ? 'shown' : 'kept'}`);
-  const said = (serial: string, state: string) => parent.onStatus?.(serial, { state });
+  const said = (serial: string, state: string, need?: string) =>
+    parent.onStatus?.(serial, { state, ...(need && { need }) });
+  /** Each device put to rest, in turn: its stream ended, and its session kept. */
+  const rested = () => parent.rest.mock.calls.map(([serial]) => serial);
   const asked = (serial: string) => parent.onAsk?.(serial);
   const noted = (heard: (e: Error) => void) => (note = heard);
-  return { select, closed, opened, open, pair, shown, said, asked, noted, sessions };
+  return { select, closed, opened, open, pair, shown, said, rested, asked, noted, sessions };
 }
 
 describe("the hub's room", () => {
@@ -175,11 +180,18 @@ describe("the hub's room", () => {
 
 /** What a room keeps ready of each kind in these tests: two simulators, an emulator, and a phone for a second. */
 const KEEPS = {
-  simulator: { most: 2, ms: Infinity },
-  emulator: { most: 1, ms: 60_000 },
-  phone: { most: 1, ms: 1_000 },
+  simulator: { most: 2, ms: Infinity, rests: 0 },
+  emulator: { most: 1, ms: 60_000, rests: 0 },
+  phone: { most: 1, ms: 1_000, rests: 0 },
 };
 const turn = () => new Promise((r) => setTimeout(r, 0));
+
+/** As `KEEPS`, where a phone and an emulator go to rest past that, two of them at most. */
+const RESTS = {
+  ...KEEPS,
+  emulator: { ...KEEPS.emulator, rests: 2 },
+  phone: { ...KEEPS.phone, rests: 2 },
+};
 
 describe("the hub's room, keeping ready the devices it left", () => {
   beforeEach(() => {
@@ -223,6 +235,51 @@ describe("the hub's room, keeping ready the devices it left", () => {
     expect(t.closed()).toEqual(['P']);
     await vi.advanceTimersByTimeAsync(3_600_000);
     expect(t.closed()).toEqual(['P']);
+  });
+
+  it('puts a kept phone to rest once its time has run, for as long as it is left, and opens nothing as it is chosen again', async () => {
+    vi.useFakeTimers();
+    const t = room(undefined, undefined, RESTS, () => 'phone');
+    await t.select('P');
+    await t.select('Q');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(t.rested()).toEqual(['P']);
+    await vi.advanceTimersByTimeAsync(12 * 3_600_000);
+    expect(t.closed()).toEqual([]);
+    await t.select('P');
+    expect(t.opened()).toEqual(['P', 'Q']);
+    expect(t.shown().at(-1)).toBe('P shown');
+    // shown again it is at rest no more: what it says of itself then ends nothing
+    t.said('P', 'waiting', 'asleep');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect([t.rested(), t.closed()]).toEqual([['P', 'Q'], []]);
+  });
+
+  it('puts a kept phone whose screen went off, or whose cable was pulled, to rest, and ends an emulator shut down', async () => {
+    const t = room(undefined, undefined, RESTS, (s) => (s === 'E' ? 'emulator' : 'phone'));
+    for (const serial of ['E', 'P', 'Q']) await t.select(serial);
+    t.said('P', 'waiting', 'asleep');
+    // at rest it says so, which is no reason to do more
+    t.said('P', 'paused');
+    t.said('E', 'waiting', 'emulator-off');
+    await turn();
+    expect([t.rested(), t.closed()]).toEqual([['P'], ['E']]);
+    await t.select('P');
+    t.said('Q', 'waiting', 'not-connected');
+    await turn();
+    expect([t.rested(), t.closed()]).toEqual([['P', 'Q'], ['E']]);
+    // one that stopped has nothing to come back to
+    t.said('Q', 'stopped');
+    await turn();
+    expect(t.closed()).toEqual(['E', 'Q']);
+  });
+
+  it('puts the phone left first to rest as more are left than may stream, and ends the one at rest longest past its count', async () => {
+    const t = room(undefined, undefined, RESTS, () => 'phone');
+    for (const serial of ['A', 'B', 'C', 'D']) await t.select(serial);
+    expect([t.rested(), t.closed()]).toEqual([['A', 'B'], []]);
+    await t.select('E');
+    expect([t.rested(), t.closed()]).toEqual([['A', 'B', 'C'], ['A']]);
   });
 
   it('keeps a device it does not know as a phone is kept', async () => {

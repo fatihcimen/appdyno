@@ -366,6 +366,11 @@ export class Parent {
     if (f?.pid === process.pid && !f.kept !== on) writeMirrorFile({ ...f, kept: !on || undefined });
   }
 
+  /** A device left for long: its stream ends, and what its window runs, as a capture, goes on. */
+  rest(serial: string) {
+    void this.sessions.get(serial)?.rest();
+  }
+
   /** One device's window, and all it holds, while the rest go on. */
   async close(serial: string, why: string) {
     await this.sessions.get(serial)?.stop(why);

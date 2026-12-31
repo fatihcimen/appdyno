@@ -252,7 +252,28 @@ describe('an Android mirror', () => {
     const { mirror, calls, exec } = setup();
     await mirror.wake();
     expect(exec.mock.calls).toEqual([[SERIAL, 'input keyevent KEYCODE_WAKEUP']]);
-    expect(calls).toEqual([['person.here', {}]]);
+    expect(calls.map(([method]) => method)).toEqual(['person.here', 'stream.status']);
+  });
+
+  it('has woken a screen once it is on, as the key comes back before, and waits a second for it at most', async () => {
+    vi.useFakeTimers();
+    try {
+      const { mirror, status } = setup({ on: false });
+      const woke = vi.fn();
+      void mirror.wake().then(woke);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(woke).not.toHaveBeenCalled();
+      status.on = true;
+      await vi.advanceTimersByTimeAsync(100);
+      expect(woke).toHaveBeenCalledOnce();
+      // one that stays dark, as a phone whose cover is shut, holds nothing up
+      status.on = false;
+      void mirror.wake().then(woke);
+      await vi.advanceTimersByTimeAsync(1_200);
+      expect(woke).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('asks for a keyframe', async () => {

@@ -129,7 +129,7 @@ For a push, choose the app and a type, fill the fields and choose **Send**. ⌘R
 The sidebar lists what needs you first, then phones, simulators and emulators. What runs stands on top, and the rest has **Start** beside it. The **+** over the list connects a phone or makes a simulator or an emulator.
 
 - A phone's screen opens only when you choose the phone.
-- A device you leave for another is kept ready for a while, so coming back is instant: up to six simulators for 30 minutes, three emulators for 10 and two phones for 2.
+- A device you leave for another stays connected. For a while its picture goes on too, so coming back is instant: up to six simulators for 30 minutes, three emulators for 10 and two phones for 2. After that only the picture stops, and it starts again as you come back.
 - A purple sparkle and **In use by an agent** mark a device an agent holds. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
 - **Workspace**, under the devices, holds Goals, Tools, AI Clients and Help.
 

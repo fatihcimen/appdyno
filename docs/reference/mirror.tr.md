@@ -129,7 +129,7 @@ Her tür ve gerektirdikleri [Push bildirimleri ve deep link'ler](push-and-links.
 Kenar çubuğunda önce sizi bekleyenler, sonra telefonlar, simulator'lar ve emulator'lar durur. Çalışanlar üsttedir, ötekilerin yanında **Başlat** vardır. Listenin üstündeki **+** telefon bağlar, simulator ya da emulator yapar.
 
 - Bir telefonun ekranı yalnızca siz o telefonu seçince açılır.
-- Başkasına geçtiğinizde bıraktığınız cihaz bir süre hazır tutulur, dönünce anında gelir: en çok altı simulator 30 dakika, üç emulator 10 dakika, iki telefon 2 dakika.
+- Başkasına geçtiğinizde bıraktığınız cihaz bağlı kalır. Bir süre görüntüsü de sürer, dönünce anında gelir: en çok altı simulator 30 dakika, üç emulator 10 dakika, iki telefon 2 dakika. Sonrasında yalnızca görüntü durur, geri döndüğünüzde yeniden başlar.
 - Mor bir parıltı ve **Bir ajan kullanıyor**, bir ajanın tuttuğu cihazı gösterir. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
 - Cihazların altındaki **Çalışma Alanı**'nda Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım vardır.
 
