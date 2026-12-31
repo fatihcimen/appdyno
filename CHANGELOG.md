@@ -30,10 +30,10 @@
 - **The Network window counts everything that went wrong, under Problems.** It takes the place of **Failed** and holds errors in a GraphQL answer too, which stood in the list with a red mark and in no count. Where there are some of each, **HTTP, network** and **GraphQL** stand under it. A request that a rule only delayed, paused or sent elsewhere counts when its server refused it, and one whose failure a rule or a person made does not.
 - A search in the Network window that finds nothing under **Problems** or a host says so, and how many other requests hold the words, with a button that shows them. It said "No request has" the words, though others did.
 - **Changes sets a request that went wrong beside the last one like it that worked.** It took the one just before, which had often failed the same way. A line says how each ended and how much longer the later took, the response body comes first and the headers last, and **Answer Like #31…** makes a rule that gives the request that answer.
-- **Network, Goals, Tools, AI Clients and Help are always in sight** in the Mac app's sidebar. They stood under the last device and scrolled away with a long list. **Network** is new there: it opens the Network window of the device you look at, which an arrow on its row says, or lets you choose one or open a HAR file.
+- **Network, Tests, AI Clients and Help are always in sight** in the Mac app's sidebar. They stood under the last device and scrolled away with a long list. **Network** is new there: it opens the Network window of the device you look at, which an arrow on its row says, or lets you choose one or open a HAR file.
 - **Settings › This Mac** holds what appdyno does for this Mac itself: **Add to PATH** in the app, and Get Trace Tools and Update in a copy by npm. They stood at the foot of Tools. **Add to All** is beside the clients it adds, where more than one waits to be added.
 - **AI Clients shows one button for each client: what it needs now.** Each row had up to four, all alike. The rest is under its ⋯, and a client in use has no button at all. Add, Update and Remove work at one press, with **Undo**, and **Changed Lines** shows what was written and where; it took two presses, the lines first. Each client shows its app's icon.
-- **What to ask your agent is on AI Clients, ready to copy**, beside the client you paste it into. Three requests stand open and five more are under **More Examples**. They were on Help, and there **Follow the Goal** is gone: Goals has each goal.
+- **What to ask your agent is on AI Clients, ready to copy**, beside the client you paste it into. Three requests stand open and five more are under **More Examples**. They were on Help, and there **Follow the Goal** is gone: Tests has each goal.
 - The way to connect a client from a browser, with the server it needs, is folded away in AI Clients under **Connect from a Browser**, and stands open while the server is on.
 - **Help is a list of topics you open one at a time.** It was one long page of everything. Four are on what fails, such as a phone that is not in the list or requests that do not show, and lead to the page that puts it right. **Check the Connection** takes the place of **Run Doctor**: it says what is wrong first, and keeps what is fine to one line.
 - **The welcome does its three steps itself.** Start a device, add appdyno to your AI client and copy a first request, all on that page, with a click each. Its buttons led to other pages, and it was gone after the first. Only the step to do now is open, and a start that fails says why there.
@@ -65,6 +65,11 @@
 - A goal's text no longer says when each step was last seen to work, and the server's instructions no longer name the prompts, which a person picks and a model cannot.
 - The list of tools an agent reads no longer has the `dashboard`, `functions`, `prune` and `query` of `compare_performance`, nor the eight arguments only they take: 36,373 characters. They stay commands, as `appdyno perf dashboard`, and an older call that names one is answered as before.
 - A client that searches for its tools finds `inspect_app` by "webview" and "javascript", `check_screen` by "screenshot" and `swipe_screen` by "scroll a list".
+- **Tests takes the place of Goals and Tools** in the Mac app. One page asks for the device and the app once, and has four things to do on them: **Catch a Bug**, **Record a Test**, **Run My Tests** and **Did the App Get Slower?** Two pages held a dozen and more rows, each with its command's name, and each page asked for the device by itself.
+- **Recent Results** on Tests has the newest five runs, bugs caught and measures of this Mac, with how each came out, and a click opens its page. What was done before stood on no page of the hub.
+- **Did the App Get Slower?** says its answer first once both builds are measured: slower, faster, not slower, or that it could not tell and why, with both numbers and how many measures each is of. It was a line under a row, and the numbers were in the report alone.
+- **Run My Tests** runs the folder's flows on the device chosen or on several, says how many flows the folder has, and keeps the folder from one launch to the next. **Run on Several Devices** was **Run Flows in Lanes**.
+- The hub keeps a device's picture as a person measures and runs flows from its page. Only **Measure While I Test** lets the device go, as your own tests need it. The page Tools let it go as it was opened.
 
 ### Fixed
 
@@ -89,6 +94,8 @@
 - A rule or a throttle set through the probe on Android says what it reaches there: this app's requests by `HttpURLConnection` and OkHttp, and no other app's. It spoke of URLSession and of the Mac's network, which are a simulator's.
 - Of an Android app that crashed twice within five seconds, each crash is given its own stack. Both were given the same one.
 - `appdyno launch-app --device B` with no `--app` starts nothing on B when the folder's remembered app was chosen on another device. Before, it started that app on B and then refused the command.
+- What the Mac app measures and compares is held to the performance baselines its window shows: those of the goal open on the device, else those of the folder the hub was opened in. In a hub opened in a project, a run saved and compared baselines in your home folder, and **Find Out Why** then had nothing to go by.
+- A goal that was done begins anew when it is opened again on the same device. It opened with every step ticked, the old folder with it.
 
 ## 1.7.1 - 2026-12-31
 
