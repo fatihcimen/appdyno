@@ -16,7 +16,7 @@ import {
   IPHONE_NEEDS,
   NOT_DEBUGGABLE,
   PROBE_WHILE,
-} from '../src/window-network-capture.js';
+} from '../src/window-network-ways.js';
 import { NO_REQUEST } from '../src/window-network-shows.js';
 import { RULE_MOVED } from '../src/window-network-rules.js';
 import { windowSends } from '../src/window-sends.js';

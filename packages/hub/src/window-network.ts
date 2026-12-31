@@ -10,7 +10,7 @@ import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdy
 import { actsBeside } from './window-network-acts.js';
 import { startsAgain } from './window-network-again.js';
 import { paneFind } from './window-network-find.js';
-import { paneCapture, REQUESTS } from './window-network-capture.js';
+import { paneCapture } from './window-network-capture.js';
 import { copyControls } from './window-network-copy.js';
 import { paneHar } from './window-network-har.js';
 import { keptRequests } from './window-network-keep.js';
@@ -28,6 +28,7 @@ import { repeatControls } from './window-network-repeat.js';
 import { listedOf, mockControls } from './window-network-mock.js';
 import { networkTools } from './window-network-tools.js';
 import { phoneCard } from './window-network-phone.js';
+import { REQUESTS } from './window-network-ways.js';
 import { paneScenarios } from './window-network-scenarios.js';
 import { undoable } from './window-undo.js';
 import type { WindowSession } from './controls.js';

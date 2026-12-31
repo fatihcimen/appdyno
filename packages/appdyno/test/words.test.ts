@@ -387,6 +387,7 @@ describe('the table of words', () => {
       ...quoted('hub/src/window-logs.ts', sentence),
       ...quoted('hub/src/window-network.ts', sentence),
       ...quoted('hub/src/window-network-capture.ts', sentence),
+      ...quoted('hub/src/window-network-ways.ts', sentence),
       ...quoted('hub/src/window-network-hold.ts', sentence),
       ...quoted('hub/src/window-network-repeat.ts', sentence),
       ...quoted('hub/src/window-network-repeat.ts', /`(The app has not called [^`]+)`/g).map((n) =>
