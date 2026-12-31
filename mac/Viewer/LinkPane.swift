@@ -71,6 +71,8 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
   private final let none = MVPaneNote("Links opened here stay, for this device.")
   @objc(_recent) private final let list = MVList()
   private final let form = NSStackView()
+  /// No room is left under the form for a list that is not there.
+  private lazy final var overList = list.topAnchor.constraint(equalTo: form.bottomAnchor)
   private lazy final var plate = appPlate(app, "linkApps", self, #selector(listApps))
 
   @nonobjc private final var apps = OfferedApps()
@@ -134,7 +136,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     }
     NSLayoutConstraint.activate([
       form.topAnchor.constraint(equalTo: topAnchor),
-      list.topAnchor.constraint(equalTo: form.bottomAnchor, constant: between),
+      overList,
       list.bottomAnchor.constraint(equalTo: bottomAnchor)
     ])
   }
@@ -223,6 +225,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     list.rows = parts.flatMap { heading, rows in rows.isEmpty ? [] : [MVRow.headerNamed(heading)] + rows }
     list.selectKey(nil)
     list.isHidden = list.rows.isEmpty
+    overList.constant = list.isHidden ? 0 : between
     // said of links that are there
     none.isHidden = opened.isEmpty
   }

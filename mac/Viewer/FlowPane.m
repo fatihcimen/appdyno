@@ -98,6 +98,8 @@ static NSString *_Nullable lineIn(NSString *said) {
     _opens = MVPlaceButton(@"Show in File", @"flowOpen", self, @selector(openFile:));
     _told = [NSStackView stackViewWithViews:@[_more, _opens]];
     _told.spacing = kBeside;
+    // the words take the room, and the button ends the line as every row's does
+    _told.distribution = NSStackViewDistributionFill;
     [_more setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _failure = [[MVFlowFailure alloc] initWithTarget:self again:@selector(goOn:) folded:@selector(detailsTurned:)];
     _steps = [MVList new];

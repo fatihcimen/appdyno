@@ -93,6 +93,8 @@ static void checkGoOn(MVWindow *window) {
                                @"detail": @"/x/a b.flow:12: step 3 failed: tap text=\"Send\"",
                                @"at": @3});
   MVCheck(@"flow: under a failed step Show in File opens the flow's file, and says the line of the step where the run did", [MVLastOpened() isEqual:@"/x/a b.flow"] && [plain isEqual:MVWord(@"Opens the flow's file")] && [opens.toolTip isEqual:MVFormat(@"Opens the flow's file. The step is on line %@.", @[@"12"])], [NSString stringWithFormat:@"%@ | %@ | %@", MVLastOpened(), plain, opens.toolTip]);
+  double ends = NSMaxX([opens convertRect:opens.bounds toView:pane]), column = NSMaxX([from convertRect:from.bounds toView:pane]);
+  MVCheck(@"flow: Show in File ends its line at the edge the button under it ends at", fabs(ends - column) < 1, [NSString stringWithFormat:@"%.1f, %.1f", ends, column]);
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [sent addObject:message];

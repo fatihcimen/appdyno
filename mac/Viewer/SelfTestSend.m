@@ -101,7 +101,7 @@ static void checkGrows(MVSendPanel *send, MVLinkPane *pane) {
   };
   [send show:MVPaneLinks focus:NO];
   keep(0);
-  double none = high(), top = NSMaxY(panel.frame);
+  double none = high(), top = NSMaxY(panel.frame), under = -cutUnder(MVFindControl(pane, @"openLinkGo"));
   keep(2);
   double two = high();
   keep(40);
@@ -117,7 +117,7 @@ static void checkGrows(MVSendPanel *send, MVLinkPane *pane) {
   keep(0);
   [NSNotificationCenter.defaultCenter postNotificationName:NSWindowWillCloseNotification object:panel];
   keep(0);
-  MVCheck(@"send: the panel grows with the links kept, up to 440 points, comes back as they go, and keeps the height a person drew until it closes", two > none + 60 && many == 440 && back == none && fabs(kept - none - 200) < 1 && high() == none && fabs(NSMaxY(panel.frame) - top - 200) < 1, [NSString stringWithFormat:@"%.0f, %.0f with two, %.0f with forty, %.0f again, %.0f drawn, %.0f after", none, two, many, back, kept, high()]);
+  MVCheck(@"send: the panel grows with the links kept, up to 440 points, comes back as they go, and keeps the height a person drew until it closes", fabs(under - 16) < 1 && two > none + 60 && many == 440 && back == none && fabs(kept - none - 200) < 1 && high() == none && fabs(NSMaxY(panel.frame) - top - 200) < 1, [NSString stringWithFormat:@"%.0f with %.0f under Open, %.0f with two, %.0f with forty, %.0f again, %.0f drawn, %.0f after", none, under, two, many, back, kept, high()]);
 }
 
 /// Open was lit with nothing to open, and did nothing.
