@@ -375,6 +375,10 @@ export class DirectSim {
 
   /** The input helper, up and answering its first ask; undefined, with why in `inputOff`, where it is not. */
   protected async inputHelper() {
+    const was = this.hid;
+    // it ends with the simulator it spoke to, which may be up again: nothing was sent since, and a new one takes what is
+    if ((await was?.catch(() => undefined))?.closed && this.hid === was)
+      this.hid = this.hidAsked = undefined;
     this.hid ??= this.start.hid(this.udid);
     const hid = await this.hid.catch((e: unknown) => {
       const why = (e instanceof Error ? e.message : String(e)).slice(0, 120);

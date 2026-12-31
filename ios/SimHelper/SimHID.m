@@ -56,7 +56,9 @@ static xpc_connection_t connectTo(NSString *udid, const char *service) {
   if (!endpointOf || !fromEndpoint || !sim2host) fail(@"the XPC calls are missing");
   xpc_connection_t c = fromEndpoint(endpointOf(port, 0, 0));
   xpc_connection_set_event_handler(c, ^(xpc_object_t event) {
-    if (event == XPC_ERROR_CONNECTION_INVALID) fail(@"the connection to dtuhidd ended");
+    // interrupted as the simulator shuts down, invalid only at the next message, which went nowhere: one made from an
+    // endpoint is never made again, so this process ends with the first and the host starts another
+    if (event == XPC_ERROR_CONNECTION_INTERRUPTED || event == XPC_ERROR_CONNECTION_INVALID) fail(@"the connection to dtuhidd ended");
   });
   sim2host(c);
   xpc_connection_resume(c);

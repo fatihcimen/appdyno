@@ -175,6 +175,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Mac uygulaması, içinde yazı alanı olan bir pencerenin belleğini pencere kapanınca geri verir; bir cihazın kendi penceresi de bunlardandır. Eskiden her birini uygulamadan çıkılana dek tutardı ve sonra açılanların dolması uzardı.
 - Açık görünümde, yeni simulator ya da emulator sayfasında, **Birkaç Cihazda Çalıştır**'da ve Ayarlar, Figma'da nereye yazılacağı görünür: her alanın bir kenarı ve okunacak kadar koyu bir ipucu var. Mac'in kendi kenarı beyazda neredeyse hiç görünmez.
 - Menü çubuğu uygulaması çökerse ya da zorla kapatılırsa penceresi de onunla kapanır ve cihazlarını bırakır. Eskiden pencere kalırdı ve sonra açılan pencere, onun tuttuğu cihazları göstermezdi. Kendi çöküşünden sonra geri gelen bir pencere de siz kapatınca kapalı kalır.
+- Aynı sunucu çalışırken kapatılıp yeniden açılan bir simülatöre yapılan ilk dokunuş artık gerçekleşiyor. Bir kez `TIMEOUT` ile başarısız oluyor ve dokunuşun gönderilmiş olabileceğini söylüyordu, oysa hiçbir şey gönderilmemişti.
 
 ## 1.7.1 - 2026-12-31
 
