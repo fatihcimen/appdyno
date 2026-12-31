@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { open, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
@@ -8,6 +8,7 @@ import type {
   NetworkHandle,
   NetworkMessage,
 } from './device-network.js';
+import { folderGone } from './network-watched.js';
 
 /** A request as the log has it: with the file its headers and bodies are kept in, and its messages'. */
 export type Probed = NetworkEntry & { detail?: string; said?: string };
@@ -295,10 +296,10 @@ export function readCaptured(h: NetworkHandle, now?: number): Promise<Captured> 
   return log.read(now);
 }
 
-/** A capture's folder gone, with all that was read of it. */
+/** A capture's folder gone, with all that was read of it; one a window reads is left to that window (`leftFolder`). */
 export function endFolder(h: NetworkHandle) {
   logs.delete(String(h.log));
-  rmSync(String(h.dir), { recursive: true, force: true });
+  folderGone(String(h.dir));
 }
 
 /** What a stop answers where it could not read the log: no list, and why, said once all it took back is back. */

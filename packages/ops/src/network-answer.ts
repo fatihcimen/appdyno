@@ -212,15 +212,18 @@ export type Asked = Filter &
 /** A save's requests still being read, by device, with the start of the capture they are of. */
 const saving = new Map<string, { since: number; work: Promise<Map<number, NetworkDetail>> }>();
 
+/** The device a capture is of: nothing else of a session has a part in what is told of it. */
+type Of = Pick<Session, 'device'>;
+
 /** What `capture_network` answers with, cleaned as this server's policy has it. */
-export function networkAnswers(ctx: ServerContext) {
+export function networkAnswers(ctx: Pick<ServerContext, 'policy'>) {
   const clean = (t: string) => redactNetwork(ctx.policy, t);
 
   /**
    * The requests' headers and bodies for a save: read at once where the way reads many so, within the call's time. One
    * still being read then is refused as such and kept, and the same call made again takes it, with the requests it lacks.
    */
-  const detailsFor = async (s: Session, c: Capture | undefined, ids: number[]) => {
+  const detailsFor = async (s: Of, c: Capture | undefined, ids: number[]) => {
     const detail = captureDetail(s, c);
     const serial = s.device.serial;
     const kept = saving.get(serial);
@@ -244,7 +247,7 @@ export function networkAnswers(ctx: ServerContext) {
 
   /** Every request asked for, past what an answer shows, as a HAR file: where it was written. */
   const exportHar = async (
-    s: Session,
+    s: Of,
     c: Capture | undefined,
     entries: NetworkEntry[],
     asked: Asked,
@@ -259,7 +262,7 @@ export function networkAnswers(ctx: ServerContext) {
 
   const answer = async (
     /** None for a file, which names its own and is saved by its reader. */
-    s: Session | undefined,
+    s: Of | undefined,
     c: Capture | undefined,
     { entries, note, unseen, unread, ...file }: NetworkAnswer & Pick<Partial<HarFile>, 'named'>,
     asked: Asked,

@@ -8,6 +8,7 @@ import type {
   NetworkMessage,
 } from './device-network.js';
 import { folderFile, readCaptured, type Probed } from './network-log.js';
+import { sweepLeft } from './network-watched.js';
 import { protoDetail, type KeptDetail } from './proto-body.js';
 import { stateDir } from './state.js';
 
@@ -16,6 +17,7 @@ import { stateDir } from './state.js';
  * `control.json`, all gone with it. The handle names the folder and its log.
  */
 export function captureFolder(root = stateDir()) {
+  sweepLeft(join(root, 'network'));
   const dir = join(root, 'network', randomBytes(4).toString('hex'));
   mkdirSync(join(dir, 'bodies'), { recursive: true, mode: 0o700 });
   return { dir, log: join(dir, 'log.jsonl') };

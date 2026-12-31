@@ -1,4 +1,5 @@
-import { doneInTime, type NetworkAnswer } from '@appdyno/core';
+import { callBy, deviceState, doneInTime, type NetworkAnswer } from '@appdyno/core';
+import { z } from 'zod';
 import { byOwnProxy, captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { connectedPhone } from './network-connect.js';
 import { closeOwnProxy } from './network-own.js';
@@ -28,6 +29,26 @@ export async function readToEnd(s: Session, c: Capture) {
 }
 
 /**
+ * How a device's last capture ended: which one, by when it began, and who ended it, as a capture's `by` names one. For
+ * a window that showed it, which says who; a label, and never a check.
+ */
+export const endings = deviceState(
+  'network-ended',
+  z.object({ since: z.number(), by: z.string().optional() }),
+);
+
+/** Said before the capture is gone, so that a window which finds it gone finds this; no stop fails for want of it. */
+function sayEnding(s: Session, c: Capture) {
+  // a session's end is no call of anyone's: it ends what that session's client began. A command line has no session
+  const by = callBy() ?? (s.owner ? c.by : 'cli');
+  try {
+    endings.write(s.device.serial, { since: c.since, ...(by && { by }) });
+  } catch {
+    // the window says that it ended, and not who ended it
+  }
+}
+
+/**
  * Ends a device's capture, its proxy put back; what the way saw to the end. A log that could not be read is in the
  * answer's `unread`, once all is taken back: a stop that throws for it would leave the rest where it is.
  */
@@ -50,6 +71,7 @@ export async function endCapture(s: Session): Promise<NetworkAnswer | undefined>
     if (c.via === 'proxy') await restoreCondition(s, 'proxy');
     await phone.caBack();
     await back;
+    sayEnding(s, c);
     captures.remove(serial);
   }
   const note = [answer.note, phone.over()].filter(Boolean).join('; ');

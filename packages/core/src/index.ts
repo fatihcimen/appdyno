@@ -48,6 +48,7 @@ export * from './network-throttle.js';
 export * from './network-folder.js';
 export { endFolder, probeEntries, probeUnseen, readCaptured, unreadLog } from './network-log.js';
 export * from './network-folder-write.js';
+export { dropLeft, leavesFolder, leftFolder, readsFolder } from './network-watched.js';
 export * from './protobuf.js';
 export * from './proto-body.js';
 export * from './network-held.js';
