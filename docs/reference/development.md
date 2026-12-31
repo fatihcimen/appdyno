@@ -162,6 +162,7 @@ What a person may set is in [the CLI reference](cli.md#server-options) and the p
 | `APPDYNO_NATIVE_DIR`         | the tests and `build-helpers.mjs`        | where the viewer and the helpers are compiled, in place of `~/Library/Caches/appdyno/native`                     |
 | `APPDYNO_RELEASE_URL`        | the tests                                | where a release's files are asked for, in place of its page: each sha256 is still the package's                  |
 | `APPDYNO_HELD_BY_HUB`        | the hub, for a command it runs           | the command ends with the hub                                                                                    |
+| `APPDYNO_BY_PERSON`          | a command the hub runs                   | the lanes it starts: their calls are a person's, not an agent's                                                  |
 | `APPDYNO_FORM_ALLOW_DEVICES` | the desktop extension's manifest         | its install form's field for `--allow-devices`: left empty, it is no list                                        |
 | `APPDYNO_FORM_ALLOW_APPS`    | the desktop extension's manifest         | the same, for `--allow-apps`                                                                                     |
 | `APPDYNO_FORM_ALLOW_URLS`    | the desktop extension's manifest         | the same, for `--allow-urls`                                                                                     |

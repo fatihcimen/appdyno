@@ -162,6 +162,7 @@ Bir kişinin ayarlayabilecekleri [CLI başvurusunda](cli.tr.md#sunucu-seçenekle
 | `APPDYNO_NATIVE_DIR`         | testler ve `build-helpers.mjs`                | görüntüleyicinin ve yardımcıların `~/Library/Caches/appdyno/native` yerine derlendiği yer                            |
 | `APPDYNO_RELEASE_URL`        | testler                                       | bir sürümün dosyalarının, sayfası yerine istendiği yer: her birinin sha256'sı yine paketinkidir                      |
 | `APPDYNO_HELD_BY_HUB`        | hub, çalıştırdığı bir komut için              | komut hub ile birlikte biter                                                                                         |
+| `APPDYNO_BY_PERSON`          | hub'ın çalıştırdığı bir komut                 | başlattığı lane'ler: çağrıları ajanın değil, bir kişinindir                                                          |
 | `APPDYNO_FORM_ALLOW_DEVICES` | masaüstü eklentisinin manifest dosyası        | kurulum formunun `--allow-devices` alanı: boş bırakılırsa liste yoktur                                               |
 | `APPDYNO_FORM_ALLOW_APPS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-apps` için                                                                                          |
 | `APPDYNO_FORM_ALLOW_URLS`    | masaüstü eklentisinin manifest dosyası        | aynısı, `--allow-urls` için                                                                                          |

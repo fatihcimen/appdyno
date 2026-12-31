@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hostCan } from '@appdyno/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const mac = join(import.meta.dirname, '../../../mac');
@@ -32,7 +33,7 @@ const items = (language: string) =>
 const agent = { by: 'appdyno mcp', client: 'Acme Agent' };
 
 // the app's own process is a Mac's alone, and built here by itself, beside a stand-in of the command line it asks
-describe.runIf(process.platform === 'darwin')("the app's item in the menu bar", () => {
+describe.runIf(hostCan('window'))("the app's item in the menu bar", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'appdyno-menu-bar-'));
     menu = join(dir, 'Appdyno');

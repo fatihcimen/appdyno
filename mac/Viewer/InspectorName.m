@@ -4,6 +4,7 @@
 #import "InspectorParts.h"
 #import "PaneName.h"
 #import "Place.h"
+#import "Present.h"
 
 /// The least a band is one; the words' room at their left, and past the name, for the switch; and what it takes over the
 /// tabs.
@@ -51,7 +52,7 @@ static void *const kBarStands = (void *)&kBarStands;
   if (!_inBar || !name || event.window != self.window || name.isHiddenOrHasHiddenAncestor) return event;
   if (!NSPointInRect([name convertPoint:event.locationInWindow fromView:nil], name.bounds)) return event;
   // the window comes forward as it would for a press on anything of its bar
-  if (!MVPlaceIsBehind() && !self.window.isKeyWindow) [self.window makeKeyAndOrderFront:nil];
+  if (!MVPlaceIsBehind() && !self.window.isKeyWindow) MVPresent(self.window, MVShowAsked);
   [name mouseDown:event];
   return nil;
 }

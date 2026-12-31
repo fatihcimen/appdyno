@@ -17,6 +17,6 @@ import AppKit
 
 /// The mark it wears, in a colour where it says how something stands.
 @MainActor func paneMoreFace(_ more: NSPopUpButton, _ symbol: String, _ color: NSColor?) {
-  let mark = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+  let mark = MVSystemSymbol(symbol, nil)
   more.menu?.items.first?.image = color.flatMap { mark?.withSymbolConfiguration(.init(paletteColors: [$0])) } ?? mark
 }
