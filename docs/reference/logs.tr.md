@@ -28,7 +28,13 @@ Orada info ve debug satırları başta izlenmez, çünkü bunlar için izlenen b
 
 ### Satırlar nasıl gösterilir
 
-Gün ve süreç gibi her satırın yinelediği, ilk satırın altında bir kez söylenir. Hiç değişmeden yeniden gelen satır sayısıyla bir kez yazılır: `… asked of a link not open ×4`. Birkaç satırlık bir mesaj bütün tutulur; `limit` hiçbirini ortasından kesmez.
+Gün ve süreç gibi her satırın yinelediği, ilk satırın altında bir kez söylenir. Logun aynı etiket, düzey ve sözcüklerle yinelediği bir satır, ilk geldiği yerde, sayısı ve son geldiği zamanla bir kez yazılır. Bir yığın izi (stack trace) hiç katlanmaz.
+
+```
+12:31:10.703 4250 E MESA: Failed to open rendernode: No such file or directory ×84, last 12:33:38.542
+```
+
+`limit` gösterilen satırları sayar; bu yüzden bu 84 satır tek satırdır ve en son gelenler tutulur. Birkaç satırlık bir mesaj bütün tutulur; `limit` hiçbirini ortasından kesmez.
 
 ### Süzme: `contains` ve `since`
 

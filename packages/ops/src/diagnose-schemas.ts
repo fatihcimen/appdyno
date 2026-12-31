@@ -58,7 +58,11 @@ export const AuditOut = z.object({
 });
 
 export const LogsOut = z.object({
+  /** The lines shown, as `limit` counts them: one the log repeats is one. */
   lines: z.number(),
+  /** How many more of the log's lines those stand for; absent where none of them repeats. */
+  repeats: z.number().optional(),
+  /** Older lines left out, counted as `lines` are. */
   dropped: z.number(),
   source: z.string(),
   note: z.string().optional(),

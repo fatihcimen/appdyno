@@ -107,26 +107,54 @@ describe('logs', () => {
     );
   });
 
-  it('says a line the log repeats as it is once, with how many times it came', async () => {
+  it('says a line the log repeats once, where it came first, with its count and last time', async () => {
     const device = new FakeDevice();
     const busy = '2026-11-18 10:42:07.120 E  App[1:2] [dev.app:net] asked of a link not open';
     device.logLines = [
       busy,
       busy,
-      busy,
       '2026-11-18 10:42:07.300 E  App[1:2] [dev.app:net] the link closed',
-      busy,
+      busy.replace('07.120', '09.500'),
+      '2026-11-18 10:42:09.700 E  App[1:2] [dev.app:net] the link opened',
     ];
     const { call } = await connect(device);
     const all = await call('read_logs');
-    expect(all.text.split('\n').slice(1)).toEqual([
+    expect(all.text.split('\n')).toEqual([
+      '3 lines of dev.app from fake log (2 repeats counted in them)',
       'every line: 2026-11-18, App[1], left out below',
-      '10:42:07.120 E  2 [dev.app:net] asked of a link not open ×3',
+      '10:42:07.120 E  2 [dev.app:net] asked of a link not open ×3, last 10:42:09.500',
       '10:42:07.300 E  2 [dev.app:net] the link closed',
-      '10:42:07.120 E  2 [dev.app:net] asked of a link not open',
+      '10:42:09.700 E  2 [dev.app:net] the link opened',
     ]);
-    // the count is the log's lines, each of them
-    expect(all.structuredContent).toMatchObject({ lines: 5 });
+    // what is shown, and how many of the log's lines more it stands for
+    expect(LogsOut.parse(all.structuredContent)).toMatchObject({
+      lines: 3,
+      repeats: 2,
+      dropped: 0,
+    });
+  });
+
+  it('counts by limit what is shown, and keeps a line that came again lately however early it came first', async () => {
+    const device = new FakeDevice();
+    const at = (s: number, words: string) =>
+      `12-31 12:00:${String(s).padStart(2, '0')}.000  4242  4242 E App: ${words}`;
+    device.logLines = [
+      at(1, 'noise'),
+      at(2, 'old'),
+      at(3, 'crashed'),
+      at(4, 'noise'),
+      at(5, 'noise'),
+    ];
+    const { call } = await connect(device);
+    const two = await call('read_logs', { limit: 2 });
+    expect(two.text.split('\n')).toEqual([
+      '2 lines of dev.app from fake log (2 repeats counted in them, 1 older line left out)',
+      `${at(1, 'noise')} ×3, last 12:00:05.000`,
+      at(3, 'crashed'),
+    ]);
+    expect(two.structuredContent).toMatchObject({ lines: 2, repeats: 2, dropped: 1 });
+    // so the device is asked for more of its log than are shown, where only a count bounds what it reads
+    expect(device.logAsked?.maxLines).toBeGreaterThan(1_000);
   });
 
   it('takes a time as long ago, 30s, 5m or 2h, for logs and crashes alike', async () => {

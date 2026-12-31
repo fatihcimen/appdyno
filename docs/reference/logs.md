@@ -28,7 +28,13 @@ Its info and debug lines are not followed there at first, as an app that is foll
 
 ### How lines are shown
 
-What every line repeats, as the day and the process, is said once under the first line. A line that comes again unchanged is said once, with its count: `… asked of a link not open ×4`. A message of several lines is kept whole, so `limit` never cuts one.
+What every line repeats, as the day and the process, is said once under the first line. A line the log repeats, with the same tag, level and words, is said once, where it came first, with its count and when it came last. A stack trace is never folded.
+
+```
+12:31:10.703 4250 E MESA: Failed to open rendernode: No such file or directory ×84, last 12:33:38.542
+```
+
+`limit` counts the lines shown, so these 84 are one, and keeps those that came last. A message of several lines is kept whole, so `limit` never cuts one.
 
 ### Filtering: `contains` and `since`
 

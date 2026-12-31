@@ -1,11 +1,11 @@
-import { logNotes, must, scanSummary, sizeUnitOf } from '@appdyno/core';
+import { logNotes, must, scanSummary, sizeUnitOf, type LogsAnswer } from '@appdyno/core';
 import { AUDIT_TYPES, STANDARDS, SWEEP_SETTINGS, type A11yScan } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
 import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
-import { foldRuns, sharedHead } from './log-heads.js';
+import { foldRepeats, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
 import { definePart, READ, refuseGiven, reply, SAVES, ToolError } from './tool.js';
 import { App } from './step-schemas.js';
@@ -28,6 +28,8 @@ import { designScan } from './design-audit.js';
 
 const MAX_LINES = 1_000;
 const DEFAULT_LINES = 200;
+/** The lines read of a log where only a count bounds them: many may be one that repeats, which an answer shows once. */
+const READ_LINES = 2 * MAX_LINES;
 /** What an answer may hold of a log, however long its lines. */
 const MAX_LOG_CHARS = 20_000;
 const MAX_ISSUES = 50;
@@ -71,6 +73,61 @@ export function boundLines(lines: string[], maxLines: number, maxChars = MAX_LOG
     kept.unshift(line);
   }
   return { kept, dropped: lines.length - kept.length };
+}
+
+/**
+ * The newest of a log's lines that fit, each that repeats shown once and counted as one: by when it last came, so that
+ * one written all along is not taken for an old one, and in the order they first came. `repeats`: the lines of the log
+ * they stand for beyond themselves.
+ */
+function newestLines(lines: string[], maxLines: number) {
+  const all = foldRepeats(lines).map((l, first) => ({ ...l, first }));
+  const byLast = all.toSorted((a, b) => a.last - b.last);
+  const { kept, dropped } = boundLines(
+    byLast.map((l) => l.text),
+    maxLines,
+  );
+  const shown = byLast
+    .slice(dropped)
+    .map((l, i) => ({ ...l, text: kept[i] ?? '' }))
+    .sort((a, b) => a.first - b.first);
+  return {
+    shown: shown.map((l) => l.text),
+    repeats: shown.reduce((n, l) => n + l.times - 1, 0),
+    dropped,
+  };
+}
+
+/** A log's answer: how many lines of what, what each of them repeats said once, and the lines. */
+function logReply(
+  read: LogsAnswer,
+  o: { pkg: string; from: number | undefined; contains: string | undefined; maxLines: number },
+) {
+  const { source } = read;
+  const want = o.contains?.toLowerCase();
+  const note = logNotes(read);
+  const { shown, repeats, dropped } = newestLines(
+    want ? read.lines.filter((l) => l.toLowerCase().includes(want)) : read.lines,
+    o.maxLines,
+  );
+  // after the choice of lines, which is made on them whole: the same lines, each said shorter
+  const { lines, shared } = sharedHead(shown);
+  const aside = [
+    ...(repeats ? [`${repeats} repeat${repeats === 1 ? '' : 's'} counted in them`] : []),
+    ...(dropped ? [`${dropped} older line${dropped === 1 ? '' : 's'} left out`] : []),
+  ];
+  const head = [
+    `${shown.length} line${shown.length === 1 ? '' : 's'}${want ? ` with ${JSON.stringify(o.contains)}` : ''} of ${o.pkg} from ${source}${o.from !== undefined ? ` since ${new Date(o.from).toISOString()}` : ''}${aside.length ? ` (${aside.join(', ')})` : ''}`,
+    ...(note ? [note] : []),
+    ...(shared.length ? [`every line: ${shared.join(', ')}, left out below`] : []),
+  ];
+  return reply([...head, ...lines].join('\n'), {
+    lines: shown.length,
+    ...(repeats && { repeats }),
+    dropped,
+    source,
+    ...(note && { note }),
+  });
 }
 
 /** A scan as a tool's data: what 1.3.1 gave of each issue, and what the rules said of it; the rest is in `scan.json`. */
@@ -215,32 +272,12 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         const read = await s.device.logs({
           app: pkg,
           level,
-          maxLines,
+          maxLines: READ_LINES,
           ...(from !== undefined && { since: from }),
         });
         // matched as shown: a secret's words find nothing
-        const want = contains?.toLowerCase();
-        const { lines, source } = read;
-        const note = logNotes(read);
-        const safe = lines.map((l) => redactLog(ctx.policy, l));
-        const { kept: shown, dropped } = boundLines(
-          want ? safe.filter((l) => l.toLowerCase().includes(want)) : safe,
-          maxLines,
-        );
-        // after the choice of lines, which is made on them whole: the same lines, each said shorter
-        const { lines: short, shared } = sharedHead(shown);
-        const head = [
-          `${shown.length} line${shown.length === 1 ? '' : 's'}${want ? ` with ${JSON.stringify(contains)}` : ''} of ${pkg} from ${source}${from !== undefined ? ` since ${new Date(from).toISOString()}` : ''}${dropped ? ` (${dropped} older lines left out)` : ''}`,
-          ...(note ? [note] : []),
-          ...(shared.length ? [`every line: ${shared.join(', ')}, left out below`] : []),
-        ];
-        // a line the log repeats as it is, said once with its count
-        return reply([...head, ...foldRuns(short)].join('\n'), {
-          lines: shown.length,
-          dropped,
-          source,
-          ...(note && { note }),
-        });
+        const lines = read.lines.map((l) => redactLog(ctx.policy, l));
+        return logReply({ ...read, lines }, { pkg, from, contains, maxLines });
       },
     }),
     definePart({
