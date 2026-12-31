@@ -309,7 +309,7 @@ describe('a path as a window shows it', () => {
     await open('reproduce_bug');
     const s = await pathState(SERIAL);
     const view = s && viewOf(s, 'iphone');
-    expect(view).toMatchObject({ path: 'reproduce_bug', title: 'Reproduce a bug', dir });
+    expect(view).toMatchObject({ path: 'reproduce_bug', title: 'Catch a Bug', dir });
     expect(view?.steps[1]).toMatchObject({
       id: 'keep',
       title: 'Keep the last seconds',

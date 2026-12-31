@@ -47,8 +47,7 @@ const MVWordRow MVWordTablePaths[] = {
     {"flaky, at %@", "kararsız: %@"},
     {"failing, at %@", "başarısız: %@"},
     {"step %@", "%@. adım"},
-    // reproduce a bug
-    {"Reproduce a bug", "Bir hatayı yeniden oluştur"},
+    // reproduce a bug: a goal goes by its page's name, which is in Tests' words
     {"Start from a known place", "Bilinen bir durumdan başlayın"},
     {"Anyone can repeat a bug that shows after a fresh start.", "Uygulama baştan açıldığında görülen bir hatayı herkes yeniden oluşturabilir."},
     {"the app was started after the goal began", "uygulama, hedef başladıktan sonra başlatıldı"},
@@ -74,7 +73,6 @@ const MVWordRow MVWordTablePaths[] = {
     {"One page shows what happened, the replay, the device and build, the steps, the log and the crash. Look through it before you send it to anyone.", "Tek sayfada ne olduğu, yeniden oynatma, cihaz, derleme, adımlar, log ve crash yer alır. Birine göndermeden önce gözden geçirin."},
     {"the folder has its index.html", "klasörde index.html var"},
     // did this change slow it down
-    {"Did this change slow it down?", "Bu değişiklik uygulamayı yavaşlattı mı?"},
     {"Choose a launch, scrolling or a flow. Both builds are measured the same way.", "Açılışı, kaydırmayı ya da bir flow'u seçin. İki derleme de aynı şekilde ölçülür."},
     {"a measure is chosen", "bir ölçüm seçildi"},
     {"The old build", "Eski derleme"},
@@ -117,7 +115,6 @@ const MVWordRow MVWordTablePaths[] = {
     {"Only if it got slower: shows where the time goes.", "Yalnızca yavaşladıysa: zamanın nereye gittiğini gösterir."},
     {"a cause was looked for after the new build was seen", "yeni derleme görüldükten sonra neden arandı"},
     // turn this flow into a regression test
-    {"Turn this flow into a regression test", "Bu flow'u bir regresyon testine dönüştür"},
     {"Add it to the project", "Projeye ekleyin"},
     {"Keep the test in the same repository as the code it tests.", "Testi, sınadığı kodla aynı depoda tutun."},
     {"the flow is in a git repository's folder and reads as a flow", "flow bir git deposunda ve geçerli"},

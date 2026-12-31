@@ -309,7 +309,7 @@ export function viewOf(
   const since = s.recording && s.open.steps.record?.at;
   return {
     path: path.id,
-    title: path.title,
+    title: path.shown,
     dir: s.open.dir,
     began: new Date(s.open.began).toISOString(),
     ...(s.open.app && { app: s.open.app }),

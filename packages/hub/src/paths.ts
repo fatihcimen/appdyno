@@ -69,6 +69,7 @@ const measured = (c: PathContext): Capability => {
 const reproduceBug: Path = {
   id: 'reproduce_bug',
   title: 'Reproduce a bug',
+  shown: 'Catch a Bug',
   summary:
     'The calls in order to reproduce a bug: a fresh start, the last seconds kept, what is done recorded and replayed, one folder of evidence.',
   out: 'appdyno-repro',
@@ -186,6 +187,7 @@ const reproduceBug: Path = {
 const checkSlowdown: Path = {
   id: 'check_slowdown',
   title: 'Did this change slow it down?',
+  shown: 'Did the App Get Slower?',
   summary:
     "The calls in order to tell whether a new build is slower: the build before measured, the new one installed and measured, the gate's verdict and why.",
   out: 'appdyno-perf',
@@ -296,6 +298,7 @@ const flowOf = (c: PathContext) => c.flow ?? 'flows/<name>.flow';
 const makeRegressionTest: Path = {
   id: 'make_regression_test',
   title: 'Turn this flow into a regression test',
+  shown: 'Turn a flow into a regression test',
   summary:
     'The calls in order to make a recorded flow a regression test: in the project, no secrets, no fragile steps, a check at the end, two passes, the command for CI.',
   out: 'appdyno-test',

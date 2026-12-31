@@ -2,7 +2,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// A goal, by the parent's name for it, with its title there.
+/// A goal, by the parent's name for it, with what its page calls it.
 enum TestsGoal: String {
   case bug = "reproduce_bug"
   case slower = "check_slowdown"
@@ -10,9 +10,9 @@ enum TestsGoal: String {
 
   var title: String {
     switch self {
-    case .bug: "Reproduce a bug"
-    case .slower: "Did this change slow it down?"
-    case .test: "Turn this flow into a regression test"
+    case .bug: "Catch a Bug"
+    case .slower: "Did the App Get Slower?"
+    case .test: "Turn a flow into a regression test"
     }
   }
 }

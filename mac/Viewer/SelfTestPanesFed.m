@@ -130,13 +130,13 @@ void MVCheckPathFed(void) {
                          @"pane": @"flow",
                          @"seen": @{@"what": @"Replaying", @"verified": @YES, @"date": @"2026-11-18"}};
   NSUInteger fed = feed(@{@"path": @"reproduce_bug",
-                          @"title": @"Reproduce a bug",
+                          @"title": @"Catch a Bug",
                           @"dir": @"/x/appdyno-repro",
                           @"doing": @"record",
                           @"steps": @[step, step]},
                         ^(NSDictionary *view) { [pane show:view serial:@"u"]; });
   [pane show:@{@"path": @"reproduce_bug",
-               @"title": @"Reproduce a bug",
+               @"title": @"Catch a Bug",
                @"steps": @[step]}
       serial:@"u"];
   NSDictionary *item = pane.items.firstObject;

@@ -25,7 +25,7 @@ static NSDictionary *bug(NSUInteger done, NSDictionary *more) {
     if ([acts[at] length]) step[@"act"] = acts[at];
     [steps addObject:step];
   }];
-  NSMutableDictionary *all = [@{@"path": @"reproduce_bug", @"title": @"Reproduce a bug", @"dir": @"/x/appdyno-repro/1", @"steps": steps} mutableCopy];
+  NSMutableDictionary *all = [@{@"path": @"reproduce_bug", @"title": @"Catch a Bug", @"dir": @"/x/appdyno-repro/1", @"steps": steps} mutableCopy];
   [all addEntriesFromDictionary:more];
   return all;
 }

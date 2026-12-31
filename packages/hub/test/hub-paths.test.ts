@@ -38,7 +38,7 @@ describe("the hub window's goals", () => {
     await t.paths.watch(t.device.serial);
     await t.ask({ do: 'open', path: 'reproduce_bug', app: 'dev.app' });
     const view = t.told.at(-1)?.view;
-    expect(view).toMatchObject({ path: 'reproduce_bug', title: 'Reproduce a bug' });
+    expect(view).toMatchObject({ path: 'reproduce_bug', title: 'Catch a Bug' });
     expect(view?.dir).toMatch(/appdyno-repro/);
     expect(view?.steps[0]).toMatchObject({
       id: 'start',

@@ -51,7 +51,7 @@ static NSDictionary *goal(NSUInteger done) {
   NSMutableDictionary *bundle = step(@"bundle", @"Review and share", nil, done > 3);
   bundle[@"act"] = @"Review and Share";
   [steps addObject:bundle];
-  return @{@"path": @"reproduce_bug", @"title": @"Reproduce a bug", @"dir": @"/x/appdyno-repro/1", @"began": @"2026-11-18T10:00:00.000Z", @"steps": steps};
+  return @{@"path": @"reproduce_bug", @"title": @"Catch a Bug", @"dir": @"/x/appdyno-repro/1", @"began": @"2026-11-18T10:00:00.000Z", @"steps": steps};
 }
 
 /// All but the review done, or that too.
@@ -110,7 +110,7 @@ static void checkPlace(MVHub *hub) {
   MVCheck(@"goals: a slowdown begins on the device chosen, measured as chosen", [slow[@"do"] isEqual:@"begin"] && [slow[@"path"] isEqual:@"check_slowdown"] && [slow[@"serial"] isEqual:@"u"] && [slow[@"measure"] isEqual:@"scroll"], slow.description);
   [hub showPath:@{@"serial": @"u", @"other": @"reproduce_bug", @"view": goal(1)}];
   MVPump(0.1);
-  MVCheck(@"goals: another goal open on the device brings no one there, and the place stays", hub.placeShown == tests && [MVTestsWords(hub) containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Reproduce a bug")])], MVTestsWords(hub));
+  MVCheck(@"goals: another goal open on the device brings no one there, and the place stays", hub.placeShown == tests && [MVTestsWords(hub) containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Catch a Bug")])], MVTestsWords(hub));
   [tests goBack];
   MVPump(0.1);
 }

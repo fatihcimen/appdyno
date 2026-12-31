@@ -505,10 +505,20 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
+  it('calls a goal in its panel, and where another is open, what the page of Tests calls it', () => {
+    const goals = source('TestsGoals.swift');
+    const pages = ['TestsFront.swift', 'TestsRun.swift', 'TestsSubject.swift'].map(source).join('');
+    expect(paths.map((p) => p.shown)).toHaveLength(3);
+    for (const { shown } of paths) {
+      expect(goals).toContain(`: @"${shown}"`);
+      expect(pages).toContain(`@"${shown}"`);
+    }
+  });
+
   it("has each goal's words, its steps' and what each step names, as the parent sends them", () => {
     const said = [
       ...paths.flatMap((p) => [
-        p.title,
+        p.shown,
         ...p.steps.flatMap((st) => [st.title, st.why, st.doneWhen, ...(st.act ? [st.act] : [])]),
       ]),
       ...Object.values(CAPABILITY_WORDS),

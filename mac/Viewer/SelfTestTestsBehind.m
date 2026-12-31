@@ -251,7 +251,7 @@ static void toldOf(MVHub *hub, NSArray<NSString *> *done, NSDictionary *more) {
                        @"person": @NO,
                        @"optional": @NO,
                        @"done": @([done containsObject:step])}];
-  NSMutableDictionary *view = [@{@"path": @"check_slowdown", @"title": @"Did this change slow it down?", @"dir": @"/x", @"began": @"2026-12-31T10:00:00.000Z", @"app": @"com.acme.shop", @"measure": @"launch", @"steps": steps} mutableCopy];
+  NSMutableDictionary *view = [@{@"path": @"check_slowdown", @"title": @"Did the App Get Slower?", @"dir": @"/x", @"began": @"2026-12-31T10:00:00.000Z", @"app": @"com.acme.shop", @"measure": @"launch", @"steps": steps} mutableCopy];
   [view addEntriesFromDictionary:more];
   [hub showPath:@{@"serial": @"SIM-A", @"view": view}];
   MVPump(0.05);

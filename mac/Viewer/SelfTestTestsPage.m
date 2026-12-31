@@ -126,7 +126,7 @@ static void checkGoal(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: Start Recording begins the goal on the device and the app chosen", heard.goals.count == 1 && [ask[@"do"] isEqual:@"begin"] && [ask[@"path"] isEqual:@"reproduce_bug"] && [ask[@"serial"] isEqual:@"SIM-A"] && [ask[@"app"] isEqual:@"com.acme.shop"], heard.sent.description);
   [hub showPath:@{@"serial": @"SIM-A", @"other": @"check_slowdown"}];
   MVPump(0.05);
-  NSString *note = MVFormat(@"%@ is open on this device.", @[MVWord(@"Did this change slow it down?")]);
+  NSString *note = MVFormat(@"%@ is open on this device.", @[MVWord(@"Did the App Get Slower?")]);
   MVCheck(@"tests: another goal open there is said under it, and the page stays", [MVTestsWords(hub) containsString:note] && hub.placeShown == hub.testsPane, MVTestsWords(hub));
   [heard forget];
   MVPressTests(hub, @"reopen:reproduce_bug");
@@ -316,7 +316,7 @@ static void checkMeasuredAlone(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: a device is not asked for its apps while it is measured, another is, and it is once the measure ends", began && alone && other && back && ended, [NSString stringWithFormat:@"%d %d %d %d %d %@", began, alone, other, back, ended, listed(hub)]);
   // one of a comparison's two builds
   NSMutableDictionary *view = [@{@"path": @"check_slowdown",
-                                 @"title": @"Did this change slow it down?",
+                                 @"title": @"Did the App Get Slower?",
                                  @"dir": @"/x",
                                  @"steps": @[],
                                  @"doing": @"measure-before"} mutableCopy];

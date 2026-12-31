@@ -99,12 +99,14 @@ export type PathStep = {
 };
 
 /**
- * `summary`: what it is for, as its prompt says it; `out`: the folder its runs are kept under; `tools`: every tool its
+ * `title`: what an agent and the command line call it; `shown`: what the page of Tests that opens it calls it, and so its
+ * panel and a word of it elsewhere in the window; `summary`: what it is for, as its prompt says it; `out`: the folder its runs are kept under; `tools`: every tool its
  * steps may tell an agent to call, whatever it is measured by, so that its prompt is offered only where each is listed.
  */
 export type Path = {
   id: PathId;
   title: string;
+  shown: string;
   summary: string;
   out: string;
   tools: readonly OpName[];

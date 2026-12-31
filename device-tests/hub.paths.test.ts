@@ -29,7 +29,7 @@ import { runHub } from '../packages/hub/src/index.js';
 import { untilWithin } from './until.js';
 
 /**
- * Reproduce a bug on the fixture's crash button, on the simulator or the emulator APPDYNO_HUB_PATHS names (never a
+ * Catch a Bug on the fixture's crash button, on the simulator or the emulator APPDYNO_HUB_PATHS names (never a
  * default), with the fixture installed: first as a person catches it in the hub's real window kept behind, by Start
  * Recording and It Happened there; then by an agent through the real `appdyno mcp`, with nothing but the calls its
  * prompt gives, while the hub's window shows the same goal tick. What does the bug's tapping is an agent's call both
