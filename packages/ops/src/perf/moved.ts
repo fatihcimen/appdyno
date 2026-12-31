@@ -1,13 +1,14 @@
 import { type CpuProfile } from '@appdyno/core';
 import { functionDiff, loadMeasurement } from '@appdyno/perf';
 import { reply, ToolError } from '../tool.js';
+import { hintSaid } from '../listed.js';
 
 /** A CPU profile kept in the store, by the id its measure answered. */
 async function profileOf(dir: string, id: string | undefined) {
   const held = id ? await loadMeasurement(dir, id) : undefined;
   if (held?.kind !== 'cpu-profile')
     throw new ToolError(
-      `give from and to: the ids measure_performance cpu answered${id ? `; ${id} is no profile kept here` : ''}`,
+      `give from and to: the ids ${hintSaid('measure_performance cpu')} answered${id ? `; ${id} is no profile kept here` : ''}`,
       'NOT_FOUND',
     );
   return held.value as CpuProfile;

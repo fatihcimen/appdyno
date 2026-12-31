@@ -132,7 +132,7 @@ describe.skipIf(!ANDROID)('the native views on Android', () => {
   it('launches with no probe, saying that none is needed', async () => {
     const r = ok(await call('launch_app', { probe: true, read: 'none' }));
     expect(r.text).toContain(
-      'this device reads its views without a probe: read_screen views needs none',
+      'this device reads its views without a probe: appdyno read-screen --views needs none',
     );
   });
 

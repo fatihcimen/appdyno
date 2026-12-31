@@ -16,6 +16,7 @@ import type { Session } from './session.js';
 import { found, type Words } from './targets.js';
 import { reply, ToolError } from './tool.js';
 import { inside } from './writes.js';
+import { hintSaid } from './listed.js';
 
 /** The fixtures' and Settings' smallest text still reads at this size, the long side of a picture an answer holds. */
 export const SHOT_PX = 800;
@@ -129,7 +130,7 @@ export async function markedShot(
   const k = whole.width / size.w;
   if (Math.abs(whole.height / size.h - k) > k / 20)
     throw new ToolError(
-      `the screen stands turned from its picture (${size.w}x${size.h} in tap units): read_screen and take_screenshot again`,
+      `the screen stands turned from its picture (${size.w}x${size.h} in tap units): ${hintSaid('read_screen and take_screenshot')} again`,
       'INTERNAL',
     );
   const left = asked.marks ? drawMarks(whole, screen.list, k) : 0;

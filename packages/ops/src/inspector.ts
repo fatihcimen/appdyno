@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { DoneOut } from './schemas.js';
 import { ACT, definePart, reply, ToolError } from './tool.js';
+import { hintSaid } from './listed.js';
 
 const InspectorOut = DoneOut.extend({
   elements: z
@@ -24,7 +25,10 @@ export function inspectorOps(ctx: ServerContext) {
         const inspector = s.device.inspector;
         if (!inspector)
           throw hostCan('iOS')
-            ? new ToolError('only an iPhone has this: read_screen reads this device', 'UNSUPPORTED')
+            ? new ToolError(
+                `only an iPhone has this: ${hintSaid('read_screen')} reads this device`,
+                'UNSUPPORTED',
+              )
             : new ToolError(needsMac('iOS'), 'UNSUPPORTED', 'read_screen reads this device');
         if (action === 'list') {
           const elements = await inspector.elements();

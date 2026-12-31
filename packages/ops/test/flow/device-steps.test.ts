@@ -219,7 +219,7 @@ describe('screenshot, visual and setting steps', () => {
     expect(on.text).toContain('run_flow refuses a flow that does not set voiceover itself');
     const plain = flowFile('assert text="Ana sayfa"');
     const e = await refusal(flowsFor(context()).replay(plain));
-    expect(e.message).toMatch(/^voiceover is on, as set_device left it/);
+    expect(e.message).toMatch(/^voiceover is on, as appdyno set-device left it/);
     // the flow that says what it wants of the reader runs, and once that has turned it off the plain one runs again
     expect(
       (

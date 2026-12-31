@@ -438,12 +438,12 @@ describe('app management', () => {
     const d = Object.assign(new FakeDevice(), { apps, views });
     const { call } = await connect(d);
     expect((await call('launch_app', { probe: true, read: 'none' })).done).toBe(
-      'brought dev.app to the front, on the screen it was on; this device reads its views without a probe: read_screen views needs none',
+      'brought dev.app to the front, on the screen it was on; this device reads its views without a probe: read_screen with views needs none',
     );
     expect(apps.log).toEqual([]);
     expect(d.calls.filter((c) => c.name === 'launch')).toHaveLength(1);
     expect((await call('launch_app', { probe: true, restart: true, read: 'none' })).done).toBe(
-      'restarted dev.app, which was running; this device reads its views without a probe: read_screen views needs none',
+      'restarted dev.app, which was running; this device reads its views without a probe: read_screen with views needs none',
     );
     expect(apps.log).toEqual([['launch', 'dev.app', {}]]);
   });

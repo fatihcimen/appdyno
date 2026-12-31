@@ -10,6 +10,7 @@ import { ActionOut } from './schemas.js';
 import type { Session } from './session.js';
 import { App, Read } from './step-schemas.js';
 import { defineOp, DESTRUCTIVE, ToolError } from './tool.js';
+import { hintSaid } from './listed.js';
 
 /**
  * What a launch did, by whether the app ran before it (undefined: not known). `restarts`: the launch stops a running
@@ -91,7 +92,8 @@ export function launchOp(
         );
       const withProbe = probe && !unneeded;
       const noProbe =
-        unneeded && 'this device reads its views without a probe: read_screen views needs none';
+        unneeded &&
+        `this device reads its views without a probe: ${hintSaid('read_screen with views')} needs none`;
       if (language) await askLanguage(policy, s, language, pkg);
       reportProgress(`launching ${pkg}`);
       const ran = await ctx.ranBeforeLaunch(s, pkg);

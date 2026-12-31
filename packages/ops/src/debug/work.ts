@@ -73,7 +73,7 @@ export const Told = z.object({
 export type Told = z.infer<typeof Told>;
 
 const lacks = (action: string, what: string) =>
-  new ToolError(`debug_app ${action} needs ${what}`, 'INVALID_ARGUMENT');
+  new ToolError(`${hintSaid('debug_app')} ${action} needs ${what}`, 'INVALID_ARGUMENT');
 
 /** What an ask lacks, refused before a debugger is put on an app for it. */
 export function checkAsk({ action, at, expression }: Ask) {

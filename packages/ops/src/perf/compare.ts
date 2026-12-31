@@ -42,6 +42,7 @@ import { measuredLast, pruneNow, rewriteDashboard } from './keep-run.js';
 import { movedFunctions } from './moved.js';
 import { Scenario } from './shared.js';
 import { gateLooks } from './why.js';
+import { hintSaid } from '../listed.js';
 
 const MeasurementId = z.string().max(40).optional();
 
@@ -230,7 +231,7 @@ const noRuns = (asked: string | undefined, classes: string[]) =>
         'give one of those as deviceClass, or leave deviceClass out',
       )
     : new ToolError(
-        'no measured runs: measure_performance keeps them, by its scenario',
+        `no measured runs: ${hintSaid('measure_performance')} keeps them, by its scenario`,
         'NOT_FOUND',
         "run measure_performance with metric launch and the app's id, then call this again",
       );

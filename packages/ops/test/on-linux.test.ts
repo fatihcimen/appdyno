@@ -103,7 +103,7 @@ describe('a Linux host', () => {
     // a Mac says of an Android device what it always said
     await onHost('darwin', () =>
       expect(call([android], 'inspect_app', { action: 'ax_list' })).rejects.toMatchObject({
-        message: 'only an iPhone has this: read_screen reads this device',
+        message: 'only an iPhone has this: appdyno read-screen reads this device',
       }),
     );
   });

@@ -17,6 +17,7 @@ import { MEASURE, measureAnswer, type Measured } from './web-measure.js';
 import type { Session } from './session.js';
 import { NO_MATCH_WAIT_MS } from './targets.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
+import { hintSaid } from './listed.js';
 
 const MAX_ELEMENTS = 200;
 const MAX_ANSWER = 20_000;
@@ -245,7 +246,7 @@ export function webOps(ctx: ServerContext) {
   const inspector = (s: Session) => {
     if (!s.device.web)
       throw new ToolError(
-        "this device's web views cannot be inspected from here: read them with read_screen",
+        `this device's web views cannot be inspected from here: read them with ${hintSaid('read_screen')}`,
         'UNSUPPORTED',
       );
     return s.device.web;
