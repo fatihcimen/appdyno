@@ -3,6 +3,7 @@
 #import "Place.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "SelfTestTestsPage.h"
 #import "ToolRows.h"
 #import "Wait.h"

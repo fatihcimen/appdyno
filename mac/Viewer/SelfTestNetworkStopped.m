@@ -191,12 +191,7 @@ static void checkRoom(MVNetworkPane *pane) {
 void MVCheckNetworkStopped(void) {
   MVNetworkSide *side = [MVNetworkSide new];
   MVNetworkPane *pane = side.pane;
-  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
-  pane.onSend = ^(NSDictionary *message) {
-    if (![message[@"op"] isEqual:@"paneWatch"]) [sent addObject:message];
-  };
-  [pane openWindow:YES];
-  MVPump(0.05);
+  NSMutableArray<NSDictionary *> *sent = MVNetworkOpened(pane);
   checkStop(pane, sent);
   checkSays(pane);
   checkRules(pane, sent);

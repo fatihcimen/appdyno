@@ -441,8 +441,6 @@ BOOL MVNetworkOffers(MVNetworkPane *pane, NSString *name);
 void MVSweepNetworkActs(MVNetworkPane *pane);
 /// A long reason's card opened first, made ahead as a capture's rows showed, against one made as it opened.
 void MVCheckCardAheadStands(void);
-/// The commands the rows of Tests run, on the hub Connect a Phone's checks leave.
-void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where macOS posts no click of this process.
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail);
 /// The same of a real click on a button in a table's row, as an outline's triangle: a control in a row may take a click

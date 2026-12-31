@@ -36,7 +36,9 @@ export function inputsOf(op, word) {
     const items = typeof s.items === 'object' && !Array.isArray(s.items) ? s.items : {};
     const every = s.enum ?? items.enum ?? (s.default === undefined ? [] : [s.default]);
     const values =
-      name === 'action' ? every.filter((v) => !jobs?.actions.includes(String(v))) : every;
+      name === 'action'
+        ? every.filter((v) => !(typeof v === 'string' && jobs?.actions.includes(v)))
+        : every;
     const label = required.has(name) ? `**\`${name}\`**` : `\`${name}\``;
     const shown = values.map(
       (v) =>

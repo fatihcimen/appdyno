@@ -6,6 +6,7 @@
 #import "Recent.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
+#import "SelfTestNetworkRules.h"
 #import "Words.h"
 #import <objc/runtime.h>
 
@@ -239,15 +240,20 @@ static void checkDrop(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   for (NSPasteboard *board in boards) [board releaseGlobally];
 }
 
-void MVCheckNetworkRoom(void) {
-  MVNetworkSide *side = [MVNetworkSide new];
-  MVNetworkPane *pane = side.pane;
+NSMutableArray<NSDictionary *> *MVNetworkOpened(MVNetworkPane *pane) {
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   pane.onSend = ^(NSDictionary *message) {
     if (![message[@"op"] isEqual:@"paneWatch"]) [sent addObject:message];
   };
   [pane openWindow:YES];
   MVPump(0.05);
+  return sent;
+}
+
+void MVCheckNetworkRoom(void) {
+  MVNetworkSide *side = [MVNetworkSide new];
+  MVNetworkPane *pane = side.pane;
+  NSMutableArray<NSDictionary *> *sent = MVNetworkOpened(pane);
   checkFresh(pane);
   checkWaiting(pane);
   checkAnotherWay(pane);

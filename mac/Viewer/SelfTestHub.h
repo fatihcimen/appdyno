@@ -41,6 +41,8 @@ void MVCheckOneAct(void);
 void MVCheckWelcomeSteps(void);
 /// SelfTestConnectSteps.m's: the names of a phone's steps, all of them from the start.
 void MVCheckConnectSteps(MVHub *hub);
+/// The commands the rows of Tests run, on the hub Connect a Phone's checks leave.
+void MVCheckTools(MVHub *hub);
 /// SelfTestHelpOpen.m's: Help asked for from a pane of the device in the room, which it then leads with.
 void MVCheckHelpOfOpen(MVHub *hub);
 /// The hub's pages: no box round words and one tile alone, Tests' choice, and Help's way to one goal.
