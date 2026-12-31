@@ -25,6 +25,8 @@ const INPUT_MS = 5_000;
 const STATUS_MS = 5_000;
 const ACTION_MS = 15_000;
 const WATCH_MS = 1_000;
+/** A screen looked at has its timeout started again this often: the shortest one Settings offers is 15 s. */
+const LIT_MS = 10_000;
 const PROOF_MS = 3_000;
 const BEHIND =
   'This device cannot keep up. The picture stays at a size that can be read, and runs late.';
@@ -47,6 +49,7 @@ export class AndroidMirror implements Mirror {
   private lostTouch: unknown;
   private say: (text: string) => void = () => undefined;
   private toldBehind = false;
+  private looked = true;
 
   constructor(
     private readonly adb: Adb,
@@ -124,6 +127,11 @@ export class AndroidMirror implements Mirror {
   /** A dark screen lit, or a lit one's timeout started again: a picture goes on with a screen that may be lit alone. */
   async wake() {
     await this.adb.exec(this.serial, WAKE);
+    await this.here();
+  }
+
+  /** The screen's timeout started again, as a touch would; where the agent cannot, the screen is left to it. */
+  private async here() {
     await this.agent()
       .then((rpc) => rpc.call('person.here', {}, { timeoutMs: STATUS_MS }))
       .catch(() => undefined);
@@ -140,6 +148,10 @@ export class AndroidMirror implements Mirror {
     this.rpc = undefined;
     rpc?.close();
     void this.restDevice().catch(() => undefined);
+  }
+
+  keepLit(on: boolean) {
+    this.looked = on;
   }
 
   async keyframe() {
@@ -220,6 +232,7 @@ export class AndroidMirror implements Mirror {
 
   watch(onChange: (s: DeviceState) => void) {
     let state: DeviceState = 'ok';
+    let litAt = Date.now();
     const timer = setInterval(() => {
       if (!this.rpc || this.rpc.closed) return;
       void this.rpc
@@ -228,6 +241,10 @@ export class AndroidMirror implements Mirror {
           const now: DeviceState = result.on ? 'ok' : 'asleep';
           if (now !== state) onChange(now);
           state = now;
+          if (now === 'ok' && this.looked && Date.now() - litAt >= LIT_MS) {
+            litAt = Date.now();
+            void this.here();
+          }
           // once a picture: a device near the line would otherwise say it at every scroll
           if (result.behind && !this.toldBehind) this.say(BEHIND);
           this.toldBehind ||= result.behind === true;

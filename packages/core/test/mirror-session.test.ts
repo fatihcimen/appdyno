@@ -509,6 +509,30 @@ describe('a mirror, whatever the device', () => {
     expect(mirror.wakes).toBe(3);
   });
 
+  it('keeps a screen lit while its window is seen, and lights one that went dark behind another window', async () => {
+    const { mirror, viewer, live } = setup();
+    await live();
+    viewer().say('sight', { on: false });
+    expect(mirror.lit).toEqual([false]);
+    mirror.checkAnswer = { ok: false, need: 'asleep' };
+    must(mirror.push, 'a session that listens')('asleep');
+    await flush();
+    expect(mirror.wakes).toBe(1);
+    viewer().say('sight', { on: true });
+    expect([mirror.lit, mirror.wakes]).toEqual([[false, true], 2]);
+  });
+
+  it('leaves a screen that went dark in sight, as one a person locked, dark when its window is seen again', async () => {
+    const { mirror, viewer, live } = setup();
+    await live();
+    mirror.checkAnswer = { ok: false, need: 'asleep' };
+    must(mirror.push, 'a session that listens')('asleep');
+    await flush();
+    viewer().say('sight', { on: false });
+    viewer().say('sight', { on: true });
+    expect(mirror.wakes).toBe(1);
+  });
+
   it('Try Again on a dark screen wakes it, and starts no new stream', async () => {
     const { session, mirror, clock, live } = setup();
     await live();

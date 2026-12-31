@@ -294,6 +294,34 @@ describe('an Android mirror', () => {
     await expect(mirror.close()).resolves.toBeUndefined();
   });
 
+  it('starts the timeout of a screen a person looks at again, and leaves one no one sees to go dark', async () => {
+    vi.useFakeTimers();
+    try {
+      const { mirror, calls, status } = setup();
+      await mirror.keyframe();
+      const here = () => calls.splice(0).filter(([method]) => method === 'person.here').length;
+      const off = mirror.watch(() => undefined);
+      // the shortest timeout Android's Settings has is 15 s
+      await vi.advanceTimersByTimeAsync(14_000);
+      expect(here()).toBeGreaterThan(0);
+      mirror.keepLit(false);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(here()).toBe(0);
+      mirror.keepLit(true);
+      await vi.advanceTimersByTimeAsync(14_000);
+      expect(here()).toBeGreaterThan(0);
+      // locked by a person, it is theirs to light
+      status.on = false;
+      await vi.advanceTimersByTimeAsync(2_000);
+      here();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(here()).toBe(0);
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('tells when the screen goes off and comes back, once each', async () => {
     vi.useFakeTimers();
     try {

@@ -43,6 +43,8 @@ export class MirrorSession {
   private readonly input: InputQueue;
   private unwatch: (() => void) | undefined;
   private held = false;
+  /** Whether a person can see the window; `dark`: they cannot, and the screen went dark meanwhile. */
+  private sight: 'seen' | 'unseen' | 'dark' = 'seen';
   private focused = false;
   /** A movie of the stream's own frames, where its source has them. */
   readonly recording = new MirrorRecording(() => this.window.link);
@@ -331,7 +333,10 @@ export class MirrorSession {
     recorded: (m) => this.recording.onMessage(m),
     input: (e) => this.onInput(e),
     zoom: (scale) => (this.zoom = scale),
-    control: (m) => this.o.onWindow?.(m),
+    control: (m) => {
+      if (m.op === 'sight') this.onSight(m.on);
+      this.o.onWindow?.(m);
+    },
     done: (id, allow) => this.o.onDone?.(id, allow),
     marked: (ms) => this.requests.marked(ms),
     watched: (m) => this.requests.watched(m),
@@ -347,6 +352,13 @@ export class MirrorSession {
     this.retries.attempt = 0;
     if (this.current.state !== 'live') this.set({ state: 'live' });
     else this.o.onChange?.(this.status);
+  }
+
+  /** A screen that went dark while no one could see it is lit for the person back at it; one they locked stays so. */
+  private onSight(on: boolean) {
+    this.o.mirror.keepLit?.(on);
+    if (on && this.sight === 'dark') this.wakeIfDark();
+    this.sight = on ? 'seen' : 'unseen';
   }
 
   private onInput(e: InputEvent) {
@@ -425,6 +437,7 @@ export class MirrorSession {
       return;
     }
     if (state === 'waiting' && this.current.need === s) return;
+    if (s === 'asleep' && this.sight === 'unseen') this.sight = 'dark';
     // a picture that stops with no reason is no person's to wait for: said, tried again slower each time, not for ever
     if (s === 'picture-stopped') {
       this.window.send({ op: 'note', text: `${NEEDS[s].title}. ${NEEDS[s].fix}` });

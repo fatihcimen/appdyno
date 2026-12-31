@@ -95,6 +95,7 @@ export class FakeMirror implements Mirror {
   closes = 0;
   keyframes = 0;
   wakes = 0;
+  lit: boolean[] = [];
   openFails: Error | undefined;
   inputs: InputEvent[] = [];
   inputWait: Promise<void> | undefined;
@@ -125,6 +126,10 @@ export class FakeMirror implements Mirror {
   wake() {
     this.wakes++;
     return Promise.resolve();
+  }
+
+  keepLit(on: boolean) {
+    this.lit.push(on);
   }
 
   async input(e: InputEvent) {

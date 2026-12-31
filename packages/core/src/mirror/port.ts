@@ -95,6 +95,8 @@ export type Mirror = {
   wake?(): Promise<void>;
   /** Whether a window shows the stream: out of sight, what only its picture needs is not asked for. */
   inSight?(on: boolean): void;
+  /** Whether a person can see that window, on from the start: a screen looked at and not touched goes dark by its timeout. */
+  keepLit?(on: boolean): void;
   /** It takes `MirrorOptions.wifi`: the network is a choice here, where an Android phone's address already is one. */
   readonly wifi?: boolean;
   /** A still screen keeps sending frames, so that only a larger one tells that something changed. */
