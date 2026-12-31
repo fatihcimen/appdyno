@@ -46,6 +46,11 @@
 - A long path in a request's title is broken between its parts, not in the middle of a word.
 - `capture_network` `read` with `diff` lists what differs in the response body before the request body, so that a long request leaves out none of the answer.
 - `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
+- **`capture_network` `read` with `status: problem` lists everything that went wrong**, exactly what the Mac app counts under **Problems**: a 4xx, a 5xx, no answer, and errors in a GraphQL answer where the capture keeps bodies. `check` and a flow's `request` step take it too. An action's answer said "1 failed" of a 500, and a read for the failed ones then found none, as `failed` is only a request that got no answer; it says so now, and names `problem`.
+- An action's answer and `capture_network` `stop` count problems, in the same word as the Mac app: `requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)`. One said "failed" and the other "went wrong", and `requests: 0, 1 failed` read as no requests, though the 0 was an id.
+- **`read_logs` says a line the log repeats once**, where it came first, with its count and when it came last: `… No such file or directory ×84, last 12:33:38.542`. `limit` counts the lines shown, and a stack trace is never folded. Only a line that came again at once was counted, and one error of an emulator's graphics could fill most of an answer.
+- **`capture_network` `start` with no `via` takes the best way for the app**, and the answer says which and why: `capturing by probe, as com.example.app is a debug build: it was restarted with it`. `paths` lists that way first, marked `best here`. It was refused wherever a device had more than one way, with their names to choose from. On a phone it still never changes the proxy unless you ask for that.
+- **`read_logs` with `source: crashes` gives each Android crash a report file of its own**, made once, with that crash alone, and the refusal of a tap that ended the app names it. Every look wrote a new file with every crash the device kept for the app, megabytes of them, and gave that one path for each. The newest crash is shown whole and each older one in a line, on every device.
 
 ### Fixed
 
@@ -67,6 +72,8 @@
 - On an iPhone or a simulator, a delete or a tab right after another key is no longer refused with `NO_FOCUS` where the Mac is slow. The runner looked once for a field with the focus; it now looks for up to a second before it says there is none.
 - A place's mark and a running device's in the sidebar wear the window's own accent. They took the Mac's, so that a Mac set to orange had orange places beside indigo buttons, and in dark the mark of the place chosen was hard to see.
 - In light the sidebar and the toolbar stand apart from the ground behind the device, which is a step darker, and the dashboard's page with it.
+- A rule or a throttle set through the probe on Android says what it reaches there: this app's requests by `HttpURLConnection` and OkHttp, and no other app's. It spoke of URLSession and of the Mac's network, which are a simulator's.
+- Of an Android app that crashed twice within five seconds, each crash is given its own stack. Both were given the same one.
 
 ## 1.7.1 - 2026-12-31
 

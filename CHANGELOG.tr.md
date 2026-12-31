@@ -46,6 +46,11 @@
 - Bir isteğin başlığındaki uzun yol, bir sözcüğün ortasından değil parçalarının arasından bölünür.
 - `capture_network` `read`, `diff` ile yanıt gövdesindeki farkları istek gövdesindekilerden önce listeler; böylece uzun bir istek yanıttan hiçbir farkı dışarıda bırakmaz.
 - `capture_network` `rule` birden çok `rules` alır: o kuralın yerine, kendi sıralarıyla geçerler. Önceden tek satır alırdı ya da kuralı çıkarmak için hiç almazdı.
+- **`capture_network` `read`, `status: problem` ile ters giden her şeyi listeler**; bu, Mac uygulamasının **Sorunlar** altında saydığının aynısıdır: 4xx, 5xx, yanıtsız kalan istek ve yakalama gövdeleri saklıyorsa bir GraphQL yanıtındaki hatalar. `check` ve bir flow'un `request` adımı da bunu alır. Bir işlemin yanıtı bir 500 için "1 failed" diyor, başarısız olanları okumak ise hiçbir şey bulmuyordu, çünkü `failed` yalnızca yanıt alamayan istektir; artık bunu söyler ve `problem`'i gösterir.
+- Bir işlemin yanıtı ve `capture_network` `stop`, sorunları Mac uygulamasıyla aynı sözcükle sayar: `requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)`. Biri "failed", öbürü "went wrong" diyordu; `requests: 0, 1 failed` da 0 bir numara olduğu hâlde hiç istek yokmuş gibi okunuyordu.
+- **`read_logs`, logun yinelediği bir satırı bir kez söyler**: ilk geldiği yerde, sayısıyla ve en son ne zaman geldiğiyle: `… No such file or directory ×84, last 12:33:38.542`. `limit` gösterilen satırları sayar, bir stack trace ise hiç katlanmaz. Önceden yalnızca hemen ardından yinelenen satır sayılıyordu ve bir emulator'ın grafiklerinin tek hatası yanıtın çoğunu doldurabiliyordu.
+- **`via` verilmeyen `capture_network` `start`, uygulama için en iyi yolu seçer** ve yanıtı hangisini, neden seçtiğini söyler: `capturing by probe, as com.example.app is a debug build: it was restarted with it`. `paths` o yolu `best here` işaretiyle en başta listeler. Önceden bir cihazda birden çok yol varsa, aralarından seçilecek adlarla reddediliyordu. Bir telefonda, siz istemedikçe proxy'yi yine hiç değiştirmez.
+- **`source: crashes` ile `read_logs`, her Android crash'ine kendi rapor dosyasını verir**: bir kez yapılır ve yalnızca o crash'i tutar; uygulamayı bitiren bir dokunuşun reddi de onu gösterir. Önceden her bakış, cihazın o uygulama için sakladığı bütün crash'lerle megabaytlarca yeni bir dosya yazıyor ve her biri için o tek yolu veriyordu. Her cihazda en yeni crash bütünüyle, daha eskilerin her biri bir satırda gösterilir.
 
 ### Düzeltilenler
 
@@ -67,6 +72,8 @@
 - iPhone'da veya simulator'da, başka bir tuştan hemen sonra basılan silme veya sekme tuşu, Mac yavaşken artık `NO_FOCUS` ile reddedilmiyor. Runner odaktaki alanı bir kez arıyordu; artık yok demeden önce bir saniyeye kadar arıyor.
 - Kenar çubuğunda bir yerin ve çalışan bir cihazın simgesi pencerenin kendi vurgu rengini taşıyor. Mac'in rengini alıyorlardı; turuncuya ayarlı bir Mac'te çivit mavisi düğmelerin yanında turuncu yerler vardı ve koyu görünümde seçili yerin simgesi zor görünüyordu.
 - Açık görünümde kenar çubuğu ve araç çubuğu cihazın arkasındaki zeminden ayrılıyor: zemin bir ton koyulaştı, dashboard'un sayfası da onunla birlikte.
+- Android'de probe ile konan bir kural ya da throttle, orada neye ulaştığını söyler: bu uygulamanın `HttpURLConnection` ve OkHttp isteklerine; başka uygulamalara dokunmaz. Önceden URLSession'dan ve Mac'in ağından söz ediyordu, bunlar bir simulator'ındır.
+- Beş saniye içinde iki kez çöken bir Android uygulamasında her crash'e kendi yığını verilir. Önceden ikisine de aynısı veriliyordu.
 
 ## 1.7.1 - 2026-12-31
 
