@@ -1,16 +1,10 @@
 import { pause, type NetworkAnswer, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
-import {
-  fits,
-  line,
-  since,
-  unseenLine,
-  type Filter,
-  type networkAnswers,
-} from './network-answer.js';
+import { fits, unseenLine, type Filter, type networkAnswers } from './network-answer.js';
 import { captureDetail, type Detail } from './network-detail.js';
 import { hasOf, type Has } from './network-has.js';
 import { CERT_REFUSED, hostsUnread, unreadLine, untold } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
+import { line, since } from './network-line.js';
 import { startOf } from './network-ties.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';

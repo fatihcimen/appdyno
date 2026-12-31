@@ -1,6 +1,7 @@
 import { must, probeEntries, sleep, type NetworkControl } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { controlLines, howOf } from '../../src/network-answer.js';
+import { controlLines } from '../../src/network-answer.js';
+import { howOf } from '../../src/network-line.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { RuleBook } from '../../src/proxy/rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';

@@ -1,6 +1,6 @@
 import { pause, type NetworkEntry, type Screen } from '@appdyno/core';
 import { SETTLE_DEFAULT } from '@appdyno/protocol';
-import { howOf } from './network-answer.js';
+import { howOf } from './network-line.js';
 import { captures, takesRules, wayOf, type Capture } from './network-capture.js';
 import { actionBegan, addressOf, placeOf, startOf } from './network-ties.js';
 import type { Session } from './session.js';

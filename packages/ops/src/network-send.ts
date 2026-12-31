@@ -3,7 +3,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { Folder, must, type NetworkEntry, type NetworkHandle, type Side } from '@appdyno/core';
 import { approveSend, URLS_AHEAD } from './approval.js';
-import { line } from './network-answer.js';
+import { line } from './network-line.js';
 import { wayOf, type Capture } from './network-capture.js';
 import { EDIT_FORMS, edited, editsOf, noneHidden, type Edits } from './network-edit.js';
 import { packedBy, sentBody } from './network-kept.js';

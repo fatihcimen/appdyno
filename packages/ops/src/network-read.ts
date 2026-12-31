@@ -1,5 +1,5 @@
 import { afterLine } from './network-acts.js';
-import { detailLines, fits, line, type Asked, type networkAnswers } from './network-answer.js';
+import { detailLines, fits, type Asked, type networkAnswers } from './network-answer.js';
 import { partLines } from './network-body.js';
 import type { ServerContext } from './context.js';
 import { byOwnProxy, captures, type Capture } from './network-capture.js';
@@ -8,6 +8,7 @@ import type { Detail } from './network-detail.js';
 import { harAgain } from './network-har-again.js';
 import { diffLines } from './network-diff.js';
 import { operations } from './network-graphql.js';
+import { line } from './network-line.js';
 import { openHar } from './network-har-file.js';
 import { hasOf, searched } from './network-has.js';
 import { saveHar, savePath } from './network-save.js';
