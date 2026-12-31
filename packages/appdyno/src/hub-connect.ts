@@ -8,6 +8,15 @@ export type Guide = Partial<PhoneSteps> & {
   name?: string;
 };
 
+/** A serial as the bus and a driver both write it: a UDID has a dash in one alone. */
+const bare = (serial: string) => serial.replace(/\W/g, '').toLowerCase();
+
+/** The phones on the cable that no driver hears of; one that shows no serial is taken for a phone that is listed. */
+const unheard = (usb: PhoneLook['usb'], phones: ListedPhone[]) =>
+  usb.filter(({ serial }) =>
+    serial ? !phones.some((p) => bare(p.serial) === bare(serial)) : !phones.length,
+  );
+
 /** The phone's one current step, from what the Mac can read of it. Pure, for each state a phone can stand in. */
 export function guideFor(
   providers: DeviceProvider[],
@@ -15,12 +24,17 @@ export function guideFor(
 ): Guide {
   // a phone this server may not drive is no one's to guide
   const phones = o.phones.filter((p) => p.allowed !== false);
-  const phone = phones.find((p) => p.need || !p.ready) ?? phones[0];
+  const waits = phones.find((p) => p.need || !p.ready);
+  // an Android phone whose USB debugging is off is on the cable and in no list: a phone that is ready beside it needs
+  // no guide, and took the page from it
+  const silent = waits ? [] : unheard(o.usb, o.phones);
+  const phone = waits ?? (silent.length ? undefined : phones[0]);
+  const usb = silent.length ? silent : o.usb;
   const owner = phone && providers.findLast((p) => p.handles(phone.serial));
   for (const provider of owner ? [owner] : providers) {
-    const made = provider.guide?.({ ...o, ...(phone && { phone }) });
+    const made = provider.guide?.({ ...o, usb, ...(phone && { phone }) });
     if (!made) continue;
-    const name = phone?.model ?? o.usb[0]?.name;
+    const name = phone?.model ?? usb[0]?.name;
     return {
       ...made,
       ready: !made.need && made.steps.every((s) => s.done || !s.sees),

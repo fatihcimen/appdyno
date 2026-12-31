@@ -7,6 +7,7 @@
 ### Fixed
 
 - The sidebar lists each phone as soon as it is found. One phone slow to say what it is, or an iPhone tool that did not answer, held every other device back, Android phones among them. A phone that could not say its name, as one not unlocked yet, is asked again, and no longer keeps its serial for a name until the app is started again.
+- Connect a Phone guides the Android phone on the cable whose USB debugging is off where an iPhone that is ready is on another cable. It showed the iPhone alone, and said nothing of the phone that was missing from the list.
 
 ## 1.7.1 - 2026-12-31
 

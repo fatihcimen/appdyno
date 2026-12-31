@@ -7,6 +7,7 @@
 ### Düzeltilenler
 
 - Kenar çubuğu her telefonu bulunur bulunmaz listeliyor. Ne olduğunu geç söyleyen bir telefon ya da yanıt vermeyen bir iPhone aracı, Android telefonlar dahil öteki bütün cihazları bekletiyordu. Adını söyleyemeyen, örneğin kilidi henüz açılmamış bir telefona yeniden soruluyor; uygulama yeniden başlatılana kadar adının yerinde seri numarası kalmıyor.
+- Telefon Bağla, başka bir kabloda hazır bir iPhone varken de USB hata ayıklaması kapalı olan Android telefona yol gösteriyor. Yalnızca iPhone'u gösteriyor, listede olmayan telefondan hiç söz etmiyordu.
 
 ## 1.7.1 - 2026-12-31
 

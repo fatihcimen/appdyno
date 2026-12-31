@@ -6,7 +6,8 @@ import { run } from './run.js';
 /** Who made a phone on this Mac's USB, where it changes what a person is told. */
 export type Maker = 'apple' | 'samsung' | 'xiaomi' | 'google' | 'other';
 
-export type UsbPhone = { maker: Maker; name: string };
+/** `serial`: as the phone writes it on the bus, which is adb's word for it, and an iPhone's UDID with no dash. */
+export type UsbPhone = { maker: Maker; name: string; serial?: string };
 
 /** USB vendor ids of those who make Android phones: any other device on a USB bus, a keyboard or a hub, is no phone. */
 const ANDROID_MAKERS: Record<number, Maker> = {
@@ -92,7 +93,9 @@ export function phonesIn(registry: string): UsbPhone[] {
     const vendor = Number(field(block, 'idVendor'));
     const name = field(block, 'USB Product Name') ?? '';
     const maker = vendor === APPLE && /^i(Phone|Pad)/.test(name) ? 'apple' : ANDROID_MAKERS[vendor];
-    if (maker) found.set(field(block, 'locationID') ?? name, { maker, name });
+    if (!maker) continue;
+    const serial = field(block, 'kUSBSerialNumberString');
+    found.set(field(block, 'locationID') ?? name, { maker, name, ...(serial && { serial }) });
   }
   return [...found.values()];
 }
