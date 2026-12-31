@@ -3,6 +3,7 @@
 #import "HubParts.h"
 #import "Paths.h"
 #import "SelfTest.h"
+#import "SelfTestBugPanel.h"
 #import "SelfTestPanesFed.h"
 #import "SelfTestTestsPage.h"
 #import "Words.h"
@@ -53,6 +54,13 @@ static NSDictionary *goal(NSUInteger done) {
   return @{@"path": @"reproduce_bug", @"title": @"Reproduce a bug", @"dir": @"/x/appdyno-repro/1", @"began": @"2026-11-18T10:00:00.000Z", @"steps": steps};
 }
 
+/// All but the review done, or that too.
+static NSDictionary *reviewed(BOOL done) {
+  NSMutableDictionary *all = [goal(done ? 4 : 3) mutableCopy];
+  all[@"steps"] = [all[@"steps"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"id != 'ci' AND id != 'why'"]];
+  return all;
+}
+
 static NSString *states(MVPathPane *pane) {
   return [[pane.items valueForKey:@"state"] componentsJoinedByString:@" "];
 }
@@ -64,7 +72,11 @@ static void checkFits(CGFloat wide, NSString *name, NSView * (^make)(void)) {
     NSView *view = make();
     NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, wide, 900) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
     window.releasedWhenClosed = NO;
-    window.contentView = view;
+    // held at its width, as the room holds it: a window's own view widens the window for its words
+    view.frame = NSMakeRect(0, 0, wide, 900);
+    [window.contentView addSubview:view];
+    // its parts come a pass at a time
+    MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
     [window layoutIfNeeded];
     NSMutableArray<NSString *> *found = [NSMutableArray array];
     MVCutWords(view, view, found);
@@ -108,13 +120,36 @@ static NSDictionary *itemOf(MVPathPane *pane, NSUInteger at) {
   return at < pane.items.count ? pane.items[at] : @{};
 }
 
+/// A device still on its way has the goal's steps beside it already, and what the room says of it is clear of them.
+static void checkComing(MVHub *hub, MVPathPane *pane) {
+  NSWindow *window = hub.room.window;
+  NSSize was = window.contentView.frame.size;
+  [window setContentSize:NSMakeSize(1240, 800)];
+  [window.contentView layoutSubtreeIfNeeded];
+  NSView *said = [hub valueForKey:@"column"];
+  // in sight, and not pushed out of its own scroll
+  NSRect steps = NSIntersectionRect([hub.room convertRect:MVFindControl(pane, @"closeGoal").bounds fromView:MVFindControl(pane, @"closeGoal")], pane.frame);
+  NSRect words = [hub.room convertRect:said.bounds fromView:said];
+  MVCheck(@"steps: they stand before the device's window came up, and what the room says of it stands clear of them", !pane.hidden && NSWidth(steps) > 40 && NSWidth(pane.frame) > 300 && !said.hidden && NSMinX(words) >= NSMaxX(pane.frame) && NSMaxX(words) <= NSMaxX(hub.room.bounds), [NSString stringWithFormat:@"steps %@%@, words %@", NSStringFromRect(steps), pane.hidden ? @" hidden" : @"", NSStringFromRect(words)]);
+  // where both have no room, the device's own words stand
+  NSRect whole = hub.room.frame;
+  hub.room.frame = NSMakeRect(0, 0, 600, 800);
+  [hub.room layout];
+  MVCheck(@"steps: where there is no room for both before it came up, the room says how it is", pane.hidden && !said.hidden, NSStringFromRect(hub.room.frame));
+  hub.room.frame = whole;
+  [window setContentSize:was];
+  [window.contentView layoutSubtreeIfNeeded];
+}
+
 static void checkSteps(MVHub *hub) {
   MVPathPane *pane = [hub valueForKey:@"pathPane"];
   [hub pokeClick:@"goal:reproduce_bug"];
   MVPump(0.1);
+  MVCheck(@"goals: Start Recording is answered at once, and asks no second time", [asked()[@"do"] isEqual:@"begin"] && !MVFindControl(hub.testsPane, @"goal:reproduce_bug").enabled && [MVFindControl(hub.testsPane, @"goal:reproduce_bug").title isEqual:MVWord(@"Starting…")], asked().description);
   [hub showPath:@{@"serial": @"u", @"view": goal(0)}];
   MVPump(0.2);
   MVCheck(@"steps: the goal just opened stands its device up, with its steps beside it", hub.placeShown == nil && [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == pane, hub.chosen);
+  checkComing(hub, pane);
   MVCheck(@"steps: the first not done is now; done, later and the one to leave out read so", [states(pane) isEqual:@"now later later done later later later"], states(pane));
   NSString *first = itemOf(pane, 0)[@"detail"];
   MVCheck(@"steps: the one now says why", [first containsString:MVSentence(@"The steps become a flow that replays.")], first);
@@ -123,28 +158,33 @@ static void checkSteps(MVHub *hub) {
   MVCheck(@"steps: one that may be left out says so", [itemOf(pane, 4)[@"title"] isEqual:MVFormat(@"%@ (optional)", @[MVWord(@"Find why")])], itemOf(pane, 4)[@"title"]);
   [hub showPath:@{@"serial": @"u", @"view": goal(1)}];
   MVCheck(@"steps: a state told ticks a step, and the next is now", [states(pane) isEqual:@"done now later done later later later"], states(pane));
-  MVCheck(@"steps: a step done has no button left, but one done again by it", !MVFindControl(pane, @"pane:start") && MVFindControl(pane, @"step:record") && MVFindControl(pane, @"pane:record") && MVFindControl(pane, @"step:replay"), nil);
+  MVCheck(@"steps: a bug's one step to do now has its button, one done again has it, and no other", MVFindControl(pane, @"step:keep") && !MVFindControl(pane, @"pane:start") && !MVFindControl(pane, @"step:record") && !MVFindControl(pane, @"step:bundle") && MVFindControl(pane, @"step:replay"), nil);
+  [hub showPath:@{@"serial": @"u", @"view": goal(2)}];
   [(NSButton *)MVFindControl(pane, @"step:record") performClick:nil];
   NSDictionary *did = asked();
   MVCheck(@"steps: a step's button asks for that step of that goal on that device", [did[@"do"] isEqual:@"step"] && [did[@"step"] isEqual:@"record"] && [did[@"path"] isEqual:@"reproduce_bug"] && [did[@"serial"] isEqual:@"u"], did.description);
   [gSent removeAllObjects];
   [(NSButton *)MVFindControl(pane, @"pane:record") performClick:nil];
   MVCheck(@"steps: the pane's button opens the pane, and asks the parent for nothing", asked().count == 0, asked().description);
+  // another goal's steps may be done in any order: each has its button
+  NSMutableDictionary *test = [goal(1) mutableCopy];
+  test[@"path"] = @"make_regression_test";
+  [hub showPath:@{@"serial": @"u", @"view": test}];
   [(NSButton *)MVFindControl(pane, @"step:ci") performClick:nil];
   NSString *board = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   MVCheck(@"steps: Copy takes the command to the board, and says so to the parent", [board isEqual:@"appdyno test flows --retries 1 --fail-on-flaky"] && [asked()[@"step"] isEqual:@"ci"], board);
   NSMutableDictionary *under = [goal(1) mutableCopy];
   under[@"doing"] = @"keep";
   [hub showPath:@{@"serial": @"u", @"view": under}];
-  NSButton *record = (NSButton *)MVFindControl(pane, @"step:record");
-  MVCheck(@"steps: one under way says so, and no button asks for another meanwhile", [itemOf(pane, 1)[@"detail"] hasPrefix:MVWord(@"Under way…")] && !record.enabled, itemOf(pane, 1)[@"detail"]);
-  [hub showPath:@{@"serial": @"u", @"view": goal(1)}];
+  BOOL alone = !MVFindControl(pane, @"step:keep") && !MVFindControl(pane, @"step:replay");
+  MVCheck(@"steps: one under way says so with a wheel at its mark, and no button asks for another meanwhile", [itemOf(pane, 1)[@"detail"] hasPrefix:MVWord(@"Under way…")] && [states(pane) isEqual:@"done runs later done later later later"] && alone, [itemOf(pane, 1) description]);
+  [hub showPath:@{@"serial": @"u", @"view": reviewed(NO)}];
   [(NSButton *)MVFindControl(pane, @"step:bundle") performClick:nil];
   NSMutableDictionary *writing = [goal(1) mutableCopy];
   writing[@"doing"] = @"bundle";
   [hub showPath:@{@"serial": @"u", @"view": writing}];
   MVCheck(@"steps: the page is not opened while it is being written", ![MVLastOpened() hasSuffix:@"index.html"], MVLastOpened());
-  [hub showPath:@{@"serial": @"u", @"view": goal(4)}];
+  [hub showPath:@{@"serial": @"u", @"view": reviewed(YES)}];
   MVCheck(@"steps: Review and Share opens the folder's page once it is written", [MVLastOpened() isEqual:@"/x/appdyno-repro/1/index.html"], MVLastOpened());
   [hub showPath:@{@"serial": @"u", @"view": goal(1)}];
   [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
@@ -176,6 +216,7 @@ static void checkSteps(MVHub *hub) {
 
 void MVCheckPaths(void) {
   MVCheckPathFed();
+  MVCheckBugPanel();
   MVPlaceBehind(YES);
   gSent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {

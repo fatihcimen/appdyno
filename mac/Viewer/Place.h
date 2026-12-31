@@ -19,8 +19,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, nullable) NSColor *hue;
 @end
 
-/// A list that ticks itself, on one line from what is done to what is later. An item has `title`, `state` (`done`, `now` or
-/// `later`), and may have a control at its `end`.
+/// A list that ticks itself, on one line from what is done to what is later. An item has `title`, `state` (`done`, `now`,
+/// `later`, or `runs` for one under way), may say more under its title (`detail`, and `wrong` for why it was not done), and
+/// may have a control at its `end`.
 @interface MVStepper : NSStackView
 - (void)showItems:(NSArray<NSDictionary *> *)items;
 @end

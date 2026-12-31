@@ -160,7 +160,7 @@ Açılan sayfa sistemi, modeli ve adı sorar, her birinin diskte ne kadar tuttu�
 
 Testler, tek bir cihazda ve tek bir uygulamada kayıt yaptığınız, ölçtüğünüz ve yeniden oynattığınız yerdir; ikisi de sayfanın başında seçilir.
 
-- **Bir Hatayı Yakala**, yeniden oluşturabildiğiniz bir hata içindir. **Kayda Başla** adımlarını cihazın yanında açar; adımlar, log ve son saniyeler tek klasöre konur.
+- **Bir Hatayı Yakala**, yeniden oluşturabildiğiniz bir hata içindir. **Kayda Başla** uygulamayı yeniden başlatır; adımlarınızı, logu ve son 30 saniyeyi tek klasöre kaydeder. Hatayı oluşturup **Hata Oluştu**'ya basın: adımlar kaydedilir ve hatayı geri getiriyor mu diye bir kez çalıştırılır. **Durdur** onları kaydeder, hiçbir şey çalıştırmaz.
 - **Test Kayda Al** cihazı getirir ve Flow panelinde kaydeder. Yaptıklarınız yeniden çalışan bir flow olur.
 - **Testlerimi Çalıştır** bir klasör flow'u bu cihazda ya da aynı anda birkaç cihazda çalıştırır. Bir flow orada regresyon testine de dönüştürülür.
 - **Uygulama Yavaşladı mı?** eski derlemeyi, sonra yenisini aynı yolla ölçer: açılış süresiyle, kaydırmayla ya da bir flow'la. Farkı iki sayıyla birlikte ya da neden karar veremediğini söyler. Altındaki **Diğer ölçümler** öteki bütün ölçümleri tutar.

@@ -6,6 +6,8 @@
 
 static const double kNoteGap = 10;
 static const double kPathWide = 340;
+/// What the room says of a device that is not there yet needs this much beside a goal's steps.
+static const double kSaidWide = 300;
 
 @implementation MVRoomView
 - (NSArray<NSView *> *)stages {
@@ -45,15 +47,17 @@ static const double kPathWide = 340;
 - (void)layout {
   [super layout];
   NSArray<NSView *> *stages = self.stages;
-  // a goal's steps stand at the leading side, and only beside a device
-  BOOL steps = self.path && !self.place && stages.count > 0;
+  // a goal's steps stand at the leading side, beside a device or what is said of one still on its way
+  NSEdgeInsets under = self.safeAreaInsets;
+  BOOL steps = self.path && !self.place && (stages.count > 0 || self.bounds.size.width - under.left - under.right >= kPathWide + kSaidWide);
+  // what the room says stands in the middle of what is left
+  self.middle.constant = steps ? kPathWide / 2 : 0;
   // what the room says of itself stands only while nothing else does; a toast, over whatever stands
   for (NSView *view in self.subviews)
     if (![view isKindOfClass:MVToastView.class])
       view.hidden = view == self.gone || (self.place ? view != self.place : view == self.path ? !steps
                                                                                               : view != self.note && ![stages containsObject:view] && stages.count > 0);
   // the room runs on under the sidebar and the Inspector, and the end stages take that too, for their backdrops
-  NSEdgeInsets under = self.safeAreaInsets;
   double all = self.bounds.size.width, from = under.left + (steps ? kPathWide : 0), wide = (all - from - under.right) / MAX(stages.count, 1);
   self.place.frame = NSMakeRect(under.left, 0, all - under.left - under.right, self.bounds.size.height);
   // a band of its own: what is said never lies on the device

@@ -155,6 +155,8 @@ private let slides = 12.0
     refresh()
   }
 
+  func heardGoal() { goals.heard() }
+
   func heardOther(_ path: String) { goals.heardOther(path) }
 
   // MARK: its pages

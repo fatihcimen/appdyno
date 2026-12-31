@@ -43,6 +43,7 @@
 - (void)showPath:(NSDictionary *)message {
   NSString *serial = message[@"serial"];
   BOOL asked = [serial isEqual:_pathOpening];
+  if (asked) [_tests heardGoal];
   if (asked) _pathOpening = nil;
   if ([message[@"other"] isKindOfClass:NSString.class]) {
     if (asked) [_tests heardOther:message[@"other"]];

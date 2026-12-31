@@ -344,6 +344,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, nullable) NSView *note;
 /// A goal's steps, at the side of what stands in it.
 @property(nonatomic, nullable) NSView *path;
+/// Where what the room says of itself is centred: in what a goal's steps leave.
+@property(nonatomic, nullable) NSLayoutConstraint *middle;
 @end
 
 /// A device's controls as the system's own toolbar.

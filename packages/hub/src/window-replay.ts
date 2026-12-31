@@ -61,6 +61,9 @@ function fromMaestro(policy: Policy, file: string) {
   };
 }
 
+/** Why a recording or another flow waits: one thing at a time drives the device. */
+export const REPLAY_RUNS = 'Wait for the replay to end, or stop it';
+
 /**
  * A flow's file run again from the Flow pane, as `run_flow run` runs it for an agent: each step's outcome and time as it
  * goes, and the step that failed with why. A flow that begins by opening its app starts it anew first, as a person's
@@ -164,7 +167,7 @@ export function windowReplay(
      */
     control(m: WindowControl, recording: boolean, say: (text: string) => void) {
       if (m.op !== 'control') return false;
-      if (m.name === 'recordFlow' && stop) say('Wait for the replay to end, or stop it');
+      if (m.name === 'recordFlow' && stop) say(REPLAY_RUNS);
       else if (m.name === 'recordFlow') return false;
       else if (m.name === 'replayFlow') {
         if (recording) say('Stop the recording first');
@@ -175,7 +178,7 @@ export function windowReplay(
       } else if (m.name === 'openFlow') {
         // File › Open…: its steps stand as a recording saved there stands, Replay ready, and nothing runs
         if (recording) say('Stop the recording first');
-        else if (stop) say('Wait for the replay to end, or stop it');
+        else if (stop) say(REPLAY_RUNS);
         else
           try {
             const made = MAESTRO.test(m.file) ? fromMaestro(policy, m.file) : undefined;
@@ -198,5 +201,6 @@ export function windowReplay(
       return true;
     },
     stop: () => stop?.abort(),
+    running: () => stop !== undefined,
   };
 }

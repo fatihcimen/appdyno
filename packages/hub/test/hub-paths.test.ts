@@ -160,8 +160,12 @@ describe("the hub window's goals", () => {
       ['capture_network', { action: 'paths' }],
     ]);
     t.window.answer = () => Promise.resolve({ ok: false, text: 'no app', hint: 'choose one' });
-    await expect(t.ask({ do: 'step', step: 'happened' })).rejects.toThrow('no app: choose one');
+    // beside the goal the window shows it is said there; elsewhere the hub says it, as any ask that failed
+    await t.ask({ do: 'step', step: 'happened' });
+    expect(t.told.at(-1)?.view).toMatchObject({ failed: { step: 'happened', said: 'no app' } });
     expect(t.told.at(-1)?.view?.doing).toBeUndefined();
+    await t.paths.watch(undefined);
+    await expect(t.ask({ do: 'step', step: 'happened' })).rejects.toThrow('no app: choose one');
     // what its steps began in the window ends as it closes
     await t.ask({ do: 'close' });
     expect(t.window.calls.at(-1)?.op).toBe('end');

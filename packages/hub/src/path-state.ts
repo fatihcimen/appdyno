@@ -11,6 +11,7 @@ import {
 import { parseFlow, refusedRun, RunRecord } from '@appdyno/flows';
 import {
   activitySince,
+  DEFAULT_FLIGHT_SECONDS,
   flightFolder,
   flowRecordings,
   REPRO_FLOW,
@@ -277,16 +278,28 @@ export const ticks = (s: PathState) =>
 /**
  * The path as a window or a program shows it: each step's words, its tick and what came of it, the words of the hub's
  * button that does it, and, given the kind of device, whether a run of what it names is recorded on that kind, or it is
- * only supported. `doing`: the step the hub's window is doing now.
+ * only supported. `now`: the step the hub's window is doing, or the one it could not.
  */
-export function viewOf(s: PathState, kind?: DeviceKind, doing?: string): PathView {
+export function viewOf(
+  s: PathState,
+  kind?: DeviceKind,
+  now: Pick<PathView, 'doing' | 'failed'> = {},
+): PathView {
   const path = pathOf(s.open.path);
+  const since = s.recording && s.open.steps.record?.at;
   return {
     path: path.id,
     title: path.title,
     dir: s.open.dir,
     began: new Date(s.open.began).toISOString(),
-    ...(doing && { doing }),
+    ...(now.doing && { doing: now.doing }),
+    ...(now.failed && { failed: now.failed }),
+    ...(since && {
+      recording: {
+        since: new Date(since).toISOString(),
+        ...(s.flying && { last: DEFAULT_FLIGHT_SECONDS }),
+      },
+    }),
     steps: path.steps.map((st) => {
       const command = st.command?.(s.open).map(fromRepository).join(' ');
       const needs = typeof st.needs === 'function' ? st.needs(s.open) : st.needs;

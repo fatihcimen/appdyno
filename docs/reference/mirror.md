@@ -160,7 +160,7 @@ The sheet asks for a system, a model and a name, and shows the disk each takes. 
 
 Tests is where you record, measure and replay on one device and one app, both chosen at its top.
 
-- **Catch a Bug** is for a bug you can make happen again. **Start Recording** opens its steps beside the device, and the steps, the log and the last seconds go into one folder.
+- **Catch a Bug** is for a bug you can make happen again. **Start Recording** starts the app again and records your steps, the log and the last 30 seconds, all into one folder. Make the bug happen and press **It Happened**: the steps are saved and run once, to see if they bring it back. **Stop** saves them and runs nothing.
 - **Record a Test** brings the device up and records in its Flow pane. What you do becomes a flow that runs again.
 - **Run My Tests** runs a folder of flows on this device, or on several at once. There a flow is made a regression test too.
 - **Did the App Get Slower?** measures the old build, then the new one the same way, by launch time, scrolling or a flow. It says the difference with both numbers, or why it could not tell. **Other measurements** under it has every other measure.

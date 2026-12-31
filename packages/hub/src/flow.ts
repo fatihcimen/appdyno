@@ -15,7 +15,7 @@ import {
 import { type Flow, type FlowStep, type Recording, stepLine } from '@appdyno/flows';
 import { windowSteps } from './window-steps.js';
 import { endNote, recordedSteps, SAVED_WHERE } from './flow-words.js';
-import { windowReplay } from './window-replay.js';
+import { REPLAY_RUNS, windowReplay } from './window-replay.js';
 import { fileName, frontApp, stamp, toastOf, type WindowSession } from './controls.js';
 import { windowInspector } from './inspect.js';
 import { windowContext } from './measures.js';
@@ -91,7 +91,7 @@ const flowShown = (
 
 /**
  * A recording stopped, kept, and saved where the window saves: what is said of it and what the pane shows of it; none
- * where nothing but the app's start was recorded.
+ * where nothing but the app's start was recorded, unless a goal takes it: a bug may be there as the app starts.
  */
 function savedRecording(
   r: Recording,
@@ -102,8 +102,9 @@ function savedRecording(
 ) {
   r.state.running = false;
   keepRecording(r);
-  if (!r.state.steps.some((st) => st.action !== 'launch')) return undefined;
   const { file, where } = savedTo(device, hardware, ending);
+  if (where !== SAVED_WHERE.goal && !r.state.steps.some((st) => st.action !== 'launch'))
+    return undefined;
   const notes = saveRecording(r, file, false, latest);
   const end = endNote(notes);
   return {
@@ -251,7 +252,7 @@ export function windowFlow(
     policy: ctx.policy,
   });
 
-  const start = async () => {
+  const begin = async () => {
     starting = true;
     tellFlow(undefined);
     try {
@@ -268,13 +269,15 @@ export function windowFlow(
       recording = ours = true;
       reads.recording(true);
       tellFlow(r);
-    } catch (e) {
-      say(`No recording: ${(e as Error).message}`);
     } finally {
       starting = false;
       tellFlow(loadRecording(own, device.serial));
     }
   };
+  const start = () =>
+    begin().catch((e: unknown) =>
+      say(`No recording: ${e instanceof Error ? e.message : String(e)}`),
+    );
 
   const stop = async (ending = false) => {
     stopping = true;
@@ -303,6 +306,12 @@ export function windowFlow(
 
     /** A recording runs: a step that restarts the app is refused by name. */
     recording: () => recording,
+
+    /** The pane's Record as a goal's step presses it: settled once it records, or once it is saved, or why it is not. */
+    record: async () => {
+      if (replays.running()) throw new Error(REPLAY_RUNS);
+      if (!starting && !stopping) await (recording ? stop() : begin());
+    },
 
     /** A pane's action whose op writes its own step, as the Push pane's send: in turn with a recording's steps. */
     inOrder: <T>(work: () => Promise<T>) => (recording ? steps.act(work) : work()),

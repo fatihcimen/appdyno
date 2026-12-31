@@ -23,8 +23,13 @@ export function goalSetup() {
     answer: (_op: string): Promise<{ ok: boolean; text: string; hint?: string; no?: true }> =>
       Promise.resolve({ ok: true, text: 'done' }),
     records: 0,
+    /** What its Record comes to, once pressed. */
+    onRecord: (): Promise<void> => Promise.resolve(),
     recording: false,
+    /** It is up: a device chosen a moment ago has none yet. */
+    stands: true,
     front: undefined as string | undefined,
+    end: (): Promise<void> => Promise.resolve(),
   };
   const reach: PathWindow = {
     call: (op, args, app) => {
@@ -33,18 +38,19 @@ export function goalSetup() {
     },
     record: () => {
       window.records++;
+      return window.onRecord();
     },
     recording: () => window.recording,
     front: () => Promise.resolve(window.front),
     end: () => {
       window.calls.push({ op: 'end', args: {} });
-      return Promise.resolve();
+      return window.end();
     },
   };
   const paths = hubPaths(
     ctx,
     (m) => told.push(m),
-    (serial) => (serial === device.serial ? reach : undefined),
+    (serial) => (serial === device.serial && window.stands ? reach : undefined),
   );
   const ask = (m: Omit<Parameters<typeof paths.ask>[0], 'action' | 'serial'>) =>
     paths.ask({ action: 'path', serial: device.serial, ...m });

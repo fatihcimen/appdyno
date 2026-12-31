@@ -39,6 +39,8 @@ enum TestsGoal: String {
   private let subject: TestsSubject
   private var acts: [TestsGoal: TestsGoalAct] = [:]
   private var asked: TestsGoal?
+  /// The one whose button was pressed, until the parent says how it stands: its button says so, and asks no more.
+  private var waits: TestsGoal?
 
   init(_ subject: TestsSubject) { self.subject = subject }
 
@@ -55,8 +57,9 @@ enum TestsGoal: String {
   func refresh() {
     for (goal, act) in acts {
       let lack = subject.isShown ? goal == .test && flow == nil ? "Needs a flow" : nil : "Needs a running device"
-      act.button.isEnabled = lack == nil
+      act.button.isEnabled = lack == nil && goal != waits
       act.button.toolTip = lack.map(MVWord)
+      if goal == .bug { act.button.title = MVWord(goal == waits ? "Starting…" : "Start Recording") }
     }
   }
 
@@ -65,15 +68,25 @@ enum TestsGoal: String {
   }
 
   func open(_ goal: TestsGoal) {
-    guard subject.isShown, let serial = subject.serial, goal != .test || flow != nil else { return }
+    guard subject.isShown, let serial = subject.serial, goal != .test || flow != nil, waits == nil else { return }
     var ask: [AnyHashable: Any] = ["op": "hub", "action": "path", "do": "open", "serial": serial, "path": goal.rawValue]
+    // its first steps are done by the press: the app started again, and what a person does recorded
+    if goal == .bug { (ask["do"], waits) = ("begin", goal) }
     // the app its page names; with none, the parent takes the one in front
     if !subject.app.isEmpty { ask["app"] = subject.app }
     if goal == .slower { ask["measure"] = subject.measure }
     if goal == .test { ask["flow"] = flow }
     asked = goal
     for act in acts.values { act.note.isHidden = true }
+    refresh()
     onOpen?(ask)
+  }
+
+  /// The parent said how a goal stands, or why it does not: what was pressed waits no more.
+  func heard() {
+    if waits == nil { return }
+    waits = nil
+    refresh()
   }
 
   func heardOther(_ path: String) {

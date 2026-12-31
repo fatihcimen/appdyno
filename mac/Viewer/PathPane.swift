@@ -24,6 +24,8 @@ private enum PageOpening { case notAsked, asked, underWay }
   @nonobjc private final var goal: GoalTold?
   private final var serial = ""
   @nonobjc private final var opening = PageOpening.notAsked
+  /// The step that would not be done, as it was said last.
+  @nonobjc private final var failed: String?
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -66,21 +68,54 @@ private enum PageOpening { case notAsked, asked, underWay }
     self.folder.stringValue = (folder as NSString).abbreviatingWithTildeInPath
     // the folder is made by the first step that writes in it
     shows.isHidden = !FileManager.default.fileExists(atPath: folder)
-    // the first not done is the one to do now; one that may be left out never is
-    let now = goal.steps.firstIndex { !$0.isDone && !$0.isOptional }
-    shown = goal.steps.enumerated().map { item($1, isNow: $0 == now, in: goal) }
+    shown = goal.isRecording ? recording(goal) : items(of: goal)
     steps.showItems(shown)
     for step in goal.steps where step.id == "bundle" { openPage(step, in: goal) }
+    if goal.failed != failed, let why = goal.why { MVAnnounce(why) }
+    failed = goal.failed
+  }
+
+  /// Every step, one after the other.
+  @nonobjc private final func items(of goal: GoalTold) -> [[AnyHashable: Any]] {
+    // the first not done is the one to do now; one that may be left out never is
+    let now = goal.steps.firstIndex { !$0.isDone && !$0.isOptional }
+    return goal.steps.enumerated().map { item($1, isNow: $0 == now, in: goal) }
+  }
+
+  /// A bug while it is recorded: what was done is one line, the two that end the recording are the buttons of the one a
+  /// person is at, and what comes after waits under it.
+  @nonobjc private final func recording(_ goal: GoalTold) -> [[AnyHashable: Any]] {
+    let all = Dictionary(goal.steps.map { ($0.id, $0) }) { first, _ in first }
+    let ends = [
+      MVPlacePrimary("It Happened", "step:happened", self, #selector(stepClicked)),
+      MVPlaceButton("Stop", "step:save", self, #selector(stepClicked))
+    ]
+    let row = NSStackView(views: ends)
+    row.spacing = 6
+    var now: [AnyHashable: Any] = [
+      "title": MVWord(all["do"]?.title ?? ""), "state": "now", "below": row,
+      "detail": ["do", "happened"].compactMap { all[$0].map { MVSentence($0.why) } }.joined(separator: "\n")
+    ]
+    now["wrong"] = goal.why
+    let after = ["replay", "bundle"].compactMap { all[$0] }
+      .map { ["title": MVWord($0.title), "state": "later"] as [AnyHashable: Any] }
+    return [["title": goal.recorded, "state": "done"] as [AnyHashable: Any], now] + after
   }
 
   /// A step as the list of steps takes one.
   @nonobjc private final func item(_ step: GoalStep, isNow: Bool, in goal: GoalTold) -> [AnyHashable: Any] {
-    let lines = step.lines(isNow: isNow, isDoing: step.id == goal.doing), title = MVWord(step.title)
+    let isDoing = step.id == goal.doing, title = MVWord(step.title)
+    // while one is under way that is where the goal stands, and none waits for a press
+    let isNow = isNow && goal.doing == nil
     var item: [AnyHashable: Any] = [
       "title": step.isOptional ? MVFormat("%@ (optional)", [title]) : title,
-      "state": step.isDone ? "done" : isNow ? "now" : "later", "detail": lines.joined(separator: "\n")
+      "state": isDoing ? "runs" : step.isDone ? "done" : isNow ? "now" : "later",
+      "detail": step.lines(isNow: isNow || isDoing, isDoing: isDoing)
     ]
-    let buttons = buttons(of: step, isNow: isNow, waits: goal.doing != nil)
+    if step.id == goal.failed { item["wrong"] = goal.why }
+    // a bug's steps go in their order: one still to come has nothing to press
+    let has = goal.doing == nil && (!goal.isBug || isNow || step.isDone || step.id == goal.failed)
+    let buttons = has ? buttons(of: step, isNow: isNow) : []
     if !buttons.isEmpty {
       let row = NSStackView(views: buttons)
       row.spacing = 6
@@ -90,15 +125,14 @@ private enum PageOpening { case notAsked, asked, underWay }
   }
 
   /// The one that does it, and the one that opens the pane it is done in.
-  @nonobjc private final func buttons(of step: GoalStep, isNow: Bool, waits: Bool) -> [NSButton] {
+  @nonobjc private final func buttons(of step: GoalStep, isNow: Bool) -> [NSButton] {
     var buttons: [NSButton] = []
     if let act = step.act, !step.isDone || step.isAgain {
       let name = "step:" + step.id
-      let does = isNow
-        ? MVPlaceMain(act, name, self, #selector(stepClicked))
-        : MVPlaceButton(act, name, self, #selector(stepClicked))
-      does.isEnabled = !waits
-      buttons.append(does)
+      buttons.append(
+        isNow
+          ? MVPlacePrimary(act, name, self, #selector(stepClicked))
+          : MVPlaceButton(act, name, self, #selector(stepClicked)))
     }
     if let pane = step.pane, !step.isDone {
       buttons.append(MVPlaceButton(pane.opens, "pane:" + step.id, self, #selector(paneClicked)))

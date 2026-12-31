@@ -4,8 +4,9 @@ import { ToolError, type ServerContext } from '@appdyno/ops';
 import { frontApp } from './controls.js';
 import { folderFor } from './goal.js';
 import { PATH_IDS, type PathId } from './path-checks.js';
-import { runStep, type PathWindow } from './path-run.js';
-import { closePath, lookOf, openPath, pathOn, pathState, viewOf } from './path-state.js';
+import { goalSteps } from './goal-steps.js';
+import { BEGINS, type PathWindow } from './path-run.js';
+import { lookOf, openPath, pathOn, pathState, viewOf } from './path-state.js';
 import { deviceKind, type DeviceKind } from './path-verified.js';
 import { pathOf } from './paths.js';
 
@@ -27,10 +28,6 @@ export function hubPaths(
   let told = '';
   const devices = new Map<string, Device>();
   const kinds = new Map<string, DeviceKind>();
-  /** The step under way on each device. */
-  const doing = new Map<string, string>();
-  /** The devices whose window a goal's step turned the flight recorder on in: it goes off with the goal. */
-  const flying = new Set<string>();
 
   const deviceOf = (serial: string) => {
     const known = devices.get(serial) ?? ctx.deviceFor(serial);
@@ -65,7 +62,7 @@ export function hubPaths(
 
   const standing = async (serial: string, other?: string): Promise<PathTold> => {
     const s = await stateOf(serial);
-    const view = s && viewOf(s, await kindOn(serial), doing.get(serial));
+    const view = s && viewOf(s, await kindOn(serial), steps.now(serial));
     return { op: 'path', serial, ...(view && { view }), ...(other && { other }) };
   };
 
@@ -73,12 +70,6 @@ export function hubPaths(
     const m = await standing(serial, other);
     if (serial === watched) told = JSON.stringify(m);
     tell(m);
-  };
-
-  /** Its folder stays, and what its steps turned on goes off with it. */
-  const close = async (serial: string) => {
-    closePath(serial);
-    if (flying.delete(serial)) await windowOf(serial)?.end();
   };
 
   /** The goal of that name on the device, where every step it needs is done: asked for again, it is begun anew. */
@@ -92,7 +83,7 @@ export function hubPaths(
   const open = async (m: PathAsk) => {
     if (!isPath(m.path)) throw new ToolError(`no goal ${String(m.path)}`, 'INVALID_ARGUMENT');
     const done = await over(m.serial, m.path);
-    if (done) await close(m.serial);
+    if (done) await steps.close(m.serial);
     const opened = await openPath(
       m.serial,
       {
@@ -111,6 +102,8 @@ export function hubPaths(
     return 'other' in opened ? opened.other.path : undefined;
   };
 
+  const steps = goalSteps({ stateOf, say, windowOf, isShown: (serial) => serial === watched });
+
   /** The device the window shows now, or none: its goal is told at once, and on each `refresh` where it changed. */
   const watch = (serial: string | undefined) => {
     watched = serial;
@@ -121,23 +114,19 @@ export function hubPaths(
   /** A read still out, as a phone's can be slow: the next waits for the one after it. */
   let reading = false;
 
-  /** A step the window's button asked for, done there; one at a time on a device, which the window is told of. */
-  const step = async ({ serial, step: id = '' }: PathAsk) => {
-    const under = doing.get(serial);
-    if (under) throw new ToolError(`${under} is under way on ${serial}`, 'INVALID_ARGUMENT');
-    // before anything is awaited: a second click finds this one under way
-    doing.set(serial, id);
-    try {
-      const s = await stateOf(serial);
-      if (!s) return;
-      const w = windowOf(serial);
-      if (!w) throw new ToolError(`${serial} has no window in the hub to do it in`, 'NOT_FOUND');
-      await say(serial);
-      await runStep(serial, id, s, w);
-      if (id === 'keep') flying.add(serial);
-    } finally {
-      doing.delete(serial);
-    }
+  /**
+   * A goal opened by its own button in Tests, and the steps that button promises done; pressed again meanwhile, nothing
+   * more. One whose steps are saved, or that is another app's, is begun anew, in a folder of its own.
+   */
+  const begin = async (m: PathAsk) => {
+    const { serial, path } = m;
+    if (!isPath(path)) return;
+    return steps.begin(serial, BEGINS[path] ?? [], async () => {
+      const s = pathOn(serial)?.path === path ? await stateOf(serial) : undefined;
+      const others = m.app && s?.open.app && m.app !== s.open.app && !s.recording;
+      if (s?.flow?.parsed || others) await steps.close(serial);
+      return open(m);
+    });
   };
 
   return {
@@ -145,10 +134,21 @@ export function hubPaths(
 
     /** `state`: the window shows this device's goal now, as when the bar went to the other of two. */
     async ask(m: PathAsk) {
-      if (m.do === 'open') return say(m.serial, await open(m));
+      // one closed just now is closed first: the window sends the two together
+      if (m.do === 'open')
+        return Promise.resolve(steps.ended(m.serial)).then(async () =>
+          say(m.serial, await open(m)),
+        );
+      if (m.do === 'begin') {
+        let other: string | undefined;
+        // it is said how it stands, whatever came of it
+        return begin(m)
+          .then((is) => (other = is))
+          .finally(() => say(m.serial, other));
+      }
       if (m.do === 'state') return watch(m.serial);
-      if (m.do === 'close') await close(m.serial);
-      if (m.do === 'step') await step(m).finally(() => say(m.serial));
+      if (m.do === 'close') await steps.close(m.serial);
+      if (m.do === 'step') await steps.step(m.serial, m.step ?? '').finally(() => say(m.serial));
       else await say(m.serial);
     },
 

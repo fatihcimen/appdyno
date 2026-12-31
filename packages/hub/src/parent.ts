@@ -215,7 +215,7 @@ export class Parent {
     });
     this.paths.set(serial, {
       call: sends.stepCall,
-      record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),
+      record: flow.record,
       recording: flow.recording,
       front: () => ownInFront(device),
       // one that runs elsewhere, or none, is no stop of this window's: what it answers is left

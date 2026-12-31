@@ -113,14 +113,14 @@ static void checkGoal(MVHub *hub, MVTestsHeard *heard) {
   [heard forget];
   MVPressTests(hub, @"goal:reproduce_bug");
   NSDictionary *ask = heard.goals.lastObject;
-  MVCheck(@"tests: Start Recording opens the goal on the device and the app chosen", heard.goals.count == 1 && [ask[@"do"] isEqual:@"open"] && [ask[@"path"] isEqual:@"reproduce_bug"] && [ask[@"serial"] isEqual:@"SIM-A"] && [ask[@"app"] isEqual:@"com.acme.shop"], heard.sent.description);
+  MVCheck(@"tests: Start Recording begins the goal on the device and the app chosen", heard.goals.count == 1 && [ask[@"do"] isEqual:@"begin"] && [ask[@"path"] isEqual:@"reproduce_bug"] && [ask[@"serial"] isEqual:@"SIM-A"] && [ask[@"app"] isEqual:@"com.acme.shop"], heard.sent.description);
   [hub showPath:@{@"serial": @"SIM-A", @"other": @"check_slowdown"}];
   MVPump(0.05);
   NSString *note = MVFormat(@"%@ is open on this device.", @[MVWord(@"Did this change slow it down?")]);
   MVCheck(@"tests: another goal open there is said under it, and the page stays", [MVTestsWords(hub) containsString:note] && hub.placeShown == hub.testsPane, MVTestsWords(hub));
   [heard forget];
   MVPressTests(hub, @"reopen:reproduce_bug");
-  MVCheck(@"tests: Close It and Open This One closes that goal, then opens this one", [[heard.goals valueForKey:@"do"] isEqual:@[@"close", @"open"]] && ![MVTestsWords(hub) containsString:note], heard.sent.description);
+  MVCheck(@"tests: Close It and Open This One closes that goal, then begins this one", [[heard.goals valueForKey:@"do"] isEqual:@[@"close", @"begin"]] && ![MVTestsWords(hub) containsString:note], heard.sent.description);
 }
 
 void MVSweepTests(MVHub *hub, void (^look)(NSString *page)) {

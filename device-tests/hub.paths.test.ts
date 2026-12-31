@@ -30,8 +30,8 @@ import { untilWithin } from './until.js';
 
 /**
  * Reproduce a bug on the fixture's crash button, on the simulator or the emulator APPDYNO_HUB_PATHS names (never a
- * default), with the fixture installed: first as a person follows it in the hub's real window kept behind, each step by
- * its button there; then by an agent through the real `appdyno mcp`, with nothing but the calls its prompt gives, while
+ * default), with the fixture installed: first as a person catches it in the hub's real window kept behind, by Start
+ * Recording and It Happened there; then by an agent through the real `appdyno mcp`, with nothing but the calls its prompt gives, while
  * the hub's window shows the same goal tick. What does the bug's tapping is an agent's call both times, as a person's
  * hands would be. The goals' folders are made in a project folder of the test's own, with its state.
  */
@@ -178,24 +178,24 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   }, 90_000);
 
-  it('reproduces the crash by the buttons of its steps, and the folder holds what happened', async () => {
+  it('catches the crash by two presses, and the folder holds what happened', async () => {
     link.send({ op: 'poke', place: 'Tests' });
     await click('goal:reproduce_bug');
     await until('the goal open', () => view()?.path === 'reproduce_bug');
     const dir = String(view()?.dir);
     expect(dir.startsWith(join(realpathSync(project), 'appdyno-repro')), dir).toBe(true);
-    for (const id of ['start', 'keep', 'record']) {
-      await click(`step:${id}`);
-      await ticked(id);
-    }
+    // the press alone started the app again, turned the flight recorder on and began to record
+    for (const id of ['start', 'keep', 'record']) await ticked(id);
+    expect(view()?.recording?.last).toBe(30);
     await crash();
     await ticked('do');
     // a crash keeps its page by itself
     await ticked('happened', 60_000);
-    await click('step:save');
-    await ticked('save');
-    await click('step:replay');
-    await ticked('replay', 240_000);
+    // saved, and replayed once
+    await click('step:happened');
+    await ticked('replay', 300_000);
+    expect(step('save')?.done).toBe(true);
+    expect(view()?.recording).toBeUndefined();
     // a crash after the step that caused it leaves the run passed, and the flight recorder's page says so
     await until('what the replay showed', () =>
       /^(reproduced on replay|the replay passed, and the flight recorder kept a page)/.test(

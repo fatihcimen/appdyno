@@ -16,6 +16,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 
 @implementation MVStepMark {
   CAShapeLayer *_pulse;
+  NSProgressIndicator *_wheel;
 }
 
 /// On the line of its title, at its top: a step with words under its title is a taller row.
@@ -40,9 +41,22 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   [line stroke];
 }
 
+/// A step under way has the system's wheel in its circle's place.
+- (void)setState:(NSString *)state {
+  _state = [state copy];
+  if (![state isEqual:@"runs"] || _wheel) return;
+  _wheel = [NSProgressIndicator new];
+  _wheel.style = NSProgressIndicatorStyleSpinning;
+  _wheel.controlSize = NSControlSizeSmall;
+  _wheel.accessibilityElement = NO;
+  [self addSubview:_wheel];
+  [_wheel startAnimation:nil];
+}
+
 - (void)drawRect:(NSRect)dirty {
   [self drawJoints];
   NSRect circle = self.circle;
+  if (_wheel) return;
   if ([self.state isEqual:@"done"]) {
     [MVFillFor(MVGreen()) setFill];
     [[NSBezierPath bezierPathWithOvalInRect:circle] fill];
@@ -116,11 +130,13 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 
 - (id)accessibilityValue {
   if ([self.state isEqual:@"done"]) return MVWord(@"Done");
+  if ([self.state isEqual:@"runs"]) return MVWord(@"Under way…");
   return [self.state isEqual:@"now"] ? MVWord(@"Current step") : MVWord(@"Not yet");
 }
 
 - (void)layout {
   [super layout];
+  _wheel.frame = NSInsetRect(self.circle, 2, 2);
   // a row grows under its title after the first look: the ring stays on its circle
   _pulse.position = CGPointMake(NSMidX(self.circle), NSMidY(self.circle));
   if ([self.state isEqual:@"now"]) [self ring:MVAccent() seconds:kPulseSeconds beats:kPulses];
@@ -137,7 +153,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 
 - (void)showItems:(NSArray<NSDictionary *> *)items {
   NSMutableArray<NSString *> *key = [NSMutableArray array];
-  for (NSDictionary *item in items) [key addObject:[NSString stringWithFormat:@"%@=%@=%@=%p=%p", item[@"title"], item[@"state"], item[@"detail"] ?: @"", (void *)item[@"below"], (void *)item[@"end"]]];
+  for (NSDictionary *item in items) [key addObject:[NSString stringWithFormat:@"%@=%@=%@=%@=%p=%p", item[@"title"], item[@"state"], item[@"detail"] ?: @"", item[@"wrong"] ?: @"", (void *)item[@"below"], (void *)item[@"end"]]];
   NSString *drawn = [key componentsJoinedByString:@"|"];
   // a look at a phone that changed nothing changes nothing, a pulse least of all
   if ([drawn isEqual:_drawn]) return;
@@ -155,8 +171,8 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
     mark.joinsDown = at + 1 < items.count;
     [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
     [mark.heightAnchor constraintGreaterThanOrEqualToConstant:kRowHigh].active = YES;
-    BOOL now = [item[@"state"] isEqual:@"now"], later = [item[@"state"] isEqual:@"later"];
-    NSTextField *words = MVText(item[@"title"], now ? MVStyleStrong : MVStyleBody);
+    BOOL now = [@[@"now", @"runs"] containsObject:item[@"state"]], later = [item[@"state"] isEqual:@"later"];
+    NSTextField *words = MVParagraph(item[@"title"], now ? MVStyleStrong : MVStyleBody);
     if (later) words.textColor = MVQuietColor();
     NSStackView *line = [NSStackView stackViewWithViews:@[mark, [self wordsOf:item title:words]]];
     line.spacing = 8;
@@ -173,7 +189,19 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   }];
 }
 
-/// A title on the line of its mark, and what an item says under it: its `detail`, which wraps, and its `below`, a view.
+/// A line under a title, which wraps: said where it is made, so an app's name in it stays as it came.
+static void addLine(NSStackView *words, NSString *line, NSColor *_Nullable ink) {
+  if (!line.length) return;
+  NSTextField *said = MVParagraph(@"", MVStyleNote);
+  MVHoldContent(said);
+  said.stringValue = line;
+  if (ink) said.textColor = ink;
+  [words addArrangedSubview:said];
+  [said.widthAnchor constraintEqualToAnchor:words.widthAnchor].active = YES;
+}
+
+/// A title on the line of its mark, and what an item says under it: why it was not done, its `detail`, and its `below`, a
+/// view.
 - (NSView *)wordsOf:(NSDictionary *)item title:(NSTextField *)title {
   NSStackView *words = [NSStackView stackViewWithViews:@[title]];
   words.orientation = NSUserInterfaceLayoutOrientationVertical;
@@ -181,16 +209,11 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   words.spacing = 4;
   CGFloat inset = (kRowHigh - title.fittingSize.height) / 2;
   words.edgeInsets = NSEdgeInsetsMake(inset, 0, inset, 0);
-  // it takes the row's width beside the mark, for what wraps under the title to wrap there
+  // it takes the row's width beside the mark, for the title and what is under it to wrap there
   [words setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-  if ([item[@"detail"] length]) {
-    NSTextField *detail = MVParagraph(@"", MVStyleNote);
-    // said where it is made: an app's name in it stays as it came
-    MVHoldContent(detail);
-    detail.stringValue = item[@"detail"];
-    [words addArrangedSubview:detail];
-    [detail.widthAnchor constraintEqualToAnchor:words.widthAnchor].active = YES;
-  }
+  [title.widthAnchor constraintEqualToAnchor:words.widthAnchor].active = YES;
+  addLine(words, item[@"wrong"], MVRed());
+  addLine(words, item[@"detail"], nil);
   NSView *below = item[@"below"];
   if (!below) return words;
   [words addArrangedSubview:below];

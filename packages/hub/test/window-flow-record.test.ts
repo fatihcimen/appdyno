@@ -608,6 +608,26 @@ describe('a flow recorded in a window', () => {
     vi.unstubAllEnvs();
   });
 
+  it("records and saves for a goal's step, which hears when it did and why it did not", async () => {
+    vi.stubEnv('APPDYNO_STATE_DIR', join(home, 'state'));
+    const t = setup();
+    const dir = join(home, 'appdyno-repro', '3');
+    await openPath(t.device.serial, { path: 'reproduce_bug', dir });
+    const tree = t.device.tree.bind(t.device);
+    t.device.tree = () => Promise.reject(new Error('no window to read'));
+    await expect(t.flow.record()).rejects.toThrow('no window to read');
+    t.device.tree = tree;
+    await t.flow.record();
+    expect(t.flow.recording()).toBe(true);
+    // the bug was there as the app started: the start alone is what there is to replay
+    await t.flow.record();
+    expect(t.flow.recording()).toBe(false);
+    expect(parseFlow(t.saved().text).steps.map((st) => st.action)).toEqual(['launch']);
+    expect(t.saved().file).toBe(join(dir, 'repro.flow'));
+    closePath(t.device.serial);
+    vi.unstubAllEnvs();
+  });
+
   it('says nothing was recorded, and leaves no file, where nothing was', async () => {
     const t = setup();
     await t.toggle();

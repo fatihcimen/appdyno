@@ -9,6 +9,10 @@ export type PathView = {
   began: string;
   /** The step the hub's window is doing now, at its button's ask. */
   doing?: string;
+  /** The step the hub's window could not do, asked for last: why, and what to do about it where that is known. */
+  failed?: { step: string; said: string; fix?: string };
+  /** What is done is being recorded now: since when, and how many of the last seconds a flight recorder keeps. */
+  recording?: { since: string; last?: number };
   steps: {
     id: string;
     title: string;
@@ -30,11 +34,11 @@ export type PathView = {
 
 /**
  * What the hub's window asks of a goal on a device: open one, close it, have a step done, or be told where it stands.
- * It joins `HubAction` with the window's code that sends it, as the test of the wire holds each member to that code.
+ * `begin` opens one and does the steps its own button in Tests promises. It joins `HubAction` with the window's code that sends it, as the test of the wire holds each member to that code.
  */
 export type PathAsk = {
   action: 'path';
-  do: 'open' | 'close' | 'step' | 'state';
+  do: 'open' | 'begin' | 'close' | 'step' | 'state';
   serial: string;
   path?: string;
   step?: string;

@@ -159,8 +159,9 @@ static NSString *const kFoldsKept = @"foldedKinds";
   [_column setCustomSpacing:24 afterView:_phone];
   _column.translatesAutoresizingMaskIntoConstraints = NO;
   [_room addSubview:_column];
+  ((MVRoomView *)_room).middle = [_column.centerXAnchor constraintEqualToAnchor:_room.safeAreaLayoutGuide.centerXAnchor];
   [NSLayoutConstraint activateConstraints:@[
-    [_column.centerXAnchor constraintEqualToAnchor:_room.safeAreaLayoutGuide.centerXAnchor],
+    ((MVRoomView *)_room).middle,
     [_column.centerYAnchor constraintEqualToAnchor:_room.safeAreaLayoutGuide.centerYAnchor],
   ]];
   return _room;
@@ -344,6 +345,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
     [self showAgain];
   }
   _about.stringValue = note;
+  [_tests heardGoal];
   [self welcomeFailed:note];
   [self sayOverPicture:note];
 }

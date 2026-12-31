@@ -54,24 +54,63 @@ struct GoalStep {
   }
 
   /// Its lines under its title: `isNow`, the one to do now; `isDoing`, under way.
-  func lines(isNow: Bool, isDoing: Bool) -> [String] {
+  func lines(isNow: Bool, isDoing: Bool) -> String {
     [
       isDoing ? MVWord("Under way…") : nil, said.map(MVSentence) ?? (isNow ? MVSentence(why) : nil),
       // a command is the person's own words to take: said as it is
       isNow ? seenLine : nil, isDone ? nil : command
-    ].compactMap { $0 }
+    ].compactMap { $0 }.joined(separator: "\n")
   }
+}
+
+/// A time of day that something goes on since: in Turkish with the ending its last number is read with, as 14.02'den.
+func sinceSaid(_ at: Date) -> String {
+  if !MVTurkish() { return DateFormatter.localizedString(from: at, dateStyle: .none, timeStyle: .short) }
+  let time = Calendar.current.dateComponents([.hour, .minute], from: at), minute = time.minute ?? 0
+  // on the hour the minutes are not read
+  let read = minute == 0 ? time.hour ?? 0 : minute, isTens = read.isMultiple(of: 10)
+  let ending =
+    switch isTens ? read : read % 10 {
+    case 3, 4, 5: "ten"
+    case 40: "tan"
+    case 0, 6, 9, 10, 30: "dan"
+    default: "den"
+    }
+  return String(format: "%02d.%02d'%@", time.hour ?? 0, minute, ending)
 }
 
 /// The goal as the parent says it stands.
 struct GoalTold {
   let path: String, title: String, folder: String?, doing: String?
   let steps: [GoalStep]
+  /// The step that would not be done, and why, with what to do about it where that is known.
+  let failed: String?, why: String?
+  /// What a person does is recorded since then, and how many of the last seconds are kept.
+  let since: NSDate?, last: Int?
 
   init(_ told: Any) {
     let goal = Told(told)
     (path, title) = (goal.words("path") ?? "", goal.words("title") ?? "")
     (folder, doing) = (goal.words("dir"), goal.words("doing"))
     steps = goal.list("steps").filter { $0 is NSDictionary }.map(GoalStep.init)
+    let failed = goal["failed"], recording = goal["recording"]
+    self.failed = failed.words("step")
+    why = failed.words("said").map { said in
+      guard let fix = failed.words("fix") else { return MVSentence(said) }
+      return [said, fix].map(MVSentence).map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+    since = recording.words("since").flatMap { try? Date($0, strategy: .iso8601) as NSDate }
+    last = recording.number("last").map { Int($0) }
+  }
+
+  var isBug: Bool { path == "reproduce_bug" }
+  /// A bug is being recorded, and nothing of it is under way: a person makes it happen.
+  var isRecording: Bool { isBug && since != nil && doing == nil }
+
+  /// What was done to record a bug, in one line.
+  var recorded: String {
+    let from = since.map { sinceSaid($0 as Date) } ?? ""
+    guard let last else { return MVFormat("Recording since %@. The steps are kept.", [from]) }
+    return MVFormat("Recording since %@. Steps, log and last %@ seconds.", [from, String(last)])
   }
 }
