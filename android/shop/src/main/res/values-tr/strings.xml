@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop">Mağaza</string>
+    <string name="back">Geri</string>
+    <string name="cart_count">Sepet (%1$d)</string>
+    <string name="add_to_cart">Sepete ekle</string>
+    <string name="in_your_cart">Sepetinizde: %1$d</string>
+    <string name="cart">Sepet</string>
+    <string name="checkout">Ödeme</string>
+    <string name="deliver_to">Teslimat adresi</string>
+    <string name="place_order">Siparişi ver</string>
+    <string name="order_placed">Sipariş verildi: %1$s</string>
+    <string name="coffee_beans">Kahve çekirdeği</string>
+    <string name="kettle">Kuğu boyunlu su ısıtıcısı</string>
+    <string name="dripper">Seramik demleyici</string>
+    <string name="filters">Kâğıt filtre</string>
+    <string name="grinder">Kahve değirmeni</string>
+    <string name="scale">Dijital terazi</string>
+    <string name="mug">Termos bardak</string>
+    <string name="frother">Süt köpürtücü</string>
+</resources>

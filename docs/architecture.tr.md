@@ -110,6 +110,7 @@ Karar veremeyen bir kapı geçirmemelidir. Bu yüzden `few-samples`, `noisy` ve 
 | ------------------ | ----------- | -------------------------------------------------------------------------------------------- |
 | `android/agent`    | Kotlin      | Cihazdaki ajan: ağaç, girdi, durulma, video yayını.                                          |
 | `android/netprobe` | Java        | Ağ probe'u, debuggable bir uygulamaya başlarken yüklenir.                                    |
+| `android/shop`     | Kotlin      | Alışveriş örneğinin Android'i; hatası ve sözleri iOS'takiyle aynıdır.                        |
 | `ios/Runner`       | Swift       | XCTest runner'ı, bir simulator'da ya da bir telefonda.                                       |
 | `ios/RunnerCore`   | Swift       | Runner'ın cihaz olmadan verdiği kararlar, `swift test` ile test edilir.                      |
 | `ios/SimHelper`    | Objective-C | Bir simulator'ın ihtiyaç duyduğu yardımcılar: dokunma, erişilebilirlik, başlatma, probe'lar. |

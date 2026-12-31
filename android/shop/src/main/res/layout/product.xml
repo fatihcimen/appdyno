@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Page">
+
+    <TextView
+        android:id="@+id/name"
+        style="@style/Title" />
+
+    <LinearLayout
+        style="@style/Card"
+        android:divider="@null"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/price"
+            style="@style/Said"
+            android:layout_gravity="center_horizontal"
+            android:textSize="28sp" />
+
+        <Button
+            android:id="@+id/add_to_cart"
+            style="@style/Action"
+            android:text="@string/add_to_cart" />
+
+        <TextView
+            android:id="@+id/in_your_cart"
+            style="@style/Said.Quiet"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp" />
+    </LinearLayout>
+</LinearLayout>

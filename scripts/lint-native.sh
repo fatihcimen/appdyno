@@ -48,7 +48,7 @@ check swiftlint swiftlint lint --strict --quiet
 
 # by android/.editorconfig; then AGP's own lint, by each module's lint.xml, a warning an error (build.gradle.kts)
 check ktlint ktlint --relative 'android/*/src/**/*.kt' 'android/*.kts' 'android/*/*.kts'
-check android-lint android/gradlew -p android --console=plain --quiet :agent:lintDebug :netprobe:lintRelease :fixture:lintDebug :push-fixture:lintDebug
+check android-lint android/gradlew -p android --console=plain --quiet :agent:lintDebug :netprobe:lintRelease :fixture:lintDebug :push-fixture:lintDebug :shop:lintDebug
 
 objc=(mac/Viewer/*.m mac/Viewer/*.h mac/App/*.m mac/TextScan/*.m ios/SimHelper/*.m ios/SimHelper/*.h)
 check clang-format clang-format --dry-run --Werror "${objc[@]}"

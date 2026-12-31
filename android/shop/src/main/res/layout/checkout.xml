@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Page">
+
+    <TextView
+        style="@style/Title"
+        android:text="@string/checkout" />
+
+    <TextView
+        style="@style/Said.Quiet"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/deliver_to"
+        android:textSize="15sp" />
+
+    <LinearLayout style="@style/Card">
+
+        <TextView
+            style="@style/Said.Line"
+            android:text="@string/customer" />
+
+        <TextView
+            style="@style/Said.Line"
+            android:text="@string/address" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/place_order"
+        style="@style/Action"
+        android:text="@string/place_order" />
+
+    <TextView
+        android:id="@+id/order_placed"
+        style="@style/Said"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="24dp"
+        android:visibility="gone" />
+</LinearLayout>

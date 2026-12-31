@@ -110,6 +110,7 @@ A gate that cannot judge must not pass. So `few-samples`, `noisy` and `refused` 
 | ------------------ | ----------- | ------------------------------------------------------------------ |
 | `android/agent`    | Kotlin      | The on-device agent: the tree, input, settling, the video stream.  |
 | `android/netprobe` | Java        | The network probe, loaded into a debuggable app as it starts.      |
+| `android/shop`     | Kotlin      | The shop example for Android, with its iOS one's words and bug.    |
 | `ios/Runner`       | Swift       | The XCTest runner, on a simulator or a phone.                      |
 | `ios/RunnerCore`   | Swift       | What the runner decides with no device, tested with `swift test`.  |
 | `ios/SimHelper`    | Objective-C | Helpers a simulator needs: touch, accessibility, launch, probes.   |

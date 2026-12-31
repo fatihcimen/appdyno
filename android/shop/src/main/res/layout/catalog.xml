@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Page">
+
+    <TextView
+        style="@style/Title"
+        android:text="@string/shop" />
+
+    <LinearLayout
+        android:id="@+id/products"
+        style="@style/Card" />
+</LinearLayout>

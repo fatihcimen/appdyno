@@ -18,6 +18,7 @@ const NATIVE = [
   'android/fixture/src',
   'android/push-fixture/src',
   'android/netprobe/src',
+  'android/shop/src',
   'ios/Fixture',
   'ios/Runner',
   'ios/RunnerCore/Sources',
@@ -179,6 +180,7 @@ describe('repeated code', () => {
       'ios/Fixture/FixtureApp.swift',
       'ios/SimHelper/SimAX.m',
       'android/netprobe/src/main/java/dev/appdyno/netprobe/Probe.java',
+      'android/shop/src/main/kotlin/dev/appdyno/shop/ShopActivity.kt',
     ])
       expect(sources.some((f) => f.name === file)).toBe(true);
   });
