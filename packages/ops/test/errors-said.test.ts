@@ -47,6 +47,12 @@ it('says of an app it stops that it is not installed, or was not running', async
   const gone = await call('manage_app', { action: 'stop', app: 'com.nope' });
   expect(gone.data.code).toBe('NOT_FOUND');
   expect(gone.text).toContain('com.nope is not installed');
+  // a simulator cannot say whether an app it does not have runs: that is no yes
+  device.appRunning = () => Promise.reject(new Error('No such file or directory'));
+  const unsaid = await call('manage_app', { action: 'stop', app: 'com.nope' });
+  expect(unsaid.text).toContain('NOT_FOUND: com.nope is not installed');
+  device.apps.appState = () => Promise.resolve('running');
+  expect((await call('manage_app', { action: 'stop' })).text).toBe('stopped dev.app');
 });
 
 it.each([

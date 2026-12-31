@@ -7,12 +7,13 @@ export const notInstalled = (s: Session, pkg: string) =>
 
 /** manage_app stop: the app's end, and whether there was one to end, as a device ends an app that is not there unsaid. */
 export async function stopApp(s: Session, pkg: string) {
+  // a simulator cannot say it of an app it does not have, which is no yes
   const ran = await s.device.appRunning(pkg).catch(() => undefined);
   await s.device.terminate(pkg);
   s.acted();
   s.forgetProcess(pkg);
   if (
-    ran === false &&
+    ran !== true &&
     (await s.device.apps.appState(pkg).catch(() => undefined)) === 'not_installed'
   )
     throw notInstalled(s, pkg);
