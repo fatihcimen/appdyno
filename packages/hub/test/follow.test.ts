@@ -104,6 +104,28 @@ describe('what a window is told', () => {
     }
   });
 
+  it("says where the client's app is, for its icon, and nothing of one that is not here", async () => {
+    vi.useFakeTimers();
+    try {
+      rmSync(activityFile(), { force: true });
+      const seen: Record<string, unknown>[] = [];
+      const appOf = (name: string) => (name === 'Acme Agent' ? '/a/Acme Agent.app' : undefined);
+      const off = followDevice('guarded', { tell: (m) => seen.push(m) }, { appOf });
+      const call = { tool: 'tap_screen', ms: 3, ok: true, args: {} };
+      appendActivity('guarded', { ...call, at: Date.now(), client: 'Acme Agent' });
+      appendActivity('guarded', { ...call, at: Date.now(), client: 'Another' });
+      await vi.advanceTimersByTimeAsync(300);
+      const agent = { op: 'agent', driving: true, tool: 'tap_screen' };
+      expect(seen.filter((m) => m.op === 'agent')).toEqual([
+        { ...agent, client: 'Acme Agent', app: '/a/Acme Agent.app' },
+        { ...agent, client: 'Another' },
+      ]);
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('marks that an agent is on the device while calls come, and for 20 s after', async () => {
     vi.useFakeTimers();
     try {
@@ -236,8 +258,10 @@ describe('what a window is told', () => {
     try {
       rmSync(activityFile(), { force: true });
       const heard: unknown[] = [];
-      const off = followDevice('guarded', { tell: () => undefined }, undefined, (l) =>
-        heard.push(l.args),
+      const off = followDevice(
+        'guarded',
+        { tell: () => undefined },
+        { heard: (l) => heard.push(l.args) },
       );
       appendActivity('guarded', {
         at: Date.now(),

@@ -181,7 +181,8 @@ export type ViewerOrder = Staged &
           client?: string;
         }[];
       }
-    | { op: 'agent'; driving: boolean; tool?: string; client?: string }
+    /** `app`: where the client's app is on this Mac, for its icon. */
+    | { op: 'agent'; driving: boolean; tool?: string; client?: string; app?: string }
     | ({ op: 'answer'; name: string; ok?: boolean; text?: string; line?: string } & Record<
         string,
         unknown

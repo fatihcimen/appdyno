@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   askOnTerminal,
+  clientApp,
   clientNamed,
   cliSessionFile,
   commandsFor,
@@ -143,6 +144,7 @@ function contextFrom(
         // a device that waits for a person tells nobody unasked
         ...((values.quiet || env.APPDYNO_QUIET === '1') && { quiet: true }),
         clientNamed,
+        clientApp,
       },
       version: SERVER_INFO.version,
       ...(flowEnv && { env: flowEnv }),

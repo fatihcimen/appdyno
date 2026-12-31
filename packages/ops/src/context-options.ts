@@ -27,6 +27,8 @@ export type Person = {
   alertPerson?: (reason: string) => void;
   /** What a person calls the client that named itself this. */
   clientNamed?: (said: string) => string;
+  /** Where the app of the client a person calls this is on this Mac. */
+  clientApp?: (name: string) => string | undefined;
 };
 
 /** Where measures, baselines and a command line's state are kept, and what traces may take. */

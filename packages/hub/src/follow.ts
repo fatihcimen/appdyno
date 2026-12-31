@@ -44,15 +44,24 @@ export function pausedWhenAsked(serial: string, stream: Pick<MirrorSession, 'pau
 export const answerOf = (serial: string) => (id: string, allow?: boolean) =>
   allow === undefined ? handoffDone(serial, id) : approvalAnswer(serial, id, allow);
 
+/** What a window has done as its device is followed. */
+type Beside = {
+  /** At each look. */
+  each?: () => void;
+  /** Each call made on the device: an agent's, and one a pane of this window made for its person. */
+  heard?: (line: ActivityLine) => void;
+  /** Where the app of the client called this is on this Mac, for its icon. */
+  appOf?: ((client: string) => string | undefined) | undefined;
+};
+
 /**
  * Tells a window what other processes do on its device: calls, a request for a person, and the app's own question. No
- * socket. `heard` has each call made on it: an agent's, and one a pane of this window made for its person.
+ * socket.
  */
 export function followDevice(
   serial: string,
   session: Pick<MirrorSession, 'tell'>,
-  each?: () => void,
-  heard?: (line: ActivityLine) => void,
+  { each, heard, appOf }: Beside = {},
 ) {
   // what the device kept before is listed as the window opens, and nothing of it is driving now
   let past: ActivityLine[] | undefined = activitySince(serial, 0)
@@ -77,11 +86,13 @@ export function followDevice(
     for (const line of calls) {
       lastCall = now;
       driving = true;
+      const app = line.client && appOf?.(line.client);
       session.tell({
         op: 'agent',
         driving: true,
         tool: line.tool,
         ...(line.client && { client: line.client }),
+        ...(app && { app }),
       });
       if (line.touched) session.tell({ op: 'touchAt', ...line.touched, agent: true });
     }

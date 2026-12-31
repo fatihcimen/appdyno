@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join } from 'node:path';
+
 /** The name this server goes by in a client's list. */
 export const SERVER = 'appdyno';
 
@@ -26,6 +30,8 @@ export type Named = {
   short?: string;
   /** Its name in Turkish, where that is more than a name. */
   tr?: string;
+  /** What its app may go by in Applications, the first that is there, where that is not what it is called on a device. */
+  app?: string[];
 };
 
 /**
@@ -76,6 +82,7 @@ export const CLIENTS: Client[] = [
   {
     name: 'Claude Code',
     says: /claude-code/i,
+    app: ['Claude'],
     check: {
       en: '`claude mcp list` should say Connected. In a folder you have not trusted it says Not checked: start `claude` there once and trust it. Inside a session, `/mcp`.',
       tr: '`claude mcp list` çıktısında Connected görünmeli. Güvenmediğiniz bir klasörde Not checked der: orada bir kez `claude` başlatıp klasöre güvenin. Oturum içinde `/mcp` yazın.',
@@ -97,6 +104,7 @@ export const CLIENTS: Client[] = [
     name: 'Claude Desktop',
     apps: ['Claude.app'],
     says: /claude-ai/i,
+    app: ['Claude'],
     check: {
       en: 'Quit it with Cmd-Q and open it again, then the + under the chat box, Connectors.',
       tr: 'Cmd-Q ile kapatıp yeniden açın, sonra sohbet kutusunun altındaki +, Connectors.',
@@ -144,6 +152,7 @@ export const CLIENTS: Client[] = [
     name: 'VS Code',
     apps: ['Visual Studio Code.app'],
     says: /visual studio code/i,
+    app: ['Visual Studio Code'],
     check: {
       en: 'Accept the prompt that asks whether you trust the server, then Chat: Open Customizations, MCP Servers.',
       tr: 'Sunucuya güvenip güvenmediğinizi soran istemi onaylayın, sonra Chat: Open Customizations, MCP Servers.',
@@ -179,6 +188,7 @@ export const CLIENTS: Client[] = [
     tr: 'Codex ve ChatGPT masaüstü',
     says: /codex|chatgpt/i,
     short: 'Codex',
+    app: ['Codex', 'ChatGPT'],
     check: {
       en: "`codex mcp list` shows it as enabled. In a session, or in the app's composer, `/mcp`.",
       tr: '`codex mcp list` çıktısında enabled görünür. Oturumda ya da uygulamanın yazma kutusunda `/mcp` yazın.',
@@ -325,4 +335,15 @@ export const BROWSER_CLIENTS: Named[] = [
 export function clientNamed(said: string) {
   const known = [...CLIENTS, ...BROWSER_CLIENTS].find((c) => c.says.test(said));
   return known ? (known.short ?? known.name) : said;
+}
+
+/** The app of the client called this on a device, where it is on this Mac: its icon says who is there. */
+export function clientApp(
+  name: string,
+  folders = ['/Applications', join(homedir(), 'Applications')],
+) {
+  const known = [...CLIENTS, ...BROWSER_CLIENTS].find((c) => (c.short ?? c.name) === name);
+  // a client says its own name: one that is a path is no app's
+  const names = (known?.app ?? [name]).filter((n) => n && basename(n) === n);
+  return names.flatMap((n) => folders.map((f) => join(f, `${n}.app`))).find((a) => existsSync(a));
 }

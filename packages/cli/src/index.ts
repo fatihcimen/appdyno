@@ -1,6 +1,7 @@
 export {
   BROWSER_CLIENTS,
   CLIENTS,
+  clientApp,
   clientNamed,
   type Client,
   type Named,

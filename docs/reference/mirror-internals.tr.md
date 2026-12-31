@@ -252,7 +252,7 @@ Aldıkları:
 | Ad           | Ne ister                                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------- |
 | `activity`   | Yapay Zekâ İstemcisi paneli için çağrılar, her biri bir kişinin okuyacağı gibi; ilki cihazın önceden tuttuklarıdır. |
-| `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği.                                                                         |
+| `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği ve istemcinin uygulamasının bu Mac'teki yeri.                            |
 | `answer`     | Bir panelden istenen bir bağlantının, push'un, yakalamanın ya da ayarlarla denetimin sonucu.                        |
 | `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.                                                           |
 | `apps`       | Uygulamalar panelinin listelediği.                                                                                  |

@@ -281,15 +281,14 @@ export class Parent {
     if (this.unseen.has(serial)) session.shown(false);
     this.sessions.set(serial, session);
     const watches = [answerWatches(serial, session), pausedWhenAsked(serial, session), taken.look];
-    const unfollow = followDevice(
-      serial,
-      this.asksOf(serial, session),
-      () => {
+    const unfollow = followDevice(serial, this.asksOf(serial, session), {
+      each: () => {
         flow.follow();
         for (const watch of watches) watch();
       },
-      both(network.heard, controls.heard),
-    );
+      heard: both(network.heard, controls.heard),
+      appOf: this.ctx.person.clientApp,
+    });
     this.done.set(
       serial,
       session.stopped.then(async (status) => {
