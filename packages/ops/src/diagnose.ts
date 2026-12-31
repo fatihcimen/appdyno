@@ -1,4 +1,4 @@
-import { logNotes, must, scanSummary, sizeUnitOf, type LogsAnswer } from '@appdyno/core';
+import { barred, logNotes, must, scanSummary, sizeUnitOf, type LogsAnswer } from '@appdyno/core';
 import { AUDIT_TYPES, STANDARDS, SWEEP_SETTINGS, type A11yScan } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
@@ -117,7 +117,7 @@ function logReply(
     ...(note ? [note] : []),
     ...(shared.length ? [`every line: ${shared.join(', ')}, left out below`] : []),
   ];
-  return reply([...head, ...lines].join('\n'), {
+  return reply([...head, ...lines.map(barred)].join('\n'), {
     lines: shown.length,
     ...(repeats && { repeats }),
     dropped,

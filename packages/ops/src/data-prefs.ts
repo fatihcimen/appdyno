@@ -1,5 +1,6 @@
 import {
   deviceState,
+  onLine,
   Owner,
   PREF_TYPES,
   type AppData,
@@ -90,9 +91,11 @@ export async function prefWritten(
 ) {
   const back = (await data.prefs(app, name)).files[0]?.prefs.find((p) => p.key === key);
   const reads = back
-    ? `reads ${hiddenPref(policy, key, back.value) ? '•••' : back.value}`
+    ? `reads ${hiddenPref(policy, key, back.value) ? '•••' : onLine(back.value)}`
     : 'is gone';
-  const done = typed ? `set ${key} (${typed.type}) in ${name}` : `removed ${key} from ${name}`;
+  const done = typed
+    ? `set ${onLine(key)} (${typed.type}) in ${onLine(name)}`
+    : `removed ${onLine(key)} from ${onLine(name)}`;
   return `${done}: ${reads}, with ${app} stopped`;
 }
 
@@ -144,21 +147,21 @@ function dataText(base64: string) {
 export function prefsText(policy: Policy, files: PrefsFile[], unread: string[]) {
   let hidden = 0;
   const lines = files.flatMap((f) => [
-    `${f.name}:${f.prefs.length === 0 ? ' empty' : ''}`,
+    `${onLine(f.name)}:${f.prefs.length === 0 ? ' empty' : ''}`,
     ...f.prefs.map((p: Pref) => {
       const text = p.type === 'data' ? dataText(p.value) : undefined;
       const shown = text ?? p.value;
       const secret = hiddenPref(policy, p.key, p.value) || hiddenPref(policy, p.key, shown);
       if (secret) hidden++;
       const value = shown.length > VALUE_CHARS ? `${shown.slice(0, VALUE_CHARS)}…` : shown;
-      return `  ${p.key} (${p.type}${text === undefined ? '' : ', as text'}): ${secret ? '•••' : value}`;
+      return `  ${onLine(p.key)} (${p.type}${text === undefined ? '' : ', as text'}): ${secret ? '•••' : onLine(value)}`;
     }),
   ]);
   if (hidden > 0)
     lines.push(
       `${String(hidden)} hidden as secrets (•••): a person sees them in the Mac app's Data pane`,
     );
-  return [...lines, ...unread.map((u) => `not read: ${u}`)];
+  return [...lines, ...unread.map((u) => `not read: ${onLine(u)}`)];
 }
 
 /**
@@ -173,7 +176,7 @@ export function prefsFileFor(files: PrefsFile[], key: string, named: string, own
     holding.length === 0 ? (own ?? only) : holding.length === 1 ? holding[0]?.name : undefined;
   if (name !== undefined) return name;
   throw new ToolError(
-    `${key} is in ${holding.length > 1 ? 'more than one file' : 'no file'}: path names one of ${files.map((f) => f.name).join(', ') || 'none'}`,
+    `${key} is in ${holding.length > 1 ? 'more than one file' : 'no file'}: path names one of ${files.map((f) => onLine(f.name)).join(', ') || 'none'}`,
     'INVALID_ARGUMENT',
   );
 }

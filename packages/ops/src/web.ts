@@ -1,4 +1,5 @@
 import {
+  jsonOnLine,
   asName,
   fold,
   onLine,
@@ -365,10 +366,7 @@ export function webOps(ctx: ServerContext) {
         if (!js) throw new ToolError('web_eval needs js', 'INVALID_ARGUMENT');
         const value = await web.evaluate(on, js);
         s.acted();
-        const t = clean(value === undefined ? 'undefined' : JSON.stringify(value)).slice(
-          0,
-          MAX_ANSWER,
-        );
+        const t = clean(value === undefined ? 'undefined' : jsonOnLine(value)).slice(0, MAX_ANSWER);
         return reply(t, { done: t, page: on.id });
       },
     }),

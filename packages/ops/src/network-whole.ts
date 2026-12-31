@@ -1,4 +1,4 @@
-import type { NetworkTimings } from '@appdyno/core';
+import { barred, type NetworkTimings } from '@appdyno/core';
 import { jsonOf } from '@appdyno/flows';
 import { isCut } from './network-kept.js';
 
@@ -27,7 +27,7 @@ export const bodyLines = (
       : []
     : [
         `${what} body (${size ?? text.length} B${text.length > BODY_CHARS ? `, its first ${BODY_CHARS} characters${restOf(text, size)}` : ''}):`,
-        text.slice(0, BODY_CHARS),
+        `  | ${barred(text.slice(0, BODY_CHARS))}`,
       ];
 
 const phase = (name: string, ms: number) => (ms >= 0 ? [`${name} ${Math.round(ms)} ms`] : []);

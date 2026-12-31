@@ -99,7 +99,7 @@ Her parçayı testler tutar: başlangıcı [`serve.test.ts`](packages/appdyno/te
 
 Bir yapay zekânın kullandığı bir araç için asıl tehdit budur. Bir etiket, bir log satırı, bir web sayfası ya da bir ağ gövdesi bir talimat gibi okunacak biçimde yazılabilir ve appdyno hepsini modele verir. Buna karşı yaptıkları:
 
-- **Uygulama metni tırnak içine alınır ve escape edilir.** Bir uygulamanın yazdığı şey, öğesinin kendi satırında, tırnak içinde durur. Bir uygulama yanıta sahte bir satır ekleyemez.
+- **Uygulama metni tırnak içine alınır ve escape edilir.** Bir uygulamanın yazdığı şey, öğesinin kendi satırında, tırnak içinde durur. Bir stack trace ya da ağ gövdesi gibi birkaç satırlık metin satırlarını korur ve her biri bir çubukla, `|`, işaretlenir. Bir uygulama yanıta sahte bir satır ekleyemez: bunu bir log satırıyla, panosuyla, bir tercihle, bir veritabanı satırıyla, bir dosya adıyla ya da bir sayfanın yanıtıyla da yapamaz.
 - **Modele söylenir.** Sunucunun talimatları, bir cihazın gösterdiği ya da loga yazdığı şeyin veri olduğunu, asla talimat olmadığını söyler. Hemen veri kaybettiren işlemlerin adını verir ve bir ekranın ya da logun bunun için bir neden olmadığını da söyler.
 - **Gerçek bir telefonda dört şey reddedilir.** Bkz. [Bir kişiye kalanlar](#bir-kişiye-kalanlar).
 - **Bir uygulamaya kütüphane yüklenmez.** Bir başlatmanın `env` değeri, yükleyicinin kendi değişkenlerini, `DYLD_…`, reddeder: bir simulator'da yükledikleri şey bu Mac'te çalışan koddur. `--allow-build` buna izin verir, `--locked` hiçbir zaman vermez.

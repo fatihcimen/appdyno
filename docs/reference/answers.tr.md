@@ -37,6 +37,10 @@ Bir işlem, kimsenin görmediği bir ekrana dokunmadan önce onu okur ve kilitli
 
 Uygulama kendi kendine önden gittiyse yanıt uyarır ve şimdi önde olan uygulamayı adlandırır. Bir tuştan, bir Ayarlar sayfasından, başka bir uygulamanın açılışından ya da bir durdurmadan sonra uyarmaz, çünkü bunlar uygulamadan bilerek ayrılır. `read: none` ile, sözcüklerle ya da bir ref ile yapılan bir dokunuş da böyle uyarır. Android'de, son okumadan beri öne başka bir pencere geldiyse yeriyle verilen dokunuş gönderilmez, `STALE` ile reddedilir. Safari'de açılan bir bağlantı gibi, başka bir uygulamayı öne getiren eylem hangisini getirdiğini söyler.
 
+### Bir uygulamanın kendi metni
+
+Bir uygulamanın yazdığı şey hiçbir zaman yanıtın bir satırı gibi okunmaz. Bir etiket, bir tercih ya da pano gibi içinde satır sonu olan bir metin tek satırda, tırnak içinde, satır sonu `\n` olarak gösterilir. Bir log mesajı, bir çökmenin stack'i ve bir ağ gövdesi satırlarını korur; bir mesajın ilkinden sonraki her satırı, bir stack'in ya da gövdenin ise her satırı bir çubukla, `|`, başlar.
+
 ### Başarısız bir eylem bir şeye dokundu mu
 
 Başarısız bir eylem üç cümleden biriyle biter ve bir istemci aynısını `dispatched` içinde okur:

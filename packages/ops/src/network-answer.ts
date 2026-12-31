@@ -1,6 +1,7 @@
 import {
   callClient,
   doneInTime,
+  onLine,
   type NetworkAnswer,
   type NetworkDetail,
   type NetworkEntry,
@@ -153,7 +154,7 @@ export function detailLines(
       ...said,
     ];
   const headers = (h: Record<string, string>) =>
-    cleanHeaders(clean, h).map(({ name, value }) => `  ${name}: ${value}`);
+    cleanHeaders(clean, h).map(({ name, value }) => `  ${onLine(name)}: ${onLine(value)}`);
   // a protobuf body is read as rows, the request's sent and the answer's received
   const rows = (dir: string) => !e.kind && !!d.messages?.some((m) => m.dir === dir);
   return [

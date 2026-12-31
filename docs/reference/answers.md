@@ -37,6 +37,10 @@ An action reads a screen nobody has seen before it touches it, and on a locked p
 
 An answer warns when the app left the front by itself, and names the app that is there now. It does not warn after a key, a Settings page, another app's launch or a stop, as those leave it on purpose. With `read: none` a touch by words or by a ref warns so too. On Android one by its place is refused with `STALE`, and not sent, where another window came in front since the last read. An action that brought another app up, as a link that opened in Safari, says which one.
 
+### An app's own text
+
+What an app wrote never reads as a line of the answer. Text with a line break in it, as a label, a preference or the clipboard, is shown on one line, in quotes, its break as `\n`. A log message, a crash's stack and a network body keep their lines, and each line after a message's first, and each of a stack or a body, starts with a bar, `|`.
+
 ### Whether a failed action touched anything
 
 A failed action ends with one of three sentences, and a client reads the same in `dispatched`:

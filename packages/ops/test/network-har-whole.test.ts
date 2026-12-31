@@ -89,12 +89,12 @@ describe('one request of a HAR file', () => {
       '  Accept-Language: tr-TR',
       '  Content-Type: application/json',
       'request body (25 B):',
-      '{"cartId":42,"attempt":2}',
+      '  | {"cartId":42,"attempt":2}',
       'response headers:',
       '  Content-Type: application/json',
       '  X-Request-Id: trace-09',
       'response body (75 B):',
-      `{"code":"${CODE}","message":"Ödeme başarısız. Tekrar dene."}`,
+      `  | {"code":"${CODE}","message":"Ödeme başarısız. Tekrar dene."}`,
     ]);
     expect(ids(r)).toEqual([8]);
   });

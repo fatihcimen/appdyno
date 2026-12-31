@@ -1,4 +1,4 @@
-import { pause, reportProgress, stoppable } from '@appdyno/core';
+import { barred, onLine, pause, reportProgress, stoppable } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Session } from './session.js';
 import { refusedAction, ToolError } from './tool.js';
@@ -150,7 +150,7 @@ export const diedHint = (d: Died, lines = false) =>
 
 /** An answer's line of the app's end. */
 export const diedLine = ({ reason, file }: Died) =>
-  `the app died: ${reason}${file ? ` (${file})` : ''}`;
+  `the app died: ${onLine(reason)}${file ? ` (${file})` : ''}`;
 
 /** An action whose app died under it, refused with what it did, why the app died and its last lines. */
 export class AppDied extends ToolError {}
@@ -307,7 +307,7 @@ export async function diedRefusal(
   return new AppDied(
     [
       `${done ? `${done}; ` : ''}${diedLine(said)}`,
-      ...(lines.length ? ['its last log lines:', ...lines] : []),
+      ...(lines.length ? ['its last log lines:', ...lines.map(barred)] : []),
     ].join('\n'),
     'APP_NOT_RUNNING',
     diedHint(said, lines.length > 0),

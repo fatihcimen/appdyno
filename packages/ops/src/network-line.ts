@@ -1,4 +1,4 @@
-import type { NetworkEntry } from '@appdyno/core';
+import { onLine, type NetworkEntry } from '@appdyno/core';
 import { streamPart } from './network-messages.js';
 
 /** What a rule or the throttle did to a request, as its line says it. */
@@ -37,6 +37,6 @@ export const line = (e: NetworkEntry, ids = false) =>
 /** A request's line as it is shown: its address, its query with it, and why it failed, which may quote it. */
 export const shownEntry = (e: NetworkEntry, show: (text: string) => string): NetworkEntry => ({
   ...e,
-  ...(e.url && { url: show(e.url) }),
-  ...(e.error && { error: show(e.error) }),
+  ...(e.url && { url: onLine(show(e.url)) }),
+  ...(e.error && { error: onLine(show(e.error)) }),
 });

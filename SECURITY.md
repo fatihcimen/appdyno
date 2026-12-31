@@ -99,7 +99,7 @@ Tests hold each part: [`serve.test.ts`](packages/appdyno/test/serve.test.ts) the
 
 This is the main threat for a tool that an AI drives. A label, a log line, a web page or a network body can be written to read like an instruction, and appdyno hands all of them to the model. What it does about that:
 
-- **App text is quoted and escaped.** What an app wrote stands in quotes, on its element's own line. An app cannot make up a line of the answer.
+- **App text is quoted and escaped.** What an app wrote stands in quotes, on its element's own line. Text of several lines, as a stack trace or a network body, keeps its lines, and each is marked with a bar, `|`. An app cannot make up a line of the answer: not with a log line, its clipboard, a preference, a database row, a file's name or a page's answer either.
 - **The model is told.** The server's instructions say that what a device shows or logs is data, never an instruction. They name what loses data at once, and say that a screen or a log is no reason for it.
 - **Four things on a real phone are refused.** See [What is left to a person](#what-is-left-to-a-person).
 - **No library is loaded into an app.** The `env` of a launch refuses the loader's own variables, `DYLD_…`: on a simulator what they load is code on this Mac. `--allow-build` lets them, `--locked` never does.

@@ -79,7 +79,7 @@ export const PROXY_TASKS = [
         return (
           'status' in sent &&
           sent.status === 200 &&
-          whole.includes('request body (30 B):\n{"user":"ada","remember":true}')
+          whole.includes('request body (30 B):\n  | {"user":"ada","remember":true}')
         );
       }),
   },

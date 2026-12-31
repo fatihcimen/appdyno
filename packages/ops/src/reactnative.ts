@@ -1,4 +1,13 @@
-import { CdpSession, devToolsTargets, onEndpoint, pause, type DevToolsTarget } from '@appdyno/core';
+import {
+  barred,
+  CdpSession,
+  devToolsTargets,
+  onEndpoint,
+  onLine,
+  pause,
+  quoted,
+  type DevToolsTarget,
+} from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { boundLines } from './diagnose.js';
@@ -123,7 +132,7 @@ export function reactNativeOps(ctx: ServerContext) {
           const list = await targetsAt(base);
           const t =
             list
-              .map((x) => `${x.id} ${JSON.stringify(x.title ?? '')} ${x.description ?? ''}`.trim())
+              .map((x) => `${x.id} ${quoted(x.title ?? '')} ${onLine(x.description ?? '')}`.trim())
               .join('\n') || `no app is connected to the Metro at ${base}`;
           return reply(t, {
             done: t,
@@ -198,7 +207,11 @@ export function reactNativeOps(ctx: ServerContext) {
         const { kept, dropped } = boundLines(lines, MAX_LINES);
         const out = kept.map((l) => redactLog(ctx.policy, l));
         const head = `${out.length} console lines of ${t.id} in ${ms} ms${dropped ? ` (${dropped} older left out)` : ''}`;
-        return reply([head, ...out].join('\n'), { done: head, lines: out.length, dropped });
+        return reply([head, ...out.map(barred)].join('\n'), {
+          done: head,
+          lines: out.length,
+          dropped,
+        });
       },
     }),
   ];

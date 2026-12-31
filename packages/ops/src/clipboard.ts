@@ -1,3 +1,4 @@
+import { onLine } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
@@ -15,7 +16,7 @@ export function clipboardOp(ctx: ServerContext, { clean }: Answers) {
       const s = await ctx.session();
       if (value === undefined) {
         const now = await s.device.getClipboard();
-        const shown = now === undefined ? 'the clipboard is empty' : clean(now);
+        const shown = now === undefined ? 'the clipboard is empty' : onLine(clean(now));
         return reply(shown, { done: shown });
       }
       if (ctx.policy.secrets.some((x) => x && value.includes(x)))

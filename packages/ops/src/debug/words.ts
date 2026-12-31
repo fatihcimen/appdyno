@@ -1,4 +1,5 @@
 import {
+  onLine,
   stackLines,
   whereMain,
   type DebugBreakpoint,
@@ -22,7 +23,7 @@ const missing = (threads: readonly Pick<DebugThread, 'frames'>[]) => {
 };
 
 export const variableLine = ({ name, type, value }: DebugVariable) =>
-  `${name}${type ? `: ${type}` : ''} = ${value}`;
+  `${onLine(name)}${type ? `: ${onLine(type)}` : ''} = ${onLine(value)}`;
 
 export const lookLines = ({ frame, variables }: DebugLook) => [
   `in #${frame.index}:`,
@@ -30,7 +31,7 @@ export const lookLines = ({ frame, variables }: DebugLook) => [
 ];
 
 export const stopWords = ({ what, said }: Pick<DebugStop, 'what' | 'said'>) =>
-  said ? `${what}: ${said}` : what;
+  said ? `${what}: ${onLine(said)}` : what;
 
 /** Where the app stopped, in a line. */
 export const stopLine = (app: string, stop: Pick<DebugStop, 'what' | 'said'>) =>

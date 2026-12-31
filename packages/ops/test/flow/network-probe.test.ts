@@ -96,12 +96,12 @@ describe('the network probe through its tool and a flow', () => {
         '  X-Api-Key: •••',
         '  Accept: */*',
         'request body (33 B):',
-        '{"user":"a","password":"•••"}',
+        '  | {"user":"a","password":"•••"}',
         'response headers:',
         '  Content-Type: application/json',
         '  Set-Cookie: •••',
         'response body (31 B):',
-        '{"ok":true,"note":"•••"}',
+        '  | {"ok":true,"note":"•••"}',
       ].join('\n'),
     );
     expect((await call('capture_network', { action: 'read', id: 1 })).text).toContain(

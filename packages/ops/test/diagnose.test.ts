@@ -328,8 +328,8 @@ describe('crashes', () => {
     expect(r.text.split('\n').slice(1, 9)).toEqual([
       '2026-11-02 23:59:33 APP CRASH(EXCEPTION)',
       '  file: /state/crashes/3.txt',
-      '  java.lang.Boom: no 3',
-      '  at Main.kt:3',
+      '  | java.lang.Boom: no 3',
+      '  | at Main.kt:3',
       '3 older, their files beside it:',
       '  2026-11-02 23:59:32 APP CRASH(EXCEPTION): java.lang.Boom: no 2 (2.txt, named: 2.symbolicated.txt)',
       '  2026-11-02 23:59:31 APP CRASH(EXCEPTION): java.lang.Boom: no 1 (/elsewhere/1.txt)',

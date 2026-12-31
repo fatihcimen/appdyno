@@ -1,4 +1,5 @@
 import {
+  onLine,
   callClient,
   type NetworkDetail,
   type NetworkEntry,
@@ -36,8 +37,8 @@ export function streamPart(e: NetworkEntry, now = Date.now()) {
 
 /** One message as a line: when, which way, what it is and how long, then its text cut, cleaned as a body is. */
 const messageLine = (m: NetworkMessage, clean: (text: string) => string) => {
-  const what = m.type === 'event' ? `event${m.event ? ` ${m.event}` : ''}` : m.type;
-  const text = m.text === undefined ? '' : `: ${clean(m.text).slice(0, MESSAGE_CHARS)}`;
+  const what = m.type === 'event' ? `event${m.event ? ` ${onLine(m.event)}` : ''}` : m.type;
+  const text = m.text === undefined ? '' : `: ${onLine(clean(m.text).slice(0, MESSAGE_CHARS))}`;
   return `  ${m.at.slice(11, 23)} ${m.dir} ${what} ${m.bytes} B${text}`;
 };
 

@@ -1,4 +1,4 @@
-import type { AppNotification } from '@appdyno/core';
+import { onLine, quoted, type AppNotification } from '@appdyno/core';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -22,5 +22,5 @@ export async function notificationsOf(s: Session, app: string, hide: (words: str
 /** One notification as an answer's line: `shown <time> <channel> importance 3: "Title" text`. */
 export const notificationLine = (n: AppNotification) =>
   n.dismissed
-    ? `dismissed${n.channel ? ` ${n.channel}` : ''}: its words are not kept`
-    : `shown${n.at ? ` ${n.at}` : ''}${n.channel ? ` ${n.channel}` : ''}${n.importance === undefined ? '' : ` importance ${n.importance}`}: ${JSON.stringify(n.title ?? '')}${n.text ? ` ${n.text}` : ''}`;
+    ? `dismissed${n.channel ? ` ${onLine(n.channel)}` : ''}: its words are not kept`
+    : `shown${n.at ? ` ${n.at}` : ''}${n.channel ? ` ${onLine(n.channel)}` : ''}${n.importance === undefined ? '' : ` importance ${n.importance}`}: ${quoted(n.title ?? '')}${n.text ? ` ${onLine(n.text)}` : ''}`;

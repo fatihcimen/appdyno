@@ -1,4 +1,4 @@
-import type { DataEntry } from '@appdyno/core';
+import { onLine, type DataEntry } from '@appdyno/core';
 
 /** The lines a list gives: past them it says how many more there are, and a path narrows it. */
 const MOST_LINES = 200;
@@ -73,7 +73,7 @@ export function treeLines(top: Node, depth: number, most = MOST_LINES) {
       const cut = kid.folder && level + 1 >= depth && kid.kids.size > 0;
       const count = cut ? `, ${String(kid.files)} file${kid.files === 1 ? '' : 's'}` : '';
       lines.push(
-        `${'  '.repeat(level)}${kid.name}${kid.folder ? '/' : ''} ${sizeText(kid.size)}${count}`,
+        `${'  '.repeat(level)}${onLine(kid.name)}${kid.folder ? '/' : ''} ${sizeText(kid.size)}${count}`,
       );
       if (kid.folder && !cut) walk(kid, level + 1);
     }

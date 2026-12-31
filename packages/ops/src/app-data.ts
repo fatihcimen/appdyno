@@ -1,4 +1,4 @@
-import { dataPath, reportProgress, type AppData } from '@appdyno/core';
+import { dataPath, onLine, reportProgress, type AppData } from '@appdyno/core';
 import { z } from 'zod';
 import { approve } from './approval.js';
 import type { ServerContext } from './context.js';
@@ -42,7 +42,9 @@ export function dataOf(s: Session): AppData {
 /** The App Groups the app is in, as an answer's last line, so a read of their data knows the ids to name. */
 async function groupsLine(data: AppData, app: string) {
   const groups = (await data.groups?.(app)) ?? [];
-  return groups.length > 0 ? [`App Groups: ${groups.join(', ')}; app with one reads its data`] : [];
+  return groups.length > 0
+    ? [`App Groups: ${groups.map(onLine).join(', ')}; app with one reads its data`]
+    : [];
 }
 
 /** The app's files under `path` as a tree, `depth` levels deep, each folder with what its files come to. */
@@ -65,7 +67,7 @@ async function listOf(data: AppData, app: string, path: string | undefined, dept
 const cell = (policy: Policy, column: string, value: unknown) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   if (hiddenPref(policy, column, text)) return '•••';
-  return text.length > CELL_CHARS ? `${text.slice(0, CELL_CHARS)}…` : text;
+  return onLine(text.length > CELL_CHARS ? `${text.slice(0, CELL_CHARS)}…` : text);
 };
 
 /** The app's databases and their tables with their rows, or one query's first rows, each read from a copy here. */
@@ -84,7 +86,10 @@ async function sqlOf(
   if (dbs.length === 0) return `${app} has no SQLite database`;
   if (query !== null) {
     if (dbs.length > 1)
-      throw new ToolError(`path names the database: one of ${all.join(', ')}`, 'INVALID_ARGUMENT');
+      throw new ToolError(
+        `path names the database: one of ${all.map(onLine).join(', ')}`,
+        'INVALID_ARGUMENT',
+      );
     const db = dbs[0] ?? '';
     reportProgress(`copying ${db}`);
     return withCopy(data, app, db, async (file, moving) => {
@@ -92,8 +97,8 @@ async function sqlOf(
       const columns = Object.keys(rows[0] ?? {});
       const lines = rows.map((r) => columns.map((c) => cell(policy, c, r[c])).join(' | '));
       return [
-        `${db}: ${rows.length === 0 ? 'no rows' : `${String(rows.length)} row${rows.length === 1 ? '' : 's'}${more ? `, the first ${String(MOST_ROWS)} of more` : ''}`}`,
-        ...(rows.length > 0 ? [columns.join(' | '), ...lines] : []),
+        `${onLine(db)}: ${rows.length === 0 ? 'no rows' : `${String(rows.length)} row${rows.length === 1 ? '' : 's'}${more ? `, the first ${String(MOST_ROWS)} of more` : ''}`}`,
+        ...(rows.length > 0 ? [columns.map(onLine).join(' | '), ...lines] : []),
         ...(moving ? ['the app wrote while it was copied: its last write may be missing'] : []),
       ].join('\n');
     });
@@ -104,7 +109,7 @@ async function sqlOf(
     const tables = await withCopy(data, app, db, (file) => tablesOf(file));
     lines.push(
       // the note after the tables: a path read up to its colon stays the file's own
-      `${db}: ${tables.map((t) => `${t.name} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}${systemStore(db) ? '; kept by the system' : ''}`,
+      `${onLine(db)}: ${tables.map((t) => `${onLine(t.name)} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}${systemStore(db) ? '; kept by the system' : ''}`,
     );
   }
   return lines.join('\n');
@@ -121,7 +126,8 @@ async function writePref(
   a: { app: string; path: string; key: string; value: Given | null },
 ) {
   const { name, had, typed } = await prefWrite(data, a);
-  if (a.value === null && !had) return `${a.key} is not in ${name}: nothing to remove`;
+  if (a.value === null && !had)
+    return `${onLine(a.key)} is not in ${onLine(name)}: nothing to remove`;
   if (a.value === null && had && !settable(had.type))
     throw new ToolError(
       `${a.key} is a ${had.type}, which appdyno could not put back: the app removes it itself`,

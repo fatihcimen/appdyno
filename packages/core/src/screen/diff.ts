@@ -8,14 +8,23 @@ const ANY_CONTROL = /[\p{Cc}\u2028\u2029]/u;
  * What an app wrote, in quotes on one line. An app's words are its own, and an answer is read by a model: a label with
  * a line break in it would else stand as a line of the answer, an element or a result the app made up.
  */
-export const quoted = (s: string) =>
-  JSON.stringify(s).replace(
+export const quoted = (s: string) => jsonOnLine(s);
+
+/** A value as JSON on one line: what a script of a page gave, a text in it by the same rule. */
+export const jsonOnLine = (value: unknown) =>
+  JSON.stringify(value).replace(
     ENDS_A_LINE,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 
 /** An app's words where a line has them unquoted, as what tells two rows apart: quoted if they could end the line. */
 export const onLine = (s: string) => (ANY_CONTROL.test(s) ? quoted(s) : s);
+
+/**
+ * An app's words of several lines, as a log's message with its stack trace, where they stay lines to be read: each after
+ * the first begins with `  | `, which no line of the answer's own does.
+ */
+export const barred = (s: string) => s.replace(/\r\n|[\n\v\f\r\u0085\u2028\u2029]/g, '\n  | ');
 
 /** An id or a role an app gave, bare where it is a name and nothing else (a secret hidden in it aside), else quoted. */
 export const asName = (s: string) => (/^[\w.:/#$•-]+$/.test(s) ? s : quoted(s));
