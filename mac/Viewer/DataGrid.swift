@@ -133,6 +133,12 @@ private final class GridTable: NSTableView {
     makeNear()
   }
 
+  /// Nothing is in sight while it is hidden, and it comes back where it stood, with nothing scrolled or sized.
+  override open func viewDidUnhide() {
+    super.viewDidUnhide()
+    makeNear()
+  }
+
   /// A column as wide as its name and its first values need, between a narrow one and one a long text would stretch.
   private final func width(of column: Int) -> CGFloat {
     let size = font.pointSize, name = table.columns.indices.contains(column) ? table.columns[column] : ""
