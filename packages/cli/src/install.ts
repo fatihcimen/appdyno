@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { allowTools, folded, ruleLeft, settingFor } from './always-allow.js';
 import { apply, changes, EDIT, linesOf, textOf, writable, type Outcome } from './client-file.js';
 import { CLIENTS, SERVER, STDIO, type Client, type Stdio } from './clients.js';
+import { lastLines, type Found, type Wrote } from './install-end.js';
 import { forTheDock } from './person-path.js';
 
 export type InstallOptions = {
@@ -21,6 +22,8 @@ export type InstallOptions = {
   askEachTool?: boolean | undefined;
   /** Asks the person at the terminal; none when there is none. */
   ask?: ((question: string) => Promise<string>) | undefined;
+  /** The devices here now, read once an entry was added: the first prompt is for one of them. */
+  devices?: (() => Promise<Found[]>) | undefined;
   out: (line: string) => void;
   err: (line: string) => void;
 };
@@ -133,14 +136,16 @@ const said = ({ client, file, did, why }: Outcome) =>
     refused: `${client.name}: refused, ${file} is left as it is: ${String(why)}`,
   })[did];
 
-/** The ones asked for, or undefined when the answer names none of them. */
+/** The ones asked for: all on Return, as offered, and none on `n`; undefined when the answer names none of them. */
 function picked(answer: string, outcomes: Outcome[]) {
   const words = answer
     .trim()
     .toLowerCase()
     .split(/[\s,]+/)
     .filter(Boolean);
-  if (words.length === 1 && words[0] === 'all') return outcomes;
+  const [only = 'y'] = words;
+  if (words.length < 2 && ['y', 'yes', 'all'].includes(only)) return outcomes;
+  if (words.length === 1 && ['n', 'no'].includes(only)) return [];
   const chosen = words.map((w) => outcomes[Number(w) - 1]);
   return chosen.every(Boolean) ? (chosen as Outcome[]) : undefined;
 }
@@ -166,7 +171,7 @@ export async function install(o: InstallOptions): Promise<number> {
   }
   // set inside `tell` and `make`, where the compiler does not follow them
   let refused = false as boolean;
-  let wrote = false as boolean;
+  const wrote: Wrote = { entries: new Set(), settings: new Set() };
   const tell = (p: Outcome, words = said) => {
     refused ||= p.did === 'refused';
     (p.did === 'refused' ? o.err : o.out)(words(p));
@@ -184,7 +189,7 @@ export async function install(o: InstallOptions): Promise<number> {
     }
     try {
       const backup = apply(p);
-      wrote = true;
+      (words === said ? wrote.entries : wrote.settings).add(p.client.name);
       o.out(`${words(p)}${backup ? ` (backup: ${backup})` : ''}`);
       return true;
     } catch (e) {
@@ -214,11 +219,18 @@ export async function install(o: InstallOptions): Promise<number> {
       return 2;
     }
     open.forEach((p, i) => o.out(`${i + 1}. ${asked(p)}`));
-    const answer = await o.ask(`${o.remove ? 'remove from' : 'add to'} which? (numbers, or all) `);
+    const verb = o.remove ? 'Remove from' : 'Add to';
+    const answer = await o.ask(
+      open.length === 1 ? `${verb} it? [Y/n] ` : `${verb} all of these? [Y/n, or numbers] `,
+    );
     const those = picked(answer, open);
     if (!those) {
       o.err(`no such choice: ${answer}`);
       return 2;
+    }
+    if (those.length === 0) {
+      o.out('Nothing was changed.');
+      return 0;
     }
     chosen = those;
   }
@@ -228,6 +240,10 @@ export async function install(o: InstallOptions): Promise<number> {
     return (now.did === 'absent' && rules.get(client)) || make(now) ? [now] : [];
   });
   allow([...right, ...settled]);
-  if (wrote) o.out('restart a client for it to see the change');
+  if (wrote.entries.size + wrote.settings.size > 0) {
+    const did = o.remove ? 'removed' : !o.moved && wrote.entries.size > 0 ? 'added' : 'changed';
+    const last = await lastLines(wrote, { did, app: !!o.server, devices: o.devices });
+    ['', ...last].forEach((l) => o.out(l));
+  }
   return refused ? 1 : 0;
 }

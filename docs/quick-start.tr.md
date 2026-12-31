@@ -14,7 +14,7 @@ Başka bir cihaz için [Android emulator'ından](guides/android-emulator.tr.md),
 npx -y appdyno install
 ```
 
-Bu Mac'te bulduğu istemcileri listeler ve hangilerine ekleneceğini sorar. Ardından istemciyi yeniden başlatın: çoğu, sunucu listesini yalnızca açılırken okur.
+Bu Mac'te bulduğu istemcileri listeler ve kendini eklemeden önce sorar: hepsi için Return'e basın. Ardından istemciyi kapatıp yeniden açın: çoğu, sunucu listesini yalnızca açılırken okur.
 
 ## 2. Bir simulator açın
 

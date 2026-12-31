@@ -247,6 +247,35 @@ describe('install', () => {
     expect(readFileSync(second, 'utf8')).toContain(SERVER);
   });
 
+  it.each(['', ' ', 'y', 'YES'])('takes the offered answer, all of them, on %j', async (answer) => {
+    const { home, first, second } = withTwo();
+    const ask = vi.fn(() => Promise.resolve(answer));
+    expect((await run(home, { yes: false, ask })).code).toBe(0);
+    expect(ask).toHaveBeenCalledWith('Add to all of these? [Y/n, or numbers] ');
+    expect(readFileSync(first, 'utf8')).toContain(SERVER);
+    expect(readFileSync(second, 'utf8')).toContain(SERVER);
+  });
+
+  it.each(['n', 'No'])(
+    'says that nothing was changed on %j, and changes nothing',
+    async (answer) => {
+      const { home, first, second } = withTwo();
+      const { code, out } = await run(home, { yes: false, ask: () => Promise.resolve(answer) });
+      expect([code, out.at(-1)]).toEqual([0, 'Nothing was changed.']);
+      expect(readFileSync(first, 'utf8')).toBe('{}\n');
+      expect(readFileSync(second, 'utf8')).toBe('');
+    },
+  );
+
+  it('asks of one client by itself, and of a removal in its own words', async () => {
+    const { home } = homeWith(cursor, '{}\n');
+    const ask = vi.fn(() => Promise.resolve(''));
+    await run(home, { yes: false, ask });
+    expect(ask).toHaveBeenLastCalledWith('Add to it? [Y/n] ');
+    await run(home, { yes: false, ask, remove: true });
+    expect(ask).toHaveBeenLastCalledWith('Remove from it? [Y/n] ');
+  });
+
   it.each(['9', 'x', '1 9', '0'])('changes nothing on an answer that names none: %s', async (w) => {
     const { home, first, second } = withTwo();
     const { code, err } = await run(home, { yes: false, ask: () => Promise.resolve(w) });

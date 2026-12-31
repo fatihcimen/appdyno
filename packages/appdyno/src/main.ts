@@ -361,7 +361,7 @@ async function main(): Promise<number> {
     case 'ios':
       return iosCommand(rest, console.log, err);
     case 'install':
-      return installCommand(rest, root, err);
+      return installCommand(rest, root, providers(), err);
     case 'update':
       return updateCommand(rest, root);
     case 'doctor': {

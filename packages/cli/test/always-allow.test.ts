@@ -294,7 +294,7 @@ describe('install, and the tools a client asks about each time', () => {
       expect(ask).toHaveBeenCalledTimes(1);
       expect(out).toContain(`1. ${listed.name}: ${join(home, RULES)}`);
       expect(out).toContain(`${listed.name}: its rule for ${SERVER}'s tools removed`);
-      expect(out).toContain('restart a client');
+      expect(out).toContain(`Removed from ${listed.name}. Quit and reopen it.`);
       expect(allowed(read(RULES))).toEqual(['Bash(ls:*)']);
     });
 

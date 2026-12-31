@@ -21,18 +21,23 @@ Each client's menus are as its own documentation named them on 2026-11-04. If a 
 
 ```sh
 npx -y appdyno install --dry-run  # shows what it would change
-npx -y appdyno install            # asks which clients; --yes takes all of them
+npx -y appdyno install            # asks first; --yes takes all of them
 ```
 
-It finds the clients on this Mac, and changes only appdyno's own entry and [the setting below](#stop-the-client-asking-before-each-tool), with a backup beside each file. This is what it says for one client:
+It lists the clients on this Mac and asks `Add to all of these? [Y/n, or numbers]`. Return adds appdyno to all of them, `1 3` to the first and the third, and `n` changes nothing. It changes only appdyno's own entry and [the setting below](#stop-the-client-asking-before-each-tool), with a backup beside each file. This is what it says for one client:
 
 ```text
 Gemini CLI: added to /Users/you/.gemini/settings.json
 Gemini CLI: runs appdyno's tools without asking you. appdyno install --ask-each-tool has it ask again
-restart a client for it to see the change
+
+Added to Gemini CLI.
+1. Quit and reopen it.
+2. iPhone 17 Pro is running. Ask:
+   Open Settings on the simulator and tell me its iOS version.
+See it happen: npx -y appdyno hub
 ```
 
-Restart the client: most read their list only when they start. Then ask it to list the devices.
+Quit the client and open it again: most read their list only when they start. Then paste the prompt. It is for the device that runs now; with none running, the same line says how to start one.
 
 `npx -y appdyno install --remove` takes the entry out, and the setting below with it. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
 

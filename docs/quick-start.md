@@ -14,7 +14,7 @@ For another device, start with [an Android emulator](guides/android-emulator.md)
 npx -y appdyno install
 ```
 
-It lists the clients it finds on this Mac and asks which to add. Then restart the client: most read their list of servers only when they start.
+It lists the clients it finds on this Mac and asks before it adds itself: press Return for all of them. Then quit the client and open it again: most read their list of servers only when they start.
 
 ## 2. Start a simulator
 

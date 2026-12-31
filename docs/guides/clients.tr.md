@@ -21,18 +21,23 @@ Her istemcinin menüleri, kendi belgelerinin 2026-11-04'te adlandırdığı gibi
 
 ```sh
 npx -y appdyno install --dry-run  # neyi değiştireceğini gösterir
-npx -y appdyno install            # hangi istemciler diye sorar; --yes hepsini seçer
+npx -y appdyno install            # önce sorar; --yes hepsini seçer
 ```
 
-Bu Mac'teki istemcileri bulur, yalnızca appdyno'nun kendi girdisini ve [aşağıdaki ayarı](#i̇stemci-her-araçtan-önce-sormasın) değiştirir, her dosyanın yanında bir yedek bırakır. Bir istemci için söylediği:
+Bu Mac'teki istemcileri listeler ve `Add to all of these? [Y/n, or numbers]` diye sorar. Return appdyno'yu hepsine, `1 3` birinciyle üçüncüye ekler, `n` hiçbir şeyi değiştirmez. Yalnızca appdyno'nun kendi girdisini ve [aşağıdaki ayarı](#i̇stemci-her-araçtan-önce-sormasın) değiştirir, her dosyanın yanında bir yedek bırakır. Bir istemci için söylediği:
 
 ```text
 Gemini CLI: added to /Users/you/.gemini/settings.json
 Gemini CLI: runs appdyno's tools without asking you. appdyno install --ask-each-tool has it ask again
-restart a client for it to see the change
+
+Added to Gemini CLI.
+1. Quit and reopen it.
+2. iPhone 17 Pro is running. Ask:
+   Open Settings on the simulator and tell me its iOS version.
+See it happen: npx -y appdyno hub
 ```
 
-İstemciyi yeniden başlatın: çoğu listesini yalnızca açılırken okur. Sonra ondan cihazları listelemesini isteyin.
+İstemciyi kapatıp yeniden açın: çoğu listesini yalnızca açılırken okur. Sonra istemi yapıştırın; Türkçesi: "Simulator'da Ayarlar'ı aç ve iOS sürümünü söyle". İstem o anda çalışan cihaza göredir; çalışan yoksa aynı satır birinin nasıl başlatılacağını söyler.
 
 `npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki ayarı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
 

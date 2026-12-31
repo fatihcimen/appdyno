@@ -10,6 +10,7 @@ export { clientRows, entryCommand, entryEnv, type ClientRow } from './client-sta
 export { folded, settingFor, settingWords } from './always-allow.js';
 export { apply, changes, linesOf, type Outcome } from './client-file.js';
 export { fileOf, install, outcomeFor } from './install.js';
+export type { Found } from './install-end.js';
 export { download } from './appcast.js';
 export { appCommand, installCheck, installedBy, manifestOf, serverOf } from './installed.js';
 export { followMove, putOnPath, takeOffPath } from './on-path.js';

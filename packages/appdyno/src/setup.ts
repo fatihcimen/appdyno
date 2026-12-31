@@ -24,6 +24,7 @@ import {
   installTools,
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
+import { iosSerial } from '@appdyno/driver-apple';
 import { checkLine, offeredBy, offeredLines } from '@appdyno/ops';
 import { checkClients } from './client-check.js';
 import { COMMANDS, usage } from './usage.js';
@@ -34,6 +35,7 @@ const out = (line: string) => console.log(line);
 export async function installCommand(
   args: string[],
   root: string,
+  providers: DeviceProvider[],
   err: (line: string) => void,
 ): Promise<number> {
   const { values } = parseArgs({ args, options: COMMANDS.install.flags });
@@ -64,6 +66,11 @@ export async function installCommand(
       moved: values.moved,
       server,
       ask: terminal && ((question) => terminal.question(question)),
+      devices: async () =>
+        (await listAll(providers)).listed.map((d) => ({
+          ...d,
+          platform: iosSerial(d.serial) ? 'ios' : 'android',
+        })),
       out,
       err,
     });
