@@ -205,7 +205,7 @@ void MVCheckTools(MVHub *hub) {
   MVCheck(@"tools: Run Flows' Open shows a run's page on the run page", [MVRunPage.shown.file isEqual:page], MVRunPage.shown.file);
   [NSFileManager.defaultManager removeItemAtPath:runFolder.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent error:NULL];
   BOOL mac = NO;
-  for (NSString *name in @[@"tools", @"clients-preview", @"update", @"path-on", @"path-off"]) mac = mac || MVFindControl(hub.room.window.contentView, [@"run:" stringByAppendingString:name]);
+  for (NSString *name in @[@"tools", @"update", @"path-on", @"path-off"]) mac = mac || MVFindControl(hub.room.window.contentView, [@"run:" stringByAppendingString:name]);
   MVCheck(@"tools: what appdyno does for this Mac itself is in Settings, and its clients are on their own page", !mac, nil);
   [hub pokeClick:@"chooseFolder"];
   MVPump(0.1);

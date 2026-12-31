@@ -1,5 +1,5 @@
 // The hub's pages stand on their own ground: a title, headings, and rows with a line between, no box round a sentence and
-// no colour behind a symbol. And the ways through them: Goals' choice of what to measure, and Help's way to one goal.
+// no colour behind a symbol. And the way through one of them: Goals' choice of what to measure.
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "Inspector.h"
@@ -19,10 +19,10 @@ static NSArray<NSView *> *shownUnder(NSView *view) {
   return all;
 }
 
-/// What a group box is for: the controls of a form, or lines to be read exactly.
-static BOOL holdsFormOrCode(NSView *box) {
+/// What a group box is for: rows that are pressed, the controls of a form, or lines to be read exactly.
+static BOOL holdsRowsOrCode(NSView *box) {
   for (NSView *one in shownUnder(box)) {
-    if ([one isKindOfClass:NSPopUpButton.class] || [one isKindOfClass:NSStepper.class]) return YES;
+    if ([one isKindOfClass:NSButton.class] || [one isKindOfClass:NSStepper.class]) return YES;
     NSTextField *field = [one isKindOfClass:NSTextField.class] ? (NSTextField *)one : nil;
     if (field && (field.editable || field.font.fixedPitch)) return YES;
   }
@@ -53,13 +53,13 @@ static void checkPlain(MVHub *hub) {
     NSView *page = pageOf(hub, title);
     for (NSView *one in shownUnder(page)) {
       if ([one isKindOfClass:tile]) [tiled addObject:title];
-      if ([one isKindOfClass:box] && !holdsFormOrCode(one)) [boxed addObject:[NSString stringWithFormat:@"%@: %@", title, firstWords(one)]];
+      if ([one isKindOfClass:box] && !holdsRowsOrCode(one)) [boxed addObject:[NSString stringWithFormat:@"%@: %@", title, firstWords(one)]];
       NSTextField *field = [one isKindOfClass:NSTextField.class] ? (NSTextField *)one : nil;
       if (field && field.font.pointSize == 20) [titled addObject:field.stringValue];
     }
   }
   MVCheck(@"pages: no symbol of a page of the hub has a coloured tile behind it", tile && !tiled.count, [tiled componentsJoinedByString:@", "]);
-  MVCheck(@"pages: a box holds a form's controls or lines of code, never words alone", box && !boxed.count, [boxed componentsJoinedByString:@" | "]);
+  MVCheck(@"pages: a box holds rows that are pressed, a form's controls or lines of code, never words alone", box && !boxed.count, [boxed componentsJoinedByString:@" | "]);
   NSMutableArray<NSString *> *want = [NSMutableArray array];
   for (NSString *title in pages) [want addObject:MVWord(title)];
   double wide = NSWidth(((MVPageView *)((NSScrollView *)hub.placeShown.subviews.firstObject).documentView).subviews.firstObject.frame);
@@ -141,7 +141,9 @@ static void checkRowButtons(NSWindow *window) {
   BOOL closed = under.hiddenOrHasHiddenAncestor && !fold.accessibilityExpanded && NSHeight(fold.frame) >= 28;
   [fold accessibilityPerformPress];
   [ground layoutSubtreeIfNeeded];
-  BOOL opened = !under.hiddenOrHasHiddenAncestor && fold.accessibilityExpanded && fold.open && NSMinX([under convertRect:under.bounds toView:ground]) > 0;
+  // a rule may come next: what a fold shows does not stand on it
+  double room = NSMinY([under convertRect:under.bounds toView:ground]) - NSMinY([column convertRect:column.bounds toView:ground]);
+  BOOL opened = !under.hiddenOrHasHiddenAncestor && fold.accessibilityExpanded && fold.open && NSMinX([under convertRect:under.bounds toView:ground]) > 0 && fabs(room) >= 6;
   [fold performClick:nil];
   if (!closed || !opened || !under.hiddenOrHasHiddenAncestor) [faults addObject:[NSString stringWithFormat:@"the fold: closed %d, opened %d, closed again %d", closed, opened, under.hiddenOrHasHiddenAncestor]];
   [ground removeFromSuperview];
@@ -207,27 +209,6 @@ static void checkChoice(MVHub *hub) {
   MVCheck(@"goals: which goes with the choice", [stands() isEqual:@"1 0 0"] && another.hiddenOrHasHiddenAncestor, stands());
 }
 
-/// Help's Follow the Goal led to the top of Goals, whichever goal it was of.
-static void checkFollow(MVHub *hub) {
-  NSWindow *window = hub.room.window;
-  NSRect was = window.frame;
-  // low enough that the page's last goal starts out of sight
-  [window setContentSize:NSMakeSize(NSWidth(was), 420)];
-  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSArray<NSString *> *one in @[@[@"followGoal:1", @"make_regression_test", @"Turn this flow into a regression test"], @[@"followGoal:3", @"check_slowdown", @"Did this change slow it down?"], @[@"followGoal:4", @"check_slowdown", @"Did this change slow it down?"]]) {
-    [MVFindControl(pageOf(hub, @"Help"), one[0]) performClick:nil];
-    MVPumpUntil(5, ^BOOL {
-      return !MVPassesDue();
-    });
-    NSView *open = MVFindControl(hub.placeShown, [@"goal:" stringByAppendingString:one[1]]);
-    NSRect stands = [open convertRect:open.bounds toView:open.enclosingScrollView.documentView];
-    BOOL seen = [hub.placeShown isKindOfClass:MVGoalsPane.class] && open && NSContainsRect(open.enclosingScrollView.documentVisibleRect, stands);
-    if (!seen || ![MVLastAnnounced() isEqual:MVWord(one[2])]) [wrong addObject:[NSString stringWithFormat:@"%@: %@ at %@ of %@, heard “%@”", one[0], one[1], NSStringFromRect(stands), NSStringFromRect(open.enclosingScrollView.documentVisibleRect), MVLastAnnounced()]];
-  }
-  MVCheck(@"help: Follow the Goal brings its own goal into sight, and says which it is", !wrong.count, [wrong componentsJoinedByString:@"; "]);
-  [window setFrame:was display:NO];
-}
-
 void MVCheckHubPages(void) {
   MVTapEmits(^(__unused NSDictionary *message){});
   MVTapAsks(^(__unused NSDictionary *message){});
@@ -237,7 +218,7 @@ void MVCheckHubPages(void) {
   // its clients listed, a file's lines shown before they go in, a test's steps, and the server on: the most it says
   [hub showClients:MVTestClients()];
   [hub showClients:MVTestSteps(@"failed")];
-  [hub showClients:@{@"preview": @{@"client": @"Three", @"file": @"/x/three", @"did": @"added", @"lines": @[@"+ \"appdyno\": {}"]},
+  [hub showClients:@{@"done": @{@"client": @"Three", @"file": @"/x/three", @"did": @"added", @"lines": @[@"+ \"appdyno\": {}"]},
                      @"rows": MVTestClients()[@"rows"],
                      @"browser": @[@"Six"],
                      @"server": @{@"address": @"http://127.0.0.1:1/mcp"}}];
@@ -257,7 +238,6 @@ void MVCheckHubPages(void) {
   checkRowButtons(hub.room.window);
   checkServer(hub);
   checkChoice(hub);
-  checkFollow(hub);
   checkWelcome(hub);
   MVTapAsks(nil);
   MVTapEmits(nil);

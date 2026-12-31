@@ -5,8 +5,16 @@
 const MVWordRow MVWordTableHelp[] = {
     {"Help", "Yardım"},
     {"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", "appdyno, bir yapay zekâ istemcisinin bu Mac üzerinden iPhone'larınızı, Android telefonlarınızı, simulator'larınızı ve emulator'larınızı görmesini ve yönetmesini sağlar. Dokunur, yazar, ekranı okur, uygulamanızın gerçekte ne kadar hızlı olduğunu ölçer ve bunların hepsini olurken burada gösterir. Her şey bu Mac'te çalışır: hesap gerekmez, veri toplanmaz."},
-    {"What You Can Ask an AI to Do", "Yapay Zekâdan Neler İsteyebilirsiniz"},
-    {"Copy one into your AI client. Any prompt works in any client, and each says what it does to the device.", "Birini yapay zekâ istemcinize kopyalayın. Her istem her istemcide çalışır ve her biri cihaza ne yaptığını söyler."},
+    // what a person can ask, on AI Clients
+    {"What You Can Ask", "Neler İsteyebilirsiniz"},
+    {"Copy one, and paste it into your AI client.", "Birini kopyalayıp yapay zekâ istemcinize yapıştırın."},
+    {"More Examples", "Diğer Örnekler"},
+    {"Find what breaks", "Neyin bozulduğunu bul"},
+    {"%@, open %@, go through its main screens and tell me what breaks.", "%1$@ %2$@ aç, ana ekranlarını gez ve neyin bozulduğunu söyle."},
+    {"Ask why a request failed", "Bir isteğin neden başarısız olduğunu sor"},
+    {"%@, sign in and watch the requests %@. If one fails, tell me what the server said.", "%1$@ giriş yap ve bu sırada %2$@ isteklerini izle. Biri başarısız olursa sunucunun ne dediğini söyle."},
+    {"Keep it as a test", "Test olarak sakla"},
+    {"Record what you just did as a test, and run it once.", "Az önce yaptığını test olarak kaydet ve bir kez çalıştır."},
     // what a prompt is filled with
     {"On %@", "%@ cihazında"},
     {"On my device", "Cihazımda"},

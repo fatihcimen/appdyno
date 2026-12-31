@@ -32,32 +32,32 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
   ];
 }
 
-NSString *_Nullable MVHelpAsked(NSInteger pane, MVFilled f) {
+NSString *_Nullable MVHelpAsked(NSInteger pane, MVFilled *f) {
   switch (pane) {
     case MVPanePerf:
-      return MVFormat(@"%@, scroll the list %@ and tell me how much of it was jank.", @[f.device, f.in]);
+      return MVFormat(@"%@, scroll the list %@ and tell me how much of it was jank.", @[f.device, f.within]);
     case MVPaneFlow:
-      return MVFormat(@"%@, sign in %@ and record it as a flow I can run again.", @[f.device, f.in]);
+      return MVFormat(@"%@, sign in %@ and record it as a flow I can run again.", @[f.device, f.within]);
     case MVPaneApps:
-      return MVFormat(@"%@, tell me which version %@ is installed.", @[f.device, f.of]);
+      return MVFormat(@"%@, tell me which version %@ is installed.", @[f.device, f.ofApp]);
     case MVPaneActivity:
       return MVFormat(@"%@, tell me what you changed and whether it is back as it was.", @[f.device]);
     case MVPaneLogs:
-      return MVFormat(@"%@, show the last errors in the log %@.", @[f.device, f.of]);
+      return MVFormat(@"%@, show the last errors in the log %@.", @[f.device, f.ofApp]);
     case MVPaneNetwork:
-      return MVFormat(@"%@, list the requests that failed %@ and what each was answered.", @[f.device, f.in]);
+      return MVFormat(@"%@, list the requests that failed %@ and what each was answered.", @[f.device, f.within]);
     case MVPaneAccessibility:
       return MVFormat(@"%@, what is on the screen? Check it for accessibility problems and list the three worst.", @[f.device]);
     case MVPaneDevice:
-      return MVFormat(@"%@, turn on dark mode and the largest text, then tell me what is cut off %@.", @[f.device, f.in]);
+      return MVFormat(@"%@, turn on dark mode and the largest text, then tell me what is cut off %@.", @[f.device, f.within]);
     case MVPaneLinks:
-      return MVFormat(@"%@, list the links %@ and open the first one.", @[f.device, f.of]);
+      return MVFormat(@"%@, list the links %@ and open the first one.", @[f.device, f.ofApp]);
     case MVPanePush:
-      return MVFormat(@"%@, send a test push %@ and show me what it opens.", @[f.device, f.in]);
+      return MVFormat(@"%@, send a test push %@ and show me what it opens.", @[f.device, f.within]);
     case MVPaneViews:
-      return MVFormat(@"%@, tell me which views make up this screen %@ and what places each.", @[f.device, f.in]);
+      return MVFormat(@"%@, tell me which views make up this screen %@ and what places each.", @[f.device, f.within]);
     case MVPaneData:
-      return MVFormat(@"%@, list the preferences %@. Keep secret values hidden.", @[f.device, f.of]);
+      return MVFormat(@"%@, list the preferences %@. Keep secret values hidden.", @[f.device, f.ofApp]);
     default:
       return nil;
   }

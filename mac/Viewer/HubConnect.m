@@ -55,7 +55,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 @implementation MVConnectPane {
   MVStepPicture *_picture;
   NSTextField *_count, *_title, *_say, *_where, *_more;
-  NSButton *_terms, *_back, *_toClients, *_detailsOfGet, *_startClients, *_startHelp;
+  NSButton *_terms, *_back, *_toClients, *_detailsOfGet, *_startClients, *_startPrompts;
   MVAccentButton *_get, *_next, *_open;
   NSStackView *_body, *_termsLine;
   MVStepper *_ticks, *_started;
@@ -78,7 +78,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
     _passed = [NSMutableSet set];
     _unready = [NSMutableSet set];
     _startClients = MVPlaceButton(@"Open AI Clients", @"startClients", self, @selector(toClients:));
-    _startHelp = MVPlaceButton(@"Open Help", @"startHelp", self, @selector(toHelp:));
+    _startPrompts = MVPlaceButton(@"Show Examples", @"startPrompts", self, @selector(toClients:));
     NSView *head = MVPageHead(@"Connect a Phone", @"Plug it in, and this window takes you through the rest.");
     _ticks = MVNewStepper();
     _wifi = [MVWifiCard new];
@@ -275,7 +275,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 }
 
 - (NSArray *)startedEnds {
-  return @[NSNull.null, _startClients, _startHelp];
+  return @[NSNull.null, _startClients, _startPrompts];
 }
 
 /// What was run from here came to an end: the next look says what it changed.
@@ -340,10 +340,6 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 
 - (void)toClients:(id)sender {
   if (self.onPlace) self.onPlace(@"AI Clients");
-}
-
-- (void)toHelp:(id)sender {
-  if (self.onPlace) self.onPlace(@"Help");
 }
 
 @end

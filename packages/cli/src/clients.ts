@@ -67,6 +67,8 @@ export type Client = Named & {
   byHand?: Translated;
   /** Opened from the Dock, so it has none of a shell's `PATH`, and its entry is tried with none. */
   dock?: true;
+  /** What its app may be called in an Applications folder, for the icon a person knows it by; none for one of a terminal. */
+  apps?: string[];
 };
 
 /** Each as its own documentation has it. */
@@ -93,6 +95,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'Claude Desktop',
+    apps: ['Claude.app'],
     says: /claude-ai/i,
     check: {
       en: 'Quit it with Cmd-Q and open it again, then the + under the chat box, Connectors.',
@@ -116,6 +119,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'Cursor',
+    apps: ['Cursor.app'],
     says: /cursor/i,
     check: {
       en: "In Cursor's Output panel (Cmd-Shift-U), choose MCP Logs.",
@@ -138,6 +142,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'VS Code',
+    apps: ['Visual Studio Code.app'],
     says: /visual studio code/i,
     check: {
       en: 'Accept the prompt that asks whether you trust the server, then Chat: Open Customizations, MCP Servers.',
@@ -155,6 +160,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'Windsurf',
+    apps: ['Windsurf.app', 'Devin.app'],
     says: /windsurf|devin/i,
     check: { en: 'Customize, MCPs, This computer.', tr: 'Customize, MCPs, This computer.' },
     files: ['.config/devin/mcp_config.json', '.codeium/windsurf/mcp_config.json'],
@@ -169,6 +175,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'Codex and ChatGPT desktop',
+    apps: ['Codex.app', 'ChatGPT.app'],
     tr: 'Codex ve ChatGPT masaüstü',
     says: /codex|chatgpt/i,
     short: 'Codex',
@@ -192,6 +199,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'Antigravity',
+    apps: ['Antigravity.app'],
     says: /antigravity/i,
     check: { en: 'Restart it, then `/mcp`.', tr: 'Yeniden başlatın, sonra `/mcp` yazın.' },
     files: ['.gemini/config/mcp_config.json'],
@@ -226,6 +234,7 @@ export const CLIENTS: Client[] = [
   },
   {
     name: 'Zed',
+    apps: ['Zed.app'],
     says: /^zed\b/i,
     check: {
       en: 'Settings, AI, MCP Servers. The dot beside appdyno turns green.',

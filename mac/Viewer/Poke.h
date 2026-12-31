@@ -16,5 +16,8 @@ void MVClickRefused(void);
 #endif
 /// The same on a control, wherever it is scrolled to, and what the click landed on, for the parent.
 NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSString *name);
+/// An item of a menu chosen by its name with the menu kept shut: one that opens takes the screen, and holds the app till it
+/// is put away.
+NSDictionary *MVChooseItem(NSMenuItem *item, NSString *name);
 
 NS_ASSUME_NONNULL_END

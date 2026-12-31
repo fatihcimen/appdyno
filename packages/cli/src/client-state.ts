@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { clientCalls, type ClientCall, type ClientLink } from '@appdyno/core';
 import { settingFor } from './always-allow.js';
 import { changes } from './client-file.js';
@@ -17,6 +19,8 @@ export type ClientRow = {
   state: ClientState;
   /** Where its servers are kept, on a client that is here. */
   file?: string;
+  /** Its app on this Mac, for its icon. */
+  app?: string;
   /** Its entry does not hold what `install` would write, as after an app moved. */
   stale?: boolean;
   /** Why its file is left alone. */
@@ -37,9 +41,16 @@ const spoken = ({ name, check, tr }: Named) => ({ name, check, ...(tr && { tr })
 
 const newestFirst = (a: ClientCall, b: ClientCall) => b.last.localeCompare(a.last);
 
+/** The person's own Applications folder before the Mac's. */
+const appOf = ({ apps = [] }: Client, home: string) =>
+  [join(home, 'Applications'), '/Applications']
+    .flatMap((folder) => apps.map((name) => join(folder, name)))
+    .find((path) => existsSync(path));
+
 function hereRow(client: Client, file: string, o: Where, calls: ClientCall[]): ClientRow {
   const { did, why } = outcomeFor(client, file, o);
-  const base = { ...spoken(client), file };
+  const app = appOf(client, o.home);
+  const base = { ...spoken(client), file, ...(app && { app }) };
   if (did === 'refused') return { ...base, state: 'refused', ...(why && { why }) };
   if (did === 'added') return { ...base, state: 'open' };
   // only the app has a command of its own: with none, a command set by hand is no staler than the npm package's

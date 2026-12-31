@@ -178,7 +178,7 @@ Tools runs the same commands a terminal does. Each row ends in a sentence with i
 | Get adb, in Connect a Phone                           | `tools install adb --accept-license`           |
 | Pair for Wi-Fi, Forget Pairing, in Connect a Phone    | `pair`, `pair --forget`                        |
 | Use This Team, Build Helper App, in Connect a Phone   | `ios team`, `ios build`                        |
-| Add to All AI Clients, in AI Clients                  | `install --dry-run`, then `install --yes`      |
+| Add to All, in AI Clients                             | `install --yes`                                |
 | Add to PATH, Take off PATH, in Settings of the app    | `path`, `path --remove`                        |
 | Get Trace Tools, Update, in Settings of a copy by npm | `tools install`, `update`                      |
 | Report a Problem…, in Help                            | `record-session bug write`                     |

@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import {
   apply,
   changes,
@@ -32,7 +31,7 @@ type Plans = { entry: Outcome; setting?: Outcome | undefined; files: Outcome[] }
 
 export const clientNamed = (name: unknown) => CLIENTS.find((c) => c.name === name);
 
-/** A person's word on a client, read fresh: a client may have written its file since the preview. */
+/** A person's word on a client, read fresh: a client may have written its file since the list. */
 export function planned(where: Where, name: unknown, asked: Asked) {
   const client = clientNamed(name);
   const file = client && fileOf(client, where);
@@ -59,24 +58,16 @@ function plansFor(
 
 const ways = (remove: boolean): Undo['setting'] => (remove ? 'off' : 'on');
 
-/** The exact lines a click would change, those of a second file under its name. */
-export function previewOf(where: Where, name: unknown, remove: boolean) {
-  const plans = plansFor(where, name, { remove }, ways(remove));
-  if (!plans) return undefined;
-  const { entry, files } = plans;
-  const [first = entry, ...rest] = files;
-  return {
-    client: entry.client.name,
-    remove,
-    file: first.file,
-    did: entry.did,
-    backup: existsSync(first.file),
-    lines: [...linesOf(first), ...rest.flatMap((p) => ['', `${p.file}:`, ...linesOf(p)])],
-    ...(entry.why && { why: entry.why }),
-  };
-}
+/** The exact lines of a change, those of a second file under its name. */
+const linesIn = ([first, ...rest]: Outcome[]) => [
+  ...(first ? linesOf(first) : []),
+  ...rest.flatMap((p) => ['', `${p.file}:`, ...linesOf(p)]),
+];
 
-/** Makes the change, with what came of it and what takes it back; nothing where there is nothing to change. */
+/**
+ * Makes the change, with the lines it wrote, what came of it and what takes it back; nothing where there is nothing to
+ * change.
+ */
 export function changeOf(where: Where, name: unknown, remove: boolean) {
   const plans = plansFor(where, name, { remove }, ways(remove));
   if (!plans || plans.files.length === 0) return undefined;
@@ -96,7 +87,8 @@ export function changeOf(where: Where, name: unknown, remove: boolean) {
     done: {
       client: entry.client.name,
       did: changes(entry) ? entry.did : 'replaced',
-      file: entry.file,
+      file: files[0]?.file ?? entry.file,
+      lines: linesIn(files),
       backup: backup ?? null,
       ...(allows && { allows }),
     },

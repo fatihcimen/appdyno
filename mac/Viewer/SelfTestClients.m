@@ -67,63 +67,192 @@ static NSProgressIndicator *spinnerIn(NSView *view) {
   return nil;
 }
 
+/// An item of a row's ⋯, by the name a button of it would have.
+static NSMenuItem *_Nullable itemOf(MVHub *hub, NSString *name) {
+  return MVFindMenuItem(hub.room.window.contentView, name);
+}
+
+/// Offered at all, on the row or under its ⋯.
+static BOOL offers(MVHub *hub, NSString *name) {
+  return MVPlaceHas(hub, name) || itemOf(hub, name) != nil;
+}
+
+/// The clients as the parent says them, one of them otherwise, and what came with it.
+static NSDictionary *toldWith(NSUInteger at, NSDictionary *row, NSDictionary *more) {
+  NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
+  rows[at] = row;
+  NSMutableDictionary *all = [@{@"rows": rows,
+                                @"browser": @[@"Six"]} mutableCopy];
+  [all addEntriesFromDictionary:more];
+  return all;
+}
+
 /// Before the parent's first answer the page stood with an empty card under On This Mac and another under Not on This Mac.
 static void checkLooking(MVHub *hub) {
   NSString *words = MVPlaceSays(hub);
-  MVCheck(@"clients: till the first answer the page says it looks, and names no group that would stand empty", [words containsString:MVWord(@"Looking for AI clients on this Mac…")] && ![words containsString:MVWord(@"Not on This Mac")] && ![words containsString:MVWord(@"In a Browser")], words);
+  MVCheck(@"clients: till the first answer the page says it looks, and names no group that would stand empty", [words containsString:MVWord(@"Looking for AI clients on this Mac…")] && ![words containsString:MVWord(@"Not on This Mac")] && ![words containsString:MVWord(@"Connect from a Browser")] && ![words containsString:MVWord(@"What You Can Ask")], words);
   NSProgressIndicator *spins = spinnerIn(hub.placeShown);
   MVCheck(@"clients: a spinner stands beside those words, and is heard as them", [spins.accessibilityLabel isEqual:MVWord(@"Looking for AI clients on this Mac…")], spins.accessibilityLabel);
   [hub showClients:MVTestClients()];
-  MVPump(0.1);
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
   words = MVPlaceSays(hub);
-  MVCheck(@"clients: the answer takes its place", ![words containsString:MVWord(@"Looking for AI clients on this Mac…")] && [words containsString:MVWord(@"Not on This Mac")] && [words containsString:MVWord(@"In a Browser")], words);
+  MVCheck(@"clients: the answer takes its place", ![words containsString:MVWord(@"Looking for AI clients on this Mac…")] && [words containsString:MVWord(@"Not on This Mac")] && [words containsString:MVWord(@"Connect from a Browser")], words);
 }
 
 static void checkStates(MVHub *hub) {
-  for (NSString *name in @[@"test:One", @"remove:One", @"test:Two", @"remove:Two", @"add:Three", @"test:Six", @"add:Seven"]) MVCheck([@"clients: a row offers " stringByAppendingString:name], MVPlaceHas(hub, name), nil);
-  for (NSString *name in @[@"add:One", @"add:Two", @"test:Three", @"remove:Three", @"add:Four", @"remove:Four", @"test:Four", @"add:Five", @"test:Five", @"add:Six", @"remove:Six"]) MVCheck([@"clients: a row does not offer " stringByAppendingString:name], !MVPlaceHas(hub, name), nil);
+  NSArray<NSString *> *on = @[@"test:Two", @"add:Three", @"show:Four", @"add:Seven"];
+  NSArray<NSString *> *under = @[@"test:One", @"remove:One", @"show:One", @"remove:Two", @"show:Two", @"show:Three", @"test:Seven", @"remove:Seven", @"show:Seven"];
+  for (NSString *name in on) MVCheck([@"clients: a row has a button for " stringByAppendingString:name], MVPlaceHas(hub, name) && !itemOf(hub, name), nil);
+  for (NSString *name in under) MVCheck([@"clients: a row has under its ⋯ " stringByAppendingString:name], !MVPlaceHas(hub, name) && itemOf(hub, name).enabled, nil);
+  for (NSString *name in @[@"add:One", @"add:Two", @"test:Three", @"remove:Three", @"add:Four", @"remove:Four", @"test:Four", @"add:Five", @"test:Five", @"add:Six", @"remove:Six", @"more:Four", @"more:Six"]) MVCheck([@"clients: a row does not offer " stringByAppendingString:name], !offers(hub, name), nil);
   NSString *words = MVPlaceSays(hub);
-  for (NSString *said in @[@"Last call 2 minutes ago", @"Added, restart it", @"Not added", @"Its settings file cannot be edited", @"Runs in a browser: nothing to add here", @"Five"]) MVCheck([@"clients: says " stringByAppendingString:said], [words containsString:MVWord(said)], words);
+  for (NSString *said in @[@"Last call 2 minutes ago", @"Added, restart it", @"Not added", @"Its settings file cannot be edited", @"Five"]) MVCheck([@"clients: says " stringByAppendingString:said], [words containsString:MVWord(said)], words);
+  NSString *browser = MVWord(@"Runs in a browser: nothing to add here");
+  BOOL shut = ![words containsString:browser];
+  [hub pokeClick:@"foldBrowser"];
+  MVPump(0.1);
+  words = MVPlaceSays(hub);
+  MVCheck(@"clients: the way from a browser is folded, and opens to its clients and the server they need", shut && [words containsString:browser] && MVPlaceHas(hub, @"test:Six") && [words containsString:MVWord(@"HTTP Server")], words);
+}
+
+/// Four buttons stood on a row, and each of them alike: which one a person needs was theirs to work out.
+static void checkOneButton(MVHub *hub) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *name in @[@"One", @"Two", @"Three", @"Four", @"Seven"]) {
+    NSUInteger buttons = 0;
+    for (NSString *deed in @[@"undo", @"add", @"remove", @"test", @"read", @"show"]) buttons += MVPlaceHas(hub, [NSString stringWithFormat:@"%@:%@", deed, name]);
+    if (buttons > 1 || (buttons == 0) != [name isEqual:@"One"]) [wrong addObject:[NSString stringWithFormat:@"%@: %lu", name, (unsigned long)buttons]];
+  }
+  // what ends a row stands at the card's right edge, one under another, whether that is a button or ⋯
+  [hub.placeShown layoutSubtreeIfNeeded];
+  NSMutableSet<NSNumber *> *ends = [NSMutableSet set];
+  for (NSString *name in @[@"more:One", @"more:Two", @"more:Three", @"show:Four", @"more:Seven"]) {
+    NSView *last = MVFindControl(hub.placeShown, name);
+    [ends addObject:@(round(NSMaxX([last convertRect:last.bounds toView:nil])))];
+    // its mark is drawn on its middle, which a ⋯ made wider takes away from the edge
+    if ([name hasPrefix:@"more:"] && NSWidth(last.bounds) != 24) [wrong addObject:[NSString stringWithFormat:@"%@ is %.0f wide", name, NSWidth(last.bounds)]];
+  }
+  if (ends.count != 1) [wrong addObject:[NSString stringWithFormat:@"rows end at %@", [ends.allObjects componentsJoinedByString:@", "]]];
+  MVCheck(@"clients: a row has one button, what its client needs now, and one in use has none; all of them end on one line", !wrong.count, [wrong componentsJoinedByString:@", "]);
 }
 
 static void checkChange(MVHub *hub) {
-  MVCheck(@"clients: Update goes by the lines too", [MVPlaceClicked(hub, @"add:Seven")[@"do"] isEqual:@"preview"], nil);
-  MVCheck(@"clients: Add asks for the change first", [MVPlaceClicked(hub, @"add:Three")[@"do"] isEqual:@"preview"], nil);
-  NSDictionary *preview = @{@"client": @"Three",
-                            @"remove": @NO,
-                            @"file": @"/x/three",
-                            @"did": @"added",
-                            @"backup": @YES,
-                            @"lines": @[@"+ the line"]};
-  [hub showClients:@{@"preview": preview}];
-  MVCheck(@"clients: the lines stand before anything is done", [MVPlaceSays(hub) containsString:@"+ the line"] && MVPlaceHas(hub, @"apply:Three"), nil);
-  MVCheck(@"clients: Cancel asks nothing, and takes the lines away", MVPlaceClicked(hub, @"cancel:Three") == nil && !MVPlaceHas(hub, @"apply:Three"), nil);
-  MVPlaceClicked(hub, @"add:Three");
-  [hub showClients:@{@"preview": preview}];
-  NSDictionary *change = MVPlaceClicked(hub, @"apply:Three");
-  MVCheck(@"clients: the second click makes the change", [change[@"do"] isEqual:@"change"] && [change[@"client"] isEqual:@"Three"] && ![change[@"remove"] boolValue], nil);
-  NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
-  rows[2] = @{@"name": @"Three",
-              @"state": @"added",
-              @"file": @"/x/three",
-              @"undo": @YES};
-  [hub showClients:@{@"rows": rows,
-                     @"browser": @[@"Six"],
-                     @"done": @{@"client": @"Three", @"did": @"added", @"backup": @"/x/three.backup"}}];
-  MVCheck(@"clients: what was done says so, with a way back", MVPlaceHas(hub, @"undo:Three") && [MVPlaceSays(hub) containsString:@"/x/three.backup"], MVPlaceSays(hub));
+  NSDictionary *update = MVPlaceClicked(hub, @"add:Seven"), *add = MVPlaceClicked(hub, @"add:Three");
+  MVCheck(@"clients: Update asks for its change at once", [update[@"do"] isEqual:@"change"] && [update[@"client"] isEqual:@"Seven"], update.description);
+  MVCheck(@"clients: and so does Add, with nothing to go through first", [add[@"do"] isEqual:@"change"] && [add[@"client"] isEqual:@"Three"] && ![add[@"remove"] boolValue], add.description);
+  NSWindow *window = hub.room.window;
+  [window makeFirstResponder:MVFindControl(window.contentView, @"add:Three")];
+  NSDictionary *row = @{@"name": @"Three",
+                        @"state": @"added",
+                        @"file": @"/x/three",
+                        @"undo": @YES};
+  NSDictionary *done = @{@"client": @"Three",
+                         @"did": @"added",
+                         @"file": @"/x/three",
+                         @"lines": @[@"+ the line"],
+                         @"backup": @"/x/three.backup"};
+  [hub showClients:toldWith(2, row, @{@"done": done})];
+  NSString *words = MVPlaceSays(hub);
+  MVCheck(@"clients: what was done says so in the place of how the client stands, with a way back", MVPlaceHas(hub, @"undo:Three") && [words containsString:MVWord(@"Added. Restart it to see the change.")], words);
+  MVCheck(@"clients: the keyboard stands on Undo, where Add stood", [((NSView *)window.firstResponder).identifier isEqual:@"undo:Three"], [window.firstResponder description]);
+  BOOL shut = ![words containsString:@"+ the line"] && ![words containsString:@"/x/three.backup"];
+  [hub pokeClick:@"lines:Three"];
+  MVPump(0.1);
+  words = MVPlaceSays(hub);
+  MVCheck(@"clients: the lines it wrote are a click away, with their file and its backup", shut && [words containsString:@"+ the line"] && [words containsString:@"/x/three.backup"], words);
+  NSMutableDictionary *still = [row mutableCopy];
+  still[@"stale"] = @YES;
+  [hub showClients:toldWith(2, still, @{})];
+  MVCheck(@"clients: and stay open as the rows are drawn again", [MVPlaceSays(hub) containsString:@"+ the line"], MVPlaceSays(hub));
   MVCheck(@"clients: Undo asks for it", [MVPlaceClicked(hub, @"undo:Three")[@"do"] isEqual:@"undo"], nil);
+  [hub showClients:toldWith(2, @{@"name": @"Three", @"state": @"open", @"file": @"/x/three"}, @{@"done": @{@"client": @"Three", @"did": @"undone"}})];
+  MVCheck(@"clients: and Add stands there again", [MVPlaceSays(hub) containsString:MVWord(@"Undone.")] && MVPlaceHas(hub, @"add:Three") && !offers(hub, @"undo:Three"), MVPlaceSays(hub));
   [hub showClients:MVTestClients()];
-  MVPlaceClicked(hub, @"remove:Two");
-  [hub showClients:@{@"preview": @{@"client": @"Two", @"remove": @YES, @"file": @"/x/two", @"did": @"removed", @"lines": @[@"- the line"]}}];
-  MVCheck(@"clients: Remove goes by the lines too", [MVPlaceClicked(hub, @"apply:Two")[@"remove"] boolValue], nil);
-  [hub showClients:@{@"done": @{@"client": @"Two", @"did": @"removed"}}];
+  NSDictionary *remove = MVPlaceClicked(hub, @"remove:Two");
+  MVCheck(@"clients: Remove, under ⋯, asks for its change at once", [remove[@"do"] isEqual:@"change"] && [remove[@"client"] isEqual:@"Two"] && [remove[@"remove"] boolValue], remove.description);
+}
+
+/// Each row's icon is the app's own where the parent found it, and a mark of its kind where it has none.
+static void checkIcons(MVHub *hub) {
+  NSUInteger (^icons)(void) = ^NSUInteger {
+    NSUInteger found = 0;
+    for (NSImageView *one in MVKindsIn(hub.placeShown, NSImageView.class)) found += NSWidth(one.bounds) == 28 && !one.hiddenOrHasHiddenAncestor;
+    return found;
+  };
+  [hub.placeShown layoutSubtreeIfNeeded];
+  NSUInteger none = icons();
+  [hub showClients:toldWith(2, @{@"name": @"Three", @"state": @"open", @"file": @"/x/three", @"app": NSBundle.mainBundle.bundlePath}, @{})];
+  [hub.placeShown layoutSubtreeIfNeeded];
+  MVCheck(@"clients: a client with an app on this Mac wears its icon", !none && icons() == 1, [NSString stringWithFormat:@"%lu, then %lu", (unsigned long)none, (unsigned long)icons()]);
+  [hub showClients:MVTestClients()];
+}
+
+/// Ready to copy, beside the client they are pasted into: they stood on Help, under what the app is.
+static void checkPrompts(MVHub *hub) {
+  MVClientsPane *pane = (MVClientsPane *)hub.placeShown;
+  NSString * (^copied)(NSUInteger) = ^NSString *(NSUInteger at) {
+    [hub pokeClick:[NSString stringWithFormat:@"copyPrompt:%lu", (unsigned long)at]];
+    MVPump(0.1);
+    return [MVPlaceBoard() stringForType:NSPasteboardTypeString];
+  };
+  [pane fillDevice:@{@"name": @"A Phone, Blue"} app:@"Some, App"];
+  NSString *words = MVPlaceSays(hub);
+  MVCheck(@"ask: three requests stand open, and the rest under More Examples", MVPlaceHas(hub, @"copyPrompt:2") && [words containsString:MVWord(@"Find what breaks")] && ![words containsString:MVWord(@"Measure launch")], words);
+  [hub pokeClick:@"foldMore"];
+  MVPump(0.1);
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSUInteger at = 0; at < 8; at++) {
+    NSString *said = copied(at);
+    // what an AI client did last names no device, and the first of the rest reads whatever is in front
+    BOOL device = at == 2 || [said containsString:@"A Phone, Blue"], app = at == 2 || at == 3 || [said containsString:@"Some, App"];
+    if (!device || !app || [said containsString:@"“"] || ![MVPlaceSays(hub) containsString:said]) [wrong addObject:[NSString stringWithFormat:@"%lu: %@", (unsigned long)at, said]];
+  }
+  MVCheck(@"ask: each is copied as it is read, with the device and the app in it", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  [pane fillDevice:nil app:nil];
+  NSString *own = copied(0);
+  MVCheck(@"ask: with no device a request still reads", [own containsString:MVWord(@"On my device")] && [own containsString:MVWord(@"my app")], own);
+  NSString *note = MVSaid(@{@"en": @"It has 120 seconds.", @"tr": @"120 saniyesi var."});
+  BOOL before = [MVPlaceSays(hub) containsString:note];
+  NSDictionary *notes = @{@"notes": MVTestClients()[@"notes"]};
+  [hub showClients:toldWith(5, @{@"name": @"Six", @"state": @"connected"}, notes)];
+  // it stood under each of three requests that take long, word for word
+  NSUInteger said = [MVPlaceSays(hub) componentsSeparatedByString:note].count - 1;
+  MVCheck(@"ask: a client's own note stands under the examples, once, where a person has that client", !before && said == 1, [NSString stringWithFormat:@"before %d, then %lu times", before, (unsigned long)said]);
+  [hub showClients:MVTestClients()];
+  [hub pokeClick:@"foldMore"];
+  MVPump(0.1);
+}
+
+/// With a client connected the requests lead, and with none the way to connect one does; neither moves while it is looked at.
+static void checkOrder(MVHub *hub) {
+  BOOL (^asksFirst)(void) = ^BOOL {
+    [hub.placeShown layoutSubtreeIfNeeded];
+    NSView *ask = MVFindControl(hub.placeShown, @"copyPrompt:0"), *client = MVFindControl(hub.placeShown, @"add:Three");
+    return NSMinY([ask convertRect:ask.bounds toView:nil]) > NSMaxY([client convertRect:client.bounds toView:nil]);
+  };
+  BOOL connected = asksFirst();
+  NSDictionary *none = @{@"rows": @[@{@"name": @"Three", @"state": @"open", @"file": @"/x/three"}],
+                         @"browser": @[],
+                         @"server": @{}};
+  [hub showClients:none];
+  BOOL kept = asksFirst();
+  [hub goTo:@"Help"];
+  [hub goTo:@"AI Clients"];
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
+  BOOL alone = asksFirst();
+  [hub showClients:MVTestClients()];
+  MVCheck(@"ask: the requests lead where a client is connected, the clients where none is, and neither moves under a person's eyes", connected && kept && !alone && !asksFirst(), [NSString stringWithFormat:@"%d %d %d %d", connected, kept, alone, asksFirst()]);
 }
 
 /// The views of a kind that show under a view, top to bottom as its lines stand.
-static NSArray *kindsIn(NSView *view, Class kind) {
+NSArray *MVKindsIn(NSView *view, Class kind) {
   NSMutableArray *found = [NSMutableArray array];
   if ([view isKindOfClass:kind]) [found addObject:view];
-  for (NSView *one in view.subviews) [found addObjectsFromArray:kindsIn(one, kind)];
+  for (NSView *one in view.subviews) [found addObjectsFromArray:MVKindsIn(one, kind)];
   return found;
 }
 
@@ -138,10 +267,10 @@ static void checkStepLines(void) {
   [room layoutSubtreeIfNeeded];
   NSMutableArray<NSString *> *off = [NSMutableArray array];
   NSMutableSet<NSNumber *> *edges = [NSMutableSet set];
-  for (NSTextField *words in kindsIn(lines, NSTextField.class)) {
+  for (NSTextField *words in MVKindsIn(lines, NSTextField.class)) {
     if (!words.stringValue.length) continue;
     [edges addObject:@(round(NSMinX([words convertRect:words.bounds toView:nil])))];
-    NSView *mark = [kindsIn(words.superview, MVInk.class) firstObject];
+    NSView *mark = [MVKindsIn(words.superview, MVInk.class) firstObject];
     if (!mark) continue;
     double line = words.font.ascender - words.font.descender, top = NSMaxY([words convertRect:words.bounds toView:nil]);
     double apart = NSMidY([mark convertRect:mark.bounds toView:nil]) - (top - line / 2);
@@ -161,18 +290,18 @@ static void checkSteps(MVHub *hub) {
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"going": @YES, @"said": server, @"steps": [found arrayByAddingObject:going]}}];
   NSString *words = MVPlaceSays(hub);
   MVCheck(@"clients: a test says each step as it is found, and what it does now beside a spinner", [words containsString:MVSentence(entry)] && [words containsString:MVSentence(server)] && [words containsString:MVSentence(going[@"said"])] && spinnerIn(page) != nil, words);
-  MVCheck(@"clients: and is under way till its last step", !((NSButton *)MVFindControl(page, @"test:One")).enabled && ![words containsString:check], words);
+  MVCheck(@"clients: and is under way till its last step", !itemOf(hub, @"test:One").enabled && ![words containsString:check], words);
   NSString *none = @"iPhone 17 is free. Its screen is not read yet.";
   NSMutableDictionary *free = [stepOf(@"open", none) mutableCopy];
   free[@"read"] = @"SIM-1";
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"said": server, @"next": @"", @"steps": [found arrayByAddingObject:free]}}];
   words = MVPlaceSays(hub);
-  MVCheck(@"clients: then it can be asked again, with a device whose screen is not read said as no failure", ((NSButton *)MVFindControl(page, @"test:One")).enabled && [words containsString:MVSentence(none)] && [words containsString:check] && spinnerIn(page) == nil, words);
+  MVCheck(@"clients: then it can be asked again, with a device whose screen is not read said as no failure", itemOf(hub, @"test:One").enabled && [words containsString:MVSentence(none)] && [words containsString:check] && spinnerIn(page) == nil, words);
   MVCheck(@"clients: a screen reader hears how it ended", [MVLastAnnounced() isEqual:MVSentence(server)], MVLastAnnounced());
   NSDictionary *asked = MVPlaceClicked(hub, @"read:One");
   MVCheck(@"clients: the screen of the device it named is read at a click, and that one alone", [asked[@"do"] isEqual:@"test"] && [asked[@"read"] isEqual:@"SIM-1"], asked.description);
   words = MVPlaceSays(hub);
-  MVCheck(@"clients: with what the test found left standing, and no second click", [words containsString:MVSentence(server)] && !MVPlaceHas(hub, @"read:One") && !((NSButton *)MVFindControl(page, @"test:One")).enabled, words);
+  MVCheck(@"clients: with what the test found left standing, and no second click", [words containsString:MVSentence(server)] && !MVPlaceHas(hub, @"read:One") && !itemOf(hub, @"test:One").enabled, words);
   // not read, and said as what was asked for: the same device can be asked for again from there
   free[@"state"] = @"failed";
   free[@"said"] = @"The screen of iPhone 17 was not read: another session uses the device.";
@@ -184,7 +313,7 @@ static void checkSteps(MVHub *hub) {
   [rows addObject:@{@"name": @"Stranger", @"state": @"connected", @"lastSaid": @"2 minutes ago"}];
   [hub showClients:@{@"rows": rows,
                      @"browser": @[@"Six"]}];
-  MVCheck(@"clients: one that called and is on no list offers no Test, as it has no entry to try", [MVPlaceSays(hub) containsString:@"Stranger"] && !MVPlaceHas(hub, @"test:Stranger"), nil);
+  MVCheck(@"clients: one that called and is on no list offers no Test, as it has no entry to try", [MVPlaceSays(hub) containsString:@"Stranger"] && !offers(hub, @"test:Stranger") && !offers(hub, @"more:Stranger"), nil);
   [hub showClients:MVTestClients()];
 }
 
@@ -199,40 +328,38 @@ static void checkPassed(MVHub *hub) {
               @"undo": @YES};
   [hub showClients:@{@"rows": rows,
                      @"browser": @[@"Six"],
-                     @"done": @{@"client": @"One", @"did": @"removed", @"backup": @"/x/one.backup"}}];
+                     @"done": @{@"client": @"One", @"did": @"removed", @"file": @"/x/one", @"lines": @[@"- the line"], @"backup": @"/x/one.backup"}}];
   // of the rows One's alone has these words, once its test has said them
   NSString *step = @"Appdyno is in its settings file.", *server = @"It started, and lists 28 tools.";
   NSArray *steps = @[stepOf(@"ok", step)];
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"going": @YES, @"said": server, @"steps": steps}}];
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"said": server, @"next": @"", @"steps": steps}}];
   NSString *words = MVPlaceSays(hub);
-  MVCheck(@"clients: one taken out while its test runs keeps what was done, and its Undo", MVPlaceHas(hub, @"undo:One") && [words containsString:MVWord(@"Removed. Restart it to see the change.")] && [words containsString:@"/x/one.backup"] && ![words containsString:MVWord(step)], words);
+  MVCheck(@"clients: one taken out while its test runs keeps what was done, and its Undo", MVPlaceHas(hub, @"undo:One") && [words containsString:MVWord(@"Removed. Restart it to see the change.")] && MVPlaceHas(hub, @"lines:One") && ![words containsString:MVWord(step)], words);
   [hub showClients:MVTestClients()];
-  NSButton *button = MVFindControl(hub.room.window.contentView, @"test:One");
-  MVCheck(@"clients: and can be tested again once that test is over", button.enabled, nil);
+  MVCheck(@"clients: and can be tested again once that test is over", itemOf(hub, @"test:One").enabled, nil);
   MVPlaceClicked(hub, @"test:One");
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @YES, @"said": server, @"next": @"", @"steps": steps}}];
-  MVCheck(@"clients: which then says what it found", [MVPlaceSays(hub) containsString:MVWord(step)] && ![MVPlaceSays(hub) containsString:@"/x/one.backup"], MVPlaceSays(hub));
+  MVCheck(@"clients: which then says what it found", [MVPlaceSays(hub) containsString:MVWord(step)] && !MVPlaceHas(hub, @"lines:One"), MVPlaceSays(hub));
 }
 
 static void checkTest(MVHub *hub) {
   checkStepLines();
   NSDictionary *test = MVPlaceClicked(hub, @"test:One");
   MVCheck(@"clients: Test asks for that client", [test[@"do"] isEqual:@"test"] && [test[@"client"] isEqual:@"One"], nil);
-  NSButton *button = MVFindControl(hub.room.window.contentView, @"test:One");
-  MVCheck(@"clients: a test under way says so and takes no second click", !button.enabled, nil);
+  MVCheck(@"clients: a test under way says so and takes no second click", !itemOf(hub, @"test:One").enabled && [itemOf(hub, @"test:One").title isEqual:MVWord(@"Testing…")], nil);
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": @"It stopped before it answered.", @"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"npm error boom"}}];
   NSString *words = MVPlaceSays(hub);
   MVCheck(@"clients: a failed test says what it found and what to do next", [words containsString:MVWord(@"It stopped before it answered.")] && [words containsString:@"npm error boom"], words);
   checkSteps(hub);
   checkPassed(hub);
-  // an entry by name, which an app from the Dock cannot run: Update is on the line that says so, and shows what it writes
+  // an entry by name, which an app from the Dock cannot run: Update is on the line that says so
   NSString *byName = @"Its entry runs npx by name, and an app opened from the Dock cannot find it.";
   NSArray *failed = @[stepOf(@"ok", @"Appdyno is in its settings file."), stepOf(@"failed", byName), stepOf(@"ok", @"Last call 2 minutes ago")];
   [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": byName, @"next": @"Update writes its full path, then restart the client.", @"fix": @YES, @"steps": failed}}];
   NSDictionary *fix = MVPlaceClicked(hub, @"add:One");
-  MVCheck(@"clients: a test that Update fixes offers it there, and it shows the lines first", [fix[@"do"] isEqual:@"preview"] && [fix[@"client"] isEqual:@"One"], [fix description]);
-  button = MVFindControl(hub.room.window.contentView, @"test:Two");
+  MVCheck(@"clients: a test that Update fixes offers it there, and it writes at once", [fix[@"do"] isEqual:@"change"] && [fix[@"client"] isEqual:@"One"], [fix description]);
+  NSButton *button = MVFindControl(hub.room.window.contentView, @"test:Two");
   NSMutableArray *rows = [MVTestClients()[@"rows"] mutableCopy];
   NSMutableDictionary *later = [rows[0] mutableCopy];
   later[@"lastSaid"] = @"3 minutes ago";
@@ -288,11 +415,24 @@ static void checkServer(MVHub *hub) {
   MVCheck(@"server: and goes with the next try", [MVPlaceClicked(hub, @"serverPower")[@"do"] isEqual:@"start"], nil);
   [hub showClients:MVTestClients()];
   MVCheck(@"server: nothing of it stands in a window that is gone", window != nil, nil);
+  // a person folds it away while it is off, and it opens by itself as it listens: its address is out
+  [hub pokeClick:@"foldBrowser"];
+  MVPump(0.1);
+  BOOL shut = !MVFindControl(hub.placeShown, @"serverPower") || MVFindControl(hub.placeShown, @"serverPower").hiddenOrHasHiddenAncestor;
+  [hub showClients:@{@"server": @{@"address": @"http://127.0.0.1:1/mcp"}}];
+  MVPump(0.1);
+  NSString *words = MVPlaceSays(hub);
+  MVCheck(@"server: while it listens its part stands open, and says so on its fold", shut && [words containsString:MVWord(@"Listening on http://127.0.0.1:1/mcp")] && [words containsString:MVWord(@"Server on")], words);
+  [hub showClients:MVTestClients()];
 }
 
 void MVCheckClients(MVHub *hub) {
   checkLooking(hub);
+  checkOrder(hub);
   checkStates(hub);
+  checkOneButton(hub);
+  checkIcons(hub);
+  checkPrompts(hub);
   checkChange(hub);
   checkTest(hub);
   checkServer(hub);

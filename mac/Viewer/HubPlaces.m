@@ -73,14 +73,6 @@ static const double kRowClickSeconds = 3;
 - (MVHelpPane *)helpPane {
   if (_help) return _help;
   _help = [MVHelpPane new];
-  __weak MVHub *weak = self;
-  _help.onGoal = ^(NSString *path) {
-    [weak goTo:@"Goals"];
-    // the page itself comes a pass after the room makes way for it
-    MVInPasses(@[^{
-      [weak.goalsPane showGoal:path];
-    }]);
-  };
   return _help;
 }
 
@@ -88,14 +80,8 @@ static const double kRowClickSeconds = 3;
   if (_clients) return _clients;
   _clients = [MVClientsPane new];
   __weak MVHub *weak = self;
-  _clients.onNotes = ^(NSArray *notes) {
-    [weak.helpPane showNotes:notes];
-  };
   _clients.onDoctor = ^(NSArray *checks) {
     [weak.helpPane showDoctor:checks];
-  };
-  _clients.onPrompts = ^{
-    [weak openHelp:nil];
   };
   return _clients;
 }
@@ -225,6 +211,7 @@ static const double kRowClickSeconds = 3;
   [self.toolsPane fillDevice:device];
   [self.goalsPane fillDevice:device];
   [self.helpPane fillDevice:device app:MVFrontApp()];
+  [self.clientsPane fillDevice:device app:MVFrontApp()];
 }
 
 /// All a place's parent says comes by one word: each part has its own key.
@@ -241,7 +228,6 @@ static const double kRowClickSeconds = 3;
   }
   [self.toolsPane heard:message[@"run"]];
   [self.connectPane heard:message[@"run"]];
-  [self.clientsPane heard:message[@"run"]];
   [MVSettings.shared heardRun:message[@"run"]];
 }
 
@@ -256,7 +242,8 @@ static const double kRowClickSeconds = 3;
   NSWindow *window = _window.attachedSheet ?: _window;
   // a field as well as a button, as in a device's window
   NSView *button = MVFindControl(window.contentView, name) ?: MVViewNamed(window.contentView, name);
-  MVEmit(MVClickControl(window, button, name));
+  NSMenuItem *item = button ? nil : MVFindMenuItem(window.contentView, name);
+  MVEmit(item ? MVChooseItem(item, name) : MVClickControl(window, button, name));
 }
 
 /// What a copy left: a window kept behind for a test copies to a board of its own, which only this can read.

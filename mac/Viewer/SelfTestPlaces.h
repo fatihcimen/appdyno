@@ -10,6 +10,8 @@ BOOL MVPlaceHas(MVHub *hub, NSString *name);
 NSString *MVPlaceSays(MVHub *hub);
 /// The buttons under a view that a screen reader hears by the same words.
 NSArray<NSString *> *MVHeardAlike(NSView *view);
+/// The views of a kind under a view, top to bottom.
+NSArray *MVKindsIn(NSView *view, Class kind);
 /// AI Clients, which stands in the hub's room.
 void MVCheckClients(MVHub *hub);
 

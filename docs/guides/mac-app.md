@@ -15,7 +15,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 With no Homebrew, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications.
 
 1. Open Appdyno. macOS asks once whether to open an app from the internet: click Open. The hub opens, and an icon stays in the menu bar with your devices.
-2. In the sidebar, open AI Clients and choose Add beside the client you use. The lines to be written show first, and a second click writes them. Restart that client, then ask it for something: Open Help, under the client you added, leads to prompts to copy.
+2. In the sidebar, open AI Clients and choose Add beside the client you use. It is added at once, and Undo takes it back. Restart that client, then ask it for something: the same page has requests to copy.
 3. For Android with no Android Studio, choose Get adb for Android in the menu bar. It downloads Google's platform-tools, 16 MB, once you accept Google's terms, and checks them against a pinned hash.
 4. Pick a device in the sidebar. Its screen opens, and you can click, type and scroll on it.
 
@@ -68,7 +68,7 @@ An AI may touch every app on a device and its home screen. To hold it to the app
 
 Add to PATH, in the menu bar, makes `appdyno` work in every terminal. It puts a link at `/usr/local/bin/appdyno`, and macOS may ask for your password.
 
-Add to All AI Clients does what `appdyno install` does, after it shows the lines.
+Add to All, where more than one waits to be added, does what `appdyno install` does. Changed Lines, under a client you added, shows what was written and where.
 
 If you move the app, your clients and the link follow it the next time you open it.
 
@@ -92,4 +92,4 @@ macOS asks once.
 - [The window and the hub](../reference/mirror.md) has every shortcut and gesture, and [the Inspector](../reference/inspector.md) every pane.
 - [Record a flow by hand](record-a-flow.md): click through your app and keep it as a test.
 - [Catch a failing request](network.md) in the hub's Network pane.
-- Help in the sidebar, or command-?, has prompts for your agent, filled in with the device and app you last had in front.
+- AI Clients has requests to copy for your agent, filled in with the device and app you last had in front.

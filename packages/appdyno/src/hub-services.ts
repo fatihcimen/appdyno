@@ -19,7 +19,6 @@ import {
   changeOf,
   clientNamed,
   planned,
-  previewOf,
   undoOf,
   type Undo,
   type Where,
@@ -199,10 +198,6 @@ export function hubServices(o: ServicesOptions): HubServices {
     apps: async (_, say) => {
       const kept = o.measurements ? await runKeys(o.measurements).catch(() => []) : [];
       say({ apps: [...new Set(kept.map((k) => k.app))] });
-    },
-    preview: (m, say) => {
-      const preview = previewOf(where, m.client, m.remove === true);
-      if (preview) say({ preview });
     },
     change: (m, say) => {
       const made = changeOf(where, m.client, m.remove === true);

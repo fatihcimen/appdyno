@@ -53,25 +53,16 @@ static void checkHelp(MVHub *hub) {
   MVCheckRowClick(@"help: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVHelpPane.class], nil);
   MVCheck(@"help: it has no Inspector beside it", inspector.collapsed, nil);
   MVHelpPane *help = (MVHelpPane *)hub.placeShown;
+  // its parts come a pass each
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
   [help fillDevice:@{@"name": @"A Phone, Blue"} app:@"Some, App"];
-  for (int card = 0; card < 5; card++) {
-    [hub pokeClick:[NSString stringWithFormat:@"copyPrompt:%d", card]];
-    MVPump(0.1);
-    NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
-    MVCheck([NSString stringWithFormat:@"help: card %d copies its prompt, with the device in it", card], [copied containsString:@"A Phone, Blue"], copied);
-    if (card) MVCheck([NSString stringWithFormat:@"help: card %d names the app too", card], [copied containsString:@"Some, App"], copied);
-  }
   [help fillOpen:MVPaneNetwork];
   NSArray<NSString *> *alike = MVHeardAlike(help);
   MVCheck(@"help: a screen reader tells each of its buttons from the others", !alike.count, [alike componentsJoinedByString:@", "]);
   [help fillOpen:-1];
-  [help fillDevice:nil app:nil];
-  [hub pokeClick:@"copyPrompt:2"];
-  MVPump(0.1);
-  MVCheck(@"help: with no device a prompt still reads", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] containsString:MVWord(@"of my app")], nil);
-  [hub showClients:MVTestClients()];
   NSString *words = MVPlaceSays(hub);
-  MVCheck(@"help: a client's own note stands on the cards it touches", [words containsString:MVSaid(@{@"en": @"It has 120 seconds.", @"tr": @"120 saniyesi var."})], words);
   for (NSString *word in @[@"could not judge", @"noisy", @"mirrored", @"modelled"]) MVCheck([@"help: says what this means: " stringByAppendingString:word], [words containsString:MVWord(word)], nil);
   MVCheck(@"help: Run Doctor asks for it", [MVPlaceClicked(hub, @"runDoctor")[@"do"] isEqual:@"doctor"], nil);
   [hub showClients:@{@"doctor": @[@{@"name": @"adb",

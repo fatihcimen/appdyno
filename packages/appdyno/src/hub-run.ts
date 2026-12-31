@@ -279,8 +279,6 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   forget: (a) => needs(plain(a.device), ['pair', '--forget', ...device(a)]),
   'path-on': () => ['path'],
   'path-off': () => ['path', '--remove'],
-  'clients-preview': () => ['install', '--dry-run'],
-  clients: () => ['install', '--yes'],
   // Help, Report a Problem: the report an agent's record_session bug writes
   bug: () => ['record-session', 'bug', 'write'],
   update: () => ['update'],

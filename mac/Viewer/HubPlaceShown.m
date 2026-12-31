@@ -62,7 +62,7 @@ static const double kPlaceSeconds = 0.18;
   ((MVRoomView *)_room).backdrop.ground = MVGroundPage;
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   if (place.view == _help) [_help fillOpen:open];
-  [_clients fillDevice:_lastDevice];
+  [_clients fillDevice:_lastDevice app:MVFrontApp()];
   [_tools fillDevice:_lastDevice];
   [_goals fillDevice:_lastDevice];
 }

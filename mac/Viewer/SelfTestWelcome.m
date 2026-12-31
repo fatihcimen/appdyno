@@ -248,7 +248,7 @@ static void checkOverDevice(void) {
   MVCheck(@"welcome: and Skip gives the room back to it", !hub.welcomePage && hub.placeShown == nil && [hub.chosen isEqual:@"Ran"], hub.chosen);
   MVTapEmits(nil);
   MVCheck(@"welcome: AI Clients takes the hub to AI Clients", [clickStep(hub, @"welcomeClients") isKindOfClass:MVClientsPane.class], nil);
-  MVCheck(@"welcome: Open Help takes the hub to Help, where the prompts are", [clickStep(hub, @"welcomePrompts") isKindOfClass:MVHelpPane.class], nil);
+  MVCheck(@"welcome: Show Examples takes the hub to AI Clients, where the requests to copy are", [clickStep(hub, @"welcomePrompts") isKindOfClass:MVClientsPane.class], nil);
   // a first step not done, which Connect a Phone stands beside
   MVResetFirstRun();
   [hub show:@{@"devices": @[],

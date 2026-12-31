@@ -25,17 +25,14 @@ private let hidden = "•••••••••••••••••••�
     showToken = MVPlaceButton("Show", "showToken", NSNull(), #selector(tokenPressed))
     copyToken = MVPlaceButton("Copy", "copyToken", NSNull(), #selector(copyPressed))
     let renew = MVPlaceButton("New Token", "newToken", NSNull(), #selector(renewPressed))
-    let about = MVParagraph("For an AI client in a browser.", .body)
     let state = MVMarkedRow(mark, listening, MVPlaceRow(listening, [copyAddress, power]))
-    let section = MVPageSection("HTTP Server", [about, state, whileOn])
-    section.setCustomSpacing(0, after: about)
-    view = section
+    view = MVPlaceColumn([MVText("HTTP Server", .strong), state, whileOn], 4)
     super.init()
     for button in [power, copyAddress, showToken, copyToken, renew] { button.target = self }
     // an address, and what failed, as they are
     MVHoldContent(listening)
     let words = MVPlaceColumn([MVText("Token", .body), tokenText], 2)
-    fill(MVCard(MVPlaceRow(words, [showToken, copyToken, renew]), 8))
+    fill(MVPlaceRow(words, [showToken, copyToken, renew]))
     drawToken()
     draw(starting: false)
   }
@@ -86,7 +83,7 @@ private let hidden = "•••••••••••••••••••�
   @nonobjc private final func draw(starting: Bool) {
     let shown = address.flatMap { $0.isEmpty ? nil : $0 }
     if let shown {
-      mark.paint("circle.fill", color: MVGreen())
+      mark.paint("checkmark.circle.fill", color: MVGreen())
       listening.stringValue = MVFormat("Listening on %@", [shown])
     } else {
       mark.paint(failure == nil ? "circle" : "xmark.octagon.fill", color: failure == nil ? MVQuietColor() : MVRed())

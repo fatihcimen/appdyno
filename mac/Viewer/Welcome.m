@@ -32,7 +32,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
     _stage = [MVWelcomeStage new];
     _first = MVPlaceBegin(@"New Simulator…", @"welcomeFirst", self, @selector(chose:));
     _clients = MVPlaceBegin(@"Open AI Clients", @"welcomeClients", self, @selector(chose:));
-    _prompts = MVPlaceBegin(@"Open Help", @"welcomePrompts", self, @selector(chose:));
+    _prompts = MVPlaceBegin(@"Show Examples", @"welcomePrompts", self, @selector(chose:));
     _skip = [self quietWords:@"Skip" named:@"welcomeSkip" action:@selector(skip:)];
     _other = MVPlaceButton(@"New Emulator…", @"welcomeOther", self, @selector(chose:));
     _phone = MVPlaceButton(@"Connect a Phone", @"welcomePhone", self, @selector(chose:));
@@ -129,7 +129,7 @@ static const double kSide = 24, kBetween = 12, kStepsFrom = 24, kUnderStage = 0,
     if ([_otherKind isEqual:_hub.otherDeviceKind]) [_hub welcomeChose:_otherKind];
     return;
   }
-  NSString *step = @{@"welcomeFirst": @"first", @"welcomePhone": @"Connect a Phone", @"welcomeClients": @"AI Clients", @"welcomePrompts": @"Help"}[sender.identifier];
+  NSString *step = @{@"welcomeFirst": @"first", @"welcomePhone": @"Connect a Phone", @"welcomeClients": @"AI Clients", @"welcomePrompts": @"AI Clients"}[sender.identifier];
   if (step) [_hub welcomeChose:step];
 }
 

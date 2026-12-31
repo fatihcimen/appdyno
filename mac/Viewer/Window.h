@@ -144,6 +144,8 @@ NSString *MVNeedSymbol(NSString *_Nullable need);
 
 /// A control's button, however deep in glass it sits.
 NSButton *_Nullable MVFindControl(NSView *view, NSString *name);
+/// An item of a menu that stands on a view, a row's ⋯ or a choice, by its name.
+NSMenuItem *_Nullable MVFindMenuItem(NSView *view, NSString *name);
 /// A view by its name, however deep.
 NSView *_Nullable MVViewNamed(NSView *view, NSString *name);
 

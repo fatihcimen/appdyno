@@ -1,12 +1,4 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
@@ -235,18 +227,19 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
   it('runs what a person chooses as the very command, and says how it ended', async () => {
     await clickRow('AI Clients');
     // clients in this home alone, two of them, as one is added at its own row: a real one is never near this
-    const files = CLIENTS.filter((c) => c.format === 'json' && !c.ownFile)
+    const files = CLIENTS.filter((c) => c.format !== 'toml' && !c.ownFile)
       .slice(0, 2)
       .map((c) => join(home, c.files[0] ?? ''));
     expect(files).toHaveLength(2);
     for (const file of files) mkdirSync(dirname(file), { recursive: true });
-    await click('run:clients-preview');
-    expect((await ended('clients-preview')).code).toBe(0);
-    expect(files.filter((file) => existsSync(file))).toEqual([]);
-    await picture('clients-all-preview');
-    // one button: what showed the lines now adds them
-    await click('run:clients-preview');
-    expect((await ended('clients')).code).toBe(0);
+    await until('both to wait to be added', () => {
+      const rows = sent.findLast((m) => m.rows)?.rows as { state: string }[] | undefined;
+      return rows?.filter((r) => r.state === 'open').length === 2;
+    });
+    await picture('clients-all');
+    sent.length = 0;
+    await click('addAll');
+    await until('both added', () => sent.filter((m) => m.done).length === 2);
     for (const file of files) expect(readFileSync(file, 'utf8')).toContain('appdyno');
     await clickRow('Tools');
     await picture('tools');

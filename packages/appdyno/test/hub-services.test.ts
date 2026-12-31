@@ -52,11 +52,10 @@ type Said = {
   browser: string[];
   server: { address?: string };
   notes: unknown[];
-  done: { did: string; backup: string; allows?: { en: string; tr: string } };
+  done: { did: string; backup: string; lines: string[]; allows?: { en: string; tr: string } };
   tested: { ok: boolean; said: string; line: string; next: string };
   token: string;
   doctor: unknown;
-  preview: { lines: string[] };
 };
 
 const act = async (p: ReturnType<typeof hubServices>, what: string, more = {}) => {
@@ -140,17 +139,13 @@ describe('the list', () => {
 });
 
 describe('a change', () => {
-  it('shows the exact lines first, and writes nothing for showing them', async () => {
-    const p = place();
-    await act(p, 'preview');
-    const preview = must(
-      told.find((m) => m.preview),
-      'a preview',
-    ).preview as Said['preview'];
-    expect(preview).toMatchObject({ client: client.name, did: 'added', file, remove: false });
-    expect(preview.lines.join('\n')).toContain('+');
-    expect(preview.lines.join('\n')).toContain('npx');
-    expect(existsSync(file)).toBe(false);
+  it('is made at once, and says the exact lines it wrote', async () => {
+    const { done } = await act(place(), 'change');
+    expect(done).toMatchObject({ client: client.name, did: 'added', file, backup: null });
+    expect(done.lines.join('\n')).toMatch(/^\+ .*"appdyno"/m);
+    expect(done.lines.join('\n')).toContain('npx');
+    const { done: taken } = await act(place(), 'change', { remove: true });
+    expect(taken.lines.join('\n')).toMatch(/^- .*npx/m);
   });
 
   it('is taken back by Undo with all else as it was, and with a client having written since', async () => {
@@ -271,15 +266,13 @@ describe('a change, and the tools the client asks about', () => {
   const entry = of('entry');
   const tools = of('tools');
 
-  it('shows the lines of both files first, and writes nothing for showing them', async () => {
-    const { own, rules } = homeOf(list);
-    const { preview } = await act(place(), 'preview', { client: list.name });
-    const shown = preview.lines.join('\n');
+  it('says the lines it wrote in both files, the second under its name', async () => {
+    const { rules } = homeOf(list);
+    const { done } = await act(place(), 'change', { client: list.name });
+    const shown = done.lines.join('\n');
     expect(shown).toContain('npx');
     expect(shown).toContain(`${rules}:\n+ `);
     expect(shown).toContain('"mcp__appdyno"');
-    expect(readFileSync(own, 'utf8')).toBe('{}\n');
-    expect(existsSync(rules)).toBe(false);
   });
 
   it('writes the rule with the entry and says so, and Undo takes both back', async () => {

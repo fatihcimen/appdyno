@@ -159,6 +159,18 @@ NSButton *_Nullable MVFindControl(NSView *view, NSString *name) {
   return nil;
 }
 
+NSMenuItem *_Nullable MVFindMenuItem(NSView *view, NSString *name) {
+  if (view.hidden) return nil;
+  if ([view isKindOfClass:NSPopUpButton.class])
+    for (NSMenuItem *item in ((NSPopUpButton *)view).itemArray)
+      if ([item.identifier isEqual:name]) return item;
+  for (NSView *child in view.subviews) {
+    NSMenuItem *found = MVFindMenuItem(child, name);
+    if (found) return found;
+  }
+  return nil;
+}
+
 static void addParts(NSView *view, NSView *top, double height, NSMutableArray *parts) {
   if (view.isHiddenOrHasHiddenAncestor || view.alphaValue < 0.05) return;
   // a secure field's text is a secret, and no part of what the window shows; a button that draws its words has no title

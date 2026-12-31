@@ -1,6 +1,5 @@
-// Help: what appdyno is, what to ask an AI client for, what every word in the hub means, its keys, and what to do when
-// something fails. It needs no network. A prompt is filled with the device and the app last in front; a client's own
-// notes on it are the parent's, as a client's name is written nowhere here.
+// Help: what appdyno is, what every word in the hub means, its keys, and what to do when something fails. It needs no
+// network. What to ask an AI client for is on AI Clients, beside the client it is pasted into.
 #import "HubHelpParts.h"
 #import "HubPage.h"
 #import "Place.h"
@@ -8,21 +7,6 @@
 #import "Words.h"
 
 static const double kShowSeconds = 0.2;
-
-static NSString *promptOf(NSUInteger card, MVFilled f) {
-  switch (card) {
-    case 0:
-      return MVFormat(@"%@, what is on the screen? Check it for accessibility problems and list the three worst.", @[f.device]);
-    case 1:
-      return MVFormat(@"%@, try sign-in %@. Stop at the first failure and show me a screenshot.", @[f.device, f.in]);
-    case 2:
-      return MVFormat(@"%@, measure a cold launch %@ and tell me how long it takes.", @[f.device, f.of]);
-    case 3:
-      return MVFormat(@"%@, compare %@ with its baseline. If anything got worse, tell me why.", @[f.device, f.object]);
-    default:
-      return MVFormat(@"%@, install the two builds %@ that I give you, measure each and tell me which is faster.", @[f.device, f.of]);
-  }
-}
 
 NSButton *MVSaidOf(NSButton *button, NSString *what) {
   button.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", button.title, what];
@@ -36,72 +20,29 @@ static NSView *pairs(NSArray<NSArray<NSString *> *> *all) {
   return MVPageRows(rows, 0);
 }
 
-static MVFilled filled(NSDictionary *_Nullable device, NSString *_Nullable app) {
-  NSString *name = device ? MVDeviceRow(device).title : nil;
-  MVFilled f;
-  f.device = name.length ? MVFormat(@"On %@", @[name]) : MVWord(@"On my device");
-  f.of = app.length ? MVFormat(@"of %@", @[app]) : MVWord(@"of my app");
-  f.in = app.length ? MVFormat(@"in %@", @[app]) : MVWord(@"in my app");
-  f.object = app.length ? MVFormat(@"the app %@", @[app]) : MVWord(@"my app");
-  return f;
-}
-
-static NSArray<NSDictionary *> *cards(void) {
-  return @[
-    @{@"goal": MVWord(@"Check a screen"),
-      @"symbol": @"eye",
-      @"does": MVWord(@"Reads only: it looks at the screen and changes nothing."),
-      @"kinds": @[@"picture"]},
-    @{@"goal": MVWord(@"Test a flow"),
-      @"symbol": @"hand.tap",
-      @"does": MVWord(@"Changes the device: it taps and types as you would."),
-      @"kinds": @[@"acts", @"picture"],
-      @"follow": @"make_regression_test"},
-    @{@"goal": MVWord(@"Measure launch"),
-      @"symbol": @"timer",
-      @"does": MVWord(@"Restarts the app: a cold launch starts from closed."),
-      @"kinds": @[@"long"]},
-    @{@"goal": MVWord(@"Find why it got slower"),
-      @"symbol": @"chart.line.downtrend.xyaxis",
-      @"does": MVWord(@"Restarts the app: it measures again, then looks at where the time went."),
-      @"kinds": @[@"long"],
-      @"follow": @"check_slowdown"},
-    @{@"goal": MVWord(@"Compare two builds"),
-      @"symbol": @"square.split.2x1",
-      @"does": MVWord(@"Changes the device: it installs each build, and restarts the app to measure it."),
-      @"kinds": @[@"long", @"acts"],
-      @"follow": @"check_slowdown"},
-  ];
-}
-
 @implementation MVHelpPane {
-  NSMutableArray<NSTextField *> *_prompts;
-  NSMutableArray<NSStackView *> *_cardNotes;
-  NSArray<NSDictionary *> *_notes;
   NSStackView *_checks, *_open;
   NSTextField *_openAsked;
   NSInteger _openPane;
-  MVFilled _filled;
+  MVFilled *_filled;
   NSButton *_doctor;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _prompts = [NSMutableArray array];
-    _cardNotes = [NSMutableArray array];
     _checks = MVPlaceColumn(@[], 6);
     _open = MVPlaceColumn(@[], 8);
     _open.identifier = @"helpOpen";
     _open.hidden = YES;
     _openPane = -1;
-    NSView *head = MVPageHead(@"Help", @"What to ask for, what each word means, and what to do when something fails.");
+    NSView *head = MVPageHead(@"Help", @"What each word means, and what to do when something fails.");
     NSView *about = [self about];
-    NSStackView *column = MVPlaceColumn(@[head, about, _open, [self prompts], [self meanings], [self keys], [self failing]], MVPageApart);
+    NSStackView *column = MVPlaceColumn(@[head, about, _open, [self meanings], [self keys], [self failing]], MVPageApart);
     // what the page is for and what the app is are one thing to read
     [column setCustomSpacing:8 afterView:head];
-    // its head, what it is and the first prompts stand in the pass that shows it, and the rest a part a pass after:
-    // the whole page in that pass held it past a hitch
-    MVPlaceLater(column, 4);
+    // its head and what it is stand in the pass that shows it, and the rest a part a pass after: the whole page in that
+    // pass held it past a hitch
+    MVPlaceLater(column, 3);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -109,10 +50,6 @@ static NSArray<NSDictionary *> *cards(void) {
     [self fillDevice:nil app:nil];
   }
   return self;
-}
-
-- (void)viewDidMoveToWindow {
-  if (self.window) MVAskClients(@"list", @{});
 }
 
 - (void)fillOpen:(NSInteger)pane {
@@ -151,65 +88,9 @@ static NSArray<NSDictionary *> *cards(void) {
   return about;
 }
 
-- (NSView *)prompts {
-  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObjects:MVText(@"What You Can Ask an AI to Do", MVStyleTitle), MVParagraph(@"Copy one into your AI client. Any prompt works in any client, and each says what it does to the device.", MVStyleBody), nil];
-  [cards() enumerateObjectsUsingBlock:^(NSDictionary *card, NSUInteger at, __unused BOOL *stop) {
-    if (at) [views addObject:MVIndented(MVSeparator(), MVPageWords)];
-    [views addObject:[self rowFor:card at:at]];
-  }];
-  NSStackView *column = MVPlaceColumn(views, 0);
-  [column setCustomSpacing:8 afterView:views[0]];
-  MVPlaceLater(column, 4);
-  return column;
-}
-
-- (NSView *)rowFor:(NSDictionary *)card at:(NSUInteger)at {
-  NSTextField *goal = MVText(card[@"goal"], MVStyleStrong);
-  NSStackView *head = [NSStackView stackViewWithViews:@[goal]];
-  NSButton *copy = MVPlaceButton(@"Copy", [NSString stringWithFormat:@"copyPrompt:%lu", (unsigned long)at], self, @selector(copyPrompt:));
-  [head addView:[NSView new] inGravity:NSStackViewGravityTrailing];
-  // a prompt that is a goal of Goals leads there too, for a person to follow it step by step
-  if (card[@"follow"]) [head addView:MVSaidOf(MVPlaceButton(@"Follow the Goal", [NSString stringWithFormat:@"followGoal:%lu", (unsigned long)at], self, @selector(followGoal:)), card[@"goal"]) inGravity:NSStackViewGravityTrailing];
-  [head addView:MVSaidOf(copy, card[@"goal"]) inGravity:NSStackViewGravityTrailing];
-  NSTextField *prompt = MVParagraph(@"", MVStyleBody);
-  // a prompt is said whole where it is made, with the device's and the app's names as they are
-  MVHoldContent(prompt);
-  prompt.selectable = YES;
-  [_prompts addObject:prompt];
-  NSStackView *notes = MVPlaceColumn(@[], 2);
-  [_cardNotes addObject:notes];
-  NSTextField *does = MVParagraph(card[@"does"], MVStyleSub);
-  return MVMarkedRow(MVPageMark(card[@"symbol"]), goal, MVPlaceColumn(@[head, prompt, does, notes], 4));
-}
-
-- (void)followGoal:(NSButton *)sender {
-  NSString *path = cards()[(NSUInteger)[sender.identifier substringFromIndex:@"followGoal:".length].integerValue][@"follow"];
-  if (self.onGoal) self.onGoal(path);
-}
-
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app {
-  MVFilled words = _filled = filled(device, app);
-  if (_openAsked) _openAsked.stringValue = MVHelpAsked(_openPane, words) ?: @"";
-  [_prompts enumerateObjectsUsingBlock:^(NSTextField *field, NSUInteger at, __unused BOOL *stop) {
-    field.stringValue = promptOf(at, words);
-  }];
-}
-
-- (void)copyPrompt:(NSButton *)sender {
-  NSUInteger at = [sender.identifier substringFromIndex:@"copyPrompt:".length].integerValue;
-  MVCopyText(_prompts[at].stringValue, MVPlaceBoard());
-  MVSayCopied(sender);
-}
-
-- (void)showNotes:(NSArray<NSDictionary *> *)notes {
-  if ([notes isEqual:_notes]) return;
-  _notes = notes;
-  NSArray<NSDictionary *> *all = cards();
-  [_cardNotes enumerateObjectsUsingBlock:^(NSStackView *stack, NSUInteger at, __unused BOOL *stop) {
-    for (NSView *view in stack.arrangedSubviews) [view removeFromSuperview];
-    for (NSDictionary *note in notes)
-      if ([all[at][@"kinds"] containsObject:note[@"kind"]]) [stack addArrangedSubview:MVNoteText(MVFormat(@"In %@: %@", @[MVSaid(@{@"en": note[@"client"], @"tr": note[@"clientTr"] ?: note[@"client"]}), MVSaid(note)]))];
-  }];
+  _filled = [[MVFilled alloc] initWithDevice:device app:app];
+  if (_openAsked) _openAsked.stringValue = MVHelpAsked(_openPane, _filled) ?: @"";
 }
 
 - (NSView *)meanings {

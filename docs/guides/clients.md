@@ -290,7 +290,7 @@ Before you open a tunnel:
 
 ### The HTTP server
 
-The hub does all of this from AI Clients, under HTTP Server. Start Server runs the same command from port 8765, or the next free one, and says the address. The server ends with the hub.
+The hub does all of this from AI Clients, under Connect from a Browser. Start Server runs the same command from port 8765, or the next free one, and says the address. The server ends with the hub.
 
 The token stays hidden until you ask. It is kept in the state folder with mode 0600, so a saved connector goes on working. If it got out, New Token replaces it.
 

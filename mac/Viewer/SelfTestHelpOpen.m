@@ -18,9 +18,8 @@ static NSString *clientsSaid(MVHub *hub) {
   return [read componentsJoinedByString:@"\n"];
 }
 
-/// A client just added was told to restart and no more: what to do then stands under it, with the way to the prompts, till
-/// it has called. One that called had the words to restart it still, as if it had not. What was done stands all along,
-/// with Undo and its backup; and a call made before it was added says nothing of a restart.
+/// A client just added was told to restart and no more: what to do then stands under it till it has called. One that called
+/// had the words to restart it still, as if it had not. A call made before it was added says nothing of a restart.
 static void checkOfAdded(MVHub *hub) {
   NSString *before = @"2026-12-01T09:00:00.000Z", *since = @"2026-12-02T09:00:00.000Z";
   __block NSString *last = nil;
@@ -37,45 +36,36 @@ static void checkOfAdded(MVHub *hub) {
     [all addEntriesFromDictionary:more];
     return all;
   };
+  NSString *next = @"Then paste one of the requests on this page into it.", *restart = MVWord(@"Added. Restart it to see the change.");
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  [hub goTo:@"AI Clients"];
+  MVPump(0.3);
   for (NSNumber *turkish in @[@NO, @YES]) {
-    // the sidebar's rows keep the language the hub was made in
-    MVTestTurkish(NO);
-    [hub goTo:@"AI Clients"];
     MVTestTurkish(turkish.boolValue);
-    MVPump(0.3);
     [hub showClients:told(@"open", @{})];
-    if (MVFindControl(hub.placeShown, @"prompts:Newcomer")) [wrong addObject:@"offered before it was added"];
+    if ([clientsSaid(hub) containsString:MVWord(next)]) [wrong addObject:@"said before it was added"];
     // whether it asks before a tool now is the parent's to say, in either language
     NSDictionary *allows = @{@"en": @"It runs the tools unasked.", @"tr": @"Araçları sormadan çalıştırır."};
     [hub showClients:told(@"added", @{@"done": @{@"client": @"Newcomer", @"did": @"added", @"allows": allows}})];
     NSString *words = clientsSaid(hub);
-    if (![words containsString:MVWord(@"Added. Restart it to see the change.")] || ![words containsString:MVWord(@"Then ask it for something: Help has prompts to copy.")] || ![words containsString:MVSaid(allows)]) [wrong addObject:words];
-    [hub pokeClick:@"prompts:Newcomer"];
-    MVPump(0.3);
-    if (![hub.placeShown isKindOfClass:MVHelpPane.class] || !MVFindControl(hub.placeShown, @"copyPrompt:0")) [wrong addObject:[NSString stringWithFormat:@"led to %@", hub.placeShown.class]];
+    if (![words containsString:MVWord(@"Added. Restart it to see the change.")] || ![words containsString:MVWord(next)] || ![words containsString:MVSaid(allows)]) [wrong addObject:words];
   }
   MVTestTurkish(NO);
-  MVCheckRowClick(@"help: a client just added says what comes after its restart, and leads to the prompts here, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
-  [hub goTo:@"AI Clients"];
-  MVPump(0.3);
+  MVCheck(@"clients: one just added says what comes after its restart, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
   // one updated while it was in use has not restarted yet, whatever it called before
   [hub showClients:told(@"added", @{@"done": @{@"client": @"Regular", @"did": @"replaced"}})];
-  NSString *restart = MVWord(@"Added. Restart it to see the change.");
-  BOOL (^stands)(void) = ^{
-    return (BOOL)(MVFindControl(hub.placeShown, @"undo:Newcomer") && [clientsSaid(hub) containsString:@"/x/new.backup"]);
-  };
   BOOL (^leads)(void) = ^{
-    return (BOOL)([clientsSaid(hub) containsString:restart] && MVFindControl(hub.placeShown, @"prompts:Newcomer"));
+    NSString *words = clientsSaid(hub);
+    return (BOOL)([words containsString:restart] && [words containsString:MVWord(next)] && MVFindControl(hub.placeShown, @"undo:Newcomer"));
   };
-  NSDictionary *done = @{@"done": @{@"client": @"Newcomer", @"did": @"added", @"backup": @"/x/new.backup"}};
+  NSDictionary *done = @{@"done": @{@"client": @"Newcomer", @"did": @"added"}};
   [hub showClients:told(@"added", done)];
-  BOOL waited = leads() && stands();
+  BOOL waited = leads();
   last = since;
   [hub showClients:told(@"connected", @{})];
   NSString *words = clientsSaid(hub);
-  MVCheck(@"clients: one that has called since it was added is told no more to restart, and one updated is", waited && ![words containsString:restart] && !MVFindControl(hub.placeShown, @"prompts:Newcomer") && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
-  MVCheck(@"clients: and what was added stands, with Undo and its backup", stands() && [words containsString:MVWord(@"Added.")], words);
+  MVCheck(@"clients: one that has called since it was added is told no more to restart, and one updated is", waited && ![words containsString:restart] && ![words containsString:MVWord(next)] && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
+  MVCheck(@"clients: and its Undo stands under its ⋯ from then on", !MVFindControl(hub.placeShown, @"undo:Newcomer") && MVFindMenuItem(hub.placeShown, @"undo:Newcomer").enabled, nil);
   // its entry was taken out by hand, and added here again: the call on record is of the time before
   last = before;
   [hub showClients:told(@"connected", done)];
@@ -83,7 +73,15 @@ static void checkOfAdded(MVHub *hub) {
   BOOL old = leads();
   last = since;
   [hub showClients:told(@"connected", @{})];
-  MVCheck(@"clients: a call from before it was added is no restart, and the first one after it is", old && !leads() && stands(), clientsSaid(hub));
+  MVCheck(@"clients: a call from before it was added is no restart, and the first one after it is", old && !leads(), clientsSaid(hub));
+  // a person comes back to the page: what still asks a restart of them stands, and what is over does not
+  [hub showClients:told(@"connected", @{@"tested": @{@"client": @"Newcomer", @"ok": @YES, @"said": @"It started, and lists 28 tools."}})];
+  BOOL tested = [clientsSaid(hub) containsString:MVWord(@"It started, and lists 28 tools.")];
+  [hub goTo:@"Help"];
+  [hub goTo:@"AI Clients"];
+  MVPump(0.3);
+  words = clientsSaid(hub);
+  MVCheck(@"clients: come back to, the page has a restart still to do, and no test that is over", tested && ![words containsString:MVWord(@"It started, and lists 28 tools.")] && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
 }
 
 /// Help began with what appdyno is, whatever a person had open as they asked for it: the pane they left leads it, with
@@ -105,12 +103,12 @@ void MVCheckHelpOfOpen(MVHub *hub) {
     [hub openHelp:nil];
     MVPump(0.3);
     MVHelpPane *help = (MVHelpPane *)hub.placeShown;
-    NSView *open = MVViewNamed(help, @"helpOpen"), *prompts = MVFindControl(help, @"copyPrompt:0");
+    NSView *open = MVViewNamed(help, @"helpOpen"), *doctor = MVFindControl(help, @"runDoctor");
     NSMutableArray<NSString *> *read = [NSMutableArray array];
     if (open) wordsUnder(open, read);
     NSString *words = [read componentsJoinedByString:@"\n"];
     NSString *asked = MVFormat(@"%@, list the requests that failed %@ and what each was answered.", @[MVFormat(@"On %@", @[@"Another Simulator"]), MVWord(@"in my app")]);
-    BOOL first = open && prompts && NSMinY([open convertRect:open.bounds toView:nil]) > NSMaxY([prompts convertRect:prompts.bounds toView:nil]);
+    BOOL first = open && doctor && NSMinY([open convertRect:open.bounds toView:nil]) > NSMaxY([doctor convertRect:doctor.bounds toView:nil]);
     MVCheck([NSString stringWithFormat:@"help: the pane left open leads it, with what it is for and a thing to ask, in %@", turkish.boolValue ? @"Turkish" : @"English"], first && !open.hidden && [words containsString:MVWord(@"Network")] && [words containsString:MVWord(@"The app's requests as it makes them. Where this device cannot show them, it says what it needs.")] && [words containsString:asked], words);
     [hub pokeClick:@"copyPrompt:open"];
     MVPump(0.1);

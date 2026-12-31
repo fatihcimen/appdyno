@@ -189,32 +189,24 @@ void MVSayCopied(NSButton *button);
 /// The hub's two languages, as the parent sends a client's own words.
 NSString *MVSaid(NSDictionary *said);
 
-/// AI Clients: every client in the list, how it truly stands, and what a person can do about it.
+/// AI Clients: what to ask of one, every client in the list, how it truly stands, and what a person can do about it.
 @interface MVClientsPane : NSView
 /// All the parent says of clients, whole or a part at a time.
 - (void)show:(NSDictionary *)message;
-/// What it says of the run that adds every client at once.
-- (void)heard:(NSDictionary *)run;
-/// The device last chosen, which a client's Test names first as one whose screen can be read.
-- (void)fillDevice:(nullable NSDictionary *)device;
-/// The clients the parent says have a note on a kind of prompt, for Help.
-@property(nonatomic, readonly) NSArray<NSDictionary *> *notes;
-@property(nonatomic, copy, nullable) void (^onNotes)(NSArray<NSDictionary *> *notes);
+/// The device last chosen, which a client's Test names first as one whose screen can be read, and its app: what the
+/// requests to copy are of.
+- (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app;
+/// What `doctor` found, for Help.
 @property(nonatomic, copy, nullable) void (^onDoctor)(NSArray<NSDictionary *> *checks);
-/// The prompts were asked for, by a client just added: they are in Help.
-@property(nonatomic, copy, nullable) void (^onPrompts)(void);
 @end
 
-/// Help: what appdyno is, what to ask of an AI client, what every word means, and what to do when something fails.
+/// Help: what appdyno is, what every word means, and what to do when something fails.
 @interface MVHelpPane : NSView
-/// The prompts' device and app; nil for each that is not known.
+/// The device and the app a request names; nil for each that is not known.
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app;
 /// The Inspector's pane that stood open as Help was asked for, which leads the page; -1 for none.
 - (void)fillOpen:(NSInteger)pane;
-- (void)showNotes:(NSArray<NSDictionary *> *)notes;
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
-/// A prompt's own goal was asked for, by the goal's name.
-@property(nonatomic, copy, nullable) void (^onGoal)(NSString *path);
 @end
 
 /// A step's picture: a plain phone and what to do on it, drawn here.

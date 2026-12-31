@@ -15,7 +15,8 @@ import { runHub } from '../packages/hub/src/index.js';
 import { untilWithin } from './until.js';
 
 /**
- * AI Clients and Help in the hub's real window, kept off every screen, every control pressed by a real click. Its home is a
+ * AI Clients and Help in the hub's real window, kept off every screen, every control pressed by a real click, but what a
+ * row keeps under its ⋯, which is chosen of its menu. Its home is a
  * folder of its own, so no client's real file is near it, and it may drive no device. APPDYNO_HUB_PLACES=1 runs it,
  * APPDYNO_HUB_LOOK and APPDYNO_HUB_LANGUAGE pick how, APPDYNO_HUB_KEY=1 draws it as the window in use, and APPDYNO_SHOTS
  * names a folder for pictures.
@@ -88,6 +89,15 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     const m = sent.find((x) => x[key] !== undefined);
     assert(m, key);
     return m[key] as Record<string, unknown>;
+  };
+  /** What a client's test came to: it says each step as it is found, and another's may still be on its way. */
+  const testOf = async (name: string, ms = 30_000) => {
+    const ended = () =>
+      sent
+        .map((m) => m.tested as Record<string, unknown> | undefined)
+        .find((t) => t?.client === name && t.going !== true);
+    await until(`the test of ${name}`, () => ended() !== undefined, ms);
+    return ended();
   };
   const picture = async (name: string) => {
     if (!shots) return;
@@ -200,37 +210,42 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     await picture('clients');
   });
 
-  it('shows the exact change first, makes it on a click, and takes it back', async () => {
+  it('adds a client at one click, shows what it wrote, and takes it back', async () => {
     const file = fileIn(home, open);
-    await click(`add:${open.name}`);
-    expect(await answer('preview')).toMatchObject({ client: open.name, did: 'added', file });
-    await picture('clients-preview');
-    await click(`cancel:${open.name}`);
-    await quiet(200);
     sent.length = 0;
     await click(`add:${open.name}`);
-    await answer('preview');
-    await quiet(200);
-    await click(`apply:${open.name}`);
-    expect(await answer('done')).toMatchObject({ client: open.name, did: 'added' });
+    const added = await answer('done');
+    expect(added).toMatchObject({ client: open.name, did: 'added', file });
     expect(readFileSync(file, 'utf8')).toContain('appdyno');
+    // what a person can open under it is what the file now holds
+    const lines = (added.lines as string[]).filter((line) => line.startsWith('+'));
+    expect(lines.length).toBeGreaterThan(0);
+    // a long one is cut, with what it holds of a person's PATH
+    for (const line of lines)
+      expect(readFileSync(file, 'utf8')).toContain(
+        line
+          .slice(1)
+          .replace(/\.\.\.$/, '')
+          .trim(),
+      );
+    await quiet(200);
     await picture('clients-added');
+    await click(`lines:${open.name}`);
+    await picture('clients-lines');
     sent.length = 0;
     await click(`undo:${open.name}`);
     await answer('done');
     expect(readFileSync(file, 'utf8')).not.toContain('appdyno');
   });
 
-  it('takes an entry out on a click, and Undo puts it back as it was', async () => {
+  it('takes an entry out, and Undo puts it back as it was', async () => {
     const file = fileIn(home, working);
     const before = readFileSync(file, 'utf8');
     sent.length = 0;
     await click(`remove:${working.name}`);
-    expect(await answer('preview')).toMatchObject({ remove: true, did: 'removed' });
-    await quiet(200);
-    await click(`apply:${working.name}`);
     expect(await answer('done')).toMatchObject({ did: 'removed' });
     expect(readFileSync(file, 'utf8')).not.toContain(main);
+    await quiet(200);
     sent.length = 0;
     await click(`undo:${working.name}`);
     await answer('done');
@@ -241,13 +256,13 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
   it('tests what an entry runs, and says what to do when it fails', async () => {
     sent.length = 0;
     await click(`test:${working.name}`);
-    expect(await answer('tested', 60_000)).toMatchObject({ client: working.name, ok: true });
+    expect(await testOf(working.name, 60_000)).toMatchObject({ ok: true });
     await picture('clients-tested');
     sent.length = 0;
     await click(`test:${added.name}`);
-    const failed = await answer('tested', 90_000);
-    expect(failed).toMatchObject({ client: added.name, ok: false });
-    expect(failed.next).toBeTruthy();
+    const failed = await testOf(added.name, 90_000);
+    expect(failed).toMatchObject({ ok: false });
+    expect(failed?.next).toBeTruthy();
     await picture('clients-failed');
   });
 
@@ -255,9 +270,11 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     const [first] = BROWSER_CLIENTS;
     assert(first);
     const browser = first.name;
+    await click('foldBrowser');
+    await quiet(200);
     sent.length = 0;
     await click(`test:${browser}`);
-    expect(await answer('tested')).toMatchObject({ ok: false, said: 'The server is not running.' });
+    expect(await testOf(browser)).toMatchObject({ ok: false, said: 'The server is not running.' });
     sent.length = 0;
     await click('serverPower');
     await until('the address', () => sent.some(addressIn));
@@ -272,7 +289,7 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     expect(await board()).toBe(address);
     sent.length = 0;
     await click(`test:${browser}`);
-    expect(await answer('tested', 60_000)).toMatchObject({ ok: true });
+    expect(await testOf(browser, 60_000)).toMatchObject({ ok: true });
     sent.length = 0;
     await click('showToken');
     const token = (await answer('token')) as unknown as string;
@@ -308,16 +325,27 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     await expect(fetch(address, { method: 'POST' })).rejects.toThrow();
   });
 
-  it('holds what Help says, fills its prompts, and copies each', async () => {
-    await clickRow('Help');
-    await until('the notes', () => sent.some((m) => m.notes));
-    await picture('help');
-    for (let card = 0; card < 5; card++) {
-      await click(`copyPrompt:${card}`);
+  it('has requests to copy, each filled, and more of them a click away', async () => {
+    const copied: string[] = [];
+    const copy = async (at: number) => {
+      await click(`copyPrompt:${at}`);
       await quiet(150);
-      expect((await board()).length).toBeGreaterThan(30);
-    }
-    await picture('help-prompts');
+      copied.push(await board());
+    };
+    for (const at of [0, 1, 2]) await copy(at);
+    await click('foldMore');
+    await quiet(200);
+    for (const at of [3, 4, 5, 6, 7]) await copy(at);
+    expect(new Set(copied).size).toBe(8);
+    for (const one of copied) expect(one).toMatch(/^[^%“”]{31,}$/);
+    await picture('clients-requests');
+    await click('foldMore');
+  });
+
+  it('holds what Help says, and runs Doctor', async () => {
+    await clickRow('Help');
+    await quiet(200);
+    await picture('help');
     await click('runDoctor');
     await until('doctor', () => sent.some((m) => m.doctor));
     await picture('help-doctor');

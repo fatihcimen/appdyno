@@ -87,7 +87,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Try a prompt", "Bir istem deneyin"},
     {"Open", "Aç"},
     {"Open AI Clients", "Yapay Zekâ İstemcilerini Aç"},
-    {"Open Help", "Yardım'ı Aç"},
+    {"Show Examples", "Örnekleri Göster"},
     // Tools
     {"Tools", "Araçlar"},
     {"What you can run from here is what appdyno can do at a terminal, and each row says the command.", "Buradan çalıştırdıklarınız appdyno'nun terminalde yaptıklarıdır; her satır komutunu söyler."},
@@ -150,9 +150,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Say what this Mac and its devices lack.", "Bu Mac ve cihazlarında neyin eksik olduğunu söyler."},
     {"Get Trace Tools", "İz Araçlarını Al"},
     {"Fetch Android's trace processor now, before a trace needs it.", "Android'in trace processor'ını, bir trace ona ihtiyaç duymadan önce şimdi indirir."},
-    {"Add to All AI Clients", "Tüm Yapay Zekâ İstemcilerine Ekle"},
-    {"Show the lines first, then add this server to each client.", "Önce satırları gösterir, sonra bu sunucuyu her istemciye ekler."},
-    {"Add to All", "Hepsine Ekle"},
+    {"Add to All", "Tümüne Ekle"},
     {"Add to PATH", "PATH'e Ekle"},
     {"Take off PATH", "PATH'ten Çıkar"},
     {"Take this appdyno off the PATH again.", "Bu appdyno'yu PATH'ten yeniden çıkarır."},
@@ -171,14 +169,12 @@ const MVWordRow MVWordTableConnect[] = {
     {"Flight recorder ended.", "Uçuş kaydedici bitti."},
     {"Dashboard written.", "Gösterge paneli yazıldı."},
     {"Trace tools are here.", "İz araçları hazır."},
-    {"These lines go into your clients.", "Bu satırlar istemcilerinize eklenir."},
-    {"Added to your clients.", "İstemcilerinize eklendi."},
     {"On the PATH.", "PATH'te."},
     {"Off the PATH.", "PATH'ten çıkarıldı."},
     {"Updated.", "Güncellendi."},
     // the longer stands first: the table is searched in order
     {"%@ min %@ s", "%1$@ dk %2$@ sn"},
-    {"What to ask for, what each word means, and what to do when something fails.", "Ne isteyebileceğiniz, her sözcüğün anlamı ve bir şey ters gidince ne yapacağınız."},
+    {"What each word means, and what to do when something fails.", "Her sözcüğün anlamı ve bir şey ters gidince ne yapacağınız."},
     {"No apps of your own on this device yet.", "Bu cihazda henüz size ait bir uygulama yok."},
     {"Needs an app", "Uygulama gerekli"},
     {"Needs a device", "Cihaz gerekli"},
@@ -192,7 +188,6 @@ const MVWordRow MVWordTableConnect[] = {
     {"Compare", "Karşılaştır"},
     {"Find Out", "Bul"},
     {"Get", "Al"},
-    {"Show Lines", "Satırları Göster"},
     {"Check", "Denetle"},
 };
 

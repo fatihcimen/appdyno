@@ -344,16 +344,16 @@ static void checkWays(MVHub *hub) {
   MVCheck(@"started: Open AI Clients goes to AI Clients", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
   [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
-  [hub pokeClick:@"startHelp"];
+  [hub pokeClick:@"startPrompts"];
   MVPump(0.3);
-  MVCheck(@"started: and Open Help to Help", [hub.placeShown isKindOfClass:MVHelpPane.class], nil);
+  MVCheck(@"started: and Show Examples too, where the requests to copy are", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
   [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   // a client that called, and a prompt tried, as the hub's list says them: their buttons go
   [hub show:@{@"devices": @[],
               @"started": @{@"client": @YES, @"tried": @YES}}];
   MVPump(0.1);
-  MVCheck(@"started: a step done has its button no more", !MVFindControl(hub.room.window.contentView, @"startClients") && !MVFindControl(hub.room.window.contentView, @"startHelp"), nil);
+  MVCheck(@"started: a step done has its button no more", !MVFindControl(hub.room.window.contentView, @"startClients") && !MVFindControl(hub.room.window.contentView, @"startPrompts"), nil);
   MVResetFirstRun();
   // New Simulator… and New Emulator… are a click away, worded alike: their sheet is checked with the hub's devices
   NSView *page = hub.room.window.contentView;

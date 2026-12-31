@@ -15,14 +15,19 @@ private let past = 8.0, round = 6.0, pressed = 0.08
   var open = false {
     didSet { if open != oldValue { turn() } }
   }
+  var says = "" {
+    didSet { if says != oldValue { tell() } }
+  }
   @nonobjc private final let folds: Bool
-  @nonobjc private final let words: [String]
+  @nonobjc private final let named: String
+  @nonobjc private final let about = MVText("", .sub)
   @nonobjc private final let telling = MVText("", .sub)
   @nonobjc private final let chevron: MVInk
 
   init(name: String, symbol: String, title: String, says: String) {
     folds = false
-    words = [title, says]
+    named = title
+    self.says = says
     chevron = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: chevronSize)
     super.init(frame: .zero)
     dress(name)
@@ -41,11 +46,11 @@ private let past = 8.0, round = 6.0, pressed = 0.08
 
   init(fold name: String, title: String, says: String) {
     folds = true
-    words = says.isEmpty ? [title] : [title, says]
+    named = title
+    self.says = says
     chevron = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: chevronSize)
     super.init(frame: .zero)
     dress(name)
-    let about = MVText(says, .sub)
     about.lineBreakMode = .byTruncatingTail
     about.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     let text = NSStackView(views: [MVText(title, .body), about])
@@ -94,10 +99,13 @@ private let past = 8.0, round = 6.0, pressed = 0.08
   @nonobjc private final func tell() {
     telling.stringValue = MVWord(tells)
     telling.isHidden = tells.isEmpty
-    setAccessibilityLabel((words + (tells.isEmpty ? [] : [tells])).map(MVWord).joined(separator: ", "))
+    about.stringValue = MVWord(says)
+    setAccessibilityLabel([named, says, tells].filter { !$0.isEmpty }.map(MVWord).joined(separator: ", "))
   }
 
   @nonobjc private final func turn() {
+    // what it holds, in a few words, stands under it whole now
+    about.isHidden = folds && open
     chevron.paint(open ? "chevron.down" : "chevron.right", color: MVQuietColor())
     NSAccessibility.post(element: self, notification: .valueChanged)
   }
@@ -130,7 +138,7 @@ private let past = 8.0, round = 6.0, pressed = 0.08
   override public func isAccessibilityExpanded() -> Bool { open }
 
   func over(_ under: NSView) -> NSStackView {
-    let kept = MVIndented(under, foldWords)
+    let kept = MVInsetIn(NSView(), under, NSEdgeInsets(top: 0, left: foldWords, bottom: foldTall, right: 0))
     kept.isHidden = !open
     onPress = { [weak self, weak kept] in kept?.isHidden = self?.open != true }
     return MVPlaceColumn([self, kept], foldTall)

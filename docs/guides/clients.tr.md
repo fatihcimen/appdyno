@@ -290,7 +290,7 @@ Tünel açmadan önce:
 
 ### HTTP sunucusu
 
-Hub bunların hepsini Yapay Zekâ İstemcileri'nde, HTTP Sunucusu bölümünde yapar. Sunucuyu Başlat aynı komutu 8765 numaralı porttan ya da sonraki boş porttan çalıştırır ve adresi söyler. Sunucu hub ile birlikte kapanır.
+Hub bunların hepsini Yapay Zekâ İstemcileri'nde, Tarayıcıdan Bağlan bölümünde yapar. Sunucuyu Başlat aynı komutu 8765 numaralı porttan ya da sonraki boş porttan çalıştırır ve adresi söyler. Sunucu hub ile birlikte kapanır.
 
 Token siz istemedikçe gizli kalır. Durum klasöründe 0600 izniyle saklanır, böylece kayıtlı bir bağlayıcı çalışmaya devam eder. Dışarı sızdıysa Yeni Token yerine yenisini koyar.
 

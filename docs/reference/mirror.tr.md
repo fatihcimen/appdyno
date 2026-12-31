@@ -178,7 +178,7 @@ Araçlar, terminalin çalıştırdığı komutların aynısını çalıştırır
 | Telefon Bağla'da adb'yi edinin                                 | `tools install adb --accept-license`          |
 | Telefon Bağla'da Wi-Fi için Eşleştir, Eşleştirmeyi Unut        | `pair`, `pair --forget`                       |
 | Telefon Bağla'da Bu Ekibi Kullan, Yardımcı Uygulamayı Derle    | `ios team`, `ios build`                       |
-| Yapay Zekâ İstemcileri'nde Tüm Yapay Zekâ İstemcilerine Ekle   | `install --dry-run`, sonra `install --yes`    |
+| Yapay Zekâ İstemcileri'nde Tümüne Ekle                         | `install --yes`                               |
 | uygulamanın Ayarlar'ında PATH'e Ekle, PATH'ten Çıkar           | `path`, `path --remove`                       |
 | npm ile gelen kopyanın Ayarlar'ında İz Araçlarını Al, Güncelle | `tools install`, `update`                     |
 | Yardım'da Bir Sorun Bildir…                                    | `record-session bug write`                    |

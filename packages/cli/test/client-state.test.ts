@@ -176,3 +176,31 @@ describe('where a file is moved', () => {
     });
   });
 });
+
+describe("a client's app", () => {
+  const client = must(
+    CLIENTS.find((c) => c.apps),
+    'a client with an app',
+  );
+  const [bundle] = must(client.apps, 'its app');
+
+  it('is found in the Applications folder of the person, where it is there', () => {
+    const dir = home();
+    present(dir, client);
+    const app = join(dir, 'Applications', must(bundle, 'its name'));
+    mkdirSync(app, { recursive: true });
+    expect(rowOf(dir, client).app).toBe(app);
+  });
+
+  it('is not said of one that has none, nor of one not on this Mac', () => {
+    const dir = home();
+    const terminal = must(
+      CLIENTS.find((c) => !c.apps),
+      'a client of a terminal',
+    );
+    present(dir, terminal);
+    expect(rowOf(dir, terminal)).not.toHaveProperty('app');
+    mkdirSync(join(dir, 'Applications', must(bundle, 'its name')), { recursive: true });
+    expect(rowOf(dir, client)).not.toHaveProperty('app');
+  });
+});

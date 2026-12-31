@@ -67,6 +67,15 @@ NSDictionary *MVClickAnswer(NSDictionary *answer) {
   return refused;
 }
 
+NSDictionary *MVChooseItem(NSMenuItem *item, NSString *name) {
+  BOOL enabled = item.enabled;
+  if (enabled) [item.menu performActionForItemAtIndex:[item.menu indexOfItem:item]];
+  return @{@"op": @"clicked",
+           @"name": name,
+           @"found": @YES,
+           @"isIt": enabled ? @1 : @0};
+}
+
 NSDictionary *MVClickControl(NSWindow *window, NSView *_Nullable button, NSString *name) {
   // a hidden control takes no click, and one where it last stood would land on what stands there now
   if (!button.window || button.isHiddenOrHasHiddenAncestor) return @{@"op": @"clicked",

@@ -15,7 +15,7 @@ brew install --cask fatihcimen/appdyno/appdyno
 Homebrew kullanmıyorsanız `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, açın ve Appdyno'yu Applications klasörüne sürükleyin.
 
 1. Appdyno'yu açın. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır.
-2. Kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. Önce yazılacak satırlar görünür, ikinci tıklama onları yazar. O istemciyi yeniden başlatın, sonra ondan bir şey isteyin: eklediğiniz istemcinin altındaki Yardım'ı Aç, kopyalayabileceğiniz istemlere götürür.
+2. Kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. Hemen eklenir, Geri Al onu geri alır. O istemciyi yeniden başlatın, sonra ondan bir şey isteyin: aynı sayfada kopyalayabileceğiniz istekler var.
 3. Android Studio kurulu değilse, Android için menü çubuğundan Android için adb'yi Edinin'i seçin. Google'ın koşullarını kabul ettiğinizde Google'ın platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular.
 4. Kenar çubuğundan bir cihaz seçin. Ekranı açılır; üzerinde tıklayabilir, yazabilir, kaydırabilirsiniz.
 
@@ -68,7 +68,7 @@ Yapay zekâ cihazdaki her uygulamaya ve ana ekrana dokunabilir. Onu yalnızca a�
 
 Menü çubuğundaki PATH'e Ekle, `appdyno` komutunu her terminalde çalışır hale getirir. `/usr/local/bin/appdyno` konumuna bir bağlantı koyar; macOS parolanızı sorabilir.
 
-Tüm Yapay Zekâ İstemcilerine Ekle, satırları gösterdikten sonra `appdyno install` ile aynı işi yapar.
+Eklenmeyi bekleyen birden fazla istemci varsa Tümüne Ekle, `appdyno install` ile aynı işi yapar. Eklediğiniz bir istemcinin altındaki Değişen Satırlar, neyin nereye yazıldığını gösterir.
 
 Uygulamayı taşırsanız istemcileriniz ve bağlantı, onu bir sonraki açışınızda yeni yerini izler.
 
@@ -92,4 +92,4 @@ macOS bunu bir kez sorar.
 - [Pencere ve hub](../reference/mirror.tr.md) her kısayolu ve hareketi, [Denetçi](../reference/inspector.tr.md) her paneli anlatır.
 - [Elle flow kaydetmek](record-a-flow.tr.md): uygulamanızda gezinin, test olarak kalsın.
 - Hub'ın Ağ panelinde [başarısız olan bir isteği yakalayın](network.tr.md).
-- Kenar çubuğundaki Yardım ya da command-?, ajanınız için, en son önünüzde olan cihaz ve uygulamayla doldurulmuş istemler sunar.
+- Yapay Zekâ İstemcileri'nde ajanınız için, en son önünüzde olan cihaz ve uygulamayla doldurulmuş, kopyalayabileceğiniz istekler var.

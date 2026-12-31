@@ -14,6 +14,8 @@ NS_SWIFT_UI_ACTOR
 /// What goes on behind it, before its chevron, as a run under way is; empty for nothing.
 @property(nonatomic, copy) NSString *tells;
 @property(nonatomic) BOOL open;
+/// A fold's words beside its title, on one line.
+@property(nonatomic, copy) NSString *says;
 /// The two as one part of a page: the fold, and `under` where its words begin, shown while it is open.
 - (NSStackView *)over:(NSView *)under;
 @end
