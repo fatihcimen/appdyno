@@ -75,7 +75,7 @@ More to read, each in the [performance reference](perf.md):
 
 ## Network
 
-`capture_network` `paths` says what each way sees on this device, and why not. `start` picks one, `read` and `stop` give a bounded list.
+`capture_network` `paths` says what each way sees on this device, and why not. `start` takes the best one for the app, or the one `via` names; `read` and `stop` give a bounded list.
 
 | way       | where                                                                                                                                                                                                 | sees                                                                                                                                                                                                                                               | bodies                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

@@ -75,7 +75,7 @@ Okunacak başka şeyler, her biri [performans başvurusunda](perf.tr.md):
 
 ## Ağ
 
-`capture_network` `paths`, her yolun bu cihazda neyi gördüğünü, görmüyorsa nedenini söyler. `start` birini seçer, `read` ve `stop` sınırlı bir liste verir.
+`capture_network` `paths`, her yolun bu cihazda neyi gördüğünü, görmüyorsa nedenini söyler. `start` uygulama için en iyisini ya da `via` ile adı verileni seçer; `read` ve `stop` sınırlı bir liste verir.
 
 | yol       | nerede                                                                                                                                                                                                               | ne görür                                                                                                                                                                                                                                                                               | gövdeler                                                                                              |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

@@ -1,5 +1,6 @@
-import type { NetworkPath } from '@appdyno/core';
+import type { NetworkApp, NetworkPath } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
+import { captures } from '../../src/network-capture.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf } from './harness.js';
 
@@ -19,7 +20,7 @@ describe('a start with no way named', () => {
   it('takes the one that lists an app’s requests, where there is one, and names it', async () => {
     ways({ via: 'probe', sees: 'requests' }, { via: 'dart', refused: 'no Flutter app' }, ...counts);
     expect((await start({ bodies: true })).text).toBe(
-      'capturing by probe: dev.app was restarted with it',
+      "capturing by probe, as no other way here lists requests and leaves the device's settings alone: dev.app was restarted with it",
     );
     expect(at.probe.started).toEqual([{ app: 'dev.app', bodies: true }]);
   });
@@ -47,5 +48,163 @@ describe('a start with no way named', () => {
       'proxy: host:port, not nowhere',
     );
     expect(at.probe.started).toEqual([]);
+  });
+});
+
+describe('the best way for the app', () => {
+  const at = probeSetup();
+  const { context, refusal } = at.helpers;
+  const call = (args: Record<string, unknown>, app: string | null = 'dev.app') =>
+    callerOf(context([], { app }))('capture_network', args);
+  const start = (args: Record<string, unknown> = {}, app?: string | null) =>
+    call({ action: 'start', ...args }, app);
+  /** What the device's proxy is set to. */
+  let proxy = 'none';
+  /** An Android device whose app is `app`, with every way but those in `refused`. */
+  const android = (app: NetworkApp | Error, refused: Partial<Record<string, string>> = {}) => {
+    proxy = 'none';
+    const asked: string[] = [];
+    Object.assign(at.probe, {
+      paths: () =>
+        Promise.resolve(
+          (['bytes', 'packets', 'probe', 'dart'] as const).map((via) =>
+            refused[via] ? { via, refused: refused[via] } : { via, sees: `what ${via} sees` },
+          ),
+        ),
+      about: (id: string) => {
+        asked.push(id);
+        return app instanceof Error ? Promise.reject(app) : Promise.resolve(app);
+      },
+      start: (via: string, id: string, bodies: boolean) => {
+        at.probe.started.push({ app: `${via} ${id}`, bodies });
+        return Promise.resolve({ via, app: id });
+      },
+    });
+    at.device.settings = {
+      get: () => Promise.resolve(proxy),
+      set: (_, value) => {
+        proxy = value;
+        return Promise.resolve(undefined);
+      },
+    };
+    return asked;
+  };
+  const DEBUG: NetworkApp = { debuggable: true };
+  const RELEASE: NetworkApp = { debuggable: false };
+
+  it('is the probe for a debug build, and the answer says which, why and what it did to the app', async () => {
+    android(DEBUG);
+    expect((await start({ bodies: true })).text).toBe(
+      'capturing by probe, as dev.app is a debug build: it was restarted with it',
+    );
+    expect(at.probe.started).toEqual([{ app: 'probe dev.app', bodies: true }]);
+    expect(proxy).toBe('none');
+  });
+
+  it('is dart for a Flutter app whose Dart VM service is there, a profile build too, and restarts nothing', async () => {
+    for (const debuggable of [true, false]) {
+      android({ debuggable, flutter: { vm: true } });
+      expect((await start({ bodies: true })).text.split('\n')[0]).toBe(
+        'capturing by dart, as dev.app is a Flutter app: nothing was restarted',
+      );
+      await call({ action: 'stop' });
+    }
+  });
+
+  it('is none for a Flutter app with no Dart VM service, which every other way would list nothing of', async () => {
+    android({ debuggable: true, flutter: { vm: false } });
+    const debug = await refusal(start());
+    expect(debug.message).toBe(
+      'start needs via: dev.app is a Flutter app, whose requests dart alone lists, and its Dart VM service is not there now; this device has proxy, bytes, packets, probe, dart',
+    );
+    expect(debug.hint).toBe('launch_app restart:true starts it with one, then start again');
+    android({ debuggable: false, flutter: { vm: false } });
+    const release = await refusal(start());
+    expect(release.message).toContain('dev.app is a Flutter app that is no debug build');
+    expect(release.hint).toContain('a debug or profile build');
+    expect(at.probe.started).toEqual([]);
+  });
+
+  it("is appdyno's proxy only for a virtual device's app that no other way lists, and says so", async () => {
+    android(RELEASE);
+    const { text } = await start();
+    expect(text).toMatch(
+      /^capturing by proxy, as dev\.app is no debug build, which the probe needs: traffic goes through appdyno's proxy at 127\.0\.0\.1:\d+, none before, put back at stop/,
+    );
+    expect(captures.read(at.device.serial)?.via).toBe('proxy');
+    await call({ action: 'stop' });
+    expect(proxy).toBe('none');
+    android(DEBUG, { probe: 'the probe needs Android 14; this is SDK 33' });
+    expect((await start()).text).toMatch(
+      /^capturing by proxy, as dev\.app is a debug build and the probe needs Android 14; this is SDK 33: /,
+    );
+    await call({ action: 'stop' });
+  });
+
+  it('never sets the proxy of a phone, nor takes the place of a proxy a person set', async () => {
+    android(RELEASE);
+    at.device.virtual = false;
+    const phone = await refusal(start());
+    expect(phone.message).toBe(
+      'start needs via: dev.app is no debug build, which the probe needs; this device has proxy, bytes, packets, probe, dart',
+    );
+    expect(phone.hint).toBe(
+      "via proxy sees it, by this phone's own proxy setting, which stop puts back; a debug build needs none",
+    );
+    expect(proxy).toBe('none');
+    // a debug build on a phone is probed there as anywhere
+    android(DEBUG);
+    expect((await start()).text).toMatch(/^capturing by probe, as dev\.app is a debug build/);
+    await call({ action: 'stop' });
+    at.device.virtual = true;
+    android(RELEASE);
+    proxy = '10.0.2.2:8888';
+    expect((await refusal(start())).message).toContain(
+      'this device goes through a proxy already, 10.0.2.2:8888',
+    );
+    expect(proxy).toBe('10.0.2.2:8888');
+  });
+
+  it('is by the app in front where none is named or selected, and with none there says what to do', async () => {
+    const asked = android(DEBUG);
+    expect((await start({}, null)).text).toMatch(/^capturing by probe, as dev\.app is a debug/);
+    expect(asked).toEqual(['dev.app']);
+    await call({ action: 'stop' });
+    // a launcher in front is no app to capture
+    const home = at.device.current.bind(at.device);
+    at.device.current = () => {
+      const t = home();
+      const pkg = 'com.google.android.apps.nexuslauncher';
+      return { ...t, windows: t.windows.map((w) => ({ ...w, pkg })) };
+    };
+    const e = await refusal(start({}, null));
+    expect(e).toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      message:
+        'start needs via: the best way is by the app, and none is named, selected or in front; this device has proxy, bytes, packets, probe, dart',
+      hint: 'launch_app opens one, and start then takes the best way for it; manage_app list names the installed apps by id',
+    });
+  });
+
+  it('is marked by paths, first, with why; the rest follow by what they cost, those refused last', async () => {
+    android(DEBUG, { packets: 'no packet source' });
+    const r = await call({ action: 'paths' });
+    expect(r.text.split('\n').map((l) => l.slice(0, 48))).toEqual([
+      'probe (best here, as dev.app is a debug build): ',
+      expect.stringMatching(/^dart: what dart sees/) as unknown,
+      expect.stringMatching(/^proxy: /) as unknown,
+      'bytes: what bytes sees',
+      'packets: no: no packet source',
+    ]);
+    expect(r.data.paths?.[0]).toMatchObject({ via: 'probe', best: 'dev.app is a debug build' });
+    expect(r.data.paths?.slice(1).every((p) => p.best === undefined)).toBe(true);
+    expect(at.probe.started).toEqual([]);
+    // where none is best it says why, and lists them
+    android({ debuggable: false, flutter: { vm: false } });
+    const none = await call({ action: 'paths' });
+    expect(none.text).toMatch(/^none is best: dev\.app is a Flutter app that is no debug build/);
+    // and one whose app cannot be told lists them all the same
+    android(new Error('adb: device offline'));
+    expect((await call({ action: 'paths' })).text).toMatch(/^dart: what dart sees\nprobe: /);
   });
 });

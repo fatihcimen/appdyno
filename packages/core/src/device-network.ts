@@ -195,9 +195,22 @@ export type NetworkAnswer = {
 /** What later calls need: plain values, as they may be other processes. */
 export type NetworkHandle = Record<string, string | number>;
 
+/** What an app's installed build says of which way lists its requests. */
+export type NetworkApp = {
+  /** Its build lets the probe in: a debuggable one, and on a simulator any. */
+  debuggable: boolean;
+  /** Flutter draws it, and its own requests are Dart's, which `dart` alone lists: whether its Dart VM service is there now. */
+  flutter?: { vm: boolean };
+};
+
 /** The traffic a device can tell about by itself; a local proxy is the operations' own, through settings. */
 export type NetworkSource = {
   paths(): Promise<NetworkPath[]>;
+  /**
+   * What `app`'s build says of the way to take, read and never changed; one not installed is refused. None where a device
+   * cannot tell, as an iPhone, whose start says it.
+   */
+  about?(app: string): Promise<NetworkApp>;
   /**
    * The probe sends what the app asks for to appdyno's proxy on this Mac, which the operations start for it and give
    * `start` as `proxy`: its folder, its port and its CA's file.

@@ -16,7 +16,7 @@ Which way of capturing sees which requests on a simulator, an iPhone and Android
 | a Flutter debug or profile build         | `dart`             | `dart:io` requests, whole. No mocks                                                              | nothing                                 |
 | any Android app                          | `bytes`, `packets` | how much it sent and received, with no requests listed                                           | nothing                                 |
 
-`capture_network` with `action` `paths` says which of these the device in use has, and why another is refused.
+`start` with no `via` takes [the best of these for the app](network.md#starting-a-capture). `capture_network` with `action` `paths` says which of these the device in use has, marks that one `best here`, and says why another is refused.
 
 On Android the probe and the proxy run in the server's process. Start them from an agent, the Mac app or a flow: a terminal command would end them with itself, and is refused.
 

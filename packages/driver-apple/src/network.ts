@@ -12,6 +12,7 @@ import {
   unreadLog,
   writeControl,
   type NetworkAnswer,
+  type NetworkApp,
   type NetworkControl,
   type NetworkDetail,
   type NetworkHandle,
@@ -23,6 +24,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { HeldLaunches, NETWORK_PROBE } from './sim-held.js';
 import { helperBinary } from './simhelper.js';
 import { simDartVm } from './sim-dart-vm.js';
+import { bundleFramework } from './sim-views.js';
 import { assertBundle, type Simctl } from './simctl.js';
 
 /** The network probe's name among what an app's launches carry. */
@@ -65,6 +67,13 @@ export class SimulatorNetwork implements NetworkSource {
       { via: 'bytes', refused: "a simulator's traffic is the Mac's: no count per app" },
       this.dart.path(),
     ]);
+  }
+
+  /** Every app a simulator runs takes the probe; one Flutter draws is told by the engine its bundle ships. */
+  async about(app: string): Promise<NetworkApp> {
+    const bundle = await this.simctl.appContainer(this.udid, assertBundle(app));
+    const flutter = bundleFramework(bundle) === 'Flutter';
+    return { debuggable: true, ...(flutter && { flutter: { vm: await this.dart.there(app) } }) };
   }
 
   /** Where this Mac sets no proxy of its own, which a web view would keep: the probe then sends its web views to appdyno's. */

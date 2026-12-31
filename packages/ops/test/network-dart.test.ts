@@ -90,7 +90,7 @@ describe("capture_network of a Flutter app's own requests", () => {
 
   it('lists them by id with their bodies kept, one whole with its credentials hidden, as any capture', async () => {
     expect(await call({ action: 'paths' })).toMatch(
-      /^dart: a Flutter debug or profile build's dart:io requests/m,
+      /^dart \(best here, as [^)]+\): a Flutter debug or profile build's dart:io requests/,
     );
     expect(await call({ action: 'start', via: 'dart', bodies: true })).toBe(
       "capturing by dart\nan action's answer does not name its requests this way: read with after lists them",

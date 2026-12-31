@@ -2,6 +2,7 @@ import {
   appendFileSync,
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -12,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { X509Certificate } from 'node:crypto';
 import { cannot, probeEntries, probeUnseen } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { holdAppLanguage } from '../src/manage.js';
 import { SimulatorNetwork } from '../src/network.js';
@@ -203,6 +205,18 @@ describe('what each launch of an app on a simulator carries', () => {
     expect(
       ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n').length,
     ).toBeLessThan(850);
+  });
+
+  it('tells a Flutter app by what its bundle ships, and lets the probe into any other', async () => {
+    const { simctl } = simulator();
+    const bundle = mkdtempSync(join(tmpdir(), 'appdyno-bundle-'));
+    simctl.appContainer = () => Promise.resolve(bundle);
+    const network = new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM));
+    expect(await network.about(APP)).toEqual({ debuggable: true });
+    mkdirSync(join(bundle, 'Frameworks/Flutter.framework'), { recursive: true });
+    // it does not run: its Dart VM service is not there
+    simctl.pid = () => Promise.reject(new DeviceError('APP_NOT_RUNNING', 'not running'));
+    expect(await network.about(APP)).toEqual({ debuggable: true, flutter: { vm: false } });
   });
 
   it("sends what no protocol carries to appdyno's proxy beside it, in the proxy's folder, its CA as DER", async () => {

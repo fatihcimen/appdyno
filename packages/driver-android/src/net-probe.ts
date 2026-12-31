@@ -122,6 +122,14 @@ function refusedBy(app: string, said: string) {
   return new DeviceError('INTERNAL', `run-as ${app}: ${said.trim().slice(0, 200)}`);
 }
 
+/** Whether `app` is a debug build, which `run-as` alone lets in; one of the system's own is none. */
+export async function letsProbeIn(adb: Adb, serial: string, app: string) {
+  const said = await shell(adb, serial, `run-as ${shq(assertPkg(app))} true`);
+  if (!said.trim()) return true;
+  if (/not debuggable|not an application/.test(said)) return false;
+  throw refusedBy(app, said);
+}
+
 /**
  * The file that keeps the probe on, made in the app's code cache by `run-as`, which only a debuggable build allows:
  * its path in the app, as the probe is told it. A capture's earlier file there goes.

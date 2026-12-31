@@ -44,6 +44,8 @@ const RESTARTED_MS = 1_000;
 const LOGGING = 'ext.dart.io.httpEnableTimelineLogging';
 const PROFILE = 'ext.dart.io.getHttpProfile';
 const ONE = 'ext.dart.io.getHttpProfileRequest';
+/** What reaching a Dart VM service fails with where there is none: any other failure says nothing of it. */
+const NOT_THERE: ReadonlySet<string> = new Set(['APP_NOT_RUNNING', 'NOT_FOUND', 'UNSUPPORTED']);
 /** Requests whose full record a save reads at once. */
 const AT_ONCE = 8;
 
@@ -197,6 +199,14 @@ export class DartHttp {
 
   path(): NetworkPath {
     return { via: 'dart', sees: DART_SEES };
+  }
+
+  /** Whether `app`'s Dart VM service is there now: a release build has none, nor has an app that does not run. */
+  there(app: string): Promise<boolean> {
+    return this.reach(app, () => Promise.resolve(true)).catch((e: unknown) => {
+      if (e instanceof DeviceError && NOT_THERE.has(e.code)) return false;
+      throw e;
+    });
   }
 
   /** `bodies`: each request's bodies are read with it, as the probe keeps them; without, none is read. */

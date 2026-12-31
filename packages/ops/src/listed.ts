@@ -170,7 +170,7 @@ export const LISTED: Record<string, Record<string, string>> = {
   capture_network: {
     action:
       'read: a list, or one by id; check: wait for one, or none; release: a held one; send: one by id again, or new by edit, for real',
-    via: "start: probe: restarts a debuggable app; proxy: connects the device, a real phone too, to appdyno's proxy, or to proxy's; set_device certificate appdyno then opens its HTTPS; dart: Flutter; trace: iPhone, read at stop; packets, bytes: only counts",
+    via: "start: left out, the best for the app; probe: restarts a debuggable app; proxy: connects the device, a real phone too, to appdyno's proxy, or to proxy's; set_device certificate appdyno then opens its HTTPS; dart: Flutter; trace: iPhone, read at stop; packets, bytes: only counts",
     proxy: 'yours, host:port',
     bodies: 'keep them, for has, path, shape, diff, from',
     har: 'a file to read',

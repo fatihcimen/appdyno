@@ -6,17 +6,17 @@
 
 Yeni misiniz? [Ağ hatalarını ayıklamak](../guides/network.tr.md) kılavuzu olağan yolu beş dakikada gösterir. Bu sayfada her işlem var:
 
-| `action`   | ne yapar                                                                                |
-| ---------- | --------------------------------------------------------------------------------------- |
-| `paths`    | bu cihazda hangi yakalama yollarının olduğunu ve ötekilerin neden reddedildiğini söyler |
-| `start`    | bir yakalama başlatır. Yalnızca ondan sonra yapılan istekler listelenir                 |
-| `read`     | istekleri listeler ya da birini bütünüyle verir. `har` ile bir dosyayı okur             |
-| `check`    | uyan bir isteği bekler, gelmezse başarısız olur                                         |
-| `mock`     | bir isteği yanıtlayan, değiştiren, düşüren ya da geciktiren kurallar koyar              |
-| `throttle` | uygulamanın isteklerini yavaşlatır ya da bazılarını kaybettirir                         |
-| `release`  | bir kuralın tuttuğu isteği bırakır                                                      |
-| `send`     | bir isteği bu Mac'ten yeniden gönderir                                                  |
-| `stop`     | yakalamayı, kuralları ve throttle'ıyla birlikte bitirir                                 |
+| `action`   | ne yapar                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `paths`    | bu cihazda hangi yakalama yollarının olduğunu, uygulamanız için en iyisi başta olmak üzere söyler |
+| `start`    | bir yakalama başlatır. Yalnızca ondan sonra yapılan istekler listelenir                           |
+| `read`     | istekleri listeler ya da birini bütünüyle verir. `har` ile bir dosyayı okur                       |
+| `check`    | uyan bir isteği bekler, gelmezse başarısız olur                                                   |
+| `mock`     | bir isteği yanıtlayan, değiştiren, düşüren ya da geciktiren kurallar koyar                        |
+| `throttle` | uygulamanın isteklerini yavaşlatır ya da bazılarını kaybettirir                                   |
+| `release`  | bir kuralın tuttuğu isteği bırakır                                                                |
+| `send`     | bir isteği bu Mac'ten yeniden gönderir                                                            |
+| `stop`     | yakalamayı, kuralları ve throttle'ıyla birlikte bitirir                                           |
 
 ## Simulator'da ağ
 
@@ -24,7 +24,18 @@ Bir simulator'da yakalama, uygulamanın içindeki bir probe'la çalışır; `sta
 
 ### Bir yakalama başlatmak
 
-`start` cihazınızın yolunu seçer. Birden çok varsa adlarıyla reddedilir ve birini `via` ile verirsiniz. Bir cihazı kimsenin istemediği bir proxy'ye hiçbir zaman yöneltmez.
+`via` verilmezse `start`, adı verilen, seçili ya da öndeki uygulama için en iyi yolu seçer. Yanıtı hangisini, neden seçtiğini ve uygulamaya ne yaptığını söyler:
+
+```text
+capturing by probe, as com.example.app is a debug build: it was restarted with it
+```
+
+1. Debug ya da profile build'i çalışan bir Flutter uygulaması `dart` ile yakalanır. Hiçbir şey yeniden başlamaz.
+2. Android 14 ve sonrasında başka her debug build ve bir simulator'daki her uygulama `probe` ile. Uygulama yeniden başlar.
+3. Bir iPhone'un uygulaması `trace` ile. Uygulama yeniden başlar.
+4. Bir emulator'daki başka her uygulama `proxy` ile. Bu, emulator'ın proxy ayarını değiştirir ve `stop` onu geri koyar.
+
+Bir telefonda `start`, siz `via: proxy` vermedikçe proxy'yi hiç değiştirmez: ne yapılacağını söyleyerek reddedilir. Sizin bir proxy'nizi kullanan bir emulator'da da öyledir.
 
 `bodies: true` başlıkları ve metin gövdelerini saklar, her birini 4 MB'a kadar. Bir yakalamada uzun istek gövdelerine 20 MB, uzun yanıtlara 40 MB yer vardır; dolunca her biri 64 kB'a kadar saklanır. Yalnızca sizin kullanıcınızın okuyabildiği bir klasörde kalır ve `stop` ile silinirler. O olmadan adresi, durumu, süreyi ve boyutu alırsınız. Bir ajan bir resmin türünü ve boyutunu alır, piksellerini asla.
 

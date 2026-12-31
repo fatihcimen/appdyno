@@ -50,10 +50,10 @@ Ajanınızdan isteyin:
 `capture_network` aracını çağırır:
 
 ```json
-{ "action": "start", "via": "probe", "app": "com.example.app", "bodies": true }
+{ "action": "start", "app": "com.example.app", "bodies": true }
 ```
 
-Bir yakalama yalnızca başladıktan sonra gelenleri listeler. Hangi yoldan gittiği cihaza bağlıdır:
+Bir yakalama yalnızca başladıktan sonra gelenleri listeler. Uygulamanız için en iyi yolu seçer ve yanıt hangisi olduğunu söyler. Başka birini seçmek için onu `via` ile verin:
 
 | uygulamanız nerede çalışıyor                      | `via`   | ne görürsünüz                                                                                    |
 | ------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
@@ -63,7 +63,7 @@ Bir yakalama yalnızca başladıktan sonra gelenleri listeler. Hangi yoldan gitt
 | iPhone'da, geliştirme için imzalı bir uygulama    | `trace` | istekleri, yakalama durunca listelenmiş olarak. Kural yok                                        |
 | debug ya da profile bir Flutter build'i           | `dart`  | `dart:io` isteklerini, bütünüyle. Kural yok. Bkz. [Flutter uygulaması test etmek](flutter.tr.md) |
 
-Cihazınızda bunlardan hangisinin olduğunu, diğerinin neden reddedildiğini `paths` söyler:
+Cihazınızda bunlardan hangilerinin olduğunu, uygulamanız için en iyisi başta olmak üzere, diğerinin neden reddedildiğini de `paths` söyler:
 
 ```sh
 appdyno capture-network paths

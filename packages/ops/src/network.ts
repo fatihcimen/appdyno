@@ -25,9 +25,9 @@ import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { countOf, judged, judgeOf } from './network-problems.js';
 import { sendAgain } from './network-send.js';
-import { startedBy } from './network-started.js';
-import { networkSetting, STRICT_ON } from './network-set.js';
-import { onlyWay, pathsOf, probeInto } from './network-ways.js';
+import { startedBy, takenAs } from './network-started.js';
+import { networkSetting } from './network-set.js';
+import { bestWay, probeInto, waysBest } from './network-ways.js';
 import { checkApp } from './policy.js';
 import type { Session } from './session.js';
 import { setCondition } from './conditions-change.js';
@@ -67,23 +67,28 @@ const listening = (hostPort: string) =>
     c.once('timeout', () => done(false));
   });
 
+/** When the device's capture ended by itself, a packet trace at its duration: one that runs refuses, saying how it ends. */
+async function endOf(s: Session, now: Capture) {
+  const at = now.handle && (await s.device.network?.endedAt?.(now.handle));
+  if (at !== undefined) return at;
+  throw new ToolError(
+    `${now.via} has been capturing on ${s.device.serial} since ${new Date(now.since).toISOString()}`,
+    'DEVICE_CLAIMED',
+    'capture_network stop ends it',
+  );
+}
+
 /**
- * Refuses while a capture runs on the device, saying how it ends. One that has ended by itself, a packet trace at its
- * duration, is read and ended as `stop` would, and what `show` makes of what it saw is said in the lines this gives.
+ * A capture that has ended by itself, at `at`, read and ended as `stop` would: what `show` makes of what it saw is said
+ * in the lines this gives.
  */
 async function endedOnItsOwn(
   s: Session,
   now: Capture,
+  at: number,
   show: (end: NetworkAnswer) => Promise<ToolResult>,
 ) {
   const serial = s.device.serial;
-  const at = now.handle && (await s.device.network?.endedAt?.(now.handle));
-  if (at === undefined)
-    throw new ToolError(
-      `${now.via} has been capturing on ${serial} since ${new Date(now.since).toISOString()}`,
-      'DEVICE_CLAIMED',
-      'capture_network stop ends it',
-    );
   // a trace ended at its limit may still be saving: the call answers in its time, and the next takes it
   await endedInTime(s, now);
   const saw = await endCapture(s).then(
@@ -105,8 +110,9 @@ async function apartFromRules(
   show: (c: Capture, end: NetworkAnswer) => Promise<ToolResult>,
 ) {
   if (!now || takesRules(now) || !now.handle) return now;
-  if ((await s.device.network?.endedAt?.(now.handle)) === undefined) return now;
-  noteInAnswer(await endedOnItsOwn(s, now, (end) => show(now, end)));
+  const at = await s.device.network?.endedAt?.(now.handle);
+  if (at === undefined) return now;
+  noteInAnswer(await endedOnItsOwn(s, now, at, (end) => show(now, end)));
   return undefined;
 }
 
@@ -191,7 +197,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture, mock and throttle an app's network traffic. paths tells what each way sees; then start, act, read: earlier requests are not there. stop takes back rules, throttle and proxy, and drops what save did not keep. With no server: mock from a .har. The whole device's network: set_device. Returns requests, bounded.",
+        "Capture, mock and throttle an app's network traffic. start, act, read: earlier requests are not there; paths tells what each way sees. stop takes back rules, throttle and proxy, and drops what save did not keep. With no server: mock from a .har. The whole device's network: set_device. Returns requests, bounded.",
       words: NETWORK_WORDS,
       input: NetworkIn,
       output: NetworkOut,
@@ -264,9 +270,8 @@ export function networkOps(ctx: ServerContext) {
         if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
         if (action === 'send') return sendAgain(s, ctx.policy, now, { id, edit }, clean);
         if (action === 'paths') {
-          const ways = await pathsOf(ctx, s);
-          const t = ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n');
-          return reply(clean(t), { paths: ways });
+          const { text, paths } = await waysBest(ctx, s, target);
+          return reply(clean(text), { paths });
         }
         setsOnly();
         if (action === 'mock' || action === 'throttle') {
@@ -280,7 +285,11 @@ export function networkOps(ctx: ServerContext) {
           );
         }
         if (action === 'start') {
-          const via = way ?? (proxy === undefined ? await onlyWay(ctx, s) : 'proxy');
+          const over = now && (await endOf(s, now));
+          const best =
+            way === undefined && proxy === undefined ? await bestWay(ctx, s, target) : undefined;
+          const via = way ?? best?.via ?? 'proxy';
+          const aim = target ?? best?.app;
           if (strict !== undefined && via !== 'probe')
             throw new ToolError(
               via === 'proxy' ? BY_APP : `strict goes by the probe, not by ${via}`,
@@ -288,7 +297,9 @@ export function networkOps(ctx: ServerContext) {
             );
           if (target) checkApp(ctx.policy, target);
           const ended =
-            now && (await endedOnItsOwn(s, now, (end) => answer(s, now, end, asked, now.via)));
+            now &&
+            over !== undefined &&
+            (await endedOnItsOwn(s, now, over, (end) => answer(s, now, end, asked, now.via)));
           const told = (t: string) => reply(ended ? `${t}\n${ended}` : t, { done: t });
           if (via === 'proxy') {
             const was = await proxyNow(s);
@@ -300,17 +311,14 @@ export function networkOps(ctx: ServerContext) {
                 was,
               );
               const running =
-                target && (await s.device.appRunning(target).catch(() => false))
-                  ? target
-                  : undefined;
-              return told(
-                ownProxyStarted(capture, {
-                  byPerson: was instanceof Error,
-                  address: ctx.policy.proxyAddress,
-                  running,
-                  ...reached,
-                }),
-              );
+                aim && (await s.device.appRunning(aim).catch(() => false)) ? aim : undefined;
+              const set = ownProxyStarted(capture, {
+                byPerson: was instanceof Error,
+                address: ctx.policy.proxyAddress,
+                running,
+                ...reached,
+              });
+              return told(best ? `${takenAs(via, best.why)}${set}` : set);
             }
             if (was instanceof Error) throw was;
             const want = proxy ?? was;
@@ -334,12 +342,10 @@ export function networkOps(ctx: ServerContext) {
             );
           }
           // what it sees, paths says
-          const into = via === 'probe' ? await probeInto(s, ctx.policy, target) : target;
+          const into = via === 'probe' ? await probeInto(s, ctx.policy, aim) : aim;
           await startOwn(s, via, into, bodies === true);
           if (strict !== undefined) await setKept(s, into, { strict });
-          return told(
-            startedBy(via, String(into), strict ? `; ${STRICT_ON}` : '', bodies === true),
-          );
+          return told(startedBy(via, String(into), { strict, bodies, why: best?.why }));
         }
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');

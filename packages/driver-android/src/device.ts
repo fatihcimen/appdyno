@@ -126,7 +126,7 @@ export class AndroidDevice extends RpcDevice implements Device {
     );
     this.addedMedia = new AndroidMedia(adb, serial, sh);
     this.recorder = new AndroidRecorder(adb, serial);
-    this.network = new AndroidNetwork(adb, serial);
+    this.network = new AndroidNetwork(adb, serial, (app) => this.apps.framework(app));
     this.passive = androidPassive(adb, serial);
     this.web = new AndroidWeb(adb, serial);
     const mirror = new AndroidMirror(adb, serial, this.launcher, () => this.rest(), usb);

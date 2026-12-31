@@ -10,7 +10,9 @@ import {
   run,
   pause,
   writeControl,
+  type Framework,
   type NetworkAnswer,
+  type NetworkApp,
   type NetworkControl,
   type NetworkEntry,
   type NetworkHandle,
@@ -21,6 +23,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, endedAgo, literal, shq, type Adb } from './adb.js';
 import { androidDartVm } from './dart-vm.js';
+import { letsProbeIn } from './net-probe.js';
 import { PROBE_SEES, ProbeCapture, probeRefusal } from './probe-capture.js';
 import { traceProcessor } from './tools.js';
 
@@ -108,6 +111,9 @@ export class AndroidNetwork implements NetworkSource {
   constructor(
     private readonly adb: Adb,
     private readonly serial: string,
+    /** The engine an app's package ships, by which one Flutter draws is told. */
+    private readonly framework: (app: string) => Promise<Framework | undefined> = () =>
+      Promise.resolve(undefined),
   ) {
     this.probe = new ProbeCapture(adb, serial, this.sdk);
     this.dart = new DartHttp(androidDartVm(adb, serial));
@@ -136,6 +142,12 @@ export class AndroidNetwork implements NetworkSource {
       noProbe ? { via: 'probe', refused: noProbe } : { via: 'probe', sees: PROBE_SEES },
       this.dart.path(),
     ];
+  }
+
+  async about(app: string): Promise<NetworkApp> {
+    const debuggable = await letsProbeIn(this.adb, this.serial, app);
+    const flutter = (await this.framework(app)) === 'Flutter';
+    return { debuggable, ...(flutter && { flutter: { vm: await this.dart.there(app) } }) };
   }
 
   control(h: NetworkHandle, control: NetworkControl) {

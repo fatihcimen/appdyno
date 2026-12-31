@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { VM_CODE } from '@appdyno/testing/dart-vm.js';
 import type { Adb } from '../src/adb.js';
 import { AndroidApps } from '../src/apps.js';
 import { probed } from '../src/net-probe.js';
@@ -257,5 +258,61 @@ describe('the probe of an Android app', () => {
       // and no plain start, which would bring to the front a process the probe is not in
       expect(ran.some((c) => c.includes('am start -W'))).toBe(false);
     }
+  });
+});
+
+describe('what a build says of the way to take', () => {
+  const about = async (
+    runAs: string,
+    framework?: 'Flutter' | 'React Native',
+    log = 'pid=4242\n',
+  ) => {
+    const { adb, ran } = fakeAdb([
+      [/^run-as /, runAs],
+      [/^pid=/, log],
+    ]);
+    const net = new AndroidNetwork(adb, SERIAL, () => Promise.resolve(framework));
+    return { said: await net.about(APP), ran };
+  };
+
+  it('is whether run-as lets a shell in, with nothing on the device changed', async () => {
+    const debug = await about('');
+    expect(debug.said).toEqual({ debuggable: true });
+    expect(debug.ran).toEqual(["run-as 'dev.app' true 2>&1"]);
+    const release = await about('run-as: package not debuggable: dev.app\n');
+    expect(release.said).toEqual({ debuggable: false });
+    // one of the system's own is no debug build either
+    expect((await about('run-as: package not an application: dev.app\n')).said).toEqual({
+      debuggable: false,
+    });
+    await expect(about('run-as: unknown package: dev.app\n')).rejects.toMatchObject({
+      code: 'APP_NOT_RUNNING',
+      message: 'dev.app is not installed',
+    });
+    expect((await about('', 'React Native')).said).toEqual({ debuggable: true });
+  });
+
+  it("is, of a Flutter app, whether its Dart VM service is there: a profile build's too, a release build's never", async () => {
+    const line = `pid=4243
+11-21 23:11:50.676  4243  4250 I flutter : The Dart VM service is listening on http://127.0.0.1:41205/${VM_CODE}/
+`;
+    expect((await about('', 'Flutter', line)).said).toEqual({
+      debuggable: true,
+      flutter: { vm: true },
+    });
+    const no = 'run-as: package not debuggable: dev.app\n';
+    expect((await about(no, 'Flutter', line)).said).toEqual({
+      debuggable: false,
+      flutter: { vm: true },
+    });
+    expect((await about(no, 'Flutter')).said).toEqual({
+      debuggable: false,
+      flutter: { vm: false },
+    });
+    // one that does not run has none now
+    expect((await about('', 'Flutter', 'pid=\n')).said).toEqual({
+      debuggable: true,
+      flutter: { vm: false },
+    });
   });
 });

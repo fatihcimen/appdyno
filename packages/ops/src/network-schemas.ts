@@ -80,7 +80,7 @@ export const NetworkIn = z
 export const NETWORK_WORDS = {
   action:
     'read: the list, or one whole by id; check: wait for a request, or for none; mock: by rules; release: a held request; send: one again by id, or new by edit url=, for real, from this Mac',
-  via: "start: probe: restarts a debuggable app; proxy: appdyno's own or proxy host:port; dart: Flutter; trace: iPhone, read at stop; packets, bytes: Android, counts and no requests",
+  via: "start: left out, the best way for the app, which paths marks; probe: restarts a debuggable app; proxy: appdyno's own or proxy host:port; dart: Flutter; trace: iPhone, read at stop; packets, bytes: Android, counts and no requests",
   proxy: "start via proxy: your own, host:port; none: appdyno's own",
   bodies: 'start, mock: keep them; has, path, shape, diff, from need them',
   har: 'read, check: a HAR file, in place of the capture',
@@ -149,6 +149,8 @@ export const NetworkOut = z.object({
         via: z.string(),
         sees: z.string().optional(),
         refused: z.string().optional(),
+        /** The way a start with no `via` takes for the app, and why. */
+        best: z.string().optional(),
       }),
     )
     .optional(),

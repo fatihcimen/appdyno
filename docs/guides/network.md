@@ -50,10 +50,10 @@ Ask your agent:
 It calls `capture_network`:
 
 ```json
-{ "action": "start", "via": "probe", "app": "com.example.app", "bodies": true }
+{ "action": "start", "app": "com.example.app", "bodies": true }
 ```
 
-A capture lists only what comes after it starts. The way it goes depends on the device:
+A capture lists only what comes after it starts. It takes the best way for your app, and the answer says which. To take another, give it as `via`:
 
 | your app runs on                         | `via`   | what you get                                                                 |
 | ---------------------------------------- | ------- | ---------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ A capture lists only what comes after it starts. The way it goes depends on the 
 | an iPhone, an app signed for development | `trace` | requests, listed when the capture stops. No mocks                            |
 | a Flutter debug or profile build         | `dart`  | `dart:io` requests, whole. No mocks. See [Testing a Flutter app](flutter.md) |
 
-`paths` says which of these your device has, and why another is refused:
+`paths` says which of these your device has, the best for your app first, and why another is refused:
 
 ```sh
 appdyno capture-network paths

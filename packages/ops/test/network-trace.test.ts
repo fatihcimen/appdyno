@@ -116,7 +116,9 @@ describe('capture_network by a trace', () => {
   });
 
   it("is a way of the server's process, which a command line's is not", async () => {
-    expect(await call({ action: 'paths' })).toContain('trace: the requests of an app');
+    expect(await call({ action: 'paths' })).toMatch(
+      /^trace \(best here, as no other way here lists requests and leaves the device's settings alone\): the requests of an app/,
+    );
     expect(await call({ action: 'paths' }, true)).toContain(
       "trace: no: a trace records in the server's process, and a command line's ends with its command",
     );

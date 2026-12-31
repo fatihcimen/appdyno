@@ -16,7 +16,7 @@ Hangi yakalama yolu bir simulator'da, bir iPhone'da ve Android'de hangi istekler
 | bir Flutter debug ya da profile build'i     | `dart`             | `dart:io` istekleri, bütünüyle. Mock yok                                                                      | hiçbir şey                                    |
 | her Android uygulaması                      | `bytes`, `packets` | ne kadar gönderip aldığı; istek listelenmez                                                                   | hiçbir şey                                    |
 
-`action` `paths` ile `capture_network`, kullanılan cihazda bunlardan hangilerinin olduğunu ve ötekilerin neden reddedildiğini söyler.
+`via` verilmeyen `start`, [bunlardan uygulama için en iyisini](network.tr.md#bir-yakalama-başlatmak) seçer. `action` `paths` ile `capture_network`, kullanılan cihazda bunlardan hangilerinin olduğunu söyler, o yolu `best here` ile işaretler ve ötekilerin neden reddedildiğini de söyler.
 
 Android'de probe ve proxy sunucunun sürecinde çalışır. Onları bir ajandan, Mac uygulamasından ya da bir flow'dan başlatın: bir terminal komutu onları kendisiyle birlikte bitirirdi ve reddedilir.
 

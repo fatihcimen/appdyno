@@ -6,17 +6,17 @@ Every action of `capture_network`: what a list and a single request show, and th
 
 New to it? The guide [Network debugging](../guides/network.md) shows the usual path in five minutes. This page has every action:
 
-| `action`   | what it does                                                             |
-| ---------- | ------------------------------------------------------------------------ |
-| `paths`    | says which ways of capturing this device has, and why another is refused |
-| `start`    | starts a capture. Only requests made after it are listed                 |
-| `read`     | lists the requests, or gives one whole. With `har` it reads a file       |
-| `check`    | waits for a request that fits, and fails if none comes                   |
-| `mock`     | sets rules that answer, change, fail or delay a request                  |
-| `throttle` | slows the app's requests, or loses some                                  |
-| `release`  | lets go of a request a rule holds                                        |
-| `send`     | sends a request again from this Mac                                      |
-| `stop`     | ends the capture, with its rules and its throttle                        |
+| `action`   | what it does                                                              |
+| ---------- | ------------------------------------------------------------------------- |
+| `paths`    | says which ways of capturing this device has, the best for your app first |
+| `start`    | starts a capture. Only requests made after it are listed                  |
+| `read`     | lists the requests, or gives one whole. With `har` it reads a file        |
+| `check`    | waits for a request that fits, and fails if none comes                    |
+| `mock`     | sets rules that answer, change, fail or delay a request                   |
+| `throttle` | slows the app's requests, or loses some                                   |
+| `release`  | lets go of a request a rule holds                                         |
+| `send`     | sends a request again from this Mac                                       |
+| `stop`     | ends the capture, with its rules and its throttle                         |
 
 ## Network on a simulator
 
@@ -24,7 +24,18 @@ On a simulator the capture works through a probe inside the app, which `start` r
 
 ### Starting a capture
 
-`start` takes the way your device has. Where there are several, it is refused with their names, and you give one as `via`. It never points a device at a proxy nobody asked for.
+With no `via`, `start` takes the best way for the app named, selected or in front. Its answer says which, why, and what it did to the app:
+
+```text
+capturing by probe, as com.example.app is a debug build: it was restarted with it
+```
+
+1. A Flutter app that runs in a debug or profile build is captured by `dart`. Nothing restarts.
+2. Any other debug build on Android 14 or later, and any app on a simulator, by `probe`. The app restarts.
+3. An iPhone's app by `trace`. The app restarts.
+4. Any other app on an emulator by `proxy`. That changes the emulator's proxy setting, and `stop` puts it back.
+
+On a phone `start` never changes the proxy unless you give `via: proxy`: it is refused, with what to do. The same goes for an emulator that has a proxy of yours.
 
 `bodies: true` keeps headers and text bodies, each to 4 MB. A capture has 20 MB for long request bodies and 40 MB for long responses; past that, each is kept to 64 kB. They stay in a folder only your user can read, and are deleted at `stop`. Without it you get the address, the status, the time and the size. An agent gets a picture's type and size, never its pixels.
 
