@@ -210,9 +210,13 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     const one = await ok('capture_network', { action: 'read', id: Number(id) });
     console.log(one.text);
     expect(one.text).toMatch(/request headers:\n(.*\n)*? {2}Authorization: •••/);
-    expect(one.text).toMatch(/request body \(47 B\):\n\{"user":"fixture","password":"•••"\}/);
+    expect(one.text).toMatch(
+      /request body \(47 B\):\n {2}\| \{"user":"fixture","password":"•••"\}/,
+    );
     expect(one.text).toMatch(/response headers:\n(.*\n)*? {2}Set-Cookie: •••/);
-    expect(one.text).toMatch(/response body \(47 B\):\n\{"user":"fixture","password":"•••"\}/);
+    expect(one.text).toMatch(
+      /response body \(47 B\):\n {2}\| \{"user":"fixture","password":"•••"\}/,
+    );
     // found by what its body holds, with no address named
     const held = await ok('capture_network', { action: 'read', has: 'user=fixture' });
     expect(held.text).toMatch(/^1 of 1( that match, of \d+)? from probe/);
@@ -264,7 +268,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
       return one.text;
     };
     expect(await whole('/size')).toContain(
-      'request body (100000 B, its first 4000 characters; save has it all):\naaaa',
+      'request body (100000 B, its first 4000 characters; save has it all):\n  | aaaa',
     );
     // and the probe has those added headers with the request: it lists them, a credential hidden
     const asked = await whole('/headers');
