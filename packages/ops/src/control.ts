@@ -29,7 +29,7 @@ import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device
 import { emptyFolder, refusePulled } from './pulled.js';
 import { pastPerson } from './mirror/takeover.js';
 import { appFor, laterCalls } from './app-meant.js';
-import { byPerson, checkCreate, checkLocked, type Policy } from './policy.js';
+import { byPerson, checkCreate, checkEnv, checkLocked, type Policy } from './policy.js';
 import { AppOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
 import { App, Read } from './step-schemas.js';
@@ -140,6 +140,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           if (!hostCan('iOS') && /\.(xcodeproj|xcworkspace)\/?$/.test(path))
             throw new ToolError(needsMac('iOS'), 'UNSUPPORTED');
           checkLocked(policy, 'manage_app build_and_run');
+          checkEnv(policy, env);
           // a project's build runs its own scripts, and what it installs is not known before
           if (policy.apps.length > 0)
             throw new ToolError(

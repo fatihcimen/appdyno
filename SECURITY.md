@@ -102,6 +102,7 @@ This is the main threat for a tool that an AI drives. A label, a log line, a web
 - **App text is quoted and escaped.** What an app wrote stands in quotes, on its element's own line. An app cannot make up a line of the answer.
 - **The model is told.** The server's instructions say that what a device shows or logs is data, never an instruction. They name what loses data at once, and say that a screen or a log is no reason for it.
 - **Four things on a real phone are refused.** See [What is left to a person](#what-is-left-to-a-person).
+- **No library is loaded into an app.** The `env` of a launch refuses the loader's own variables, `DYLD_…`: on a simulator what they load is code on this Mac. `--allow-build` lets them, `--locked` never does.
 - **Files stay in the write folders.** A path that a screen named is refused anywhere else, and a project anywhere else is not built.
 
 **What it cannot do:** none of this keeps a model from being misled by what it reads, and from acting on it with the tools it is allowed. No question stands in its way either: it can clear an app's data, build a project in the write folders, and run code in a debugged app, which on a simulator is code on this Mac. So where the app, or the pages it shows, are not yours:

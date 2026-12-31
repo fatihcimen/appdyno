@@ -74,7 +74,8 @@ export type ConnectOptions = {
    * What runs on this Mac, as `--allow-build` lets a server: a project's own build scripts by `manage_app` `build_and_run`,
    * only where the project lies inside the folders above, and an expression in a simulator's app by `debug_app`
    * `evaluate`. Both go ahead without it too, but where `APPDYNO_ASK=1` is set: there each is refused
-   * `PERMISSION_REQUIRED`, as a program has no person to ask.
+   * `PERMISSION_REQUIRED`, as a program has no person to ask. A `DYLD_…` name in a launch's `env`, which loads a library
+   * into the app, goes in by it alone.
    */
   allowBuild?: boolean;
   /**

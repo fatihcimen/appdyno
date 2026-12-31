@@ -176,6 +176,7 @@ Where the server was started with `--ask` and a client on this Mac cannot ask, t
 - `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), or `allowBuild: true` for `connect`, lets it build unasked beside `--ask`, and lets it build over `--http`, where it is refused without.
 - `--allow-data-loss` and `--allow-power` do not stand for it. They say what may happen to a device, not what may run on this Mac.
 - `--allow-build` also allows an expression in a simulator's app ahead: see [The debugger](#the-debugger).
+- `--allow-build` is also what lets a launch's `env` hold a name that starts with `DYLD_` or `__XPC_DYLD_`. Such a name loads a library into the app, and a simulator's app is a process of this Mac. Without the flag `launch_app`, `build_and_run` and a flow's `launch` refuse it, `POLICY_DENIED`, on every device. appdyno's own probes are not held by it.
 
 A flow's `prepare` commands are the same: `run_flow` runs them and says so, and asks with `--ask`. So is `fresh clear`, which empties an app's data. `appdyno test` runs these and the project's `cleanup` with nothing asked either way, and says what it does.
 

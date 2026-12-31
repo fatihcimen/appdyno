@@ -51,7 +51,8 @@ export type Policy = {
   allowPower?: 'virtual' | 'all';
   /**
    * `manage_app build_and_run` runs a project's own build on this Mac with no question asked, and `debug_app evaluate`
-   * an expression in a simulator's app, which is a process of this Mac: `--allow-build`.
+   * an expression in a simulator's app, which is a process of this Mac: `--allow-build`. A launch's environment that
+   * loads a library into the app goes in by it alone (`checkEnv`).
    */
   allowBuild?: boolean;
   /** A phone of a device service, billed by the minute, may be driven: `--allow-cloud`. */
@@ -193,9 +194,33 @@ export const noSettings = () =>
     byPerson('by starting it without --no-home'),
   );
 
-/** Under --no-home no tool launches Settings either, known by its id on any platform, as a first call's is before the device is. */
-export function checkLaunch(policy: Policy, pkg: string): string {
+/** Variables by which the system's loader puts a library in an app, or in a service that the app starts. */
+const LOADS_CODE = /^(__XPC_)?DYLD_/;
+
+/**
+ * An environment a caller gives an app loads no library into it: a simulator's app is a process of this Mac, so that
+ * would run any file here as this user. `--allow-build`, which says what may run here, lets it. The probes appdyno puts
+ * in itself go in below this, by the driver.
+ */
+export function checkEnv(policy: Policy, env: Record<string, string> = {}) {
+  const name = Object.keys(env).find((k) => LOADS_CODE.test(k));
+  if (!name) return;
+  checkLocked(policy, `${name}, which loads code into the app,`);
+  if (!policy.allowBuild)
+    throw new ToolError(
+      `${name} loads code into the app, which on a simulator runs on this Mac`,
+      'POLICY_DENIED',
+      `a probe is put in by launch_app probe or capture_network via probe; ${byPerson('by --allow-build (APPDYNO_ALLOW_BUILD=1)')}`,
+    );
+}
+
+/**
+ * Under --no-home no tool launches Settings either, known by its id on any platform, as a first call's is before the
+ * device is. `env`: what the caller gives the app, which `checkEnv` holds.
+ */
+export function checkLaunch(policy: Policy, pkg: string, env?: Record<string, string>): string {
   if (!policy.allowHome && Object.values(SETTINGS_APP).includes(pkg)) throw noSettings();
+  checkEnv(policy, env);
   return pkg;
 }
 

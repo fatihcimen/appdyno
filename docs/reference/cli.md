@@ -214,7 +214,7 @@ What a person allows besides:
 
 | flag                        | variable                            | what it does                                                                                                                                        |
 | --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | what runs on this Mac: `manage_app build_and_run`, for a project in a folder the server may write in, and `debug_app evaluate` in a simulator's app |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | what runs on this Mac: `manage_app build_and_run` in a folder the server may write in, `debug_app evaluate` on a simulator, a launch's `DYLD_…`     |
 | `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | a phone of [BrowserStack or TestMu](../guides/cloud-phones.md), billed by the minute                                                                |
 | `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                                                                                          |
 | `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                                                                            |

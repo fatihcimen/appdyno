@@ -214,7 +214,7 @@ Bir kişinin ayrıca izin verdikleri:
 
 | seçenek                     | değişken                            | ne yapar                                                                                                                                             |
 | --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | bu Mac'te çalışan: sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run` ve bir simulator'ın uygulamasında `debug_app evaluate` |
+| `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | bu Mac'te çalışan: sunucunun yazabildiği bir klasörde `manage_app build_and_run`, simulator'da `debug_app evaluate`, bir başlatmada `DYLD_…`         |
 | `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | [BrowserStack'in ya da TestMu'nun](../guides/cloud-phones.tr.md) dakikayla ücretlenen bir telefonu                                                   |
 | `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                                                                                  |
 | `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                                                                   |

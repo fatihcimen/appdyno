@@ -102,6 +102,7 @@ Bir yapay zekânın kullandığı bir araç için asıl tehdit budur. Bir etiket
 - **Uygulama metni tırnak içine alınır ve escape edilir.** Bir uygulamanın yazdığı şey, öğesinin kendi satırında, tırnak içinde durur. Bir uygulama yanıta sahte bir satır ekleyemez.
 - **Modele söylenir.** Sunucunun talimatları, bir cihazın gösterdiği ya da loga yazdığı şeyin veri olduğunu, asla talimat olmadığını söyler. Hemen veri kaybettiren işlemlerin adını verir ve bir ekranın ya da logun bunun için bir neden olmadığını da söyler.
 - **Gerçek bir telefonda dört şey reddedilir.** Bkz. [Bir kişiye kalanlar](#bir-kişiye-kalanlar).
+- **Bir uygulamaya kütüphane yüklenmez.** Bir başlatmanın `env` değeri, yükleyicinin kendi değişkenlerini, `DYLD_…`, reddeder: bir simulator'da yükledikleri şey bu Mac'te çalışan koddur. `--allow-build` buna izin verir, `--locked` hiçbir zaman vermez.
 - **Dosyalar yazma klasörlerinde kalır.** Bir ekranın adlandırdığı bir yol başka her yerde reddedilir, başka bir yerdeki proje de derlenmez.
 
 **Yapamadığı:** bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını ve izin verilen araçlarla ona göre davranmasını engellemez. Önünde bir soru da yoktur: bir uygulamanın verisini silebilir, yazma klasörlerindeki bir projeyi derleyebilir ve hata ayıklanan bir uygulamada kod çalıştırabilir; bu kod simulator'da bu Mac'te çalışır. Bu yüzden uygulama ya da gösterdiği sayfalar sizin değilse:

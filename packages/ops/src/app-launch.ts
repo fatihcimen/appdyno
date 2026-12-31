@@ -80,6 +80,7 @@ export function launchOp(
       const pkg = checkLaunch(
         policy,
         await appFor(policy, s, named ? await appNamed(s, app) : app),
+        env,
       );
       const { apps } = s.device;
       // a device that reads its views with no probe launches as asked, so that one call serves either platform

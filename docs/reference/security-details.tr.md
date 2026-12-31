@@ -176,6 +176,7 @@ Sunucu `--ask` ile başlatıldıysa ve bu Mac'teki bir istemci soramıyorsa Mac 
 - `--allow-build` (`APPDYNO_ALLOW_BUILD=1`), `connect` için de `allowBuild: true`, `--ask` varken sormadan derlemesine izin verir; onsuz reddedildiği `--http` üzerinden de derletir.
 - `--allow-data-loss` ve `--allow-power` onun yerine geçmez. Onlar bir cihaza ne olabileceğini söyler, bu Mac'te neyin çalışabileceğini değil.
 - `--allow-build`, bir simulator'ın uygulamasındaki bir ifadeye de önceden izin verir: bkz. [Hata ayıklayıcı](#hata-ayıklayıcı).
+- Bir başlatmanın `env` değerinde `DYLD_` ya da `__XPC_DYLD_` ile başlayan bir ad bulunmasına da `--allow-build` izin verir. Böyle bir ad uygulamaya bir kütüphane yükler ve bir simulator'ın uygulaması bu Mac'in bir sürecidir. Seçenek verilmediyse `launch_app`, `build_and_run` ve bir flow'un `launch` adımı onu her cihazda `POLICY_DENIED` ile reddeder. appdyno'nun kendi probe'ları bunun dışındadır.
 
 Bir flow'un `prepare` komutları da böyledir: `run_flow` onları çalıştırır ve bunu söyler, `--ask` ile de sorar. Bir uygulamanın verisini boşaltan `fresh clear` de öyle. `appdyno test` bunları ve projenin `cleanup` komutunu iki durumda da sormadan çalıştırır ve ne yaptığını söyler.
 
