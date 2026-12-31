@@ -16,7 +16,7 @@ Cihazın ekranının yanındaki yedi sekme uygulamanın ne yaptığını göster
 | ⌥⌘6    | Cihaz                     | [Ayarlar](#ayarlar) ve [Uygulamalar](#uygulamalar)                                           |
 | ⌥⌘7    | Adımlar                   | [Flow Kaydı](../guides/record-a-flow.tr.md) ve [Yapay Zekâ İstemcisi](#yapay-zekâ-i̇stemcisi) |
 
-⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi ve Tasarım'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
+⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi, Tasarım'ı, Cihaz'ı ve Uygulamalar'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
 
 Kenarından sürükleyerek 560 noktaya kadar genişletebilirsiniz. Dar pencerede kendiliğinden kapanır, yer açılınca geri gelir.
 
