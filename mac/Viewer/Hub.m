@@ -205,6 +205,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
 }
 
 - (void)markChosenScrolling:(BOOL)scrolls {
+  [self sayWhatOpens];
   [self markKey:_placeKey ?: _shown[@"id"] scrolls:scrolls];
 }
 
@@ -240,6 +241,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
   if (_chosen == serial || [_chosen isEqual:serial]) return;
   _chosen = serial;
   _pairAsked = nil;
+  [self sayWhatOpens];
   [self standPath:NO];
   MVEmit(serial ? @{@"op": @"hub", @"action": @"select", @"serial": serial} : @{@"op": @"hub", @"action": @"select"});
   if (self.onChosen) self.onChosen(serial);

@@ -94,6 +94,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"Edit › Search Devices. Return chooses the first one found.", "Düzen › Cihazlarda Ara. Return bulunan ilkini seçer."},
     {"File › Open…: a run's report or a HAR file, and with a device open a flow too.", "Dosya › Aç…: bir çalıştırmanın raporu ya da bir HAR dosyası; bir cihaz açıkken bir flow da."},
     {"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.", "Cihazın ekranından pencerenin sonraki ya da önceki bölümüne geçer. Klavye cihazdayken tek başına ⇥ cihaza gider."},
+    {"Opens in its own window", "Kendi penceresinde açılır"},
     {"Opens the device in a window of its own.", "Cihazı kendi penceresinde açar."},
     {"Takes the device over from an agent, and hands it back.", "Cihazı ajandan devralır, sonra geri verir."},
     // what to do when something fails

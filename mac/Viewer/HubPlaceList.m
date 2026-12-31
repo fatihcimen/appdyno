@@ -39,10 +39,21 @@ static const NSUInteger kMostOff = 4;
     row.key = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)at];
     row.low = YES;
     row.opens = place == self->_networkPlace;
+    if ([self opensWindow:row]) {
+      row.dot = MVQuietColor();
+      row.dotShape = @"arrow.up.forward";
+      row.shaped = YES;
+      row.help = row.says = MVWord(@"Opens in its own window");
+    }
     [rows addObject:row];
   }];
   _placeList.rows = rows;
   [_placeList standWhole];
+  _saysWindow = [self holder] != nil;
+}
+
+- (void)sayWhatOpens {
+  if (_placeList && _saysWindow != ([self holder] != nil)) [self listPlaces];
 }
 
 /// One row is chosen over the two lists, or none, and the keyboard goes on from it where one of them has it.

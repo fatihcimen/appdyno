@@ -154,6 +154,33 @@ static void checkArrows(void) {
   [window orderOut:nil];
 }
 
+/// Network's row as its cell says it: the mark at its end, in words for VoiceOver.
+static NSString *endOfNetwork(MVHub *hub) {
+  MVList *places = placesOf(hub);
+  NSUInteger at = [[places.rows valueForKey:@"title"] indexOfObject:MVWord(@"Network")];
+  MVRowCell *cell = [(NSTableView *)places.documentView viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
+  return cell.rest ? cell.rest.accessibilityLabel ?: @"unsaid" : @"none";
+}
+
+/// One click has two ends: the row says which it will be, as a device comes to the room and as it leaves.
+static void checkSaysWindow(void) {
+  MVHub *hub = hubOf(2, NSMakeSize(1240, 820));
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  [hub showDevice:nil];
+  [said addObject:endOfNetwork(hub)];
+  [hub choose:@"phone 1"];
+  [said addObject:endOfNetwork(hub)];
+  MVStage *stage = stageIn(hub, @"phone 1");
+  [said addObject:endOfNetwork(hub)];
+  // the next one has no window till it connects
+  [hub choose:@"phone 0"];
+  [said addObject:endOfNetwork(hub)];
+  [stage handle:@"quit" message:@{}];
+  NSArray *want = @[@"none", @"none", MVWord(@"Opens in its own window"), @"none"];
+  MVCheck(@"places: Network's row says that it opens a window, where it will", [said isEqual:want], [said componentsJoinedByString:@", then "]);
+  [hub.room.window orderOut:nil];
+}
+
 /// With a device in the room, Network is that device's window, and the device stays; with none, a page to choose one on,
 /// whose choice opens it, or a file.
 static void checkNetwork(void) {
@@ -212,4 +239,5 @@ void MVCheckHubPlaceList(void) {
   checkOneStop();
   checkArrows();
   checkNetwork();
+  checkSaysWindow();
 }

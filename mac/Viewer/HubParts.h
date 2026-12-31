@@ -191,6 +191,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   BOOL _placeByItself;
   /// A row is being marked as chosen, by no person: what stands over the device it names stays.
   BOOL _marks;
+  /// Network's row was last listed as one that opens a window.
+  BOOL _saysWindow;
   NSString *_opening;
   NSView *_note;
   NSSplitViewItem *_sidebarItem;
@@ -242,6 +244,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// Made once, under the devices' list, which the arrow keys go on from.
 - (void)makePlaceList;
 - (void)listPlaces;
+/// Lists them again where what a click on Network does has changed, as a device connects or is left.
+- (void)sayWhatOpens;
 /// The row of that key chosen, and none in the other list.
 - (void)markKey:(nullable NSString *)key scrolls:(BOOL)scrolls;
 /// Whether a row of it opens a window as things stand: Network with a device in the room.
