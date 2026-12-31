@@ -251,7 +251,11 @@ describe('a simulator mirror', () => {
       const text = `this simulator's Siri is off, so it does not answer: appdyno simulator features ${UDID} --on siri turns that on from its next boot`;
       const { notes, told } = await press();
       expect(notes).toEqual([text]);
-      expect(told).toContainEqual({ op: 'note', text });
+      // the window is a person's: it names what they press, where the answer names the command
+      expect(told).toContainEqual({
+        op: 'note',
+        text: "Siri is off on this simulator. Lighter… in its row's menu turns it on.",
+      });
     } finally {
       launchdFiles.folder = was;
     }

@@ -373,6 +373,17 @@ const MVWordRow MVWordTableDevice[] = {
     {"Sound", "Ses"},
     {"nothing the device plays is heard on this Mac", "cihazın çaldığı hiçbir ses bu Mac'te duyulmaz"},
     {"Window of its own", "Kendi penceresi"},
+    // what a device's window says of its picture, and of what is typed into it
+    {"This device cannot keep up. The picture stays at a size that can be read, and runs late.", "Cihaz yetişemiyor. Görüntü okunabilir boyutta kalır ve geriden gelir."},
+    {"On Wi-Fi: frames and touches take the longer way. A cable gives more.", "Wi-Fi üzerinden: görüntü ve dokunuşlar daha uzun yoldan gider. Kabloyla daha akıcı olur."},
+    {"On Wi-Fi: the picture is the lower mode, and frames and touches take the longer way. A cable gives more.", "Wi-Fi üzerinden: görüntü düşük kalitededir, görüntü ve dokunuşlar daha uzun yoldan gider. Kabloyla daha akıcı olur."},
+    {"This field is secure and this text has no keys: type it on the phone.", "Bu alan gizli ve bu metin klavye tuşlarıyla yazılamıyor: telefonda yazın."},
+    {"The phone could not say if this field is secure, and this text has no keys: type it on the phone.", "Telefon bu alanın gizli olup olmadığını söyleyemedi ve bu metin klavye tuşlarıyla yazılamıyor: telefonda yazın."},
+    {"This text has no keys, so it went by the phone's pasteboard: allow the paste on its screen.", "Bu metin klavye tuşlarıyla yazılamadığı için telefonun panosuyla gitti: ekranında yapıştırmaya izin verin."},
+    {"This text has no keys, so it went by the phone's pasteboard: allow the paste on its screen. It had no text to restore.", "Bu metin klavye tuşlarıyla yazılamadığı için telefonun panosuyla gitti: ekranında yapıştırmaya izin verin. Panoda geri yüklenecek metin yoktu."},
+    {"That did not go in: no field took it. Tap the field and type it again.", "Yazılmadı: metni alan bir alan yok. Alana dokunup yeniden yazın."},
+    {"That text did not go in: %@", "Metin yazılamadı: %@"},
+    {"Siri is off on this simulator. Lighter… in its row's menu turns it on.", "Bu simulator'da Siri kapalı. Satırının menüsündeki Daha Hafif… onu açar."},
     {"only appdyno's window shows the device, and it shares no clipboard with this Mac", "cihazı yalnızca Appdyno'nun penceresi gösterir ve cihaz panosunu bu Mac'le paylaşmaz"},
 };
 

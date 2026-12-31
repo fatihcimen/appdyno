@@ -305,13 +305,13 @@ describe('two windows as one hand', () => {
         expect.objectContaining({
           op: 'measured',
           title: 'Against the a',
-          detail: '50 % slower, 1000 ms there',
+          detail: '50% slower, 1000 ms there',
         }),
       );
       expect(a.told).toContainEqual(
         expect.objectContaining({
           title: 'Against the b',
-          detail: '33 % faster, 1500 ms there',
+          detail: '33% faster, 1500 ms there',
         }),
       );
       expect(b.told).toContainEqual(

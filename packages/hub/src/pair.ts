@@ -131,9 +131,7 @@ function against(name: string, mine: JourneyAnswer, theirs: JourneyAnswer) {
     ...steps.map((s) => `${s.step}: ${shown(s.ms)} here, ${shown(s.there)} there`),
   ].join('\n');
   const row = { ok: true, why, flagged: false };
-  const verdict = called
-    ? `${percent} % ${moved > 0 ? 'slower' : 'faster'}`
-    : 'No clear difference';
+  const verdict = called ? `${percent}% ${moved > 0 ? 'slower' : 'faster'}` : 'No clear difference';
   return [
     { ...row, title: `Against ${name}`, detail: `${verdict}, ${shown(before)} there` },
     ...(most

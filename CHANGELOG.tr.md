@@ -159,7 +159,7 @@ appdyno 1.8.0 ile ajanınız size sormadan çalışır: her adımını görür, 
 - Çok geride kalan bir cihazda, penceredeki bir tıklama ya da tuş artık basılı kalamaz: 64 girdi beklerken en eskisi atılıyordu, bir parmağın ya da tuşun kalkışı da bunların arasındaydı.
 - Sözlerine yeri yetmeyen bir düğme onları kısaltır. Veri panelinde, uzun adlı bir dosyayı adıyla söyleyen Kaydet yanındaki düğmenin üstüne taşıyordu.
 - Açık görünümde klavye **Uygulamalar** listesindeyken seçili uygulamanın kimliği ve çalıştığını söyleyen nokta neredeyse görünmüyordu. Artık seçili bir satırın söylediği her şey zemininden ayrılıyor.
-- Mac uygulaması Türkçeyken bir yayından neden vazgeçildiği uygulamanın penceresinde de Türkçedir. Eskiden orada İngilizce kalabiliyordu.
+- Mac uygulaması Türkçeyken bir yayından neden vazgeçildiği uygulamanın penceresinde de Türkçedir. Eskiden orada İngilizce kalabiliyordu. Pencerenin görüntü ve yazdıklarınız için söyledikleri, kaydettiğiniz flow'da bir basışın neden adım olmadığı ve iki cihazda yan yana karşılaştırılan akış da öyle.
 
 ## 1.7.1 - 2026-12-31
 

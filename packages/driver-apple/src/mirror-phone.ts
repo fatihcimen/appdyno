@@ -308,7 +308,7 @@ export class PhoneMirror implements Mirror {
       return Promise.resolve();
     });
     this.say(
-      `This text has no keys, so it went by the phone's pasteboard: allow the paste on its screen.${held ? '' : ' It held no text to put back.'}`,
+      `This text has no keys, so it went by the phone's pasteboard: allow the paste on its screen.${held ? '' : ' It had no text to restore.'}`,
     );
     const restore = () => {
       clearTimeout(timer);

@@ -62,6 +62,18 @@ const MVWordRow MVWordTableFlow[] = {
     {"A number read off the screen: set what the step should expect", "Ekrandan okunan bir sayı: adımın ne beklemesi gerektiğini ayarlayın"},
     {"It ended on another screen than it began on: an app that reopens its last screen starts a replay there", "Başladığından başka bir ekranda bitti: son ekranını yeniden açan bir uygulama, yeniden oynatmaya orada başlar"},
     {"A replay stops here", "Yeniden oynatma burada durur"},
+    // what became no step, or one that needs a look, as it is recorded
+    {"Start a recording first", "Önce bir kayıt başlatın"},
+    {"Written as coordinates: nothing names that place.", "Koordinat olarak yazıldı: ekranda bu yerin adı yok."},
+    {"Typed into nothing the screen names: written as %@, not as its text", "Yazılan yerin ekranda adı yok: flow'a metnin kendisi değil, %@ yazıldı"},
+    {"Typed on the device's keyboard: read from the field. Its Return key is not seen.", "Cihazın klavyesinden yazıldı: metin alandan okundu. Klavyenin Return tuşu görülmez."},
+    {"Not a step: a key with no step. A replay stops there.", "Bu tuşun flow'da adımı yok. Yeniden oynatma burada durur."},
+    {"Not a step: a touch on a screen not read. A replay stops there.", "Ekran okunamadığı için bu dokunuş adım olmadı. Yeniden oynatma burada durur."},
+    {"Not a step: a gesture on the device's keyboard. A replay stops there.", "Klavyedeki bu hareket adım olmadı. Yeniden oynatma burada durur."},
+    {"Not a step: typing on the device's keyboard, into nothing the screen names. A replay stops there.", "Klavyeden, ekranda adı olmayan bir yere yazıldığı için adım olmadı. Yeniden oynatma burada durur."},
+    {"Not a step: pinch. A replay stops there.", "Kıstırma hareketi adım olmadı. Yeniden oynatma burada durur."},
+    {"Not a step: a drag along no axis. A replay stops there.", "Çapraz sürükleme adım olmadı. Yeniden oynatma burada durur."},
+    {"Not a step: %@. A replay stops there.", "Adım olmadı: %@. Yeniden oynatma burada durur."},
     // a replay
     {"Replay", "Yeniden Oynat"},
     {"Runs the saved flow from the app's start, with each step's outcome and time", "Kaydedilen flow'u uygulamanın başından, her adımın sonucu ve süresiyle çalıştırır"},

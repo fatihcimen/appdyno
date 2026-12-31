@@ -367,6 +367,8 @@ const MVWordRow MVWordTable[] = {
     {"No %@ here", "Burada %@ yok"},
     {"%@ is not live", "%@ canlı değil"},
     {"The journey failed here", "Akış burada başarısız oldu"},
+    {"The journey failed on %@", "Akış %@ cihazında başarısız oldu"},
+    {"Most in %@", "En büyük fark: %@"},
     {"No clear difference", "Belirgin fark yok"},
     {"Nothing to compare", "Karşılaştırılacak bir şey yok"},
     {"Waiting for %@", "%@ bekleniyor"},

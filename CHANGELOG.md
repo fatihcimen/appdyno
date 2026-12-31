@@ -159,7 +159,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - A click or a key in the window can no longer stay held down on a device that fell far behind: with 64 inputs waiting, the oldest was left out, a finger's or a key's way up among them.
 - A button with less room than its words cuts them. In the Data pane, Save with a file of a long name ran over the button beside it.
 - With the keyboard in the **Apps** list in light, the chosen app's ID and the dot of one that runs could hardly be seen. All that a chosen row says now stands out from its ground.
-- With the Mac app in Turkish, the reason a stream was given up on is in Turkish in the app's window too. It could stand in English there.
+- With the Mac app in Turkish, the reason a stream was given up on is in Turkish in the app's window too. It could stand in English there. So are what a window says of its picture and of what you type, why a press became no step of a flow you record, and a journey compared on two devices side by side.
 
 ## 1.7.1 - 2026-12-31
 

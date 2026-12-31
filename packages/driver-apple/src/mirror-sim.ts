@@ -33,6 +33,8 @@ const SHOT_MS = 30_000;
 const TURNS_CHECK_MS = 250;
 /** How long a read helper that failed is left alone: at the slow end of a simulator shut down or a busy Mac. */
 const TURNS_RETRY_MS = 5_000;
+/** What a person is told in the window, where the answer to an agent names the command. */
+const SIRI_OFF = "Siri is off on this simulator. Lighter… in its row's menu turns it on.";
 
 const run = promisify(execFile);
 
@@ -294,7 +296,7 @@ export class SimulatorMirror implements Mirror {
     const off = offNote(this.udid, 'siri', 'com.apple.assistant_service', said);
     if (!off) return;
     noteInAnswer(off);
-    this.say(off);
+    this.say(SIRI_OFF);
   }
 
   /** Lossless and at once, where the runner's would first have to be built; `maxPx`: its long side at most that. */

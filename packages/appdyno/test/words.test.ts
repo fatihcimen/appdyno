@@ -94,15 +94,15 @@ const rows = [
   ])
   .map((m) => ({ en: unquote(must(m[1], 'its English')), tr: unquote(must(m[2], 'its Turkish')) }));
 const english = new Set(rows.map((r) => r.en));
+const matches = (row: string, word: string) =>
+  new RegExp(`^${row.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('%@', '.+')}$`).test(word);
 /** A word the table would find, as a pattern too. */
 const known = (word: string) =>
-  english.has(word) ||
+  english.has(word) || rows.some((r) => r.en.includes('%@') && matches(r.en, word));
+/** The same, by a row that holds the sentence's own words: `%@: %@` would find any that has a colon. */
+const heldWhole = (sentence: string) =>
   rows.some(
-    (r) =>
-      r.en.includes('%@') &&
-      new RegExp(`^${r.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('%@', '.+')}$`).test(
-        word,
-      ),
+    (r) => r.en.replaceAll('%@', '').length > sentence.length / 3 && matches(r.en, sentence),
   );
 
 describe('the table of words', () => {
@@ -268,6 +268,62 @@ describe('the table of words', () => {
     const note = must(/const NOT_TRUE =\s*"([^"]+)"/.exec(phone)?.[1], 'the note');
     // the capsule says a note up to its first comma
     expect([note, must(note.split(',')[0], 'its head')].filter((w) => !english.has(w))).toEqual([]);
+  });
+
+  it("has what a device's window says of its picture, of what is typed and of a flow as it is recorded", () => {
+    const from = (file: string) => readFileSync(join(import.meta.dirname, '../..', file), 'utf8');
+    // an agent's alone, with the command that turns it on: the window says its own
+    const TO_AGENT = 'Siri is off, so it does not answer';
+    const said = [
+      'driver-android/src/mirror.ts',
+      'driver-apple/src/mirror-phone.ts',
+      'driver-apple/src/mirror-sim.ts',
+      'hub/src/inspect.ts',
+      'hub/src/window-typing.ts',
+      'hub/src/window-writer.ts',
+    ].flatMap((file) =>
+      // a sentence of the source, what it fills in as a word of its own: one begins with a capital and has a full stop
+      [...from(file).matchAll(/(?<=[\s(?:])(['"`])([A-Z](?:(?!\1)[^\n\\]|\\.)*)\1/g)]
+        .map(([, , text = '']) =>
+          text
+            .replaceAll('\\$', '$')
+            .replace(/(?<=\.)\$\{.*\}$/, '')
+            .replace(/\$\{.*\}/, '{}'),
+        )
+        .filter((text) => text.split(' ').length > 3 && text !== TO_AGENT),
+    );
+    expect(said.length).toBeGreaterThan(12);
+    expect(said.filter((one) => !heldWhole(one.replace('{}', '7')))).toEqual([]);
+    // and each thing a recording has no step for, as it says it of one
+    const none = ['steps', 'touches', 'typing'].flatMap((part) =>
+      [...from(`hub/src/window-${part}.ts`).matchAll(/told\(\s*r,\s*(['"])(.+?)\1/g)].map(
+        (m) => m[2],
+      ),
+    );
+    const other = [...from('hub/src/gestures.ts').matchAll(/kind: 'other', at, what: '(.+?)'/g)];
+    const all = [...none, ...other.map((m) => m[1])];
+    expect(all.length).toBeGreaterThan(5);
+    expect(
+      all
+        .map((what) => `Not a step: ${String(what)}. A replay stops there.`)
+        .filter((w) => !english.has(w)),
+    ).toEqual([]);
+  });
+
+  it('has how a journey on one device stands to the same on another, side by side', () => {
+    const said = [
+      'Most in tap Send',
+      'The journey failed here',
+      'The journey failed on the Pixel 9',
+      '50% slower, 1000 ms there',
+      '33% faster, 1500 ms there',
+      'No clear difference, 1010 ms there',
+      '1100 ms here, 600 ms there',
+      'launch: 400 ms here, 600 ms there',
+      '5 runs here, 5 there, one device after the other',
+      '2 whole runs here, 5 there',
+    ];
+    expect(said.filter((one) => !heldWhole(one))).toEqual([]);
   });
 
   it('has each feature a light device may have off, what does not work then, and what that saves', () => {

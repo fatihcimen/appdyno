@@ -167,7 +167,9 @@ struct PerfResult {
     // it
     row.wraps = true
     // what to keep in mind of the number, in the Mac's language: a kept run's line keeps the measure's caution
-    row.help = why.map(MVFindingWords)
+    row.help = why.map { why in
+      why.components(separatedBy: "\n").map(MVFindingWords).joined(separator: "\n")
+    }
     row.symbol = standing.symbol
     row.tint = standing.tint
     return row
