@@ -23,7 +23,7 @@ NS_SWIFT_UI_ACTOR
 - (void)heardOther:(NSString *)path;
 /// The goal open on a device as the parent says it stands, or none: a comparison of two builds is followed here.
 - (void)showGoal:(nullable NSDictionary *)view of:(NSString *)serial;
-/// What the parent says of a run, of the apps measured here, of the pool, and of what was done before.
+/// What the parent says of a run, of the device's apps, of the pool, and of what was done before.
 - (void)heard:(NSDictionary *)run;
 - (void)showApps:(NSDictionary *)message;
 - (void)showPool:(NSDictionary *)pool;

@@ -92,7 +92,7 @@ private let slides = 12.0
     super.viewDidMoveToWindow()
     watch()
     if window == nil || isHidden { return }
-    MVAskClients("apps", [:])
+    subject.askApps()
     ask()
   }
 
@@ -125,17 +125,25 @@ private let slides = 12.0
 
   func fillDevice(_ device: [AnyHashable: Any]?) {
     let was = subject.serial
+    let ran = subject.runs
     subject.device = device
     front.fillDevices()
+    if was != subject.serial || ran != subject.runs { askApps() }
     refresh()
     if was != subject.serial { ask() }
+  }
+
+  /// Another device, or this one now that it runs, says which apps it has.
+  @nonobjc private final func askApps() {
+    if window != nil, !isHidden { subject.askApps() }
   }
 
   @nonobjc private final func tell(_ devices: [[AnyHashable: Any]]) {
     subject.devices = devices
     // the device chosen, as the list says it is now
-    let id = subject.device?["id"] as? String
+    let id = subject.device?["id"] as? String, ran = subject.runs
     subject.device = devices.first { $0["id"] as? String == id }
+    if !ran { askApps() }
     front.fillDevices()
     refresh()
   }
@@ -145,7 +153,12 @@ private let slides = 12.0
     runs.heard(run)
   }
 
-  func showApps(_ message: [AnyHashable: Any]) { front.showApps(message["apps"] as? [String] ?? []) }
+  func showApps(_ message: [AnyHashable: Any]) {
+    let isOther = subject.heardApps(Told(message["apps"] ?? [:]))
+    refresh()
+    front.showApps()
+    if isOther { ask() }
+  }
 
   func showPool(_ pool: [AnyHashable: Any]) {
     runs.pool.show(pool)
@@ -249,7 +262,8 @@ private let slides = 12.0
   // MARK: for a test
 
   func chooseApp(_ app: String, folder: String) {
-    (subject.app, subject.folder) = (app, folder)
+    subject.choose(app)
+    subject.folder = folder
     subject.onChange?()
   }
 

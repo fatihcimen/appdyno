@@ -83,6 +83,7 @@ enum TestsGoal: String {
     if goal != .test { (ask["do"], waits) = ("begin", goal) }
     // the app its page names; with none, the parent takes the one in front
     if !subject.app.isEmpty { ask["app"] = subject.app }
+    subject.keepApp()
     if goal == .slower {
       ask["measure"] = subject.measure
       if let from { ask["step"] = from }

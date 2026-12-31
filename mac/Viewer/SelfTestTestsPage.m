@@ -66,12 +66,26 @@ static void checkEmpty(MVHub *hub, MVTestsHeard *heard) {
   NSString *words = MVTestsWords(hub), *why = MVWord(@"Needs a running device");
   MVCheck(@"tests: with nothing chosen it says what to choose, and its dim buttons why", [words containsString:MVWord(@"Choose the device and the app to work on.")] && lead && !lead.enabled && [lead.toolTip isEqual:why] && record && !record.enabled && [record.toolTip isEqual:why], [NSString stringWithFormat:@"%@ // %@, %@", words, lead.toolTip, record.toolTip]);
   MVCheck(@"tests: with nothing done yet there are no results, and no heading of any", ![words containsString:MVWord(@"Recent Results")] && !shows(hub, @"resultsAll"), words);
-  MVCheck(@"tests: as it comes it asks for the apps measured and for what was done before", [heard asked:@"apps"] && [[heard asked:@"results"][@"by"] isEqual:@"launch"], heard.asks.description);
+  MVCheck(@"tests: as it comes it asks for what was done before, and for no device's apps with none chosen", ![heard asked:@"apps"] && [[heard asked:@"results"][@"by"] isEqual:@"launch"], heard.asks.description);
   MVCheck(@"tests: three jobs, the one that acts with a button, the others each one button", shows(hub, @"testsRecord") && shows(hub, @"testsRun") && shows(hub, @"testsSlower"), nil);
   // a page a person cannot act on yet asks nothing
   [heard forget];
   MVPressTests(hub, @"goal:reproduce_bug");
   MVCheck(@"tests: a goal with no device to open on asks nothing", heard.goals.count == 0, heard.sent.description);
+}
+
+/// The apps of a device as the parent tells them, two of the person's and one of the system's, with `more` of it.
+static void apps(MVHub *hub, NSString *device, NSDictionary *more) {
+  NSMutableDictionary *told = [@{@"of": device,
+                                 @"own": @[@{@"id": @"com.acme.shop", @"name": @"Acme Shop"}, @{@"id": @"com.acme.news", @"name": @"Acme News"}],
+                                 @"listed": @[@{@"id": @"com.system.settings", @"name": @"Settings"}]} mutableCopy];
+  [told addEntriesFromDictionary:more];
+  [hub showClients:@{@"apps": told}];
+  MVPump(0.05);
+}
+
+static NSTextField *appField(MVHub *hub) {
+  return (NSTextField *)MVViewNamed(hub.testsPane, @"app");
 }
 
 /// The line under the head says what is still to do of the device and the app, and goes once nothing is.
@@ -97,14 +111,10 @@ static void checkAsks(MVHub *hub) {
   [tests chooseApp:@"com.acme.shop" folder:@""];
   say();
   // an app seen in front that is not the one chosen is said, and changes nothing by itself
-  NSString *kept = MVFrontApp(), *keptId = MVFrontAppId();
-  MVNoteFrontApp(@"News", @"com.acme.news");
-  [tests chooseApp:@"com.acme.shop" folder:@""];
-  MVPump(0.05);
+  apps(hub, @"SIM-A", @{@"front": @"com.acme.news"});
   NSString *front = MVTestsWords(hub);
-  MVNoteFrontApp(kept, keptId);
-  [tests chooseApp:@"com.acme.shop" folder:@""];
-  MVCheck(@"tests: another app last seen in front is said, and the app chosen stays", [front containsString:@"com.acme.shop is chosen, though com.acme.news was last seen in front."] && [((NSTextField *)MVViewNamed(tests, @"app")).stringValue isEqual:@"com.acme.shop"], front);
+  MVCheck(@"tests: another app last seen in front is said by its name, and the app chosen stays", [front containsString:MVFormat(@"%@ is chosen, though %@ was last seen in front.", @[@"Acme Shop", @"Acme News"])] && [appField(hub).stringValue isEqual:@"Acme Shop"], front);
+  apps(hub, @"SIM-A", @{});
   NSArray *want = @[@"iPhone SE is not running. Start it from the sidebar.", @"iPad Air is open in a window of its own. Close that window to record here.", @"Choose the app too, or type its id.", @""];
   MVCheck(@"tests: it says what is still to do of the device and the app, and nothing once all is chosen", [said isEqual:want] && dim, [said componentsJoinedByString:@" / "]);
 }
@@ -271,17 +281,60 @@ static void checkResults(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: Show All writes the page of every app, and says why where it could not", [of[@"name"] isEqual:@"dashboard"] && !of[@"app"] && all.enabled && [MVTestsWords(hub) containsString:@"nothing measured here"], [NSString stringWithFormat:@"%@ // %@", of, MVTestsWords(hub)]);
 }
 
-/// An app typed is asked for once it is whole, and one picked from the list at once.
+/// What the list of apps says, each app by its name alone.
+static NSString *listed(MVHub *hub) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (NSMenuItem *item in hub.testsPane.appMenu.itemArray) [said addObject:[item.title componentsSeparatedByString:@"  "].firstObject];
+  return [said componentsJoinedByString:@"|"];
+}
+
+/// The apps are the chosen device's own, by their names, and nothing a person chose is changed by a list that comes late.
 static void checkApp(MVHub *hub, MVTestsHeard *heard) {
-  [hub showClients:@{@"apps": @[@"com.acme.shop", @"com.acme.news"]}];
-  NSMenu *menu = hub.testsPane.appMenu;
+  MVTestsPane *tests = hub.testsPane;
+  NSString *reads = [MVWord(@"Reading the apps") stringByAppendingString:@"…"];
   [heard forget];
-  [menu performActionForItemAtIndex:1];
-  NSTextField *field = (NSTextField *)MVViewNamed(hub.testsPane, @"app");
-  MVCheck(@"tests: an app picked from the list is the one it works on, and what was done before is asked of it", [field.stringValue isEqual:@"com.acme.news"] && [[heard asked:@"results"][@"app"] isEqual:@"com.acme.news"] && [field.accessibilityLabel isEqual:MVWord(@"App")], heard.asks.description);
+  [tests fillDevice:MVTestsDevice(@"SIM-D", @"iPhone 16", @"running")];
+  MVCheck(@"tests: a device chosen is asked for its apps, and the list says that they are read", [[heard asked:@"apps"][@"device"] isEqual:@"SIM-D"] && [listed(hub) isEqual:reads] && !appField(hub).stringValue.length, listed(hub));
+  [heard forget];
+  apps(hub, @"SIM-D", @{@"front": @"com.acme.news"});
+  NSString *want = [@[MVWord(@"In Front"), @"Acme News", @"", MVWord(@"Your Apps"), @"Acme Shop", @"", MVWord(@"Other Apps"), @"Settings"] componentsJoinedByString:@"|"];
+  MVCheck(@"tests: they are listed by name, the one in front first, which is taken where none was chosen", [listed(hub) isEqual:want] && [appField(hub).stringValue isEqual:@"Acme News"] && [appField(hub).toolTip isEqual:@"com.acme.news"] && [[heard asked:@"results"][@"app"] isEqual:@"com.acme.news"], listed(hub));
+  [heard forget];
+  NSMenu *menu = tests.appMenu;
+  [menu performActionForItemAtIndex:[menu indexOfItemWithRepresentedObject:@"com.acme.shop"]];
+  BOOL picked = [appField(hub).stringValue isEqual:@"Acme Shop"] && [[heard asked:@"results"][@"app"] isEqual:@"com.acme.shop"] && [appField(hub).accessibilityLabel isEqual:MVWord(@"App")];
+  apps(hub, @"SIM-D", @{@"front": @"com.acme.news"});
+  apps(hub, @"SIM-A", @{@"front": @"com.acme.news",
+                        @"own": @[]});
+  MVCheck(@"tests: an app picked is the one it works on, by its id, and neither a list that comes late nor another device's changes it", picked && [appField(hub).stringValue isEqual:@"Acme Shop"] && [tests.appMenu indexOfItemWithRepresentedObject:@"com.acme.shop"] > 0, [NSString stringWithFormat:@"%@ %@", appField(hub).stringValue, heard.asks]);
+  [tests fillDevice:MVTestsDevice(@"SIM-E", @"iPad", @"running")];
+  apps(hub, @"SIM-E", @{});
+  BOOL none = !appField(hub).stringValue.length;
+  [tests fillDevice:MVTestsDevice(@"SIM-D", @"iPhone 16", @"running")];
+  BOOL waits = !appField(hub).stringValue.length;
+  apps(hub, @"SIM-D", @{});
+  BOOL last = [appField(hub).stringValue isEqual:@"Acme Shop"];
+  [tests fillDevice:MVTestsDevice(@"SIM-E", @"iPad", @"running")];
+  [tests fillDevice:MVTestsDevice(@"SIM-D", @"iPhone 16", @"running")];
+  apps(hub, @"SIM-D", @{@"own": @[]});
+  MVCheck(@"tests: with none in front it is the last one used on the device, where that still has it, or none", none && waits && last && !appField(hub).stringValue.length, [NSString stringWithFormat:@"%d %d %d %@", none, waits, last, appField(hub).stringValue]);
+  apps(hub, @"SIM-D", @{@"more": @YES});
+  BOOL more = [listed(hub) hasSuffix:reads] && [listed(hub) hasPrefix:MVWord(@"Your Apps")];
+  [tests fillDevice:MVTestsDevice(@"SIM-E", @"iPad", @"running")];
+  [hub showClients:@{@"apps": @{@"of": @"SIM-E", @"unread": @YES}}];
+  BOOL unread = [listed(hub) isEqual:MVWord(@"The device did not answer. Try again.")];
+  [heard forget];
+  [tests fillDevice:MVTestsDevice(@"SIM-E", @"iPad", @"shutdown")];
+  BOOL off = [listed(hub) isEqual:MVWord(@"Start the device to see its apps.")] && ![heard asked:@"apps"];
+  MVCheck(@"tests: the list says what is still to come, that the device did not answer, and that one that is off has to run", more && unread && off, [NSString stringWithFormat:@"%d %d %d %@", more, unread, off, listed(hub)]);
+  [heard forget];
+  [tests fillDevice:MVTestsDevice(@"SIM-E", @"iPad", @"running")];
+  BOOL now = [[heard asked:@"apps"][@"device"] isEqual:@"SIM-E"];
   [heard forget];
   MVPressTests(hub, @"appList");
-  MVCheck(@"tests: behind others, the list of apps opens no menu on a person's screen", heard.asks.count == 0, heard.asks.description);
+  MVCheck(@"tests: a device that comes to run is asked for its apps, and the list opened asks again", now && [[heard asked:@"apps"][@"device"] isEqual:@"SIM-E"] && heard.asks.count == 1, heard.asks.description);
+  [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
+  [tests chooseApp:@"com.acme.news" folder:@""];
 }
 
 void MVCheckTestsFits(NSString *name, NSView * (^make)(void)) {

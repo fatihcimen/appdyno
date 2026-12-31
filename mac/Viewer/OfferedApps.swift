@@ -30,6 +30,8 @@ struct OfferedApps {
   var front: String?
   var own: [OfferedApp] = [], listed: [OfferedApp] = []
 
+  func has(_ id: String) -> Bool { (own + listed).contains { $0.id == id } }
+
   /// The app a field names, by its id: where it shows an app's name, that app's; else what was typed, an id.
   func id(of typed: String) -> String {
     let typed = typed.trimmingCharacters(in: .whitespaces)
@@ -66,19 +68,23 @@ struct OfferedApps {
 }
 
 extension OfferedApp {
-  /// Its name in the menu, and its id after it in quiet ink where the two differ.
+  /// Its name in the menu with its id under it in small type where the two differ; after it before macOS 14.4, whose
+  /// menus have one line for each.
   @MainActor fileprivate func item(_ action: Selector) -> NSMenuItem {
     let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
     item.representedObject = id
     item.indentationLevel = 1
-    if title != id {
-      let words = NSMutableAttributedString(string: title, attributes: [.font: NSFont.menuFont(ofSize: 0)])
-      let quiet: [NSAttributedString.Key: Any] = [
-        .foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize)
-      ]
-      words.append(NSAttributedString(string: "  " + id, attributes: quiet))
-      item.attributedTitle = words
+    if title == id { return item }
+    if #available(macOS 14.4, *) {
+      item.subtitle = id
+      return item
     }
+    let words = NSMutableAttributedString(string: title, attributes: [.font: NSFont.menuFont(ofSize: 0)])
+    let quiet: [NSAttributedString.Key: Any] = [
+      .foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize)
+    ]
+    words.append(NSAttributedString(string: "  " + id, attributes: quiet))
+    item.attributedTitle = words
     return item
   }
 }

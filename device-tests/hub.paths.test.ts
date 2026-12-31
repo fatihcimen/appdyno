@@ -31,10 +31,11 @@ import { untilWithin } from './until.js';
 /**
  * Reproduce a bug on the fixture's crash button, on the simulator or the emulator APPDYNO_HUB_PATHS names (never a
  * default), with the fixture installed: first as a person catches it in the hub's real window kept behind, by Start
- * Recording and It Happened there; then by an agent through the real `appdyno mcp`, with nothing but the calls its prompt gives, while
- * the hub's window shows the same goal tick. What does the bug's tapping is an agent's call both times, as a person's
- * hands would be. Last, two builds are compared from the page Did the App Get Slower? by two presses, the new one being the fixture as it is on
- * the device, installed over itself. The goals' folders are made in a project folder of the test's own, with its state.
+ * Recording and It Happened there; then by an agent through the real `appdyno mcp`, with nothing but the calls its
+ * prompt gives, while the hub's window shows the same goal tick. What does the bug's tapping is an agent's call both
+ * times, as a person's hands would be. Last, two builds are compared from the page Did the App Get Slower? by two
+ * presses, on the app the page's own list has, the new one being the fixture as it is on the device, installed over
+ * itself. The goals' folders are made in a project folder of the test's own, with its state.
  */
 const serial = process.env.APPDYNO_HUB_PATHS ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -64,6 +65,7 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
       JSON.stringify([
         sent.filter((m) => m.op === 'note').slice(-3),
         view()?.doing,
+        view()?.failed,
         view()?.steps.map((st) => `${st.id} ${String(st.done)}`),
       ]),
     ),
@@ -276,11 +278,18 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
       await until('the goal closed', () => view() === undefined);
     }
     link.send({ op: 'poke', place: 'Tests' });
+    // the page's list of apps is the device's own, the fixture among the person's
+    await until('the apps of the device', () =>
+      sent.some((m) => {
+        const { apps } = m as { apps?: { of?: string; own?: { id: string }[] } };
+        return apps?.of === serial && apps.own?.some((one) => one.id === APP) === true;
+      }),
+    );
     link.send({ op: 'poke', fill: APP });
     await click('testsSlower');
     const from = sent.length;
     await click('goal:check_slowdown');
-    await until('the step under way', () => view()?.doing === 'measure-before');
+    await until('the step under way', () => Boolean(view()?.doing ?? view()?.failed));
     const measured = async (id: string) => {
       await until(
         `${id} over`,

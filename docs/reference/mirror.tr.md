@@ -158,7 +158,7 @@ Açılan sayfa sistemi, modeli ve adı sorar, her birinin diskte ne kadar tuttu�
 
 ### Testler
 
-Testler, tek bir cihazda ve tek bir uygulamada kayıt yaptığınız, ölçtüğünüz ve yeniden oynattığınız yerdir; ikisi de sayfanın başında seçilir.
+Testler, tek bir cihazda ve tek bir uygulamada kayıt yaptığınız, ölçtüğünüz ve yeniden oynattığınız yerdir; ikisi de sayfanın başında seçilir. Uygulama listesi cihazın kendi listesidir: önce öndeki uygulama, sonra sizinkiler, sonra ötekiler, adlarıyla.
 
 - **Bir Hatayı Yakala**, yeniden oluşturabildiğiniz bir hata içindir. **Kayda Başla** uygulamayı yeniden başlatır; adımlarınızı, logu ve son 30 saniyeyi tek klasöre kaydeder. Hatayı oluşturup **Hata Oluştu**'ya basın: adımlar kaydedilir ve hatayı geri getiriyor mu diye bir kez çalıştırılır. **Durdur** onları kaydeder, hiçbir şey çalıştırmaz.
 - **Test Kayda Al** cihazı getirir ve Flow panelinde kaydeder. Yaptıklarınız yeniden çalışan bir flow olur ve Testlerimi Çalıştır'ın çalıştırdığı klasöre kaydedilir. Klasör seçilmemişse bu, Masaüstündeki `Appdyno Tests` klasörüdür. Kaydedilenin yanındaki **Çalıştır**, Testlerimi Çalıştır'ı onunla açar.

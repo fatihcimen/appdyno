@@ -88,6 +88,13 @@ static NSDictionary *tokensSaid(void) {
 }
 
 /// A note shows each of its lines: none cut at its end, at the width the form gave it.
+/// An app as the menu says it, its name and its id.
+static NSString *under(NSMenuItem *app) {
+  if (@available(macOS 14.4, *))
+    if (app.subtitle) return [NSString stringWithFormat:@"%@  %@", app.title, app.subtitle];
+  return app.attributedTitle.string;
+}
+
 static BOOL whole(NSTextField *note) {
   NSRect needed = [note.attributedStringValue boundingRectWithSize:NSMakeSize(NSWidth(note.frame) - 4, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin];
   return !note.isHiddenOrHasHiddenAncestor && NSHeight(note.frame) >= NSHeight(needed) - 1;
@@ -287,7 +294,7 @@ void MVCheckPush(void) {
     if (item.representedObject) [ids addObject:item.representedObject];
     else if (!item.isSeparatorItem) [heads addObject:item.title];
   NSMenuItem *shop = [menu itemAtIndex:[menu indexOfItemWithRepresentedObject:@"dev.app"]];
-  MVCheck(@"push: the chevron lists the app in front, the person's own, then the device's others, each once, by name with its id, and no UI test's runner", [ids isEqual:(@[@"dev.app", @"dev.other", @"com.apple.Maps"])] && [heads isEqual:(@[MVWord(@"In Front"), MVWord(@"Your Apps"), MVWord(@"Other Apps")])] && [shop.attributedTitle.string isEqual:@"Shop  dev.app"], [NSString stringWithFormat:@"%@ %@", ids, heads]);
+  MVCheck(@"push: the chevron lists the app in front, the person's own, then the device's others, each once, by name with its id, and no UI test's runner", [ids isEqual:(@[@"dev.app", @"dev.other", @"com.apple.Maps"])] && [heads isEqual:(@[MVWord(@"In Front"), MVWord(@"Your Apps"), MVWord(@"Other Apps")])] && [under(shop) isEqual:@"Shop  dev.app"], [NSString stringWithFormat:@"%@ %@", ids, heads]);
   [sent removeAllObjects];
   NSDictionary *picked = [pane pick:@{@"app": @"dev.app"}];
   MVCheck(@"push: an app chosen there goes in the field by its name, and the pane asks at once what its id takes", [picked[@"app"] boolValue] && [app.stringValue isEqual:@"Shop"] && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"pushes", @"app": @"dev.app"})] && !go.enabled, sent.description);

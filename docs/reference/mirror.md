@@ -158,7 +158,7 @@ The sheet asks for a system, a model and a name, and shows the disk each takes. 
 
 ### Tests
 
-Tests is where you record, measure and replay on one device and one app, both chosen at its top.
+Tests is where you record, measure and replay on one device and one app, both chosen at its top. The app's list is the device's own: the app in front first, then yours, then the rest, by name.
 
 - **Catch a Bug** is for a bug you can make happen again. **Start Recording** starts the app again and records your steps, the log and the last 30 seconds, all into one folder. Make the bug happen and press **It Happened**: the steps are saved and run once, to see if they bring it back. **Stop** saves them and runs nothing.
 - **Record a Test** brings the device up and records in its Flow pane. What you do becomes a flow that runs again, saved in the folder Run My Tests runs. With no folder chosen that is `Appdyno Tests` on the Desktop. **Run It**, beside what was saved, opens Run My Tests with it.

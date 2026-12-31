@@ -8,7 +8,10 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   let page: NSScrollView
   private let subject: TestsSubject, runs: TestsRuns, goals: TestsGoals
   private let app = NSTextField(string: ""), asks = quietParagraph("")
-  private var apps: [String] = []
+  /// The list of apps while it is open: what comes meanwhile is put in it.
+  private weak var opened: NSMenu?
+  /// A person types in the field: what is known of an app does not write over it.
+  private var isTyping = false
   private var device = NSPopUpButton(), plate = NSView(), record: NSButton?
   private let runsRow = MVRowButton(
     name: "testsRun", symbol: "play", title: "Run My Tests", says: "On this device, or on several at once.")
@@ -97,7 +100,8 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   // MARK: what it shows
 
   func refresh() {
-    if app.stringValue != subject.app { app.stringValue = subject.app }
+    if !isTyping, app.stringValue != subject.appName { app.stringValue = subject.appName }
+    app.toolTip = subject.app.isEmpty ? nil : subject.app
     let said = subject.asks
     asks.stringValue = said ?? ""
     asks.isHidden = said == nil
@@ -111,12 +115,14 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
 
   func fillDevices() { MVFillDeviceChoice(device, subject.devices, subject.device, nil) }
 
-  /// The apps measured on this Mac; the first of them where none is chosen and none is in front.
-  func showApps(_ apps: [String]) {
-    self.apps = apps
-    if subject.app.isEmpty, let first = apps.first {
-      subject.app = first
-      subject.onChange?()
+  /// The device's apps came: the list open on the screen is filled in where it stands.
+  func showApps() {
+    guard let opened else { return }
+    let menu = appMenu()
+    opened.removeAllItems()
+    for item in menu.items {
+      menu.removeItem(item)
+      opened.addItem(item)
     }
   }
 
@@ -135,29 +141,40 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   }
 
   func controlTextDidChange(_: Notification) {
-    subject.app = app.stringValue.trimmingCharacters(in: .whitespaces)
+    isTyping = true
+    subject.choose(app.stringValue)
     subject.onType?()
   }
 
-  func controlTextDidEndEditing(_: Notification) { subject.onChange?() }
-
-  /// Under a click: a menu takes the screen, which a window kept behind never does.
-  @objc private func listApps(_: NSButton) {
-    popMenu(appMenu(), under: plate)
+  func controlTextDidEndEditing(_: Notification) {
+    // left as it was, nothing was chosen
+    if !isTyping { return }
+    isTyping = false
+    subject.keepApp()
+    subject.onChange?()
   }
 
+  /// Under a click, read again meanwhile: a menu takes the screen, which a window kept behind never does.
+  @objc private func listApps(_: NSButton) {
+    subject.askApps()
+    let menu = appMenu()
+    opened = menu
+    popMenu(menu, under: plate)
+    opened = nil
+  }
+
+  /// The one in front, the person's own and the rest, by their names, and what is still to come of them.
   func appMenu() -> NSMenu {
-    let menu = NSMenu(title: "")
-    for one in apps {
-      let item = menu.addItem(withTitle: one, action: #selector(appPicked), keyEquivalent: "")
-      item.target = self
-      item.state = one == subject.app ? .on : .off
-    }
+    let menu = subject.offered.menu(chosen: subject.app, target: self, action: #selector(appPicked))
+    guard let said = subject.appsSaid else { return menu }
+    if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+    menu.addItem(withTitle: said, action: nil, keyEquivalent: "").isEnabled = false
     return menu
   }
 
   @objc private func appPicked(_ item: NSMenuItem) {
-    subject.app = item.title
+    subject.choose(item.representedObject as? String ?? "")
+    subject.keepApp()
     subject.onChange?()
   }
 

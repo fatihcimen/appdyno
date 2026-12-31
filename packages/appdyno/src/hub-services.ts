@@ -14,7 +14,6 @@ import { BROWSER_CLIENTS, clientRows, CLIENTS, type Stdio } from '@appdyno/cli';
 import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
 import type { Policy } from '@appdyno/ops';
-import { runKeys } from '@appdyno/perf';
 import { pathOn, resultsOf, runPageOf, type HubServices } from '@appdyno/hub';
 import {
   changeOf,
@@ -217,10 +216,6 @@ export function hubServices(o: ServicesOptions): HubServices {
         ...(folder && { folder: resolve(o.home, folder) }),
       };
       say({ results: await resultsOf(o, asked) });
-    },
-    apps: async (_, say) => {
-      const kept = o.measurements ? await runKeys(o.measurements).catch(() => []) : [];
-      say({ apps: [...new Set(kept.map((k) => k.app))] });
     },
     change: (m, say) => {
       const made = changeOf(where, m.client, m.remove === true);
