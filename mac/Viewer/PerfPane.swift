@@ -29,7 +29,7 @@ private final class PerfPage: NSView {
   /// Nothing of the person's in front: what to open, and its buttons, where each reading's card said a dash.
   @objc(_away) final let away: NSView
   @objc(_app) final let app = MVPaneNote("Open an app, then measure it. Measuring restarts the app.")
-  @objc(_measures) final let measures: [NSButton]
+  @nonobjc private final let measures: [PerfMeasure]
   /// A measure under way, how far it is and how long it has taken, under the measures it greys.
   @objc(_progress) final let progress = MVNewWait(.callout, wordsWide)
   private final let none = MVPaneNote("No results yet. A measure gives you a number to compare against.")
@@ -57,8 +57,8 @@ private final class PerfPage: NSView {
 
   init(frame: NSRect, target: Any) {
     head = MVPaneHead(line: sentence, refresh: nil, target: nil, action: nil)
-    measures = ["measureLaunch", "measureScroll", "journey", "measureAgain"].map { perfRowButton($0, target) }
-    againCard = perfGrouped(measures.suffix(1))
+    measures = ["measureLaunch", "measureScroll", "journey", "measureAgain"].map { PerfMeasure($0, target) }
+    againCard = perfGrouped(measures.suffix(1).map(\.row))
     dashboard = MVPlaceButton("Open Dashboard", "dashboard", target, #selector(MVWindow.control))
     away = awayRoom(target)
     super.init(frame: frame)
@@ -94,7 +94,7 @@ private final class PerfPage: NSView {
 
   /// The pane's parts, one under another.
   private final func parts() -> NSStackView {
-    let slack = NSView(), rows = perfGrouped(measures.dropLast())
+    let slack = NSView(), rows = perfGrouped(measures.dropLast().map(\.row))
     slack.setContentHuggingPriority(.init(1), for: .vertical)
     // what a measure does to the app is read before one is pressed
     let measure = MVPaneStack([MVPaneHeading("Measure"), app, rows, progress], 8)
@@ -218,9 +218,9 @@ private final class PerfPage: NSView {
   }
 
   private final func offer(_ can: Bool) {
-    for measure in measures + [counting] {
-      measure.isEnabled = can
-      measure.alphaValue = can ? 1 : waitingAlpha
+    for (row, button) in measures.map({ ($0.row, $0.button) }) + [(counting, counting)] {
+      button.isEnabled = can
+      row.alphaValue = can ? 1 : waitingAlpha
     }
   }
 

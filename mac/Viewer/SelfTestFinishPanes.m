@@ -126,19 +126,26 @@ static void checkUnread(void) {
   [window orderOut:nil];
 }
 
-/// A measure's row reads as something to press: it answers the pointer inside its card, and an arrow ends it.
+/// A measure's row reads as something to press: one that begins at once ends in a button that says so and in no arrow,
+/// and a journey's, which asks for its file first, answers the pointer inside its card and ends in one.
 static void checkMeasureRows(void) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSZeroRect target:NSNull.null];
   NSWindow *window = windowOf(pane, NSMakeSize(288, 900));
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSString *name in @[@"measureLaunch", @"measureScroll", @"journey"]) {
+  for (NSString *name in @[@"measureLaunch", @"measureScroll"]) {
+    NSButton *button = MVFindControl(pane, name);
+    NSRect at = placeIn(button, button.superview);
+    BOOL ends = fabs(NSWidth(button.superview.bounds) - NSMaxX(at) - 6) < 1.5 && all(MVInk.class, button.superview).count == 1;
+    if (!ends || ![button.title isEqual:MVWord(@"Measure Now")] || ![button.accessibilityLabel isEqual:MVControlTitle(name)]) [wrong addObject:[NSString stringWithFormat:@"%@: “%@” at %@", name, button.title, NSStringFromRect(at)]];
+  }
+  for (NSString *name in @[@"journey"]) {
     MVBarButton *row = (MVBarButton *)MVFindControl(pane, name);
     NSArray<MVInk *> *marks = [row isKindOfClass:MVBarButton.class] ? all(MVInk.class, row) : @[];
     NSRect last = marks.count ? placeIn(marks.lastObject, row) : NSZeroRect;
     BOOL ends = marks.count == 2 && fabs(NSWidth(row.bounds) - NSMaxX(last) - 10) < 1.5 && !marks.lastObject.accessibilityElement;
     if (!ends || !row.answersPointer || !NSContainsRect(NSInsetRect(row.bounds, 1, 1), row.pointerPlate)) [wrong addObject:[NSString stringWithFormat:@"%@: %lu marks, the last at %@", name, (unsigned long)marks.count, NSStringFromRect(last)]];
   }
-  MVCheck(@"performance: a measure's row answers the pointer, and ends in an arrow", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  MVCheck(@"performance: a measure that begins at once ends in a button that says so, and a journey's row answers the pointer and ends in an arrow", !wrong.count, [wrong componentsJoinedByString:@"; "]);
   [window orderOut:nil];
 }
 

@@ -247,8 +247,11 @@ static void checkJudged(void) {
   NSButton *dashboard = MVFindControl(pane, @"dashboard");
   MVCheck(@"performance: each card says what its reading is, and the dashboard what it opens", told && dashboard.toolTip.length, dashboard.toolTip);
   NSMutableArray<NSString *> *tiled = [NSMutableArray array];
-  for (NSButton *measure in [pane valueForKey:@"_measures"])
-    if (![NSStringFromClass([[measure.subviews.firstObject subviews].firstObject class]) isEqual:@"MVInk"]) [tiled addObject:measure.identifier];
+  for (NSString *measure in @[@"measureLaunch", @"measureScroll", @"journey", @"measureAgain"]) {
+    NSView *row = MVFindControl(pane, measure);
+    if (![measure isEqual:@"journey"]) row = row.superview;
+    if (![NSStringFromClass([[row.subviews.firstObject subviews].firstObject class]) isEqual:@"MVInk"]) [tiled addObject:measure];
+  }
   MVCheck(@"performance: a measure has a plain symbol before its name, and no coloured tile", !tiled.count, [tiled componentsJoinedByString:@", "]);
   MVTestTurkish(YES);
   [pane show:sample(@"dev.app", @{@"cpuPercent": @95,

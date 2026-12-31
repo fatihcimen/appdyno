@@ -9,8 +9,49 @@ private final class MeasureButton: MVBarButton {
   override var pointerPlate: NSRect { bounds.insetBy(dx: plateIn, dy: plateIn) }
 }
 
-/// One of the measures, by the name the parent takes it by.
-@MainActor func perfRowButton(_ name: String, _ target: Any?) -> NSButton {
+/// One of the measures, by the name the parent takes it by: its row, and what in it is pressed.
+struct PerfMeasure {
+  let row: NSView
+  let button: NSButton
+
+  /// A journey asks for its file first, so its whole row goes there; any other begins at once, by a button that says
+  /// so.
+  @MainActor init(_ name: String, _ target: Any?) {
+    if name == "journey" {
+      button = perfRowButton(name, target)
+      row = button
+      return
+    }
+    button = MVPlaceButton("Measure Now", name, target ?? NSNull(), #selector(MVWindow.control))
+    // named whole where it is met apart from its row, as VoiceOver meets it
+    button.setAccessibilityLabel(MVControlTitle(name))
+    row = NSView()
+    for part in [perfRowWords(name), button] {
+      part.translatesAutoresizingMaskIntoConstraints = false
+      row.addSubview(part)
+      part.centerYAnchor.constraint(equalTo: row.centerYAnchor).isActive = true
+    }
+    NSLayoutConstraint.activate([
+      row.heightAnchor.constraint(equalToConstant: rowHigh),
+      row.subviews[0].leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: rowInset),
+      row.subviews[0].trailingAnchor.constraint(lessThanOrEqualTo: button.leadingAnchor, constant: -rowInset),
+      button.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -plateIn * 3)
+    ])
+  }
+}
+
+/// A measure's symbol and its name.
+@MainActor private func perfRowWords(_ name: String) -> NSView {
+  let mark = MVInk(symbol: MVControlSymbol(name), color: MVAccent(), size: markSize)
+  mark.widthAnchor.constraint(equalToConstant: markWide).isActive = true
+  let row = NSStackView(views: [mark, MVText(MVControlTitle(name), .body)])
+  row.spacing = 8
+  row.translatesAutoresizingMaskIntoConstraints = false
+  return row
+}
+
+/// A row that is pressed whole, and goes somewhere.
+@MainActor private func perfRowButton(_ name: String, _ target: Any?) -> NSButton {
   // its size is its row's: `NSButton(title:target:action:)` would size it by the system's cell first
   let button = MeasureButton(frame: .zero)
   button.title = ""
@@ -20,10 +61,7 @@ private final class MeasureButton: MVBarButton {
   button.setAccessibilityLabel(MVControlTitle(name))
   button.isBordered = false
   button.answersPointer = true
-  let mark = MVInk(symbol: MVControlSymbol(name), color: MVAccent(), size: markSize)
-  let row = NSStackView(views: [mark, MVText(MVControlTitle(name), .body)])
-  row.spacing = 8
-  row.translatesAutoresizingMaskIntoConstraints = false
+  let row = perfRowWords(name)
   button.addSubview(row)
   // words on a card alone read as words: what ends them says that they go somewhere
   let arrow = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: arrowSize)
@@ -34,7 +72,6 @@ private final class MeasureButton: MVBarButton {
     arrow.centerYAnchor.constraint(equalTo: button.centerYAnchor),
     row.trailingAnchor.constraint(lessThanOrEqualTo: arrow.leadingAnchor, constant: -rowInset),
     button.heightAnchor.constraint(equalToConstant: rowHigh),
-    mark.widthAnchor.constraint(equalToConstant: markWide),
     row.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: rowInset),
     row.centerYAnchor.constraint(equalTo: button.centerYAnchor)
   ])

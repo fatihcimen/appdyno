@@ -43,6 +43,8 @@ const MVWordRow MVWordTablePerf[] = {
     {"Not read: each read costs the device", "Okunmuyor: her okuma cihaza yük bindirir"},
     {"Still", "Durgun"},
     {"Measure", "Ölçüm"},
+    // the button that begins one: the word above names the menu too, and one word has one Turkish
+    {"Measure Now", "Ölç"},
     {"Open an app, then measure it. Measuring restarts the app.", "Bir uygulama açıp ölçün. Ölçüm uygulamayı yeniden başlatır."},
     {"Measuring restarts %@, or the app a flow names.", "Ölçüm, %@ uygulamasını ya da flow'da adı geçen uygulamayı yeniden başlatır."},
     {"Results", "Sonuçlar"},
