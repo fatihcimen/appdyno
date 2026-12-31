@@ -226,6 +226,30 @@ static void checkFileActs(void) {
   MVCheck(@"data: what is done to a file stands in buttons as wide as their words, Save at the end, in both languages", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
+/// A button with less room than its words, as Save has for a file of a long name, cuts them inside itself: drawn whole they
+/// ran over the button beside it.
+static void checkLongTitle(void) {
+  NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 40)];
+  NSButton *button = MVPlaceButton(@"Record", @"long", nil, NULL);
+  button.title = @"Save “a file of a very long name indeed.json”";
+  button.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  button.translatesAutoresizingMaskIntoConstraints = YES;
+  button.frame = NSMakeRect(150, 8, 100, 24);
+  [row addSubview:button];
+  NSBitmapImageRep *rep = [row bitmapImageRepForCachingDisplayInRect:row.bounds];
+  [row cacheDisplayInRect:row.bounds toBitmapImageRep:rep];
+  double scale = rep.pixelsWide / NSWidth(row.bounds);
+  NSInteger outside = 0, inside = 0;
+  for (NSInteger x = 0; x < rep.pixelsWide; x++) {
+    for (NSInteger y = 0; y < rep.pixelsHigh; y++) {
+      if ([rep colorAtX:x y:y].alphaComponent < 0.3) continue;
+      if (x < 150 * scale || x >= 250 * scale) outside++;
+      else inside++;
+    }
+  }
+  MVCheck(@"buttons: words longer than their button are cut inside it, and none is drawn over what stands beside it", !outside && inside > 50, [NSString stringWithFormat:@"%ld outside, %ld inside", (long)outside, (long)inside]);
+}
+
 /// The welcome: the step to do now begins something, and looks it; Skip is a plain button; and with no dragon beside it
 /// the word has its own height, not the movie's.
 static void checkWelcome(void) {
@@ -257,5 +281,6 @@ void MVCheckFinishPanes(void) {
   checkAmberMarks();
   checkFindings();
   checkFileActs();
+  checkLongTitle();
   checkWelcome();
 }

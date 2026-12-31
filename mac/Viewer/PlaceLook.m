@@ -123,9 +123,13 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
     [[NSColor colorWithWhite:0 alpha:kPressedBy] setFill];
     [shape fill];
   }
-  NSDictionary *look = @{NSFontAttributeName: buttonFont(_quiet), NSForegroundColorAttributeName: MVSolid(self.wordsColor)};
+  // words wider than their button are cut inside it: drawn whole they run over what stands beside it
+  NSMutableParagraphStyle *cut = [NSMutableParagraphStyle new];
+  cut.lineBreakMode = self.lineBreakMode == NSLineBreakByTruncatingMiddle ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
+  NSDictionary *look = @{NSFontAttributeName: buttonFont(_quiet), NSForegroundColorAttributeName: MVSolid(self.wordsColor), NSParagraphStyleAttributeName: cut};
   NSSize words = [self.title sizeWithAttributes:look];
-  [self.title drawAtPoint:NSMakePoint(NSMidX(box) - words.width / 2, NSMidY(box) - words.height / 2) withAttributes:look];
+  double wide = MIN(ceil(words.width), NSWidth(self.bounds) - kButtonWide);
+  [self.title drawInRect:NSMakeRect(NSMidX(box) - wide / 2, NSMidY(box) - words.height / 2, wide, words.height) withAttributes:look];
   [NSGraphicsContext restoreGraphicsState];
 }
 
