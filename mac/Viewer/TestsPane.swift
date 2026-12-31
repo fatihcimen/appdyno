@@ -134,7 +134,7 @@ private let slides = 12.0
     let was = subject.serial
     let ran = subject.runs
     subject.device = device
-    front.fillDevices()
+    front.choice.fillDevices()
     if was != subject.serial || ran != subject.runs { askApps() }
     refresh()
     if was != subject.serial { ask() }
@@ -151,7 +151,7 @@ private let slides = 12.0
     let id = subject.device?["id"] as? String, ran = subject.runs
     subject.device = devices.first { $0["id"] as? String == id }
     if !ran { askApps() }
-    front.fillDevices()
+    front.choice.fillDevices()
     refresh()
   }
 
@@ -163,7 +163,7 @@ private let slides = 12.0
   func showApps(_ message: [AnyHashable: Any]) {
     let isOther = subject.heardApps(Told(message["apps"] ?? [:]))
     refresh()
-    front.showApps()
+    front.choice.showApps()
     if isOther { ask() }
   }
 
@@ -279,7 +279,7 @@ private let slides = 12.0
     if let goal = TestsGoal(rawValue: goal) { goals.choose(file, for: goal) }
   }
 
-  var appMenu: NSMenu { front.appMenu() }
+  var appMenu: NSMenu { front.choice.appMenu() }
   var comparing: [[AnyHashable: Any]] { slower?.shown ?? [] }
   var poolPane: MVPoolPane { runs.pool }
   var toolRows: MVToolRows { runs.rows }

@@ -1,0 +1,117 @@
+// The card at the head of Tests: the device and the app all its pages work on, and what is still to choose of them.
+import AppKit
+
+private let appLeast = 120.0
+
+@MainActor final class TestsChoice: NSObject, NSTextFieldDelegate {
+  private(set) var card = NSView()
+  /// The line under it.
+  let asks = quietParagraph("")
+  private let subject: TestsSubject, app = NSTextField(string: "")
+  private var device = NSPopUpButton(), plate = NSView()
+  /// The list of apps while it is open: what comes meanwhile is put in it.
+  private weak var opened: NSMenu?
+  /// A person types in the field: what is known of an app does not write over it.
+  private var isTyping = false
+
+  init(_ subject: TestsSubject) {
+    self.subject = subject
+    super.init()
+    card = choices()
+    // the names in it are an app's and a device's own
+    MVHoldContent(asks)
+  }
+
+  // MARK: its parts
+
+  private func choices() -> NSView {
+    device = MVDeviceChoice(self, #selector(deviceChosen))
+    device.setContentCompressionResistancePriority(.dragThatCannotResizeWindow - 1, for: .horizontal)
+    app.identifier = .init("app")
+    app.placeholderString = MVWord("Choose an app, or type its id")
+    // heard by the name beside it, as the placeholder is gone once an app is in it
+    app.setAccessibilityLabel(MVWord("App"))
+    app.delegate = self
+    plate = appPlate(app, "appList", self, #selector(listApps))
+    plate.setContentHuggingPriority(.init(1), for: .horizontal)
+    plate.widthAnchor.constraint(greaterThanOrEqualToConstant: appLeast).isActive = true
+    let row = NSStackView(views: [quietLabel("Device"), device, quietLabel("App"), plate])
+    row.spacing = 8
+    row.setCustomSpacing(MVPageApart, after: device)
+    return MVCard(row, 10)
+  }
+
+  private func quietLabel(_ word: String) -> NSTextField {
+    let label = MVText(word, .body)
+    label.textColor = MVQuietColor()
+    label.setContentHuggingPriority(.required, for: .horizontal)
+    return label
+  }
+
+  // MARK: what it shows
+
+  func refresh() {
+    if !isTyping, app.stringValue != subject.appName { app.stringValue = subject.appName }
+    app.toolTip = subject.app.isEmpty ? nil : subject.app
+    let said = subject.asks
+    asks.stringValue = said ?? ""
+    asks.isHidden = said == nil
+  }
+
+  func fillDevices() { MVFillDeviceChoice(device, subject.devices, subject.device, nil) }
+
+  /// The device's apps came: the list open on the screen is filled in where it stands.
+  func showApps() {
+    guard let opened else { return }
+    let menu = appMenu()
+    opened.removeAllItems()
+    for item in menu.items {
+      menu.removeItem(item)
+      opened.addItem(item)
+    }
+  }
+
+  // MARK: what is chosen
+
+  @objc private func deviceChosen(_ sender: NSPopUpButton) {
+    if let chosen = sender.selectedItem?.representedObject as? [AnyHashable: Any] { subject.onDevice?(chosen) }
+  }
+
+  func controlTextDidChange(_: Notification) {
+    isTyping = true
+    subject.choose(app.stringValue)
+    subject.onType?()
+  }
+
+  func controlTextDidEndEditing(_: Notification) {
+    // left as it was, nothing was chosen
+    if !isTyping { return }
+    isTyping = false
+    subject.keepApp()
+    subject.onChange?()
+  }
+
+  /// Under a click, read again meanwhile: a menu takes the screen, which a window kept behind never does.
+  @objc private func listApps(_: NSButton) {
+    subject.askApps()
+    let menu = appMenu()
+    opened = menu
+    popMenu(menu, under: plate)
+    opened = nil
+  }
+
+  /// The one in front, the person's own and the rest, by their names, and what is still to come of them.
+  func appMenu() -> NSMenu {
+    let menu = subject.offered.menu(chosen: subject.app, target: self, action: #selector(appPicked))
+    guard let said = subject.appsSaid else { return menu }
+    if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+    menu.addItem(withTitle: said, action: nil, keyEquivalent: "").isEnabled = false
+    return menu
+  }
+
+  @objc private func appPicked(_ item: NSMenuItem) {
+    subject.choose(item.representedObject as? String ?? "")
+    subject.keepApp()
+    subject.onChange?()
+  }
+}

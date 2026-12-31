@@ -2,17 +2,12 @@
 // of it last.
 import AppKit
 
-private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
+private let tileSide = 44.0, leadInset = 16.0
 
-@MainActor final class TestsFront: NSObject, NSTextFieldDelegate {
-  let page: NSScrollView
+@MainActor final class TestsFront: NSObject {
+  let page: NSScrollView, choice: TestsChoice
   private let subject: TestsSubject, runs: TestsRuns, goals: TestsGoals
-  private let app = NSTextField(string: ""), asks = quietParagraph("")
-  /// The list of apps while it is open: what comes meanwhile is put in it.
-  private weak var opened: NSMenu?
-  /// A person types in the field: what is known of an app does not write over it.
-  private var isTyping = false
-  private var device = NSPopUpButton(), plate = NSView(), record: NSButton?
+  private var record: NSButton?
   private let runsRow = MVRowButton(
     name: "testsRun", symbol: "play", title: "Run My Tests", says: "On this device, or on several at once.")
   private let slowerRow = MVRowButton(
@@ -24,17 +19,14 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   private var said = ""
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals) {
-    (self.subject, self.runs, self.goals) = (subject, runs, goals)
+    (self.subject, self.runs, self.goals, choice) = (subject, runs, goals, TestsChoice(subject))
     all = MVPlaceButton("Show All", "resultsAll", NSNull(), #selector(showAll))
     let column = MVPlaceColumn([], MVPageApart)
     page = MVPlacePage(column)
     super.init()
     let head = MVPageHead("Tests", "Record, measure and replay on the device chosen here.")
-    for part in [head, choices(), asks, lead(), jobs(), newest()] { column.addArrangedSubview(part) }
-    // the names in it are an app's and a device's own
-    MVHoldContent(asks)
-    for (part, gap) in [(head, 16.0), (column.arrangedSubviews[1], 8)] { column.setCustomSpacing(gap, after: part) }
-    column.setCustomSpacing(16, after: asks)
+    for part in [head, choice.card, choice.asks, lead(), jobs(), newest()] { column.addArrangedSubview(part) }
+    for (part, gap) in [(head, 16.0), (choice.card, 8), (choice.asks, 16)] { column.setCustomSpacing(gap, after: part) }
     // what stands at its top comes with the page, and the rest a part a pass after
     MVPlaceLater(column, 4)
     runsRow.onPress = { [weak self] in self?.subject.onOpen?(.run) }
@@ -42,31 +34,6 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   }
 
   // MARK: its parts
-
-  /// The device and the app, once for all that Tests does.
-  private func choices() -> NSView {
-    device = MVDeviceChoice(self, #selector(deviceChosen))
-    device.setContentCompressionResistancePriority(.dragThatCannotResizeWindow - 1, for: .horizontal)
-    app.identifier = .init("app")
-    app.placeholderString = MVWord("Choose an app, or type its id")
-    // heard by the name beside it, as the placeholder is gone once an app is in it
-    app.setAccessibilityLabel(MVWord("App"))
-    app.delegate = self
-    plate = appPlate(app, "appList", self, #selector(listApps))
-    plate.setContentHuggingPriority(.init(1), for: .horizontal)
-    plate.widthAnchor.constraint(greaterThanOrEqualToConstant: appLeast).isActive = true
-    let row = NSStackView(views: [quietLabel("Device"), device, quietLabel("App"), plate])
-    row.spacing = 8
-    row.setCustomSpacing(MVPageApart, after: device)
-    return MVCard(row, 10)
-  }
-
-  private func quietLabel(_ word: String) -> NSTextField {
-    let label = MVText(word, .body)
-    label.textColor = MVQuietColor()
-    label.setContentHuggingPriority(.required, for: .horizontal)
-    return label
-  }
 
   /// What a person comes here for first, on a card of its own.
   private func lead() -> NSView {
@@ -100,30 +67,13 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   // MARK: what it shows
 
   func refresh() {
-    if !isTyping, app.stringValue != subject.appName { app.stringValue = subject.appName }
-    app.toolTip = subject.app.isEmpty ? nil : subject.app
-    let said = subject.asks
-    asks.stringValue = said ?? ""
-    asks.isHidden = said == nil
+    choice.refresh()
     record?.isEnabled = subject.isShown
     record?.toolTip = subject.isShown ? nil : MVWord("Needs a running device")
     let busy = !runs.underWay.isDisjoint(with: ["flows", "lanes"])
     runsRow.tells = busy ? MVWord("Running…") : subject.told.flows.map(flowsSaid) ?? ""
     slowerRow.tells = subject.told.compared?.stands ?? ""
     listResults()
-  }
-
-  func fillDevices() { MVFillDeviceChoice(device, subject.devices, subject.device, nil) }
-
-  /// The device's apps came: the list open on the screen is filled in where it stands.
-  func showApps() {
-    guard let opened else { return }
-    let menu = appMenu()
-    opened.removeAllItems()
-    for item in menu.items {
-      menu.removeItem(item)
-      opened.addItem(item)
-    }
   }
 
   private func listResults() {
@@ -135,48 +85,6 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
   }
 
   // MARK: what is pressed
-
-  @objc private func deviceChosen(_ sender: NSPopUpButton) {
-    if let chosen = sender.selectedItem?.representedObject as? [AnyHashable: Any] { subject.onDevice?(chosen) }
-  }
-
-  func controlTextDidChange(_: Notification) {
-    isTyping = true
-    subject.choose(app.stringValue)
-    subject.onType?()
-  }
-
-  func controlTextDidEndEditing(_: Notification) {
-    // left as it was, nothing was chosen
-    if !isTyping { return }
-    isTyping = false
-    subject.keepApp()
-    subject.onChange?()
-  }
-
-  /// Under a click, read again meanwhile: a menu takes the screen, which a window kept behind never does.
-  @objc private func listApps(_: NSButton) {
-    subject.askApps()
-    let menu = appMenu()
-    opened = menu
-    popMenu(menu, under: plate)
-    opened = nil
-  }
-
-  /// The one in front, the person's own and the rest, by their names, and what is still to come of them.
-  func appMenu() -> NSMenu {
-    let menu = subject.offered.menu(chosen: subject.app, target: self, action: #selector(appPicked))
-    guard let said = subject.appsSaid else { return menu }
-    if menu.numberOfItems > 0 { menu.addItem(.separator()) }
-    menu.addItem(withTitle: said, action: nil, keyEquivalent: "").isEnabled = false
-    return menu
-  }
-
-  @objc private func appPicked(_ item: NSMenuItem) {
-    subject.choose(item.representedObject as? String ?? "")
-    subject.keepApp()
-    subject.onChange?()
-  }
 
   @objc private func recordPressed(_: Any?) { subject.onRecord?() }
 
