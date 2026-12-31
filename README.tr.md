@@ -105,7 +105,7 @@ Yerel bir sunucu başlatabilen her MCP istemcisiyle çalışır. Her birinin dur
 
 |                               | istemciler                                                                                       | ne yapıldı                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Test edildi**               | Claude Code, Gemini CLI, opencode, Codex                                                         | 2026-12-30 günü, model çağrılmadan appdyno 1.7.0 sürümüne bağlandı: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0 |
+| **Test edildi**               | Claude Code, Gemini CLI, opencode, Codex                                                         | 2026-12-31 günü, model çağrılmadan appdyno 1.7.1 sürümüne bağlandı: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0 |
 | **Kuruldu, henüz bağlanmadı** | Cline                                                                                            | Cline CLI 3.0.77 dosyasını okudu ve appdyno'yu listeledi; ancak giriş yapıldıktan sonra bağlanır                                               |
 | **Çalışması beklenir**        | Claude Desktop, ChatGPT, Cursor, VS Code, Devin Desktop (eski adıyla Windsurf), Antigravity, Zed | denenmedi: her biri bir hesap, bir lisans ya da bir pencere ister                                                                              |
 

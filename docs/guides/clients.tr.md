@@ -403,7 +403,7 @@ Yapay Zekâ İstemcileri'ndeki Ekle ve Güncelle bunu Dock'tan açılan bir iste
 
 ## Neyle denendi
 
-macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.7.0 ile, istemciler de npm'den onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-12-30 günü:
+macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.7.1 ile, istemciler de npm'den onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-12-31 günü:
 
 | denenen                                                                    | sonuç                                                                                                                     |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -414,7 +414,7 @@ macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.7.0 ile, istemc
 | Cline CLI 3.0.77, `cline config --json` ile                                | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
 | MCP Inspector 2.21.0 komut satırı, stdio ve token adreste olmak üzere HTTP | iki yoldan da 29 aracı listeledi, HTTP üzerinden `list_devices` çağırdı                                                   |
 
-Yeni bir kurulum ilk ekranını sunucusu başladıktan sonra okudu: iPhone 17 Pro simulator (iOS 27.2) 2,2 sn, sonraki okuma 109 ms; API 37 emulator 696 ms, sonraki okuma 14 ms.
+Yeni bir kurulum ilk ekranını sunucusu başladıktan sonra okudu: iPhone 17 Pro simulator (iOS 27.2) 1,7 sn, sonraki okuma 26 ms; API 37 emulator 1,2 sn, sonraki okuma 31 ms.
 
 Bunların hiçbirinde bir model çağrılmadı. Claude Code, Gemini CLI ve opencode kendi `mcp list` komutlarıyla soruldu; bu komut Connected der, araç sayısı vermez. Codex CLI'ın, yardım metninde deneysel denen uygulama sunucusuna ise bir betik, hesap olmadan, sunucunun kendi JSON-RPC'siyle sordu; bu, Codex CLI 0.166.0'ın dosyasını okuduğu ve daha ileri gidilmediği 2026-11-04'te denenmemişti. Bir Codex ya da Cline oturumu giriş ister; hiçbiri başlatılmadı.
 

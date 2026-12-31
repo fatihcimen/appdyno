@@ -105,7 +105,7 @@ Works with any MCP client that starts a local server. How each one stands:
 
 |                               | clients                                                                                       | what was done                                                                                                                         |
 | ----------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tested**                    | Claude Code, Gemini CLI, opencode, Codex                                                      | connected to appdyno 1.7.0 on 2026-12-30, no model called: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0 |
+| **Tested**                    | Claude Code, Gemini CLI, opencode, Codex                                                      | connected to appdyno 1.7.1 on 2026-12-31, no model called: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0 |
 | **Set up, not yet connected** | Cline                                                                                         | Cline CLI 3.0.77 read its file and listed appdyno; it connects only after a sign-in                                                   |
 | **Should work**               | Claude Desktop, ChatGPT, Cursor, VS Code, Devin Desktop (formerly Windsurf), Antigravity, Zed | not tried: each needs an account, a licence or a window                                                                               |
 
