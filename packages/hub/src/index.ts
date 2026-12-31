@@ -25,7 +25,7 @@ export { NOT_SHAKEN, savedWords } from './controls.js';
 export { SETTINGS_SAY } from './settings.js';
 export { paths, pathOf } from './paths.js';
 export { goalPrompts, goalText, type GoalAsk } from './goal.js';
-export { pathOn, pathState, viewOf } from './path-state.js';
+export { openPath, pathOn, pathState, viewOf } from './path-state.js';
 export { runPageOf } from './window-run.js';
 export { resultsOf, type Result, type Results } from './results.js';
 export type { Compared } from './compared.js';

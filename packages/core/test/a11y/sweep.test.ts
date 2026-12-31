@@ -285,7 +285,7 @@ describe('a sweep as one scan', () => {
     expect(scanSummary(scan, { unit: 'dp' })).toContain(sweepLine(scan)[0]);
     scan.sweep.notRestored = ['text_size (was default): it reads 2.0'];
     expect(sweepLine(scan)[0]).toContain(
-      'could not put back text_size (was default): it reads 2.0: set_device restore',
+      'could not put back text_size (was default): it reads 2.0: appdyno set-device restore',
     );
   });
 });

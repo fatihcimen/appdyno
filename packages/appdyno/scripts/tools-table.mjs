@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, opsFor, ServerContext, UNLISTED } from '@appdyno/ops';
 import { format, resolveConfig } from 'prettier';
 import { z } from 'zod';
 
@@ -20,16 +20,23 @@ const ROW = /^(\| `([a-z_]+)` +\|[^|\n]*\| )(.*?)( *\|)$/gm;
 
 /**
  * An op's inputs as a page writes them: a required one bold, then the values it takes or its default, the default marked.
- * @param {{ input: z.ZodType }} op
+ * A person's jobs of a tool are commands, which the page has in words of their own, and stand in neither table nor list.
+ * @param {{ name?: string; input: z.ZodType }} op
  * @param {string} word
  */
 export function inputsOf(op, word) {
   const schema = z.toJSONSchema(op.input, { io: 'input', unrepresentable: 'any' });
   const required = new Set(schema.required);
-  const said = Object.entries(schema.properties ?? {}).map(([name, part]) => {
+  const jobs = UNLISTED[op.name ?? ''];
+  const listed = Object.entries(schema.properties ?? {}).filter(
+    ([name]) => !jobs?.arguments.includes(name),
+  );
+  const said = listed.map(([name, part]) => {
     const s = typeof part === 'object' ? part : {};
     const items = typeof s.items === 'object' && !Array.isArray(s.items) ? s.items : {};
-    const values = s.enum ?? items.enum ?? (s.default === undefined ? [] : [s.default]);
+    const every = s.enum ?? items.enum ?? (s.default === undefined ? [] : [s.default]);
+    const values =
+      name === 'action' ? every.filter((v) => !jobs?.actions.includes(String(v))) : every;
     const label = required.has(name) ? `**\`${name}\`**` : `\`${name}\``;
     const shown = values.map(
       (v) =>

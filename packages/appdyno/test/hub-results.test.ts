@@ -1,11 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { openPath } from '@appdyno/hub';
 import { noteRun } from '@appdyno/ops';
 import { addToBaseline, recordsOf, saveBaseline, saveRun } from '@appdyno/perf';
 import { aCase, aRecord } from '@appdyno/testing/run-records.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openPath } from '../../hub/src/path-state.js';
 import { policyOf } from '../src/serve.js';
 import { hubServices } from '../src/hub-services.js';
 
