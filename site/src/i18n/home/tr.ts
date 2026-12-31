@@ -179,7 +179,7 @@ export const tr: HomeWords = {
       'Kendi bulutu yok, hesap yok, telemetri yok. Ajanın okudukları, ona gösterdiğiniz her şey gibi, kullandığınız yapay zekâ uygulamasına gider.',
       'Yalnızca BrowserStack’i ya da TestMu’yu kendiniz ayarlar ve bir telefonunu seçerseniz build’iniz o şirkete gider.',
       'Hangi cihaza, uygulamaya ve bağlantıya dokunabileceğine siz karar verirsiniz.',
-      'Veri silecek her işlem önce bir insanın onayını bekler. Hiçbir araç cihazınızı sıfırlamaz.',
+      'İstediğinizi durup size sormadan yapar. Gerçek bir telefonda silmeyi, yeniden başlatmayı ve aramayı size bırakır.',
     ],
     security: 'Güvenlik politikası',
     speed: 'Bir çağrı ne kadar sürer',
@@ -229,7 +229,7 @@ export const tr: HomeWords = {
       },
       {
         q: 'Bir ajan telefonumu silebilir mi?',
-        a: 'Hayır. Hiçbir araç bir cihazı silmez ya da sıfırlamaz. Veri silecek her işlem de önce bir insanın onayını bekler.',
+        a: 'Hiçbir araç bir cihazı silmez ya da sıfırlamaz. Gerçek bir telefonda, telefonun kendi silme düğmesine bir dokunuş, sunucuyu başlatırken izin vermediyseniz reddedilir. Dili İngilizce ya da Türkçe olmayan bir iPhone’da appdyno o düğmeyi tanımayabilir. Bir ajan size sormadan bir uygulamanın verisini silebilir ya da uygulamayı kaldırabilir; yanıt bunu söyler.',
       },
     ],
   },

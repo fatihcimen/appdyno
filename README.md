@@ -158,7 +158,7 @@ A tap waits until the screen has been still for 200 ms, so most of its time is t
 
 ## Security
 
-Local only: no network listener by default, and no telemetry. An action that loses data asks a person first, and you choose which devices, apps and links it may touch. Use a test device and test accounts. [SECURITY.md](SECURITY.md) has the limits.
+Local only: no network listener by default, and no telemetry. appdyno does what your agent asks without stopping to ask you, and leaves erasing, restarting and calling on a real phone to you. You choose which devices, apps and links it may touch, and `--ask` has it ask you first. Use a test device and test accounts. [SECURITY.md](SECURITY.md) has the limits.
 
 ## Contributing
 

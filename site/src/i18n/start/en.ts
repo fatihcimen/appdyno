@@ -54,7 +54,7 @@ export const en = {
     items: [
       ['An app cannot find npx or adb', '/docs/guides/clients/#an-app-cannot-find-npx-or-adb'],
       ['Keep appdyno current', '/docs/guides/clients/#keep-appdyno-current'],
-      ['Upgrading from an earlier version', '/docs/guides/upgrade-1.5/'],
+      ['Upgrading from an earlier version', '/docs/guides/upgrade-1.8/'],
       ['Every tool an agent has', '/docs/reference/tools/'],
     ],
   },

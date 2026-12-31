@@ -158,7 +158,7 @@ Bir dokunuş ekran 200 ms durgun kalana kadar bekler, bu yüzden süresinin ço�
 
 ## Güvenlik
 
-Yalnızca yereldir: varsayılan olarak ağdan bağlantı dinlemez, telemetri yoktur. Veri kaybettiren bir işlem önce bir kişiye sorar; hangi cihazlara, uygulamalara ve bağlantılara dokunabileceğini siz seçersiniz. Bir test cihazı ve test hesapları kullanın. Sınırları [SECURITY.tr.md](SECURITY.tr.md) anlatır.
+Yalnızca yereldir: varsayılan olarak ağdan bağlantı dinlemez, telemetri yoktur. appdyno ajanınızın istediğini durup size sormadan yapar; gerçek bir telefonda silmeyi, yeniden başlatmayı ve aramayı size bırakır. Hangi cihazlara, uygulamalara ve bağlantılara dokunabileceğini siz seçersiniz, `--ask` ile önce size sorar. Bir test cihazı ve test hesapları kullanın. Sınırları [SECURITY.tr.md](SECURITY.tr.md) anlatır.
 
 ## Katkıda bulunmak
 

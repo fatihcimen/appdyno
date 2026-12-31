@@ -173,7 +173,7 @@ export const en = {
       'No cloud of its own, no account and no telemetry. What the agent reads goes to the AI app you use, as anything you show it does.',
       'Only if you set it up with BrowserStack or TestMu and name one of their phones does your build go to that company.',
       'You decide which devices, apps and links it may touch.',
-      'A person approves anything that loses data. No tool erases a device.',
+      'It does what you ask without stopping to ask you. It leaves erasing, restarting and calling on a real phone to you.',
     ],
     security: 'Security policy',
     speed: 'How long a call takes',
@@ -223,7 +223,7 @@ export const en = {
       },
       {
         q: 'Can an agent erase my phone?',
-        a: 'No. No tool erases or resets a device, and a person approves anything that loses data before it is done.',
+        a: 'No tool erases or resets a device, and on a real phone a touch on the phone’s own erase button is refused, unless you allow it when you start the server. On an iPhone in a language other than English or Turkish, appdyno may not know that button. An agent can clear an app’s data or uninstall an app without asking you, and the answer says so.',
       },
     ],
   },

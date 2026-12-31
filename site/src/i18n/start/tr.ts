@@ -60,7 +60,7 @@ export const tr: StartWords = {
         '/docs/guides/clients/#uygulama-npxi-veya-adbyi-bulamıyor',
       ],
       ['appdyno’yu güncel tutmak', '/docs/guides/clients/#appdynoyu-güncel-tutmak'],
-      ['Önceki bir sürümden yükseltmek', '/docs/guides/upgrade-1.5/'],
+      ['Önceki bir sürümden yükseltmek', '/docs/guides/upgrade-1.8/'],
       ['Bir ajanın her aracı', '/docs/reference/tools/'],
     ],
   },
