@@ -17,12 +17,13 @@ NS_SWIFT_UI_ACTOR
 - (void)show:(NSDictionary *)message;
 @end
 
-/// The three requests a person begins with, as AI Clients has them.
+/// The three requests a person begins with, and the sample app to try one on, as AI Clients has them.
 NS_SWIFT_UI_ACTOR
 @interface MVWelcomeAsks : NSObject
 @property(nonatomic, readonly) NSView *view;
 @property(nonatomic, readonly, nullable) NSButton *main;
 - (void)fill:(MVFilled *)words;
+- (void)heardRun:(NSDictionary *)run;
 @end
 
 NS_ASSUME_NONNULL_END

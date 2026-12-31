@@ -158,4 +158,5 @@ void MVCheckPlaces(void) {
   MVTapAsks(nil);
   MVCheckOneAct();
   MVCheckHubPages();
+  MVCheckSample();
 }

@@ -12,6 +12,7 @@ NSString *const MVSearchKey = @"search:";
 
 NSString *MVDeviceSymbol(NSDictionary *device) {
   if ([device[@"model"] hasPrefix:@"iPad"]) return @"ipad";
+  if ([device[@"model"] hasPrefix:@"Apple Watch"]) return @"applewatch";
   return [device[@"platform"] isEqual:@"android"] ? @"smartphone" : @"iphone";
 }
 

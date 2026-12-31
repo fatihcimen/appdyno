@@ -7,6 +7,11 @@ const MVWordRow MVWordTableHelp[] = {
     {"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", "appdyno, bir yapay zekâ istemcisinin bu Mac üzerinden iPhone'larınızı, Android telefonlarınızı, simulator'larınızı ve emulator'larınızı görmesini ve yönetmesini sağlar. Dokunur, yazar, ekranı okur, uygulamanızın gerçekte ne kadar hızlı olduğunu ölçer ve bunların hepsini olurken burada gösterir. Her şey bu Mac'te çalışır: hesap gerekmez, veri toplanmaz."},
     // what a person can ask, on AI Clients
     {"What You Can Ask", "Neler İsteyebilirsiniz"},
+    {"Try it on a sample app", "Örnek uygulamayla deneyin"},
+    {"A small shop with a bug left in. Your agent finds it. It goes on %@.", "İçinde bilerek bırakılmış bir hata olan küçük bir mağaza. Ajanınız onu bulur. Yükleneceği cihaz: %@."},
+    {"Install Sample", "Örneği Yükle"},
+    {"Installing the sample on %@…", "Örnek yükleniyor: %@…"},
+    {"The sample is open. Copy what to paste.", "Örnek açıldı. Yapıştıracağınız isteği kopyalayın."},
     {"Copy one, and paste it into your AI client.", "Birini kopyalayıp yapay zekâ istemcinize yapıştırın."},
     {"More Examples", "Diğer Örnekler"},
     {"Find what breaks", "Neyin bozulduğunu bul"},

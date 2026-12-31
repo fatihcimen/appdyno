@@ -134,6 +134,8 @@ private let lookingWide = 480.0
     draw()
   }
 
+  func heardRun(_ run: [AnyHashable: Any]) { prompts.heardRun(run) }
+
   func fillDevice(_ device: [AnyHashable: Any]?, app: String?) {
     near = device?["serial"] as? String
     prompts.fill(MVFilled(device: device, app: app))

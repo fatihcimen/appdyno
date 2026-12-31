@@ -223,6 +223,8 @@ static const double kLookSeconds = 2;
 
 /// What the parent says of the clients, a change made here among it.
 - (void)hear:(NSDictionary *)message {
+  // the sample app's run is step three's alone, whichever step stands
+  if (message[@"run"]) return [_asks heardRun:message[@"run"]];
   if (message[@"rows"]) _heard = message;
   [self keepKeyboardOver:^{
     [self->_found show:message];

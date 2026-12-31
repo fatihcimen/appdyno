@@ -203,6 +203,8 @@ NSString *MVSaid(NSDictionary *said);
 /// The device last chosen, which a client's Test names first as one whose screen can be read, and its app: what the
 /// requests to copy are of.
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app;
+/// A command under way that a request here began: the sample app's.
+- (void)heardRun:(NSDictionary *)run;
 /// What `doctor` found, for Help.
 @property(nonatomic, copy, nullable) void (^onDoctor)(NSArray<NSDictionary *> *checks);
 @end

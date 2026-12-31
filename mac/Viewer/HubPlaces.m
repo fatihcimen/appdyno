@@ -239,6 +239,8 @@ static const double kRowClickSeconds = 3;
   }
   [self.toolsPane heard:message[@"run"]];
   [self.connectPane heard:message[@"run"]];
+  [_clients heardRun:message[@"run"]];
+  [self welcomeHeard:message];
   [MVSettings.shared heardRun:message[@"run"]];
 }
 

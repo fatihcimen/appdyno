@@ -7,6 +7,7 @@
 ### Eklenenler
 
 - **`appdyno demo`, bir ajanın bir hatayı bulmasını birkaç dakikada gösterir.** Açık olan simulator'a ya da emulator'a, içinde bir hata bırakılmış küçük bir mağaza kurar, onu açar ve yapay zekâ istemcinize yapıştıracağınız metni yazar. `--device` birden çok cihazdan birini ya da bir Android telefonu, `--share` istemcinizin tuttuğu bir cihazı seçer. Çalışan cihaz yoksa bir simulator'ın ya da emulator'ın nasıl başlatılacağını, bir iPhone için de mağazanın kendi ekibinizle nasıl derleneceğini söyler. Önceden [alışveriş örneğini](docs/examples/shop/README.tr.md) klonlayıp Xcode'da derlemek gerekiyordu.
+- Mac uygulamasında karşılamanın üçüncü adımında ve Yapay Zekâ İstemcileri'nde **Örnek uygulamayla deneyin** var: **Örneği Yükle** mağazayı çalışan cihaza kurar, sürerken **Durdur** görünür, bitince yerini yapıştıracağınız istek ve **Kopyala** alır. Bir iPhone'a önerilmez, çünkü onun uygulamalarını kendi ekibiniz imzalar.
 - Alışveriş örneği artık bir Android uygulaması da: iOS'takiyle aynı ekranlar, aynı sözcükler, aynı hata ve ikisi için tek bir flow dosyası. İkisi de İngilizce ve Türkçe konuşur.
 - Bir sürüme Android ve simulator için örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`; ikisinin de adı `SHA256SUMS` içindedir. npm paketi ikisini de taşır, 0,2 MB, bu yüzden `demo` orada hiçbir şey indirmez; Mac uygulaması simulator'ınkini siz istediğinizde indirir ve hash'ini denetler, `APPDYNO_NO_FETCH=1` bunu kapatır.
 

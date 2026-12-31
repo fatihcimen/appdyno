@@ -128,6 +128,9 @@ const MVWordRow MVWordTableClients[] = {
     {"This server listens on this Mac alone, and a browser client runs in its maker's cloud. A tunnel, which you run and stop yourself, gives the server a public address. The client's maker sees what the tools return, so assume it sees the screen.", "Bu sunucu yalnızca bu Mac'te dinler, tarayıcıdaki istemci ise üreticisinin bulutunda çalışır. Kendiniz açıp kapattığınız bir tünel, sunucuya herkese açık bir adres verir. Araçların döndürdüğünü istemcinin üreticisi de görür, yani ekranı gördüğünü varsayın."},
     {"Use a test device with test accounts, and stop the tunnel when you are done. If the address or the token got out, make a new token.", "Test cihazı ve test hesapları kullanın, işiniz bitince tüneli kapatın. Adres ya da token dışarı sızdıysa yeni bir token oluşturun."},
     {"One client at a time: once it has called a tool, it holds the server until 10 minutes after its last call.", "Aynı anda tek istemci: bir araç çağıran istemci, sunucuyu son çağrısından 10 dakika sonrasına kadar tutar."},
+    // what `demo` ends with, for a person to paste
+    {"On %@, open dev.appdyno.shop, buy three bags of coffee beans, and tell me what breaks.", "%@ cihazında dev.appdyno.shop'u aç, üç paket kahve çekirdeği al ve neyin bozulduğunu söyle."},
+    {"Open dev.appdyno.shop, buy three bags of coffee beans, and tell me what breaks.", "dev.appdyno.shop'u aç, üç paket kahve çekirdeği al ve neyin bozulduğunu söyle."},
     // what `doctor` can say
     {"set ANDROID_HOME to the Android SDK (Android only)", "ANDROID_HOME'u Android SDK'ya ayarlayın (yalnızca Android için)"},
     {"Get adb in Connect a Phone, or install the Android SDK platform-tools and set ANDROID_HOME (Android only)", "adb'yi Telefon Bağla'dan edinin ya da Android SDK platform-tools kurup ANDROID_HOME'u ayarlayın (yalnızca Android için)"},

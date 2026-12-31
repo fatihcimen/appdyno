@@ -14,5 +14,6 @@ NSArray<NSString *> *MVHeardAlike(NSView *view);
 NSArray *MVKindsIn(NSView *view, Class kind);
 /// AI Clients, which stands in the hub's room.
 void MVCheckClients(MVHub *hub);
+void MVCheckSample(void);
 
 NS_ASSUME_NONNULL_END

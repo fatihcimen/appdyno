@@ -92,6 +92,12 @@ static void checkThree(void) {
   BOOL copied = press(hub, @"welcomeCopy:0");
   NSString *board = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   MVCheck(@"welcome: Copy takes a request that names the device: three clicks from a first launch to a request to paste", copied && hub.welcomePage && [board containsString:@"iPhone 17 Pro"], board);
+  BOOL offered = press(hub, @"sample:install");
+  NSDictionary *sample = [gAsks filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'demo'"]].firstObject;
+  [hub showClients:@{@"run": @{@"name": @"demo", @"started": @YES}}];
+  [hub showClients:@{@"run": @{@"name": @"demo", @"code": @0, @"prompt": @"Open dev.appdyno.shop, buy three bags of coffee beans, and tell me what breaks."}}];
+  MVPump(0.05);
+  MVCheck(@"welcome: with no app of one's own, the sample goes on the device that runs, and what to paste stands there", offered && sample[@"device"] && hub.welcomePage && stands(hub, @"sample:copy"), sample.description);
   BOOL skip = [control(hub, @"welcomeSkip").title isEqual:MVWord(@"Skip")];
   [hub show:@{@"devices": @[lean(@"running")],
               @"kinds": MVTestKinds(YES, YES),

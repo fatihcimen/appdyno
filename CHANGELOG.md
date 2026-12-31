@@ -7,6 +7,7 @@
 ### Added
 
 - **`appdyno demo` shows an agent finding a bug within minutes.** It puts a small shop with a bug left in on the simulator or emulator that runs, opens it, and prints the prompt to paste into your AI client. `--device` names one of several, or an Android phone, and `--share` one your client holds. With nothing running it says how to start a simulator or an emulator, and for an iPhone how to build the shop with your own team. Before, [the shop example](docs/examples/shop/README.md) had to be cloned and built in Xcode.
+- The welcome's third step and AI Clients have **Try it on a sample app** in the Mac app: **Install Sample** puts the shop on the device that runs, with **Stop** while it goes on, and what to paste then stands in its place, with **Copy**. An iPhone is not offered it, as its apps are signed by your own team.
 - The shop example is an Android app too, with the same screens, words and bug as the one for iOS, and one flow file for both. Both speak English and Turkish.
 - A release attaches the sample app for Android and for a simulator, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`, each named in `SHA256SUMS`. The npm package carries both, 0.2 MB, so `demo` fetches nothing there; the Mac app fetches the simulator's when you ask for it, held to its hash, and `APPDYNO_NO_FETCH=1` turns that off.
 

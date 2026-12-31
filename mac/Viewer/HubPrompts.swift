@@ -9,6 +9,8 @@ private let rowTall = 10.0, underGoal = 2.0
   let ofApp: String
   let within: String
   let object: String
+  let sampleOn: String?
+  let sampleSerial: String?
 
   init(device: [AnyHashable: Any]?, app: String?) {
     let name = device.map { MVDeviceRow($0).title } ?? ""
@@ -18,6 +20,12 @@ private let rowTall = 10.0, underGoal = 2.0
     ofApp = say("of %@", "of my app")
     within = say("in %@", "in my app")
     object = say("the app %@", "my app")
+    let told = Told(device)
+    let isAndroid = told.words("platform") == "android"
+    let isWatch = device.map(MVDeviceSymbol) == "applewatch"
+    let takes = told.words("state") == "running" && (isAndroid || told.words("kind") != "phone") && !isWatch
+    sampleSerial = takes ? told.words("serial") ?? told.words("id") : nil
+    sampleOn = sampleSerial == nil ? nil : name
     super.init()
   }
 }
@@ -111,18 +119,22 @@ private let rowTall = 10.0, underGoal = 2.0
 @objc @implementation extension MVWelcomeAsks {
   let view: NSView
   @nonobjc private final let rows: [AskRow]
+  @nonobjc private final let sample = MVSampleRow()
   var main: NSButton? { rows.first?.copy }
 
   override init() {
     rows = first.map(AskRow.init)
-    view = MVPageRows(rows.enumerated().map { $1.row("welcomeCopy:\($0)") }, 0)
+    view = MVPlaceColumn([MVPageRows(rows.enumerated().map { $1.row("welcomeCopy:\($0)") }, 0), sample.view], 0)
     super.init()
     fill(MVFilled(device: nil, app: nil))
   }
 
   func fill(_ words: MVFilled) {
     for row in rows { row.fill(words) }
+    sample.fill(words)
   }
+
+  func heardRun(_ run: [AnyHashable: Any]) { sample.heardRun(run) }
 }
 
 @objc @implementation extension MVPromptsPart {
@@ -131,6 +143,7 @@ private let rowTall = 10.0, underGoal = 2.0
   /// What the clients a person has say of requests like these, each once: under every request it touches, one stood
   /// there word for word three times.
   @nonobjc private final let notes = MVPlaceColumn([], 4)
+  @nonobjc private final let sample = MVSampleRow()
   private final var told: [NSDictionary] = []
 
   override init() {
@@ -144,7 +157,10 @@ private let rowTall = 10.0, underGoal = 2.0
       "What You Can Ask",
       [
         about,
-        MVFormBox(Array(made[..<first.count]) + [fold.over(MVPlaceColumn([rest, notes], 8))])
+        MVFormBox([
+          MVPlaceColumn([MVPageRows(Array(made[..<first.count]), 0), sample.view], 0),
+          fold.over(MVPlaceColumn([rest, notes], 8))
+        ])
       ])
     super.init()
     fill(MVFilled(device: nil, app: nil))
@@ -153,7 +169,10 @@ private let rowTall = 10.0, underGoal = 2.0
 
   func fill(_ words: MVFilled) {
     for row in rows { row.fill(words) }
+    sample.fill(words)
   }
+
+  func heardRun(_ run: [AnyHashable: Any]) { sample.heardRun(run) }
 
   func showNotes(_ all: [[AnyHashable: Any]]) {
     let now = all.map { $0 as NSDictionary }
