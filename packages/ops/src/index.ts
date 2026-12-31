@@ -160,7 +160,13 @@ export { hiddenPref, prefWrite, prefWritten, redactData } from './data-prefs.js'
 export { sizeText, treeOf } from './data-tree.js';
 export { inToolsets, TOOLSET_NAMES, TOOLSETS, toolsetsOf, type Toolset } from './toolsets.js';
 export { inside, ownReach, readInside, writeNew } from './writes.js';
-export { ASKED, DATA_LOSS, DATA_LOSS_WORDS, dataLossWords, type DataLoss } from './approval.js';
+export {
+  ASKED,
+  DATA_LOSS,
+  DATA_LOSS_WORDS,
+  dataLossWords,
+  type DataLoss,
+} from './approval-words.js';
 export { heldCa, keepCa, readCa, type CaFile } from './certificate.js';
 export { designCompared, type DesignCompared } from './design.js';
 export { powerControlAt } from './power.js';
