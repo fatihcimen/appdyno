@@ -19,6 +19,9 @@ struct Product: Identifiable, Hashable {
     let id: Int
     let name: String
     let cents: Int
+
+    /// Its name in the device's language, by Localizable.xcstrings.
+    var title: LocalizedStringKey { LocalizedStringKey(name) }
 }
 
 let catalog = [
@@ -80,7 +83,7 @@ struct CatalogView: View {
         NavigationStack {
             List(catalog) { product in
                 NavigationLink(value: product) {
-                    LabeledContent(product.name, value: price(product.cents))
+                    LabeledContent(product.title, value: price(product.cents))
                 }
             }
             .navigationTitle("Shop")
@@ -104,7 +107,7 @@ struct ProductView: View {
             Text("In your cart: \(cart.quantities[product] ?? 0)")
                 .foregroundStyle(.secondary)
         }
-        .navigationTitle(product.name)
+        .navigationTitle(product.title)
         .toolbar {
             NavigationLink("Cart (\(cart.count))") { CartView() }
         }
@@ -117,7 +120,7 @@ struct CartView: View {
     var body: some View {
         List {
             ForEach(cart.lines, id: \.self) { line in
-                LabeledContent(line.product.name, value: "× \(line.quantity)")
+                LabeledContent(line.product.title, value: "× \(line.quantity)")
             }
             Section {
                 NavigationLink("Checkout") { CheckoutView() }

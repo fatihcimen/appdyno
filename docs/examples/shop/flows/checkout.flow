@@ -3,7 +3,7 @@ app dev.appdyno.shop
 tag smoke
 
 stop
-launch
+launch language=en
 tap text="Coffee beans"
 tap text="Add to cart"
 tap text="Add to cart"

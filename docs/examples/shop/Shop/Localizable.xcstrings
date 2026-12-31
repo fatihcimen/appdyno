@@ -1,0 +1,202 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "12 Analytical Street, London" : {
+      "shouldTranslate" : false
+    },
+    "Ada Lovelace" : {
+      "shouldTranslate" : false
+    },
+    "Add to cart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sepete ekle"
+          }
+        }
+      }
+    },
+    "Burr grinder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kahve değirmeni"
+          }
+        }
+      }
+    },
+    "Cart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sepet"
+          }
+        }
+      }
+    },
+    "Cart (%lld)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sepet (%lld)"
+          }
+        }
+      }
+    },
+    "Ceramic dripper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seramik demleyici"
+          }
+        }
+      }
+    },
+    "Checkout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ödeme"
+          }
+        }
+      }
+    },
+    "Coffee beans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kahve çekirdeği"
+          }
+        }
+      }
+    },
+    "Deliver to" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teslimat adresi"
+          }
+        }
+      }
+    },
+    "Digital scale" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijital terazi"
+          }
+        }
+      }
+    },
+    "In your cart: %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sepetinizde: %lld"
+          }
+        }
+      }
+    },
+    "Milk frother" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Süt köpürtücü"
+          }
+        }
+      }
+    },
+    "Order placed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sipariş verildi: %@"
+          }
+        }
+      }
+    },
+    "Paper filters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kâğıt filtre"
+          }
+        }
+      }
+    },
+    "Place order" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siparişi ver"
+          }
+        }
+      }
+    },
+    "Pour-over kettle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuğu boyunlu su ısıtıcısı"
+          }
+        }
+      }
+    },
+    "Shop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mağaza"
+          }
+        }
+      }
+    },
+    "Travel mug" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termos bardak"
+          }
+        }
+      }
+    },
+    "× %lld" : {
+      "shouldTranslate" : false
+    }
+  },
+  "version" : "1.0"
+}

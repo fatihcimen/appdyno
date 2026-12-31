@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		F8BB73F5B963758A448DC907 /* ShopApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62031457EEA76449BAF9B420 /* ShopApp.swift */; };
+		5C2E90B7D61A48F3A0B4C7D8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A41D7C0E5B2F4D86913E7F5A /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		43FAD7B3FAD8C55202948F8A /* Shop.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Shop.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		62031457EEA76449BAF9B420 /* ShopApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopApp.swift; sourceTree = "<group>"; };
+		A41D7C0E5B2F4D86913E7F5A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -35,6 +37,7 @@
 		FD2F110508E6CD7D0A5B38E5 /* Shop */ = {
 			isa = PBXGroup;
 			children = (
+				A41D7C0E5B2F4D86913E7F5A /* Localizable.xcstrings */,
 				62031457EEA76449BAF9B420 /* ShopApp.swift */,
 			);
 			path = Shop;
@@ -48,6 +51,7 @@
 			buildConfigurationList = 1449C471D5DE2774E62E6210 /* Build configuration list for PBXNativeTarget "Shop" */;
 			buildPhases = (
 				C8B63CC7608AF4EC5A403194 /* Sources */,
+				E7B3519D2C6F40A8B1D5F302 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -77,6 +81,7 @@
 			knownRegions = (
 				Base,
 				en,
+				tr,
 			);
 			mainGroup = 7ACC40B78A4790C667220A01;
 			minimizedProjectReferenceProxies = 1;
@@ -89,6 +94,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E7B3519D2C6F40A8B1D5F302 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C2E90B7D61A48F3A0B4C7D8 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		C8B63CC7608AF4EC5A403194 /* Sources */ = {
