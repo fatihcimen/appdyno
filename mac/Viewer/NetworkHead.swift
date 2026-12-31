@@ -7,8 +7,9 @@
 import AppKit
 
 private let apart = 6.0, chipSide = 8.0, chipHigh = 22.0, lowCard = 360.0
-/// The least a low card leaves how the request ended, beside the deeds on its line: two lines of its words.
-private let endsLeast = 110.0
+/// What a low card leaves how the request ended and its figures, beside the deeds on its line: what they ask on one
+/// line, from two lines of the words to this part of the card.
+private let endsLeast = 110.0, endsPart = 1.0 / 3
 /// How large a request's name is, and in a low card; how far it stands under how the request ended; and the most of a
 /// low card's line its host takes.
 private let titleSize = 16.0, titleLow = 13.0, titleOver = 10.0, hostPart = 0.4
@@ -265,7 +266,9 @@ final class ChipGround: NSView {
   /// Each part where it stands at a width, and how high they are together.
   @nonobjc private final func place(_ width: CGFloat) -> (high: CGFloat, parts: [Placed]) {
     let scale = MVPaneTextScale(), wide = max(width, 1)
-    deeds.fit(isLow ? wide - 2 * apart - endsLeast * scale : wide, isWhole: isLow)
+    // the figures are read, and a button is known by its mark too: its words give way first
+    let ends = min(max(endsWide(), endsLeast * scale), max(wide * endsPart, endsLeast * scale))
+    deeds.fit(isLow ? wide - 2 * apart - ends : wide)
     let does = deeds.intrinsicContentSize, line = max(chipHigh * scale, isLow ? does.height : 0)
     var (down, parts) = placeEnds(in: isLow ? max(wide - does.width - 2 * apart, 1) : wide, line: line)
     if isLow { parts.append((deeds, NSRect(x: wide - does.width, y: 0, width: does.width, height: does.height))) }
@@ -281,6 +284,13 @@ final class ChipGround: NSView {
       down += 12 + does.height
     }
     return (ceil(down), parts)
+  }
+
+  /// How wide the first line is with all that it says of how the request ended.
+  @nonobjc private final func endsWide() -> CGFloat {
+    let sides = ground.hue == nil ? 0 : 2 * chipSide, sign = mark.isHidden ? 0 : 14 * MVPaneTextScale() + 4
+    let most = CGFloat.greatestFiniteMagnitude
+    return sides + sign + fit(status, in: most).width + 8 + fit(facts, in: most).width
   }
 
   /// How the request ended, on the first line: its mark and its words, on their ground where they have one, and its

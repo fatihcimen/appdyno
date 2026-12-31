@@ -183,8 +183,8 @@ final class DeedRow: NSView {
     if !turned.isEmpty { take() }
   }
 
-  /// The words there is room for, lost from the last deed on; or, where they would stand beside others, all or none.
-  func fit(_ room: CGFloat, isWhole: Bool) {
+  /// The words there is room for, lost from the last deed on.
+  func fit(_ room: CGFloat) {
     let sizes = row.map { ($0.wide(true), $0.wide(false)) }
     let marks = sizes.reduce(between * Double(sizes.count - 1)) { $0 + $1.1 }
     var wide = marks, count = 0
@@ -193,7 +193,7 @@ final class DeedRow: NSView {
       if wide > room { break }
       count += 1
     }
-    word(isWhole && count < sizes.count ? 0 : count)
+    word(count)
   }
 
   /// The request is pinned: its button says so, and what a press does now is under the pointer.

@@ -319,10 +319,24 @@ static void checkPlaces(void) {
   }
   MVTestTurkish(NO);
   MVCheck(@"head: at every width and height of a card each part stands whole in it and over no other, in English and Turkish", !wrong.count, [NSString stringWithFormat:@"%lu: %@", (unsigned long)wrong.count, [[wrong subarrayWithRange:NSMakeRange(0, MIN(wrong.count, 3))] componentsJoinedByString:@" | "]]);
-  MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 732, 10)];
-  [head showEntry:asked(1, @"GET", @{})];
-  CGFloat low = [head highIn:NSMakeSize(732, 240)], high = [head highIn:NSMakeSize(732, 700)];
-  MVCheck(@"head: in a low card the buttons stand on its first line, so that its body has the room", low <= 48 && high >= low + 28, [NSString stringWithFormat:@"%.0f, %.0f", low, high]);
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 732, 10)];
+    [head showEntry:asked(1, @"GET", @{@"ms": @143,
+                                       @"bytes": @3174,
+                                       @"at": @"2026-01-02T12:41:00.000Z"})];
+    CGFloat low = [head highIn:NSMakeSize(732, 240)], high = [head highIn:NSMakeSize(732, 700)];
+    NSString *where = turkish.boolValue ? @" in Turkish" : @"";
+    MVCheck([NSString stringWithFormat:@"head: in a low card the buttons stand on its first line, so that its body has the room%@", where], low <= 48 && high >= low + 28, [NSString stringWithFormat:@"%.0f, %.0f", low, high]);
+    [head highIn:NSMakeSize(732, 240)];
+    [head setFrameSize:NSMakeSize(732, low)];
+    [head layoutSubtreeIfNeeded];
+    NSTextField *facts = fieldOf(head, @"networkFacts"), *status = fieldOf(head, @"networkStatus");
+    BOOL beside = NSMinX(facts.frame) > NSMaxX(status.frame) - 1 && NSHeight(facts.frame) < MVLineHeight(facts.font) * 1.5;
+    NSString * (^words)(NSString *) = ^(NSString *name) { return [(id<MVShowsWords>)MVFindControl(head, name) shownWords]; };
+    MVCheck([NSString stringWithFormat:@"head: the figures of a low card stand on one line, and Repeat and Answer It Yourself keep their words beside them%@", where], beside && words(@"networkRepeat").length && words(@"networkMockFrom").length, [NSString stringWithFormat:@"%@ beside %@, %@, %@", NSStringFromRect(facts.frame), NSStringFromRect(status.frame), words(@"networkRepeat"), words(@"networkMockFrom")]);
+  }
+  MVTestTurkish(NO);
 }
 
 void MVCheckNetworkHead(void) {
