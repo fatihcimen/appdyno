@@ -56,7 +56,7 @@ describe.runIf(hostCan('hub'))("the menu bar's app, asked for its hub as that on
     execFileSync('/bin/sh', [
       '-c',
       'exec xcrun clang -w -fobjc-arc -mmacosx-version-min=13.5 -framework AppKit -o "$@" ' +
-        `'${join(repo, 'mac/App/Run.m')}' '${join(repo, 'mac/Viewer')}'/Words*.m`,
+        `'${join(repo, 'mac/App')}'/{MenuDevices,Run}.m '${join(repo, 'mac/Viewer')}'/Words*.m`,
       'sh',
       built,
       `${built}.m`,
