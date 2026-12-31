@@ -55,6 +55,8 @@ adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-
 APPDYNO_ANDROID_SERIAL=<serial> APPDYNO_IOS_UDID=<udid> pnpm test:device
 ```
 
+`demo.test.ts` installs the sample app, which `node scripts/build-samples.mjs` builds after `pnpm build`.
+
 `pnpm test:device device-tests/android.test.ts` runs one file. Set only the variable of the device you have: a suite whose device is not named skips.
 
 | variable                 | the device                                                                                                     |

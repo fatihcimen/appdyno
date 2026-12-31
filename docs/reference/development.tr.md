@@ -55,6 +55,8 @@ adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-
 APPDYNO_ANDROID_SERIAL=<serial> APPDYNO_IOS_UDID=<udid> pnpm test:device
 ```
 
+`demo.test.ts`, `pnpm build`'den sonra `node scripts/build-samples.mjs`'in derlediği örnek uygulamayı kurar.
+
 `pnpm test:device device-tests/android.test.ts` tek bir dosyayı çalıştırır. Yalnızca elinizdeki cihazın değişkenini ayarlayın: cihazı adlandırılmamış bir suite atlanır.
 
 | değişken                 | cihaz                                                                                                            |

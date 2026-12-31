@@ -37,14 +37,15 @@ export const keepCrashReports = (serial: string) =>
   new Adb().exec(serial, 'cmd activity reset-dropbox-rate-limiter || true');
 
 /**
- * Room for the next crash report of a simulator's fixture: macOS saves none of a process that has 25 in this Mac's
- * folder of them, and each run of the suites leaves some. The fixture's go to a temporary folder; no other is touched.
+ * Room for the next crash report of a simulator's fixture, or of the sample `app`: macOS saves none of a process that has
+ * 25 in this Mac's folder of them, and each run of the suites leaves some. Its go to a temporary folder; no other is
+ * touched.
  */
-export function keepSimulatorCrashReports() {
+export function keepSimulatorCrashReports(app: 'Fixture' | 'Shop' = 'Fixture') {
   const reports = join(homedir(), 'Library/Logs/DiagnosticReports');
   const away = mkdtempSync(join(tmpdir(), 'appdyno-fixture-reports-'));
   for (const name of readdirSync(reports))
-    if (name.startsWith('Fixture-') && name.endsWith('.ips'))
+    if (name.startsWith(`${app}-`) && name.endsWith('.ips'))
       renameSync(join(reports, name), join(away, name));
 }
 

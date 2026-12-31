@@ -53,16 +53,17 @@ Bir cihaz hiçbir zaman varsayılan olarak seçilmez: onu `--device` belirtir.
 
 Cihaz olmadan:
 
-| adım                    | ne çalıştırır                                                             |
-| ----------------------- | ------------------------------------------------------------------------- |
-| install                 | `pnpm install --frozen-lockfile`                                          |
-| format, lint, typecheck | prettier, oxlint, tsc                                                     |
-| lint-native             | native linter'lar, `scripts/lint-native.sh`                               |
-| unit                    | vitest, `--maxWorkers=2` ile                                              |
-| agent                   | Gradle: ajan ve birim testleri, ağ probe'u, iki fixture uygulaması        |
-| build                   | `pnpm build`; ajan derlendiyse onu da paketler                            |
-| runner-core             | iOS runner'ının Swift çekirdeği, `swift test`, Xcode'un olduğu yerde      |
-| rules                   | `--quick` ile: kural testleri, `scripts/ci-lib.sh` içindeki `QUICK_RULES` |
+| adım                    | ne çalıştırır                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| install                 | `pnpm install --frozen-lockfile`                                                    |
+| format, lint, typecheck | prettier, oxlint, tsc                                                               |
+| lint-native             | native linter'lar, `scripts/lint-native.sh`                                         |
+| unit                    | vitest, `--maxWorkers=2` ile                                                        |
+| agent                   | Gradle: ajan ve birim testleri, ağ probe'u, iki fixture uygulaması                  |
+| build                   | `pnpm build`; ajan derlendiyse onu da paketler                                      |
+| runner-core             | iOS runner'ının Swift çekirdeği, `swift test`, Xcode'un olduğu yerde                |
+| samples                 | `appdyno demo`'nun kurduğu örnek uygulama, iki platform için, Xcode'un olduğu yerde |
+| rules                   | `--quick` ile: kural testleri, `scripts/ci-lib.sh` içindeki `QUICK_RULES`           |
 
 Bir cihazda:
 
@@ -101,7 +102,7 @@ Hiçbir cihaz suite'i kendiliğinden çalışmaz: her biri bir değişkene bağl
 | `--ios <simulator id>`                                   | `ios`, `mcp-stdio`, sonra `ios-perf`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `--smoke-android <serial>`                               | tek çalıştırmada `android`, Spotlight durumu dışında `keys`, `flows-ci` ve `run-report`                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `--iphone <UDID>`                                        | `iphone`, `iphone-mcp`, `iphone-logs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `--all-on <serial>`                                      | o cihazın değişkenini okuyan her dosya, her biri bir adım: Android'de 78, bir simulator'da 78, bir iPhone'da 38                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `--all-on <serial>`                                      | o cihazın değişkenini okuyan her dosya, her biri bir adım: Android'de 79, bir simulator'da 79, bir iPhone'da 38                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | yalnızca adı verildiğinde, her biri kendi kapısıyla      | `a11y-fix-bench`, `apple-watch`, `certificate`, `hub-clients-dock`, `hub-look`, `hub.clients`, `hub.connect`, `hub.connect.sim`, `hub.driving`, `hub.paths`, `hub.pool`, `hub.room`, `hub.shared`, `iphone-connect.lan`, `iphone-pair.lan`, `lock.iphone`, `mirror.pair`, `netpane-look`, `netpane-messages`, `netpane-shared`, `passcode.android`, `passcode.iphone`, `pool`, `react-native`, `readme-pictures`, `settings-app.iphone`, `several-devices`, `soak`, `soak-mcp`, `trace-temp`, `views-pane`: değişkenleri her dosyanın başındadır |
 
 - GitHub simulator smoke'unu çalıştırır: `ios`, `keys`, `views.simulator` ve `flows-ci` suite'lerinden 20 durum. Linux'ta birim testlerini ve Android smoke'unu çalıştırır. Başka cihaz suite'i orada çalışmaz, bozulmaları yalnızca bir Mac'te görülür.

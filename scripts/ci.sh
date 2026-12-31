@@ -248,6 +248,8 @@ if [[ -z $smoke && -z $gate_run ]]; then
   xcode=${DEVELOPER_DIR:-$(xcode-select -p)}
   if [[ -d $xcode ]]; then
     step runner-core env DEVELOPER_DIR=$xcode zsh -c 'cd ios/RunnerCore && swift test -j 2'
+    # after the build, which empties the package's folder of them: a release builds them so, and demo.test.ts installs one
+    step samples env DEVELOPER_DIR=$xcode mise exec -- node scripts/build-samples.mjs
   fi
 fi
 if gates_failed; then
