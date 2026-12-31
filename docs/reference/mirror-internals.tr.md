@@ -288,7 +288,7 @@ Aldıkları:
 | `status`     | Gösterilecek durum.                                                                                                 |
 | `taken`      | Bir kişinin bu pencerede cihazı devralıp devralmadığı.                                                              |
 | `tick`       | Paylaşılan dosyada yeni bir kare.                                                                                   |
-| `toast`      | Bir basışın ya da hub'ın kendiliğinden yaptığının sonucu, araç çubuğunun altında, yazılan dosyayla, varsa.          |
+| `toast`      | Bir basışın ya da hub'ın kendiliğinden yaptığının sonucu, görüntünün alt kenarında, yazılan dosyayla, varsa.        |
 | `touchAt`    | Bir dokunuşun nereye indiğini göster.                                                                               |
 | `turns`      | Görüntüyü dik çeviren çeyrek dönüşler.                                                                              |
 | `watch`      | Sonraki karelerin hareketini oku.                                                                                   |

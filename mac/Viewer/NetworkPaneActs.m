@@ -154,7 +154,8 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)detailAct:(NSString *)name {
   if ([name isEqual:@"networkMessages"]) return [self followMessages];
   if ([name isEqual:@"networkReal"]) return [self choose:name];
-  [self act:name on:_list.selected.key];
+  BOOL carded = _detailView && !_detailView.hiddenOrHasHiddenAncestor;
+  [self act:name on:_list.selected.key in:carded ? _detailView : _list];
 }
 
 /// The menu bar's Network menu, while the window is key; and its File items.
@@ -190,7 +191,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     if (row.key && [chosen containsObject:row.key]) [lines addObject:[self addressShown:row.key]];
   if (!lines.count) return;
   MVCopyText([lines componentsJoinedByString:@"\n"], MVPlaceBoard());
-  MVToast(_home, MVWord(@"Copied"), nil, nil);
+  MVToast(_list, MVWord(@"Copied"), nil, nil);
 }
 
 - (void)readAgain:(id)sender {
@@ -250,25 +251,27 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (void)act:(NSString *)name on:(nullable NSString *)key {
-  [self act:name on:key in:_home];
+  [self act:name on:key in:_list];
 }
 
 /// What is done to one request, by the name the parent takes it by, or here where the window can do it alone: its
 /// address copied, the list narrowed to its host or without it, the request in a window of its own, and compared.
-- (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window {
+- (void)act:(NSString *)name on:(nullable NSString *)key in:(NSResponder *)at {
+  BOOL own = [at isKindOfClass:NSWindow.class];
+  NSWindow *window = own ? (NSWindow *)at : _home;
   if ([self whyOff:name on:key]) return;
   NSDictionary *e = [self entryOf:key] ?: [self openedEntry:key];
   NSURL *url = [NSURL URLWithString:MVNetworkPlain(e[@"url"])];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
   if ([name isEqual:@"networkCompare"]) return [self compareOn:key];
   // every one chosen from the list, and from a window of its own that request alone
-  NSArray<NSString *> *all = window == _home ? [self deedKeys:key] : key ? @[key]
-                                                                         : @[];
+  NSArray<NSString *> *all = !own ? [self deedKeys:key] : key ? @[key]
+                                                              : @[];
   if ([name isEqual:@"networkPin"]) return [self turnKept:all];
   if ([name isEqual:@"networkSaveSome"]) return [self saveSome:all on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
     MVCopyText([self addressShown:key], MVPlaceBoard());
-    MVToast(window, MVWord(@"Copied"), nil, nil);
+    MVToast(at, MVWord(@"Copied"), nil, nil);
     return;
   }
   if ([name isEqual:@"networkOnlyHost"]) {
@@ -289,7 +292,7 @@ static NSString *const kBodiesKept = @"networkBodies";
                               @"id": @(key.integerValue)} mutableCopy];
   if (answers) m[@"answer"] = @YES;
   if ((copies || editing) && _real) m[@"real"] = @YES;
-  if (copies) _copyIn = window;
+  if (copies) _copyAt = at;
   MVPaneSend(self, m);
 }
 

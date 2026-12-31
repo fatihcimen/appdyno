@@ -125,7 +125,7 @@ static const double kRowClickSeconds = 3;
   NSStackView *line = [NSStackView stackViewWithViews:[parts arrayByAddingObject:MVPlaceButton(@"Close", @"noteClose", self, @selector(leaveNote))]];
   line.spacing = 8;
   _note = MVNote(line);
-  // what the hub says over a device is said until it is closed: a toast stands below it
+  // what the hub says over a device is said until it is closed
   _note.identifier = MVBannerName;
   ((MVRoomView *)_room).note = _note;
   [_room addSubview:_note];

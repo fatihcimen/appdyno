@@ -156,9 +156,10 @@ NSString *MVNetworkWayName(NSString *via) {
 - (void)foot:(NSDictionary *)m {
   // and under Start in the Inspector, where Start is pressed with the window shut
   NSArray<MVAnswerView *> *feet = _side ? @[_answer, _side.answer] : @[_answer];
-  // a HAR written is a result that passes: said under the toolbar of the window it was asked in, with Show in Finder,
-  // where the foot's line went in 4 s with no way to the file
-  NSWindow *asked = _home.isVisible ? _home : _side.hostWindow;
+  // a HAR written is a result that passes: said under the list it holds, with Show in Finder, where the foot's line
+  // went in 4 s with no way to the file
+  NSResponder *asked = _home.isVisible ? _list : _side.window ? _side
+                                                              : _side.hostWindow;
   if ([m[@"ok"] boolValue] && [m[@"file"] isKindOfClass:NSString.class] && MVToastSaved(asked, MVSentence([m[@"text"] description] ?: @""), m[@"file"])) {
     for (MVAnswerView *foot in feet) [foot clear];
     return;

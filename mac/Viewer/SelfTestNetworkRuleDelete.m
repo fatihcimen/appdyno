@@ -44,11 +44,25 @@ void MVCheckNetworkRuleDeletes(void) {
   [pane show:deleted];
   MVToastView *toast = MVToastOf(pane.home);
   NSString *said = toast.words, *foot = [[pane valueForKey:@"_answer"] said];
+  [pane.home layoutIfNeeded];
+  NSRect at = [toast convertRect:toast.bounds toView:nil], rules = [pane.rules convertRect:pane.rules.bounds toView:nil];
+  MVCheck(@"rule form: what is said of a rule deleted stands at the foot of the rules, and not over the list beside them", NSContainsRect(rules, at) && fabs(NSMinY(at) - NSMinY(rules) - 12) < 1, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(at), NSStringFromRect(rules)]);
   [toast.action performClick:nil];
   NSDictionary *back = @{@"op": @"control",
                          @"name": @"undo",
                          @"id": @41};
   MVCheck(@"rule form: Delete on a row takes that rule out at once, and what is said of it has Undo, which asks the parent for it back", byRow && [said isEqual:MVWord(@"Rule deleted")] && !foot.length && [sent.lastObject isEqual:back] && toast.gone, [NSString stringWithFormat:@"%d, “%@”, foot “%@”, %@", byRow, said, foot, sent.lastObject]);
+  // a form opened while it stands has its buttons free, and one closed gives the foot back
+  [pane show:deleted];
+  toast = MVToastOf(pane.home);
+  MVRuleOpen(pane, 0);
+  NSButton *save = MVFindControl(pane.rules, @"networkRuleSave");
+  BOOL free = MVPumpUntil(2, ^BOOL {
+    [pane.home layoutIfNeeded];
+    return NSMinY([toast convertRect:toast.bounds toView:nil]) >= NSMaxY([save convertRect:save.bounds toView:nil]);
+  });
+  MVCheck(@"rule form: a rule opened while a toast stands at the rules' foot has its buttons free of it", !toast.gone && free, NSStringFromRect([toast convertRect:toast.bounds toView:nil]));
+  MVRuleDrop(pane);
   // and by ⌘Z, for as long as the window stands, once: the toast gone by its own time
   [pane show:deleted];
   [MVToastOf(pane.home) leave];

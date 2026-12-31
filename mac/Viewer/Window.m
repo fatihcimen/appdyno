@@ -67,6 +67,7 @@ static const double kOpensWide = 780;
     // a layer from the start, which a change of shape fades in on
     _stage.wantsLayer = YES;
     [root addSubview:_stage];
+    MVToastColumn(_stage, 16);
     _frame = [[MVFrameView alloc] initWithFrame:NSZeroRect];
     _view = [[MVView alloc] initWithFrame:NSZeroRect];
     _view.menuTarget = self;
@@ -316,8 +317,8 @@ static const double kOpensWide = 780;
   if (self.outOfRoom) return [self sayNote:[message[@"text"] description] ?: @""];
   // said whole and in the Mac's language: in the capsule it was cut at its first colon, and gone in 4 s
   NSString *words = MVCapitalized(MVSentence([message[@"text"] description] ?: @"")), *file = message[@"file"];
-  if ([file isKindOfClass:NSString.class] && file.length) MVToastSaved(_window, words, file);
-  else MVToast(_window, words, nil, nil);
+  if ([file isKindOfClass:NSString.class] && file.length) MVToastSaved(_stage, words, file);
+  else MVToast(_stage, words, nil, nil);
 }
 
 - (void)raise {

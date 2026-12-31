@@ -215,7 +215,7 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)askPerson:(NSDictionary *)message;
 /// Words in the capsule for a few seconds: how the device stands, as a picture that lags.
 - (void)sayNote:(NSString *)note;
-/// What a press came to, as the parent says it: under the toolbar, with Show in Finder where it wrote a file.
+/// What a press came to, as the parent says it: at the foot of the picture, with Show in Finder where it wrote a file.
 - (void)sayResult:(NSDictionary *)message;
 /// A movie of the screen is being made.
 @property(nonatomic) BOOL recording;

@@ -395,7 +395,7 @@ export type ViewerOrder = Staged &
     | { op: 'status'; state: string; title?: string; fix?: string; need?: Need }
     /** `fold`: one appdyno sends goes out now, and a foldable simulator's window holds its picture through the wipe. */
     | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number; fold?: boolean }
-    /** What a press came to, said once under the toolbar: `file`, what it wrote, which Show in Finder shows. */
+    /** What a press came to, said once at the picture's foot: `file`, what it wrote, which Show in Finder shows. */
     /** A person has the device: an agent's touches wait until it is handed back. */
     | { op: 'taken'; on: boolean }
     | { op: 'toast'; text: string; file?: string }

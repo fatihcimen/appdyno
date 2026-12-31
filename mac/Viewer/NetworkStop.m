@@ -42,6 +42,9 @@
   if (![m[@"undo"] isKindOfClass:NSNumber.class]) return NO;
   // the pane's own window where it shows, else the Inspector's
   NSWindow *window = _home.isVisible ? _home : _side.hostWindow;
+  // at the foot of the rules or of the list, whichever it was done in
+  NSResponder *at = !_home.isVisible ? window : _onRules ? _rules
+                                                         : _list;
   __weak MVNetworkPane *weak = self;
   void (^back)(NSString *_Nullable) = ^(NSString *_Nullable file) {
     MVNetworkPane *pane = weak;
@@ -51,7 +54,7 @@
   };
   if ([m[@"undoes"] isEqual:@"networkStart"]) {
     NSString *words = _pinsLeft == 1 ? MVWord(@"Capture started. The request you pinned is no longer in the list.") : MVFormat(@"Capture started. The %@ requests you pinned are no longer in the list.", @[MVCount(_pinsLeft)]);
-    MVToastUndo(window, words, @"Save…", nil, ^{
+    MVToastUndo(at, words, @"Save…", nil, ^{
       MVNetworkPane *pane = weak;
       // a window kept behind opens no panel, and what it saves goes to the Desktop
       if (MVPlaceIsBehind() || !window) back(nil);
@@ -59,7 +62,7 @@
     });
     return YES;
   }
-  return MVToastAnswered(window, m, ^(NSDictionary *message) {
+  return MVToastAnswered(at, m, ^(NSDictionary *message) {
            MVNetworkPane *pane = weak;
            if (pane) MVPaneSend(pane, message);
          }) != nil;

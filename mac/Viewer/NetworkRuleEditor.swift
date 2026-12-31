@@ -109,6 +109,7 @@ final class RuleEditor: NSStackView {
     // what stands over and under the fields begins and ends where they do
     effect.identifier = .init("networkRuleEffect")
     for row in [head, moved, effect, why, foot] { (row.edgeInsets.left, row.edgeInsets.right) = (pageEdge, pageEdge) }
+    for row in [effect, foot] { MVToastAbove(row) }
     let column = ruleColumn([head, moved, page, well, effect, why, foot], 10)
     MVPinEdges(column, self)
     well.setContentHuggingPriority(.init(1), for: .vertical)
@@ -265,7 +266,9 @@ final class RuleEditor: NSStackView {
     close()
     then()
     guard let left else { return }
-    _ = MVToastUndo(window, MVWord("Rule closed without saving it"), "Undo", "Close Rule") { [weak self] in
+    // the rules may have closed with it: said at the window's foot then
+    let at = self.window == nil ? window : self
+    _ = MVToastUndo(at, MVWord("Rule closed without saving it"), "Undo", "Close Rule") { [weak self] in
       // one opened since is left as this one was, and offered back in its turn
       self?.leave { self?.stand(left) }
     }
@@ -437,7 +440,7 @@ extension RuleEditor: NSTextViewDelegate, NSMenuItemValidation {
   @objc private func copyText() {
     guard let line else { return }
     MVCopyText(isAsText ? text.string : line, MVPlaceBoard())
-    if let window { MVToast(window, MVWord("Copied"), nil, nil) }
+    MVToast(self, MVWord("Copied"), nil, nil)
   }
 
   func textDidChange(_: Notification) { edited() }

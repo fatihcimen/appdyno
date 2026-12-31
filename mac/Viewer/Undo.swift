@@ -18,13 +18,13 @@ private let undoStands = 12.0
 
 @_cdecl("MVToastUndo") @MainActor
 func toastUndo(
-  _ window: NSWindow?, _ words: NSString, _ action: NSString, _ name: NSString?, _ back: @escaping () -> Void
+  _ at: NSResponder?, _ words: NSString, _ action: NSString, _ name: NSString?, _ back: @escaping () -> Void
 ) -> MVToastView? {
-  let deed = Deed(back), undoes = name == nil ? nil : window?.undoManager
+  let deed = Deed(back), undoes = name == nil ? nil : toastWindow(at)?.undoManager
   // the window's own, which Edit › Undo and ⌘Z ask after what a person typed since; it keeps the deed, not its target
   undoes?.registerUndo(withTarget: deed) { [deed] _ in deed.takeBack() }
   undoes?.setActionName(name as String? ?? "")
-  let shown = toast(window, words, action) {
+  let shown = toast(at, words, action) {
     undoes?.removeAllActions(withTarget: deed)
     deed.takeBack()
   }
@@ -40,11 +40,11 @@ private let deeds = [
 
 @_cdecl("MVToastAnswered") @MainActor
 func toastAnswered(
-  _ window: NSWindow?, _ answer: NSDictionary, _ send: @escaping (NSDictionary) -> Void
+  _ at: NSResponder?, _ answer: NSDictionary, _ send: @escaping (NSDictionary) -> Void
 ) -> MVToastView? {
   guard let id = answer["undo"] as? Int, let name = deeds[answer["undoes"] as? String ?? ""] else { return nil }
   let words = MVCapitalized(MVSentence(answer["text"] as? String ?? ""))
-  return toastUndo(window, words as NSString, "Undo", name as NSString) {
+  return toastUndo(at, words as NSString, "Undo", name as NSString) {
     send(["op": "control", "name": "undo", "id": id])
   }
 }

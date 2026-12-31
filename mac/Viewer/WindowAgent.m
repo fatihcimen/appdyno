@@ -2,6 +2,7 @@
 // with the device taken over there and handed back.
 #import "AgentStrip.h"
 #import "Inspector.h"
+#import "Toast.h"
 #import "WindowParts.h"
 
 static const double kComesSeconds = 0.25;
@@ -55,6 +56,7 @@ static const double kComesSeconds = 0.25;
   };
   if (_apps) [_agent showApps:_apps];
   [_stage addSubview:_agent];
+  MVToastAbove(_agent);
   return _agent;
 }
 

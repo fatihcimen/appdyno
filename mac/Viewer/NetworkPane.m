@@ -80,6 +80,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
     _answer = [MVAnswerView new];
+    MVToastAbove(_answer);
     _answer.widest = kAnswerWide;
     _answer.edgeInsets = NSEdgeInsetsMake(0, kInset, kInset, kInset);
     _list = [MVNetworkTable new];
@@ -125,6 +126,7 @@ static NSArray<NSString *> *namesOf(id said) {
     // in a view of its own, which the split moves more than once as a request opens: the list, its columns and their cells
     // take the last of those widths alone
     [_split addSubview:MVInsetIn([NSView new], _list, NSEdgeInsetsZero)];
+    MVToastColumn(_split.subviews[0], 12);
     [_split setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // with no list, what is left goes under it all, and the answer stands at the pane's foot
     _slack = [self makeNone];
@@ -260,7 +262,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());
-    MVToast(_copyIn ?: _home, MVWord(!_keeps ? @"Copied without headers or body. They were not saved." : m[@"bodiless"] ? @"Copied without the body. It was not saved as it was sent."
+    MVToast(_copyAt ?: _home, MVWord(!_keeps ? @"Copied without headers or body. They were not saved." : m[@"bodiless"] ? @"Copied without the body. It was not saved as it was sent."
                                                                                                                         : @"Copied"),
             nil, nil);
     return;

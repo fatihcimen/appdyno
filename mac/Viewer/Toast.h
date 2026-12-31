@@ -1,12 +1,12 @@
-// A result that passes, as a person sees it, the same in every window: a line under the toolbar of the window it came
-// in, with at most one action, spoken to a screen reader, gone by itself after a few seconds unless the pointer rests on
-// it. It takes no focus and covers nothing but itself. What lasts stays where it is: the capsule, a banner, a pane.
+// A result that passes, as a person sees it, the same in every window: a line at the foot of the column it was done in,
+// with at most one action, spoken to a screen reader, gone by itself after a few seconds unless the pointer rests on
+// it. It takes no focus and covers nothing but itself, and no button that stands at that foot. A file in it is said by
+// its name, its path under the pointer. What lasts stays where it is: the capsule, a banner, a pane.
 #import "Wait.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// A view that asks for a person under the toolbar, as the banner of a device that waits for one does, is named this: a
-/// toast stands below it, never over it.
+/// A view that asks for a person under the toolbar, as the banner of a device that waits for one does, is named this.
 static NSString *const MVBannerName = @"banner";
 
 @interface MVToastView : NSView
@@ -22,18 +22,24 @@ static NSString *const MVBannerName = @"banner";
 @property(nonatomic, readonly) BOOL held;
 /// Gone: its time ran out, its action was taken, or another took its place.
 @property(nonatomic, readonly) BOOL gone;
-/// Its place again: under the toolbar, below a banner that stands there now.
+/// Its place again: at the foot of its column, above what stands there now.
 - (void)stand;
 - (void)leave;
 @end
 
-/// Says `words` under the toolbar of `window`, with `action` where one is named, which `act` does: the one toast of the
-/// window, in place of the one before. Nil where the window shows nothing, as a test's has no window.
-MVToastView *_Nullable MVToast(NSWindow *_Nullable window, NSString *words, NSString *_Nullable action, dispatch_block_t _Nullable act);
+/// What a person does in `column` is said at its foot, `edge` from it, while the column shows; else at the window's.
+void MVToastColumn(NSView *column, CGFloat edge);
+/// `foot` stands at the foot of a column or a window, with what a person reads or presses: a toast there stands above it
+/// for as long as it shows.
+void MVToastAbove(NSView *foot);
+/// Says `words` where they belong, with `action` where one is named, which `act` does: the one toast of the window, in
+/// place of the one before. `at`: the view it was done in, whose column takes it, or the window. Nil where the window
+/// shows nothing, as a test's has no window.
+MVToastView *_Nullable MVToast(NSResponder *_Nullable at, NSString *words, NSString *_Nullable action, dispatch_block_t _Nullable act);
 /// The same for a file just written, with Show in Finder.
-MVToastView *_Nullable MVToastSaved(NSWindow *_Nullable window, NSString *words, NSString *file);
+MVToastView *_Nullable MVToastSaved(NSResponder *_Nullable at, NSString *words, NSString *file);
 /// What the window waits on that no pane or row of it holds, in the toast's place, by `name`, until it is told to leave.
-MVToastView *_Nullable MVToastWaiting(NSWindow *_Nullable window, NSString *words, NSString *name);
+MVToastView *_Nullable MVToastWaiting(NSResponder *_Nullable at, NSString *words, NSString *name);
 /// The toast the window shows now.
 MVToastView *_Nullable MVToastOf(NSWindow *_Nullable window);
 

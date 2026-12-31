@@ -63,6 +63,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
       title, editorLine([line, longer]), ruleColumn([request, answer, fieldNote], ruleWrongGap), shows, parts, holder,
       why, MVPaneFoot([fail], [cancel, same, send])
     ]
+    MVToastAbove(rows[rows.count - 1])
     let column = ruleColumn(rows, gap)
     // what is sent and how it goes read as one
     column.setCustomSpacing(gap / 2, after: rows[0])

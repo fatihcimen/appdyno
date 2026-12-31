@@ -68,7 +68,7 @@ export async function ownInFront(device: Device) {
 }
 
 /**
- * What a press came to, said once under the toolbar of its window, with the file it wrote for Show in Finder: a `note`
+ * What a press came to, said once at the foot of its picture, with the file it wrote for Show in Finder: a `note`
  * says how the device stands, in its capsule, for seconds.
  */
 export const toastOf = (text: string, file?: string) => ({

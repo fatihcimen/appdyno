@@ -428,8 +428,8 @@ extension MVDataPart {
     }
     if told.has(part) || !isRefused {
       head.say(lasting)
-      // what can be taken back is said with that, under the toolbar
-      let back = MVToastAnswered(window, message) { [weak self] in if let self { MVPaneSend(self, $0) } }
+      // what can be taken back is said with that, at the pane's foot
+      let back = MVToastAnswered(self, message) { [weak self] in if let self { MVPaneSend(self, $0) } }
       if back != nil { head.clear() } else { head.show(message) }
       return
     }

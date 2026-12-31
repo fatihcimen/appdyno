@@ -6,6 +6,7 @@
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Present.h"
+#import "Toast.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -27,6 +28,7 @@
 - (MVNetworkRules *)rules {
   if (_rules) return _rules;
   _rules = [MVNetworkRules new];
+  MVToastColumn(_rules, 12);
   _rules.hidden = YES;
   __weak MVNetworkPane *weak = self;
   _rules.onSend = ^(NSDictionary *message) {

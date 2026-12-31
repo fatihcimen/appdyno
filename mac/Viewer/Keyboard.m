@@ -48,8 +48,8 @@ static const NSUInteger kPasteLimit = 4096;
   NSString *text = [NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString];
   if (!text.length) return;
   if (text.length > kPasteLimit) {
-    // what came of the paste, said under the toolbar: in the capsule it was cut short, and gone in 4 s
-    MVToast(self.window, MVFormat(@"Pasted the first %@ of %@ characters", @[MVCount(kPasteLimit), MVCount(text.length)]), nil, nil);
+    // what came of the paste, said at the device's foot: in the capsule it was cut short, and gone in 4 s
+    MVToast(self, MVFormat(@"Pasted the first %@ of %@ characters", @[MVCount(kPasteLimit), MVCount(text.length)]), nil, nil);
     text = [text substringToIndex:[text rangeOfComposedCharacterSequenceAtIndex:kPasteLimit].location];
   }
   MVEmitFrom(self, @{@"op": @"text", @"s": text});

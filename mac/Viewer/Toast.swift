@@ -8,23 +8,77 @@ private let stands = 7.0
 /// What it stands at least once the pointer leaves it: a person who read it and looked away has time to look back.
 private let afterPointer = 3.0
 private let gap = 10.0, side = 16.0, widest = 440.0, between = 10.0
-private let fadeSeconds = 0.2, dropSeconds = 0.18, dropFrom = 8.0
+private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
 
-/// Where a window's toast stands: the view of its content where it is split, as the hub's room and a device's own
-/// window are, past a sidebar and short of an Inspector; else its one view, as the Network window's.
+/// Laid in a column, or in what stands at a foot, to find it by, and to hear of it as it comes and goes: what a toast
+/// stands on may go while it stands, as a form closes, and what it must not lie on may come, as one opens.
+@MainActor private final class ToastMark: NSView {
+  static let all = NSHashTable<ToastMark>.weakObjects()
+  let isFoot: Bool, edge: Double
+
+  init(isFoot: Bool, edge: Double, in view: NSView) {
+    (self.isFoot, self.edge) = (isFoot, edge)
+    super.init(frame: .zero)
+    setAccessibilityElement(false)
+    Self.all.add(self)
+    view.addSubview(self)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  var shows: Bool { window != nil && !isHiddenOrHasHiddenAncestor && superview?.bounds.isEmpty == false }
+
+  override func hitTest(_: NSPoint) -> NSView? { nil }
+  override func viewDidHide() { moved() }
+  override func viewDidUnhide() { moved() }
+  override func viewDidMoveToWindow() { moved() }
+
+  /// In a pass of its own: what shows it now has not been laid out yet.
+  private func moved() {
+    guard let shown = toast(of: window) else { return }
+    DispatchQueue.main.async { shown.stand() }
+  }
+}
+
+@_cdecl("MVToastColumn") @MainActor func toastColumn(_ column: NSView, _ edge: CGFloat) {
+  _ = ToastMark(isFoot: false, edge: edge, in: column)
+}
+
+@_cdecl("MVToastAbove") @MainActor func toastAbove(_ foot: NSView) {
+  _ = ToastMark(isFoot: true, edge: 0, in: foot)
+}
+
+/// The window of what a toast is said at: a view's, or itself.
+@MainActor func toastWindow(_ at: NSResponder?) -> NSWindow? {
+  at as? NSWindow ?? (at as? NSView)?.window
+}
+
+/// The view of a window's content where it is split, as the hub's room and a device's own window are, past a sidebar and
+/// short of an Inspector; else its one view, as the Network window's.
 @MainActor private func host(of window: NSWindow) -> NSView? {
   let split = window.contentViewController as? NSSplitViewController
   let content = split?.splitViewItems.first { $0.behavior == .default }
   return content.map(\.viewController.view) ?? window.contentView
 }
 
-/// The banners that stand in `view` now, a few levels down: the hub's note is the room's own, and a device's banner
-/// stands in its stage, inside its root.
-@MainActor private func banners(in view: NSView, depth: Int) -> [NSView] {
-  view.subviews.filter { !$0.isHidden && !($0 is MVToastView) }.flatMap { child in
-    if child.identifier?.rawValue == MVBannerName { return [child] }
-    return depth > 1 ? banners(in: child, depth: depth - 1) : []
+/// The mark of the column a view is in.
+@MainActor private func columnMark(over view: NSView?) -> ToastMark? {
+  var at = view
+  while let here = at {
+    if let mark = here.subviews.lazy.compactMap({ $0 as? ToastMark }).first(where: { !$0.isFoot }) { return mark }
+    at = here.superview
   }
+  return nil
+}
+
+/// Words with a file's whole path in them, which nobody reads in a line that passes: the file by its name, and the path
+/// for the pointer. An address of a server's has slashes too: a file is one by its ending.
+private func named(_ words: String) -> (words: String, path: String?) {
+  let folders = #"(?<![\w.~])~?/([^/\s:;"][^/\n:;"]*/)+"#, file = #"[^/\s:;"]*\.\w{1,8}\b"#
+  guard let path = words.range(of: folders + file, options: .regularExpression) else { return (words, nil) }
+  let whole = String(words[path])
+  return (words.replacingCharacters(in: path, with: (whole as NSString).lastPathComponent), whole)
 }
 
 @objc @implementation extension MVToastView {
@@ -42,6 +96,8 @@ private let fadeSeconds = 0.2, dropSeconds = 0.18, dropFrom = 8.0
   var gone: Bool { isGone }
 
   private final var said = ""
+  /// The column it was done in, while that is there.
+  @nonobjc private final weak var column: ToastMark?
   private final var act: NSButton?, waiting: MVWaitView?
   private final var onAct: (() -> Void)?
   /// When it goes, held as an object: a class Objective-C knows takes no `Date` of Swift's in its own storage.
@@ -69,7 +125,8 @@ private let fadeSeconds = 0.2, dropSeconds = 0.18, dropFrom = 8.0
 
   @nonobjc fileprivate convenience init(_ words: String, action title: String?, act: (() -> Void)?, waits: Bool) {
     self.init(frame: .zero)
-    (said, onAct) = (words, act)
+    let (words, path) = named(words)
+    (said, toolTip, onAct) = (words, path.map { ($0 as NSString).abbreviatingWithTildeInPath }, act)
     if waits { waiting = MVNewWait(.body, widest) }
     waiting?.words = words
     self.act = title.map { MVPlaceButton($0, "toastAction", self, #selector(acted)) }
@@ -93,34 +150,47 @@ private let fadeSeconds = 0.2, dropSeconds = 0.18, dropFrom = 8.0
   }
 
   func stand() {
-    guard let host = superview else { return }
+    guard let host = superview, !isGone else { return }
     NSLayoutConstraint.deactivate(placed)
-    let safe = host.safeAreaLayoutGuide
-    // as high as it may stand: under the toolbar, and below each banner; a banner that goes takes its constraint with
-    // it, and the toast rises to the toolbar again
-    let high = topAnchor.constraint(equalTo: safe.topAnchor, constant: gap)
-    high.priority = .defaultLow
+    let mark = column.flatMap { $0.shows ? $0 : nil }, edge = mark?.edge ?? side
+    // over a column that went, the foot of what holds it
+    let ground = mark?.superview ?? host, safe = ground.safeAreaLayoutGuide
+    // as low as it may stand: at the column's foot, and above each thing that stands there
+    let low = bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -edge)
+    low.priority = .defaultLow
     placed = [
-      high, topAnchor.constraint(greaterThanOrEqualTo: safe.topAnchor, constant: gap),
+      low, bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -edge),
       centerXAnchor.constraint(equalTo: safe.centerXAnchor),
-      widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -2 * side)
+      widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -2 * edge)
     ]
-    placed += banners(in: host, depth: 3).map {
-      topAnchor.constraint(greaterThanOrEqualTo: $0.bottomAnchor, constant: gap)
-    }
+    placed += ToastMark.all.allObjects.filter { $0.isFoot && $0.shows && $0.isDescendant(of: ground) }
+      .compactMap(\.superview).map { bottomAnchor.constraint(lessThanOrEqualTo: $0.topAnchor, constant: -gap) }
     NSLayoutConstraint.activate(placed)
   }
 
-  /// In where it stands, as a new view arrives: a fade, and a short drop from under the toolbar for a person who has
-  /// not asked for less motion. Spoken once.
+  /// In `window`, in the column of the view it was done in, in place of the toast there.
+  fileprivate final func show(at: NSResponder?) -> Self? {
+    guard let window = toastWindow(at), let content = host(of: window) else { return nil }
+    toast(of: window)?.leave()
+    column = columnMark(over: at as? NSView)
+    // an Inspector is no part of the content: its column holds its own
+    let ground = column?.superview
+    (ground.map { $0.isDescendant(of: content) ? content : $0 } ?? content).addSubview(self)
+    toasts.add(self)
+    arrive()
+    return self
+  }
+
+  /// In where it stands, as a new view arrives: a fade, and a short rise from the foot for a person who has not asked
+  /// for less motion. Spoken once.
   fileprivate final func arrive() {
     stand()
     if let layer {
       MVFade(layer, 0, 1, fadeSeconds)
       if MVMoves() {
-        let drop = MVSpring("transform.translation.y", dropSeconds, 0)
-        (drop.fromValue, drop.toValue) = (dropFrom, 0)
-        layer.add(drop, forKey: "drop")
+        let rise = MVSpring("transform.translation.y", riseSeconds, 0)
+        (rise.fromValue, rise.toValue) = (riseFrom, 0)
+        layer.add(rise, forKey: "rise")
       }
     }
     MVAnnounce(words)
@@ -172,47 +242,42 @@ private let fadeSeconds = 0.2, dropSeconds = 0.18, dropFrom = 8.0
   }
 }
 
+/// Every toast that stands, to find a window's by, whichever column it is in.
+@MainActor private let toasts = NSHashTable<MVToastView>.weakObjects()
+
 /// The toast the window shows now.
 @_cdecl("MVToastOf") @MainActor func toast(of window: NSWindow?) -> MVToastView? {
-  let views = window.flatMap(host(of:))?.subviews ?? []
-  return views.reversed().lazy.compactMap { $0 as? MVToastView }.first { !$0.gone }
-}
-
-/// In its window's host, in place of the toast there: none where the window has none.
-@MainActor private func show(_ made: MVToastView, in window: NSWindow?) -> MVToastView? {
-  guard let window, let host = host(of: window) else { return nil }
-  toast(of: window)?.leave()
-  host.addSubview(made)
-  made.arrive()
-  return made
+  toasts.allObjects.first { !$0.gone && $0.superview != nil && $0.window === window }
 }
 
 @_cdecl("MVToast") @MainActor
-func toast(_ window: NSWindow?, _ words: NSString, _ action: NSString?, _ act: (() -> Void)?) -> MVToastView? {
-  let shown = show(MVToastView(words as String, action: action as String?, act: act, waits: false), in: window)
+func toast(_ at: NSResponder?, _ words: NSString, _ action: NSString?, _ act: (() -> Void)?) -> MVToastView? {
+  let shown = MVToastView(words as String, action: action as String?, act: act, waits: false).show(at: at)
   shown?.ends = Date(timeIntervalSinceNow: stands)
   return shown
 }
 
 @_cdecl("MVToastSaved") @MainActor
-func toastSaved(_ window: NSWindow?, _ words: NSString, _ file: NSString) -> MVToastView? {
-  let path = file as String
+func toastSaved(_ at: NSResponder?, _ words: NSString, _ file: NSString) -> MVToastView? {
+  let path = file as String, short = file.abbreviatingWithTildeInPath
   // a HAR, a flow or a report saved is a file File › Open… opens: the hub's tip of it may come
   if ["har", "flow", "html"].contains(file.pathExtension.lowercased()) { MVFirstRunMeet("madeFile") }
-  let shown = toast(window, words, "Show in Finder") {
+  let named = words.replacingOccurrences(of: path, with: file.lastPathComponent) as NSString
+  let shown = toast(at, named, "Show in Finder") {
     // a window kept behind for a test only notes it: nothing opens on the Mac of the person it runs on
     if MVPlaceIsBehind() { return MVOpenOutside(path) }
     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
   }
-  shown?.action?.toolTip = MVWord("Show in Finder") + "\n" + file.abbreviatingWithTildeInPath
+  shown?.toolTip = short
+  shown?.action?.toolTip = MVWord("Show in Finder") + "\n" + short
   return shown
 }
 
 @_cdecl("MVToastWaiting") @MainActor
-func toastWaiting(_ window: NSWindow?, _ words: NSString, _ name: NSString) -> MVToastView? {
+func toastWaiting(_ at: NSResponder?, _ words: NSString, _ name: NSString) -> MVToastView? {
   let made = MVToastView(words as String, action: nil, act: nil, waits: true)
   made.identifier = .init(name as String)
   // its time from now: past 3 s it says how long it has waited
   made.wait?.since = Date()
-  return show(made, in: window)
+  return made.show(at: at)
 }

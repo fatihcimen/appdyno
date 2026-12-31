@@ -416,13 +416,13 @@ extension MVBodyView {
     let shaped = mode == .shape, isPart = !shaped && part > 0
     MVCopyText(shaped ? searched.text as String : source as String, MVPlaceBoard())
     let said = isPart ? MVFormat("Only the first %@ was copied", [MVNetworkSize(part)]) : MVWord("Copied")
-    _ = MVToast(window, said, nil, nil)
+    _ = MVToast(self, said, nil, nil)
   }
 
   @objc private func copyPath() {
     // as an agent's `path` and a rule take it, which begin at the first key; one they cannot take, as it stands here
     let path = acts.value.flatMap { body?.path($0) } ?? ""
     MVCopyText(path.isEmpty ? line.shownWords : path, MVPlaceBoard())
-    _ = MVToast(window, MVWord("Path copied"), nil, nil)
+    _ = MVToast(self, MVWord("Path copied"), nil, nil)
   }
 }

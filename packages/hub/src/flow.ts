@@ -45,7 +45,7 @@ const frontNote = (app: string | undefined) =>
     ? `${app} is in front: a replay must start there`
     : 'What is in front has no name: a replay must start there';
 
-/** A save as the toast under the toolbar says it, with the file a click away: none to look at is no news. */
+/** A save as the toast at the picture's foot says it, with the file a click away: none to look at is no news. */
 const savedNote = (where: string, steps: number, notes: number) =>
   `Saved ${where}: ${steps} steps${notes ? `, ${notes} to look at` : ''}`;
 

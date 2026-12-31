@@ -141,7 +141,7 @@ import AppKit
     case let .exported(folder): showExported(folder)
     case let .wrote(said, answer):
       // what the write put in and took out, with a way back; or the refusal whole with what to do, in the band
-      let back = MVToastAnswered(window, answer) { [weak self] in if let self { MVPaneSend(self, $0) } }
+      let back = MVToastAnswered(self, answer) { [weak self] in if let self { MVPaneSend(self, $0) } }
       if back != nil { break }
       let words = said.isDone ? MVFindingWords(said.text) : MVCapitalized(MVSentence(said.text))
       let next = said.isDone ? "" : said.hint.map(MVSentence) ?? ""
@@ -160,9 +160,9 @@ import AppKit
     exported = folder
     revealing.isHidden = false
     revealing.toolTip = "\(MVWord("Show in Finder"))\n\((folder as NSString).abbreviatingWithTildeInPath)"
-    // what was saved is said once, under the toolbar, with Show in Finder: under the head the next check took it away
+    // what was saved is said once, at the pane's foot, with Show in Finder: under the head the next check took it away
     // in seconds. The folder button beside Export stays, as the folder does
-    _ = MVToastSaved(window, MVFormat("Saved to the Desktop as %@", [(folder as NSString).lastPathComponent]), folder)
+    _ = MVToastSaved(self, MVFormat("Saved to the Desktop as %@", [(folder as NSString).lastPathComponent]), folder)
   }
 
   /// A check with settings: its steps while it runs; then what each setting came to, what was not restored, plainly,

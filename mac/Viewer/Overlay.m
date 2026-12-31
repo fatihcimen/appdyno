@@ -387,10 +387,9 @@ void MVTestSlowConnect(double seconds) {
   _banner = card(parts, kInset);
   _banner.identifier = MVBannerName;
   // under the toolbar, over the stage, which may run under a toolbar of glass: over the device's foot it hid what a
-  // person was asked to tap. A toast there makes way below it
+  // person was asked to tap
   NSView *stage = _stage ?: view;
   place(_banner, stage, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
-  [MVToastOf(stage.window) stand];
   // said once a request: the same one asked again, as an agent's call that ran out asks, is not said again
   if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Needs you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
 }

@@ -4,6 +4,7 @@
 #import "NetworkEditor.h"
 #import "NetworkSources.h"
 #import "Place.h"
+#import "Toast.h"
 #import "Words.h"
 
 /// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
@@ -31,6 +32,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   _detailView = _cardAhead ?: [MVNetworkDetailView new];
   _cardAhead = nil;
   _detailView.hidden = YES;
+  MVToastColumn(_detailView, 12);
   __weak MVNetworkPane *weak = self;
   _detailView.onAct = ^(NSString *name) {
     [weak detailAct:name];

@@ -68,7 +68,7 @@ void MVCheckClickAnswer(void);
 void MVCheckSheetPose(void);
 /// The one part every wait is shown with: a spinner or a bar, its words, its time past 3 s, its Stop, and its clock.
 void MVCheckWaits(void);
-/// The one toast of a window: under its toolbar and below a banner, spoken, its action, its time, the pointer, less motion.
+/// The one toast of a window: at the foot of the part it is of, over what stands there, spoken, its action, its time, less motion.
 void MVCheckToast(void);
 /// The one head of the Inspector's panes: its line, its Refresh or none, ⌘R, a refusal whole in its band, the primary at the foot.
 void MVCheckPaneHeads(void);

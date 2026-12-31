@@ -1,11 +1,13 @@
-// The toast by itself, in a device's own window and in the hub: where it stands, that it is spoken and takes no focus,
-// what its action does, its time and the pointer that holds it, a deed taken back, and less motion. Each result it says is checked with
+// The toast by itself, in a device's own window and in the hub: at the foot of which column it stands and above what,
+// that it is spoken and takes no focus, a file in it by its name, what its action does, its time and the pointer that
+// holds it, a deed taken back, and less motion. Each result it says is checked with
 // its own pane, and what the parent says a press came to with the stage that hears it.
+#import "AgentStrip.h"
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "Toast.h"
 #import "Undo.h"
-#import "Window.h"
+#import "WindowParts.h"
 #import "Words.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -23,15 +25,6 @@ static NSRect inWindow(NSView *view) {
   return [view convertRect:view.bounds toView:nil];
 }
 
-static NSView *_Nullable bannerIn(NSView *view) {
-  if ([view.identifier isEqual:MVBannerName]) return view;
-  for (NSView *child in view.subviews) {
-    NSView *found = bannerIn(child);
-    if (found) return found;
-  }
-  return nil;
-}
-
 static void pointer(MVToastView *toast, NSEventType type) {
   NSEvent *event = [NSEvent enterExitEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:toast.window.windowNumber context:nil eventNumber:0 trackingNumber:0 userData:NULL];
   if (type == NSEventTypeMouseEntered) [toast mouseEntered:event];
@@ -43,9 +36,9 @@ static void checkShows(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
   NSResponder *typing = nsWindow.firstResponder;
   MVToastView *toast = MVToastSaved(nsWindow, MVFormat(@"Saved to the Desktop as %@", @[@"Phone 12.00 accessibility"]), @"/p/Desktop/Phone 12.00 accessibility");
-  NSRect at = inWindow(toast), under = nsWindow.contentLayoutRect;
-  MVCheck(@"toast: it stands under the toolbar of its window, across the middle of the device's room", MVToastOf(nsWindow) == toast && NSMaxY(at) <= NSMaxY(under) && NSMaxY(at) >= NSMaxY(under) - 20 && fabs(NSMidX(at) - NSMidX([toast.superview convertRect:toast.superview.safeAreaRect toView:nil])) < 2 && !toast.hiddenOrHasHiddenAncestor,
-          [NSString stringWithFormat:@"%@ under %@", NSStringFromRect(at), NSStringFromRect(under)]);
+  NSRect at = inWindow(toast), room = inWindow([window valueForKey:@"_stage"]);
+  MVCheck(@"toast: it stands at the foot of its window, across the middle of the device's room", MVToastOf(nsWindow) == toast && fabs(NSMinY(at) - NSMinY(room) - 16) < 1 && fabs(NSMidX(at) - NSMidX(room)) < 1,
+          [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(at), NSStringFromRect(room)]);
   NSString *said = MVFormat(@"Saved to the Desktop as %@", @[@"Phone 12.00 accessibility"]);
   MVCheck(@"toast: it is spoken to a screen reader as it comes, and reads as its words", [MVLastAnnounced() isEqual:said] && [toast.accessibilityLabel isEqual:said] && [toast.accessibilityRole isEqual:NSAccessibilityGroupRole], MVLastAnnounced());
   NSPoint beside = NSMakePoint(NSMinX(toast.frame) - 4, NSMidY(toast.frame));
@@ -124,36 +117,83 @@ static void checkUndo(MVWindow *window) {
   MVCheck(@"toast: Edit › Undo takes back the last deed, then the one before, each once, and says which in the Mac's words", can && [turkish isEqual:@"Geri Al: Kuralı Kapat"] && last && first == 2 && !undoes.canUndo && !undoes.canRedo, [NSString stringWithFormat:@"“%@” %d %d, %lu %lu, still %d %d", turkish, can, last, (unsigned long)first, (unsigned long)second, undoes.canUndo, undoes.canRedo]);
 }
 
-/// For a person who asked for less motion it comes and goes with no drop, at once; for one who did not, it drops in.
+/// For a person who asked for less motion it comes and goes with no move, at once; for one who did not, it rises.
 static void checkMotion(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
   MVHoldStill(YES);
   MVToastView *still = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
-  BOOL none = ![still.layer animationForKey:@"drop"] && ![still.layer animationForKey:@"fade"] && still.layer.opacity == 1;
+  BOOL none = ![still.layer animationForKey:@"rise"] && ![still.layer animationForKey:@"fade"] && still.layer.opacity == 1;
   [still leave];
   BOOL atOnce = !still.superview;
   MVHoldStill(NO);
   MVToastView *moving = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
-  CAAnimation *drop = [moving.layer animationForKey:@"drop"];
+  CAAnimation *rise = [moving.layer animationForKey:@"rise"];
   // as soon as all that appears here does
-  BOOL drops = drop && fabs(drop.duration - MVSpring(@"transform.translation.y", 0.18, 0).duration) < 0.001;
+  BOOL rises = rise && fabs(rise.duration - MVSpring(@"transform.translation.y", 0.18, 0).duration) < 0.001;
   [moving leave];
-  MVCheck(@"toast: with less motion asked for it neither drops nor fades, and goes at once; with motion it drops in from the toolbar, as soon as all that appears", none && atOnce && drops, [NSString stringWithFormat:@"still %d, at once %d, drop of %.2f s", none, atOnce, drop.duration]);
+  MVCheck(@"toast: with less motion asked for it neither rises nor fades, and goes at once; with motion it rises from the foot, as soon as all that appears", none && atOnce && rises, [NSString stringWithFormat:@"still %d, at once %d, rise of %.2f s", none, atOnce, rise.duration]);
 }
 
-/// A banner asks for a person: a toast stands below it, and rises again as it goes.
-static void checkBanner(MVWindow *window) {
+/// The agent's strip has the device's foot while an agent is on it: a toast stands above it, also one that was there
+/// before the agent came, and has the foot again once the strip goes.
+static void checkStrip(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
+  MVStage *stage = [[MVStage alloc] initNamed:nil room:nil windowless:NO];
+  [stage setValue:window forKey:@"_window"];
   MVToastView *toast = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
-  double alone = NSMaxY(inWindow(toast));
-  [window askPerson:@{@"id": @"toast",
-                      @"text": @"Tap Allow on the phone"}];
-  NSView *banner = bannerIn(nsWindow.contentView);
-  NSRect at = inWindow(toast), over = banner ? inWindow(banner) : NSZeroRect;
-  MVCheck(@"toast: with a banner that asks for a person, it stands below the banner, never over it", banner && NSMaxY(at) <= NSMinY(over), [NSString stringWithFormat:@"%@ under %@", NSStringFromRect(at), NSStringFromRect(over)]);
-  [window askPerson:@{}];
-  MVCheck(@"toast: and it rises under the toolbar again once the banner goes", fabs(NSMaxY(inWindow(toast)) - alone) < 1, nil);
+  double alone = NSMinY(inWindow(toast));
+  [stage handle:@"agent"
+        message:@{@"driving": @YES,
+                  @"tool": @"tap",
+                  @"client": @"Acme Agent"}];
+  BOOL over = MVPumpUntil(2, ^BOOL {
+    return !window.agentStrip.hidden && NSMinY(inWindow(toast)) >= NSMaxY(inWindow(window.agentStrip)) + 8;
+  });
+  MVToastView *next = MVToast([window valueForKey:@"_view"], MVWord(@"Copied"), nil, nil);
+  NSRect at = inWindow(next), strip = inWindow(window.agentStrip);
+  MVCheck(@"toast: with an agent on the device it stands above the agent's strip, whichever of the two came first", over && NSMinY(at) >= NSMaxY(strip) + 8 && NSMinY(at) <= NSMaxY(strip) + 12, [NSString stringWithFormat:@"moved %d, then %@ over %@", over, NSStringFromRect(at), NSStringFromRect(strip)]);
+  [stage handle:@"agent" message:@{@"driving": @NO}];
+  [window.agentStrip forget];
+  BOOL down = MVPumpUntil(2, ^BOOL {
+    return fabs(NSMinY(inWindow(next)) - alone) < 1;
+  });
+  MVCheck(@"toast: and it has the foot again once the strip goes", down, NSStringFromRect(inWindow(next)));
+  [next leave];
+}
+
+/// What is done in the Inspector is said at the Inspector's foot, not over the device; a pane that closes while it
+/// stands leaves it at the window's. One a window, wherever the last was done.
+static void checkColumn(MVWindow *window) {
+  NSWindow *nsWindow = window.nsWindow;
+  [window showPane:MVPaneLogs];
+  MVPump(0.3);
+  MVToastView *first = MVToast(nsWindow, MVWord(@"Copied"), nil, nil), *toast = MVToast(window.inspector, MVWord(@"Copied"), nil, nil);
+  NSView *slot = window.inspector.superview;
+  NSRect at = inWindow(toast), column = inWindow(slot);
+  MVCheck(@"toast: what is done in the Inspector is said at its foot, in place of the one over the device", first.gone && MVToastOf(nsWindow) == toast && NSContainsRect(column, at) && fabs(NSMinY(at) - NSMinY(column) - 12) < 1 && fabs(NSMidX(at) - NSMidX(column)) < 1, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(at), NSStringFromRect(column)]);
   [toast leave];
+}
+
+/// A file is said by its name, its path under the pointer: a whole path is a line nobody reads in the time it stands.
+static void checkNames(MVWindow *window) {
+  NSWindow *nsWindow = window.nsWindow;
+  NSString *path = @"/p/My App/.appdyno/a11y-baseline.json";
+  NSArray<NSArray<NSString *> *> *cases = @[
+    @[[path stringByAppendingString:@" written: 3 put in, 1 taken out"], @"a11y-baseline.json written: 3 put in, 1 taken out", path],
+    @[@"~/Desktop/cart.har", @"cart.har", @"~/Desktop/cart.har"],
+    @[@"Replaced Documents/notes.json in Dev App", @"Replaced Documents/notes.json in Dev App", @""],
+    @[@"GET /v1/items: 3/4 took over 1 s", @"GET /v1/items: 3/4 took over 1 s", @""],
+    @[@"Copied", @"Copied", @""],
+  ];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray<NSString *> *one in cases) {
+    MVToastView *toast = MVToast(nsWindow, one[0], nil, nil);
+    if (![toast.words isEqual:one[1]] || ![toast.toolTip ?: @"" isEqual:one[2]] || ![toast.accessibilityLabel isEqual:one[1]]) [wrong addObject:[NSString stringWithFormat:@"“%@” under “%@”", toast.words, toast.toolTip]];
+  }
+  MVToastView *saved = MVToastSaved(nsWindow, @"Saved to /p/a b/cart 2.har", @"/p/a b/cart 2.har");
+  if (![saved.words isEqual:@"Saved to cart 2.har"] || ![saved.toolTip isEqual:@"/p/a b/cart 2.har"]) [wrong addObject:saved.words];
+  MVCheck(@"toast: a file in it is said by its name, with its path where a person points", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  [saved leave];
 }
 
 /// What the parent says a press came to reaches the window as the parent sends it, through the stage: said whole in the
@@ -199,8 +239,10 @@ void MVCheckToast(void) {
   checkTime(window);
   checkUndo(window);
   checkMotion(window);
-  checkBanner(window);
+  checkStrip(window);
+  checkNames(window);
   checkFromParent(window);
+  checkColumn(window);
   checkHub();
   // put away, never closed: a viewer's window closed ends the viewer, and with it every check after this one
   [window.nsWindow orderOut:nil];

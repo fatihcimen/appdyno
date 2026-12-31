@@ -328,7 +328,7 @@ private enum ActivityItem {
   @objc(copy:) final func copyTold(_ sender: Any?) {
     guard let told = told(for: sender as? NSMenuItem) else { return }
     MVCopyText(told.text, MVPlaceBoard())
-    _ = MVToast(window, MVWord("Copied"), nil, nil)
+    _ = MVToast(self, MVWord("Copied"), nil, nil)
   }
 
   override open func viewDidMoveToWindow() {

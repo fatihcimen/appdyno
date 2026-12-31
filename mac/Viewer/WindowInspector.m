@@ -5,6 +5,7 @@
 #import "InspectorName.h"
 #import "InspectorParts.h"
 #import "Place.h"
+#import "Toast.h"
 #import "WindowParts.h"
 
 void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
@@ -40,6 +41,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   if ((self = [super init])) {
     _holder = [NSViewController new];
     _holder.view = [MVSlotGround new];
+    MVToastColumn(_holder.view, 12);
     _leaving = [NSMapTable weakToStrongObjectsMapTable];
     _item = [NSSplitViewItem inspectorWithViewController:_holder];
     _item.minimumThickness = MVInspectorWidth;

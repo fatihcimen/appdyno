@@ -23,9 +23,9 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSSplitView *_split;
   /// The parts of the request chosen, as the parent last gave them.
   NSDictionary *_parts;
-  /// Requests opened in windows of their own, by their keys; and the window that asked last for a copy, to say it is made.
+  /// Requests opened in windows of their own, by their keys; and where a copy was asked for last, to say there that it is made.
   NSMutableDictionary<NSString *, MVNetworkRequestWindow *> *_windows;
-  __weak NSWindow *_copyIn;
+  __weak NSResponder *_copyAt;
   /// The request a menu was opened on.
   NSString *_menuKey;
   /// The pane's own window, which it fills under a toolbar of its capture's controls, and whether it is open; its
@@ -250,7 +250,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Why a deed does not act now on the request of that key, in English, or nil where it does: what every menu, key and
 /// button asks; and a deed done on it, asked from a window, which hears what is copied.
 - (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key;
-- (void)act:(NSString *)name on:(nullable NSString *)key in:(nullable NSWindow *)window;
+- (void)act:(NSString *)name on:(nullable NSString *)key in:(NSResponder *)at;
 /// An item of the menu bar's Network menu, on the request chosen; one of File's; and Edit's find in what the card shows.
 - (void)deedChosen:(NSMenuItem *)item;
 - (void)fileChosen:(NSMenuItem *)item;
