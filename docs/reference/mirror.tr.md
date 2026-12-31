@@ -87,7 +87,7 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Sola Döndür, Sağa Döndür                                                       | ⌘←, ⌘→          | cihazın kendisini döndürür                                                   |
 | Salla                                                                          | ⌃⌘Z             | Android emulator'ı                                                           |
 | Devral, Geri Ver                                                               | ⌃⌘T             | bkz. [Devralmak ve geri vermek](#devralmak-ve-geri-vermek)                   |
-| Ajana Söyle…                                                                   | ⌃⌘M             | bkz. [Ajana söylemek](#ajana-söylemek)                                       |
+| Ajana Not Bırak…                                                               | ⌃⌘M             | bkz. [Ajana not bırakmak](#ajana-not-bırakmak)                               |
 | Yapıştır                                                                       | ⌘V              | Mac'teki metni yazar                                                         |
 | Ekran Görüntüsünü Kaydet, Ekranı Kopyala                                       | ⌘S, ⇧⌘C         | Masaüstüne ya da Ayarlar'da seçilen klasöre; panoya                          |
 | Ekranı Kayda Al                                                                | ⌥⌘R             | Filmler'e; aynı tuşlar durdurur                                              |
@@ -201,8 +201,7 @@ Ben Test Ederken Ölç önce cihazın canlı görüntüsünü kapatır, böylece
 | bölüm   | içinde ne var                                                                                                                                                   |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Genel   | güncellemeleri kendiliğinden denetlemek, bir cihaz beklediğinde bildirmek, bir ajanın sormadan yapabildikleri, menü çubuğundan seçilen cihazın nerede açılacağı |
-| Pencere | cihazın çerçevesi, ekran görüntülerinin klasörü, her birinin panoya da kopyalanıp kopyalanmayacağı                                                              |
-| Metin   | Loglar, Ağ ve Veri panellerinin yazı boyutu: Standart, Büyük ya da Daha Büyük                                                                                   |
+| Pencere | cihazın çerçevesi, Loglar, Ağ ve Veri panellerinin yazı boyutu, ekran görüntülerinin klasörü, her birinin panoya da kopyalanıp kopyalanmayacağı                 |
 | Figma   | [bir ekranı tasarımla karşılaştırmak](inspector.tr.md#tasarım) için, oturum açma Anahtar Zinciri'nde saklanan kişisel erişim token'ı                            |
 | Bu Mac  | `appdyno` komutunun her terminalin `PATH`'inde olması                                                                                                           |
 
@@ -233,9 +232,9 @@ Cihazın altındaki şerit ajanın adını ve en son ne yaptığını ya da neyi
 - Terminaldeki bir komut, `appdyno test` ve bir program da bekler, sonra kaldıkları adımdan sürdürür.
 - Cihaz sizdeyken ajan pencereyi kapatamaz.
 
-### Ajana söylemek
+### Ajana not bırakmak
 
-**Ajana Söyle…** (⌃⌘M) cihazdaki ajana "Öbür hesabı kullan" gibi bir not bırakır. Ajan onu oradaki bir sonraki çağrısının yanıtıyla okur, şerit de o zaman kimin okuduğunu söyler. O zamana kadar notun yanındaki × onu siler. Bir not en çok 1.000 karakter alır ve 24 saat bekler.
+**Not Bırak…** (⌃⌘M) cihazdaki ajana "Öbür hesabı kullan" gibi bir not bırakır. Ajan onu oradaki bir sonraki çağrısının yanıtıyla okur, şerit de o zaman kimin okuduğunu söyler. O zamana kadar notun yanındaki × onu siler. Bir not en çok 1.000 karakter alır ve 24 saat bekler.
 
 İkisi de Cihaz menüsündedir; cihaza henüz hiçbir ajan gelmemişken de.
 

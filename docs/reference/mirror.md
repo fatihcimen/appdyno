@@ -87,7 +87,7 @@ What you type goes to the device alone: no log, session record or list of calls 
 | Rotate Left, Rotate Right                                           | ⌘←, ⌘→          | turns the device itself                                            |
 | Shake                                                               | ⌃⌘Z             | an Android emulator                                                |
 | Take Over, Hand Back                                                | ⌃⌘T             | see [Take over and hand back](#take-over-and-hand-back)            |
-| Tell the Agent…                                                     | ⌃⌘M             | see [Tell the agent](#tell-the-agent)                              |
+| Leave the Agent a Note…                                             | ⌃⌘M             | see [Leave the agent a note](#leave-the-agent-a-note)              |
 | Paste                                                               | ⌘V              | types the Mac's text                                               |
 | Save Screenshot, Copy Screen                                        | ⌘S, ⇧⌘C         | to the Desktop, or the folder chosen in Settings; to the clipboard |
 | Record Screen                                                       | ⌥⌘R             | to Movies; the same keys stop it                                   |
@@ -198,13 +198,12 @@ Commands for a CI or a script, such as `perf comment` and `perf budget`, are lef
 
 ### Settings
 
-| pane     | what it holds                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| General  | check for updates by itself, notify you when a device waits, what an agent may do unasked, and where a device chosen in the menu bar opens |
-| Window   | the device's frame, the folder for screenshots, and whether each also goes to the clipboard                                                |
-| Text     | the text size of the Logs, Network and Data panes: Standard, Large or Larger                                                               |
-| Figma    | a personal access token, kept in the login Keychain, for [comparing a screen with a design](inspector.md#design)                           |
-| This Mac | the `appdyno` command on the `PATH` of every terminal                                                                                      |
+| pane     | what it holds                                                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| General  | check for updates by itself, notify you when a device waits, what an agent may do unasked, and where a device chosen in the menu bar opens     |
+| Window   | the device's frame, the text size of the Logs, Network and Data panes, the folder for screenshots, and whether each also goes to the clipboard |
+| Figma    | a personal access token, kept in the login Keychain, for [comparing a screen with a design](inspector.md#design)                               |
+| This Mac | the `appdyno` command on the `PATH` of every terminal                                                                                          |
 
 ## Two devices
 
@@ -233,9 +232,9 @@ A strip under the device names the agent and says what it did last, or what it c
 - A command at a terminal, `appdyno test` and a program wait too, and then go on with the step they were at.
 - An agent cannot close the window while you have the device.
 
-### Tell the agent
+### Leave the agent a note
 
-**Tell the Agent…** (⌃⌘M) leaves a note for the agent on the device, such as "Use the other account". The agent reads it with the answer to its next call there, and the strip then says who read it. Until then the × beside the note deletes it. A note holds up to 1,000 characters and waits for 24 hours.
+**Leave Note…** (⌃⌘M) leaves a note for the agent on the device, such as "Use the other account". The agent reads it with the answer to its next call there, and the strip then says who read it. Until then the × beside the note deletes it. A note holds up to 1,000 characters and waits for 24 hours.
 
 Both are in the Device menu too, where no agent has been on the device yet.
 
