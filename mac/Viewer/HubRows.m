@@ -140,7 +140,7 @@ static BOOL hereAnotherWay(NSDictionary *gone, NSArray<NSDictionary *> *devices)
 /// A phone that left: dimmed and said in words, for as long as it stays the one chosen.
 static MVRow *goneRow(NSDictionary *device) {
   MVRow *row = MVDeviceRow(device);
-  row.detail = MVWord(@"Unplugged");
+  row.detail = MVWord(@"Disconnected");
   row.dot = nil;
   row.symbol = @"cable.connector.slash";
   row.tint = MVMarkAmber();

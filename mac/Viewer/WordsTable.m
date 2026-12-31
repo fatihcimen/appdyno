@@ -19,7 +19,7 @@ const MVWordRow MVWordTable[] = {
     {"Drop to compare", "Karşılaştırmak için bırakın"},
     // the Steps tab's pane, a name and no state: "Kaydediliyor" would say one runs
     {"Flow Recording", "Flow Kaydı"},
-    {"Unplugged", "Bağlantısı kesildi"},
+    {"Disconnected", "Bağlantısı kesildi"},
     {"%@ connected", "%@ bağlandı"},
     {"%@ unplugged", "%@ çıkarıldı"},
     {"AI client driving", "Yapay zekâ yönetiyor"},

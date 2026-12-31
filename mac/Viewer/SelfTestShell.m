@@ -3,6 +3,7 @@
 #import "Passes.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -249,7 +250,8 @@ static void checkGoneAnotherWay(void) {
   NSString *needs = MVWord(@"Needs You");
   MVCheck(@"sidebar: a phone off its cable that runs by Wi-Fi is not under Needs You", ![hub.rowTitles containsObject:needs] && [hub.rowTitles containsObject:MVWord(@"Phones")], [hub.rowTitles componentsJoinedByString:@"|"]);
   [hub show:@{@"devices": @[]}];
-  MVCheck(@"sidebar: gone every way, it is", [hub.rowTitles containsObject:needs], [hub.rowTitles componentsJoinedByString:@"|"]);
+  NSString *left = MVHubRowTitled(hub, @"Test Phone").detail;
+  MVCheck(@"sidebar: gone every way, it is, in a word true of a cable and of Wi-Fi", [hub.rowTitles containsObject:needs] && [left isEqual:MVWord(@"Disconnected")], [NSString stringWithFormat:@"%@: %@", [hub.rowTitles componentsJoinedByString:@"|"], left]);
   // and the other way: chosen by Wi-Fi, its cable back, the network row gives way to the cable's
   MVHub *back = MVOpenHub(NO);
   [back show:@{@"devices": @[wifi],
