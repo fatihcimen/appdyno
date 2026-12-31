@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { followDevice } from '../../hub/src/follow.js';
+import { followDevice } from '@appdyno/hub';
 import { activitySince } from '@appdyno/ops';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { HubRuns } from '../src/hub-run.js';
