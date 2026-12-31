@@ -116,7 +116,8 @@ export {
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { hiddenRules, takenBy } from './network-look.js';
-export { shownEntry, wentWrong, windowCounts } from './network-answer.js';
+export { shownEntry } from './network-answer.js';
+export { wentWrong, windowCounts } from './network-problems.js';
 export { HAR_DIR, saveHar } from './network-save.js';
 export { harAgain } from './network-har-again.js';
 export { isCut, sentBody } from './network-kept.js';

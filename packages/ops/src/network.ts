@@ -10,13 +10,7 @@ import {
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
-import {
-  endedLines,
-  flightLine,
-  networkAnswers,
-  windowCounts,
-  type Asked,
-} from './network-answer.js';
+import { endedLines, flightLine, networkAnswers, type Asked } from './network-answer.js';
 import {
   captures,
   readCapture,
@@ -38,6 +32,7 @@ import { ownProxyStarted } from './network-own.js';
 import { ownProxyPath, proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
+import { windowCounts } from './network-problems.js';
 import { sendAgain } from './network-send.js';
 import { startedBy } from './network-started.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
