@@ -67,7 +67,7 @@ enum PushRow: Int {
   let inputs: [PushField: NSTextField]
   let payload: NSTextView
   let token = PushToken()
-  let send = MVPlacePrimary("Send", "pushGo", NSNull(), #selector(PushActs.sendPush))
+  let send = MVPlaceMain("Send", "pushGo", NSNull(), #selector(PushActs.sendPush))
   let grid: NSGridView
 
   init(_ pane: any PushActs) {

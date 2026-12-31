@@ -112,6 +112,7 @@
 - **Gönder paneli alanlarını adlandırır, Bağlantı ve Uygulama, ve tuttuğu kadar yüksektir.** Bağlantılar saklandıkça büyür. Önceden yarısı boş açılıyordu.
 - Mac uygulamasında **bir simgenin tek anlamı var**: kronometre bir süre ölçümü, tavşan ya da kaplumbağa ağın hızı, sunucu bir host. Eskiden tek bir gösterge simgesi hem bir bölme, hem bir ölçüm, hem de ağın hızı içindi.
 - **Mac uygulamasındaki cümleler bir punto büyük**: bir sayfanın, bölmenin ya da sheet'in açıkladığı her şey 12 punto. En küçük boy, saat ya da boyut gibi tek satırlık bilgilere kaldı.
+- **Bir pencerede en fazla bir dolu düğme var**: oraya yapmaya geldiğiniz iş. Bir bölmenin kendi işi vurgu renginin açık bir tonunda, diğerleri sade; sheet'lerde de öyle. Kontrastı Artır açıkken dolu olmayan her düğmenin bir çerçevesi var.
 
 ### Düzeltilenler
 

@@ -67,7 +67,7 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
 
   /// What a person comes here for first, on a card of its own.
   private func lead() -> NSView {
-    let act = goals.act(.bug) { name, owner, press in MVPlaceBegin("Start Recording", name, owner, press) }
+    let act = goals.act(.bug) { name, owner, press in MVPlacePrimary("Start Recording", name, owner, press) }
     act.button.tall = true
     let about = "Make it happen once. The steps, the log and the last seconds go into one folder."
     let words = MVPlaceColumn([MVParagraph("Catch a Bug", .title), quietParagraph(about, .body)], 4)

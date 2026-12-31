@@ -302,8 +302,6 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 @interface MVNetworkPane (Side)
 @property(nonatomic, readonly) NSString *stateSaid;
 @property(nonatomic, readonly, nullable) NSString *goTitle;
-/// Whether that way begins something, as another try after a capture that did not start does not.
-@property(nonatomic, readonly) BOOL begins;
 @property(nonatomic, readonly) NSString *cardTitle, *cardWords;
 /// The card's words, its mark and its wait, said in the Inspector's own as well.
 - (void)sayIn:(MVEmptyState *)room;

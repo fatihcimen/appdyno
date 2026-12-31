@@ -61,7 +61,7 @@ final class DesignCard: NSStackView {
 /// The sheet a comment is written in: Esc and Cancel close it, ⌘Return and Post post it, Return adds a line.
 private final class CommentSheet: NSWindow {
   let answer = MVAnswerView()
-  let post = NSButton(title: MVWord("Post"), target: nil, action: #selector(MVDesignPane.postComment(_:)))
+  let post = MVPlacePrimary("Post", "designCommentPost", NSNull(), #selector(MVDesignPane.postComment(_:)))
   private(set) var text: NSTextView?
   /// The node it is posted to: the pane may show another comparison by then.
   let link: String?
@@ -86,12 +86,9 @@ private final class CommentSheet: NSWindow {
     // the words a comment starts with, the person's to change: what stands apart, and the screen it was seen on
     text?.string = MVFormat("“%@”: %@. Seen on %@.", [label, one.says, device])
     let pinned = MVFormat("Pinned to node %@ of the design. Everyone who can open the file reads it.", [one.node ?? ""])
-    let cancel = NSButton(title: MVWord("Cancel"), target: self, action: #selector(cancel(_:)))
-    cancel.identifier = .init("designCommentCancel")
+    let cancel = MVPlaceButton("Cancel", "designCommentCancel", self, #selector(cancel(_:)))
     cancel.keyEquivalent = "\u{1b}"
-    post.identifier = .init("designCommentPost")
-    // Return writes a line, so ⌘↩ posts, and AppKit draws only Return's button as the main one
-    post.bezelColor = MVAccent()
+    // Return writes a line, so ⌘↩ posts
     post.keyEquivalent = "\r"
     post.keyEquivalentModifierMask = .command
     let column = MVPaneStack([title, well, MVPaneNote(pinned), answer, MVPaneFoot([], [cancel, post])], 10)

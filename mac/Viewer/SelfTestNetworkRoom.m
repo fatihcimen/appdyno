@@ -212,9 +212,9 @@ static void checkSide(void) {
   MVNetworkSide *side = [[MVNetworkSide alloc] initWithFrame:NSMakeRect(0, 0, 320, 600)];
   MVAccentButton *go = (MVAccentButton *)MVFindNamed(side, @"networkGo"), *open = (MVAccentButton *)MVFindNamed(side, @"networkOpenWindow");
   [side.pane show:off(@[@"probe"])];
-  BOOL starts = !go.quiet && open.quiet && !go.hidden;
+  BOOL starts = go.hue && !open.hue && !go.hidden;
   [side.pane show:MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://api.test/v1/a", 200, 20)])];
-  MVCheck(@"room: the Inspector's main button is Start with nothing captured, and Open Network Window once there is", starts && go.quiet && !open.quiet, [NSString stringWithFormat:@"%d, go quiet %d, open quiet %d", starts, go.quiet, open.quiet]);
+  MVCheck(@"room: the Inspector's main button is Start with nothing captured, and Open Network Window once there is", starts && !go.hue && open.hue && go.quiet && open.quiet, [NSString stringWithFormat:@"%d, go %@ %d, open %@ %d", starts, go.hue, go.quiet, open.hue, open.quiet]);
   [side.pane leaveHome];
 }
 

@@ -13,8 +13,8 @@ private let sheetWide = 420.0, sheetInset = 20.0
   private final let later: NSTextField
   private final let allOn = MVPlaceButton("Turn All On", "lighterAllOn", NSNull(), #selector(turnAll(_:)))
   private final let allOff = MVPlaceButton("Turn All Off", "lighterAllOff", NSNull(), #selector(turnAll(_:)))
-  private final let cancelButton = NSButton(title: MVWord("Cancel"), target: nil, action: #selector(cancel))
-  private final let saveButton = NSButton(title: MVWord("Save"), target: nil, action: #selector(save))
+  private final let cancelButton = MVPlaceButton("Cancel", "lighterCancel", NSNull(), #selector(cancel))
+  private final let saveButton = MVPlacePrimary("Save", "lighterSave", NSNull(), #selector(save))
   private final var saving = false
 
   init(device: [AnyHashable: Any]) {
@@ -27,8 +27,7 @@ private let sheetWide = 420.0, sheetInset = 20.0
     title.identifier = .init("lighterTitle")
     title.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     for button in [allOn, allOff, cancelButton, saveButton] { button.target = self }
-    (cancelButton.identifier, cancelButton.keyEquivalent) = (.init("lighterCancel"), "\u{1b}")
-    (saveButton.identifier, saveButton.keyEquivalent) = (.init("lighterSave"), "\r")
+    (cancelButton.keyEquivalent, saveButton.keyEquivalent) = ("\u{1b}", "\r")
     list.onChange = { [weak self] in self?.enable() }
     list.isHidden = true
     answer.widest = sheetWide - 2 * sheetInset

@@ -95,7 +95,8 @@ static NSString *stateWords(NSDictionary *device) {
   _starts.hidden = !waits;
   _about.hidden = waits;
   _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
-  _start.begins = !elsewhere;
+  // with no device at all it is the first run's own, whose look nothing after it wears
+  _start.begins = !device;
   MVRow *row = device ? MVDeviceRow(device) : nil;
   NSString *title = row ? row.title : MVWord(@"Devices");
   [_bare setName:title about:row.detail];

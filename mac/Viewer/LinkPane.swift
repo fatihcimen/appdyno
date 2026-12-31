@@ -65,7 +65,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
   /// A cold start: the app ends first, so that the link starts it.
   @objc(_fresh) private final let fresh = NSButton(
     checkboxWithTitle: MVWord("Start the app fresh for it"), target: nil, action: nil)
-  private final let opens = MVPlacePrimary("Open", "openLinkGo", NSNull(), #selector(open))
+  private final let opens = MVPlaceMain("Open", "openLinkGo", NSNull(), #selector(open))
   /// Why the device cannot tell an app's links, whole: a row of the list has one line, and cut it.
   private final let reason = MVPaneNote("")
   private final let none = MVPaneNote("Links opened here stay, for this device.")

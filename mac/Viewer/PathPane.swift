@@ -169,7 +169,7 @@ private enum PageOpening { case notAsked, asked, underWay }
     if let act = step.act, !step.isDone || step.isAgain {
       let name = "step:" + step.id
       let does = isNow
-        ? MVPlacePrimary(act, name, self, #selector(stepClicked))
+        ? MVPlaceMain(act, name, self, #selector(stepClicked))
         : MVPlaceButton(act, name, self, #selector(stepClicked))
       does.isEnabled = !waits
       buttons.append(does)

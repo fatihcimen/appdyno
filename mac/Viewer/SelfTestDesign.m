@@ -277,7 +277,7 @@ static void checkComment(MVWindow *window, MVDesignPane *pane, NSMutableArray<NS
   MVCheck(@"design: the sheet stands with the words written for the person to change", [pane.commentWords isEqual:draft], pane.commentWords);
   NSWindow *sheet = pane.commentSheet;
   NSButton *post = MVFindControl(sheet.contentView, @"designCommentPost");
-  MVCheck(@"design: Post is the sheet's main button by its look, and ⌘↩ presses it", post.bezelColor != nil && post.keyEquivalentModifierMask == NSEventModifierFlagCommand, nil);
+  MVCheck(@"design: Post is the sheet's main button by its look, and ⌘↩ presses it", [post isKindOfClass:MVAccentButton.class] && !((MVAccentButton *)post).quiet && post.keyEquivalentModifierMask == NSEventModifierFlagCommand, nil);
   ((NSTextView *)found(sheet.contentView, @"designCommentText")).string = @"Sign up is a lighter blue than the design.";
   [sent removeAllObjects];
   MVClickControl(sheet, MVFindControl(sheet.contentView, @"designCommentPost"), @"designCommentPost");

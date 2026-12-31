@@ -23,10 +23,6 @@ static const NSUInteger kLatest = 6;
   return _unstarted ? _begin.title : _go.title;
 }
 
-- (BOOL)begins {
-  return !_capturing && _begin.begins;
-}
-
 - (NSString *)cardTitle {
   return _cardTitle.stringValue;
 }
@@ -102,10 +98,10 @@ static const NSUInteger kLatest = 6;
     _latest.onHeights = ^{
       [weak fitLatest];
     };
-    _open = MVPlacePrimary(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
+    _open = (MVAccentButton *)MVPlaceButton(@"Open Network Window", @"networkOpenWindow", self, @selector(openWindow:));
     _open.toolTip = MVWord(@"Opens the requests and their details in a window of their own");
     // by the name of the window's own: it does what that one does
-    _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
+    _go = (MVAccentButton *)MVPlaceButton(@"Start", @"networkGo", self, @selector(go:));
     // while nothing is listed, what its window says in its room, with the same two buttons under it
     _none = [[MVEmptyState alloc] initWithName:@"networkSide" symbol:@"network" acts:@[_go, _open] inPane:YES];
     _room = _none.room;
@@ -200,10 +196,9 @@ static const NSUInteger kLatest = 6;
   if (go) _go.title = go;
   // while nothing is listed, what the window says in its room; then the latest requests in their place
   BOOL none = _pane.total == 0;
-  // the one filled button is what a person came for: a capture's start, and once there are requests, their window
-  _go.quiet = !none || _pane.capturing;
-  _go.begins = _pane.begins;
-  _open.quiet = none;
+  // the one on the accent is what a person came for: a capture's start, and once there are requests, their window
+  _go.hue = none && !_pane.capturing ? MVAccent() : nil;
+  _open.hue = none ? nil : MVAccent();
   [self offerUnder:none];
   _column.hasFoot = !none;
   _room.hidden = _none.hidden = !none;

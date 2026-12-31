@@ -112,6 +112,7 @@
 - **The Send panel names its fields, Link and App, and is as tall as what it holds.** It grows as links are kept. It opened with half of it empty.
 - **A symbol means one thing** in the Mac app: a stopwatch is a measure of time, a hare or a tortoise the network's speed, a server a host. One gauge stood for a pane, a measure and the network's speed.
 - **Sentences in the Mac app are a point larger**: what a page, a pane or a sheet explains is 12 points. The smallest size is left to one line of facts, as a time or a size.
+- **A window has one filled button at most**, the act you came for. A pane's own act has a light tint of the accent, and every other is plain, in the sheets too. With Increase Contrast each that is not filled has an outline.
 
 ### Fixed
 

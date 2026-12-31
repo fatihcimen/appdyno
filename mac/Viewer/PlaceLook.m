@@ -114,7 +114,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
   NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:box xRadius:kButtonRound yRadius:kButtonRound];
   [NSGraphicsContext saveGraphicsState];
   [self fill:shape];
-  if (MVWithoutColor() && (_quiet || !self.enabled)) {
+  if ((MVWithoutColor() || MVStrongContrast()) && (_quiet || !self.enabled)) {
     [MVRule(kOutlineAlpha) setStroke];
     shape.lineWidth = 1;
     [shape stroke];

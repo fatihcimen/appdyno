@@ -282,8 +282,6 @@ NSString *MVNetworkWayName(NSString *via) {
   [_card say:heading words:[lines componentsJoinedByString:@"\n"]];
   BOOL failed = _unstarted || _refused;
   [self markRoom:_card];
-  // another try is no beginning
-  _begin.begins = !failed;
   _card.waits = waits || (_fileAlone ? !_refused : !_ways && !_capturing);
   NSMutableArray<NSString *> *details = [NSMutableArray array];
   for (NSString *one in @[way.lists ?: @"", way.misses ?: @"", _needs ?: @""])

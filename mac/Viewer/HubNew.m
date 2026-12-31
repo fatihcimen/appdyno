@@ -137,19 +137,15 @@ static NSPopUpButton *popUp(NSString *name) {
   // one edge for the field and both menus, as wide as the widest of them
   [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
   [grid cellForView:mode].xPlacement = NSGridCellPlacementLeading;
-  NSButton *cancel = [NSButton buttonWithTitle:MVWord(@"Cancel") target:self action:@selector(cancel:)];
+  NSButton *cancel = MVPlaceButton(@"Cancel", @"cancel", self, @selector(cancel:));
   cancel.keyEquivalent = @"\e";
-  cancel.identifier = @"cancel";
-  _create = [NSButton buttonWithTitle:MVWord(@"Create") target:self action:@selector(create:)];
+  _create = MVPlacePrimary(@"Create", @"create", self, @selector(create:));
   _create.keyEquivalent = @"\r";
-  _create.identifier = @"create";
-  _again = [NSButton buttonWithTitle:MVWord(@"Try Again") target:self action:@selector(askAgain:)];
-  _again.identifier = @"newRetry";
+  _again = MVPlaceButton(@"Try Again", @"newRetry", self, @selector(askAgain:));
   // at the sheet's trailing edge, the default last, as the system's own sheets stand
   NSStackView *buttons = [NSStackView new];
   [buttons setViews:@[_again, cancel, _create] inGravity:NSStackViewGravityTrailing];
   _title = MVText([kind isEqual:@"simulator"] ? @"New Simulator" : @"New Emulator", MVStyleTitle);
-  _title.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
   // why the hub makes none under an allow list, said before Create is pressed rather than after, behind the sheet
   _why = MVWrappedText(@"", MVStyleNote);
   _why.identifier = @"newRefused";

@@ -81,7 +81,7 @@ static NSString *_Nullable lineIn(NSString *said) {
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
-    _record = MVPlacePrimary(@"Record", @"recordFlow", target, @selector(control:));
+    _record = (MVAccentButton *)MVPlaceMain(@"Record", @"recordFlow", target, @selector(control:));
     _record.accessibilityLabel = MVControlTitle(@"recordFlow");
     _replay = (MVAccentButton *)MVPlaceButton(@"Replay", @"replayFlow", self, @selector(replay:));
     _replay.toolTip = MVWord(@"Runs the saved flow from the app's start, with each step's outcome and time");

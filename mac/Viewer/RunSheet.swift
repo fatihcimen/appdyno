@@ -55,7 +55,7 @@ private struct PoolLot {
   private final let each = tick("Every file on each device", "runSheetEach")
   private final let shard = typed("", "runSheetShard", "Shard", hint: "None, or i/n as 1/4")
   private final let measure = tick("Measure the files tagged perf after the lanes", "runSheetMeasure")
-  private lazy final var starts = button("Start", "runSheetStart", #selector(start))
+  private lazy final var starts = MVPlacePrimary("Start", "runSheetStart", self, #selector(start))
 
   func ask(
     in window: NSWindow, folder: String, pool: [AnyHashable: Any], done: @escaping ([AnyHashable: Any]) -> Void
@@ -80,12 +80,6 @@ private struct PoolLot {
     window.beginSheet(sheet)
   }
 
-  private final func button(_ title: String, _ name: String, _ action: Selector) -> NSButton {
-    let button = MVBarButton(title: MVWord(title), target: self, action: action)
-    button.identifier = .init(name)
-    return button
-  }
-
   /// The pool's kinds it has, then the devices that run.
   private final func setLanes() {
     lots.identifier = .init("runSheetOn")
@@ -105,7 +99,7 @@ private struct PoolLot {
 
   private final func form() -> NSGridView {
     folder.widthAnchor.constraint(equalToConstant: fieldWide).isActive = true
-    let place = NSStackView(views: [folder, button("Choose…", "runSheetChoose", #selector(chooseFolder))])
+    let place = NSStackView(views: [folder, MVPlaceButton("Choose…", "runSheetChoose", self, #selector(chooseFolder))])
     // a tick as wide as its words: a click past them is no click on it
     let ticks = NSStackView(views: boxes.map(\.box) + [each]), none = NSGridCell.emptyContentView
     ticks.orientation = .vertical
@@ -125,8 +119,7 @@ private struct PoolLot {
 
   private final func layOut(_ form: NSGridView) {
     let title = MVText("Run on Several Devices", .title)
-    title.font = .systemFont(ofSize: 15, weight: .semibold)
-    let cancel = button("Cancel", "runSheetCancel", #selector(cancelled)), buttons = NSStackView()
+    let cancel = MVPlaceButton("Cancel", "runSheetCancel", self, #selector(cancelled)), buttons = NSStackView()
     cancel.keyEquivalent = "\u{1b}"
     starts.keyEquivalent = "\r"
     buttons.setViews([cancel, starts], in: .trailing)
