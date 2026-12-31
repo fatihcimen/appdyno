@@ -76,8 +76,9 @@ export function endWithClient(
   };
   stdin?.once('close', end);
   // a client gone while an answer was on its way: the transport closes and stops reading stdin, whose end then never
-  // comes, and a device's connection kept the server alive with its claim
-  stdout?.once('error', end);
+  // comes, and a device's connection kept the server alive with its claim. Each answer after it fails too, and one whose
+  // error nobody hears would end the server before all is back
+  stdout?.on('error', end);
   process.once('SIGTERM', end);
   process.once('SIGINT', end);
   // the terminal it ran in closing: left to itself, it ended the server before anything went back

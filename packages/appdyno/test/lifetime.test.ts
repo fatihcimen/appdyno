@@ -80,7 +80,10 @@ describe('the end of the server', () => {
     const s = serving();
     await s.call('set_device', { name: 'dark_mode', value: 'yes' });
     // an answer written once the client had gone: the stdin's end it would wait for is never read
-    s.stdout.emit('error', Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }));
+    const gone = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+    s.stdout.emit('error', gone);
+    // nor does the next answer, whose error nobody would hear, end it before all is back
+    s.stdout.emit('error', gone);
     await vi.waitFor(() => expect(s.exit).toHaveBeenCalledWith(0));
     expect(s.values.dark_mode).toBe('no');
     expect(s.close).toHaveBeenCalledOnce();
