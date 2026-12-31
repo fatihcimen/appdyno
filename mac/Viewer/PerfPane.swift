@@ -1,11 +1,12 @@
-// The Performance pane, top down: one sentence, three figures, a minute of readings, the measures, and what they came
-// to, now and before. The measures are the ones an agent calls, run by the parent and kept with every other run: this
-// draws what it is told.
+// The Performance pane, top down: how the app in front runs in one line, three figures with a minute of each, the
+// measures, and what they came to, now and before. All of it is of the app: the rate of the picture beside it is the
+// stream's, and stands in the numbers by the device. The measures are the ones an agent calls, run by the parent and
+// kept with every other run: this draws what it is told.
 import AppKit
 
 private let mostKept = 20
 private let newsGrows = 1.02, firstFrom = 14.0, leastAway = 160.0, underAway = 12.0
-private let between = 14.0, maySwayShare = 0.1, maySwayRate = 3.0, waitingAlpha = 0.6
+private let between = 14.0, waitingAlpha = 0.6
 /// The Inspector's width, less what it leaves at its sides.
 private let wordsWide = 288.0
 
@@ -22,6 +23,9 @@ private final class PerfPage: NSView {
   private final let page = NSScrollView()
   lazy var column = MVPaneFrame(in: self, segments: nil, head: head, narrows: [], shows: [page], adds: [], acts: [])
   @objc(_trends) final let cards = paneTrends()
+  /// In the third card's place where the app runs with nothing that counts its frames: what would, in a number's place.
+  @objc(_uncounted) private lazy final var uncounted = uncountedRow(counting)
+  private lazy final var counting = MVPlaceButton("Measure Scroll", "countFrames", self, #selector(measureScroll))
   /// Nothing of the person's in front: what to open, and its buttons, where each reading's card said a dash.
   @objc(_away) final let away: NSView
   @objc(_app) final let app = MVPaneNote("Open an app, then measure it. Measuring restarts the app.")
@@ -45,11 +49,9 @@ private final class PerfPage: NSView {
   private final var shownApp: String?
   /// The app in front, by its id, where it is none of the person's.
   private final var notYours: String?
-  private final var pictureRate: NSNumber?
-  /// The rate that holds, since when, and of which app.
-  private final var held = 0.0
-  @objc(_heldSince) final var heldSince = 0.0
-  private final var heldApp: String?
+  /// The id of the app `shownApp` names, and of the one the cards' lines are of.
+  private final var shownId: String?
+  private final var readApp: String?
   /// Says each row's "… ago" again while the pane shows: said once, it stood at "1 second ago" for minutes.
   @objc(_ago) private final var ago: Timer?
 
@@ -60,7 +62,9 @@ private final class PerfPage: NSView {
     dashboard = MVPlaceButton("Open Dashboard", "dashboard", target, #selector(MVWindow.control))
     away = awayRoom(target)
     super.init(frame: frame)
-    MVHoldContent(app)
+    uncounted.isHidden = true
+    // each names an app, whose name is its own in any language
+    for words in [sentence, app] { MVHoldContent(words) }
     progress.isHidden = true
     // every measure here runs under the parent's Stop, which ends it at its next call to the device
     progress.stop(with: "Stop", name: "measureStop", target: self, action: #selector(stopMeasure))
@@ -95,14 +99,14 @@ private final class PerfPage: NSView {
     // what a measure does to the app is read before one is pressed
     let measure = MVPaneStack([MVPaneHeading("Measure"), app, rows, progress], 8)
     for line in [app, rows, progress] { line.widthAnchor.constraint(equalTo: measure.widthAnchor).isActive = true }
-    let readings = cards.map(\.view)
+    let readings = cards.map(\.view) + [uncounted]
     let came = [MVPlaceRow(MVPaneHeading("Results"), [dashboard]), none, results, againCard, slack]
     let stack = NSStackView(views: readings + [away, measure] + came)
     stack.orientation = .vertical
     stack.alignment = .leading
     stack.spacing = 8
     for line in stack.arrangedSubviews { line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-    for part in [readings.last, away, measure].compactMap(\.self) { stack.setCustomSpacing(between, after: part) }
+    for part in readings.suffix(2) + [away, measure] { stack.setCustomSpacing(between, after: part) }
     return stack
   }
 
@@ -129,48 +133,49 @@ private final class PerfPage: NSView {
     ])
   }
 
-  func setPictureRate(_ rate: Double) { pictureRate = NSNumber(value: rate) }
-
-  /// One sentence a person reads before the numbers. How long a rate has held is counted from when it last moved by
-  /// more than a screen's own sway.
-  private final func sentence(for rate: Double?) -> String {
-    guard let rate else { return "Waiting for the first readings" }
-    let now = MVNowMs()
-    if abs(rate - held) > max(maySwayRate, held * maySwayShare) || heldSince <= 0 {
-      held = rate
-      heldSince = now
+  /// The app by its name and what it takes now, which is what a person came to read.
+  private final func line(of sample: [AnyHashable: Any], app: String?) -> String {
+    let said = { (field: String) -> String? in
+      let card = self.cards.first { $0.field == field }
+      return MVReadingOf(sample, field, nil).map { MVReadingWords($0.doubleValue, card?.unit ?? "") }
     }
-    let seconds = Int(exactly: ((now - heldSince) / 1000).rounded(.towardZero)) ?? 0
-    let shown = String(format: "%.0f", rate)
-    if rate <= 0 { return seconds > 0 ? "Nothing has moved for \(seconds) s" : "Nothing moving" }
-    return seconds > 0 ? "Steady at \(shown) fps for \(seconds) s" : "Moving at \(shown) fps"
+    // its name is known a moment after the app comes to the front: until then the last one's is not put to it
+    let name = shownId == nil || shownId == app ? shownApp : nil, memory = said("memoryMb")
+    let cpu = said("cpuPercent").map { cpu in
+      name.map { MVFormat("%@: CPU %@", [$0, cpu]) } ?? MVFormat("CPU %@", [cpu])
+    }
+    if let cpu { return [cpu, memory].compactMap(\.self).joined(separator: ", ") }
+    return [name, memory].compactMap(\.self).joined(separator: ": ")
   }
 
   func show(_ message: [AnyHashable: Any]) {
     // a reading sent as a measure began is of before it, and the measure has the device to itself
     if isMeasuring { return }
     let sample = message["sample"] as? [AnyHashable: Any] ?? [:], front = Told(sample).words("app")
-    // another app in front holds a rate of its own: how long the last one held says nothing of it, and its lines are
-    // its own
-    if front != heldApp {
-      heldSince = 0
+    // another app's lines are its own
+    if front != readApp {
       for card in cards { card.clear() }
     }
-    heldApp = front
+    readApp = front
     // the system's own screen in front, as the home screen, or none the device names: no numbers are of the person's
     // app
     let isNone = front == nil && missing("fps", in: Told(sample)) == "Waiting for the app in front"
     let isOthers = isNone || (front != nil && front == notYours)
-    if isOthers { sentence.stringValue = "No app of yours is in front" }
+    let now = isOthers ? MVWord("No app of yours is in front") : line(of: sample, app: front)
+    sentence.stringValue = now.isEmpty ? MVWord("Not measured") : now
     away.isHidden = !isOthers
     for card in cards {
       card.view.isHidden = isOthers
       show(sample, in: card, isOthers: isOthers)
     }
+    // nothing counts its frames until a measure starts it so: what does stands there, not a dash and two lines of why
+    let isUncounted = !isOthers && isUnprobed(Told(sample))
+    uncounted.isHidden = !isUncounted
+    for card in cards where isUncounted && card.field == "fps" { card.view.isHidden = true }
   }
 
   private final func show(_ sample: [AnyHashable: Any], in card: MVTrend, isOthers: Bool) {
-    let isRate = card.field == "fps", read = isOthers ? nil : MVReadingOf(sample, card.field, pictureRate)
+    let isRate = card.field == "fps", read = isOthers ? nil : MVReadingOf(sample, card.field, nil)
     let value = read?.doubleValue.finite
     let said = isOthers ? "" : missing(card.field, in: Told(sample))
     card.why.stringValue = said
@@ -181,15 +186,10 @@ private final class PerfPage: NSView {
     let none = said.isEmpty && value == nil && !isOthers ? MVWord("Not measured") : nil
     card.now.toolTip = none
     card.view.toolTip = [none, card.about].compactMap { $0 }.joined(separator: "\n")
-    if isRate, !isOthers { sentence.stringValue = sentence(for: value) }
     guard let value else { return }
     card.now.stringValue = isRate && value <= 0 ? "Still" : MVReadingWords(value, card.unit)
-    // the capsule counts the picture that reaches this Mac, and a device that counts its app's frames is read here; a
-    // rate the device counts with a note beside it is its display's, as an iPhone's is, and is no app's
-    if isRate {
-      let own = said.isEmpty ? "App frame rate" : "Frame rate"
-      card.title.stringValue = sample["fps"] is NSNumber ? own : "Mirror frame rate"
-    }
+    // a rate the device counts with a note beside it is its display's, as an iPhone's is, and is no app's
+    if isRate { card.title.stringValue = said.isEmpty ? "App frame rate" : "Frame rate" }
     card.line.pass()
     card.line.add(value)
     card.judge(value, sample: sample)
@@ -207,10 +207,9 @@ private final class PerfPage: NSView {
     progress.part = part
     progress.isHidden = false
     head.clear()
-    // nothing is read while it runs, so nothing read before stands as now, and how long a rate held starts again after
+    // nothing is read while it runs, so nothing read before stands as now
     isMeasuring = true
-    heldSince = 0
-    sentence.stringValue = "Readings wait while a measure runs"
+    sentence.stringValue = MVWord("Readings wait while a measure runs")
     for card in cards {
       card.reads = false
       card.reason.isHidden = true
@@ -219,7 +218,7 @@ private final class PerfPage: NSView {
   }
 
   private final func offer(_ can: Bool) {
-    for measure in measures {
+    for measure in measures + [counting] {
       measure.isEnabled = can
       measure.alphaValue = can ? 1 : waitingAlpha
     }
@@ -275,6 +274,9 @@ private final class PerfPage: NSView {
     MVEmitFrom(self, ["op": "control", "name": "measureStop"])
   }
 
+  /// The measure that starts the app with its frames counted, as its row under the readings asks for it.
+  private func measureScroll(_: Any?) { MVEmitFrom(self, ["op": "control", "name": "measureScroll"]) }
+
   func showMeasured(_ message: [AnyHashable: Any]) {
     let result = PerfResult(Told(message), came: Date())
     progress.isHidden = true
@@ -287,8 +289,7 @@ private final class PerfPage: NSView {
       isNews = true
     }
     isMeasuring = false
-    heldSince = 0
-    sentence.stringValue = "Waiting for the first readings"
+    sentence.stringValue = MVWord("Waiting for the first readings")
     // what a refusal says to do next, in the band a person reads before the next measure: a stop in no alarm's colour
     if result.isStopped {
       head.tell(MVWord("Measure stopped"), what: "", tone: .note)
@@ -320,6 +321,7 @@ private final class PerfPage: NSView {
       app.isHidden = false
     }
     shownApp = front
+    shownId = told.words("appId")
     // a line the Mac kept stands in for this session's own: one it has no number of to keep stays
     kept.removeAll(where: \.isKept)
     // the app's name is its own, in any language
@@ -361,4 +363,10 @@ private final class PerfPage: NSView {
   NSLayoutConstraint.activate([under, room.heightAnchor.constraint(greaterThanOrEqualToConstant: leastAway)])
   room.isHidden = true
   return room
+}
+
+/// The app's frame rate as one row, a measure in place of its number.
+@MainActor private func uncountedRow(_ measure: NSButton) -> NSView {
+  measure.toolTip = MVWord("Restarts the app to count its frames")
+  return paneTrendRow("fps", "App frame rate", measure)
 }

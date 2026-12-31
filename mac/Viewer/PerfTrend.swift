@@ -36,9 +36,11 @@ private struct Reading {
   ]
 }
 
+/// Why an app's frames are not counted that a measure would count.
+private let unprobed = "This app runs without the frame probe"
 /// What a source says of a reading it has not, as a person reads it: the words of a tool's own parts are not theirs.
 private let reasons = [
-  "This app runs without the frame probe":
+  unprobed:
     "Its frame rate shows after Measure Scroll, which restarts the app to count its frames.",
   "Counting begins": "Counting starts with the next second.",
   "Another measure began counting the frames again": "Another measure started counting its frames again.",
@@ -76,8 +78,7 @@ private let reasons = [
     now.alignment = .right
     dot = MVHue(hue)
     title = MVText(reading.title, .callout)
-    let name = NSStackView(views: [MVInk(symbol: "circle.fill", color: dot, size: 8), title])
-    name.spacing = 6
+    let name = named(title, dot)
     (line.capacity, line.color, line.least, line.room) = (seconds, dot, reading.least, reading.room)
     (line.stays, line.fills, line.glows) = (true, true, true)
     line.heightAnchor.constraint(equalToConstant: chartHigh).isActive = true
@@ -156,9 +157,24 @@ private let reasons = [
   ["fps", "jankyFrames", "frozenFrames", "cpuPercent", "memoryMb", "networkInKbps"]
 }
 
-/// The pane's three cards, a figure and its minute each.
+/// A reading's name after a dot in its colour, which its line on a chart has too.
+@MainActor private func named(_ title: NSTextField, _ dot: NSColor) -> NSView {
+  let name = NSStackView(views: [MVInk(symbol: "circle.fill", color: dot, size: 8), title])
+  name.spacing = 6
+  return name
+}
+
+/// A card of one row in a reading's place: its name, and what stands for its figure.
+@MainActor func paneTrendRow(_ field: String, _ title: String, _ end: NSView) -> NSView {
+  let hue = Reading.all.firstIndex { $0.field == field } ?? 0
+  let card = MVCard(MVPaneFoot([named(MVText(title, .callout), MVHue(hue))], [end]), cardTall)
+  card.toolTip = MVWord(Reading.all[hue].about)
+  return card
+}
+
+/// The pane's three cards, a figure and its minute each: what the app takes, then how it draws.
 @MainActor func paneTrends() -> [MVTrend] {
-  let cards = ["fps", "cpuPercent", "memoryMb"].compactMap { MVTrend(field: $0, wide: paneWide) }
+  let cards = ["cpuPercent", "memoryMb", "fps"].compactMap { MVTrend(field: $0, wide: paneWide) }
   for card in cards {
     card.view = MVCard(card.body, cardTall)
     card.view.toolTip = card.about
@@ -174,10 +190,18 @@ private let reasons = [
 
 /// What a source says of a reading it has not, in a person's words; none where it says nothing.
 func missing(_ field: String, in sample: Told) -> String {
+  let why = sourced(field, in: sample)
+  return reasons[why] ?? why
+}
+
+/// Whether a measure would count the frames of the app in front, which nothing counts now.
+func isUnprobed(_ sample: Told) -> Bool { sourced("fps", in: sample) == unprobed }
+
+/// The same as its source says it, begun as a sentence, and of this app where it names it.
+private func sourced(_ field: String, in sample: Told) -> String {
   guard var why = sample["absent"].words(field) else { return "" }
   if let app = sample.words("app") { why = why.replacingOccurrences(of: app, with: "This app") }
-  why = why.prefix(1).uppercased() + why.dropFirst()
-  return reasons[why] ?? why
+  return why.prefix(1).uppercased() + why.dropFirst()
 }
 
 /// A figure with no unit, as the minute's low and high are said.

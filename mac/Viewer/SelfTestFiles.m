@@ -274,7 +274,7 @@ static void checkWords(void) {
   MVCheck(@"words: and the pane's, which begins one, is said whole", [MVInTurkish(@"Waiting for the app in front") isEqual:@"Öndeki uygulama bekleniyor"], MVInTurkish(@"Waiting for the app in front"));
   NSString *again = @"Go back to the screen to measure, then measure once more: in-app frame capture stays in the app until it quits";
   MVCheck(@"words: what the Performance pane says to do after a refusal is a person's, in Turkish", [MVInTurkish(again) isEqual:@"Ölçülecek ekrana geri dönüp bir kez daha ölçün: uygulama içi kare yakalama, uygulama kapanana dek içinde kalır"], MVInTurkish(again));
-  MVCheck(@"words: what changes keeps its place, in Turkish order", [MVInTurkish(@"Steady at 60 fps for 30 s") isEqual:@"30 saniyedir 60 fps'de sabit"], MVInTurkish(@"Steady at 60 fps for 30 s"));
+  MVCheck(@"words: what changes keeps its place, in Turkish order", [MVInTurkish(@"3 of 5 rounds") isEqual:@"5 turun 3 turu"], MVInTurkish(@"3 of 5 rounds"));
   MVCheck(@"words: what a word holds is said in its turn", [MVInTurkish(@"Measuring launch 3 of 6") isEqual:@"Açılış ölçülüyor: 3/6"], MVInTurkish(@"Measuring launch 3 of 6"));
   MVCheck(@"words: what is joined up is said a part at a time", [MVInTurkish(@"Live · Mirror 60 fps") isEqual:@"Canlı · Yansıtma 60 fps"] && [MVInTurkish(@"median of 5, stream running") isEqual:@"5 ölçümün ortancası, yayın açık"], MVInTurkish(@"median of 5, stream running"));
   MVCheck(@"words: a number and its unit in a line of Results", [MVInTurkish(@"Scroll  4% jank") isEqual:@"Kaydırma  %4 takılma"], MVInTurkish(@"Scroll  4% jank"));

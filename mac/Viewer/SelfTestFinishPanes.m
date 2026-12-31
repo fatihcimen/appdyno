@@ -100,6 +100,7 @@ static void checkUnread(void) {
   MVPerfPane *pane = [[MVPerfPane alloc] initWithFrame:NSZeroRect target:NSNull.null];
   NSWindow *window = windowOf(pane, NSMakeSize(288, 900));
   NSArray<MVTrend *> *cards = [pane valueForKey:@"_trends"];
+  MVTrend *cpu = cards[0];
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   void (^low)(NSString *) = ^(NSString *when) {
     [window layoutIfNeeded];
@@ -109,7 +110,7 @@ static void checkUnread(void) {
   low(@"before any");
   [pane show:@{@"sample": @{@"at": @1}}];
   low(@"with none");
-  BOOL said = [cards[1].view.toolTip containsString:MVWord(@"Not measured")];
+  BOOL said = [cpu.view.toolTip containsString:MVWord(@"Not measured")];
   [pane show:@{@"sample": @{@"at": @2, @"fps": @58, @"cpuPercent": @12, @"memoryMb": @212}}];
   [window layoutIfNeeded];
   for (MVTrend *card in cards)
@@ -121,7 +122,7 @@ static void checkUnread(void) {
   [pane showMeasured:@{@"title": @"No measure", @"detail": @"stopped"}];
   [pane show:@{@"sample": @{@"at": @3, @"fps": @20, @"absent": @{@"cpuPercent": @"Too slow to read each second here"}}}];
   [window layoutIfNeeded];
-  MVCheck(@"performance: why a device has no reading is still read under its name", !cards[1].reason.hiddenOrHasHiddenAncestor && NSHeight(cards[1].view.frame) > 40, cards[1].why.stringValue);
+  MVCheck(@"performance: why a device has no reading is still read under its name", !cpu.reason.hiddenOrHasHiddenAncestor && NSHeight(cpu.view.frame) > 40, cpu.why.stringValue);
   [window orderOut:nil];
 }
 

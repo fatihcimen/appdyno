@@ -182,10 +182,8 @@ void MVSweepPerf(MVWindow *window) {
   [window showPane:MVPanePerf];
   homeInFront(window.inspector.perf);
   MVSweepLook(window.nsWindow, @"window: performance, no app of yours in front");
-  // an app of the person's in front, read a few seconds, its frames not counted until Measure Scroll restarts it: the
-  // picture's rate stands for them, and its card says why beneath its last minute
+  // an app of the person's in front, read a few seconds, its frames not counted until Measure Scroll restarts it
   MVPerfPane *pane = window.inspector.perf;
-  [pane setPictureRate:60];
   for (NSNumber *cpu in @[@12, @14, @13]) [pane show:sample(@"dev.appdyno.fixture", @{@"cpuPercent": cpu,
                                                                                       @"memoryMb": @64,
                                                                                       @"absent": @{@"fps": @"dev.appdyno.fixture runs without the frame probe"}})];
@@ -254,9 +252,9 @@ static void checkJudged(void) {
   MVCheck(@"performance: a measure has a plain symbol before its name, and no coloured tile", !tiled.count, [tiled componentsJoinedByString:@", "]);
   MVTestTurkish(YES);
   [pane show:sample(@"dev.app", @{@"cpuPercent": @95,
-                                  @"absent": @{@"fps": @"dev.app runs without the frame probe"}})];
+                                  @"absent": @{@"fps": @"too slow to read each second here"}})];
   MVTestTurkish(NO);
-  MVCheck(@"performance: a reading not read says why in a person's words, in Turkish too", [frames.why.stringValue hasPrefix:@"Kare hızı, uygulamayı karelerini saymak için"] && [cpu.state.stringValue isEqual:@"Zayıf"], [NSString stringWithFormat:@"%@ / %@", frames.why.stringValue, cpu.state.stringValue]);
+  MVCheck(@"performance: a reading not read says why in a person's words, in Turkish too", [frames.why.stringValue hasPrefix:@"Bu cihaz onu her saniye okuyamayacak"] && [cpu.state.stringValue isEqual:@"Zayıf"], [NSString stringWithFormat:@"%@ / %@", frames.why.stringValue, cpu.state.stringValue]);
 }
 
 /// In an Inspector of a short window the results' card was cut to half a row; and a refusal was said three times.

@@ -39,8 +39,8 @@ static void eachNamed(void (^take)(const MVWordRow *, size_t)) {
 /// Each other table in its order.
 static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTable, MVWordCount);
-  // where the Performance pane's rows stood, in the first table: Connect's "%@ s" and Activity's "%@ ms" took its
-  // "Steady at %@ fps for %@ s", its "Nothing has moved for %@ s" and its "at least %@ ms" when it came after them
+  // where the Performance pane's rows stood, in the first table: Activity's "%@ ms" took its "at least %@ ms" when it
+  // came after it
   take(MVWordTablePerf, MVWordCountPerf);
   take(MVWordTableClients, MVWordCountClients);
   take(MVWordTableConnect, MVWordCountConnect);

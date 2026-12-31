@@ -19,6 +19,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"Its frame rate, CPU and memory show here.", "Kare hızı, işlemcisi ve belleği burada görünür."},
     // why a reading is not read, in a person's words
     {"Its frame rate shows after Measure Scroll, which restarts the app to count its frames.", "Kare hızı, uygulamayı karelerini saymak için yeniden başlatan Kaydırmayı Ölç'ten sonra görünür."},
+    {"Restarts the app to count its frames", "Karelerini saymak için uygulamayı yeniden başlatır"},
     {"Counting starts with the next second.", "Sayım bir sonraki saniyeyle başlar."},
     {"Another measure started counting its frames again.", "Başka bir ölçüm karelerini yeniden saymaya başladı."},
     {"This device is too slow to read it each second.", "Bu cihaz onu her saniye okuyamayacak kadar yavaş."},
@@ -27,7 +28,6 @@ const MVWordRow MVWordTablePerf[] = {
     // Performance
     {"Frame rate", "Kare hızı"},
     {"App frame rate", "Uygulamanın kare hızı"},
-    {"Mirror frame rate", "Yansıtma kare hızı"},
     {"Mirror %@ fps", "Yansıtma %@ fps"},
     {"Waiting for the first readings", "İlk ölçümler bekleniyor"},
     {"Waiting for the first readings…", "İlk ölçümler bekleniyor…"},
@@ -42,10 +42,6 @@ const MVWordRow MVWordTablePerf[] = {
     {"Not read each second", "Her saniye okunmuyor"},
     {"Not read: each read costs the device", "Okunmuyor: her okuma cihaza yük bindirir"},
     {"Still", "Durgun"},
-    {"Nothing moving", "Hareket yok"},
-    {"Nothing has moved for %@ s", "%@ saniyedir hareket yok"},
-    {"Steady at %@ fps for %@ s", "%2$@ saniyedir %1$@ fps'de sabit"},
-    {"Moving at %@ fps", "%@ fps'de hareketli"},
     {"Measure", "Ölçüm"},
     {"Open an app, then measure it. Measuring restarts the app.", "Bir uygulama açıp ölçün. Ölçüm uygulamayı yeniden başlatır."},
     {"Measuring restarts %@, or the app a flow names.", "Ölçüm, %@ uygulamasını ya da flow'da adı geçen uygulamayı yeniden başlatır."},

@@ -1,6 +1,7 @@
 // The maths of a window, with no window: frames, zoom, the controls' table, gestures and composed text.
 #import "HubParts.h"
 #import "PaneHead.h"
+#import "Readings.h"
 #import "SelfTest.h"
 #import "Wait.h"
 #import "Window.h"
@@ -108,7 +109,7 @@ static void checkLive(void) {
   MVCheck(@"hud: a still picture is still, and no fault", [[hud shownFor:@"fps"] isEqual:@"Still"], [hud shownFor:@"fps"]);
   [hud setPictureRate:58];
   [hud show:@{@"sample": @{@"at": @3}}];
-  MVCheck(@"hud: with no count from the device, the picture's own rate", [[hud shownFor:@"fps"] isEqual:@"58 fps"], [hud shownFor:@"fps"]);
+  MVCheck(@"hud: with no count from the device, the picture's own rate, by that name", [[hud shownFor:@"fps"] isEqual:@"58 fps"] && [[[(NSArray<MVTrend *> *)[hud valueForKey:@"_cards"] firstObject] title].stringValue isEqual:@"Picture"], [hud shownFor:@"fps"]);
   [hud show:@{@"sample": @{@"at": @4, @"fps": @30}}];
   MVCheck(@"hud: a device's own count comes first", [[hud shownFor:@"fps"] isEqual:@"30 fps"], [hud shownFor:@"fps"]);
   [hud show:@{@"sample": @{@"at": @4, @"fps": @20, @"absent": @{@"fps": @"the display, not the app"}}}];
@@ -228,26 +229,19 @@ static void checkHeldSentence(void) {
   MVPerfPane *pane = newPane();
   NSTextField *sentence = [pane valueForKey:@"_sentence"];
   [pane show:@{@"sample": @{@"at": @1, @"fps": @0}}];
-  [pane setValue:@(MVNowMs() - 282000) forKey:@"_heldSince"];
   [pane showMeasuring:@"launch 1 of 5"];
   [pane show:@{@"sample": @{@"at": @2, @"fps": @2}}];
   MVCheck(@"performance: while a measure runs the pane holds its sentence, and no figure of before stands as now", [sentence.stringValue isEqual:@"Readings wait while a measure runs"] && [[pane shownFor:@"fps"] isEqual:@"\u2013"], sentence.stringValue);
-  [pane showMeasured:@{@"ok": @YES,
-                       @"title": @"Cold launch",
-                       @"value": @"412 ms"}];
-  [pane show:@{@"sample": @{@"at": @3, @"fps": @0}}];
-  MVCheck(@"performance: after it, how long nothing has moved is counted from then", [sentence.stringValue isEqual:@"Nothing moving"], sentence.stringValue);
 }
 
 /// e06 and w24: the capsule said 1 fps and the pane 3, the one the picture's rate and the other the app's.
 static void checkRates(void) {
   MVPerfPane *pane = newPane();
-  NSTextField *title = [[[pane valueForKey:@"_trends"] firstObject] valueForKey:@"title"];
+  MVTrend *rate = [[pane valueForKey:@"_trends"] lastObject];
   [pane show:@{@"sample": @{@"at": @1, @"fps": @33}}];
-  MVCheck(@"performance: a rate the device counts is the app's, and says so", [title.stringValue isEqual:@"App frame rate"], title.stringValue);
-  [pane setPictureRate:29];
+  MVCheck(@"performance: a rate the device counts is the app's, and says so", [rate.title.stringValue isEqual:@"App frame rate"], rate.title.stringValue);
   [pane show:@{@"sample": @{@"at": @2}}];
-  MVCheck(@"performance: one it does not is the mirror's, as the capsule's is", [title.stringValue isEqual:@"Mirror frame rate"] && [[pane shownFor:@"fps"] isEqual:@"29 fps"], title.stringValue);
+  MVCheck(@"performance: one it does not is a dash there, and the picture's beside the device", [[pane shownFor:@"fps"] isEqual:@"–"], [pane shownFor:@"fps"]);
 }
 
 /// w30, e16 and w29: a sheet's raw system names, a card with room under one row, and an Inspector that said to choose a

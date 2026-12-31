@@ -24,7 +24,7 @@ Panel gizliyken hiçbir şey okunmaz. Ölçüm ve kayıt, bir denetim ya da uygu
 
 ## Performans
 
-Panel öndeki uygulamanın kare hızını, CPU'sunu ve belleğini son bir dakikalarıyla gösterir. Cihazın vermediği bir değerin yerinde, nedeniyle birlikte, bir çizgi durur; asla 0 yazmaz.
+Panel öndeki uygulamanın CPU'sunu, belleğini ve kare hızını son bir dakikalarıyla gösterir. Cihazın vermediği bir değerin yerinde, nedeniyle birlikte, bir çizgi durur; asla 0 yazmaz. Bir simulator uygulamanın karelerini ancak bir ölçüm onu öyle başlattıktan sonra sayar: o zamana dek kare hızının satırında **Kaydırmayı Ölç** durur.
 
 Ölçmek için **Açılışı Ölç**'ü, **Kaydırmayı Ölç**'ü ya da bir flow dosyası alan **Akışı Ölç…**'ü seçin. Uygulama yeniden başlar ve yansıtma yük bindirmesin diye penceredeki görüntü ölçüm bitene kadar durur. **Durdur** ölçümü erken bitirir, hiçbir şey saklanmaz.
 

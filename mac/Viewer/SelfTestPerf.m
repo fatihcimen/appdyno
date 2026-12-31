@@ -18,20 +18,9 @@ static MVPerfPane *tallPane(NSWindow **window) {
 static void checkDisplayRate(void) {
   NSWindow *window;
   MVPerfPane *pane = tallPane(&window);
-  NSTextField *title = [[[pane valueForKey:@"_trends"] firstObject] valueForKey:@"title"];
+  NSTextField *title = [[[pane valueForKey:@"_trends"] lastObject] valueForKey:@"title"];
   [pane show:@{@"sample": @{@"at": @3, @"fps": @20, @"absent": @{@"fps": @"the display, not the app: a mirror alone keeps it near 20"}}}];
   MVCheck(@"performance: an iPhone's display rate is called no app's", [title.stringValue isEqual:@"Frame rate"], title.stringValue);
-}
-
-/// The fixture opened 4 s before read Steady at 19 fps for 231 s, the home screen's time before it.
-static void checkHeldByApp(void) {
-  NSWindow *window;
-  MVPerfPane *pane = tallPane(&window);
-  NSTextField *sentence = [pane valueForKey:@"_sentence"];
-  [pane show:@{@"sample": @{@"at": @4, @"fps": @19, @"app": @"com.apple.springboard"}}];
-  [pane setValue:@(MVNowMs() - 231000) forKey:@"_heldSince"];
-  [pane show:@{@"sample": @{@"at": @5, @"fps": @19, @"app": @"dev.appdyno.fixture"}}];
-  MVCheck(@"performance: an app just come to the front has held its rate for no time yet", [sentence.stringValue isEqual:@"Moving at 19 fps"], sentence.stringValue);
 }
 
 /// On an iPhone the card stood bare after Measure Launch, as the room under it went to the space below.
@@ -278,19 +267,18 @@ static void checkValueSaid(void) {
 }
 
 /// A simulator's app without the frame probe, after a launch measure: a shot 0.2 s before its readings came again said the
-/// pane waited for the first readings. Readings with no rate of the app's own put the picture's in its place.
+/// pane waited for the first readings.
 static void checkReadingsAfterMeasure(void) {
   NSWindow *window;
   MVPerfPane *pane = tallPane(&window);
   NSTextField *sentence = [pane valueForKey:@"_sentence"];
-  [pane setPictureRate:60];
   [pane showMeasuring:@"launch 6 of 6"];
   [pane showMeasured:@{@"ok": @YES,
                        @"title": @"Cold launch",
                        @"value": @"5249 ms"}];
   NSString *between = sentence.stringValue;
   [pane show:@{@"sample": @{@"at": @1, @"app": @"dev.app", @"memoryMb": @104, @"cpuPercent": @2, @"absent": @{@"fps": @"dev.app runs without the frame probe"}}}];
-  MVCheck(@"performance: after a measure, the first readings that come say the rate in place of waiting for them, though the app counts no frames of its own", [between isEqual:@"Waiting for the first readings"] && [sentence.stringValue isEqual:@"Moving at 60 fps"] && [[pane shownFor:@"memoryMb"] isEqual:@"104 MB"], [NSString stringWithFormat:@"%@ then %@, memory %@", between, sentence.stringValue, [pane shownFor:@"memoryMb"]]);
+  MVCheck(@"performance: after a measure, the first readings that come say what the app takes in place of waiting for them, though nothing counts its frames", [between isEqual:@"Waiting for the first readings"] && [sentence.stringValue isEqual:@"CPU 2%, 104 MB"] && [[pane shownFor:@"memoryMb"] isEqual:@"104 MB"], [NSString stringWithFormat:@"%@ then %@, memory %@", between, sentence.stringValue, [pane shownFor:@"memoryMb"]]);
 }
 
 /// A measure under way greyed the pane's measures and said nothing of how far it was: only the capsule said.
@@ -380,11 +368,14 @@ static void checkDashboardByResults(void) {
   MVCheck(@"performance: with no result there is no Open Dashboard, which had nothing to open", !early && dashboard, nil);
 }
 
+/// What it says of the app in front: SelfTestPerfApp.m's.
+void MVCheckPerfApp(void);
+
 void MVCheckPerfPane(void) {
   MVCheckPerfVerdicts();
+  MVCheckPerfApp();
   checkSaidJoined();
   checkDisplayRate();
-  checkHeldByApp();
   checkKeptResult();
   checkNewestFirst();
   checkLongIdWhole();

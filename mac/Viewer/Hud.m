@@ -255,8 +255,8 @@ static MVTrend *cardOf(NSString *field) {
   BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;
   for (MVTrend *card in _cards) {
     NSNumber *value = MVReadingOf(sample, card.field, _pictureRate);
-    // the rate is the app's where the device counts it, else the mirror's, as the Performance pane names the two
-    if ([card.field isEqual:@"fps"]) card.title.stringValue = MVWord([sample[@"fps"] isKindOfClass:NSNumber.class] || !value ? @"Frame rate" : @"Mirror frame rate");
+    // the rate is the app's where the device counts it, else the picture's, which the Performance pane has none of
+    if ([card.field isEqual:@"fps"]) card.title.stringValue = MVWord([sample[@"fps"] isKindOfClass:NSNumber.class] || !value ? @"Frame rate" : @"Picture");
     // what a source says of a reading, as the Performance pane says it: a tool's words for its parts are not a person's
     card.why.stringValue = MVReasonOf(sample, card.field);
     card.reason.hidden = !card.why.stringValue.length;

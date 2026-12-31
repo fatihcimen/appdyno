@@ -24,7 +24,7 @@ Nothing is read while a pane is hidden. A measure and a recording each hold back
 
 ## Performance
 
-The pane shows the frame rate, CPU and memory of the app in front, with the last minute of each. A reading the device does not give is a dash with the reason, never 0.
+The pane shows the CPU, memory and frame rate of the app in front, with the last minute of each. A reading the device does not give is a dash with the reason, never 0. A simulator counts an app's frames only once a measure has started it so: until then **Measure Scroll** stands in the frame rate's row.
 
 To measure, choose **Measure Launch**, **Measure Scroll** or **Measure Journey…**, which takes a flow file. The app restarts, and the window's picture holds still until the measure ends, so that mirroring adds no load. **Stop** ends it early, and nothing is kept.
 

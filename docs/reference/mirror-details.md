@@ -126,7 +126,7 @@ In the Apps, Accessibility, Data and Views panes, ⌘C and Edit › Copy copy th
 
 #### Performance
 
-- It says in one sentence how the screen is, then shows the frame rate, CPU and memory with a minute of each, and the measures: see [Live numbers](#live-numbers).
+- It says in one line what the app in front takes now, by its name, as "Shop: CPU 12%, 214 MB", then shows its CPU, memory and frame rate with a minute of each, and the measures: see [Live numbers](#live-numbers). All of it is the app's: how fast the picture reaches this Mac is said by the device alone. Where nothing counts the app's frames, as on a simulator before a measure, the frame rate's row has **Measure Scroll**, which restarts the app with them counted.
 - With no app of yours in front, as on the home screen, one card in place of the three says to open one, with **Open Apps** and **Install App…**. A reading the device does not give is a dash with why, or Not measured, and never 0. The figures keep their place as their digits change.
 - **Results** lists what was measured on this device before, for the app in front, each judged by the gate's method against the clean runs before it of the same kind of build: "Regression +553 ms", "Improvement -40 ms" or "Could not judge: 3 of 5 samples", each with a symbol of its own as well as its colour: an arrow up, an arrow down, a question mark. Under each stand how many samples its number is of and what could have moved it, as "median of 5, loaded Mac".
 - A measure from this pane holds the window's picture still while it runs, under "Paused while measuring", so no mirror stands behind its run and the gate judges it as any other. A run taken with a mirror running, as one from an earlier version's window, enters no reference, and one that reads worse says "Could not judge: measured with a mirror running".
@@ -301,7 +301,7 @@ A link and a push go to a device from a panel of their own, **Send**, which stan
 
 **Show Performance** (⌥⌘P) opens a card for each measure beside the device: frame rate, jank, frozen frames, CPU, memory and network, each as the Performance pane draws it: a dot in its colour, its name, the figure at the end and its last minute as a line under them, and a state in words and a symbol as well as a colour. Nothing is read until it is open, nothing after it closes, and nothing while the window is hidden, minimized or covered. They are the app in front, named beneath them, with a note that the mirror is on and costs the device a little too, as `perf_*` marks a mirrored device.
 
-A device gives each second what its own measures read, by the same readers `perf_*` uses, and its memory every five seconds, as that is the heaviest of them. A simulator's CPU is counted from the second before, by one `ps`. A reading only looks: a screen a person turned off stays off. What it cannot give is a dash with the reason, and never a 0. Where a device counts no frames, the mirror's own rate stands in its place and is named so, and a still screen says Still. A frame rate has no right value, as a screen draws what it has to: it is judged only by the share of its frames that came late, and where late frames are not counted it stands with no verdict.
+A device gives each second what its own measures read, by the same readers `perf_*` uses, and its memory every five seconds, as that is the heaviest of them. A simulator's CPU is counted from the second before, by one `ps`. A reading only looks: a screen a person turned off stays off. What it cannot give is a dash with the reason, and never a 0. Where a device counts no frames, the picture's own rate stands in its place, as **Picture**, on these cards alone, and a still screen says Still. A frame rate has no right value, as a screen draws what it has to: it is judged only by the share of its frames that came late, and where late frames are not counted it stands with no verdict.
 
 What each device gives is in [Live numbers](inspector.md#live-numbers).
 
@@ -610,6 +610,7 @@ The app says a person's words, and an agent's tools and the command line keep th
 | An app's name · 2 values hidden                             | The data of the app: 2 values hidden as secrets | The Data pane's line of state                                                                                                           |
 | 2 changed, with what they are                               | Changed here                                    | What the window changed on the device, as the Device pane's line of state says it                                                       |
 | Recording: 3 steps                                          | Recording this device: 3 steps                  | The line of state of Flow Recording and of the AI client's pane while a flow is recorded                                                |
+| Picture                                                     | Mirror frame rate                               | How fast the device's picture reaches this Mac, where the device counts no frames of its own                                            |
 
 ## Left out, for now
 

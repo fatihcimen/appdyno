@@ -25,7 +25,6 @@ static const int kMovingSeconds = 3;
 - (void)showStats:(NSDictionary *)stats {
   double shown = [stats[@"shown"] doubleValue];
   [_hud setPictureRate:shown];
-  [_inspector.perf setPictureRate:shown];
   [_inspector showStats:stats];
   // the capsule says a rate once the picture has moved a few seconds running: a clock's tick on a still screen widened it
   // for a second and narrowed it again, and the bar was laid out anew each time, 10 to 20 ms of a still second

@@ -51,7 +51,7 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic) NSView *view;
 @end
 
-/// The pane's three cards, a figure and its minute each: frame rate, CPU and memory.
+/// The pane's three cards, a figure and its minute each: CPU, memory and frame rate.
 NSArray<MVTrend *> *MVTrends(void);
 /// Every reading there is, in the order the window's cards stand.
 NSArray<NSString *> *MVTrendFields(void);
